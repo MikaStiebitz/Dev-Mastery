@@ -41,8 +41,8 @@ describe("the classroom without NEXT_PUBLIC_ACCOUNT_API_URL", () => {
         renderWithAccount(<Navbar />);
         expect(await screen.findByRole("navigation")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: /class/i })).toBeNull();
-        // Without the Class link there is room for Home on a phone, so it stays.
-        expect(screen.getByRole("link", { name: "Home" }).closest("li")).not.toHaveClass("hidden");
+        // Home steps aside below 2xl in every build since the arcade link came (the logo leads home).
+        expect(screen.getByRole("link", { name: "Home" }).closest("li")).toHaveClass("hidden", "2xl:block");
         // ...and the links keep the padding and spacing they had before the classroom existed.
         expect(screen.getByRole("link", { name: "Home" })).toHaveClass("px-3");
         expect(screen.getByRole("link", { name: "Home" })).not.toHaveClass("px-0");
@@ -81,6 +81,7 @@ describe("the classroom without NEXT_PUBLIC_ACCOUNT_API_URL", () => {
             unmount();
         }
         await new Promise(resolve => setTimeout(resolve, 50));
-        expect(fetch).not.toHaveBeenCalled();
+        // Only the navbar's star chip may ask GitHub; nothing goes to a classroom Worker.
+        expect(fetch.mock.calls.filter(([url]) => !String(url).startsWith("https://api.github.com/"))).toEqual([]);
     });
 });

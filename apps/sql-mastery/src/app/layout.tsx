@@ -7,6 +7,7 @@ import { Bungee } from "next/font/google";
 import Script from "next/script";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
+import { PwaRoot } from "~/components/pwa/PwaRoot";
 import { ShopEffects } from "~/components/shop/ShopEffects";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { CLOUDFLARE_ANALYTICS_TOKEN } from "~/env";
@@ -22,7 +23,16 @@ export const metadata: Metadata = {
     title: en["meta.title"],
     description: en["meta.description"],
     keywords: "sql, learn sql, sql tutorial, sqlite, sql practice, sql exercises, interactive sql",
-    icons: [{ rel: "icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg`, type: "image/svg+xml" }],
+    icons: [
+        { rel: "icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg`, type: "image/svg+xml" },
+        {
+            rel: "apple-touch-icon",
+            url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/apple-touch-icon.png`,
+            sizes: "180x180",
+        },
+    ],
+    // The label under the Home Screen icon on iPhone and iPad.
+    appleWebApp: { capable: true, title: "SQL Mastery", statusBarStyle: "black-translucent" },
     openGraph: {
         title: en["meta.title"],
         description: en["meta.description"],
@@ -58,6 +68,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <LanguageProvider>
                     <DocumentLanguage />
                     <ShopEffects />
+                    <PwaRoot />
                     <AccountRoot>{children}</AccountRoot>
                 </LanguageProvider>
             </body>

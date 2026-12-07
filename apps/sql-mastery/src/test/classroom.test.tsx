@@ -638,8 +638,8 @@ describe("the navigation in a build with accounts", () => {
         const classLink = within(nav).getByRole("link", { name: "Klasse" });
         expect(classLink.getAttribute("href")).toMatch(/^\/classroom\/?$/);
         expect(classLink).toHaveAttribute("aria-current", "page");
-        // The logo still leads home on a phone; from sm up, the Home link is back.
-        expect(within(nav).getByRole("link", { name: "Start" }).closest("li")).toHaveClass("hidden", "sm:block");
+        // The logo still leads home; from 2xl up, where every label fits, the Home link is back.
+        expect(within(nav).getByRole("link", { name: "Start" }).closest("li")).toHaveClass("hidden", "2xl:block");
         // ...and so it must keep its name there: visually hidden, never display:none.
         const logoName = within(nav).getByRole("link", { name: "SQL Mastery" }).querySelector("span:last-child");
         expect(logoName).toHaveClass("sr-only", "sm:not-sr-only");
