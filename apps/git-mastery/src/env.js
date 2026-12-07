@@ -19,7 +19,7 @@ export const env = createEnv({
         NEXT_PUBLIC_DEBUG_MODE: z.boolean().optional(),
         NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: z.string().optional(),
         /**
-         * Base URL of the optional account Worker, e.g. https://gitmastery-accounts.<sub>.workers.dev
+         * Base URL of the optional account Worker, e.g. https://api.devmastery.org
          *
          * Public by nature — it is an API endpoint the browser calls, so it ends up in the static
          * bundle either way. Leave it unset and the account feature is simply absent: no sign-in

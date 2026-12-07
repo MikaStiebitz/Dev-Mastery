@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Works out which parts of the monorepo a push or pull request touches, so CI only runs the jobs
+# that can be affected. Prints `name=true|false` lines (write them to $GITHUB_OUTPUT).
+#
+# Input (env): EVENT_NAME, REPO, PR_NUMBER, BEFORE_SHA, SHA, GH_TOKEN. For local testing, set
+# CHANGED_FILES to a newline-separated list instead and nothing is fetched.
+#
+# Fail-safe by design: anything that cannot be mapped to a known area (a new app, a new top-level
+# folder), a failed API call, a new branch, a manual run or 300+ changed files runs everything.
+# Add a new app: one line in the AREAS block below plus its CI job in ci.yml.
+set -uo pipefail
+
+all=false
+files=""
+
+if [ -n "${CHANGED_FILES:-}" ]; then
+    files="$CHANGED_FILES"
+elif [ "${EVENT_NAME:-}" = "pull_request" ]; then
+    files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename') || all=true
+elif [ "${EVENT_NAME:-}" = "push" ] && [ -n "${BEFORE_SHA:-}" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+    files=$(gh api --paginate "repos/$REPO/compare/$BEFORE_SHA...$SHA?per_page=100" --jq '.files[].filename') || all=true
+else
+    all=true
+fi
+
+if [ "$all" = false ]; then
+    [ -z "$files" ] && all=true
+    [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ] && all=true
+fi
+
+# Files that no CI job reads: documentation, deploy config (the deploy workflows build the sites
+# themselves), editor and design notes. A pull request with only these starts no job at all.
+IGNORED='^(.*\.md|docs/|LICENSE|CNAME|vercel\.json|test-results\.txt|\.claude/|\.impeccable/|\.github/workflows/deploy.*\.yml|\.github/(CODEOWNERS|dependabot\.yml))'
+
+# --- AREAS: one regex per part of the repo -------------------------------------------------------
+# SHARED touches every area: root dependencies, the TypeScript base and CI itself.
+SHARED='^(package\.json|package-lock\.json|tsconfig\.base\.json|\.github/workflows/ci\.yml|\.github/scripts/)'
+# git: the app, the packages it imports, and worker/ (its tests read the Worker's catalog and rules).
+GIT='^(apps/git-mastery/|packages/(account|i18n|supporter|ui)/|worker/)'
+# sql: the app, the packages it imports (sql-engine is only SQL's), and worker/ (achievement parity test).
+SQL='^(apps/sql-mastery/|packages/(account|i18n|sql-engine|supporter|ui)/|worker/)'
+# packages: the shared packages test and typecheck on their own.
+PACKAGES='^packages/'
+# worker: the account Worker has its own lockfile and tests.
+WORKER='^worker/'
+# --------------------------------------------------------------------------------------------------
+
+match() { printf '%s\n' "$files" | grep -Eq "$1"; }
+
+git=false sql=false packages=false worker=false
+if [ "$all" = true ] || match "$SHARED"; then
+    git=true sql=true packages=true worker=true
+else
+    match "$GIT" && git=true
+    match "$SQL" && sql=true
+    match "$PACKAGES" && packages=true
+    match "$WORKER" && worker=true
+    # A file that is neither ignored nor in a known area (a new app, say) runs everything.
+    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$PACKAGES|$WORKER" || true)
+    if [ -n "$unknown" ]; then
+        git=true sql=true packages=true worker=true
+    fi
+fi
+
+echo "git=$git"
+echo "sql=$sql"
+echo "packages=$packages"
+echo "worker=$worker"

@@ -10,15 +10,53 @@ on:
 permissions:
     contents: read
 
+# A newer push to the same pull request replaces the run still going for the old one. Runs on main
+# are never cancelled, so every commit there keeps its own result.
+concurrency:
+    group: ci-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # The repository is an npm-workspaces monorepo: dependencies are installed once at the root, each app
 # builds and tests in its own folder. The Git Mastery jobs keep their original names and Node version so
 # that any required status checks on main keep matching. The newer jobs run on Node 22: the Worker's
 # D1 tests need `node:sqlite` (Node 22.5+, unflagged since 22.13) and skip silently without it, and
 # wrangler and @sqlite.org/sqlite-wasm declare `engines: node >=22`.
+#
+# Only the jobs a change can affect run (.github/scripts/changed-areas.sh decides). A job that is
+# skipped through `if` reports "Skipped", which still satisfies a required status check. A change to
+# docs alone starts nothing. Anything the script cannot place runs everything.
 jobs:
+    changes:
+        name: Changed areas
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: read
+        outputs:
+            git: ${{ steps.areas.outputs.git }}
+            sql: ${{ steps.areas.outputs.sql }}
+            packages: ${{ steps.areas.outputs.packages }}
+            worker: ${{ steps.areas.outputs.worker }}
+        steps:
+            # Only the script is needed; the changed files come from the API, not from git history.
+            - uses: actions/checkout@v4
+              with:
+                  sparse-checkout: .github/scripts
+            - id: areas
+              run: .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  EVENT_NAME: ${{ github.event_name }}
+                  REPO: ${{ github.repository }}
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  BEFORE_SHA: ${{ github.event.before }}
+                  SHA: ${{ github.sha }}
+
     # Required gate: the app must compile and statically export.
     build:
         name: Build (static export)
+        needs: changes
+        if: needs.changes.outputs.git == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -35,6 +73,8 @@ jobs:
     # Required gate: the whole project (including tests) must typecheck.
     typecheck:
         name: Typecheck (tsc)
+        needs: changes
+        if: needs.changes.outputs.git == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -49,6 +89,8 @@ jobs:
     # Required gate: the full unit-test suite must pass.
     test:
         name: Unit tests (vitest)
+        needs: changes
+        if: needs.changes.outputs.git == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -64,6 +106,8 @@ jobs:
     # so a change there is caught before it reaches any app.
     packages:
         name: Shared packages
+        needs: changes
+        if: needs.changes.outputs.packages == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -81,6 +125,8 @@ jobs:
     # so the job checks for it first instead of going green with those suites skipped.
     worker:
         name: Account Worker
+        needs: changes
+        if: needs.changes.outputs.worker == 'true'
         runs-on: ubuntu-latest
         defaults:
             run:
@@ -101,6 +147,8 @@ jobs:
     # SQL Mastery: typecheck, the course checks (every level solved in real SQLite) and the export.
     sql-mastery:
         name: SQL Mastery
+        needs: changes
+        if: needs.changes.outputs.sql == 'true'
         runs-on: ubuntu-latest
         defaults:
             run:
