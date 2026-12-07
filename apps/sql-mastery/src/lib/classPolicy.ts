@@ -13,7 +13,14 @@ import { useEffect } from "react";
 import { findLevel } from "~/content";
 
 import { accountSession, accountsEnabled } from "./accountSync";
-import { cachedClassFor, classroomApi, readClassCache, rememberClasses, type CachedClass } from "./classroom";
+import {
+    cachedClassFor,
+    classCacheKnows,
+    classroomApi,
+    readClassCache,
+    rememberClasses,
+    type CachedClass,
+} from "./classroom";
 import type { Progress } from "./progress";
 
 /**
@@ -73,15 +80,19 @@ export function learnerSession(): Session | null {
 // ── Keeping the cache fresh ──────────────────────────────────────────────────
 //
 // A teacher may change the rules at any time, and the cache is only written when the learner opens
-// the classroom. So a page that applies the rules asks for the list once in a while: at most every
-// few minutes per tab, and only for a signed-in learner who is in a class already.
+// the classroom. So a level page asks for the list once in a while: at most every few minutes per
+// tab, and only for a signed-in learner who is in a class already, or whose classes this browser has
+// never listed (signed in on a new device and went straight to a level). A learner known to be in
+// no class never asks.
 
 const REFRESH_KEY = "sql-mastery-classes-refreshed";
 export const REFRESH_EVERY_MS = 5 * 60_000;
 
 export async function refreshClassCache(now = Date.now()): Promise<void> {
     const session = learnerSession();
-    if (!session || !cachedClassFor(readClassCache(), session.username)) return;
+    if (!session) return;
+    const raw = readClassCache();
+    if (classCacheKnows(raw, session.username) && !cachedClassFor(raw, session.username)) return;
     try {
         const last = Number(sessionStorage.getItem(REFRESH_KEY) ?? 0);
         if (now - last < REFRESH_EVERY_MS) return;

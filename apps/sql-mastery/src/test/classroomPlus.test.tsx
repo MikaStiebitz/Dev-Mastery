@@ -119,6 +119,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     vi.stubGlobal("matchMedia", (query: string) => ({
         matches: false,
         media: query,
@@ -369,6 +370,44 @@ describe("a learner on a class level", () => {
         ).toBe(true);
         // The query builder is off in this class.
         expect(screen.queryByRole("button", { name: en["builder.mode.builder"] })).toBeNull();
+    });
+
+    it("lists the classes once on a new device, so the rules apply without a classroom visit", async () => {
+        signIn("anna", "student");
+        const requests = stubWorker({
+            "GET /v1/classes?app=sql": () =>
+                json({
+                    role: "student",
+                    app: "sql",
+                    teaching: [],
+                    joined: [
+                        {
+                            id: 5,
+                            app: "sql",
+                            name: "SQL 9a",
+                            teacher: "Frau_L",
+                            note: "",
+                            levels: ["select-all"],
+                            sequential: false,
+                            dueAt: null,
+                            rules: { hints: "off", builder: true, levels: {} },
+                            joinedAt: T1,
+                        },
+                    ],
+                }),
+        });
+        renderPage(<LevelView levelId="select-all" />);
+        expect(await screen.findByText(/Frau_L switched the hints off/)).toBeVisible();
+        expect(requests.filter(request => request.key === "GET /v1/classes?app=sql")).toHaveLength(1);
+    });
+
+    it("never lists the classes of a learner known to be in none", async () => {
+        signIn("anna", "student");
+        localStorage.setItem(CLASSES_KEY, JSON.stringify({ username: "anna", classes: [] }));
+        const requests = stubWorker({});
+        renderPage(<LevelView levelId="select-all" />);
+        await openEditor();
+        expect(requests.some(request => request.key.startsWith("GET /v1/classes"))).toBe(false);
     });
 
     it("counts tries, opens hints after two, and saves how the level went", async () => {

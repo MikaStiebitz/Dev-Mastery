@@ -19,9 +19,10 @@ export function ClassLevelNotice({ levelId, className = "" }: { levelId: string;
     const { t, pick, language } = useI18n();
     const policy = useLevelPolicy(levelId);
     const progress = useProgress();
-    // The teacher may have changed the class's levels or rules since the cache was written: a class
-    // level asks for the list now and then (see `refreshClassCache`). Outside a class it never does.
-    useClassCacheRefresh(policy !== null);
+    // The teacher may have changed the class's levels or rules since the cache was written, or this
+    // browser never listed the learner's classes: a level asks for the list now and then (see
+    // `refreshClassCache`). A learner known to be in no class, or signed out, never does.
+    useClassCacheRefresh(true);
     if (!policy) return null;
 
     const done = Boolean(progress.levels[levelId]);

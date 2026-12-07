@@ -365,7 +365,7 @@ function ClassSettings({
     };
 
     return (
-        <section aria-labelledby={`${id}-title`} className="border-gm-line border-t-2 pt-8">
+        <section aria-labelledby={`${id}-title`} className="pt-2">
             <h2 id={`${id}-title`} className="font-display text-gm-ink text-xl">
                 {t("classroom.settings.title")}
             </h2>

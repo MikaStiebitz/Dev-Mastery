@@ -232,6 +232,11 @@ export function cachedClassFor(raw: string | null, username: string | null): Cac
     return cache?.username === username ? (cache.classes[0] ?? null) : null;
 }
 
+/** Whether the cache was written for `username` at all, even as an empty list. */
+export function classCacheKnows(raw: string | null, username: string): boolean {
+    return parseCache(raw)?.username === username;
+}
+
 /** Hide the bar for this class; a class joined later brings it back. */
 export const hideClassBar = (classId: number) => writeStorage(BANNER_HIDDEN_KEY, String(classId));
 

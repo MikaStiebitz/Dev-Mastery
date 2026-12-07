@@ -63,7 +63,9 @@ export function NeedsHelp({ detail, loadedAt }: { detail: TeacherClassDetail; lo
                                             wrong: item.wrong,
                                         })}>
                                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {t("classTeach.live.tries", { count: item.tries })}
+                                        {item.tries === 1
+                                            ? t("classTeach.live.triesOne")
+                                            : t("classTeach.live.tries", { count: item.tries })}
                                     </span>
                                     <span className="text-gm-ink-soft inline-flex items-center gap-1">
                                         <Hourglass className="h-3.5 w-3.5" aria-hidden="true" />
