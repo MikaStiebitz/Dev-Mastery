@@ -30,6 +30,7 @@ import {
     useProgress,
 } from "~/lib/progress";
 
+import { ExamCourseRow } from "../exam/ExamCourseRow";
 import { StageBar } from "../sheet/StageBar";
 
 /**
@@ -178,6 +179,7 @@ function CoursePanel({ course }: { course: Course }) {
                     />
                 ))}
             </ol>
+            <ExamCourseRow course={course} />
         </>
     );
 }

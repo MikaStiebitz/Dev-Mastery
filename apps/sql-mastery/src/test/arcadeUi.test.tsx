@@ -74,6 +74,7 @@ describe("arcade page", () => {
         fireEvent.click(screen.getByTestId("arcade-next"));
         expect(screen.getByTestId("arcade-result")).toHaveTextContent("460");
         expect(screen.getByTestId("arcade-result")).toHaveTextContent("+20 coins");
+        expect(screen.getByRole("button", { name: "Share score" })).toBeInTheDocument();
 
         const stored = parseArcade(localStorage.getItem(ARCADE_KEY));
         expect(stored.games["bug-hunt"]).toEqual({ best: 460, plays: 1, paid: true });

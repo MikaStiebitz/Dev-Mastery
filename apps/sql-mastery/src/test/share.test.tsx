@@ -91,6 +91,12 @@ describe("cards", () => {
         expect(sqlShareAdapter.text(card, t)).toContain("★★★");
     });
 
+    it("links an arcade score to the arcade", () => {
+        const card = arcadeCard(640, 900);
+        expect(kindOf(card).url(card)).toBe("https://sqlmastery.app/arcade/");
+        expect(kindOf(card).filenameSubject(card)).toBe("arcade-join-detective");
+    });
+
     it("links the progress card to the home page and counts everything done", () => {
         const card = progressCard();
         expect(kindOf(card).url(card)).toBe("https://sqlmastery.app/");
@@ -189,6 +195,14 @@ function recordingContext(texts: string[]) {
     });
 }
 
+const arcadeCard = (score: number, previousBest: number): SqlShareCard => ({
+    kind: "arcade",
+    gameId: "join-detective",
+    gameName: "Join Detective",
+    score,
+    previousBest,
+});
+
 describe("drawing", () => {
     let texts: string[] = [];
     beforeEach(() => {
@@ -206,6 +220,8 @@ describe("drawing", () => {
         ["a level", levelCard],
         ["a level that changed data", () => ({ ...levelCard(), result: null })],
         ["progress", progressCard],
+        ["an arcade score", () => arcadeCard(640, 900)],
+        ["an arcade best", () => arcadeCard(1210, 900)],
     ];
 
     for (const [name, make] of cards) {

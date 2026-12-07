@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 
+import { SqlShareTrigger } from "~/components/share/ShareButtons";
 import { Sheet } from "~/components/sheet/Sheet";
 import { useI18n } from "~/contexts/LanguageContext";
 import { ARCADE_GAMES, arcadeCoins, maxArcadeCoins, type ArcadeGameId, type ArcadeRun } from "~/lib/arcade/games";
@@ -80,12 +81,25 @@ function ArcadeResult({ run, onAgain, onBack }: { run: ArcadeRun; onAgain: () =>
                         </span>
                     )}
                 </div>
-                <div className="mt-2 grid w-full max-w-sm grid-cols-1 gap-2 sm:grid-cols-2">
-                    <Button onClick={onAgain}>
+                <SqlShareTrigger
+                    variant="default"
+                    size="lg"
+                    className="mt-2 w-full max-w-sm"
+                    label={t("share.button.arcade")}
+                    build={() => ({
+                        kind: "arcade",
+                        gameId: run.gameId,
+                        gameName: t(`arcade.game.${run.gameId}.name` as const),
+                        score: run.score,
+                        previousBest: run.previousBest,
+                    })}
+                />
+                <div className="grid w-full max-w-sm grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Button variant="outline" onClick={onAgain}>
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
                         {t("arcade.result.again")}
                     </Button>
-                    <Button variant="outline" onClick={onBack}>
+                    <Button variant="ghost" onClick={onBack}>
                         {t("arcade.back")}
                     </Button>
                 </div>

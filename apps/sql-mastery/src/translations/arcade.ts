@@ -95,6 +95,17 @@ const en = {
     "arcade.join.why.RIGHT": "RIGHT JOIN keeps every row of the right table and fills NULL where nothing matches.",
     "arcade.join.why.FULL": "FULL JOIN keeps every row of both tables, with NULL on whichever side has no partner.",
     "arcade.join.whyNull": "A NULL key never matches anything, not even another NULL.",
+
+    "share.button.arcade": "Share score",
+    "share.dialog.title.arcade": "Share your score",
+    "share.text.arcade": "I scored {score} points in {game} on SQL Mastery. Can you beat it?",
+    "share.card.arcadeKicker": "SQL Arcade",
+    "share.card.arcadeNewBest": "New best!",
+    "share.card.arcadePoints": "Points",
+    "share.card.arcadeBestLabel": "Best",
+    "share.card.arcadeChallenge": "Can you beat it?",
+    "share.card.arcadeScore": "SCORE",
+    "share.card.arcadeBest": "Best {score}",
 };
 
 const de: Record<keyof typeof en, string> = {
@@ -189,6 +200,17 @@ const de: Record<keyof typeof en, string> = {
     "arcade.join.why.RIGHT": "RIGHT JOIN behält jede Zeile der rechten Tabelle und füllt NULL auf, wo nichts passt.",
     "arcade.join.why.FULL": "FULL JOIN behält jede Zeile beider Tabellen, mit NULL auf der Seite ohne Partner.",
     "arcade.join.whyNull": "Ein NULL-Schlüssel passt zu nichts, nicht einmal zu einem anderen NULL.",
+
+    "share.button.arcade": "Ergebnis teilen",
+    "share.dialog.title.arcade": "Teile deinen Punktestand",
+    "share.text.arcade": "Ich habe {score} Punkte in „{game}“ bei SQL Mastery geholt. Schaffst du mehr?",
+    "share.card.arcadeKicker": "SQL-Arcade",
+    "share.card.arcadeNewBest": "Neuer Bestwert!",
+    "share.card.arcadePoints": "Punkte",
+    "share.card.arcadeBestLabel": "Bestwert",
+    "share.card.arcadeChallenge": "Schaffst du mehr?",
+    "share.card.arcadeScore": "PUNKTE",
+    "share.card.arcadeBest": "Bestwert {score}",
 };
 
 export const arcadeStrings = { en, de };
