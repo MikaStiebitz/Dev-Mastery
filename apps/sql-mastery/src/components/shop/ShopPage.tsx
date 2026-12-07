@@ -17,6 +17,7 @@ import {
 import { buyItem, setExtra, setTheme, useCoins } from "~/lib/shopStore";
 
 import { PageLayout } from "../layout/PageLayout";
+import { BaristaTile } from "../support/BaristaTile";
 
 const ICONS: Record<string, LucideIcon> = {
     phosphor: Palette,
@@ -267,6 +268,7 @@ export function ShopPage() {
                                             </li>
                                         );
                                     })}
+                                    {kind === "theme" && <BaristaTile />}
                                 </ul>
                             </section>
                         );

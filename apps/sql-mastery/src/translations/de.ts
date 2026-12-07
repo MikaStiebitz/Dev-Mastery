@@ -7,6 +7,7 @@ import type { TranslationKey } from "./en";
 import { learnStrings } from "./learn";
 import { pwaDe } from "./pwa";
 import { sheetStrings } from "./sheet";
+import { supportStrings } from "./support";
 
 /** Deutsche UI-Texte. Level-Texte stehen bei den Leveln (src/content). */
 export const de: Record<TranslationKey, string> = {
@@ -22,6 +23,7 @@ export const de: Record<TranslationKey, string> = {
     "nav.playground": "Spielwiese",
     "nav.language": "Sprache",
     "nav.sister": "Git Mastery",
+    "nav.starOnGithub": "Gib uns einen Stern auf GitHub",
     "nav.sisterHint": "Das Schwesterspiel für Git",
     "nav.xp": "{xp} XP",
 
@@ -196,4 +198,5 @@ export const de: Record<TranslationKey, string> = {
     ...learnStrings.de,
     ...sheetStrings.de,
     ...classroomStrings.de,
+    ...supportStrings.de,
 };
