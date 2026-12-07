@@ -26,9 +26,10 @@ import { join, resolve } from "node:path";
 export function hubHeaders(prefix, { indexable = false } = {}) {
     const base = `/${prefix}`;
     return `# Written by apps/hub/scripts/stage-subpath.mjs for the copy served at devmastery.org${base}/.
-# Next puts a content hash in every file name under _next/static/, so those never change.
+# Hashed file names, but revalidated (a cheap 304): Cloudflare puts these headers on the 404 page
+# too, and a long max-age kept a 404 seen mid-deploy in the browser for a year.
 ${base}/_next/static/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 # The service worker and the manifest are re-checked on every visit, so a deploy reaches installed apps.
 ${base}/sw.js

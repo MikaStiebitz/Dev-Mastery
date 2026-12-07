@@ -1,7 +1,9 @@
 # Response headers for the static site on Cloudflare (Workers static assets read this file).
-# Next puts a content hash in every file name under /_next/static/, so those never change.
+# Next puts a content hash in every file name under /_next/static/, but the browser must still
+# revalidate (a cheap 304): Cloudflare puts these headers on the 404 page too, so a long max-age
+# made a 404 seen mid-deploy stick in the browser for a year and broke the page (2026-12-07).
 /_next/static/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 # The worker and the manifest are re-checked on every visit, so a deploy reaches installed apps.
 /sw.js
