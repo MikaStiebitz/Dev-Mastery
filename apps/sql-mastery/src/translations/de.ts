@@ -6,11 +6,14 @@ import { classroomPlusStrings } from "./classroomPlus";
 import { coursesDe } from "./courses";
 import type { TranslationKey } from "./en";
 import { learnStrings } from "./learn";
+import { pwaDe } from "./pwa";
 import { sheetStrings } from "./sheet";
+import { supportStrings } from "./support";
 
 /** Deutsche UI-Texte. Level-Texte stehen bei den Leveln (src/content). */
 export const de: Record<TranslationKey, string> = {
     ...coursesDe,
+    ...pwaDe,
     "meta.title": "SQL Mastery - SQL spielend lernen",
     "meta.description":
         "Lerne SQL mit echtem SQLite direkt im Browser: kurze Level, sofortiges Feedback, Antworten werden am Ergebnis geprüft.",
@@ -21,6 +24,7 @@ export const de: Record<TranslationKey, string> = {
     "nav.playground": "Spielwiese",
     "nav.language": "Sprache",
     "nav.sister": "Git Mastery",
+    "nav.starOnGithub": "Gib uns einen Stern auf GitHub",
     "nav.sisterHint": "Das Schwesterspiel für Git",
     "nav.xp": "{xp} XP",
 
@@ -196,4 +200,5 @@ export const de: Record<TranslationKey, string> = {
     ...sheetStrings.de,
     ...classroomStrings.de,
     ...classroomPlusStrings.de,
+    ...supportStrings.de,
 };

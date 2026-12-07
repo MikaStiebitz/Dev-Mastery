@@ -5,11 +5,14 @@ import { classroomStrings } from "./classroom";
 import { classroomPlusStrings } from "./classroomPlus";
 import { coursesEn } from "./courses";
 import { learnStrings } from "./learn";
+import { pwaEn } from "./pwa";
 import { sheetStrings } from "./sheet";
+import { supportStrings } from "./support";
 
 /** English UI strings. Level texts live with the levels (src/content). */
 export const en = {
     ...coursesEn,
+    ...pwaEn,
     "meta.title": "SQL Mastery - Learn SQL Through Play",
     "meta.description":
         "Learn SQL with real SQLite running in your browser: short levels, instant feedback, answers checked by their result.",
@@ -20,6 +23,7 @@ export const en = {
     "nav.playground": "Playground",
     "nav.language": "Language",
     "nav.sister": "Git Mastery",
+    "nav.starOnGithub": "Star us on GitHub",
     "nav.sisterHint": "The sister game for Git",
     "nav.xp": "{xp} XP",
 
@@ -194,6 +198,7 @@ export const en = {
     ...sheetStrings.en,
     ...classroomStrings.en,
     ...classroomPlusStrings.en,
+    ...supportStrings.en,
 } as const;
 
 export type TranslationKey = keyof typeof en;

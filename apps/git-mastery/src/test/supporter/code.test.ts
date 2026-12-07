@@ -101,7 +101,7 @@ describe("scripts/supporter-code.mjs", () => {
     it("makes codes the app accepts, from the key it just created", async () => {
         const dir = mkdtempSync(join(tmpdir(), "supporter-"));
         const publicKeyFile = join(dir, "publicKey.ts");
-        copyFileSync(join(process.cwd(), "src/lib/supporter/publicKey.ts"), publicKeyFile);
+        copyFileSync(join(process.cwd(), "../../packages/supporter/src/publicKey.ts"), publicKeyFile);
         const env = {
             ...process.env,
             GITMASTERY_SUPPORTER_KEY: join(dir, "key"),
@@ -116,7 +116,7 @@ describe("scripts/supporter-code.mjs", () => {
         expect(await verifySupporterCode(code, publicKey)).toEqual({ ok: true, payload: { v: 1, n: "Grace Hopper" } });
 
         // `sync` derives the very same public key from the private key, for a fresh checkout.
-        copyFileSync(join(process.cwd(), "src/lib/supporter/publicKey.ts"), publicKeyFile);
+        copyFileSync(join(process.cwd(), "../../packages/supporter/src/publicKey.ts"), publicKeyFile);
         execFileSync("node", [script, "sync"], { env });
         expect(/SUPPORTER_PUBLIC_KEY = "([^"]+)"/.exec(readFileSync(publicKeyFile, "utf8"))![1]).toBe(publicKey);
 

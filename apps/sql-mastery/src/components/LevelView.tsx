@@ -22,6 +22,7 @@ import { ClassBanner } from "~/components/classroom/ClassBanner";
 import { ClassHintNote } from "~/components/classroom/ClassHintNote";
 import { ClassLevelNotice } from "~/components/classroom/ClassLevelNotice";
 import { useLevelPolicy } from "~/components/classroom/useLevelPolicy";
+import { SupportCard } from "~/components/support/SupportCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import {
     ALL_LEVELS,
@@ -471,7 +472,12 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 console={{
                     path: `~/${course.id}/${level.id}.db`,
                     placeholder: level.starter,
-                    footer: banner,
+                    footer: solved ? (
+                        <>
+                            {banner}
+                            <SupportCard />
+                        </>
+                    ) : null,
                     onReset: () => void sql.reset(),
                     resetLabel: t("level.reset"),
                 }}

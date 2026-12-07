@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetSupporter, readSupporter, redeemSupporterCode, SUPPORTER_KEY } from "~/lib/supporter/store";
-import * as code from "~/lib/supporter/code";
+import * as code from "@mastery/supporter/code";
 
 describe("supporter store", () => {
     beforeEach(() => {

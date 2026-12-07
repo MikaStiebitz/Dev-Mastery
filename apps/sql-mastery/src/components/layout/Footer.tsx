@@ -5,8 +5,10 @@ import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { useEngineVersion } from "~/lib/engine";
+import { InstallAppButton } from "~/components/pwa/InstallAppButton";
 import { GIT_MASTERY_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
 
+import { SupportFooterLink } from "../support/SupportButton";
 import { Brand } from "./Brand";
 
 const linkClass =
@@ -64,10 +66,12 @@ export function Footer() {
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         {t("footer.source")}
                     </a>
+                    <SupportFooterLink className={linkClass} />
                     <a href={IMPRINT_URL} className={linkClass}>
                         <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         Impressum
                     </a>
+                    <InstallAppButton className={linkClass} />
                 </div>
             </div>
         </footer>
