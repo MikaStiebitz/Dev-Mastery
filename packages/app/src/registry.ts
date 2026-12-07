@@ -159,7 +159,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
     {
         id: "rust",
         name: "Rust Mastery",
-        status: "soon",
+        status: "live",
         path: "/rust/",
         domain: null,
         icon: "cog",
@@ -169,8 +169,8 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
             de: "Ownership, Borrowing und der Compiler als Sparringspartner",
         },
         prompt: "let mut total: u32 = 0;",
-        progress: null,
-        accountApp: null,
+        progress: { key: "rust-mastery-progress", format: "levels" },
+        accountApp: "rust",
     },
     {
         id: "agentic",

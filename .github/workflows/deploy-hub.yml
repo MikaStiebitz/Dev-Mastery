@@ -9,6 +9,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   python apps/python-mastery (/python) -> Worker python-mastery-hub, route devmastery.org/python/*
 #   agentic apps/agentic-mastery (/agentic) -> Worker agentic-mastery-hub, route devmastery.org/agentic/*
 #   terminal apps/terminal-mastery (/terminal) -> Worker terminal-mastery-hub, route devmastery.org/terminal/*
+#   rust apps/rust-mastery (/rust) -> Worker rust-mastery-hub, route devmastery.org/rust/*
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
 # hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this
@@ -29,6 +30,7 @@ on:
             - "apps/python-mastery/**"
             - "apps/agentic-mastery/**"
             - "apps/terminal-mastery/**"
+            - "apps/rust-mastery/**"
             - "packages/account/**"
             - "packages/app/**"
             - "packages/i18n/**"
@@ -56,6 +58,7 @@ jobs:
             python: ${{ steps.filter.outputs.python }}
             agentic: ${{ steps.filter.outputs.agentic }}
             terminal: ${{ steps.filter.outputs.terminal }}
+            rust: ${{ steps.filter.outputs.rust }}
         steps:
             - uses: actions/checkout@v4
             - uses: dorny/paths-filter@v3
@@ -114,6 +117,14 @@ jobs:
                       terminal:
                         - *shared
                         - "apps/terminal-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/i18n/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      rust:
+                        - *shared
+                        - "apps/rust-mastery/**"
                         - "packages/account/**"
                         - "packages/app/**"
                         - "packages/i18n/**"
@@ -291,6 +302,46 @@ jobs:
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   workingDirectory: apps/terminal-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    rust:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.rust == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-rust
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/rust/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Rust Mastery for /rust
+              working-directory: apps/rust-mastery
+              env:
+                  RUST_MASTERY_BASE_PATH: /rust
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            # Rust Mastery has no domain of its own, so its copy under the hub is the one to index.
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/rust-mastery rust --indexable
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /rust was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/rust-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc
 

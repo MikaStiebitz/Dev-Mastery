@@ -87,6 +87,9 @@ export const en = {
     "terminal.pitch":
         "Learn the Linux shell in a terminal that lives in your browser. Navigate folders, chain commands with pipes, search with grep and find, set permissions, manage processes and write scripts. Every level checks what your commands did, not what you typed.",
     "terminal.facts": "Simulated Bash in the browser · files, pipes, permissions, scripts · 3 courses · exam + certificate",
+    "rust.pitch":
+        "Think like the compiler. Predict what a program prints, find the line the borrow checker rejects and pick the fix; every wrong answer shows the real rustc message. No download, it works offline.",
+    "rust.facts": "Ownership and borrowing puzzles · rustc messages · 3 courses · exam + certificate",
     "python.pitch":
         "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
     "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",

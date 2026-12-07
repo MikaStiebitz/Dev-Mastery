@@ -37,6 +37,7 @@ jobs:
             sql: ${{ steps.areas.outputs.sql }}
             frontend: ${{ steps.areas.outputs.frontend }}
             terminal: ${{ steps.areas.outputs.terminal }}
+            rust: ${{ steps.areas.outputs.rust }}
             packages: ${{ steps.areas.outputs.packages }}
             worker: ${{ steps.areas.outputs.worker }}
             python: ${{ steps.areas.outputs.python }}
@@ -245,6 +246,27 @@ jobs:
         defaults:
             run:
                 working-directory: apps/terminal-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Rust Mastery: typecheck, the content checks (every task solvable, every message well formed) and the export.
+    rust-mastery:
+        name: Rust Mastery
+        needs: changes
+        if: needs.changes.outputs.rust == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/rust-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

@@ -104,6 +104,15 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
             arcadeGames: new Set<string>(),
         },
     ],
+    [
+        "rust",
+        {
+            id: "rust",
+            courses: new Set(["beginner", "advanced", "pro"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
 ]);
 
 /** A Map lookup, so `__proto__` is just an unknown app. */

@@ -52,6 +52,9 @@ describe("the hub's home page", () => {
         for (const link of screen.getAllByRole("link", { name: /play terminal mastery/i })) {
             expect(link).toHaveAttribute("href", "/terminal/");
         }
+        for (const link of screen.getAllByRole("link", { name: /play rust mastery/i })) {
+            expect(link).toHaveAttribute("href", "/rust/");
+        }
         expect(screen.getByRole("link", { name: /gitmastery\.me/i })).toHaveAttribute("href", "https://gitmastery.me/");
         expect(screen.getByRole("link", { name: /pick a game/i })).toHaveAttribute("href", "#games");
     });
@@ -83,7 +86,7 @@ describe("the catalogue and the account", () => {
         localStorage.setItem("dev-mastery-language", "en");
         localStorage.setItem("dev-mastery-language-explicit", "1");
         await renderHome();
-        for (const name of ["API Mastery", "Rust Mastery"]) {
+        for (const name of ["API Mastery"]) {
             expect(screen.getByText(name)).toBeInTheDocument();
             expect(screen.queryByRole("link", { name: new RegExp(name) })).toBeNull();
         }

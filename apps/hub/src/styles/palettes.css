@@ -144,3 +144,26 @@
     /* The cabinet's sticker: Terminal's magenta signature on phosphor green. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-rust {
+    --color-gm-void: oklch(0.17 0.012 55);
+    --color-gm-night: oklch(0.215 0.018 52);
+    --color-gm-deep: oklch(0.265 0.026 50);
+    --color-gm-line: oklch(0.38 0.035 50);
+    --color-gm-grape: oklch(0.52 0.12 245);
+    --color-gm-grape-hi: oklch(0.7 0.11 240);
+    --color-gm-grape-edge: oklch(0.34 0.09 248);
+    --color-gm-cyan: oklch(0.75 0.16 52);
+    --color-gm-cyan-edge: oklch(0.54 0.15 45);
+    --color-gm-lime: oklch(0.84 0.15 135);
+    --color-gm-lime-edge: oklch(0.6 0.13 138);
+    --color-gm-coral: oklch(0.7 0.19 25);
+    --color-gm-coral-edge: oklch(0.5 0.17 25);
+    --color-gm-gold: oklch(0.88 0.14 92);
+    --color-gm-gold-edge: oklch(0.65 0.12 85);
+    --color-gm-ink: oklch(0.97 0.008 70);
+    --color-gm-ink-soft: oklch(0.87 0.02 65);
+    --color-gm-ink-dim: oklch(0.74 0.03 60);
+    /* The cabinet's sticker: Rust's rust orange. */
+    --cabinet-accent: var(--color-gm-cyan);
+}

@@ -15,9 +15,9 @@ describe("AppSwitcher", () => {
         const git = screen.getByRole("menuitem", { name: /Git Mastery/ });
         expect(git).toHaveAttribute("aria-current", "page");
         expect(screen.getByRole("menuitem", { name: /SQL Mastery/ })).toHaveAttribute("href", "/sql/");
-        const rust = screen.getByRole("menuitem", { name: /Rust Mastery/ });
-        expect(rust).toHaveAttribute("aria-disabled", "true");
-        expect(rust).not.toHaveAttribute("href");
+        const announced = screen.getByRole("menuitem", { name: /API Mastery/ });
+        expect(announced).toHaveAttribute("aria-disabled", "true");
+        expect(announced).not.toHaveAttribute("href");
         expect(screen.queryByText(/Regex/)).toBeNull();
     });
 
