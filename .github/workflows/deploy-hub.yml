@@ -5,6 +5,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   hub  apps/hub                -> Worker dev-mastery-hub, custom domain devmastery.org
 #   git  apps/git-mastery (/git) -> Worker git-mastery-hub, route devmastery.org/git/*
 #   sql  apps/sql-mastery (/sql) -> Worker sql-mastery-hub, route devmastery.org/sql/*
+#   agentic apps/agentic-mastery (/agentic) -> Worker agentic-mastery-hub, route devmastery.org/agentic/*
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
 # hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this
@@ -21,6 +22,7 @@ on:
             - "apps/hub/**"
             - "apps/git-mastery/**"
             - "apps/sql-mastery/**"
+            - "apps/agentic-mastery/**"
             - "packages/account/**"
             - "packages/app/**"
             - "packages/i18n/**"
@@ -43,6 +45,7 @@ jobs:
             hub: ${{ steps.filter.outputs.hub }}
             git: ${{ steps.filter.outputs.git }}
             sql: ${{ steps.filter.outputs.sql }}
+            agentic: ${{ steps.filter.outputs.agentic }}
         steps:
             - uses: actions/checkout@v4
             - uses: dorny/paths-filter@v3
@@ -78,6 +81,14 @@ jobs:
                         - "packages/i18n/**"
                         - "packages/sql-engine/**"
                         - "packages/supporter/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      agentic:
+                        - *shared
+                        - "apps/agentic-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/i18n/**"
                         - "packages/ui/**"
                         - "apps/hub/scripts/stage-subpath.mjs"
 
@@ -204,5 +215,45 @@ jobs:
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   workingDirectory: apps/sql-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    agentic:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.agentic == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-agentic
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/agentic/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Agentic Mastery for /agentic
+              working-directory: apps/agentic-mastery
+              env:
+                  AGENTIC_MASTERY_BASE_PATH: /agentic
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/agentic-mastery agentic
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /agentic was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/agentic-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc

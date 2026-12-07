@@ -37,6 +37,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "sql.pitch":
         "Echtes SQLite läuft in deinem Browser. Schreib Abfragen, ändere Tabellen und sieh jede Zeile, sobald du auf Ausführen drückst.",
     "sql.facts": "SQLite im Browser · Abfrage-Editor · Prüfung + Zertifikat",
+    "agentic.pitch":
+        "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
+    "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 3 Kurse · Prüfung + Zertifikat",
 
     "next.title": "Bald im Automaten",
     "next.intro": "Die nächsten Apps sind unterwegs. Sie kommen genau hierher, auf devmastery.org, mit demselben Konto.",
