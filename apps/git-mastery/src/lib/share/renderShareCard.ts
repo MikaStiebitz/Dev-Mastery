@@ -57,7 +57,7 @@ function mark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number,
     ctx.restore();
 }
 
-const THEME: PosterTheme = { colors: C, brandName: "GitMastery", host: "gitmastery.me", drawMark: mark };
+const THEME: PosterTheme = { colors: C, brandName: "Git Mastery", host: "gitmastery.me", drawMark: mark };
 
 /* ─── Card content ─────────────────────────────────────────────────────────────────────────── */
 

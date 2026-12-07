@@ -65,7 +65,7 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
                             <span className="border-gm-grape-edge bg-gm-grape text-gm-ink group-hover:border-gm-lime-edge group-hover:bg-gm-lime group-hover:text-gm-void flex h-9 w-9 items-center justify-center rounded-[0.7rem] border-2 transition-colors duration-150">
                                 <GitBranch className="h-5 w-5" aria-hidden="true" />
                             </span>
-                            <span className="font-display text-gm-ink text-lg">GitMastery</span>
+                            <span className="font-display text-gm-ink text-lg">Git Mastery</span>
                         </Link>
 
                         {/* The way to every other app: one small card under the mark, to the hub at
