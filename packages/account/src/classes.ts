@@ -36,8 +36,51 @@ export interface StudentClassSummary {
     note: string;
     /** The levels the class follows, in teaching order. */
     levels: LevelId[];
+    /** The class's levels are meant to be played in order. Absent from older Workers. */
+    sequential?: boolean;
     dueAt: string | null;
+    /** Absent from Workers deployed before migration 0007: read it with `classRules`. */
+    rules?: ClassRules;
     joinedAt: string;
+}
+
+// ── Rules ────────────────────────────────────────────────────────────────────
+
+/** How much help the hints give on a class's levels. The Worker's `HintPolicy`. */
+export type HintPolicy = "on" | "after" | "off";
+export const HINT_POLICIES: readonly HintPolicy[] = ["on", "after", "off"];
+/** Failed tries (errors and wrong answers together) before `after` opens the hints. The Worker's. */
+export const HINTS_AFTER_ATTEMPTS = 2;
+
+/** One level's overrides; null follows the class. */
+export interface LevelRule {
+    dueAt: string | null;
+    hints: HintPolicy | null;
+}
+
+/** A class's rules, as the Worker answers them. */
+export interface ClassRules {
+    hints: HintPolicy;
+    /** False switches the query builder off on the class's levels. */
+    builder: boolean;
+    levels: Record<LevelId, LevelRule>;
+}
+
+export const DEFAULT_RULES: ClassRules = Object.freeze({ hints: "on", builder: true, levels: {} }) as ClassRules;
+
+/** A class's rules, or the defaults when the Worker did not send any. */
+export function classRules(value: { rules?: ClassRules } | undefined | null): ClassRules {
+    return value?.rules ?? DEFAULT_RULES;
+}
+
+/** The hint policy that applies on one level of a class. */
+export function levelHints(rules: ClassRules, levelId: LevelId): HintPolicy {
+    return rules.levels[levelId]?.hints ?? rules.hints;
+}
+
+/** The deadline of one level: its own, else the class's. */
+export function levelDue(rules: ClassRules, classDue: string | null, levelId: LevelId): string | null {
+    return rules.levels[levelId]?.dueAt ?? classDue;
 }
 
 export interface CompletedLevel {
@@ -45,6 +88,21 @@ export interface CompletedLevel {
     at: string;
     /** 1 to 3. */
     stars: number;
+    /** How the first completion went; absent or null when the student's build did not report it. */
+    mistakes?: number | null;
+    wrong?: number | null;
+    hinted?: boolean | null;
+    seconds?: number | null;
+}
+
+/** An unsolved class level the student opened, and how it is going. */
+export interface LevelAttempt {
+    mistakes: number;
+    wrong: number;
+    hinted: boolean;
+    startedAt: string;
+    /** The latest report. */
+    updatedAt: string;
 }
 
 export interface MemberProgress {
@@ -56,6 +114,8 @@ export interface MemberProgress {
     current: LevelId | null;
     /** Only the class's levels. */
     completed: Record<LevelId, CompletedLevel>;
+    /** Unsolved class levels the student opened. Absent when there are none, and from older Workers. */
+    attempts?: Record<LevelId, LevelAttempt>;
 }
 
 export interface TeacherClassDetail {
@@ -65,8 +125,12 @@ export interface TeacherClassDetail {
     code: string;
     note: string;
     levels: LevelId[];
+    /** Absent from older Workers. */
+    sequential?: boolean;
     joinOpen: boolean;
     dueAt: string | null;
+    /** Absent from Workers deployed before migration 0007: read it with `classRules`. */
+    rules?: ClassRules;
     createdAt: string;
     updatedAt: string;
     /** Ordered by username, ignoring case. */
@@ -98,12 +162,30 @@ export interface ClassInput {
     name?: string;
     note?: string;
     joinOpen?: boolean;
+    /** The class's levels in teaching order. Empty follows the app's whole catalog. */
+    levels?: LevelId[];
+    sequential?: boolean;
+    /** ISO time; null removes the deadline. */
+    dueAt?: string | null;
+    /** Replaces the rules whole. */
+    rules?: ClassRules;
+}
+
+/** How an unsolved class level is going, for the teacher (`POST /v1/apps/:app/attempt`). */
+export interface AttemptReport {
+    level: LevelId;
+    mistakes: number;
+    wrong: number;
+    hinted: boolean;
+    /** ISO time the level was first opened. */
+    startedAt: string;
 }
 
 /** Upper bounds the Worker enforces (`worker/src/classroom.ts`). The UI uses them to explain. */
 export const CLASS_LIMITS = Object.freeze({
     nameMax: 60,
     noteMax: 500,
+    levelsMax: 120,
     classesPerTeacher: 30,
     membersPerClass: 200,
     classesPerStudent: 20,
@@ -152,6 +234,11 @@ export interface ClassroomClient {
     join(token: string, code: string): Promise<ApiResult<{ class: StudentClassSummary }>>;
     leave(token: string, id: number): Promise<ApiResult<Empty>>;
     removeMember(token: string, id: number, username: string): Promise<ApiResult<Empty>>;
+    /**
+     * Tell the teacher how an unsolved level is going. The Worker stores it only for a level a class
+     * of the account follows, and answers 204 either way.
+     */
+    reportAttempt(token: string, report: AttemptReport): Promise<ApiResult<Empty>>;
 }
 
 /**
@@ -203,5 +290,7 @@ export function createClassroomClient(client: Pick<AccountClient, "app" | "call"
         leave: (token, id) => client.call<Empty>(scoped(`/v1/classes/${id}/leave`), { method: "POST", token }),
         removeMember: (token, id, username) =>
             client.call<Empty>(scoped(`/v1/classes/${id}/remove`), { method: "POST", token, body: { username } }),
+        reportAttempt: (token, report) =>
+            client.call<Empty>(`/v1/apps/${app}/attempt`, { method: "POST", token, body: report }),
     };
 }

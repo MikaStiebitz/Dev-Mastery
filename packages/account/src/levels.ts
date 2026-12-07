@@ -7,10 +7,43 @@
 
 export type Stars = 1 | 2 | 3;
 
-export interface LevelRecord {
+export interface LevelRecord extends LevelStats {
     stars: Stars;
     /** ISO 8601 time of the first completion. */
     at: string;
+}
+
+/**
+ * How the first completion of a level went, for a class's statistics. Optional: older saves and
+ * older builds have none, and the Worker stores none it was not sent. They travel with the record
+ * whose `at` is earliest, so a replay for more stars never replaces how the level first went.
+ */
+export interface LevelStats {
+    /** Statements that failed with an error. */
+    mistakes?: number;
+    /** Answers that ran but were not the solution. */
+    wrong?: number;
+    /** Whether the hints were opened. */
+    hinted?: boolean;
+    /** Seconds from first opening the level to solving it. */
+    seconds?: number;
+}
+
+const STAT_COUNTS = ["mistakes", "wrong", "seconds"] as const;
+
+function isStatCount(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/** The well-formed statistics of a record, and nothing else (the Worker refuses a batch over a bad one). */
+export function pickStats(value: object): LevelStats {
+    const source = value as Record<string, unknown>;
+    const stats: LevelStats = {};
+    for (const key of STAT_COUNTS) {
+        if (isStatCount(source[key])) stats[key] = Math.floor(source[key]);
+    }
+    if (typeof source.hinted === "boolean") stats.hinted = source.hinted;
+    return stats;
 }
 
 export type LevelMap = Readonly<Record<string, LevelRecord>>;
@@ -53,7 +86,7 @@ export function sanitizeLevels(value: unknown): LevelMap {
     for (const [id, record] of Object.entries(value as Record<string, unknown>)) {
         if (!record || typeof record !== "object") continue;
         const { stars, at } = record as Partial<LevelRecord>;
-        if (isLevelId(id) && isStars(stars) && isTime(at)) levels[id] = { stars, at };
+        if (isLevelId(id) && isStars(stars) && isTime(at)) levels[id] = { stars, at, ...pickStats(record) };
     }
     return levels;
 }
@@ -64,9 +97,16 @@ function earlier(a: string, b: string): string {
 
 /** The better of two results for one level: the higher stars, the earlier first completion. */
 export function mergeRecord(a: LevelRecord | undefined, b: LevelRecord | undefined): LevelRecord | undefined {
-    if (!a) return b && { stars: b.stars, at: b.at };
-    if (!b) return { stars: a.stars, at: a.at };
-    return { stars: a.stars >= b.stars ? a.stars : b.stars, at: earlier(a.at, b.at) };
+    if (!a) return b && { stars: b.stars, at: b.at, ...pickStats(b) };
+    if (!b) return { stars: a.stars, at: a.at, ...pickStats(a) };
+    // The statistics of the first completion, or the other side's when the first has none.
+    const [first, second] = Date.parse(b.at) < Date.parse(a.at) ? [b, a] : [a, b];
+    const firstStats = pickStats(first);
+    return {
+        stars: a.stars >= b.stars ? a.stars : b.stars,
+        at: earlier(a.at, b.at),
+        ...(Object.keys(firstStats).length > 0 ? firstStats : pickStats(second)),
+    };
 }
 
 /** Two saves as one: every level from either side, each with its best result. */
@@ -97,7 +137,9 @@ export function levelsToUpload(local: LevelMap, server: LevelMap): LevelEntry[] 
     for (const [id, record] of Object.entries(local)) {
         if (!isLevelEntry({ id, ...record })) continue;
         const known = server[id];
-        if (!known || record.stars > known.stars) entries.push({ id, stars: record.stars, at: record.at });
+        if (!known || record.stars > known.stars) {
+            entries.push({ id, stars: record.stars, at: record.at, ...pickStats(record) });
+        }
     }
     return entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
