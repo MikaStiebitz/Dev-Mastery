@@ -16,6 +16,8 @@ packages/*/coverage/
 /out/
 apps/*/.next/
 apps/*/out/
+# a game's export staged for its route under the hub (apps/hub/scripts/stage-subpath.mjs)
+apps/*/hub-dist/
 next-env.d.ts
 
 # production

@@ -36,6 +36,17 @@ describe("resolveBasePath", () => {
             }),
         ).toBe("");
     });
+
+    it("uses GIT_MASTERY_BASE_PATH as is, for the copy under the hub at devmastery.org/git", () => {
+        const actions = { GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "MikaStiebitz/Dev-Mastery" };
+        expect(resolveBasePath({ GIT_MASTERY_BASE_PATH: "/git" })).toBe("/git");
+        expect(resolveBasePath({ GIT_MASTERY_BASE_PATH: "git/" })).toBe("/git");
+        // The hub build keeps SITE_URL on gitmastery.me for canonical links; the explicit prefix still wins.
+        expect(resolveBasePath({ ...actions, SITE_URL: "https://gitmastery.me", GIT_MASTERY_BASE_PATH: "/git" })).toBe(
+            "/git",
+        );
+        expect(resolveBasePath({ ...actions, GIT_MASTERY_BASE_PATH: "  " })).toBe("/Dev-Mastery");
+    });
 });
 
 describe("normaliseBasePath", () => {

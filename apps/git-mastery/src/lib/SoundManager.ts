@@ -2,14 +2,15 @@
 
 import { useCallback } from "react";
 
-// Sound file paths - these would need to be added to public/sounds/
+// Files in public/sounds/, under the build's basePath (the copy under the hub is served from /git).
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const SOUND_PATHS = {
-    levelComplete: "/sounds/level-complete.mp3",
-    success: "/sounds/success.mp3",
-    achievement: "/sounds/achievement.mp3",
-    error: "/sounds/error.mp3",
-    click: "/sounds/click.mp3",
-    notification: "/sounds/notification.mp3",
+    levelComplete: `${BASE_PATH}/sounds/level-complete.mp3`,
+    success: `${BASE_PATH}/sounds/success.mp3`,
+    achievement: `${BASE_PATH}/sounds/achievement.mp3`,
+    error: `${BASE_PATH}/sounds/error.mp3`,
+    click: `${BASE_PATH}/sounds/click.mp3`,
+    notification: `${BASE_PATH}/sounds/notification.mp3`,
 };
 
 export class SoundManager {

@@ -25,6 +25,9 @@ const bungee = Bungee({ weight: "400", subsets: ["latin", "latin-ext"], display:
 
 const cloudflareAnalyticsToken = env.NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN;
 
+// Public files carry the basePath (the copy under the hub is served from /git); metadata icon URLs do not get it by themselves.
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
     title: "GitMastery - Master Git Through Play | Interactive Git Learning Platform",
     description:
@@ -74,12 +77,12 @@ export const metadata: Metadata = {
     // below is an opaque tile rather than a bare transparent glyph. Only one SVG is
     // declared: two competing `image/svg+xml` links made the picked icon ambiguous.
     icons: [
-        { rel: "icon", url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
-        { rel: "icon", url: "/logo.svg", type: "image/svg+xml", sizes: "any" },
-        { rel: "icon", url: "/icon-192.png", type: "image/png", sizes: "192x192" },
-        { rel: "icon", url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+        { rel: "icon", url: `${BASE_PATH}/favicon.ico`, sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+        { rel: "icon", url: `${BASE_PATH}/logo.svg`, type: "image/svg+xml", sizes: "any" },
+        { rel: "icon", url: `${BASE_PATH}/icon-192.png`, type: "image/png", sizes: "192x192" },
+        { rel: "icon", url: `${BASE_PATH}/icon-512.png`, type: "image/png", sizes: "512x512" },
         // iOS ignores SVG here, so this has to stay a raster asset.
-        { rel: "apple-touch-icon", url: "/apple-touch-icon.png", sizes: "180x180" },
+        { rel: "apple-touch-icon", url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180" },
     ],
     // The label under the Home Screen icon on iPhone and iPad; without it iOS truncates the page title.
     appleWebApp: {

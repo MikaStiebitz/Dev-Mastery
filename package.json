@@ -3,7 +3,7 @@
     "version": "0.0.0",
     "private": true,
     "type": "module",
-    "description": "Git Mastery and SQL Mastery: one platform, one learning engine per app.",
+    "description": "Dev Mastery: Git Mastery, SQL Mastery and the hub at devmastery.org. One platform, one learning engine per app.",
     "workspaces": [
         "packages/*",
         "apps/*"
@@ -11,8 +11,10 @@
     "scripts": {
         "dev": "npm run dev -w git-mastery",
         "dev:sql": "npm run dev -w sql-mastery",
+        "dev:hub": "npm run dev -w dev-mastery-hub",
         "build": "npm run build -w git-mastery",
         "build:sql": "npm run build -w sql-mastery",
+        "build:hub": "npm run build -w dev-mastery-hub",
         "test": "npm run test -w git-mastery",
         "test:run": "npm run test:run --workspaces --if-present",
         "typecheck": "npm run typecheck --workspaces --if-present",

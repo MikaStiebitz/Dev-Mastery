@@ -1,0 +1,30 @@
+// Git Mastery under the Dev Mastery hub: the same game, built with basePath /git, served as
+// Workers static assets on the route devmastery.org/git/*. There is no Worker script.
+//
+// The hub itself is a separate Worker with the custom domain devmastery.org (apps/hub/wrangler.jsonc);
+// Cloudflare gives this route precedence over that custom domain, so /git/... reaches this Worker.
+// Built, staged (apps/hub/scripts/stage-subpath.mjs puts out/ under hub-dist/git/) and deployed by
+// .github/workflows/deploy-hub.yml, only when this game changed. Setup: apps/hub/DEPLOY.md.
+{
+    "$schema": "../../worker/node_modules/wrangler/config-schema.json",
+    "name": "git-mastery-hub",
+    "account_id": "9e5ad6843121e1ce6d9ea2bb8371be3c",
+    "compatibility_date": "2026-12-01",
+
+    "assets": {
+        "directory": "./hub-dist",
+        // /git/missing gets hub-dist/git/404.html, the game's own 404 page (the nearest one up the path).
+        "not_found_handling": "404-page",
+        // /git redirects to /git/, and /git/x to /git/x/, the trailing-slash form Next exports.
+        "html_handling": "auto-trailing-slash",
+    },
+
+    // Two patterns: "/git/*" does not match the bare "/git".
+    "routes": [
+        { "pattern": "devmastery.org/git", "zone_name": "devmastery.org" },
+        { "pattern": "devmastery.org/git/*", "zone_name": "devmastery.org" },
+    ],
+
+    "workers_dev": false,
+    "preview_urls": false,
+}

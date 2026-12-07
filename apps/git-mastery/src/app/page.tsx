@@ -48,6 +48,9 @@ import { CoinMultiplierMark } from "~/components/seasonal/CoinMultiplierMark";
 import { useCoinMultiplier } from "~/hooks/useSeasonalEvent";
 import type { DifficultyLevel } from "~/types";
 
+// Public files carry the basePath (the copy under the hub at devmastery.org/git is served from /git).
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 /** The feature cartridge's game tiles: an outline in the game's arcade accent, never a cycle. */
 const CARTRIDGE_ACCENTS: Record<MinigameAccent, string> = {
     grape: "border-gm-grape-hi/50 text-gm-grape-hi",
@@ -133,13 +136,13 @@ function HeroBackdrop() {
             <video
                 ref={videoRef}
                 className="hero-video absolute inset-0 h-full w-full scale-105 object-cover object-[72%_50%]"
-                poster="/hero-rails.webp"
+                poster={`${BASE_PATH}/hero-rails.webp`}
                 muted
                 loop
                 playsInline
                 preload="none">
-                <source src="/hero-rails.webm" type="video/webm" />
-                <source src="/hero-rails.mp4" type="video/mp4" />
+                <source src={`${BASE_PATH}/hero-rails.webm`} type="video/webm" />
+                <source src={`${BASE_PATH}/hero-rails.mp4`} type="video/mp4" />
             </video>
             {/* Scrims keep the headline at AA contrast over the brightest frame */}
             <div className="bg-gm-void/65 absolute inset-0 lg:bg-transparent lg:bg-[linear-gradient(90deg,var(--color-gm-void)_0%,color-mix(in_oklch,var(--color-gm-void)_82%,transparent)_38%,transparent_72%)]"></div>
