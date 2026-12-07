@@ -37,15 +37,18 @@ import {
     visibleSeed,
     type LevelEntry,
 } from "~/content";
+import { examPath, findExam } from "~/content/exams";
 import { useWriteMode } from "~/lib/builderMode";
 import { getEngine } from "~/lib/engine";
 import { finishAttempt, flushReport, readAttempt, recordAttempt, setClassLevel } from "~/lib/attempts";
 import { hintsOpen } from "~/lib/classPolicy";
+import { useExamResults } from "~/lib/exam/results";
 import { countsForGrading, feedbackFor } from "~/lib/feedback";
 import { useLevelFunnel } from "~/lib/useLevelFunnel";
 import { usedTheTool } from "~/lib/objectives";
 import {
     completeLevel,
+    isCourseComplete,
     isCourseUnlocked,
     isUnlocked,
     nextOpenLevel,
@@ -568,7 +571,12 @@ function ObjectiveGrid({ items }: { items: { text: string; completed: boolean }[
 function useOnward(entry: LevelEntry): { href: string; label: string } {
     const { t, pick } = useI18n();
     const progress = useProgress();
+    const exams = useExamResults();
     if (entry.next) return { href: levelPath(entry.next.id), label: t("level.next") };
+    // The course's levels are all done and its exam is still open: that is the way on.
+    if (findExam(entry.course.id) && isCourseComplete(progress, entry.course) && !exams[entry.course.id]?.passed) {
+        return { href: examPath(entry.course.id), label: t("exam.onward") };
+    }
     const course = entry.nextCourse;
     if (!course) return { href: coursePath(entry.course.id), label: t("level.finish") };
     // A learner who skipped ahead may be halfway through the next course already.

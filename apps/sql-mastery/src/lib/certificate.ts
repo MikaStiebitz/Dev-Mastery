@@ -1,0 +1,433 @@
+import { fillTemplate } from "@mastery/i18n/fillTemplate";
+
+import { courseLevels, type Course, type Localized } from "~/content";
+import { findExam } from "~/content/exams";
+import type { ExamResults } from "~/lib/exam/results";
+import type { Progress } from "~/lib/progress";
+import { pageUrl } from "~/lib/site";
+
+/**
+ * Course certificates: one per course, earned with every level of the course done AND its final
+ * exam passed. Honest completion certificates issued by SQL Mastery itself, not an accredited
+ * qualification; the issuer on the image and in LinkedIn's form is always SQL Mastery.
+ *
+ * The certificate share card (lib/share/kinds/certificate.ts) draws the same image from the same
+ * facts, and issues the certificate through `issueCertificate()` so date and ID match the download.
+ */
+
+export const CERTIFICATE_ISSUER = "SQL Mastery";
+export const CERTIFICATE_SIGNATORY = "Mika Stiebitz";
+export const CERTIFICATE_DOMAIN = "sqlmastery.app";
+/** localStorage: course id → { date first issued, name issued to } on this device. */
+export const CERTIFICATE_ISSUED_KEY = "sql-mastery-certificate-issued";
+
+/** A4 landscape, the shape people expect of a certificate. */
+export const CERTIFICATE_SIZE = { width: 2000, height: 1414 } as const;
+
+/** The name a certificate gives each course: fuller than the course tab's "Beginner". */
+const CERTIFICATE_TITLES: Record<string, Localized> = {
+    beginner: { en: "SQL Fundamentals", de: "SQL-Grundlagen" },
+    "sql-advanced": { en: "Advanced SQL", de: "SQL für Fortgeschrittene" },
+};
+
+export function certificateTitle(course: Course): Localized {
+    return CERTIFICATE_TITLES[course.id] ?? { en: `SQL ${course.title.en}`, de: `SQL ${course.title.de}` };
+}
+
+export interface Certificate {
+    course: Course;
+    levelsTotal: number;
+    levelsDone: number;
+    stagesTotal: number;
+    levelsComplete: boolean;
+    /** The passed exam's best result; null while it is not passed. */
+    exam: { solved: number; total: number } | null;
+    /** Every level done, exam still to pass: the certificate is one exam away. */
+    examPending: boolean;
+    earned: boolean;
+}
+
+export function getCertificate(course: Course, progress: Progress, exams: ExamResults): Certificate {
+    const levels = courseLevels(course);
+    const levelsDone = levels.filter(entry => progress.levels[entry.level.id]).length;
+    const levelsComplete = levels.length > 0 && levelsDone === levels.length;
+    const record = exams[course.id];
+    // A course without an exam (none yet) cannot be certified: the exam is what the certificate says.
+    const exam = findExam(course.id) && record?.passed ? { solved: record.bestSolved, total: record.total } : null;
+    return {
+        course,
+        levelsTotal: levels.length,
+        levelsDone,
+        stagesTotal: course.stages.length,
+        levelsComplete,
+        exam,
+        examPending: levelsComplete && exam === null,
+        earned: levelsComplete && exam !== null,
+    };
+}
+
+/** Short, stable, readable id: the same name, course and date always give the same one. */
+export function getCertificateId(name: string, courseId: string, issuedAt: Date): string {
+    const input = `${name.trim().toLowerCase()}|sql:${courseId}|${formatIsoDate(issuedAt)}`;
+    let hash = 0x811c9dc5; // FNV-1a
+    for (let i = 0; i < input.length; i++) {
+        hash ^= input.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    const code = hash.toString(36).toUpperCase().padStart(7, "0").slice(-7);
+    const tier = courseId.replace(/^sql-/, "").slice(0, 3).toUpperCase();
+    return `SM-${tier}-${code}`;
+}
+
+export function formatIsoDate(date: Date): string {
+    return date.toISOString().slice(0, 10);
+}
+
+// ── Issued certificates ──────────────────────────────────────────────────────
+
+export interface IssuedCertificate {
+    /** ISO date (yyyy-mm-dd) of the first download. */
+    date: string;
+    name: string;
+}
+
+function readIssued(): Record<string, IssuedCertificate> {
+    try {
+        const data = JSON.parse(localStorage.getItem(CERTIFICATE_ISSUED_KEY) ?? "{}") as Record<string, unknown>;
+        const issued: Record<string, IssuedCertificate> = {};
+        for (const [course, value] of Object.entries(data ?? {})) {
+            const entry = value as Partial<IssuedCertificate>;
+            if (
+                typeof entry?.date === "string" &&
+                /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+                typeof entry.name === "string"
+            ) {
+                issued[course] = { date: entry.date, name: entry.name };
+            }
+        }
+        return issued;
+    } catch {
+        return {};
+    }
+}
+
+/** The certificate issued for a course on this device, if any. */
+export function getIssued(courseId: string): IssuedCertificate | undefined {
+    return readIssued()[courseId];
+}
+
+/**
+ * Issues a course's certificate to `name`: the first time, today's date is kept, so the ID stays the
+ * same for every later download. A new name keeps the date.
+ */
+export function issueCertificate(courseId: string, name: string, now = new Date()): IssuedCertificate {
+    const all = readIssued();
+    const entry = { date: all[courseId]?.date ?? formatIsoDate(now), name: name.trim() };
+    try {
+        localStorage.setItem(CERTIFICATE_ISSUED_KEY, JSON.stringify({ ...all, [courseId]: entry }));
+    } catch {
+        // Storage blocked: the certificate still downloads, the date is just not kept.
+    }
+    return entry;
+}
+
+/** LinkedIn's "Add to profile → Licenses & certifications" form, prefilled. */
+export function getLinkedInAddToProfileUrl(title: string, certId: string, issuedAt: Date): string {
+    const params = new URLSearchParams({
+        startTask: "CERTIFICATION_NAME",
+        name: `SQL Mastery: ${title}`,
+        organizationName: CERTIFICATE_ISSUER,
+        issueYear: String(issuedAt.getUTCFullYear()),
+        issueMonth: String(issuedAt.getUTCMonth() + 1),
+        certUrl: pageUrl("/"),
+        certId,
+    });
+    return `https://www.linkedin.com/profile/add?${params.toString()}`;
+}
+
+// ── The image ────────────────────────────────────────────────────────────────
+
+/** Every line of text on the certificate, already in the learner's language. */
+export interface CertificateText {
+    name: string;
+    date: string;
+    completed: string;
+    title: string;
+    scope: string;
+    exam: string;
+    role: string;
+    idLine: string;
+    badge: [string, string];
+    seal: string;
+}
+
+/** What the certificate says, independent of the language it is written in. */
+export interface CertificateFacts {
+    name: string;
+    courseId: string;
+    title: Localized;
+    /** ISO date (yyyy-mm-dd) the certificate is issued on. */
+    date: string;
+    levelsTotal: number;
+    stagesTotal: number;
+    examSolved: number;
+    examTotal: number;
+}
+
+/** The facts of an earned certificate, issued to `name` on `date`. */
+export function certificateFacts(certificate: Certificate, name: string, date: string): CertificateFacts {
+    return {
+        name: name.trim(),
+        courseId: certificate.course.id,
+        title: certificateTitle(certificate.course),
+        date,
+        levelsTotal: certificate.levelsTotal,
+        stagesTotal: certificate.stagesTotal,
+        examSolved: certificate.exam?.solved ?? 0,
+        examTotal: certificate.exam?.total ?? 0,
+    };
+}
+
+/** Noon UTC of an ISO date, so the day is the same in every time zone. */
+export const issueDate = (date: string) => new Date(`${date}T12:00:00Z`);
+
+/**
+ * Every line of the certificate in one language. `t` is the plain translation lookup (key → text),
+ * so the panel and the share card (which only gets a plain lookup) write the same certificate.
+ */
+export function certificateText(
+    facts: CertificateFacts,
+    t: (key: string) => string,
+    language: string,
+): CertificateText {
+    const date = issueDate(facts.date);
+    const id = getCertificateId(facts.name, facts.courseId, date);
+    const title = facts.title[language as keyof Localized] ?? facts.title.en;
+    return {
+        name: facts.name,
+        date: date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+        completed: t("cert.img.completed"),
+        title,
+        scope: fillTemplate(t("cert.img.scope"), { levels: facts.levelsTotal, stages: facts.stagesTotal }, language),
+        exam: fillTemplate(t("cert.img.exam"), { solved: facts.examSolved, total: facts.examTotal }, language),
+        role: t("cert.img.role"),
+        idLine: fillTemplate(t("cert.img.id"), { id }),
+        badge: [t("cert.img.badge1"), t("cert.img.badge2")],
+        seal: t("cert.img.seal"),
+    };
+}
+
+/** Hex copies of the Tiefsee tokens: canvas does not read CSS variables. */
+const COLORS = {
+    paper: "#FFFFFF",
+    band: "#030D1B",
+    cobalt: "#2F55D4",
+    amber: "#FFAE3B",
+    amberEdge: "#C3610D",
+    ink: "#0B1424",
+    sub: "#4A5670",
+    faint: "#7E889C",
+    line: "#DDE3EE",
+} as const;
+
+const SERIF = '"SM Certificate Serif", Georgia, serif';
+const SANS = '"SM Certificate Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+const SCRIPT = '"SM Certificate Signature", "Snell Roundhand", "Segoe Script", cursive';
+
+/** The certificate's own fonts, served from /public so every device renders the same image. */
+const FONT_FILES: [family: string, weight: string, file: string][] = [
+    ["SM Certificate Serif", "400", "instrument-serif-latin-400-normal.woff2"],
+    ["SM Certificate Sans", "400", "inter-latin-400-normal.woff2"],
+    ["SM Certificate Sans", "600", "inter-latin-600-normal.woff2"],
+    ["SM Certificate Sans", "700", "inter-latin-700-normal.woff2"],
+    ["SM Certificate Signature", "400", "mrs-saint-delafield-latin-400-normal.woff2"],
+];
+
+let fontsReady: Promise<void> | null = null;
+
+/** Loads the fonts once. A font that fails falls back to the next family in its stack. */
+function loadCertificateFonts(): Promise<void> {
+    const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    fontsReady ??= Promise.allSettled(
+        FONT_FILES.map(async ([family, weight, file]) => {
+            const face = new FontFace(family, `url(${base}/fonts/certificate/${file})`, { weight });
+            document.fonts.add(await face.load());
+        }),
+    ).then(() => undefined);
+    return fontsReady;
+}
+
+/** Shrinks the font until the text fits, so long names never overflow. */
+function fitText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number,
+    start: number,
+    font: string,
+    weight = 400,
+) {
+    let size = start;
+    do {
+        ctx.font = `${weight} ${size}px ${font}`;
+        size -= 2;
+    } while (ctx.measureText(text).width > maxWidth && size > 24);
+}
+
+/** Draws the certificate and returns the canvas. Browser only. */
+export async function renderCertificate(text: CertificateText): Promise<HTMLCanvasElement> {
+    if (!text.name.trim()) throw new Error("A name is required to issue a certificate");
+    await loadCertificateFonts();
+
+    const { width: W, height: H } = CERTIFICATE_SIZE;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas is not supported in this browser");
+
+    ctx.fillStyle = COLORS.paper;
+    ctx.fillRect(0, 0, W, H);
+
+    // The navy band on the right, with an amber ribbon and the seal.
+    const bandWidth = 560;
+    const bx = W - bandWidth;
+    const cx = bx + bandWidth / 2;
+    ctx.fillStyle = COLORS.band;
+    ctx.fillRect(bx, 0, bandWidth, H);
+    ctx.fillStyle = COLORS.amber;
+    ctx.beginPath();
+    ctx.moveTo(cx - 130, 0);
+    ctx.lineTo(cx + 130, 0);
+    ctx.lineTo(cx + 130, 760);
+    ctx.lineTo(cx, 700);
+    ctx.lineTo(cx - 130, 760);
+    ctx.closePath();
+    ctx.fill();
+    drawSeal(ctx, cx, 520, 190, text.seal);
+    ctx.fillStyle = COLORS.amber;
+    ctx.font = `600 30px ${SANS}`;
+    drawSpaced(ctx, text.badge[0], cx, 900, 10);
+    drawSpaced(ctx, text.badge[1], cx, 950, 10);
+
+    const L = 150;
+    const maxWidth = bx - L - 120;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = COLORS.sub;
+    ctx.font = `400 34px ${SANS}`;
+    ctx.fillText(text.date, L, 250);
+
+    ctx.fillStyle = COLORS.ink;
+    fitText(ctx, text.name.trim(), maxWidth, 132, SERIF);
+    ctx.fillText(text.name.trim(), L, 420);
+
+    ctx.fillStyle = COLORS.sub;
+    ctx.font = `400 36px ${SANS}`;
+    ctx.fillText(text.completed, L, 520);
+
+    ctx.fillStyle = COLORS.ink;
+    fitText(ctx, text.title, maxWidth, 84, SANS, 700);
+    ctx.fillText(text.title, L, 635);
+
+    ctx.fillStyle = COLORS.sub;
+    fitText(ctx, text.scope, maxWidth, 32, SANS);
+    ctx.fillText(text.scope, L, 720);
+    fitText(ctx, text.exam, maxWidth, 32, SANS);
+    ctx.fillText(text.exam, L, 768);
+
+    // The signature.
+    ctx.fillStyle = COLORS.ink;
+    ctx.font = `400 110px ${SCRIPT}`;
+    ctx.fillText(CERTIFICATE_SIGNATORY, L + 10, 1090);
+    ctx.strokeStyle = COLORS.line;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(L, 1116);
+    ctx.lineTo(L + 560, 1116);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.ink;
+    ctx.font = `600 30px ${SANS}`;
+    ctx.fillText(CERTIFICATE_SIGNATORY, L, 1162);
+    ctx.fillStyle = COLORS.sub;
+    ctx.font = `400 26px ${SANS}`;
+    ctx.fillText(text.role, L, 1200);
+
+    ctx.fillStyle = COLORS.faint;
+    ctx.font = `400 24px ${SANS}`;
+    ctx.fillText(text.idLine, L, H - 90);
+
+    return canvas;
+}
+
+function drawSpaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, spacing: number) {
+    const chars = [...text];
+    const widths = chars.map(c => ctx.measureText(c).width + spacing);
+    let x = cx - (widths.reduce((a, b) => a + b, 0) - spacing) / 2;
+    ctx.save();
+    ctx.textAlign = "left";
+    chars.forEach((c, i) => {
+        ctx.fillText(c, x, y);
+        x += widths[i]!;
+    });
+    ctx.restore();
+}
+
+/** The database mark from public/icon.svg (a cylinder), drawn in a 64-unit box scaled to `size`. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 64, size / 64);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.ellipse(32, 19, 15, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(17, 19);
+    ctx.lineTo(17, 45);
+    ctx.ellipse(32, 45, 15, 6, 0, Math.PI, 0, true);
+    ctx.lineTo(47, 19);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(32, 32, 15, 6, 0, Math.PI, 0, true);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, label: string) {
+    ctx.fillStyle = COLORS.cobalt;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 58, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `600 ${Math.round(r * 0.15)}px ${SANS}`;
+    ctx.textAlign = "center";
+    const chars = [...label];
+    chars.forEach((ch, i) => {
+        const angle = (i / chars.length) * Math.PI * 2 - Math.PI / 2;
+        ctx.save();
+        ctx.translate(cx + (r - 35) * Math.cos(angle), cy + (r - 35) * Math.sin(angle));
+        ctx.rotate(angle + Math.PI / 2);
+        ctx.fillText(ch, 0, 6);
+        ctx.restore();
+    });
+    drawMark(ctx, cx - r * 0.5, cy - r * 0.5, r, "#FFFFFF");
+}
+
+export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("Could not create image"))), "image/png");
+    });
+}

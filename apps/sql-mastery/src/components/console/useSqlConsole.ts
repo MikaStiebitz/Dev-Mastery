@@ -57,6 +57,8 @@ export interface UseSqlConsoleOptions {
     onScript?: (script: string, outcome: ExecOutcome) => Promise<Feedback | undefined> | Feedback | undefined;
     /** Called after a reset, so the caller can forget its own per-attempt state. */
     onReset?: () => void;
+    /** Scripts to run silently once the database is open, e.g. an exam task's work before a reload. */
+    replay?: readonly string[];
 }
 
 /** Where an editor's text is kept on this device: the prefix, then the level id or "playground". */
@@ -89,7 +91,7 @@ export const keywordKey = (id: string) => `toolbox.kw.${id}` as TranslationKey;
 /** The word a template shows for a hole. */
 export const holeKey = (hole: HoleName) => `toolbox.hole.${hole}` as const satisfies TranslationKey;
 
-export function useSqlConsole({ seed, draftKey, onScript, onReset }: UseSqlConsoleOptions) {
+export function useSqlConsole({ seed, draftKey, onScript, onReset, replay }: UseSqlConsoleOptions) {
     const { t } = useI18n();
     const draft = useConsoleDraft(draftKey);
     /** Every script and command that ran, oldest first, for Ctrl+↑/↓; one copy of repeats in a row. */
@@ -108,6 +110,8 @@ export function useSqlConsole({ seed, draftKey, onScript, onReset }: UseSqlConso
     // The latest callbacks, without re-opening the database when the caller re-renders.
     const callbacks = useRef({ onScript, onReset, t });
     callbacks.current = { onScript, onReset, t };
+    // Read when the database opens only: what is replayed is where the page left off at that moment.
+    const replayRef = useRef(replay);
 
     const push = useCallback((entry: Omit<ConsoleEntry, "id" | "run">) => {
         const id = nextId.current++;
@@ -147,6 +151,7 @@ export function useSqlConsole({ seed, draftKey, onScript, onReset }: UseSqlConso
                 dbRef.current = id;
                 setDbId(id);
                 try {
+                    for (const script of replayRef.current ?? []) await engine.exec(id, script);
                     await refreshSchema(id);
                 } catch {
                     if (!cancelled) setStatus("failed");
