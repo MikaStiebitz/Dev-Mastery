@@ -14,13 +14,20 @@
 /**
  * The basePath for this build, read from the environment the build runs in.
  *
- * A GitHub Actions build of a project page is served from `/<repo>`; a build for a custom domain (or
+ * GIT_MASTERY_BASE_PATH, when set, is used as is (the hub copy at devmastery.org/git). Otherwise a
+ * GitHub Actions build of a project page is served from `/<repo>`; a build for a custom domain (or
  * any build outside Actions, including local ones) is served from the root.
  *
  * @param {Record<string, string | undefined>} env usually `process.env`
  * @returns {string} `""` for the root, otherwise `/<repo>` without a trailing slash
  */
 export function resolveBasePath(env) {
+    // An explicit prefix wins: the copy served under the hub at https://devmastery.org/git is built with
+    // GIT_MASTERY_BASE_PATH=/git (.github/workflows/deploy-hub.yml), while SITE_URL keeps pointing at
+    // gitmastery.me so canonical links name the real site.
+    const explicit = normaliseBasePath(env.GIT_MASTERY_BASE_PATH);
+    if (explicit) return explicit;
+
     const isGitHubActions = env.GITHUB_ACTIONS === "true";
     const repositoryName = env.GITHUB_REPOSITORY?.split("/")[1] ?? "";
     const siteUrl = env.SITE_URL ?? "";

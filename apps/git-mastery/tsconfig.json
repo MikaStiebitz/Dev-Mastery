@@ -54,6 +54,8 @@
     // The Cloudflare Worker is a separate TypeScript project with its own tsconfig: it targets
     // the Workers runtime rather than the DOM, so its types cannot resolve against this one.
     // Check it with `npm run typecheck` inside worker/.
-    "worker"
+    "worker",
+    // The export staged for the hub (apps/hub/scripts/stage-subpath.mjs).
+    "hub-dist"
   ]
 }

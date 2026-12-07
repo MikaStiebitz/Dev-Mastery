@@ -1,0 +1,230 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+@import "./palettes.css";
+
+/* The shared primitives live in packages/ui; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   The hub's own surfaces. Same cabinet as the games (hard edges, Bungee, pressable controls,
+   zero-blur shadows); louder, because the whole page is a landing page.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* The hall floor: a dot grid in the line colour. Texture, not a colour wash. */
+@utility hall-dots {
+    background-image: radial-gradient(
+        circle at 1px 1px,
+        color-mix(in oklab, var(--color-gm-line) 70%, transparent) 1px,
+        transparent 0
+    );
+    background-size: 22px 22px;
+}
+
+/* ─── The marquee keycaps ─────────────────────────────────────────────────── */
+
+@utility keycap {
+    --cap-size: clamp(2.45rem, 11.2vw, 6.4rem);
+    --cap-lift: clamp(4px, 0.9vw, 9px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cap-size);
+    height: calc(var(--cap-size) * 1.08);
+    border-radius: calc(var(--cap-size) * 0.2);
+    border: 2px solid var(--cap-edge, var(--color-gm-line));
+    background: var(--cap-face, var(--color-gm-night));
+    color: var(--cap-ink, var(--color-gm-ink));
+    box-shadow: 0 var(--cap-lift) 0 var(--cap-edge, var(--color-gm-line));
+    font-family: var(--font-display);
+    font-size: calc(var(--cap-size) * 0.58);
+    line-height: 1;
+    transition:
+        transform 140ms var(--ease-out-expo),
+        box-shadow 140ms var(--ease-out-expo),
+        background-color 220ms linear,
+        color 220ms linear;
+    user-select: none;
+
+    &:hover {
+        transform: translateY(calc(var(--cap-lift) - 1px));
+        box-shadow: 0 1px 0 var(--cap-edge, var(--color-gm-line));
+    }
+}
+
+/* The two words wear the hub's colours: DEV in magenta, MASTERY in night with one lit key. */
+@utility keycap-magenta {
+    --cap-face: var(--color-gm-grape);
+    --cap-edge: var(--color-gm-grape-edge);
+    --cap-ink: var(--color-gm-ink);
+}
+@utility keycap-lit {
+    --cap-face: var(--color-gm-lime);
+    --cap-edge: var(--color-gm-lime-edge);
+    --cap-ink: var(--color-gm-void);
+}
+
+/* Entrance: the caps are painted in the HTML and only drop onto their edges, staggered by
+   --i. Nothing fades in from zero, so a paused tab or a crawler still sees the whole word. */
+@keyframes cap-drop {
+    from {
+        transform: translateY(-38%) rotate(var(--cap-tilt, 0deg));
+    }
+    60% {
+        transform: translateY(6%) rotate(0deg);
+    }
+    to {
+        transform: translateY(0) rotate(0deg);
+    }
+}
+
+/* Attract mode: a light runs along MASTERY, one key at a time. Animates the face colours only, so the
+   cap's hover press (transform and edge shadow) keeps working while the light runs. */
+@keyframes cap-chase {
+    0%,
+    7% {
+        background-color: var(--color-gm-lime);
+        border-color: var(--color-gm-lime-edge);
+        color: var(--color-gm-void);
+    }
+    7.01%,
+    100% {
+        background-color: var(--cap-face, var(--color-gm-night));
+        border-color: var(--cap-edge, var(--color-gm-line));
+        color: var(--cap-ink, var(--color-gm-ink));
+    }
+}
+
+/* The wrapper drops in; the cap inside keeps its own hover press. */
+@media (prefers-reduced-motion: no-preference) {
+    .keycap-enter {
+        display: inline-block;
+        animation: cap-drop 620ms var(--ease-out-expo) both;
+        animation-delay: calc(var(--i, 0) * 55ms);
+    }
+    .keycap-chase {
+        animation: cap-chase 5.6s step-end infinite;
+        animation-delay: calc(1.4s + var(--j, 0) * 0.42s);
+    }
+}
+
+/* ─── Cabinets ────────────────────────────────────────────────────────────── */
+
+/* A game's cabinet rests a little tilted and straightens when you reach for it. */
+@utility cabinet {
+    border-radius: 1.6rem;
+    border: 2px solid var(--color-gm-line);
+    background: var(--color-gm-night);
+    box-shadow: 12px 12px 0 0 var(--cabinet-accent, var(--color-gm-grape));
+    transform: rotate(var(--tilt, 0deg));
+    transition:
+        transform 500ms var(--ease-out-expo),
+        box-shadow 500ms var(--ease-out-expo);
+
+    &:hover,
+    &:focus-within {
+        transform: rotate(0deg) translateY(-4px);
+        box-shadow: 14px 16px 0 0 var(--cabinet-accent, var(--color-gm-grape));
+    }
+    @media (prefers-reduced-motion: reduce) {
+        transform: none;
+        transition: none;
+        &:hover,
+        &:focus-within {
+            transform: none;
+            box-shadow: 12px 12px 0 0 var(--cabinet-accent, var(--color-gm-grape));
+        }
+    }
+}
+
+/* An empty slot for a game that is not built yet. */
+@utility slot-empty {
+    border-radius: 1.6rem;
+    border: 2px dashed var(--color-gm-line);
+    background: transparent;
+}
+
+/* Attract-mode screens. Each line and row is in the HTML from the start and only becomes visible
+   in turn; with reduced motion (or before the script runs) the finished screen is shown. */
+@keyframes demo-type {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+@keyframes demo-show {
+    from {
+        visibility: hidden;
+    }
+    to {
+        visibility: visible;
+    }
+}
+@keyframes demo-grow {
+    from {
+        transform: scale(0);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+@keyframes demo-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-demo-running] .demo-type {
+        animation: demo-type var(--dur, 900ms) steps(var(--steps, 24), end) both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-show {
+        animation: demo-show 1ms linear both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-grow {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: demo-grow 420ms var(--ease-out-expo) both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-draw {
+        stroke-dasharray: 1;
+        animation: demo-draw 520ms var(--ease-out-expo) both;
+        animation-delay: var(--at, 0ms);
+    }
+}
+
+/* The command ticker between the hero and the cabinets. */
+@utility ticker-track {
+    display: flex;
+    width: max-content;
+    @media (prefers-reduced-motion: no-preference) {
+        animation: var(--animate-marquee);
+    }
+}
+
+/* The house rules print like a receipt: a torn bottom edge cut from the panel itself. */
+@utility receipt-edge {
+    --receipt-mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
+        conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
+    -webkit-mask: var(--receipt-mask);
+    mask: var(--receipt-mask);
+}

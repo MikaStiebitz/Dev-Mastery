@@ -1,0 +1,186 @@
+name: Deploy Dev Mastery hub to Cloudflare
+
+# devmastery.org is three Cloudflare Workers (static assets, no script), each deployed on its own:
+#
+#   hub  apps/hub                -> Worker dev-mastery-hub, custom domain devmastery.org
+#   git  apps/git-mastery (/git) -> Worker git-mastery-hub, route devmastery.org/git/*
+#   sql  apps/sql-mastery (/sql) -> Worker sql-mastery-hub, route devmastery.org/sql/*
+#
+# A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
+# hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this
+# workflow builds them a second time with the /git or /sql prefix. Only what changed is rebuilt: a
+# merge that touches SQL Mastery alone deploys /sql and leaves the hub and /git alone.
+# One-time setup (zone, token, www redirect): apps/hub/DEPLOY.md.
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "apps/hub/**"
+            - "apps/git-mastery/**"
+            - "apps/sql-mastery/**"
+            - "packages/**"
+            - "package.json"
+            - "package-lock.json"
+            - ".github/workflows/deploy-hub.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    changes:
+        runs-on: ubuntu-latest
+        outputs:
+            hub: ${{ steps.filter.outputs.hub }}
+            git: ${{ steps.filter.outputs.git }}
+            sql: ${{ steps.filter.outputs.sql }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dorny/paths-filter@v3
+              id: filter
+              with:
+                  filters: |
+                      shared: &shared
+                        - "package.json"
+                        - "package-lock.json"
+                        - ".github/workflows/deploy-hub.yml"
+                      hub:
+                        - *shared
+                        - "apps/hub/**"
+                        - "packages/ui/**"
+                        - "packages/i18n/**"
+                      git:
+                        - *shared
+                        - "apps/git-mastery/**"
+                        - "packages/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      sql:
+                        - *shared
+                        - "apps/sql-mastery/**"
+                        - "packages/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+
+    hub:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.hub == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub
+            cancel-in-progress: true
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build the hub
+              working-directory: apps/hub
+              env:
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+              run: npm run build
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the hub was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/hub
+                  wranglerVersion: "4.136.3"
+                  command: deploy
+
+    git:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.git == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-git
+            cancel-in-progress: true
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/git/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Git Mastery for /git
+              working-directory: apps/git-mastery
+              env:
+                  SKIP_ENV_VALIDATION: "true"
+                  GIT_MASTERY_BASE_PATH: /git
+                  # Canonical links keep naming the game's own domain.
+                  SITE_URL: "https://gitmastery.me"
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  # Links stay on the hub: SQL Mastery at /sql/, and a way back to the hub's home.
+                  NEXT_PUBLIC_SQL_MASTERY_URL: /sql/
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/git-mastery git
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /git was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/git-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    sql:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.sql == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-sql
+            cancel-in-progress: true
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/sql/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build SQL Mastery for /sql
+              working-directory: apps/sql-mastery
+              env:
+                  SKIP_ENV_VALIDATION: "true"
+                  SQL_MASTERY_BASE_PATH: /sql
+                  SQL_MASTERY_SITE_URL: "https://sqlmastery.app"
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_GIT_MASTERY_URL: /git/
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/sql-mastery sql
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /sql was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/sql-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc

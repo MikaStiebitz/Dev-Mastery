@@ -85,7 +85,10 @@
         // host only redirects there, but is listed so a stray www page can still sign in). Its dev
         // server (http://localhost:3001) works with `wrangler dev` through the localhost rule above.
         // Exact origins only: preview URLs (*.workers.dev, *.pages.dev) never match.
-        "ALLOWED_ORIGINS": "https://gitmastery.me,https://www.gitmastery.me,https://sqlmastery.app,https://www.sqlmastery.app",
+        //
+        // The Dev Mastery hub (https://devmastery.org) serves both games under /git and /sql, so its
+        // origin signs in too; www only redirects, like the others.
+        "ALLOWED_ORIGINS": "https://gitmastery.me,https://www.gitmastery.me,https://sqlmastery.app,https://www.sqlmastery.app,https://devmastery.org,https://www.devmastery.org",
         "SESSION_TTL_DAYS": "90",
     },
 

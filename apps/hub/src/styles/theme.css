@@ -1,0 +1,36 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   The hub's palette: "Spielhalle" (the arcade hall).
+
+   The hub is the hall the game cabinets stand in, so its own surfaces stay close to neutral
+   graphite and let each cabinet glow in its game's colours (palettes.css). Its signature is
+   marquee magenta, a colour neither game uses. The roles are the shared ones from
+   @mastery/ui/tokens.css; only the tones change (see SQL Mastery's theme.css for the scheme):
+
+     role in tokens.css     meaning                                   hub tone
+     gm-void/night/deep     page, panels, insets                      graphite with a plum cast
+     gm-line                borders                                   smoke
+     gm-grape (+hi, edge)   the main line, secondary buttons          magenta
+     gm-cyan (+edge)        signature, focus ring                     marquee pink
+     gm-lime (+edge)        go, success, the primary button           Git Mastery's lime (shared "go")
+     gm-coral, gm-gold      errors, points                            as in Git Mastery
+
+   Contrast (WCAG 2.1, computed from the oklch values below): ink on void 18.0:1, ink-soft on void
+   12.8:1, ink-dim on night 7.6:1, ink on magenta 5.6:1, void on pink 9.9:1, void on lime 15.3:1.
+   The Grape Floor Rule holds here too: on the magenta section only gm-ink (ink-soft is 4.0:1).
+   Keep app/layout.tsx themeColor (#0d0911) and app/icon.svg (#b51c79, #670242) in step.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+    --color-gm-void: oklch(0.15 0.016 305);
+    --color-gm-night: oklch(0.195 0.022 305);
+    --color-gm-deep: oklch(0.25 0.03 305);
+    --color-gm-line: oklch(0.37 0.035 305);
+    --color-gm-grape: oklch(0.52 0.2 350);
+    --color-gm-grape-hi: oklch(0.7 0.18 350);
+    --color-gm-grape-edge: oklch(0.34 0.14 350);
+    --color-gm-cyan: oklch(0.8 0.13 352);
+    --color-gm-cyan-edge: oklch(0.58 0.15 352);
+    --color-gm-ink: oklch(0.97 0.008 305);
+    --color-gm-ink-soft: oklch(0.86 0.022 305);
+    --color-gm-ink-dim: oklch(0.73 0.03 305);
+}

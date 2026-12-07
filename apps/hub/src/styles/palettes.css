@@ -1,0 +1,54 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Each game's own colours, scoped to its cabinet on the hub.
+
+   Every token is a CSS custom property, so a wrapper that redefines --color-gm-* repaints every
+   utility inside it (bg-gm-night, btn-arcade-lime, …) in that game's tones. The values are copied
+   from the games: Git Mastery = @mastery/ui/tokens.css, SQL Mastery = apps/sql-mastery/src/styles/
+   theme.css. Change them there first, then here.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.palette-git {
+    --color-gm-void: oklch(0.16 0.045 287);
+    --color-gm-night: oklch(0.205 0.06 289);
+    --color-gm-deep: oklch(0.26 0.08 291);
+    --color-gm-line: oklch(0.38 0.08 292);
+    --color-gm-grape: oklch(0.44 0.21 296);
+    --color-gm-grape-hi: oklch(0.6 0.22 298);
+    --color-gm-grape-edge: oklch(0.3 0.15 294);
+    --color-gm-lime: oklch(0.9 0.2 128);
+    --color-gm-lime-edge: oklch(0.64 0.17 136);
+    --color-gm-coral: oklch(0.74 0.17 22);
+    --color-gm-coral-edge: oklch(0.52 0.16 22);
+    --color-gm-cyan: oklch(0.83 0.13 214);
+    --color-gm-cyan-edge: oklch(0.58 0.12 220);
+    --color-gm-gold: oklch(0.86 0.15 86);
+    --color-gm-gold-edge: oklch(0.62 0.13 70);
+    --color-gm-ink: oklch(0.97 0.012 292);
+    --color-gm-ink-soft: oklch(0.85 0.04 292);
+    --color-gm-ink-dim: oklch(0.72 0.05 292);
+    /* The cabinet's sticker: Git's main line. */
+    --cabinet-accent: var(--color-gm-grape);
+}
+
+.palette-sql {
+    --color-gm-void: oklch(0.155 0.035 252);
+    --color-gm-night: oklch(0.2 0.05 254);
+    --color-gm-deep: oklch(0.255 0.068 256);
+    --color-gm-line: oklch(0.37 0.075 256);
+    --color-gm-grape: oklch(0.5 0.2 264);
+    --color-gm-grape-hi: oklch(0.66 0.17 258);
+    --color-gm-grape-edge: oklch(0.32 0.14 266);
+    --color-gm-cyan: oklch(0.82 0.16 68);
+    --color-gm-cyan-edge: oklch(0.6 0.15 52);
+    --color-gm-lime: oklch(0.86 0.15 168);
+    --color-gm-lime-edge: oklch(0.6 0.12 172);
+    --color-gm-coral: oklch(0.7 0.19 18);
+    --color-gm-coral-edge: oklch(0.5 0.17 18);
+    --color-gm-gold: oklch(0.9 0.15 98);
+    --color-gm-gold-edge: oklch(0.66 0.13 90);
+    --color-gm-ink: oklch(0.97 0.01 252);
+    --color-gm-ink-soft: oklch(0.86 0.035 252);
+    --color-gm-ink-dim: oklch(0.73 0.045 254);
+    /* The cabinet's sticker: SQL's amber signature. */
+    --cabinet-accent: var(--color-gm-cyan);
+}
