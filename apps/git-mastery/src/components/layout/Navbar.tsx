@@ -437,7 +437,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                     <span className="border-gm-grape-edge bg-gm-grape text-gm-ink group-hover:border-gm-lime-edge group-hover:bg-gm-lime group-hover:text-gm-void flex h-9 w-9 items-center justify-center rounded-[0.7rem] border-2 transition-colors duration-150">
                         <GitBranch className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="font-display text-gm-ink hidden text-lg sm:inline">GitMastery</span>
+                    <span className="font-display text-gm-ink hidden text-lg sm:inline">Git Mastery</span>
                 </Link>
 
                 {/* Which page you're on. The level you're playing is deliberately NOT repeated here:
