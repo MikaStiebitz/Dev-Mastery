@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { useEngineVersion } from "~/lib/engine";
+import { InstallAppButton } from "~/components/pwa/InstallAppButton";
 import { GIT_MASTERY_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { useErrorText } from "~/components/errors/useErrorText";
@@ -77,6 +78,7 @@ export function Footer() {
                         <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         Impressum
                     </a>
+                    <InstallAppButton className={linkClass} />
                 </div>
             </div>
         </footer>
