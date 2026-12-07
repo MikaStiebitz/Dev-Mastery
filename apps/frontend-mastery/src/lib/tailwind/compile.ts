@@ -1,0 +1,55 @@
+import { TAILWIND_INDEX_CSS } from "./source.generated";
+
+/**
+ * Tailwind v4 in the browser, offline: `compile()` from the `tailwindcss` package turns the learner's
+ * class names into CSS, the way the CLI would. The theme, preflight and utilities come from the
+ * stylesheet vendored by `scripts/vendor-tailwind.mjs`, so nothing is fetched. The engine is loaded
+ * when the first Tailwind level opens, so the CSS levels never pay for it.
+ */
+
+type Compiler = { build(candidates: string[]): string };
+type CompileFn = (css: string, options?: Record<string, unknown>) => Promise<Compiler>;
+
+let compileFn: Promise<CompileFn> | null = null;
+
+function loadCompile(): Promise<CompileFn> {
+    compileFn ??= import("tailwindcss").then(module => module.compile as unknown as CompileFn);
+    return compileFn;
+}
+
+/** Every class name in the page's `class` attributes: the candidates Tailwind is asked to build. */
+export function extractCandidates(html: string): string[] {
+    const found = new Set<string>();
+    const attribute = /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+    for (let match = attribute.exec(html); match; match = attribute.exec(html)) {
+        for (const name of (match[1] ?? match[2] ?? "").split(/\s+/)) if (name) found.add(name);
+    }
+    return [...found];
+}
+
+/** The imports Tailwind could make from a file system or the network. None are available here. */
+const FORBIDDEN = /@(import|plugin|config|source)\b/;
+
+export class TailwindError extends Error {}
+
+/**
+ * The CSS for a page: Tailwind's theme and preflight, the learner's own stylesheet (`@theme`,
+ * `@apply`, `@utility`, ...) and the utilities the markup uses.
+ */
+export async function compileTailwind(html: string, userCss: string): Promise<string> {
+    if (FORBIDDEN.test(userCss)) {
+        throw new TailwindError("@import, @plugin, @config and @source are not available in the sandbox.");
+    }
+    const compile = await loadCompile();
+    try {
+        const compiler = await compile(`${TAILWIND_INDEX_CSS}\n${userCss}`, {
+            loadStylesheet: () => Promise.reject(new TailwindError("Imports are not available in the sandbox.")),
+            loadModule: () => Promise.reject(new TailwindError("Plugins are not available in the sandbox.")),
+        });
+        return compiler.build(extractCandidates(html));
+    } catch (error) {
+        throw error instanceof TailwindError
+            ? error
+            : new TailwindError(error instanceof Error ? error.message : String(error));
+    }
+}

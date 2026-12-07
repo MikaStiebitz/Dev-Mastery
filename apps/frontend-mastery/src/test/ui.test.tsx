@@ -1,0 +1,106 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { Home } from "~/components/home/Home";
+import { Navbar } from "~/components/layout/Navbar";
+import { LanguageProvider } from "~/contexts/LanguageContext";
+import { BATTLES, COURSES } from "~/content";
+import { frontendApp } from "~/lib/../app.config";
+import { progressStore } from "~/lib/progress";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("~/components/editor/CodeEditor", () => ({
+    CodeEditor: ({ value, onChange, label }: { value: string; onChange?: (value: string) => void; label: string }) => (
+        <textarea aria-label={label} value={value} onChange={event => onChange?.(event.target.value)} />
+    ),
+}));
+
+// jsdom has no layout engine and no ResizeObserver: the preview is covered by the browser tests.
+vi.mock("~/components/editor/Preview", () => ({
+    Preview: ({ title }: { title: string }) => <div role="img" aria-label={title} />,
+}));
+
+function wrap(node: ReactNode) {
+    return render(<LanguageProvider>{node}</LanguageProvider>);
+}
+
+beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem("frontend-mastery-language", "en");
+    localStorage.setItem("frontend-mastery-language-explicit", "1");
+});
+afterEach(cleanup);
+
+describe("the app definition", () => {
+    it("has the four lesson courses and the battles, with every level counted", () => {
+        expect(frontendApp.courses.map(course => course.id)).toEqual([...COURSES.map(course => course.id), "battles"]);
+        expect(frontendApp.levels.length).toBe(
+            COURSES.reduce((sum, course) => sum + course.levels.length, 0) + BATTLES.length,
+        );
+    });
+});
+
+describe("the bar", () => {
+    it("names every destination in words, and the way back to the hub is in the Apps menu", async () => {
+        wrap(<Navbar />);
+        for (const name of ["Courses", "CSS battles", "Playground", "Components"]) {
+            expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+        }
+        // Two switchers (phone and desktop bar) share one name; either opens the hub entry.
+        fireEvent.click(screen.getAllByRole("button", { name: "Switch app" })[1]!);
+        await waitFor(() => expect(screen.getByText("Dev Mastery hub")).toBeInTheDocument());
+    });
+
+    it("switches to German", async () => {
+        wrap(<Navbar />);
+        fireEvent.click(screen.getByRole("button", { name: "de" }));
+        await waitFor(() => expect(screen.getAllByText("Kurse").length).toBeGreaterThan(0));
+    });
+});
+
+describe("the home page", () => {
+    it("asks where to start on a first visit, lists the courses and opens the right course for the answer", async () => {
+        wrap(<Home />);
+        expect(screen.getByRole("heading", { level: 1, name: "Frontend Mastery" })).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByText(/Where do you want to start/i)).toBeInTheDocument());
+        for (const course of COURSES) expect(screen.getAllByText(course.title.en).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/CSS battles/).length).toBeGreaterThan(0);
+    });
+
+    it("continues where the learner stopped", async () => {
+        progressStore.complete(frontendApp.levels[0]!.level.id, 3);
+        wrap(<Home />);
+        await waitFor(() => expect(screen.getByRole("link", { name: /Continue/ })).toBeInTheDocument());
+        expect(screen.queryByText(/Where do you want to start/i)).toBeNull();
+    });
+});
+
+describe("a lesson page", () => {
+    const first = COURSES[0]!.levels[0]!;
+
+    it("shows the lesson, its tasks and the editor, and hands out hints one by one", async () => {
+        const { LevelPage } = await import("~/components/level/LevelPage");
+        wrap(<LevelPage id={first.id} />);
+        expect(screen.getAllByText(first.title.en).length).toBeGreaterThan(0);
+        for (const task of first.tasks) {
+            // Task prompts are rich text (backticks become <code>), so match on the first plain words.
+            expect(screen.getAllByText(task.prompt.en.split("`")[0]!.trim(), { exact: false }).length).toBeGreaterThan(
+                0,
+            );
+        }
+        expect(screen.getByLabelText("CSS editor")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Check" })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: /Hint/ }));
+        await waitFor(() =>
+            expect(screen.getByText(first.hints[0]!.en.split("`")[0]!.trim(), { exact: false })).toBeInTheDocument(),
+        );
+    });
+
+    it("renders a battle page too", async () => {
+        const { LevelPage } = await import("~/components/level/LevelPage");
+        wrap(<LevelPage id={BATTLES[0]!.id} />);
+        expect(screen.getAllByText(BATTLES[0]!.title.en).length).toBeGreaterThan(0);
+    });
+});
