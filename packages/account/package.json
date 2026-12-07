@@ -7,6 +7,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./classes": "./src/classes.ts",
+        "./funnel": "./src/funnel.ts",
         "./client": "./src/client.ts",
         "./session": "./src/session.ts",
         "./outbox": "./src/outbox.ts",

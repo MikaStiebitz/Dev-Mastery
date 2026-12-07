@@ -17,6 +17,9 @@ import {
 import { buyItem, setExtra, setTheme, useCoins } from "~/lib/shopStore";
 
 import { PageLayout } from "../layout/PageLayout";
+import { SeasonalThemes } from "../seasonal/SeasonalThemes";
+import { SeasonCoinMark } from "../seasonal/SeasonCoinMark";
+import { LIMITED_SWATCHES } from "../seasonal/seasonMeta";
 import { BaristaTile } from "../support/BaristaTile";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -34,6 +37,7 @@ const SWATCHES: Record<ThemeId | "standard", readonly [string, string, string]> 
     phosphor: ["oklch(0.14 0.03 150)", "oklch(0.46 0.13 155)", "oklch(0.88 0.19 145)"],
     dusk: ["oklch(0.15 0.04 300)", "oklch(0.5 0.21 320)", "oklch(0.84 0.13 195)"],
     copper: ["oklch(0.16 0.025 50)", "oklch(0.5 0.12 45)", "oklch(0.86 0.13 85)"],
+    ...LIMITED_SWATCHES,
 };
 
 function Swatch({ id }: { id: ThemeId | "standard" }) {
@@ -101,6 +105,7 @@ export function ShopPage() {
                                     data-testid="shop-balance">
                                     <Coins className="h-7 w-7 shrink-0" aria-hidden="true" />
                                     {number(balance)}
+                                    <SeasonCoinMark />
                                 </p>
                                 <p className="text-gm-ink-dim mt-2 text-xs leading-relaxed">
                                     {t("shop.earnedLine", {
@@ -273,6 +278,8 @@ export function ShopPage() {
                             </section>
                         );
                     })}
+
+                    <SeasonalThemes />
 
                     <p className="text-gm-ink-dim text-xs leading-relaxed">{t("shop.deviceNote")}</p>
                     <p className="sr-only" role="status" aria-live="polite">

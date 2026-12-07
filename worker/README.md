@@ -568,3 +568,24 @@ Renaming someone by hand is one query:
 ```sql
 UPDATE users SET username = 'NewName', username_key = 'newname' WHERE username_key = 'oldname';
 ```
+
+### SQL Mastery uses the same funnel
+
+SQL Mastery reports to the same endpoint and dataset, so nothing new has to be created. Its events
+carry `app: "sql"` and the level's id, and the Worker accepts only ids it also accepts for progress
+sync (`src/catalogs/sql.ts`), so a new level is counted as soon as it is listed there. Its rows differ
+from Git's in three places: `index1` is `sql:<level id>`, `blob2` is the course, `blob3` the level's
+place in the course (from 1), and the rows add `blob7` (`sql`) and `blob8` (the level id). Git's rows
+are unchanged and have no `blob7`, so the report tells the two apart with it.
+
+```bash
+npm run funnel -- --app sql           # SQL Mastery; without --app it is Git Mastery
+npm run funnel -- --app sql --days 14
+```
+
+The SQL site sends only when it was built with `NEXT_PUBLIC_ACCOUNT_API_URL` (the deploy workflow
+already sets it), and obeys the same privacy signals. `https://sqlmastery.app` is already in
+`ALLOWED_ORIGINS`.
+
+Deploy order: the Worker first, then the site. A site that is live before the Worker is new only
+loses its funnel events (an old Worker answers 400 and the game never reads it); nothing else breaks.
