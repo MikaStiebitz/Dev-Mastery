@@ -42,7 +42,9 @@ describe("without NEXT_PUBLIC_ACCOUNT_API_URL", () => {
         completeLevel("select-all", 3);
         expect(localStorage.getItem(OUTBOX_KEY)).toBeNull();
         await new Promise(resolve => setTimeout(resolve, 50));
-        expect(fetch).not.toHaveBeenCalled();
+        // The navbar's star chip asks GitHub for the repository's stars; nothing else may leave.
+        const others = fetch.mock.calls.filter(([url]) => !String(url).startsWith("https://api.github.com/"));
+        expect(others).toEqual([]);
     });
 
     it("renders the navbar as before when there is no account root at all", () => {

@@ -81,6 +81,7 @@ describe("the classroom without NEXT_PUBLIC_ACCOUNT_API_URL", () => {
             unmount();
         }
         await new Promise(resolve => setTimeout(resolve, 50));
-        expect(fetch).not.toHaveBeenCalled();
+        // Only the navbar's star chip may ask GitHub; nothing goes to a classroom Worker.
+        expect(fetch.mock.calls.filter(([url]) => !String(url).startsWith("https://api.github.com/"))).toEqual([]);
     });
 });

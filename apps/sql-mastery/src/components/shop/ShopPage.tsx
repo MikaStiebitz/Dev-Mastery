@@ -20,6 +20,7 @@ import { PageLayout } from "../layout/PageLayout";
 import { SeasonalThemes } from "../seasonal/SeasonalThemes";
 import { SeasonCoinMark } from "../seasonal/SeasonCoinMark";
 import { LIMITED_SWATCHES } from "../seasonal/seasonMeta";
+import { BaristaTile } from "../support/BaristaTile";
 
 const ICONS: Record<string, LucideIcon> = {
     phosphor: Palette,
@@ -272,6 +273,7 @@ export function ShopPage() {
                                             </li>
                                         );
                                     })}
+                                    {kind === "theme" && <BaristaTile />}
                                 </ul>
                             </section>
                         );

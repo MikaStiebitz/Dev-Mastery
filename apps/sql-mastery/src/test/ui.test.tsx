@@ -352,6 +352,22 @@ describe("Navbar", () => {
         expect(within(readout).getByText("10 XP, 15 coins. Open the shop.")).toBeInTheDocument();
         localStorage.clear();
     });
+
+    it("shows the repository's star count in a link to GitHub", async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ stargazers_count: 1234 }) });
+        vi.stubGlobal("fetch", fetchMock);
+        render(
+            <LanguageProvider>
+                <Navbar />
+            </LanguageProvider>,
+        );
+        const chip = screen.getByRole("link", { name: en["nav.starOnGithub"] });
+        expect(chip).toHaveAttribute("href", "https://github.com/MikaStiebitz/Dev-Mastery");
+        // Until the count arrives, and when GitHub says no, the chip shows "--".
+        expect(chip).toHaveTextContent("--");
+        await waitFor(() => expect(chip).toHaveTextContent("1.2K"));
+        vi.unstubAllGlobals();
+    });
 });
 
 describe("Footer", () => {
