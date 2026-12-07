@@ -1,12 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { MASTERY_APPS } from "../src/registry";
 import { AppSwitcher } from "../src/ui/AppSwitcher";
 import { HubLink } from "../src/ui/HubLink";
 
 describe("AppSwitcher", () => {
     it("opens a labelled list: the hub, the live apps, and the announced ones without links", () => {
-        render(<AppSwitcher current="git" language="de" hubUrl="/" />);
+        // Every app is live by now, so announce one by hand: the slot must stay a plain, disabled row.
+        const apps = MASTERY_APPS.map(app => (app.id === "api" ? { ...app, status: "soon" as const } : app));
+        render(<AppSwitcher current="git" language="de" hubUrl="/" apps={apps} />);
         const button = screen.getByRole("button", { name: "App wechseln" });
         expect(button).toHaveAttribute("aria-expanded", "false");
         fireEvent.click(button);

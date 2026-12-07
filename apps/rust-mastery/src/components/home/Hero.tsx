@@ -38,7 +38,7 @@ export function Hero() {
 
     return (
         <section className="container mx-auto grid items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
-            <div className="flex flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5">
                 <h1 className="font-display text-gm-ink text-[clamp(2.25rem,6vw,3.75rem)] leading-[1.05]">
                     {t("home.title.before")} <span className="text-gm-cyan">{t("home.title.accent")}</span>
                 </h1>
@@ -54,7 +54,7 @@ export function Hero() {
                 </div>
                 <p className="text-gm-ink-dim text-sm">{t("home.noCompiler")}</p>
             </div>
-            <div className="flex flex-col gap-3" aria-hidden="false">
+            <div className="flex min-w-0 flex-col gap-3">
                 <CodeBlock code={SAMPLE} label={t("home.sample")} />
                 <Diagnostic message={MESSAGE} />
             </div>
