@@ -6,6 +6,7 @@ import { coursesDe } from "./courses";
 import type { TranslationKey } from "./en";
 import { learnStrings } from "./learn";
 import { sheetStrings } from "./sheet";
+import { supportStrings } from "./support";
 
 /** Deutsche UI-Texte. Level-Texte stehen bei den Leveln (src/content). */
 export const de: Record<TranslationKey, string> = {
@@ -194,4 +195,5 @@ export const de: Record<TranslationKey, string> = {
     ...learnStrings.de,
     ...sheetStrings.de,
     ...classroomStrings.de,
+    ...supportStrings.de,
 };

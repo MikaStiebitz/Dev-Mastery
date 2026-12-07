@@ -22,6 +22,7 @@
         "@lezer/highlight": "1.2.5",
         "@mastery/account": "*",
         "@mastery/i18n": "*",
+        "@mastery/supporter": "*",
         "@mastery/sql-engine": "*",
         "@mastery/ui": "*",
         "@radix-ui/react-dialog": "^1.1.1",

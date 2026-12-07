@@ -5,6 +5,7 @@ import { classroomStrings } from "./classroom";
 import { coursesEn } from "./courses";
 import { learnStrings } from "./learn";
 import { sheetStrings } from "./sheet";
+import { supportStrings } from "./support";
 
 /** English UI strings. Level texts live with the levels (src/content). */
 export const en = {
@@ -192,6 +193,7 @@ export const en = {
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,
+    ...supportStrings.en,
 } as const;
 
 export type TranslationKey = keyof typeof en;
