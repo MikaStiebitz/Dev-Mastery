@@ -1,6 +1,17 @@
 "use client";
 
-import { Bug, FlaskConical, Gamepad2, GitBranch, Github, GraduationCap, Home, Scale, ShieldCheck } from "lucide-react";
+import {
+    BookOpen,
+    Bug,
+    FlaskConical,
+    Gamepad2,
+    GitBranch,
+    Github,
+    GraduationCap,
+    Home,
+    Scale,
+    ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -8,6 +19,7 @@ import { useEngineVersion } from "~/lib/engine";
 import { InstallAppButton } from "~/components/pwa/InstallAppButton";
 import { GIT_MASTERY_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
 
+import { useCheatText } from "~/components/cheatsheet/useCheatText";
 import { useErrorText } from "~/components/errors/useErrorText";
 
 import { SupportFooterLink } from "../support/SupportButton";
@@ -19,6 +31,7 @@ const linkClass =
 export function Footer() {
     const { t } = useI18n();
     const finder = useErrorText().text;
+    const cheat = useCheatText().text;
     // The SQLite version is only known once a page has started the engine.
     const version = useEngineVersion();
 
@@ -55,6 +68,12 @@ export function Footer() {
                             <Link href="/playground/" className={linkClass}>
                                 <FlaskConical className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                 {t("nav.playground")}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link href="/cheatsheet/" className={linkClass}>
+                                <BookOpen className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                {cheat("cheat.nav")}
                             </Link>
                         </li>
                         <li>
