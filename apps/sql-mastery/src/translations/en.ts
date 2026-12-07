@@ -19,6 +19,7 @@ export const en = {
     "nav.playground": "Playground",
     "nav.language": "Language",
     "nav.sister": "Git Mastery",
+    "nav.starOnGithub": "Star us on GitHub",
     "nav.sisterHint": "The sister game for Git",
     "nav.xp": "{xp} XP",
 

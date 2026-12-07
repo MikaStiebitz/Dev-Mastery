@@ -20,6 +20,7 @@ export const de: Record<TranslationKey, string> = {
     "nav.playground": "Spielwiese",
     "nav.language": "Sprache",
     "nav.sister": "Git Mastery",
+    "nav.starOnGithub": "Gib uns einen Stern auf GitHub",
     "nav.sisterHint": "Das Schwesterspiel für Git",
     "nav.xp": "{xp} XP",
 
