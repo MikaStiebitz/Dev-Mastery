@@ -7,20 +7,30 @@ name: Deploy SQL Mastery to Cloudflare
 on:
     push:
         branches: [main]
+        # The packages SQL Mastery imports (apps/sql-mastery/package.json); a new package or a new file
+        # the build reads outside apps/sql-mastery has to be added here.
         paths:
             - "apps/sql-mastery/**"
-            - "packages/**"
+            - "packages/account/**"
+            - "packages/i18n/**"
+            - "packages/sql-engine/**"
+            - "packages/supporter/**"
+            - "packages/ui/**"
             - "package.json"
             - "package-lock.json"
+            - "tsconfig.base.json"
             - ".github/workflows/deploy-sql.yml"
     workflow_dispatch:
 
 permissions:
     contents: read
 
+# A running deploy is not cancelled half way; a newer push waits and only the newest waiting run goes
+# on. Workers assets switch to the new version only when the upload is complete, so the old site
+# serves until then.
 concurrency:
     group: deploy-sql-mastery
-    cancel-in-progress: true
+    cancel-in-progress: false
 
 jobs:
     deploy:
