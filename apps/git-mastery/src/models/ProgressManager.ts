@@ -713,6 +713,24 @@ export class ProgressManager {
         }
     }
 
+    /**
+     * Take in the exam results the account merged (`lib/extrasSync.ts`). Each is combined with this
+     * device's copy like a result from another tab, so a pass and the best result only ever improve.
+     */
+    public adoptExamResults(records: Partial<Record<DifficultyLevel, ExamRecord>>): void {
+        this.syncExamResults();
+        const mine = (this.progress.examResults ??= {});
+        let changed = false;
+        for (const [course, record] of Object.entries(records) as [DifficultyLevel, ExamRecord | undefined][]) {
+            if (!record || !isExamRecord(record)) continue;
+            const merged = mergeExamRecords(mine[course], record);
+            if (JSON.stringify(merged) === JSON.stringify(mine[course])) continue;
+            mine[course] = merged;
+            changed = true;
+        }
+        if (changed) this.saveProgress();
+    }
+
     /** Forget every exam result, here and in storage (a reset of the progress the exams vouch for). */
     public clearExamResults(): void {
         this.progress.examResults = {};

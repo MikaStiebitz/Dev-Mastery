@@ -56,6 +56,16 @@ export function recordArcadeRun(gameId: ArcadeGameId, score: number): ArcadeRun 
     return run;
 }
 
+/** Takes in the scores the account merged (`lib/extrasSync.ts`); the merge only grows what this device had. */
+export function adoptArcade(state: ArcadeState) {
+    try {
+        localStorage.setItem(ARCADE_KEY, JSON.stringify(state));
+    } catch {
+        cache = { raw: cache?.raw ?? null, state };
+    }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 export function useArcade(): ArcadeState {
     return useSyncExternalStore(subscribeArcade, readArcade, () => EMPTY_ARCADE);
 }

@@ -40,6 +40,7 @@ import { handleTelemetry } from "./telemetry";
 import { validateSyncRequest } from "./validate";
 import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./classes";
 import { routeApps } from "./appRoutes";
+import { routeExtras } from "./extrasRoutes";
 import type { Env, Role, SyncResponse } from "./types";
 import * as db from "./db";
 
@@ -472,6 +473,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     // Progress of the other Mastery apps (SQL), which never goes through /v1/sync. See appRoutes.ts.
     if (path.startsWith("/v1/apps/")) return routeApps(request, env, auth.session, path, method);
+    // Exam results, certificates, the SQL shop and arcade, for Git and SQL alike. See extrasRoutes.ts.
+    if (path.startsWith("/v1/extras/")) return routeExtras(request, env, auth.session, path, method);
 
     if (path === "/v1/account/reset" && method === "POST") {
         await db.resetProgress(env.DB, auth.session.userId);

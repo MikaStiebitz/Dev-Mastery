@@ -22,6 +22,8 @@ export const CERTIFICATE_DOMAIN = "sqlmastery.app";
 export const CERTIFICATE_ISSUED_KEY = "sql-mastery-certificate-issued";
 /** localStorage: course ids whose certificate was earned on this device. Kept even if a course grows. */
 export const CERTIFICATE_KEPT_KEY = "sql-mastery-certificate-kept";
+/** Fired on this page when the kept or issued certificates change (storage events only reach other tabs). */
+export const CERTIFICATES_CHANGE_EVENT = "sql-mastery-certificates-change";
 
 /** A4 landscape, the shape people expect of a certificate. */
 export const CERTIFICATE_SIZE = { width: 2000, height: 1414 } as const;
@@ -99,6 +101,7 @@ export function rememberCertificate(courseId: string): void {
     if (kept.includes(courseId)) return;
     try {
         localStorage.setItem(CERTIFICATE_KEPT_KEY, JSON.stringify([...kept, courseId]));
+        window.dispatchEvent(new Event(CERTIFICATES_CHANGE_EVENT));
     } catch {
         // Storage blocked: the certificate shows while progress says so, it just is not remembered.
     }
@@ -163,6 +166,7 @@ export function issueCertificate(courseId: string, name: string, now = new Date(
     const entry = { date: all[courseId]?.date ?? formatIsoDate(now), name: name.trim() };
     try {
         localStorage.setItem(CERTIFICATE_ISSUED_KEY, JSON.stringify({ ...all, [courseId]: entry }));
+        window.dispatchEvent(new Event(CERTIFICATES_CHANGE_EVENT));
     } catch {
         // Storage blocked: the certificate still downloads, the date is just not kept.
     }
@@ -468,4 +472,63 @@ export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
     return new Promise((resolve, reject) => {
         canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("Could not create image"))), "image/png");
     });
+}
+
+// ── Across devices ───────────────────────────────────────────────────────────
+
+/** The courses whose certificate was earned or issued here, for the account sync. */
+export function readKeptCourses(): string[] {
+    const kept = new Set(readKept());
+    for (const course of Object.keys(readIssued())) kept.add(course);
+    return [...kept];
+}
+
+/** Course → date first issued. Dates only: the name a certificate was issued to never leaves the device. */
+export function readIssuedDates(): Record<string, string> {
+    return Object.fromEntries(Object.entries(readIssued()).map(([course, entry]) => [course, entry.date]));
+}
+
+/**
+ * Takes in what the account merged (`lib/extrasSync.ts`): courses earned elsewhere are kept here too,
+ * and a certificate first issued on another device keeps that date (so its ID is the same everywhere),
+ * with the name left for this device's owner to type. A date only ever moves earlier.
+ */
+export function adoptCertificates(kept: readonly string[], issuedDates: Readonly<Record<string, string>>): void {
+    try {
+        const keptNow = readKept();
+        const keptNext = [...keptNow, ...kept.filter(course => !keptNow.includes(course))];
+        if (keptNext.length !== keptNow.length) localStorage.setItem(CERTIFICATE_KEPT_KEY, JSON.stringify(keptNext));
+
+        const issued = readIssued();
+        let changed = false;
+        for (const [course, date] of Object.entries(issuedDates)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date.slice(0, 10))) continue;
+            const day = date.slice(0, 10);
+            const current = issued[course];
+            if (!current) {
+                issued[course] = { date: day, name: "" };
+                changed = true;
+            } else if (day < current.date) {
+                issued[course] = { ...current, date: day };
+                changed = true;
+            }
+        }
+        if (changed) localStorage.setItem(CERTIFICATE_ISSUED_KEY, JSON.stringify(issued));
+        if (changed || keptNext.length !== keptNow.length) window.dispatchEvent(new Event(CERTIFICATES_CHANGE_EVENT));
+    } catch {
+        // Storage blocked: the certificates show while progress and exams say so.
+    }
+}
+
+export function subscribeCertificates(onChange: () => void): () => void {
+    const onStorage = (event: StorageEvent) => {
+        if (event.key === CERTIFICATE_KEPT_KEY || event.key === CERTIFICATE_ISSUED_KEY || event.key === null)
+            onChange();
+    };
+    window.addEventListener(CERTIFICATES_CHANGE_EVENT, onChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+        window.removeEventListener(CERTIFICATES_CHANGE_EVENT, onChange);
+        window.removeEventListener("storage", onStorage);
+    };
 }

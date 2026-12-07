@@ -10,6 +10,7 @@ import { TerminalThemeWrapper } from "~/components/TerminalThemeWrapper";
 import { SponsorProvider } from "~/components/SponsorDialog";
 import { SupportNudge } from "~/components/support/SupportNudge";
 import { ShopProvider } from "~/components/Shop";
+import { ExtrasSyncRoot } from "~/components/account/ExtrasSyncRoot";
 import { AuthProvider } from "~/contexts/AuthContext";
 import { AccountProvider } from "~/components/account/AccountDialog";
 import { ReflogDialog } from "~/components/ReflogDialog";
@@ -121,6 +122,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                             <SponsorProvider>
                                 <ShopProvider>
                                     <AuthProvider>
+                                        <ExtrasSyncRoot />
                                         <AccountProvider>{children}</AccountProvider>
                                     </AuthProvider>
                                 </ShopProvider>
