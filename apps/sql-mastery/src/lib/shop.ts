@@ -1,4 +1,5 @@
 import { ALL_LEVELS } from "~/content";
+import { arcadeCoins, EMPTY_ARCADE, maxArcadeCoins, type ArcadeState } from "~/lib/arcade/games";
 import type { Progress } from "~/lib/progress";
 
 /**
@@ -38,7 +39,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     { id: "wide", price: 60, kind: "extra", rarity: "common" },
     { id: "dusk", price: 75, kind: "theme", rarity: "rare" },
     { id: "copper", price: 100, kind: "theme", rarity: "epic" },
-    { id: "legend", price: 300, kind: "badge", rarity: "legendary" },
+    { id: "legend", price: 400, kind: "badge", rarity: "legendary" },
 ];
 
 export function findItem(id: string): ShopItem | undefined {
@@ -53,9 +54,9 @@ export function isThemeId(value: unknown): value is ThemeId {
 
 // ── Coins ────────────────────────────────────────────────────────────────────
 
-/** What the learner has earned so far, from the stars on every completed level. */
-export function coinsEarned(progress: Progress): number {
-    let coins = 0;
+/** What the learner has earned so far, from the stars on every completed level and the arcade. */
+export function coinsEarned(progress: Progress, arcade: ArcadeState = EMPTY_ARCADE): number {
+    let coins = arcadeCoins(arcade);
     for (const entry of ALL_LEVELS) {
         const record = progress.levels[entry.level.id];
         if (record) coins += COINS_PER_LEVEL + (record.stars === 3 ? COINS_THREE_STAR_BONUS : 0);
@@ -63,9 +64,9 @@ export function coinsEarned(progress: Progress): number {
     return coins;
 }
 
-/** The most coins the current catalog can ever pay: every level with three stars. */
+/** The most coins the current catalog can ever pay: every level with three stars, every arcade game. */
 export function maxEarnableCoins(): number {
-    return ALL_LEVELS.length * (COINS_PER_LEVEL + COINS_THREE_STAR_BONUS);
+    return ALL_LEVELS.length * (COINS_PER_LEVEL + COINS_THREE_STAR_BONUS) + maxArcadeCoins();
 }
 
 export function totalShopPrice(): number {
@@ -111,8 +112,8 @@ export function coinsSpent(state: ShopState): number {
 }
 
 /** Coins to spend now, never below zero (a reset of progress can leave more spent than earned). */
-export function coinBalance(progress: Progress, state: ShopState): number {
-    return Math.max(0, coinsEarned(progress) - coinsSpent(state));
+export function coinBalance(progress: Progress, state: ShopState, arcade: ArcadeState = EMPTY_ARCADE): number {
+    return Math.max(0, coinsEarned(progress, arcade) - coinsSpent(state));
 }
 
 export type PurchaseResult = { ok: true; state: ShopState } | { ok: false; reason: "owned" | "unknown" | "poor" };

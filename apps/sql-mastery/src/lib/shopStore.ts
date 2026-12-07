@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { readArcade, useArcade } from "~/lib/arcade/store";
 import { useProgress, type Progress } from "~/lib/progress";
 import {
     coinBalance,
@@ -58,7 +59,7 @@ function save(next: ShopState) {
 /** Buys `id` with the coins the learner has now. Returns whether it went through. */
 export function buyItem(id: string, progress: Progress): PurchaseResult {
     const state = readShop();
-    const result = purchase(state, coinBalance(progress, state), id);
+    const result = purchase(state, coinBalance(progress, state, readArcade()), id);
     if (result.ok) save(result.state);
     return result;
 }
@@ -84,5 +85,6 @@ export function useShop(): ShopState {
 export function useCoins(): { balance: number; earned: number; shop: ShopState; progress: Progress } {
     const progress = useProgress();
     const shop = useShop();
-    return { balance: coinBalance(progress, shop), earned: coinsEarned(progress), shop, progress };
+    const arcade = useArcade();
+    return { balance: coinBalance(progress, shop, arcade), earned: coinsEarned(progress, arcade), shop, progress };
 }

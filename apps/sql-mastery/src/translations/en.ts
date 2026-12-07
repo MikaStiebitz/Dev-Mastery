@@ -1,3 +1,4 @@
+import { arcadeStrings } from "./arcade";
 import { accountTranslations } from "./account";
 import { builderStrings } from "./builder";
 import { shopStrings } from "./shop";
@@ -189,6 +190,7 @@ export const en = {
     ...accountTranslations.en,
     ...builderStrings.en,
     ...shopStrings.en,
+    ...arcadeStrings.en,
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,

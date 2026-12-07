@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
-import { BookOpen, Coins, FlaskConical, GitBranch, GraduationCap, Home, School } from "lucide-react";
+import { BookOpen, Coins, FlaskConical, Gamepad2, GitBranch, GraduationCap, Home, School } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -41,9 +41,9 @@ export function Navbar() {
             label: t("nav.home"),
             icon: Home,
             current: pathname === "/",
-            // With the Class link and the account button, a phone has no room for five links. The
-            // logo leads home as well, so Home is the one that steps aside there.
-            phoneHidden: accountsOn,
+            // Below 2xl there is no room for every link with its label. The logo leads home as
+            // well, so Home is the one that steps aside there.
+            hiddenClass: "hidden 2xl:block",
         },
         {
             href: levelCourse ? coursePath(levelCourse.id) : "/#course",
@@ -57,6 +57,14 @@ export function Navbar() {
             label: t("nav.playground"),
             icon: FlaskConical,
             current: pathname.startsWith("/playground"),
+        },
+        // On a phone the arcade is reached from the footer: a fifth icon does not fit there.
+        {
+            href: "/arcade/",
+            label: t("arcade.nav"),
+            icon: Gamepad2,
+            current: pathname.startsWith("/arcade"),
+            hiddenClass: "hidden md:block",
         },
         // Classes need an account, so the link exists only in builds that have one.
         ...(accountsOn
@@ -81,8 +89,8 @@ export function Navbar() {
                 {/* With the Class link a phone needs every pixel, so the links lose their padding
                     there; a build without accounts keeps the roomier links it always had. */}
                 <ul className={`flex min-w-0 items-center ${accountsOn ? "gap-0 sm:gap-1" : "gap-1"}`}>
-                    {links.map(({ href, label, icon: Icon, current, phoneHidden }) => (
-                        <li key={href} className={phoneHidden ? "hidden sm:block" : undefined}>
+                    {links.map(({ href, label, icon: Icon, current, hiddenClass }) => (
+                        <li key={href} className={hiddenClass}>
                             <Link
                                 href={href}
                                 aria-current={current ? "page" : undefined}
@@ -95,7 +103,7 @@ export function Navbar() {
                                         : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
                                 }`}>
                                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="sr-only md:not-sr-only">{label}</span>
+                                <span className="sr-only xl:not-sr-only">{label}</span>
                             </Link>
                         </li>
                     ))}
