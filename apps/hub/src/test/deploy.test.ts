@@ -63,4 +63,20 @@ describe("how the games are served under the hub", () => {
         expect(headers).toContain("X-Robots-Tag: noindex");
         expect(headers).not.toMatch(/^\/_next/m);
     });
+
+    // Cloudflare puts _headers on the 404 page as well. A long max-age on /_next/static/* made a
+    // chunk that 404ed mid-deploy stay broken in the browser for a year (devmastery.org, 2026-12-07).
+    it("never lets a browser keep a missing chunk", () => {
+        const files = [
+            hubHeaders("sql"),
+            hubHeaders("python", { indexable: true }),
+            ...["hub", "sql-mastery", "terminal-mastery", "frontend-mastery", "python-mastery", "agentic-mastery"].map(app =>
+                read(`apps/${app}/public/_headers`),
+            ),
+        ];
+        for (const headers of files) {
+            expect(headers).not.toMatch(/immutable|max-age=[1-9]/);
+            expect(headers).toContain("max-age=0, must-revalidate");
+        }
+    });
 });
