@@ -1,0 +1,19 @@
+{
+    "name": "@mastery/python-engine",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Real Python (Pyodide) in the browser for Python Mastery: a sandboxed runner in a Web Worker with a timeout, and grading by output and tests, including hidden inputs.",
+    "exports": {
+        ".": "./src/index.ts",
+        "./*": "./src/*.ts"
+    },
+    "scripts": {
+        "test": "vitest",
+        "test:run": "vitest run",
+        "typecheck": "tsc --noEmit -p ."
+    },
+    "dependencies": {
+        "pyodide": "0.29.5"
+    }
+}

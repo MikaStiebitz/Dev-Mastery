@@ -18,6 +18,8 @@ apps/*/.next/
 apps/*/out/
 # a game's export staged for its route under the hub (apps/hub/scripts/stage-subpath.mjs)
 apps/*/hub-dist/
+# Pyodide, copied from node_modules by apps/python-mastery/scripts/copy-pyodide.mjs before every build
+apps/python-mastery/public/pyodide/
 next-env.d.ts
 
 # production

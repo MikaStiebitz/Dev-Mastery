@@ -14,10 +14,12 @@
  */
 
 import { STAGE_LEVELS } from "../src/catalog.ts";
+import { PYTHON_LEVEL_IDS } from "../src/catalogs/python.ts";
+import { RUST_LEVEL_IDS } from "../src/catalogs/rust.ts";
 import { SQL_LEVEL_IDS } from "../src/catalogs/sql.ts";
 import {
     buildFunnelReport,
-    knownSqlSubjects,
+    knownIdSubjects,
     knownSubjects,
     parseReportArgs,
     renderMarkdown,
@@ -82,7 +84,14 @@ try {
     const report = buildFunnelReport(totals, steps, {
         days: args.days,
         minStarts: args.minStarts,
-        knownSubjects: args.app === "sql" ? knownSqlSubjects(SQL_LEVEL_IDS) : knownSubjects(STAGE_LEVELS),
+        knownSubjects:
+            args.app === "sql"
+                ? knownIdSubjects("sql", SQL_LEVEL_IDS)
+                : args.app === "python"
+                  ? knownIdSubjects("python", PYTHON_LEVEL_IDS)
+                  : args.app === "rust"
+                    ? knownIdSubjects("rust", RUST_LEVEL_IDS)
+                    : knownSubjects(STAGE_LEVELS),
     });
     const generatedAt = new Date();
     process.stdout.write(

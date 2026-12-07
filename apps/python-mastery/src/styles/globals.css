@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+
+/* The shared primitives live in packages/ui, packages/account and packages/app; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Python Mastery's own surfaces. Everything else comes from the shared tokens.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* In a course that teaches people what to type, every character has to look like the key that
+   makes it: no ligatures in code. */
+@layer base {
+    code,
+    kbd,
+    pre,
+    textarea,
+    [class*="--font-code"] {
+        font-variant-ligatures: none;
+        font-feature-settings:
+            "liga" 0,
+            "calt" 0;
+    }
+}
+
+/* The console under the editor: a terminal in the cabinet's materials. */
+@utility py-console {
+    font-family: var(--font-code);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* A test row lights up once when its result arrives, then settles. */
+@keyframes py-test-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@utility animate-test-in {
+    animation: py-test-in 0.28s var(--ease-out-expo) both;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}

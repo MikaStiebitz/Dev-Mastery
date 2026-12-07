@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { pythonApp } from "~/app.config";
+import { ExamRunner } from "~/components/exam/ExamRunner";
+
+interface ExamPageProps {
+    params: Promise<{ course: string }>;
+}
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+    return pythonApp.courses.map(course => ({ course: course.id }));
+}
+
+export async function generateMetadata({ params }: ExamPageProps): Promise<Metadata> {
+    const course = pythonApp.findCourse((await params).course);
+    return course ? { title: `${course.title.en} exam · Python Mastery` } : {};
+}
+
+export default async function ExamCoursePage({ params }: ExamPageProps) {
+    const { course } = await params;
+    if (!pythonApp.findCourse(course)) notFound();
+    return <ExamRunner courseId={course} />;
+}
