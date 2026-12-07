@@ -1,0 +1,175 @@
+"use client";
+
+import { ArrowRight, Check, Lightbulb, Play, RotateCcw, X } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { CodeBlock } from "~/components/code/CodeBlock";
+import { Diagnostic } from "~/components/code/Diagnostic";
+import { RichText } from "~/components/RichText";
+import { useI18n } from "~/contexts/LanguageContext";
+import type { Task } from "~/content/types";
+import { emptyAnswer, gradeTask, isAnswered, solvedProgram, type Answer, type Grade } from "~/lib/check";
+import { playgroundHref } from "~/lib/playground";
+
+import { TaskWidget } from "./TaskWidget";
+
+export interface TaskCardProps {
+    task: Task;
+    /** 1-based position and count, for the heading. */
+    number: number;
+    count: number;
+    /** Called when the learner moves on from a solved task, with the wrong checks it took. */
+    onDone: (result: { mistakes: number; hinted: boolean }) => void;
+    last?: boolean;
+}
+
+const KIND_KEY = {
+    choice: "task.kind.choice",
+    lines: "task.kind.lines",
+    fix: "task.kind.fix",
+    arrange: "task.kind.arrange",
+    blank: "task.kind.blank",
+} as const;
+
+/**
+ * One task in a lesson: the question, its input, "Check", feedback that explains instead of just
+ * saying no, and the explanation once it is solved. A wrong check counts as a mistake (stars); the same
+ * wrong answer checked twice counts once.
+ */
+export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
+    const { t, pick } = useI18n();
+    const [answer, setAnswer] = useState<Answer>(() => emptyAnswer(task));
+    const [grade, setGrade] = useState<Grade | null>(null);
+    const [solved, setSolved] = useState(false);
+    const [mistakes, setMistakes] = useState(0);
+    const [hint, setHint] = useState(false);
+    const [checked, setChecked] = useState<string | null>(null);
+
+    const key = JSON.stringify(answer);
+    const ready = isAnswered(task, answer);
+    const program = useMemo(() => (solved ? solvedProgram(task, answer) : null), [solved, task, answer]);
+
+    const change = (next: Answer) => {
+        setAnswer(next);
+        setGrade(null);
+    };
+
+    const check = () => {
+        const result = gradeTask(task, answer);
+        setGrade(result);
+        if (result.correct) {
+            setSolved(true);
+        } else if (checked !== key) {
+            setMistakes(count => count + 1);
+        }
+        setChecked(key);
+    };
+
+    return (
+        <section aria-labelledby={`task-${task.id}`} className="gm-panel rounded-[1rem] p-4 sm:p-6">
+            <p className="text-gm-ink-dim mb-1 flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase">
+                <span>{t("task.number", { n: number, total: count })}</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-gm-cyan">{t(KIND_KEY[task.kind])}</span>
+            </p>
+            <h2 id={`task-${task.id}`} className="text-gm-ink mb-4 text-lg leading-snug font-semibold">
+                <RichText text={pick(task.prompt)} />
+            </h2>
+
+            {task.kind === "fix" && (
+                <div className="mb-3">
+                    <Diagnostic message={task.error} />
+                </div>
+            )}
+
+            <TaskWidget task={task} answer={answer} onChange={change} locked={solved} grade={grade} />
+
+            <div aria-live="polite" className="mt-4 flex flex-col gap-3">
+                {grade && !grade.correct && (
+                    <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-3 rounded-[0.85rem] border-2 p-4">
+                        <p className="text-gm-coral flex items-center gap-2 font-bold">
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            {t("task.wrong")}
+                        </p>
+                        {grade.why && (
+                            <p className="text-gm-ink-soft text-sm">
+                                <RichText text={pick(grade.why)} />
+                            </p>
+                        )}
+                        {grade.message && <Diagnostic message={grade.message} />}
+                    </div>
+                )}
+
+                {solved && (
+                    <div className="border-gm-lime-edge bg-gm-lime/10 flex flex-col gap-3 rounded-[0.85rem] border-2 p-4">
+                        <p className="text-gm-lime flex items-center gap-2 font-bold">
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                            {t("task.right")}
+                        </p>
+                        <p className="text-gm-ink-soft text-sm leading-relaxed">
+                            <RichText text={pick(task.explain)} />
+                        </p>
+                        {task.kind === "lines" && <Diagnostic message={task.error} />}
+                        {task.kind === "fix" && grade?.patched && (
+                            <CodeBlock code={grade.patched} label={t("task.fixed")} />
+                        )}
+                        {program && (
+                            <a
+                                href={playgroundHref(program)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-1.5 self-start text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("code.playground")}
+                            </a>
+                        )}
+                    </div>
+                )}
+
+                {hint && task.hint && !solved && (
+                    <p className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
+                        <RichText text={pick(task.hint)} />
+                    </p>
+                )}
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+                {solved ? (
+                    <button
+                        type="button"
+                        className="btn-arcade btn-arcade-lime"
+                        onClick={() => onDone({ mistakes, hinted: hint })}>
+                        {last ? t("task.finish") : t("task.next")}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                ) : (
+                    <button type="button" className="btn-arcade btn-arcade-lime" disabled={!ready} onClick={check}>
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        {t("task.check")}
+                    </button>
+                )}
+                {!solved && task.hint && !hint && (
+                    <button
+                        type="button"
+                        className="btn-arcade btn-arcade-night btn-arcade-sm"
+                        onClick={() => setHint(true)}>
+                        <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                        {t("task.hint")}
+                    </button>
+                )}
+                {!solved && task.kind === "arrange" && (
+                    <button
+                        type="button"
+                        className="btn-arcade btn-arcade-night btn-arcade-sm"
+                        onClick={() => change(emptyAnswer(task))}>
+                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        {t("task.reset")}
+                    </button>
+                )}
+                {mistakes > 0 && !solved && (
+                    <span className="text-gm-ink-dim text-xs">{t("task.mistakes", { n: mistakes })}</span>
+                )}
+            </div>
+        </section>
+    );
+}

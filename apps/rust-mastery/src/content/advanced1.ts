@@ -1,0 +1,1009 @@
+import { code, L, r } from "./build";
+import type { Level } from "./types";
+
+/** Advanced, part one: Option and Result, collections, lifetimes, generics and traits. */
+export const ADVANCED_FIRST: readonly Level[] = [
+    {
+        id: "option-result",
+        title: L("Option, Result and `?`", "Option, Result und `?`"),
+        summary: L("Missing values and errors as ordinary types", "Fehlende Werte und Fehler als gewöhnliche Typen"),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "Rust has no `null` and no exceptions. A value that may be absent is an `Option<T>` (`Some(v)` or `None`); an operation that may fail returns a `Result<T, E>` (`Ok(v)` or `Err(e)`). The compiler makes you handle both cases. `unwrap()` and `expect()` skip that and **panic** on `None`/`Err`: fine in tests and prototypes, a smell in library code.",
+                    "Rust kennt weder `null` noch Exceptions. Ein Wert, der fehlen kann, ist ein `Option<T>` (`Some(v)` oder `None`); eine Operation, die scheitern kann, liefert ein `Result<T, E>` (`Ok(v)` oder `Err(e)`). Der Compiler zwingt dich, beide Fälle zu behandeln. `unwrap()` und `expect()` umgehen das und **panicken** bei `None`/`Err`: in Tests und Prototypen in Ordnung, in Bibliotheken ein schlechtes Zeichen.",
+                ),
+            },
+            {
+                type: "code",
+                play: true,
+                code: code(r`
+use std::num::ParseIntError;
+
+fn parse_double(s: &str) -> Result<i32, ParseIntError> {
+    let n: i32 = s.trim().parse()?; // on Err: return it right away
+    Ok(n * 2)
+}
+
+fn main() {
+    println!("{:?}", parse_double("21"));
+    if let Err(e) = parse_double("x") {
+        println!("error: {e}");
+    }
+}`),
+                output: "Ok(42)\nerror: invalid digit found in string",
+                caption: L(
+                    "`?` returns early with the error, or unwraps the `Ok` value.",
+                    "`?` kehrt sofort mit dem Fehler zurück oder packt den `Ok`-Wert aus.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "`?` only works in a function whose return type can carry the error: `Result` for `Result`, `Option` for `Option`. Handy combinators: `map`, `and_then`, `unwrap_or`, `ok_or`, `ok()`.",
+                    "`?` funktioniert nur in einer Funktion, deren Rückgabetyp den Fehler tragen kann: `Result` für `Result`, `Option` für `Option`. Praktische Kombinatoren: `map`, `and_then`, `unwrap_or`, `ok_or`, `ok()`.",
+                ),
+            },
+        ],
+        tasks: [
+            {
+                id: "t1",
+                kind: "choice",
+                variant: "output",
+                mono: true,
+                prompt: L("What does this program print?", "Was gibt dieses Programm aus?"),
+                code: code(r`
+fn parse(s: &str) -> Option<i32> {
+    s.parse().ok()
+}
+
+fn main() {
+    println!("{:?} {:?}", parse("42"), parse("x"));
+}`),
+                options: [
+                    {
+                        label: "42 x",
+                        why: L("`{:?}` prints the `Option` wrapper too.", "`{:?}` gibt auch den `Option`-Wrapper aus."),
+                    },
+                    { label: "Some(42) None", correct: true },
+                    {
+                        label: "Ok(42) Err(..)",
+                        why: L(
+                            "`ok()` turned the `Result` into an `Option`.",
+                            "`ok()` hat das `Result` in ein `Option` verwandelt.",
+                        ),
+                    },
+                    {
+                        label: "Some(42) Some(0)",
+                        why: L(
+                            "A failed parse is `None`; there is no default.",
+                            "Ein fehlgeschlagenes Parsen ist `None`; es gibt keinen Standardwert.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "`ok()` converts `Result<T, E>` into `Option<T>`, dropping the error. The type of `parse::<i32>()` comes from the return type.",
+                    "`ok()` wandelt `Result<T, E>` in `Option<T>` und wirft den Fehler weg. Der Typ von `parse::<i32>()` ergibt sich aus dem Rückgabetyp.",
+                ),
+            },
+            {
+                id: "t2",
+                kind: "lines",
+                prompt: L("Which line does the compiler reject?", "Welche Zeile lehnt der Compiler ab?"),
+                code: code(r`
+use std::fs::File;
+
+fn main() {
+    let f = File::open("data.txt")?;
+    println!("{:?}", f);
+}`),
+                answer: [4],
+                error: code(r`
+error[E0277]: the §?§ operator can only be used in a function that returns §Result§ or §Option§ (or another type that implements §FromResidual§)
+ --> src/main.rs:4:36
+  |
+3 | fn main() {
+  | --------- this function should return §Result§ or §Option§ to accept §?§
+4 |     let f = File::open("data.txt")?;
+  |                                   ^ cannot use the §?§ operator in a function that returns §()§`),
+                explain: L(
+                    "`main` returns `()`, so there is nowhere to send the error. Either `match` on the result, or declare `fn main() -> Result<(), std::io::Error>`.",
+                    "`main` gibt `()` zurück, also gibt es keinen Ort, an den der Fehler gehen könnte. Entweder `match` auf das Ergebnis, oder `fn main() -> Result<(), std::io::Error>` deklarieren.",
+                ),
+            },
+            {
+                id: "t3",
+                kind: "fix",
+                prompt: L(
+                    "Replace line 3 so the function compiles.",
+                    "Ersetze Zeile 3, sodass die Funktion kompiliert.",
+                ),
+                code: code(r`
+fn first_even(v: &[i32]) -> Option<i32> {
+    let x = v.iter().find(|n| *n % 2 == 0);
+    x
+}
+
+fn main() {
+    println!("{:?}", first_even(&[1, 3, 4, 5]));
+}`),
+                error: code(r`
+error[E0308]: mismatched types
+ --> src/main.rs:3:5
+  |
+1 | fn first_even(v: &[i32]) -> Option<i32> {
+  |                             ----------- expected §Option<i32>§ because of return type
+2 |     let x = v.iter().find(|n| *n % 2 == 0);
+3 |     x
+  |     ^ expected §Option<i32>§, found §Option<&i32>§
+  |
+  = note: expected enum §Option<i32>§
+             found enum §Option<&i32>§`),
+                target: [3, 3],
+                options: [
+                    {
+                        code: "    *x",
+                        message: code(r`
+error[E0614]: type §Option<&i32>§ cannot be dereferenced
+ --> src/main.rs:3:5
+  |
+3 |     *x
+  |     ^^`),
+                    },
+                    { code: "    x.copied()", ok: true },
+                    {
+                        code: "    x.unwrap()",
+                        message: code(r`
+error[E0308]: mismatched types
+ --> src/main.rs:3:5
+  |
+1 | fn first_even(v: &[i32]) -> Option<i32> {
+  |                             ----------- expected §Option<i32>§ because of return type
+2 |     let x = v.iter().find(|n| *n % 2 == 0);
+3 |     x.unwrap()
+  |     ^^^^^^^^^^ expected §Option<i32>§, found §&i32§`),
+                    },
+                    {
+                        code: "    x.map(|n| n)",
+                        message: code(r`
+error[E0308]: mismatched types
+ --> src/main.rs:3:5
+  |
+3 |     x.map(|n| n)
+  |     ^^^^^^^^^^^^ expected §Option<i32>§, found §Option<&i32>§`),
+                    },
+                ],
+                explain: L(
+                    "`iter()` yields references, so `find` returns `Option<&i32>`. `copied()` turns it into `Option<i32>` (for `Copy` types; `cloned()` is the general form).",
+                    "`iter()` liefert Referenzen, also gibt `find` ein `Option<&i32>` zurück. `copied()` macht daraus `Option<i32>` (für `Copy`-Typen; `cloned()` ist die allgemeine Form).",
+                ),
+            },
+            {
+                id: "t4",
+                kind: "choice",
+                variant: "output",
+                mono: true,
+                prompt: L("What does this program print?", "Was gibt dieses Programm aus?"),
+                code: code(r`
+fn main() {
+    let a: Option<i32> = None;
+    let b = Some(5);
+    println!("{} {}", a.unwrap_or(0), b.map(|n| n * 2).unwrap_or(0));
+}`),
+                options: [
+                    { label: "0 10", correct: true },
+                    {
+                        label: "None 10",
+                        why: L("`unwrap_or(0)` replaces `None` by 0.", "`unwrap_or(0)` ersetzt `None` durch 0."),
+                    },
+                    { label: "0 5", why: L("`map` doubles the 5 first.", "`map` verdoppelt erst die 5.") },
+                    {
+                        label: L("It panics on `None`", "Es panickt bei `None`"),
+                        why: L("`unwrap_or` never panics; `unwrap` does.", "`unwrap_or` panickt nie; `unwrap` schon."),
+                    },
+                ],
+                explain: L(
+                    "`unwrap_or(0)` supplies a default. `b.map(|n| n * 2)` is `Some(10)`, whose `unwrap_or` is 10.",
+                    "`unwrap_or(0)` liefert einen Standardwert. `b.map(|n| n * 2)` ist `Some(10)`, dessen `unwrap_or` ist 10.",
+                ),
+            },
+            {
+                id: "t5",
+                kind: "choice",
+                variant: "output",
+                prompt: L("What happens when `None.unwrap()` runs?", "Was passiert, wenn `None.unwrap()` läuft?"),
+                code: code(r`
+fn main() {
+    let v: Option<i32> = None;
+    println!("before");
+    let n = v.unwrap();
+    println!("{n}");
+}`),
+                result: "panic",
+                options: [
+                    {
+                        label: L("It does not compile", "Es kompiliert nicht"),
+                        why: L(
+                            "The compiler cannot know the value is `None`; the type is fine.",
+                            "Der Compiler kann nicht wissen, dass der Wert `None` ist; der Typ ist in Ordnung.",
+                        ),
+                    },
+                    {
+                        label: L(
+                            "It prints `before`, then panics and the program ends",
+                            "Es gibt `before` aus, panickt dann und das Programm endet",
+                        ),
+                        correct: true,
+                    },
+                    {
+                        label: L("It prints `before` and `0`", "Es gibt `before` und `0` aus"),
+                        why: L(
+                            "There is no default value; `unwrap` has no fallback.",
+                            "Es gibt keinen Standardwert; `unwrap` hat keine Ersatzlösung.",
+                        ),
+                    },
+                    {
+                        label: L("It prints `before` and `None`", "Es gibt `before` und `None` aus"),
+                        why: L(
+                            "`n` would have to be an `i32`; `None` has no `i32` to give.",
+                            "`n` müsste ein `i32` sein; `None` hat kein `i32` zu geben.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "`unwrap` panics with `called `Option::unwrap()` on a `None` value`. In real code prefer `match`, `if let`, `unwrap_or` or `?`.",
+                    "`unwrap` panickt mit `called `Option::unwrap()` on a `None` value`. In echtem Code besser `match`, `if let`, `unwrap_or` oder `?`.",
+                ),
+            },
+        ],
+    },
+    {
+        id: "collections",
+        title: L("Collections and strings", "Collections und Strings"),
+        summary: L("`Vec`, `String` vs `&str` and `HashMap`", "`Vec`, `String` gegen `&str` und `HashMap`"),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "`Vec<T>` is a growable array on the heap; `v[i]` panics when out of range, `v.get(i)` returns an `Option`. Looping decides ownership: `for x in &v` borrows, `for x in &mut v` borrows mutably, `for x in v` **consumes** the vector. `String` is an owned, growable UTF-8 text; `&str` is a borrowed view into text. `HashMap<K, V>` stores pairs; the `entry` API updates a value in place.",
+                    "`Vec<T>` ist ein wachsendes Array auf dem Heap; `v[i]` panickt außerhalb des Bereichs, `v.get(i)` liefert ein `Option`. Die Schleife entscheidet über das Eigentum: `for x in &v` borgt, `for x in &mut v` borgt veränderlich, `for x in v` **verbraucht** den Vektor. `String` ist ein besessener, wachsender UTF-8-Text; `&str` ist eine geborgte Sicht auf Text. `HashMap<K, V>` speichert Paare; die `entry`-API ändert einen Wert direkt.",
+                ),
+            },
+            {
+                type: "code",
+                play: true,
+                code: code(r`
+use std::collections::HashMap;
+
+fn main() {
+    let mut v = vec![3, 1, 2];
+    v.sort();
+    println!("{:?} {:?}", v, v.get(9));
+
+    let mut counts = HashMap::new();
+    for c in "hello".chars() {
+        *counts.entry(c).or_insert(0) += 1;
+    }
+    println!("{}", counts[&'l']);
+}`),
+                output: "[1, 2, 3] None\n2",
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "Strings are UTF-8: `s[0]` is not allowed, and a slice `&s[0..2]` panics if it cuts a multi-byte character in half. Use `.chars()` to walk characters.",
+                    "Strings sind UTF-8: `s[0]` ist nicht erlaubt, und ein Slice `&s[0..2]` panickt, wenn es ein Zeichen aus mehreren Bytes zerschneidet. Mit `.chars()` läufst du über Zeichen.",
+                ),
+            },
+        ],
+        tasks: [
+            {
+                id: "t1",
+                kind: "choice",
+                variant: "output",
+                mono: true,
+                prompt: L("What does this program print?", "Was gibt dieses Programm aus?"),
+                code: code(r`
+fn main() {
+    let mut v = vec![10, 20, 30];
+    v.push(40);
+    let last = v.pop();
+    println!("{:?} {:?} {}", last, v.get(5), v.len());
+}`),
+                options: [
+                    {
+                        label: "40 None 3",
+                        why: L(
+                            "`pop` returns an `Option`, printed as `Some(40)`.",
+                            "`pop` liefert ein `Option`, das als `Some(40)` erscheint.",
+                        ),
+                    },
+                    { label: "Some(40) None 3", correct: true },
+                    {
+                        label: "Some(40) None 4",
+                        why: L("`pop` removed the 40 again.", "`pop` hat die 40 wieder entfernt."),
+                    },
+                    {
+                        label: L("It panics at `v.get(5)`", "Es panickt bei `v.get(5)`"),
+                        why: L(
+                            "`get` returns `None` instead of panicking; `v[5]` would panic.",
+                            "`get` liefert `None` statt zu panicken; `v[5]` würde panicken.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "`push` adds 40, `pop` removes and returns it as `Some(40)`, `get(5)` is `None` (only three elements left), and `len()` is 3.",
+                    "`push` fügt 40 an, `pop` entfernt es und gibt `Some(40)` zurück, `get(5)` ist `None` (nur noch drei Elemente), und `len()` ist 3.",
+                ),
+            },
+            {
+                id: "t2",
+                kind: "lines",
+                prompt: L("Which line does the compiler reject?", "Welche Zeile lehnt der Compiler ab?"),
+                code: code(r`
+fn main() {
+    let names = vec![String::from("a"), String::from("b")];
+    for n in names {
+        println!("{n}");
+    }
+    println!("{}", names.len());
+}`),
+                answer: [6],
+                error: code(r`
+error[E0382]: borrow of moved value: §names§
+ --> src/main.rs:6:20
+  |
+2 |     let names = vec![String::from("a"), String::from("b")];
+  |         ----- move occurs because §names§ has type §Vec<String>§, which does not implement the §Copy§ trait
+3 |     for n in names {
+  |              ----- §names§ moved due to this implicit call to §.into_iter()§
+...
+6 |     println!("{}", names.len());
+  |                    ^^^^^ value borrowed here after move
+  |
+help: consider iterating over a slice of the §Vec<String>§'s content to avoid moving into the §for§ loop
+  |
+3 |     for n in &names {
+  |              +`),
+                explain: L(
+                    "`for n in names` calls `into_iter()`, which takes the vector by value. Loop over `&names` to keep it.",
+                    "`for n in names` ruft `into_iter()` auf, das den Vektor als Wert nimmt. Schleife über `&names`, um ihn zu behalten.",
+                ),
+            },
+            {
+                id: "t3",
+                kind: "choice",
+                variant: "output",
+                prompt: L("What happens when this program runs?", "Was passiert, wenn dieses Programm läuft?"),
+                code: code(r`
+fn main() {
+    let s = String::from("héllo");
+    let first = &s[0..2];
+    println!("{first}");
+}`),
+                result: "panic",
+                options: [
+                    {
+                        label: L("It prints `hé`", "Es gibt `hé` aus"),
+                        why: L(
+                            "Slice ranges count bytes, not characters, and `é` takes two bytes.",
+                            "Slice-Bereiche zählen Bytes, nicht Zeichen, und `é` braucht zwei Bytes.",
+                        ),
+                    },
+                    {
+                        label: L("It prints `h`", "Es gibt `h` aus"),
+                        why: L(
+                            "The range asks for two bytes; it does not round down.",
+                            "Der Bereich verlangt zwei Bytes; er rundet nicht ab.",
+                        ),
+                    },
+                    {
+                        label: L("It does not compile", "Es kompiliert nicht"),
+                        why: L(
+                            "The range is valid for the type; the problem only shows with this text at run time.",
+                            "Der Bereich ist für den Typ gültig; das Problem zeigt sich erst mit diesem Text zur Laufzeit.",
+                        ),
+                    },
+                    {
+                        label: L(
+                            "It panics: byte 2 is inside the character `é`",
+                            "Es panickt: Byte 2 liegt mitten im Zeichen `é`",
+                        ),
+                        correct: true,
+                    },
+                ],
+                explain: L(
+                    "`h` is byte 0, `é` occupies bytes 1 and 2, so ending the slice at 2 would cut it in half: `byte index 2 is not a char boundary`. Use `s.chars().take(2).collect::<String>()` for characters.",
+                    "`h` ist Byte 0, `é` belegt die Bytes 1 und 2, ein Slice-Ende bei 2 würde es zerschneiden: `byte index 2 is not a char boundary`. Für Zeichen nimm `s.chars().take(2).collect::<String>()`.",
+                ),
+            },
+            {
+                id: "t4",
+                kind: "choice",
+                variant: "output",
+                mono: true,
+                prompt: L("What does this program print?", "Was gibt dieses Programm aus?"),
+                code: code(r`
+use std::collections::HashMap;
+
+fn main() {
+    let text = "a b a c a b";
+    let mut counts = HashMap::new();
+    for w in text.split(' ') {
+        *counts.entry(w).or_insert(0) += 1;
+    }
+    println!("{} {} {}", counts["a"], counts["b"], counts["c"]);
+}`),
+                options: [
+                    {
+                        label: "1 1 1",
+                        why: L(
+                            "`entry(w).or_insert(0)` finds the existing counter and `+= 1` raises it.",
+                            "`entry(w).or_insert(0)` findet den vorhandenen Zähler, und `+= 1` erhöht ihn.",
+                        ),
+                    },
+                    { label: "3 2 1", correct: true },
+                    { label: "2 2 1", why: L("There are three `a` in the text.", "Es gibt drei `a` im Text.") },
+                    {
+                        label: "3 1 2",
+                        why: L("`b` appears twice and `c` once.", "`b` kommt zweimal vor und `c` einmal."),
+                    },
+                ],
+                explain: L(
+                    "`entry(key).or_insert(0)` returns a mutable reference to the counter (creating it at 0), and `*… += 1` increments through it: a=3, b=2, c=1.",
+                    "`entry(key).or_insert(0)` liefert eine veränderliche Referenz auf den Zähler (und legt ihn mit 0 an), `*… += 1` erhöht ihn darüber: a=3, b=2, c=1.",
+                ),
+            },
+            {
+                id: "t5",
+                kind: "blank",
+                prompt: L(
+                    "Which method returns an `Option` instead of panicking when the index is out of range?",
+                    "Welche Methode liefert ein `Option`, statt bei einem Index außerhalb zu panicken?",
+                ),
+                code: code(r`
+fn main() {
+    let v = vec![1, 2, 3];
+    match v.__1__(7) {
+        Some(n) => println!("{n}"),
+        None => println!("out of range"),
+    }
+}`),
+                blanks: [{ accept: ["get"], choices: ["get", "at", "find", "index"] }],
+                explain: L(
+                    "`v.get(i)` is the checked access. `v[i]` panics, and `at` does not exist on `Vec`.",
+                    "`v.get(i)` ist der geprüfte Zugriff. `v[i]` panickt, und `at` gibt es für `Vec` nicht.",
+                ),
+            },
+        ],
+    },
+    {
+        id: "lifetimes",
+        title: L("Lifetimes", "Lebensdauern"),
+        summary: L(
+            "`'a`, elision and references that must not dangle",
+            "`'a`, Elision und Referenzen, die nicht ins Leere zeigen dürfen",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A **lifetime** is the stretch of code during which a reference is valid. Usually the compiler infers them. When a function returns a reference, it must know which input it comes from, and when it cannot guess you write it down: `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` says \"the result lives no longer than **both** inputs\". Annotations never change how long anything lives; they only describe relations so the checker can prove references stay valid.",
+                    "Eine **Lebensdauer** (lifetime) ist der Codeabschnitt, in dem eine Referenz gültig ist. Meist leitet der Compiler sie ab. Gibt eine Funktion eine Referenz zurück, muss er wissen, aus welcher Eingabe sie stammt, und wenn er das nicht erraten kann, schreibst du es hin: `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` sagt „das Ergebnis lebt höchstens so lange wie **beide** Eingaben“. Annotationen ändern nie, wie lange etwas lebt; sie beschreiben nur Beziehungen, damit der Checker beweisen kann, dass Referenzen gültig bleiben.",
+                ),
+            },
+            {
+                type: "code",
+                play: true,
+                code: code(r`
+fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
+    if a.len() >= b.len() { a } else { b }
+}
+
+fn first_word(s: &str) -> &str {
+    s.split(' ').next().unwrap_or("")
+}
+
+fn main() {
+    println!("{} {}", longest("tree", "ox"), first_word("hello world"));
+}`),
+                output: "tree hello",
+                caption: L(
+                    "`first_word` needs no annotation: with exactly one input reference, the output gets its lifetime (lifetime elision).",
+                    "`first_word` braucht keine Annotation: Bei genau einer Eingabe-Referenz bekommt die Ausgabe deren Lebensdauer (Lifetime-Elision).",
+                ),
+            },
+        ],
+        tasks: [
+            {
+                id: "t1",
+                kind: "lines",
+                prompt: L(
+                    "Which line holds the borrow that does not live long enough?",
+                    "Welche Zeile enthält den Borrow, der nicht lange genug lebt?",
+                ),
+                code: code(r`
+fn main() {
+    let r;
+    {
+        let x = 5;
+        r = &x;
+    }
+    println!("{r}");
+}`),
+                answer: [5],
+                error: code(r`
+error[E0597]: §x§ does not live long enough
+ --> src/main.rs:5:13
+  |
+4 |         let x = 5;
+  |             - binding §x§ declared here
+5 |         r = &x;
+  |             ^^ borrowed value does not live long enough
+6 |     }
+  |     - §x§ dropped here while still borrowed
+7 |     println!("{r}");
+  |               --- borrow later used here`),
+                explain: L(
+                    "`x` is dropped at the closing brace on line 6, but `r` is used afterwards on line 7: a dangling reference. Rust refuses it instead of reading freed memory.",
+                    "`x` wird an der schließenden Klammer in Zeile 6 freigegeben, aber `r` wird danach in Zeile 7 benutzt: eine hängende Referenz. Rust lehnt das ab, statt freigegebenen Speicher zu lesen.",
+                ),
+            },
+            {
+                id: "t2",
+                kind: "fix",
+                prompt: L(
+                    "Replace line 1 so the function compiles.",
+                    "Ersetze Zeile 1, sodass die Funktion kompiliert.",
+                ),
+                code: code(r`
+fn longest(a: &str, b: &str) -> &str {
+    if a.len() >= b.len() { a } else { b }
+}
+
+fn main() {
+    println!("{}", longest("tree", "ox"));
+}`),
+                error: code(r`
+error[E0106]: missing lifetime specifier
+ --> src/main.rs:1:33
+  |
+1 | fn longest(a: &str, b: &str) -> &str {
+  |               ----     ----     ^ expected named lifetime parameter
+  |
+  = help: this function's return type contains a borrowed value, but the signature does not say whether it is borrowed from §a§ or §b§
+help: consider introducing a named lifetime parameter
+  |
+1 | fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
+  |           ++++     ++          ++          ++`),
+                target: [1, 1],
+                options: [
+                    {
+                        code: "fn longest(a: &str, b: &str) -> String {",
+                        message: code(r`
+error[E0308]: mismatched types
+ --> src/main.rs:2:33
+  |
+1 | fn longest(a: &str, b: &str) -> String {
+  |                                 ------ expected §String§ because of return type
+2 |     if a.len() >= b.len() { a } else { b }
+  |                             ^ expected §String§, found §&str§`),
+                    },
+                    { code: "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {", ok: true },
+                    {
+                        code: "fn longest(a: &str, b: &str) -> &'a str {",
+                        message: code(r`
+error[E0261]: use of undeclared lifetime name §'a§
+ --> src/main.rs:1:33
+  |
+1 | fn longest(a: &str, b: &str) -> &'a str {
+  |                                  ^^ undeclared lifetime`),
+                    },
+                    {
+                        code: "fn longest(a: &str, b: &str) -> &'static str {",
+                        message: code(r`
+error: lifetime may not live long enough
+ --> src/main.rs:2:33
+  |
+1 | fn longest(a: &str, b: &str) -> &'static str {
+  |                - let's call the lifetime of this reference §'1§
+2 |     if a.len() >= b.len() { a } else { b }
+  |                             ^ returning this value requires that §'1§ must outlive §'static§`),
+                    },
+                ],
+                explain: L(
+                    "With two input references the compiler cannot tell which one the result borrows from. `<'a>` ties both inputs and the output to the same lifetime: the result is valid only as long as both inputs are.",
+                    "Bei zwei Eingabe-Referenzen kann der Compiler nicht erkennen, aus welcher das Ergebnis geborgt ist. `<'a>` bindet beide Eingaben und die Ausgabe an dieselbe Lebensdauer: Das Ergebnis ist nur so lange gültig wie beide Eingaben.",
+                ),
+            },
+            {
+                id: "t3",
+                kind: "choice",
+                variant: "compile",
+                prompt: L(
+                    "Does this compile without any lifetime annotation?",
+                    "Kompiliert das ohne jede Lifetime-Annotation?",
+                ),
+                code: code(r`
+fn first_word(s: &str) -> &str {
+    s.split(' ').next().unwrap_or("")
+}
+
+fn main() {
+    println!("{}", first_word("hello world"));
+}`),
+                result: "compiles",
+                options: [
+                    {
+                        label: L(
+                            "No: a returned reference always needs `'a`",
+                            "Nein: Eine zurückgegebene Referenz braucht immer `'a`",
+                        ),
+                        why: L(
+                            "Elision fills it in for the common cases.",
+                            "Elision ergänzt es für die üblichen Fälle.",
+                        ),
+                    },
+                    {
+                        label: L(
+                            "Yes: with a single input reference the output borrows from it",
+                            "Ja: Bei genau einer Eingabe-Referenz borgt die Ausgabe von ihr",
+                        ),
+                        correct: true,
+                    },
+                    {
+                        label: L(
+                            'No: `unwrap_or("")` returns a local',
+                            'Nein: `unwrap_or("")` gibt etwas Lokales zurück',
+                        ),
+                        why: L(
+                            "A string literal is `&'static str`, which outlives everything.",
+                            "Ein String-Literal ist `&'static str` und überlebt alles.",
+                        ),
+                    },
+                    {
+                        label: L("Yes, but only in release builds", "Ja, aber nur in Release-Builds"),
+                        why: L(
+                            "Lifetime checking does not depend on the build profile.",
+                            "Die Lifetime-Prüfung hängt nicht vom Build-Profil ab.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "Elision rule: if there is exactly one input lifetime, it is given to all output references. That is why `first_word` works as written, while `longest(a, b)` needs help.",
+                    "Elisionsregel: Gibt es genau eine Eingabe-Lifetime, bekommen alle Ausgabe-Referenzen sie. Darum funktioniert `first_word` so, während `longest(a, b)` Hilfe braucht.",
+                ),
+            },
+            {
+                id: "t4",
+                kind: "blank",
+                prompt: L(
+                    "Fill in the lifetime of the returned reference.",
+                    "Setze die Lebensdauer der zurückgegebenen Referenz ein.",
+                ),
+                code: code(r`
+fn longer<'a>(x: &'a str, y: &'a str) -> &__1__ str {
+    if x.len() > y.len() { x } else { y }
+}
+
+fn main() {
+    println!("{}", longer("ab", "c"));
+}`),
+                blanks: [{ accept: ["'a"], choices: ["'a", "'static", "a", "'b"] }],
+                explain: L(
+                    "The result borrows from `x` or `y`, whose lifetime is `'a`. `'static` would promise it lives for the whole program, which a parameter cannot guarantee.",
+                    "Das Ergebnis borgt von `x` oder `y`, deren Lebensdauer `'a` ist. `'static` würde versprechen, dass es das ganze Programm lang lebt, was ein Parameter nicht garantieren kann.",
+                ),
+            },
+            {
+                id: "t5",
+                kind: "choice",
+                variant: "concept",
+                prompt: L(
+                    "What does `'a` in `fn f<'a>(x: &'a str) -> &'a str` tell the compiler?",
+                    "Was sagt `'a` in `fn f<'a>(x: &'a str) -> &'a str` dem Compiler?",
+                ),
+                options: [
+                    {
+                        label: L(
+                            "The result stays valid at most as long as `x`",
+                            "Das Ergebnis bleibt höchstens so lange gültig wie `x`",
+                        ),
+                        correct: true,
+                    },
+                    {
+                        label: L("`x` is kept alive longer", "`x` wird länger am Leben gehalten"),
+                        why: L(
+                            "Lifetimes describe, they never extend anything.",
+                            "Lebensdauern beschreiben, sie verlängern nie etwas.",
+                        ),
+                    },
+                    {
+                        label: L("The function runs for `'a` seconds", "Die Funktion läuft `'a` Sekunden"),
+                        why: L(
+                            "Lifetimes are about how long references are valid in the code, not time.",
+                            "Lebensdauern betreffen die Gültigkeit von Referenzen im Code, nicht Zeit.",
+                        ),
+                    },
+                    {
+                        label: L("The string is allocated on the heap", "Der String wird auf dem Heap angelegt"),
+                        why: L(
+                            "Where memory lives is unrelated to lifetime annotations.",
+                            "Wo Speicher liegt, hat mit Lifetime-Annotationen nichts zu tun.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "`'a` links output to input: the checker then makes sure the caller does not use the result after `x` is gone. Nothing happens at run time; it is a compile-time proof.",
+                    "`'a` verknüpft Ausgabe und Eingabe: Der Checker stellt sicher, dass der Aufrufer das Ergebnis nicht benutzt, wenn `x` weg ist. Zur Laufzeit passiert nichts; es ist ein Beweis zur Compilezeit.",
+                ),
+            },
+        ],
+    },
+    {
+        id: "generics-traits",
+        title: L("Generics and traits", "Generics und Traits"),
+        summary: L("Shared behaviour, bounds and `derive`", "Gemeinsames Verhalten, Bounds und `derive`"),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A **trait** describes behaviour a type can have: `trait Speak { fn speak(&self) -> String; }`. `impl Speak for Dog` provides it. **Generics** write code once for many types, and **trait bounds** say what the type must be able to do: `fn talk<T: Speak>(x: &T)`. The compiler generates a specialised copy per concrete type (*monomorphisation*), so there is no run-time cost. `#[derive(Debug, Clone, PartialEq)]` writes common impls for you.",
+                    "Ein **Trait** beschreibt Verhalten, das ein Typ haben kann: `trait Speak { fn speak(&self) -> String; }`. `impl Speak for Dog` liefert es. **Generics** schreiben Code einmal für viele Typen, und **Trait-Bounds** sagen, was der Typ können muss: `fn talk<T: Speak>(x: &T)`. Der Compiler erzeugt pro konkretem Typ eine spezialisierte Kopie (*Monomorphisierung*), es gibt also keine Laufzeitkosten. `#[derive(Debug, Clone, PartialEq)]` schreibt gängige Impls für dich.",
+                ),
+            },
+            {
+                type: "code",
+                play: true,
+                code: code(r`
+use std::fmt::Display;
+
+fn largest<T: PartialOrd + Copy>(items: &[T]) -> T {
+    let mut best = items[0];
+    for &i in items {
+        if i > best {
+            best = i;
+        }
+    }
+    best
+}
+
+fn show<T: Display>(x: T) -> String {
+    format!("<{x}>")
+}
+
+fn main() {
+    println!("{} {}", largest(&[3, 9, 4]), show(largest(&[1.5, 0.5])));
+}`),
+                output: "9 <1.5>",
+            },
+        ],
+        tasks: [
+            {
+                id: "t1",
+                kind: "choice",
+                variant: "output",
+                mono: true,
+                prompt: L("What does this program print?", "Was gibt dieses Programm aus?"),
+                code: code(r`
+trait Speak {
+    fn speak(&self) -> String;
+}
+
+struct Dog;
+struct Cat;
+
+impl Speak for Dog {
+    fn speak(&self) -> String {
+        "woof".to_string()
+    }
+}
+
+impl Speak for Cat {
+    fn speak(&self) -> String {
+        "meow".to_string()
+    }
+}
+
+fn talk<T: Speak>(x: &T) {
+    println!("{}", x.speak());
+}
+
+fn main() {
+    talk(&Dog);
+    talk(&Cat);
+}`),
+                options: [
+                    { label: "woof\nmeow", correct: true },
+                    {
+                        label: "meow\nwoof",
+                        why: L(
+                            "The calls run in the order written: `Dog` first.",
+                            "Die Aufrufe laufen in der geschriebenen Reihenfolge: zuerst `Dog`.",
+                        ),
+                    },
+                    {
+                        label: "woof\nwoof",
+                        why: L(
+                            "Each call uses the `impl` of its own type.",
+                            "Jeder Aufruf nutzt das `impl` seines eigenen Typs.",
+                        ),
+                    },
+                    {
+                        label: L(
+                            "It does not compile: `talk` needs two versions",
+                            "Es kompiliert nicht: `talk` braucht zwei Versionen",
+                        ),
+                        why: L(
+                            "One generic function serves both types.",
+                            "Eine generische Funktion bedient beide Typen.",
+                        ),
+                    },
+                ],
+                explain: L(
+                    "`talk::<Dog>` and `talk::<Cat>` are compiled as separate specialised functions, each calling its type's `speak`.",
+                    "`talk::<Dog>` und `talk::<Cat>` werden als getrennte spezialisierte Funktionen kompiliert, die jeweils das `speak` ihres Typs aufrufen.",
+                ),
+            },
+            {
+                id: "t2",
+                kind: "lines",
+                prompt: L("Which line does the compiler reject?", "Welche Zeile lehnt der Compiler ab?"),
+                code: code(r`
+fn largest<T>(a: T, b: T) -> T {
+    if a > b { a } else { b }
+}
+
+fn main() {
+    println!("{}", largest(3, 7));
+}`),
+                answer: [2],
+                error: code(r`
+error[E0369]: binary operation §>§ cannot be applied to type §T§
+ --> src/main.rs:2:10
+  |
+2 |     if a > b { a } else { b }
+  |        - ^ - T
+  |        |
+  |        T
+  |
+help: consider restricting type parameter §T§ with trait §PartialOrd§
+  |
+1 | fn largest<T: std::cmp::PartialOrd>(a: T, b: T) -> T {
+  |             ++++++++++++++++++++++`),
+                explain: L(
+                    "A bare `T` could be any type, and most types cannot be compared. The body may only use what the bounds promise: add `T: PartialOrd`.",
+                    "Ein nacktes `T` könnte jeder Typ sein, und die meisten Typen lassen sich nicht vergleichen. Der Rumpf darf nur nutzen, was die Bounds versprechen: Ergänze `T: PartialOrd`.",
+                ),
+            },
+            {
+                id: "t3",
+                kind: "fix",
+                prompt: L(
+                    "Replace line 5 so the program compiles and prints the number.",
+                    "Ersetze Zeile 5, sodass das Programm kompiliert und die Zahl ausgibt.",
+                ),
+                code: code(r`
+struct Meters(f64);
+
+fn main() {
+    let m = Meters(2.5);
+    println!("{}", m);
+}`),
+                error: code(r`
+error[E0277]: §Meters§ doesn't implement §std::fmt::Display§
+ --> src/main.rs:5:20
+  |
+5 |     println!("{}", m);
+  |                    ^ §Meters§ cannot be formatted with the default formatter
+  |
+  = help: the trait §std::fmt::Display§ is not implemented for §Meters§
+  = note: in format strings you may be able to use §{:?}§ (or {:#?} for pretty-print) instead`),
+                target: [5, 5],
+                options: [
+                    {
+                        code: '    println!("{:?}", m);',
+                        message: code(r`
+error[E0277]: §Meters§ doesn't implement §Debug§
+ --> src/main.rs:5:22
+  |
+5 |     println!("{:?}", m);
+  |                      ^ §Meters§ cannot be formatted using §{:?}§
+  |
+  = help: the trait §Debug§ is not implemented for §Meters§
+  = note: add §#[derive(Debug)]§ to §Meters§ or manually §impl Debug for Meters§`),
+                    },
+                    { code: '    println!("{}", m.0);', ok: true },
+                    {
+                        code: '    println!("{m}");',
+                        message: code(r`
+error[E0277]: §Meters§ doesn't implement §std::fmt::Display§
+ --> src/main.rs:5:16
+  |
+5 |     println!("{m}");
+  |               ^^^ §Meters§ cannot be formatted with the default formatter`),
+                    },
+                ],
+                explain: L(
+                    "`{}` needs `Display`, which you must implement yourself for your own types; `{:?}` needs `Debug`, which `#[derive(Debug)]` provides. Printing the inner `f64` (`m.0`) sidesteps both.",
+                    "`{}` braucht `Display`, das du für eigene Typen selbst implementieren musst; `{:?}` braucht `Debug`, das `#[derive(Debug)]` liefert. Das innere `f64` (`m.0`) auszugeben umgeht beides.",
+                ),
+            },
+            {
+                id: "t4",
+                kind: "blank",
+                prompt: L(
+                    "Which derive lets `{:?}` print the struct?",
+                    "Welches `derive` erlaubt es, den Struct mit `{:?}` auszugeben?",
+                ),
+                code: code(r`
+#[derive(__1__)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let p = Point { x: 1, y: 2 };
+    println!("{:?}", p);
+}`),
+                blanks: [{ accept: ["Debug"], choices: ["Debug", "Display", "Print", "Clone"] }],
+                explain: L(
+                    "`{:?}` formats with the `Debug` trait. `Display` (for `{}`) cannot be derived, and `Print` does not exist.",
+                    "`{:?}` formatiert mit dem Trait `Debug`. `Display` (für `{}`) lässt sich nicht ableiten, und `Print` gibt es nicht.",
+                ),
+            },
+            {
+                id: "t5",
+                kind: "choice",
+                variant: "concept",
+                prompt: L(
+                    "What does the compiler do with a generic function like `fn talk<T: Speak>(x: &T)`?",
+                    "Was macht der Compiler mit einer generischen Funktion wie `fn talk<T: Speak>(x: &T)`?",
+                ),
+                options: [
+                    {
+                        label: L(
+                            "It creates one specialised copy per concrete type used (monomorphisation)",
+                            "Er erzeugt eine spezialisierte Kopie pro verwendetem konkreten Typ (Monomorphisierung)",
+                        ),
+                        correct: true,
+                    },
+                    {
+                        label: L(
+                            "It looks up the method in a table at run time",
+                            "Er schlägt die Methode zur Laufzeit in einer Tabelle nach",
+                        ),
+                        why: L(
+                            "That is dynamic dispatch (`dyn Speak`), not generics.",
+                            "Das ist dynamischer Dispatch (`dyn Speak`), nicht Generics.",
+                        ),
+                    },
+                    {
+                        label: L(
+                            "It erases the type and boxes the value",
+                            "Er löscht den Typ und packt den Wert in eine Box",
+                        ),
+                        why: L(
+                            "Rust does not box values behind your back.",
+                            "Rust packt Werte nicht heimlich in Boxen.",
+                        ),
+                    },
+                    {
+                        label: L(
+                            "It checks the bound only when the program runs",
+                            "Er prüft den Bound erst, wenn das Programm läuft",
+                        ),
+                        why: L("Bounds are checked at compile time.", "Bounds werden zur Compilezeit geprüft."),
+                    },
+                ],
+                explain: L(
+                    "Static dispatch: the call is resolved at compile time and can be inlined. The price is a larger binary when many types are used; `dyn Trait` trades that for run-time lookup.",
+                    "Statischer Dispatch: Der Aufruf wird zur Compilezeit aufgelöst und kann inline werden. Der Preis ist eine größere Binärdatei bei vielen Typen; `dyn Trait` tauscht das gegen Laufzeit-Nachschlagen.",
+                ),
+            },
+        ],
+    },
+];

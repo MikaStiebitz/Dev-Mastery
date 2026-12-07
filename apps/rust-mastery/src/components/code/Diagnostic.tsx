@@ -1,0 +1,36 @@
+"use client";
+
+import { useI18n } from "~/contexts/LanguageContext";
+
+/** One line of a rustc message in the colour rustc itself would use. */
+function lineClass(line: string): string {
+    if (/^error(\[E\d+\])?:/.test(line)) return "text-gm-coral font-bold";
+    if (/^warning(\[[a-z_]+\])?:/.test(line)) return "text-gm-gold font-bold";
+    if (/^\s*-->/.test(line)) return "text-gm-grape-hi";
+    if (/^\s*(= )?(help|note|hint):/.test(line) || /^help:/.test(line)) return "text-gm-lime";
+    if (/^\s*\d*\s*\|\s*[\^~-]+/.test(line)) return "text-gm-coral";
+    return "text-gm-ink-soft";
+}
+
+/**
+ * What the compiler says, as it prints it. The messages are curated and abridged (see
+ * content/types.ts); the panel says so, so nobody mistakes it for a live run.
+ */
+export function Diagnostic({ message, title }: { message: string; title?: string }) {
+    const { t } = useI18n();
+    return (
+        <figure className="border-gm-coral-edge bg-gm-void overflow-hidden rounded-[0.85rem] border-2">
+            <figcaption className="border-gm-coral-edge text-gm-coral flex items-center justify-between gap-2 border-b-2 px-4 py-1.5 text-[0.7rem] font-bold tracking-wide uppercase">
+                <span>{title ?? t("code.compiler")}</span>
+                <span className="text-gm-ink-dim font-normal normal-case">{t("code.abridged")}</span>
+            </figcaption>
+            <pre className="rs-diagnostic overflow-x-auto px-4 py-3">
+                {message.split("\n").map((line, index) => (
+                    <span key={index} className={`block ${lineClass(line)}`}>
+                        {line === "" ? " " : line}
+                    </span>
+                ))}
+            </pre>
+        </figure>
+    );
+}
