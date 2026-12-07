@@ -40,6 +40,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "frontend.pitch":
         "Lerne CSS und Tailwind v4, indem du es schreibst. Die Aufgaben werden gegen die Seite geprüft, die der Browser wirklich rendert, dazu CSS-Battles nach Pixel-Treffern, eine Komponenten-Galerie und eine Abschlussprüfung.",
     "frontend.facts": "Live-Vorschau · CSS und Tailwind v4 · CSS-Battles · Prüfung + Zertifikat",
+    "python.pitch":
+        "Echtes Python läuft in deinem Browser. Schreibe Programme vom ersten print bis zu Klassen und Generatoren, jede Lösung wird durch Ausführen geprüft.",
+    "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",
     "agentic.pitch":
         "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
     "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 3 Kurse · Prüfung + Zertifikat",

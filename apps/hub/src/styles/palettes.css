@@ -98,3 +98,26 @@
     /* The cabinet's sticker: Frontend's pink signature. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-python {
+    --color-gm-void: oklch(0.165 0.025 215);
+    --color-gm-night: oklch(0.21 0.034 215);
+    --color-gm-deep: oklch(0.265 0.045 214);
+    --color-gm-line: oklch(0.38 0.05 213);
+    --color-gm-grape: oklch(0.5 0.14 250);
+    --color-gm-grape-hi: oklch(0.7 0.12 245);
+    --color-gm-grape-edge: oklch(0.33 0.11 252);
+    --color-gm-cyan: oklch(0.8 0.12 225);
+    --color-gm-cyan-edge: oklch(0.58 0.11 232);
+    --color-gm-lime: oklch(0.86 0.18 140);
+    --color-gm-lime-edge: oklch(0.62 0.15 143);
+    --color-gm-coral: oklch(0.7 0.19 24);
+    --color-gm-coral-edge: oklch(0.5 0.16 24);
+    --color-gm-gold: oklch(0.9 0.16 98);
+    --color-gm-gold-edge: oklch(0.66 0.13 90);
+    --color-gm-ink: oklch(0.97 0.008 215);
+    --color-gm-ink-soft: oklch(0.87 0.025 215);
+    --color-gm-ink-dim: oklch(0.74 0.035 214);
+    /* The cabinet's sticker: Python's sky blue. */
+    --cabinet-accent: var(--color-gm-cyan);
+}

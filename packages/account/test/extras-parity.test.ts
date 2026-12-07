@@ -18,6 +18,7 @@ const APPS: Record<string, ExtrasApp> = {
         arcadeGames: ["clause-order", "bug-hunt", "result-guess", "join-detective"],
     },
     frontend: { id: "frontend", courses: ["css-basics", "css-layout", "css-modern", "tailwind"], shopItems: [], arcadeGames: [] },
+    python: { id: "python", courses: ["beginner", "advanced", "pro"], shopItems: [], arcadeGames: [] },
 };
 
 /** A small deterministic generator, so the cases are the same on every run. */

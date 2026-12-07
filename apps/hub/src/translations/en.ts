@@ -44,6 +44,9 @@ export const en = {
     "frontend.pitch":
         "Learn CSS and Tailwind v4 by writing it. Tasks are checked against the page the browser really renders, plus CSS battles scored by pixels, a component gallery and a final exam.",
     "frontend.facts": "Live preview · CSS and Tailwind v4 · CSS battles · exam + certificate",
+    "python.pitch":
+        "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
+    "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",
     "agentic.pitch":
         "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
     "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 3 courses · exam + certificate",
