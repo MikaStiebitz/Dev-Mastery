@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Home } from "~/components/home/Home";
 import { Navbar } from "~/components/layout/Navbar";
+import { PLACEMENT_KEY } from "~/components/home/Placement";
 import { LevelView } from "~/components/LevelView";
 import { Playground, PLAYGROUND_DATASET_KEY } from "~/components/Playground";
 import { courseLevels, coursePath, courseQuery, findCourse, levelPath } from "~/content";
@@ -36,6 +37,7 @@ const beginner = findCourse("beginner")!;
 const advanced = findCourse("sql-advanced")!;
 const beginnerIds = courseLevels(beginner).map(entry => entry.level.id);
 const advancedIds = courseLevels(advanced).map(entry => entry.level.id);
+const proIds = courseLevels(findCourse("sql-pro")!).map(entry => entry.level.id);
 
 function store(levelIds: string[], openedCourses?: string[]) {
     const levels = Object.fromEntries(levelIds.map(id => [id, { stars: 3, at: "2026-01-01T00:00:00Z" }]));
@@ -75,12 +77,13 @@ describe("course switcher", () => {
     it("lists every course as a tab and shows the current one", () => {
         inLanguage(<Home />);
         const tabs = within(screen.getByRole("tablist", { name: en["courses.switcher"] })).getAllByRole("tab");
-        expect(tabs).toHaveLength(2);
+        expect(tabs).toHaveLength(3);
         expect(tabs[0]).toHaveAttribute("aria-selected", "true");
         expect(tabs[0]).toHaveAccessibleName(/Beginner/);
         // The advanced course says it is locked, in words and not only with an icon.
         expect(tabs[1]).toHaveAccessibleName(/Advanced.*Locked/);
-        expect(tabs.map(tab => tab.tabIndex)).toEqual([0, -1]);
+        expect(tabs[2]).toHaveAccessibleName(/Pro.*Locked/);
+        expect(tabs.map(tab => tab.tabIndex)).toEqual([0, -1, -1]);
         expect(screen.getByRole("tabpanel")).toHaveAccessibleName(/Beginner/);
     });
 
@@ -123,7 +126,7 @@ describe("course switcher", () => {
         fireEvent.keyDown(first!, { key: "ArrowRight" });
         expect(replace).toHaveBeenLastCalledWith(null, "", courseQuery("sql-advanced"));
         fireEvent.keyDown(first!, { key: "End" });
-        expect(replace).toHaveBeenLastCalledWith(null, "", courseQuery("sql-advanced"));
+        expect(replace).toHaveBeenLastCalledWith(null, "", courseQuery("sql-pro"));
         fireEvent.click(screen.getAllByRole("tab")[0]!);
         expect(replace).toHaveBeenLastCalledWith(null, "", courseQuery("beginner"));
         replace.mockRestore();
@@ -136,6 +139,41 @@ describe("course switcher", () => {
         const [hero] = screen.getAllByRole("link", { name: new RegExp(en["home.continue"]) });
         expectHref(hero!, levelPath(advancedIds[0]!));
         expect(screen.getByText(en["courses.complete"])).toBeInTheDocument();
+    });
+});
+
+describe("placement question", () => {
+    const question = () => screen.queryByRole("region", { name: en["placement.title"] });
+
+    it("asks a new visitor where to start and opens the courses before the chosen one", () => {
+        inLanguage(<Home />);
+        const choices = within(question()!).getAllByRole("link");
+        expect(choices).toHaveLength(3);
+        expectHref(choices[0]!, levelPath(beginnerIds[0]!));
+        expectHref(choices[2]!, levelPath(proIds[0]!));
+        act(() => choices[2]!.click());
+        expect(JSON.parse(localStorage.getItem(PROGRESS_KEY)!)).toMatchObject({
+            openedCourses: ["sql-advanced", "sql-pro"],
+        });
+        expect(localStorage.getItem(PLACEMENT_KEY)).toBe("sql-pro");
+        expect(question()).toBeNull();
+        expect(screen.getByRole("tab", { name: /Pro/ })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("asks only once, and never someone who has played already", () => {
+        inLanguage(<Home />);
+        fireEvent.click(within(question()!).getByRole("button", { name: en["placement.dismiss"] }));
+        expect(question()).toBeNull();
+        expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
+        cleanup();
+        inLanguage(<Home />);
+        expect(question()).toBeNull();
+
+        cleanup();
+        localStorage.clear();
+        store([beginnerIds[0]!]);
+        inLanguage(<Home />);
+        expect(question()).toBeNull();
     });
 });
 
@@ -161,7 +199,7 @@ describe("level navigation", () => {
         expectHref(links[0]!, levelPath(advancedIds[1]!));
         expect(links[0]).toHaveAccessibleName(/^Next level: /);
         expect(screen.getByText(/Advanced · Level 1 ·/)).toBeInTheDocument();
-        expect(screen.getByText("1 of 23 levels")).toBeInTheDocument();
+        expect(screen.getByText(`1 of ${advancedIds.length} levels`)).toBeInTheDocument();
     });
 
     it("offers the next course after a course's last level", async () => {

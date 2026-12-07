@@ -1,11 +1,12 @@
 import { advancedExam } from "./advanced";
 import { beginnerExam } from "./beginner";
+import { proExam } from "./pro";
 import type { ExamPaper, ExamTask } from "./types";
 
 export type { ExamPaper, ExamTask } from "./types";
 
 /** Every course's final exam, in course order. A course without one here has no exam. */
-export const EXAMS: readonly ExamPaper[] = [beginnerExam, advancedExam];
+export const EXAMS: readonly ExamPaper[] = [beginnerExam, advancedExam, proExam];
 
 const byCourse = new Map(EXAMS.map(exam => [exam.course, exam]));
 const byTask = new Map(EXAMS.flatMap(exam => exam.pool.map(task => [task.id, { exam, task }] as const)));

@@ -69,7 +69,7 @@ describe("the achievements page", () => {
         const going = screen.getByTestId("achievement-getting-going");
         expect(going).toHaveAttribute("data-unlocked", "false");
         expect(within(going).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
-        expect(screen.getByTestId("achievements-count")).toHaveTextContent("2 von 16 freigeschaltet");
+        expect(screen.getByTestId("achievements-count")).toHaveTextContent("2 von 20 freigeschaltet");
     });
 
     it("links to the leaderboard only in a build with accounts", async () => {

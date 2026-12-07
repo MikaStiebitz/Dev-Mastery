@@ -180,6 +180,30 @@ export const TABLES: CheatEntry[] = [
         terms: ["view", "sicht", "ansicht", "gespeicherte abfrage", "saved query", "virtuelle tabelle"],
     },
     {
+        id: "create-trigger",
+        category: "tables",
+        name: "CREATE TRIGGER",
+        title: { en: "Run SQL when data changes", de: "SQL bei Änderungen ausführen" },
+        summary: {
+            en: "Statements the database runs by itself on every `INSERT`, `UPDATE` or `DELETE`.",
+            de: "Anweisungen, die die Datenbank bei jedem `INSERT`, `UPDATE` oder `DELETE` von selbst ausführt.",
+        },
+        syntax: "CREATE TRIGGER {name}\nAFTER UPDATE OF {column} ON {table}\nBEGIN\n    {statements};\nEND;",
+        explain: {
+            en: "A trigger fires `BEFORE` or `AFTER` a change, once for every changed row. Inside it, `NEW` is the row after the change and `OLD` the row before. Good for logs and for values that must always follow other data.",
+            de: "Ein Trigger läuft `BEFORE` oder `AFTER` einer Änderung, einmal für jede geänderte Zeile. Darin ist `NEW` die Zeile nach der Änderung und `OLD` die Zeile davor. Gut für Protokolle und für Werte, die immer anderen Daten folgen müssen.",
+        },
+        tip: {
+            en: "A trigger runs for every app that writes to the table, also the ones that forget the rule. That is its strength, and why a forgotten trigger surprises people.",
+            de: "Ein Trigger läuft für jede Anwendung, die in die Tabelle schreibt, auch für die, die die Regel vergessen. Das ist seine Stärke, und deshalb überrascht ein vergessener Trigger.",
+        },
+        example:
+            "CREATE TABLE price_log (product_id INTEGER, old_price REAL, new_price REAL);\n\nCREATE TRIGGER log_price AFTER UPDATE OF price ON products\nBEGIN\n    INSERT INTO price_log VALUES (OLD.id, OLD.price, NEW.price);\nEND;\n\nUPDATE products SET price = price * 1.1 WHERE id = 1;\nSELECT * FROM price_log;",
+        writes: true,
+        related: ["create-view", "constraints"],
+        terms: ["trigger", "auslöser", "on update", "audit", "protokoll", "new", "old"],
+    },
+    {
         id: "create-table-as",
         category: "tables",
         name: "CREATE TABLE … AS SELECT",

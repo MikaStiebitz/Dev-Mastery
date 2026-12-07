@@ -1,11 +1,12 @@
 import { advancedCourse } from "./advanced";
 import { beginnerCourse } from "./beginner";
+import { proCourse } from "./pro";
 import type { Course, Dataset, Level, Stage } from "./types";
 
 export type { Course, CourseTier, Dataset, Level, Localized, Stage } from "./types";
 
 /** Every course, in the order a learner takes them. */
-export const COURSES: readonly Course[] = [beginnerCourse, advancedCourse];
+export const COURSES: readonly Course[] = [beginnerCourse, advancedCourse, proCourse];
 
 /** A level with everything around it that a page needs. */
 export interface LevelEntry {

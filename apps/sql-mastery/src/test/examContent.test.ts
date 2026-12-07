@@ -170,6 +170,118 @@ const CASES: Record<string, { pass?: string[][]; fail: string[][]; hiddenOnly?: 
         ],
         hiddenOnly: [["UPDATE products SET price = price * 1.1 WHERE supplier_id = 1;"]],
     },
+    "exam-p-price-rank": {
+        pass: [
+            [
+                "SELECT name, category, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) AS place FROM products ORDER BY category, place;",
+            ],
+        ],
+        fail: [
+            ["SELECT name, category, price, RANK() OVER (ORDER BY price DESC) FROM products;"],
+            ["SELECT name, category, price, RANK() OVER (PARTITION BY category ORDER BY price) FROM products;"],
+        ],
+    },
+    "exam-p-previous-order": {
+        pass: [
+            [
+                "SELECT o.customer_id, o.id, o.ordered_at, (SELECT MAX(p.ordered_at) FROM orders p WHERE p.customer_id = o.customer_id AND p.ordered_at < o.ordered_at) FROM orders o;",
+            ],
+        ],
+        fail: [
+            ["SELECT customer_id, id, ordered_at, LAG(ordered_at) OVER (ORDER BY ordered_at) FROM orders;"],
+            [
+                "SELECT customer_id, id, ordered_at, LEAD(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at) FROM orders;",
+            ],
+        ],
+    },
+    "exam-p-staff-depth": {
+        pass: [
+            [
+                "WITH RECURSIVE t AS (SELECT id, 0 AS d FROM staff WHERE manager_id IS NULL UNION ALL SELECT s.id, t.d + 1 FROM staff s JOIN t ON s.manager_id = t.id) SELECT s.name, t.d FROM t JOIN staff s ON s.id = t.id ORDER BY t.d;",
+            ],
+        ],
+        fail: [["SELECT name, manager_id FROM staff;"], ["SELECT name, 1 FROM staff;"]],
+        hiddenOnly: [
+            ["SELECT name, CASE WHEN manager_id IS NULL THEN 0 WHEN manager_id = 1 THEN 1 ELSE 2 END FROM staff;"],
+        ],
+    },
+    "exam-p-big-spenders": {
+        pass: [
+            [
+                `SELECT o.customer_id, ROUND(SUM(i.quantity * i.unit_price), 2) FROM orders o JOIN order_items i ON i.order_id = o.id
+WHERE o.status = 'shipped' GROUP BY o.customer_id
+HAVING SUM(i.quantity * i.unit_price) > (SELECT AVG(t) FROM (SELECT SUM(i2.quantity * i2.unit_price) AS t FROM orders o2 JOIN order_items i2 ON i2.order_id = o2.id WHERE o2.status = 'shipped' GROUP BY o2.customer_id));`,
+            ],
+        ],
+        fail: [
+            [
+                "WITH totals AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id GROUP BY o.customer_id) SELECT customer_id, ROUND(total, 2) FROM totals WHERE total > (SELECT AVG(total) FROM totals);",
+            ],
+            [
+                "WITH totals AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id) SELECT customer_id, ROUND(total, 2) FROM totals WHERE total > (SELECT AVG(quantity * unit_price) FROM order_items);",
+            ],
+        ],
+    },
+    "exam-p-archive-pending": {
+        pass: [
+            [
+                "INSERT INTO archived_orders (id, customer_id, ordered_at, status) SELECT id, customer_id, ordered_at, status FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';",
+                "DELETE FROM orders WHERE id IN (SELECT id FROM archived_orders);",
+            ],
+        ],
+        fail: [
+            [
+                "INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';",
+            ],
+            ["DELETE FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';"],
+            [
+                "BEGIN; INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending'; DELETE FROM orders WHERE status = 'pending'; COMMIT;",
+            ],
+        ],
+        hiddenOnly: [
+            [
+                "BEGIN; INSERT INTO archived_orders SELECT * FROM orders WHERE id = 27; DELETE FROM orders WHERE id = 27; COMMIT;",
+            ],
+        ],
+    },
+    "exam-p-price-list": {
+        pass: [
+            [
+                "INSERT INTO products (id, name, category, price, stock, released, supplier_id) VALUES (2, '-', '-', 139.00, 0, 0, NULL), (17, 'Pixel Pin', 'Accessory', 4.50, 40, 2026, 3) ON CONFLICT (id) DO UPDATE SET price = excluded.price;",
+            ],
+        ],
+        fail: [
+            ["UPDATE products SET price = 139.00 WHERE id = 2;"],
+            ["INSERT INTO products VALUES (17, 'Pixel Pin', 'Accessory', 4.50, 40, 2026, 3);"],
+        ],
+        hiddenOnly: [
+            [
+                "INSERT OR REPLACE INTO products (id, name, category, price, stock, released, supplier_id) VALUES (2, 'Retro Box', 'Console', 139.00, 3, 1994, 2), (17, 'Pixel Pin', 'Accessory', 4.50, 40, 2026, 3);",
+            ],
+        ],
+    },
+    "exam-p-order-index": {
+        pass: [["CREATE INDEX IF NOT EXISTS by_customer ON orders(customer_id, ordered_at);"]],
+        fail: [
+            ["CREATE INDEX by_date ON orders (ordered_at, customer_id);"],
+            ["CREATE INDEX by_customer ON orders (customer_id);"],
+        ],
+    },
+    "exam-p-revenue-view": {
+        pass: [
+            [
+                "CREATE VIEW product_revenue (product_id, revenue) AS SELECT product_id, SUM(quantity * unit_price) FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'shipped') GROUP BY product_id;",
+            ],
+        ],
+        fail: [
+            [
+                "CREATE TABLE product_revenue AS SELECT i.product_id, SUM(i.quantity * i.unit_price) AS revenue FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status = 'shipped' GROUP BY i.product_id;",
+            ],
+            [
+                "CREATE VIEW product_revenue AS SELECT product_id, SUM(quantity * unit_price) AS revenue FROM order_items GROUP BY product_id;",
+            ],
+        ],
+    },
 };
 
 describe("exam structure", () => {

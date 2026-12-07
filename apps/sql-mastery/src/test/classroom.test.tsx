@@ -338,17 +338,17 @@ describe("a class page", () => {
         const rows = within(table).getAllByRole("row");
         expect(rows).toHaveLength(3);
         const annaRow = within(table).getByRole("row", { name: /anna/ });
-        // Beginner course: select-all (3) and distinct (2) of 18, now at "where".
-        expect(within(annaRow).getAllByRole("cell")[0]).toHaveTextContent("2/18");
-        expect(within(annaRow).getAllByRole("cell")[1]).toHaveTextContent("5/54");
-        // "where" is level 5 of the beginner course.
-        expect(within(annaRow).getAllByRole("cell")[2]).toHaveTextContent(/^5 /);
+        // Beginner course: select-all (3) and distinct (2) of 22, now at "where".
+        expect(within(annaRow).getAllByRole("cell")[0]).toHaveTextContent("2/22");
+        expect(within(annaRow).getAllByRole("cell")[1]).toHaveTextContent("5/66");
+        // "where" is level 6 of the beginner course.
+        expect(within(annaRow).getAllByRole("cell")[2]).toHaveTextContent(/^6 /);
         expect(within(annaRow).getByText(/Level 1, .*: 3 of 3 stars/)).toBeInTheDocument();
         expect(within(table).getByRole("row", { name: /Bob/ })).toHaveTextContent("not yet");
 
         fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
         const advancedAnna = within(screen.getByRole("table")).getByRole("row", { name: /anna/ });
-        expect(within(advancedAnna).getAllByRole("cell")[0]).toHaveTextContent("1/23");
+        expect(within(advancedAnna).getAllByRole("cell")[0]).toHaveTextContent("1/31");
     });
 
     it("removes a learner after asking", async () => {

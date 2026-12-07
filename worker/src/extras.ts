@@ -53,7 +53,7 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         "sql",
         {
             id: "sql",
-            courses: new Set(["beginner", "sql-advanced"]),
+            courses: new Set(["beginner", "sql-advanced", "sql-pro"]),
             shopItems: new Set([
                 "zebra",
                 "phosphor",

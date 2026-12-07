@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AchievementsPage } from "~/components/achievements/AchievementsPage";
 import { courseLevels, findCourse } from "~/content";
+import { levelsBefore } from "~/content/legacy";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import {
     CERTIFICATE_ISSUED_KEY,
@@ -47,11 +48,21 @@ afterEach(cleanup);
 
 describe("kept certificates", () => {
     it("stay earned when the course grows after they were earned", () => {
-        const grown = progressWith(levelIds.slice(0, -1)); // a level added later is one not done yet
+        // A level added after the certificate is one not done yet. Not one of content/legacy.ts: those
+        // count as done for a course finished before, so they would not show the growth.
+        const grown = progressWith(levelIds.filter(id => id !== "delete"));
         expect(getCertificate(beginner, grown, {}, false).earned).toBe(false);
         const kept = getCertificate(beginner, grown, {}, true);
         expect(kept).toMatchObject({ earned: true, levelsComplete: false, examPending: false });
         expect(kept.levelsCertified).toBe(levelIds.length - 1);
+    });
+
+    it("count a course finished before the three-course release as done, exam and all", () => {
+        const before = progressWith(levelsBefore(levelIds));
+        // The exam opens without the new levels, and a passed exam earns the certificate.
+        expect(getCertificate(beginner, before, {}, false)).toMatchObject({ levelsComplete: true, examPending: true });
+        const earned = getCertificate(beginner, before, passedBeginner, false);
+        expect(earned).toMatchObject({ earned: true, levelsCertified: levelsBefore(levelIds).length });
     });
 
     it("are remembered once, and an issued certificate counts as kept", () => {
@@ -123,7 +134,7 @@ describe("certificates on the achievements page", () => {
     });
 
     it("keeps a remembered certificate when new levels arrive", async () => {
-        localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressWith(levelIds.slice(0, -1))));
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressWith(levelIds.filter(id => id !== "delete"))));
         localStorage.setItem(CERTIFICATE_KEPT_KEY, JSON.stringify(["beginner"]));
         renderPage();
         const row = await screen.findByTestId("certificate-beginner");

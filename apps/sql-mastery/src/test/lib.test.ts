@@ -7,6 +7,7 @@ import {
     currentCourse,
     EMPTY_PROGRESS,
     isCourseComplete,
+    isCourseFinished,
     isCourseUnlocked,
     isUnlocked,
     nextOpenLevel,
@@ -20,6 +21,7 @@ import {
 import { diffTable } from "~/lib/tableDiff";
 import { columnTypes } from "~/components/console/ResultTable";
 import { ALL_LEVELS, courseLevels, findCourse, findLevel, levelCode } from "~/content";
+import { levelsBefore } from "~/content/legacy";
 import { de } from "~/translations/de";
 import { en } from "~/translations/en";
 
@@ -259,6 +261,7 @@ describe("formatRow", () => {
 describe("progress", () => {
     const beginner = findCourse("beginner")!;
     const advanced = findCourse("sql-advanced")!;
+    const pro = findCourse("sql-pro")!;
     const first = courseLevels(beginner)[0]!.level.id;
     const second = courseLevels(beginner)[1]!.level.id;
     const now = new Date("2026-12-03T10:00:00Z");
@@ -285,17 +288,35 @@ describe("progress", () => {
         expect(isCourseUnlocked(EMPTY_PROGRESS, advanced)).toBe(false);
         expect(isUnlocked(EMPTY_PROGRESS, firstAdvanced)).toBe(false);
 
-        const almost = complete(EMPTY_PROGRESS, ids(beginner).slice(0, -1));
+        const almost = complete(
+            EMPTY_PROGRESS,
+            ids(beginner).filter(id => id !== "delete"),
+        );
         expect(isCourseComplete(almost, beginner)).toBe(false);
         expect(isUnlocked(almost, firstAdvanced)).toBe(false);
 
-        const done = complete(almost, ids(beginner).slice(-1));
+        const done = complete(almost, ["delete"]);
         expect(isCourseComplete(done, beginner)).toBe(true);
         expect(isCourseUnlocked(done, advanced)).toBe(true);
         expect(isUnlocked(done, firstAdvanced)).toBe(true);
         expect(isUnlocked(done, ids(advanced)[1]!)).toBe(false);
         expect(nextOpenLevel(done, beginner)).toBeUndefined();
         expect(nextOpenLevel(done, advanced)?.level.id).toBe(firstAdvanced);
+    });
+
+    it("keeps what a course finished before new levels were added to it unlocked", () => {
+        // Every beginner and advanced level of the two-course catalog, none of the levels added since.
+        const before = complete(EMPTY_PROGRESS, levelsBefore([...ids(beginner), ...ids(advanced)]));
+        expect(isCourseComplete(before, beginner)).toBe(false);
+        expect(isCourseFinished(before, beginner)).toBe(true);
+        expect(isCourseUnlocked(before, advanced)).toBe(true);
+        expect(isCourseUnlocked(before, pro)).toBe(true);
+        // The new levels are open to play, and the learner goes on in the newest course.
+        expect(isUnlocked(before, "concat")).toBe(true);
+        expect(isUnlocked(before, "alter-table")).toBe(true);
+        expect(currentCourse(before)).toBe(pro);
+        // A course made only of new levels is not finished by an empty "before".
+        expect(isCourseFinished(before, pro)).toBe(false);
     });
 
     it("opens a course early when the learner chooses to skip ahead", () => {
@@ -335,8 +356,10 @@ describe("progress", () => {
         );
         const beginnerDone = complete(EMPTY_PROGRESS, ids(beginner));
         expect(currentCourse(beginnerDone)).toBe(advanced);
+        const advancedDone = complete(beginnerDone, ids(advanced));
+        expect(currentCourse(advancedDone)).toBe(pro);
         // Everything done: the last course.
-        expect(currentCourse(complete(beginnerDone, ids(advanced)))).toBe(advanced);
+        expect(currentCourse(complete(advancedDone, ids(pro)))).toBe(pro);
     });
 
     it("only ever raises the stars of a replayed level", () => {

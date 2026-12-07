@@ -30,7 +30,7 @@ function summary(id: number, name: string, levels: string[] = [...SQL_LEVEL_IDS]
 afterEach(() => localStorage.clear());
 
 describe("classCourses", () => {
-    it("splits the whole SQL catalog into the two courses, in course order", () => {
+    it("splits the whole SQL catalog into its courses, in course order", () => {
         const groups = classCourses(SQL_LEVEL_IDS);
         expect(groups.map(group => group.course.id)).toEqual(COURSES.map(course => course.id));
         for (const group of groups) {

@@ -11,7 +11,11 @@
  * it is tested without a database.
  */
 
-import { SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "./catalogs/sql";
+import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "./catalogs/sql";
+
+const ADDED = new Set(SQL_ADDED_LEVELS);
+/** A set of levels without the ones added later: what a learner had to finish before. */
+const before = (ids: readonly string[]) => ids.filter(id => !ADDED.has(id));
 
 export const SQL_ACHIEVEMENT_IDS = [
     "first-query",
@@ -24,8 +28,12 @@ export const SQL_ACHIEVEMENT_IDS = [
     "aggregator",
     "joiner",
     "subquery-sage",
+    "window-watcher",
+    "recursive-mind",
+    "architect",
     "beginner-course",
     "advanced-course",
+    "pro-course",
     "flawless",
     "perfectionist",
     "star-collector",
@@ -56,7 +64,9 @@ export function unlockedSqlAchievements(completed: SqlStars): SqlAchievementId[]
         if (Object.hasOwn(completed, id)) done.set(id, clampStars(completed[id]));
     }
 
-    const all = (ids: readonly string[]) => ids.length > 0 && ids.every(id => done.has(id));
+    const every = (ids: readonly string[]) => ids.length > 0 && ids.every(id => done.has(id));
+    // Done, or done as it was before levels were added to it: a badge earned once stays earned.
+    const all = (ids: readonly string[]) => every(ids) || every(before(ids));
     const stageDone = (stage: string) => all(SQL_STAGES[stage] ?? []);
     const courseLevels = (course: string) => (SQL_COURSES[course] ?? []).flatMap(stage => SQL_STAGES[stage] ?? []);
 
@@ -70,20 +80,28 @@ export function unlockedSqlAchievements(completed: SqlStars): SqlAchievementId[]
     const unlocked: Record<SqlAchievementId, boolean> = {
         "first-query": done.size >= 1,
         "getting-going": done.size >= GETTING_GOING_TARGET,
-        halfway: done.size >= Math.ceil(SQL_LEVEL_IDS.length / 2),
-        completionist: done.size >= SQL_LEVEL_IDS.length,
+        halfway:
+            done.size >= Math.ceil(SQL_LEVEL_IDS.length / 2) ||
+            before(SQL_LEVEL_IDS).filter(id => done.has(id)).length >= Math.ceil(before(SQL_LEVEL_IDS).length / 2),
+        completionist: all(SQL_LEVEL_IDS),
         "stage-clear": Object.keys(SQL_STAGES).some(stageDone),
         "filter-fan": stageDone("filter"),
         "data-editor": stageDone("modify"),
         aggregator: stageDone("aggregate") && stageDone("group"),
         joiner: stageDone("join"),
         "subquery-sage": all(SUBQUERY_LEVELS),
+        "window-watcher": stageDone("window"),
+        "recursive-mind": stageDone("cte"),
+        architect: stageDone("performance") && stageDone("design"),
         "beginner-course": all(courseLevels("beginner")),
         "advanced-course": all(courseLevels("sql-advanced")),
+        "pro-course": all(courseLevels("sql-pro")),
         flawless: threeStars >= 1,
         perfectionist: threeStars >= PERFECTIONIST_TARGET,
         "star-collector": starTotal >= STAR_COLLECTOR_TARGET,
-        "flawless-course": courseLevels("beginner").every(id => done.get(id) === 3),
+        "flawless-course":
+            courseLevels("beginner").every(id => done.get(id) === 3) ||
+            before(courseLevels("beginner")).every(id => done.get(id) === 3),
     };
 
     return SQL_ACHIEVEMENT_IDS.filter(id => unlocked[id]);

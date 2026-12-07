@@ -47,7 +47,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     { id: "wide", price: 60, kind: "extra", rarity: "common" },
     { id: "dusk", price: 75, kind: "theme", rarity: "rare" },
     { id: "copper", price: 100, kind: "theme", rarity: "epic" },
-    { id: "legend", price: 400, kind: "badge", rarity: "legendary" },
+    { id: "legend", price: 950, kind: "badge", rarity: "legendary" },
 ];
 
 /** Every item that can be owned: the regular stock and the limited themes of the seasonal events. */

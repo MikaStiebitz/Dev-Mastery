@@ -133,7 +133,7 @@ describe("the leaderboard page", () => {
 
         fireEvent.click(await screen.findByRole("button", { name: "Profil von ada öffnen" }));
         const dialog = await screen.findByRole("dialog");
-        expect(within(dialog).getByText("Erfolge (2 von 16)")).toBeInTheDocument();
+        expect(within(dialog).getByText("Erfolge (2 von 20)")).toBeInTheDocument();
         expect(within(dialog).getByText("Erste Abfrage")).toBeInTheDocument();
     });
 

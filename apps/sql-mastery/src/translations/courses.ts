@@ -24,6 +24,17 @@ export const coursesEn = {
     "level.courseLockedAction": "Go to the course",
 
     "playground.dataset": "Database",
+
+    "placement.title": "Where do you start?",
+    "placement.intro": "Pick what fits you. You can switch courses at any time.",
+    "placement.beginner": "I'm new to SQL",
+    "placement.beginnerHint": "SELECT, WHERE, sorting, changing rows",
+    "placement.advanced": "I know SELECT and WHERE",
+    "placement.advancedHint": "Grouping, joins, subqueries",
+    "placement.pro": "I write joins and subqueries",
+    "placement.proHint": "Window functions, CTEs, indexes, transactions",
+    "placement.course": "{course} course",
+    "placement.dismiss": "Hide",
 } as const;
 
 export type CoursesKey = keyof typeof coursesEn;
@@ -50,4 +61,15 @@ export const coursesDe: Record<CoursesKey, string> = {
     "level.courseLockedAction": "Zum Kurs",
 
     "playground.dataset": "Datenbank",
+
+    "placement.title": "Wo steigst du ein?",
+    "placement.intro": "Wähl, was zu dir passt. Du kannst den Kurs jederzeit wechseln.",
+    "placement.beginner": "Ich bin neu bei SQL",
+    "placement.beginnerHint": "SELECT, WHERE, Sortieren, Zeilen ändern",
+    "placement.advanced": "Ich kenne SELECT und WHERE",
+    "placement.advancedHint": "Gruppieren, Joins, Unterabfragen",
+    "placement.pro": "Ich schreibe Joins und Unterabfragen",
+    "placement.proHint": "Fensterfunktionen, CTEs, Indizes, Transaktionen",
+    "placement.course": "Kurs {course}",
+    "placement.dismiss": "Ausblenden",
 };

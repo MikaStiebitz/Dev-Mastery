@@ -48,7 +48,7 @@ import { useLevelFunnel } from "~/lib/useLevelFunnel";
 import { usedTheTool } from "~/lib/objectives";
 import {
     completeLevel,
-    isCourseComplete,
+    isCourseFinished,
     isCourseUnlocked,
     isUnlocked,
     nextOpenLevel,
@@ -574,7 +574,7 @@ function useOnward(entry: LevelEntry): { href: string; label: string } {
     const exams = useExamResults();
     if (entry.next) return { href: levelPath(entry.next.id), label: t("level.next") };
     // The course's levels are all done and its exam is still open: that is the way on.
-    if (findExam(entry.course.id) && isCourseComplete(progress, entry.course) && !exams[entry.course.id]?.passed) {
+    if (findExam(entry.course.id) && isCourseFinished(progress, entry.course) && !exams[entry.course.id]?.passed) {
         return { href: examPath(entry.course.id), label: t("exam.onward") };
     }
     const course = entry.nextCourse;

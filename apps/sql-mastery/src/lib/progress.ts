@@ -4,6 +4,7 @@ import { pickStats, type LevelStats } from "@mastery/account";
 import { useSyncExternalStore } from "react";
 
 import { ALL_LEVELS, COURSES, courseLevels, findCourse, findLevel, type Course } from "~/content";
+import { doneBefore } from "~/content/legacy";
 import { queueForAccount } from "~/lib/accountSync";
 
 /**
@@ -104,6 +105,18 @@ export function isCourseComplete(progress: Progress, course: Course): boolean {
 }
 
 /**
+ * The course is done, or was done before levels were added to it (content/legacy.ts). What a
+ * finished course unlocks (the next course, its exam) goes by this, so a learner who finished it
+ * before keeps that; `isCourseComplete` still says whether the new levels are done too.
+ */
+export function isCourseFinished(progress: Progress, course: Course): boolean {
+    return doneBefore(
+        courseLevels(course).map(entry => entry.level.id),
+        id => Boolean(progress.levels[id]),
+    );
+}
+
+/**
  * A course is open when it requires nothing, when the course it requires is complete, or when the
  * learner chose to start it early. A level already done also opens it, so progress made in a course
  * never ends up behind a lock.
@@ -112,7 +125,7 @@ export function isCourseUnlocked(progress: Progress, course: Course): boolean {
     if (!course.requires) return true;
     if (progress.openedCourses?.includes(course.id)) return true;
     const required = findCourse(course.requires);
-    if (!required || isCourseComplete(progress, required)) return true;
+    if (!required || isCourseFinished(progress, required)) return true;
     return courseLevels(course).some(entry => progress.levels[entry.level.id]);
 }
 
@@ -151,7 +164,7 @@ export function summary(progress: Progress, course?: Course) {
  */
 export function currentCourse(progress: Progress): Course {
     const open = COURSES.filter(course => isCourseUnlocked(progress, course));
-    const unfinished = open.filter(course => !isCourseComplete(progress, course));
+    const unfinished = open.filter(course => !isCourseFinished(progress, course));
     const started = unfinished.filter(
         course =>
             progress.openedCourses?.includes(course.id) ||

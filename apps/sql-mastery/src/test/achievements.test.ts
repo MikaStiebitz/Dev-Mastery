@@ -12,7 +12,8 @@ import {
 } from "~/lib/achievements";
 import type { Progress, Stars } from "~/lib/progress";
 
-import { SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../../../../worker/src/catalogs/sql";
+import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../../../../worker/src/catalogs/sql";
+import { ADDED_LEVELS, levelsBefore } from "~/content/legacy";
 import { SQL_ACHIEVEMENT_IDS, unlockedSqlAchievements } from "../../../../worker/src/sqlAchievements";
 
 /**
@@ -58,6 +59,47 @@ describe("the Worker's SQL catalog and the game", () => {
             expect(SQL_STAGES[stage.id], stage.id).toEqual(stage.levels.map(level => level.id));
         }
         expect(SQL_LEVEL_IDS).toEqual(ids);
+    });
+
+    it("name the same levels as added later, all of them levels the game has", () => {
+        expect([...SQL_ADDED_LEVELS]).toEqual([...ADDED_LEVELS]);
+        for (const id of ADDED_LEVELS) expect(ids, id).toContain(id);
+    });
+});
+
+describe("a save from before the three courses", () => {
+    // Every level of the two-course catalog, three stars each: a learner who had finished it all.
+    const before = Object.fromEntries(levelsBefore(ids).map(id => [id, 3]));
+
+    it("keeps every badge it had, and gets none of the pro course's", () => {
+        const unlocked = unlockedIds(progressOf(before));
+        for (const id of [
+            "halfway",
+            "completionist",
+            "stage-clear",
+            "filter-fan",
+            "data-editor",
+            "aggregator",
+            "joiner",
+            "subquery-sage",
+            "beginner-course",
+            "advanced-course",
+            "flawless-course",
+        ] as const) {
+            expect(unlocked, id).toContain(id);
+        }
+        for (const id of ["window-watcher", "recursive-mind", "architect", "pro-course"] as const) {
+            expect(unlocked, id).not.toContain(id);
+        }
+        expect(unlocked).toEqual(unlockedSqlAchievements(before));
+    });
+
+    it("still needs the new levels for a stage it had not finished", () => {
+        const partly = { ...before };
+        delete partly["between"];
+        delete partly["where"];
+        expect(unlockedIds(progressOf(partly))).not.toContain("filter-fan");
+        expect(unlockedSqlAchievements(partly)).not.toContain("filter-fan");
     });
 });
 

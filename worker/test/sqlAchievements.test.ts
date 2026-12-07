@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../src/catalogs/sql";
+import { SQL_ADDED_LEVELS, SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../src/catalogs/sql";
 import { SQL_ACHIEVEMENT_IDS, unlockedSqlAchievements, type SqlStars } from "../src/sqlAchievements";
 
 const stars = (ids: readonly string[], value = 1): SqlStars => Object.fromEntries(ids.map(id => [id, value]));
@@ -21,9 +21,21 @@ describe("SQL achievements", () => {
         expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS.slice(0, 10)))).toContain("getting-going");
         expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS.slice(0, 9)))).not.toContain("getting-going");
         const half = Math.ceil(SQL_LEVEL_IDS.length / 2);
-        expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS.slice(0, half)))).toContain("halfway");
-        expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS.slice(0, half - 1)))).not.toContain("halfway");
+        // New levels first, so the count alone decides (see the save from before the three courses below).
+        const newFirst = [...SQL_ADDED_LEVELS, ...SQL_LEVEL_IDS.filter(id => !SQL_ADDED_LEVELS.includes(id))];
+        expect(unlockedSqlAchievements(stars(newFirst.slice(0, half)))).toContain("halfway");
+        expect(unlockedSqlAchievements(stars(newFirst.slice(0, half - 1)))).not.toContain("halfway");
         expect(unlockedSqlAchievements(stars(SQL_LEVEL_IDS))).toContain("completionist");
+    });
+
+    it("keeps what a save from before the three courses had earned", () => {
+        const before = SQL_LEVEL_IDS.filter(id => !SQL_ADDED_LEVELS.includes(id));
+        const unlocked = unlockedSqlAchievements(stars(before));
+        expect(unlocked).toEqual(
+            expect.arrayContaining(["halfway", "completionist", "filter-fan", "beginner-course", "advanced-course"]),
+        );
+        expect(unlocked).not.toContain("pro-course");
+        expect(unlockedSqlAchievements(stars(before.slice(0, 20)))).not.toContain("halfway");
     });
 
     it("needs every level of a stage for the stage badges", () => {
@@ -52,6 +64,16 @@ describe("SQL achievements", () => {
         expect(unlockedSqlAchievements(stars(course("beginner")))).toContain("beginner-course");
         expect(unlockedSqlAchievements(stars(course("beginner")))).not.toContain("advanced-course");
         expect(unlockedSqlAchievements(stars(course("sql-advanced")))).toContain("advanced-course");
+        expect(unlockedSqlAchievements(stars(course("sql-advanced")))).not.toContain("pro-course");
+        expect(unlockedSqlAchievements(stars(course("sql-pro")))).toContain("pro-course");
+    });
+
+    it("unlocks the pro chapters' badges from their stages", () => {
+        const stage = (id: string) => [...(SQL_STAGES[id] ?? [])];
+        expect(unlockedSqlAchievements(stars(stage("window")))).toContain("window-watcher");
+        expect(unlockedSqlAchievements(stars(stage("cte")))).toContain("recursive-mind");
+        expect(unlockedSqlAchievements(stars(stage("performance")))).not.toContain("architect");
+        expect(unlockedSqlAchievements(stars([...stage("performance"), ...stage("design")]))).toContain("architect");
     });
 
     it("counts stars: flawless, perfectionist at 20 three-star levels, 60 stars", () => {

@@ -136,6 +136,45 @@ export const beginnerCourse: Course = {
                     },
                 },
                 {
+                    id: "concat",
+                    title: { en: "Labels for the Shelf", de: "Etiketten fürs Regal" },
+                    goal: {
+                        en: "Make a shelf label for every product: its name followed by its category in brackets, like `Super Comet (Game)`, in one column called `label`.",
+                        de: "Mach für jedes Produkt ein Regaletikett: den Namen und dahinter die Kategorie in Klammern, etwa `Super Comet (Game)`, in einer Spalte namens `label`.",
+                    },
+                    lesson: {
+                        en: "`||` glues texts together into one. Columns and text in quotes can be mixed freely, spaces included: `SELECT name || ' from ' || city AS who FROM customers;`",
+                        de: "`||` klebt Texte zu einem zusammen. Spalten und Text in Anführungszeichen lassen sich beliebig mischen, Leerzeichen inklusive: `SELECT name || ' from ' || city AS who FROM customers;`",
+                    },
+                    story: {
+                        en: "The label printer wants one line per product. Name first, then the department in brackets.",
+                        de: "Der Etikettendrucker will eine Zeile pro Produkt. Zuerst der Name, dann die Abteilung in Klammern.",
+                    },
+                    objectives: [
+                        { en: "Join texts with `||`", de: "Verbinde Texte mit `||`" },
+                        {
+                            en: "Name the column `label`",
+                            de: "Nenne die Spalte `label`",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Four pieces: `name`, then `' ('`, then `category`, then `')'`.",
+                            de: "Vier Teile: `name`, dann `' ('`, dann `category`, dann `')'`.",
+                        },
+                        {
+                            en: "`SELECT name || ' (' || category || ')' AS label FROM products;`",
+                            de: "`SELECT name || ' (' || category || ')' AS label FROM products;`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution: "SELECT name || ' (' || category || ')' AS label FROM products;",
+                        columnNames: true,
+                    },
+                },
+                {
                     id: "distinct",
                     title: { en: "Which Departments?", de: "Welche Abteilungen?" },
                     goal: {
@@ -177,8 +216,8 @@ export const beginnerCourse: Course = {
             id: "filter",
             title: { en: "Filtering", de: "Filtern" },
             summary: {
-                en: "Keep only the rows you need with WHERE: comparisons, AND and OR, lists, patterns and missing values.",
-                de: "Behalte mit WHERE nur die Zeilen, die du brauchst: Vergleiche, AND und OR, Listen, Muster und fehlende Werte.",
+                en: "Keep only the rows you need with WHERE: comparisons, ranges, AND and OR, lists, patterns, NOT and missing values.",
+                de: "Behalte mit WHERE nur die Zeilen, die du brauchst: Vergleiche, Bereiche, AND und OR, Listen, Muster, NOT und fehlende Werte.",
             },
             levels: [
                 {
@@ -254,6 +293,45 @@ export const beginnerCourse: Course = {
                         kind: "query",
                         solution: "SELECT name, price FROM products WHERE price < 20;",
                         requireKeywords: ["WHERE"],
+                    },
+                },
+                {
+                    id: "between",
+                    title: { en: "The Nineties", de: "Die Neunziger" },
+                    goal: {
+                        en: "Show the `name` and `released` year of every product released from 1990 to 1999, both years included.",
+                        de: "Zeig `name` und Erscheinungsjahr (`released`) aller Produkte, die von 1990 bis 1999 erschienen sind, beide Jahre eingeschlossen.",
+                    },
+                    lesson: {
+                        en: "`BETWEEN low AND high` keeps values from `low` to `high`, both ends included. It is a shorter way to write `>= low AND <= high`, and works for dates too: `SELECT * FROM orders WHERE ordered_at BETWEEN '2026-01-01' AND '2026-01-31';`",
+                        de: "`BETWEEN unten AND oben` behält Werte von `unten` bis `oben`, beide Grenzen eingeschlossen. Es ist eine kürzere Schreibweise für `>= unten AND <= oben` und klappt auch mit Daten: `SELECT * FROM orders WHERE ordered_at BETWEEN '2026-01-01' AND '2026-01-31';`",
+                    },
+                    story: {
+                        en: "We're doing a 90s week. Find me everything from that decade.",
+                        de: "Wir machen eine 90er-Woche. Such mir alles aus diesem Jahrzehnt raus.",
+                    },
+                    objectives: [
+                        { en: "Use `BETWEEN`", de: "Benutze `BETWEEN`" },
+                        {
+                            en: "Include 1990 and 1999 themselves",
+                            de: "Nimm 1990 und 1999 selbst mit",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "The condition is `released BETWEEN 1990 AND 1999`.",
+                            de: "Die Bedingung ist `released BETWEEN 1990 AND 1999`.",
+                        },
+                        {
+                            en: "`SELECT name, released FROM products WHERE released BETWEEN 1990 AND 1999;`",
+                            de: "`SELECT name, released FROM products WHERE released BETWEEN 1990 AND 1999;`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution: "SELECT name, released FROM products WHERE released BETWEEN 1990 AND 1999;",
+                        requireKeywords: ["BETWEEN"],
                     },
                 },
                 {
@@ -371,6 +449,45 @@ export const beginnerCourse: Course = {
                         kind: "query",
                         solution: "SELECT name FROM products WHERE name LIKE 'Super%';",
                         requireKeywords: ["LIKE"],
+                    },
+                },
+                {
+                    id: "not-like",
+                    title: { en: "Everything but Super", de: "Alles außer Super" },
+                    goal: {
+                        en: "Show the `name` of every product whose name does not contain `Super` anywhere.",
+                        de: "Zeig den `name` aller Produkte, deren Name nirgends `Super` enthält.",
+                    },
+                    lesson: {
+                        en: "`NOT` turns a condition around. It goes in front of `LIKE`, `IN` and `BETWEEN`, or in front of a whole condition: `SELECT name, city FROM customers WHERE city NOT IN ('Berlin', 'Hamburg');`",
+                        de: "`NOT` dreht eine Bedingung um. Es steht vor `LIKE`, `IN` und `BETWEEN` oder vor einer ganzen Bedingung: `SELECT name, city FROM customers WHERE city NOT IN ('Berlin', 'Hamburg');`",
+                    },
+                    story: {
+                        en: "The Super series gets its own shelf. What's left for the other shelves?",
+                        de: "Die Super-Reihe bekommt ein eigenes Regal. Was bleibt für die anderen Regale?",
+                    },
+                    objectives: [
+                        { en: "Use `NOT LIKE`", de: "Benutze `NOT LIKE`" },
+                        {
+                            en: "Leave out every name with `Super` in it",
+                            de: "Lass jeden Namen mit `Super` darin weg",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "`%Super%` matches `Super` anywhere in the name. Put `NOT` before `LIKE`.",
+                            de: "`%Super%` passt auf `Super` irgendwo im Namen. Setz `NOT` vor `LIKE`.",
+                        },
+                        {
+                            en: "`SELECT name FROM products WHERE name NOT LIKE '%Super%';`",
+                            de: "`SELECT name FROM products WHERE name NOT LIKE '%Super%';`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution: "SELECT name FROM products WHERE name NOT LIKE '%Super%';",
+                        requireKeywords: ["NOT"],
                     },
                 },
                 {
@@ -579,8 +696,8 @@ export const beginnerCourse: Course = {
             id: "modify",
             title: { en: "Changing Data", de: "Daten ändern" },
             summary: {
-                en: "Add, change and remove rows, then build a table of your own.",
-                de: "Füge Zeilen hinzu, ändere und lösche sie, und bau dann eine eigene Tabelle.",
+                en: "Add, change and remove rows, then build a table of your own and extend one.",
+                de: "Füge Zeilen hinzu, ändere und lösche sie, bau dann eine eigene Tabelle und erweitere eine.",
             },
             levels: [
                 {
@@ -735,6 +852,51 @@ export const beginnerCourse: Course = {
                         checkQuery:
                             "SELECT product_id, rating, comment FROM reviews ORDER BY product_id, rating, comment;",
                         ordered: true,
+                    },
+                },
+                {
+                    id: "alter-table",
+                    title: { en: "The VIP Club", de: "Der VIP-Club" },
+                    goal: {
+                        en: "Add a column `vip` (an `INTEGER` with the default value 0) to `customers`. Then set `vip` to 1 for every customer who joined before 2023-01-01.",
+                        de: "Füg der Tabelle `customers` eine Spalte `vip` hinzu (ein `INTEGER` mit dem Standardwert 0). Setz dann `vip` auf 1 für alle, die vor dem 2023-01-01 beigetreten sind.",
+                    },
+                    lesson: {
+                        en: "`ALTER TABLE table ADD COLUMN name TYPE` gives an existing table a new column. Every row that is already there gets the `DEFAULT` value, or NULL without one: `ALTER TABLE products ADD COLUMN on_sale INTEGER DEFAULT 0;`",
+                        de: "`ALTER TABLE tabelle ADD COLUMN name TYP` gibt einer bestehenden Tabelle eine neue Spalte. Jede Zeile, die schon da ist, bekommt den `DEFAULT`-Wert, ohne ihn NULL: `ALTER TABLE products ADD COLUMN on_sale INTEGER DEFAULT 0;`",
+                    },
+                    story: {
+                        en: "Our longest customers get a VIP badge. The table has no place for that yet.",
+                        de: "Unsere langjährigsten Kunden bekommen ein VIP-Abzeichen. Dafür hat die Tabelle noch keinen Platz.",
+                    },
+                    objectives: [
+                        {
+                            en: "Add `vip` with `ALTER TABLE` and `DEFAULT 0`",
+                            de: "Füg `vip` mit `ALTER TABLE` und `DEFAULT 0` hinzu",
+                        },
+                        {
+                            en: "Mark the customers who joined before 2023 with 1",
+                            de: "Markier alle, die vor 2023 beigetreten sind, mit 1",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Two statements: `ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0;`, then an `UPDATE` with `WHERE joined < '2023-01-01'`.",
+                            de: "Zwei Anweisungen: `ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0;`, dann ein `UPDATE` mit `WHERE joined < '2023-01-01'`.",
+                        },
+                        {
+                            en: "`ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';`",
+                            de: "`ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';`",
+                        },
+                    ],
+                    focusTable: "customers",
+                    task: {
+                        kind: "state",
+                        solution:
+                            "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';",
+                        checkQuery: "SELECT id, vip FROM customers ORDER BY id;",
+                        ordered: true,
+                        requireKeywords: ["ALTER TABLE"],
                     },
                 },
             ],

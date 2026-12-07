@@ -15,7 +15,16 @@ import { LANGUAGES } from "~/lib/languages";
 const factory = createNodeSandboxFactory();
 
 /** Levels whose answer cannot depend on the shop's rows. */
-const SAME_ON_BOTH = new Set(["create-table"]);
+const SAME_ON_BOTH = new Set([
+    "create-table",
+    // Schema levels: the plan, the indexes and the constraints do not depend on the rows.
+    "explain-plan",
+    "create-index",
+    "composite-index",
+    "unique-index",
+    "check-constraint",
+    "foreign-key",
+]);
 
 const grade = (levelId: string, history: string[]) => {
     const entry = findLevel(levelId)!;
@@ -301,6 +310,34 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "DELETE FROM orders WHERE status <> 'shipped';",
         ],
     },
+    concat: {
+        pass: [
+            "SELECT p.name || ' (' || p.category || ')' label FROM products p;",
+            "SELECT concat(name, ' (', category, ')') AS label FROM products;",
+        ],
+        fail: [
+            "SELECT name || '(' || category || ')' AS label FROM products;",
+            "SELECT name, category FROM products;",
+            "SELECT name || ' (' || category || ')' FROM products;",
+        ],
+    },
+    between: {
+        pass: ["SELECT name, released FROM products WHERE released BETWEEN 1990 AND 1999 ORDER BY released;"],
+        fail: [
+            "SELECT name, released FROM products WHERE released > 1990 AND released < 1999;",
+            "SELECT name, released FROM products WHERE released BETWEEN 1990 AND 2000;",
+            // Right rows, but the level is about BETWEEN.
+            "SELECT name, released FROM products WHERE released >= 1990 AND released <= 1999;",
+        ],
+    },
+    "not-like": {
+        pass: ["SELECT name FROM products WHERE NOT name LIKE '%Super%';"],
+        fail: [
+            "SELECT name FROM products WHERE name NOT LIKE 'Super%';",
+            "SELECT name FROM products WHERE name LIKE '%Super%';",
+            "SELECT name FROM products WHERE name <> 'Super';",
+        ],
+    },
     "create-table": {
         pass: [
             "CREATE TABLE reviews (id INTEGER PRIMARY KEY, product_id INTEGER, rating INTEGER, comment TEXT); INSERT INTO reviews (product_id, rating, comment) VALUES (1, 4, 'A classic.'); INSERT INTO reviews (product_id, rating, comment) VALUES (4, 5, 'Great fun!');",
@@ -309,6 +346,19 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "CREATE TABLE reviews (product_id INTEGER, rating INTEGER, comment TEXT);",
             "CREATE TABLE reviews (product_id INTEGER, rating INTEGER, comment TEXT); INSERT INTO reviews VALUES (4, 5, 'Great fun!');",
             "CREATE TABLE review (product_id INTEGER, rating INTEGER, comment TEXT); INSERT INTO review VALUES (4, 5, 'Great fun!'), (1, 4, 'A classic.');",
+        ],
+    },
+
+    "alter-table": {
+        pass: [
+            "ALTER TABLE customers ADD vip INTEGER NOT NULL DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined < '2023';",
+            "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined <= '2022-12-31';",
+        ],
+        fail: [
+            "ALTER TABLE customers ADD COLUMN vip INTEGER; UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';",
+            "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1;",
+            "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE id IN (4, 7, 9, 12);",
+            "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0;",
         ],
     },
 
@@ -544,6 +594,72 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "SELECT name FROM customers UNION ALL SELECT name FROM staff WHERE name NOT IN (SELECT name FROM customers);",
         ],
     },
+    "count-distinct": {
+        pass: ["select count(distinct customer_id) from orders where status != 'cancelled'"],
+        fail: [
+            "SELECT COUNT(customer_id) FROM orders WHERE status <> 'cancelled';",
+            "SELECT COUNT(DISTINCT customer_id) FROM orders;",
+            "SELECT COUNT(*) FROM orders WHERE status <> 'cancelled';",
+        ],
+    },
+    "group-multi": {
+        pass: ["SELECT substr(ordered_at, 1, 7) AS month, status, COUNT(id) FROM orders GROUP BY 1, 2 ORDER BY 1;"],
+        fail: [
+            "SELECT strftime('%Y-%m', ordered_at) AS month, status, COUNT(*) FROM orders GROUP BY month;",
+            "SELECT strftime('%m', ordered_at) AS month, status, COUNT(*) FROM orders GROUP BY month, status;",
+            "SELECT status, COUNT(*) FROM orders GROUP BY status;",
+        ],
+    },
+    "case-sum": {
+        pass: [
+            "SELECT category, SUM(CASE stock WHEN 0 THEN 1 ELSE 0 END), COUNT(id) FROM products GROUP BY category;",
+            "SELECT category, COUNT(CASE WHEN stock = 0 THEN 1 END) AS sold_out, COUNT(*) AS products FROM products GROUP BY category;",
+        ],
+        fail: [
+            "SELECT category, COUNT(*) FROM products WHERE stock = 0 GROUP BY category;",
+            "SELECT category, SUM(CASE WHEN stock = 0 THEN 0 ELSE 1 END), COUNT(*) FROM products GROUP BY category;",
+            "SELECT category, COUNT(CASE WHEN stock = 0 THEN 1 ELSE 0 END), COUNT(*) FROM products GROUP BY category;",
+        ],
+    },
+    exists: {
+        pass: [
+            "SELECT name FROM customers WHERE EXISTS (SELECT * FROM reviews WHERE reviews.customer_id = customers.id);",
+        ],
+        fail: [
+            // A join repeats a customer per review, and DISTINCT merges the two hidden Noah Webers.
+            "SELECT DISTINCT c.name FROM customers c JOIN reviews r ON r.customer_id = c.id WHERE EXISTS (SELECT 1);",
+            "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM reviews r);",
+            "SELECT c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM reviews r WHERE r.customer_id = c.id);",
+        ],
+    },
+    "correlated-subquery": {
+        pass: [
+            "SELECT p.name, p.category, p.price FROM products p WHERE p.price > (SELECT AVG(q.price) FROM products q WHERE q.category = p.category) ORDER BY p.category;",
+        ],
+        fail: [
+            "SELECT name, category, price FROM products WHERE price > (SELECT AVG(price) FROM products);",
+            "SELECT name, category, price FROM products p WHERE price < (SELECT AVG(price) FROM products WHERE category = p.category);",
+        ],
+    },
+    "derived-table": {
+        pass: [
+            "SELECT ROUND(SUM(quantity * unit_price) / COUNT(DISTINCT order_id), 2) FROM order_items;",
+            "SELECT ROUND(AVG(t.total), 2) FROM (SELECT SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id) AS t;",
+        ],
+        fail: [
+            "SELECT ROUND(AVG(quantity * unit_price), 2) FROM order_items;",
+            "SELECT ROUND(AVG(total), 2) FROM (SELECT order_id, SUM(unit_price) AS total FROM order_items GROUP BY order_id);",
+        ],
+    },
+    except: {
+        pass: [
+            "SELECT city FROM customers WHERE city IS NOT NULL EXCEPT SELECT city FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE status = 'shipped');",
+        ],
+        fail: [
+            "SELECT DISTINCT city FROM customers WHERE city IS NOT NULL;",
+            "SELECT city FROM customers WHERE city IS NOT NULL EXCEPT SELECT c.city FROM customers c JOIN orders o ON o.customer_id = c.id;",
+        ],
+    },
     "insert-select": {
         pass: [
             "INSERT INTO archived_orders (id, customer_id, ordered_at, status) SELECT id, customer_id, ordered_at, status FROM orders WHERE status IN ('cancelled');",
@@ -566,6 +682,242 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "UPDATE products SET price = price * 1.1 WHERE id IN (1, 2, 6, 12, 15, 16);",
             "UPDATE products SET price = price * 1.1 WHERE id IN (SELECT product_id FROM reviews WHERE rating >= 4.5);",
             "UPDATE products SET price = price + 1.1 WHERE id IN (SELECT product_id FROM reviews GROUP BY product_id HAVING AVG(rating) >= 4.5);",
+        ],
+    },
+
+    "delete-subquery": {
+        pass: [
+            "DELETE FROM reviews WHERE EXISTS (SELECT 1 FROM products p WHERE p.id = reviews.product_id AND p.stock = 0);",
+        ],
+        fail: [
+            "DELETE FROM reviews WHERE product_id IN (3, 5, 8);",
+            "DELETE FROM reviews;",
+            "DELETE FROM products WHERE stock = 0;",
+            "DELETE FROM reviews WHERE product_id IN (SELECT id FROM products WHERE stock < 5);",
+        ],
+    },
+    // ── Pro course ───────────────────────────────────────────────────────────
+    "window-over": {
+        pass: ["SELECT p.name, p.price, round(avg(p.price) over (), 2) AS AVG_PRICE FROM products p;"],
+        fail: [
+            // Right numbers, but no window: the level is about OVER.
+            "SELECT name, price, (SELECT ROUND(AVG(price), 2) FROM products) AS avg_price FROM products;",
+            "SELECT name, price, ROUND(AVG(price), 2) AS avg_price FROM products;",
+            "SELECT name, price, AVG(price) OVER () AS avg_price FROM products;",
+        ],
+    },
+    "partition-by": {
+        pass: [
+            "SELECT name, category, price, ROUND(AVG(price) OVER (PARTITION BY category ORDER BY category), 2) AS category_avg FROM products;",
+        ],
+        fail: [
+            "SELECT name, category, price, ROUND(AVG(price) OVER (), 2) AS category_avg FROM products;",
+            "SELECT name, category, price, ROUND(AVG(price), 2) AS category_avg FROM products GROUP BY category;",
+        ],
+    },
+    "row-number": {
+        pass: [
+            "SELECT customer_id, id, ordered_at, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY id) AS order_no FROM orders ORDER BY customer_id;",
+        ],
+        fail: [
+            "SELECT customer_id, id, ordered_at, ROW_NUMBER() OVER (ORDER BY ordered_at) AS order_no FROM orders;",
+            "SELECT customer_id, id, ordered_at, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY ordered_at DESC) AS order_no FROM orders;",
+        ],
+    },
+    rank: {
+        pass: [
+            "SELECT customer_id, COUNT(id) AS orders, RANK() OVER (ORDER BY COUNT(id) DESC) AS place FROM orders GROUP BY customer_id ORDER BY place;",
+        ],
+        fail: [
+            "SELECT customer_id, COUNT(*) AS orders, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC) AS place FROM orders GROUP BY customer_id;",
+            "SELECT customer_id, COUNT(*) AS orders, DENSE_RANK() OVER (ORDER BY COUNT(*) DESC) AS place FROM orders GROUP BY customer_id;",
+            "SELECT customer_id, COUNT(*) AS orders, RANK() OVER (ORDER BY COUNT(*)) AS place FROM orders GROUP BY customer_id;",
+        ],
+    },
+    "running-total": {
+        pass: [
+            "SELECT o.ordered_at, SUM(i.unit_price * i.quantity) AS revenue, SUM(SUM(i.unit_price * i.quantity)) OVER (ORDER BY o.ordered_at ROWS UNBOUNDED PRECEDING) AS running_total FROM order_items i JOIN orders o ON o.id = i.order_id GROUP BY o.ordered_at ORDER BY o.ordered_at;",
+        ],
+        fail: [
+            "SELECT o.ordered_at, SUM(i.quantity * i.unit_price) AS revenue, SUM(SUM(i.quantity * i.unit_price)) OVER () AS running_total FROM orders o JOIN order_items i ON i.order_id = o.id GROUP BY o.ordered_at;",
+            "SELECT o.ordered_at, SUM(i.unit_price) AS revenue, SUM(SUM(i.unit_price)) OVER (ORDER BY o.ordered_at) AS running_total FROM orders o JOIN order_items i ON i.order_id = o.id GROUP BY o.ordered_at;",
+        ],
+    },
+    lag: {
+        pass: [
+            "SELECT customer_id, id, ordered_at, julianday(ordered_at) - julianday(LAG(ordered_at, 1) OVER (PARTITION BY customer_id ORDER BY id)) AS days_since FROM orders;",
+        ],
+        fail: [
+            "SELECT customer_id, id, ordered_at, julianday(ordered_at) - julianday(LAG(ordered_at) OVER (ORDER BY ordered_at)) AS days_since FROM orders;",
+            "SELECT customer_id, id, ordered_at, julianday(LEAD(ordered_at) OVER (PARTITION BY customer_id ORDER BY ordered_at)) - julianday(ordered_at) AS days_since FROM orders;",
+        ],
+    },
+    "top-per-group": {
+        pass: [
+            "SELECT category, name, price FROM (SELECT category, name, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) AS r FROM products) t WHERE r = 1;",
+        ],
+        fail: [
+            // SQLite's bare-column trick gives the same rows, but the level is about windows.
+            "SELECT category, name, MAX(price) FROM products GROUP BY category;",
+            "SELECT category, name, price FROM (SELECT category, name, price, ROW_NUMBER() OVER (PARTITION BY category ORDER BY price) AS rn FROM products) WHERE rn = 1;",
+            "SELECT category, name, price FROM (SELECT category, name, price, ROW_NUMBER() OVER (ORDER BY price DESC) AS rn FROM products) WHERE rn = 1;",
+        ],
+    },
+    cte: {
+        pass: [
+            "WITH t AS (SELECT order_id, SUM(unit_price * quantity) AS total FROM order_items GROUP BY 1) SELECT * FROM t WHERE total > 100 ORDER BY total DESC;",
+        ],
+        fail: [
+            "SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id HAVING total > 100;",
+            "WITH order_totals AS (SELECT order_id, SUM(quantity) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM order_totals WHERE total > 1;",
+            "WITH order_totals AS (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM order_totals WHERE total > 50;",
+        ],
+    },
+    "cte-chain": {
+        pass: [
+            "WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id) SELECT customer_id, total FROM spent WHERE total > (SELECT AVG(total) FROM spent);",
+        ],
+        fail: [
+            "WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent, average WHERE total > avg_total;",
+            "WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id) SELECT customer_id, total FROM spent WHERE total > (SELECT AVG(quantity * unit_price) FROM order_items);",
+        ],
+    },
+    "recursive-days": {
+        pass: [
+            "WITH RECURSIVE d(day) AS (SELECT date('2026-02-01') UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(o.id) AS orders FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day ORDER BY d.day;",
+        ],
+        fail: [
+            "SELECT ordered_at, COUNT(*) FROM orders WHERE ordered_at BETWEEN '2026-02-01' AND '2026-02-07' GROUP BY ordered_at;",
+            "WITH RECURSIVE d(day) AS (SELECT '2026-02-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(*) FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day;",
+            "WITH RECURSIVE d(day) AS (SELECT '2026-02-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(o.id) FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day ORDER BY d.day DESC;",
+        ],
+    },
+    "recursive-tree": {
+        pass: [
+            "WITH RECURSIVE t AS (SELECT id, name, 0 AS depth FROM staff WHERE manager_id IS NULL UNION SELECT s.id, s.name, t.depth + 1 FROM t JOIN staff s ON s.manager_id = t.id) SELECT name, depth FROM t ORDER BY depth, name;",
+        ],
+        fail: [
+            // Only one level deep: the hidden staff tree goes further.
+            "SELECT e.name, CASE WHEN e.manager_id IS NULL THEN 0 WHEN m.manager_id IS NULL THEN 1 ELSE 2 END FROM staff e LEFT JOIN staff m ON m.id = e.manager_id;",
+            "WITH RECURSIVE t AS (SELECT id, name, 1 AS depth FROM staff WHERE manager_id IS NULL UNION ALL SELECT s.id, s.name, t.depth + 1 FROM t JOIN staff s ON s.manager_id = t.id) SELECT name, depth FROM t;",
+        ],
+    },
+    "recursive-path": {
+        pass: [
+            "WITH RECURSIVE c AS (SELECT id, name AS path FROM staff WHERE manager_id IS NULL UNION ALL SELECT s.id, c.path || ' > ' || s.name FROM c JOIN staff s ON s.manager_id = c.id) SELECT path FROM c ORDER BY path;",
+        ],
+        fail: [
+            "WITH RECURSIVE c AS (SELECT id, name AS path FROM staff WHERE manager_id IS NULL UNION ALL SELECT s.id, s.name || ' > ' || c.path FROM c JOIN staff s ON s.manager_id = c.id) SELECT path FROM c;",
+            "WITH RECURSIVE c AS (SELECT id, name AS path FROM staff WHERE manager_id IS NULL UNION ALL SELECT s.id, c.path || '>' || s.name FROM c JOIN staff s ON s.manager_id = c.id) SELECT path FROM c;",
+        ],
+    },
+    "explain-plan": {
+        pass: ["explain query plan select * from orders where customer_id = 3"],
+        fail: ["SELECT * FROM orders WHERE customer_id = 3;", "EXPLAIN SELECT * FROM orders WHERE customer_id = 3;"],
+    },
+    "create-index": {
+        pass: [
+            "create index by_customer on orders(customer_id)",
+            "CREATE INDEX IF NOT EXISTS i ON orders (customer_id);",
+        ],
+        fail: [
+            "CREATE INDEX idx ON orders (ordered_at);",
+            "CREATE INDEX idx ON order_items (order_id);",
+            "CREATE INDEX idx ON orders (customer_id, ordered_at);",
+            "CREATE UNIQUE INDEX idx ON orders (id);",
+        ],
+    },
+    "composite-index": {
+        pass: ["CREATE INDEX pending_by_date ON orders (status, ordered_at);"],
+        fail: [
+            "CREATE INDEX idx ON orders (ordered_at, status);",
+            "CREATE INDEX a ON orders (status); CREATE INDEX b ON orders (ordered_at);",
+            "CREATE INDEX idx ON orders (status);",
+        ],
+    },
+    "unique-index": {
+        pass: ["CREATE UNIQUE INDEX one_mail ON customers (email);"],
+        fail: ["CREATE INDEX idx ON customers (email);", "CREATE UNIQUE INDEX idx ON customers (name, email);"],
+    },
+    transaction: {
+        pass: [
+            "BEGIN TRANSACTION; INSERT INTO orders VALUES (31, 4, date('now'), 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20); UPDATE products SET stock = stock - 1 WHERE id = 4; COMMIT;",
+        ],
+        fail: [
+            // Right data, but not as one transaction.
+            "INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4;",
+            "BEGIN; INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); COMMIT;",
+            "BEGIN; INSERT INTO orders VALUES (31, 4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4; ROLLBACK;",
+        ],
+    },
+    rollback: {
+        pass: ["BEGIN TRANSACTION; DELETE FROM order_items; SELECT * FROM order_items; ROLLBACK;"],
+        fail: [
+            "BEGIN; DELETE FROM order_items; COMMIT;",
+            "SELECT COUNT(*) FROM order_items;",
+            "DELETE FROM order_items; ROLLBACK;",
+        ],
+    },
+    upsert: {
+        pass: [
+            "INSERT INTO products (id, name, category, price, stock) VALUES (4, 'x', 'Game', 1, 10), (40, 'Pixel Pals', 'Game', 19.99, 10) ON CONFLICT (id) DO UPDATE SET stock = products.stock + 10;",
+        ],
+        fail: [
+            "UPDATE products SET stock = stock + 10 WHERE id = 4; INSERT INTO products (id, name, category, price, stock) VALUES (40, 'Pixel Pals', 'Game', 19.99, 10);",
+            "INSERT OR REPLACE INTO products (id, name, category, price, stock) VALUES (4, 'Dungeon Dash', 'Game', 20.00, 10), (40, 'Pixel Pals', 'Game', 19.99, 10);",
+            "INSERT INTO products (id, name, category, price, stock) VALUES (4, 'Dungeon Dash', 'Game', 20.00, 10), (40, 'Pixel Pals', 'Game', 19.99, 10) ON CONFLICT (id) DO UPDATE SET stock = excluded.stock;",
+            "INSERT INTO products (id, name, category, price, stock) VALUES (4, 'Dungeon Dash', 'Game', 20.00, 10), (40, 'Pixel Pals', 'Game', 19.99, 10) ON CONFLICT DO NOTHING;",
+        ],
+    },
+    returning: {
+        pass: [
+            "update orders set status = 'shipped' where ordered_at < '2026-02-28' and status = 'pending' returning id, customer_id",
+        ],
+        fail: [
+            "SELECT id, customer_id FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-28';",
+            "UPDATE orders SET status = 'shipped' WHERE status = 'pending' RETURNING id, customer_id;",
+            "UPDATE orders SET status = 'shipped' WHERE status = 'pending' AND ordered_at <= '2026-02-28' RETURNING id, customer_id;",
+        ],
+    },
+    "check-constraint": {
+        pass: [
+            "CREATE TABLE coupons (code TEXT NOT NULL PRIMARY KEY, percent INTEGER NOT NULL, CHECK (percent >= 1 AND percent <= 50));",
+        ],
+        fail: [
+            "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER NOT NULL);",
+            "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER CHECK (percent BETWEEN 1 AND 50));",
+            "CREATE TABLE coupons (code TEXT, percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 50));",
+            "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK (percent BETWEEN 0 AND 50));",
+        ],
+    },
+    "foreign-key": {
+        pass: [
+            "CREATE TABLE wishlist (customer_id INTEGER REFERENCES customers, product_id INTEGER REFERENCES products, PRIMARY KEY (customer_id, product_id));",
+        ],
+        fail: [
+            "CREATE TABLE wishlist (customer_id INTEGER, product_id INTEGER, PRIMARY KEY (customer_id, product_id));",
+            "CREATE TABLE wishlist (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers (id), product_id INTEGER REFERENCES products (id));",
+            "CREATE TABLE wishlist (customer_id INTEGER REFERENCES products (id), product_id INTEGER REFERENCES customers (id), PRIMARY KEY (customer_id, product_id));",
+        ],
+    },
+    view: {
+        pass: [
+            "CREATE VIEW product_ratings (name, avg_rating, reviews) AS SELECT p.name, ROUND(AVG(r.rating), 1), COUNT(r.id) FROM reviews r JOIN products p ON p.id = r.product_id GROUP BY r.product_id;",
+        ],
+        fail: [
+            "CREATE TABLE product_ratings AS SELECT p.name, ROUND(AVG(r.rating), 1) AS avg_rating, COUNT(*) AS reviews FROM products p JOIN reviews r ON r.product_id = p.id GROUP BY p.id;",
+            "CREATE VIEW product_ratings AS SELECT p.name, AVG(r.rating) AS avg_rating, COUNT(*) AS reviews FROM products p JOIN reviews r ON r.product_id = p.id GROUP BY p.id;",
+            "CREATE VIEW product_ratings AS SELECT p.name, ROUND(AVG(r.rating), 1) AS avg_rating, COUNT(*) AS reviews FROM products p LEFT JOIN reviews r ON r.product_id = p.id GROUP BY p.id;",
+        ],
+    },
+    trigger: {
+        pass: [
+            "CREATE TRIGGER t AFTER INSERT ON order_items FOR EACH ROW BEGIN UPDATE products SET stock = stock - new.quantity WHERE products.id = new.product_id; END;",
+        ],
+        fail: [
+            "CREATE TRIGGER t AFTER INSERT ON order_items BEGIN UPDATE products SET stock = stock - 1 WHERE id = NEW.product_id; END;",
+            "CREATE TRIGGER t AFTER INSERT ON order_items BEGIN UPDATE products SET stock = stock + NEW.quantity WHERE id = NEW.product_id; END;",
+            "CREATE TRIGGER t AFTER DELETE ON order_items BEGIN UPDATE products SET stock = stock - OLD.quantity WHERE id = OLD.product_id; END;",
         ],
     },
 };

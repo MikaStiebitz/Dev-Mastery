@@ -183,6 +183,46 @@ export const advancedCourse: Course = {
                         requireKeywords: ["MIN", "MAX"],
                     },
                 },
+                {
+                    id: "count-distinct",
+                    title: { en: "How Many Buyers?", de: "Wie viele Käufer?" },
+                    goal: {
+                        en: "How many different customers placed at least one order that was not `cancelled`? Show the number as `buyers`.",
+                        de: "Wie viele verschiedene Personen haben mindestens eine Bestellung aufgegeben, die nicht `cancelled` ist? Zeig die Zahl als `buyers`.",
+                    },
+                    lesson: {
+                        en: "`COUNT(DISTINCT column)` counts each different value once. `COUNT(*)` would count every row, so a customer with four orders would count four times: `SELECT COUNT(DISTINCT category) FROM products;`",
+                        de: "`COUNT(DISTINCT spalte)` zählt jeden verschiedenen Wert einmal. `COUNT(*)` würde jede Zeile zählen, eine Person mit vier Bestellungen also viermal: `SELECT COUNT(DISTINCT category) FROM products;`",
+                    },
+                    story: {
+                        en: "Not orders, people. How many people actually bought something from us this winter?",
+                        de: "Nicht Bestellungen, Menschen. Wie viele Leute haben diesen Winter wirklich etwas bei uns gekauft?",
+                    },
+                    objectives: [
+                        { en: "Use `COUNT(DISTINCT ...)`", de: "Benutze `COUNT(DISTINCT ...)`" },
+                        {
+                            en: "Count each customer once, leaving out cancelled orders",
+                            de: "Zähl jede Person einmal und lass stornierte Bestellungen weg",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Count `DISTINCT customer_id` in `orders`, with `WHERE status <> 'cancelled'`.",
+                            de: "Zähl `DISTINCT customer_id` in `orders`, mit `WHERE status <> 'cancelled'`.",
+                        },
+                        {
+                            en: "`SELECT COUNT(DISTINCT customer_id) AS buyers FROM orders WHERE status <> 'cancelled';`",
+                            de: "`SELECT COUNT(DISTINCT customer_id) AS buyers FROM orders WHERE status <> 'cancelled';`",
+                        },
+                    ],
+                    focusTable: "orders",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT COUNT(DISTINCT customer_id) AS buyers FROM orders WHERE status <> 'cancelled';",
+                        requireKeywords: ["DISTINCT"],
+                    },
+                },
             ],
         },
         {
@@ -351,6 +391,46 @@ export const advancedCourse: Course = {
                         solution:
                             "SELECT strftime('%Y-%m', ordered_at) AS month, COUNT(*) FROM orders GROUP BY month ORDER BY month;",
                         ordered: true,
+                        requireKeywords: ["GROUP BY"],
+                    },
+                },
+                {
+                    id: "group-multi",
+                    title: { en: "Month and Status", de: "Monat und Status" },
+                    goal: {
+                        en: "For every month and status, show the month as `month` (like `2026-01`), the `status` and the number of orders.",
+                        de: "Zeig für jeden Monat und jeden Status den Monat als `month` (etwa `2026-01`), den `status` und die Anzahl der Bestellungen.",
+                    },
+                    lesson: {
+                        en: "`GROUP BY` can take several columns: then each combination of values is its own group. In SQLite you can group by an alias from the `SELECT`: `SELECT category, released >= 2000 AS modern, COUNT(*) FROM products GROUP BY category, modern;`",
+                        de: "`GROUP BY` kann mehrere Spalten nehmen: Dann ist jede Kombination von Werten eine eigene Gruppe. In SQLite darfst du nach einem Alias aus dem `SELECT` gruppieren: `SELECT category, released >= 2000 AS modern, COUNT(*) FROM products GROUP BY category, modern;`",
+                    },
+                    story: {
+                        en: "Were there more cancellations in January than in December? I need every month split by status.",
+                        de: "Gab es im Januar mehr Stornos als im Dezember? Ich brauche jeden Monat aufgeteilt nach Status.",
+                    },
+                    objectives: [
+                        { en: "Group by two things at once", de: "Gruppier nach zwei Dingen gleichzeitig" },
+                        {
+                            en: "Show month, status and the number of orders",
+                            de: "Zeig Monat, Status und die Anzahl der Bestellungen",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "The month is `strftime('%Y-%m', ordered_at)`. Group by it and by `status`.",
+                            de: "Der Monat ist `strftime('%Y-%m', ordered_at)`. Gruppier danach und nach `status`.",
+                        },
+                        {
+                            en: "`SELECT strftime('%Y-%m', ordered_at) AS month, status, COUNT(*) FROM orders GROUP BY month, status;`",
+                            de: "`SELECT strftime('%Y-%m', ordered_at) AS month, status, COUNT(*) FROM orders GROUP BY month, status;`",
+                        },
+                    ],
+                    focusTable: "orders",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT strftime('%Y-%m', ordered_at) AS month, status, COUNT(*) FROM orders GROUP BY month, status;",
                         requireKeywords: ["GROUP BY"],
                     },
                 },
@@ -618,8 +698,8 @@ export const advancedCourse: Course = {
             id: "logic",
             title: { en: "Logic and Functions", de: "Logik und Funktionen" },
             summary: {
-                en: "CASE, COALESCE, text and date functions, subqueries and UNION.",
-                de: "CASE, COALESCE, Text- und Datumsfunktionen, Unterabfragen und UNION.",
+                en: "CASE, COALESCE, text and date functions, and counting with conditions.",
+                de: "CASE, COALESCE, Text- und Datumsfunktionen und Zählen mit Bedingungen.",
             },
             levels: [
                 {
@@ -781,6 +861,59 @@ export const advancedCourse: Course = {
                     },
                 },
                 {
+                    id: "case-sum",
+                    title: { en: "Sold Out per Department", de: "Ausverkauft pro Abteilung" },
+                    goal: {
+                        en: "For each category show the `category`, how many of its products are sold out (`stock` 0) as `sold_out`, and how many products it has in all as `products`.",
+                        de: "Zeig für jede Kategorie die `category`, wie viele ihrer Produkte ausverkauft sind (`stock` 0) als `sold_out` und wie viele Produkte sie insgesamt hat als `products`.",
+                    },
+                    lesson: {
+                        en: "`CASE` inside an aggregate counts only some rows of a group: `SUM(CASE WHEN condition THEN 1 ELSE 0 END)` adds 1 for every row that matches. So one query can count several things side by side: `SELECT status, SUM(CASE WHEN ordered_at >= '2026-02-01' THEN 1 ELSE 0 END) AS since_february FROM orders GROUP BY status;`",
+                        de: "`CASE` in einer Aggregatfunktion zählt nur manche Zeilen einer Gruppe: `SUM(CASE WHEN bedingung THEN 1 ELSE 0 END)` zählt 1 für jede passende Zeile. So zählt eine Abfrage mehrere Dinge nebeneinander: `SELECT status, SUM(CASE WHEN ordered_at >= '2026-02-01' THEN 1 ELSE 0 END) AS since_february FROM orders GROUP BY status;`",
+                    },
+                    story: {
+                        en: "Which department needs restocking most? Sold-out count and total, side by side.",
+                        de: "Welche Abteilung muss am dringendsten aufgefüllt werden? Ausverkaufte und Gesamtzahl, nebeneinander.",
+                    },
+                    objectives: [
+                        {
+                            en: "Count the sold-out products with `SUM(CASE ...)`",
+                            de: "Zähl die ausverkauften Produkte mit `SUM(CASE ...)`",
+                        },
+                        {
+                            en: "Show both numbers for every category",
+                            de: "Zeig beide Zahlen für jede Kategorie",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Group by `category`. One column is `SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END)`, the other is `COUNT(*)`.",
+                            de: "Gruppier nach `category`. Eine Spalte ist `SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END)`, die andere `COUNT(*)`.",
+                        },
+                        {
+                            en: "`SELECT category, SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS sold_out, COUNT(*) AS products FROM products GROUP BY category;`",
+                            de: "`SELECT category, SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS sold_out, COUNT(*) AS products FROM products GROUP BY category;`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT category, SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS sold_out, COUNT(*) AS products FROM products GROUP BY category;",
+                        requireKeywords: ["CASE"],
+                    },
+                },
+            ],
+        },
+        {
+            id: "subqueries",
+            title: { en: "Subqueries and Sets", de: "Unterabfragen und Mengen" },
+            summary: {
+                en: "Queries inside queries: as a value, as a list, with EXISTS, linked to the outer row, in FROM, and combined with UNION and EXCEPT.",
+                de: "Abfragen in Abfragen: als Wert, als Liste, mit EXISTS, verbunden mit der äußeren Zeile, im FROM und kombiniert mit UNION und EXCEPT.",
+            },
+            levels: [
+                {
                     id: "subquery-scalar",
                     title: { en: "Above Average", de: "Über dem Durchschnitt" },
                     goal: {
@@ -863,6 +996,130 @@ export const advancedCourse: Course = {
                     },
                 },
                 {
+                    id: "exists",
+                    title: { en: "Who Writes Reviews?", de: "Wer schreibt Bewertungen?" },
+                    goal: {
+                        en: "Show the `name` of every customer who has written at least one review, each customer once.",
+                        de: "Zeig den `name` aller Personen, die mindestens eine Bewertung geschrieben haben, jede Person einmal.",
+                    },
+                    lesson: {
+                        en: "`EXISTS (subquery)` is true when the subquery finds at least one row. The subquery may use the outer row, so it is asked once per row: does this one have a match? Unlike a join, it never repeats a row: `SELECT name FROM suppliers s WHERE EXISTS (SELECT 1 FROM products p WHERE p.supplier_id = s.id AND p.stock = 0);`",
+                        de: "`EXISTS (unterabfrage)` ist wahr, wenn die Unterabfrage mindestens eine Zeile findet. Die Unterabfrage darf die äußere Zeile benutzen und wird so für jede Zeile gefragt: Hat diese einen Treffer? Anders als ein Join wiederholt es nie eine Zeile: `SELECT name FROM suppliers s WHERE EXISTS (SELECT 1 FROM products p WHERE p.supplier_id = s.id AND p.stock = 0);`",
+                    },
+                    story: {
+                        en: "Everyone who wrote a review gets a thank-you card. One card per person, however many reviews.",
+                        de: "Alle, die eine Bewertung geschrieben haben, bekommen eine Dankeskarte. Eine Karte pro Person, egal wie viele Bewertungen.",
+                    },
+                    objectives: [
+                        { en: "Use `WHERE EXISTS (...)`", de: "Benutze `WHERE EXISTS (...)`" },
+                        {
+                            en: "Link the subquery to the outer customer",
+                            de: "Verbinde die Unterabfrage mit der äußeren Person",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Give `customers` an alias `c`; the subquery looks in `reviews` for `r.customer_id = c.id`.",
+                            de: "Gib `customers` den Alias `c`; die Unterabfrage sucht in `reviews` nach `r.customer_id = c.id`.",
+                        },
+                        {
+                            en: "`SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM reviews r WHERE r.customer_id = c.id);`",
+                            de: "`SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM reviews r WHERE r.customer_id = c.id);`",
+                        },
+                    ],
+                    focusTable: "reviews",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM reviews r WHERE r.customer_id = c.id);",
+                        requireKeywords: ["EXISTS"],
+                    },
+                },
+                {
+                    id: "correlated-subquery",
+                    title: { en: "Pricey for Its Kind", de: "Teuer für seine Sorte" },
+                    goal: {
+                        en: "Show the `name`, `category` and `price` of every product that costs more than the average price of its own category.",
+                        de: "Zeig `name`, `category` und `price` aller Produkte, die mehr kosten als der Durchschnittspreis ihrer eigenen Kategorie.",
+                    },
+                    lesson: {
+                        en: "A correlated subquery uses a column of the outer query, so it gives a different answer for every outer row. Here each customer is compared with the earliest sign-up of their own city: `SELECT name, joined FROM customers c WHERE joined = (SELECT MIN(joined) FROM customers WHERE city = c.city);`",
+                        de: "Eine korrelierte Unterabfrage benutzt eine Spalte der äußeren Abfrage und liefert deshalb für jede äußere Zeile eine andere Antwort. Hier wird jede Person mit der frühesten Anmeldung ihrer eigenen Stadt verglichen: `SELECT name, joined FROM customers c WHERE joined = (SELECT MIN(joined) FROM customers WHERE city = c.city);`",
+                    },
+                    story: {
+                        en: "Comparing a console with a memory card is silly. Which products are expensive compared with their own shelf?",
+                        de: "Eine Konsole mit einer Speicherkarte zu vergleichen ist albern. Welche Produkte sind teuer im Vergleich zu ihrem eigenen Regal?",
+                    },
+                    objectives: [
+                        {
+                            en: "Work out the category's average in a subquery",
+                            de: "Berechne den Durchschnitt der Kategorie in einer Unterabfrage",
+                        },
+                        {
+                            en: "Link it to the outer product's category",
+                            de: "Verbinde sie mit der Kategorie des äußeren Produkts",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Alias the outer table `p`. The subquery: `SELECT AVG(price) FROM products WHERE category = p.category`.",
+                            de: "Gib der äußeren Tabelle den Alias `p`. Die Unterabfrage: `SELECT AVG(price) FROM products WHERE category = p.category`.",
+                        },
+                        {
+                            en: "`SELECT name, category, price FROM products p WHERE price > (SELECT AVG(price) FROM products WHERE category = p.category);`",
+                            de: "`SELECT name, category, price FROM products p WHERE price > (SELECT AVG(price) FROM products WHERE category = p.category);`",
+                        },
+                    ],
+                    focusTable: "products",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT name, category, price FROM products p WHERE price > (SELECT AVG(price) FROM products WHERE category = p.category);",
+                    },
+                },
+                {
+                    id: "derived-table",
+                    title: { en: "The Average Basket", de: "Der durchschnittliche Warenkorb" },
+                    goal: {
+                        en: "What is an order worth on average? First add up each order (`quantity * unit_price` over its items), then average those totals. Show it as `avg_order`, rounded to 2 decimal places.",
+                        de: "Was ist eine Bestellung im Schnitt wert? Summier zuerst jede Bestellung (`quantity * unit_price` über ihre Positionen) und bilde dann den Durchschnitt dieser Summen. Zeig ihn als `avg_order`, auf 2 Nachkommastellen gerundet.",
+                    },
+                    lesson: {
+                        en: "A subquery in `FROM` works like a temporary table: you can group first and then aggregate the groups again, which one `SELECT` alone cannot do. This averages the number of orders per customer: `SELECT AVG(n) FROM (SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id);`",
+                        de: "Eine Unterabfrage im `FROM` funktioniert wie eine vorübergehende Tabelle: Du kannst erst gruppieren und dann die Gruppen noch einmal zusammenfassen, was ein einzelnes `SELECT` nicht kann. Das hier mittelt die Anzahl der Bestellungen pro Person: `SELECT AVG(n) FROM (SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id);`",
+                    },
+                    story: {
+                        en: "Our marketing tool wants one number: the average basket. Per order, not per item.",
+                        de: "Unser Marketing-Tool will eine Zahl: den durchschnittlichen Warenkorb. Pro Bestellung, nicht pro Position.",
+                    },
+                    objectives: [
+                        {
+                            en: "Sum each order in a subquery in `FROM`",
+                            de: "Summier jede Bestellung in einer Unterabfrage im `FROM`",
+                        },
+                        {
+                            en: "Average those sums, rounded to 2 places",
+                            de: "Bilde den Durchschnitt dieser Summen, auf 2 Stellen gerundet",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "Inside: `SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id`. Outside: `ROUND(AVG(total), 2)`.",
+                            de: "Innen: `SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id`. Außen: `ROUND(AVG(total), 2)`.",
+                        },
+                        {
+                            en: "`SELECT ROUND(AVG(total), 2) AS avg_order FROM (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id);`",
+                            de: "`SELECT ROUND(AVG(total), 2) AS avg_order FROM (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id);`",
+                        },
+                    ],
+                    focusTable: "order_items",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT ROUND(AVG(total), 2) AS avg_order FROM (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id);",
+                    },
+                },
+                {
                     id: "union",
                     title: { en: "Everyone on One List", de: "Alle auf einer Liste" },
                     goal: {
@@ -898,14 +1155,57 @@ export const advancedCourse: Course = {
                         requireKeywords: ["UNION"],
                     },
                 },
+                {
+                    id: "except",
+                    title: { en: "Cities Without a Parcel", de: "Städte ohne Paket" },
+                    goal: {
+                        en: "Which cities have customers but have never received a shipped order (status `shipped`)? Take the customers' cities (no NULL) and remove the cities of customers with a shipped order.",
+                        de: "In welchen Städten gibt es Kunden, aber noch nie eine verschickte Bestellung (Status `shipped`)? Nimm die Städte der Kundschaft (ohne NULL) und zieh die Städte der Personen mit einer verschickten Bestellung ab.",
+                    },
+                    lesson: {
+                        en: "`EXCEPT` keeps the rows of the first query that the second one does not return; `INTERSECT` keeps the rows both return. Like `UNION`, both need the same number of columns and drop duplicates: `SELECT name FROM customers INTERSECT SELECT name FROM staff;`",
+                        de: "`EXCEPT` behält die Zeilen der ersten Abfrage, die die zweite nicht liefert; `INTERSECT` behält die Zeilen, die beide liefern. Wie bei `UNION` brauchen beide gleich viele Spalten und entfernen Doppelte: `SELECT name FROM customers INTERSECT SELECT name FROM staff;`",
+                    },
+                    story: {
+                        en: "Our courier offers a city discount. Where haven't we ever sent a parcel to, although people there order?",
+                        de: "Unser Paketdienst bietet einen Städte-Rabatt. Wohin haben wir noch nie ein Paket geschickt, obwohl dort Leute bestellen?",
+                    },
+                    objectives: [
+                        {
+                            en: "Subtract one list from another with `EXCEPT`",
+                            de: "Zieh mit `EXCEPT` eine Liste von einer anderen ab",
+                        },
+                        {
+                            en: "Return the cities without a shipped order",
+                            de: "Gib die Städte ohne verschickte Bestellung zurück",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "First query: the cities in `customers`, without NULL. Second query: the cities of customers joined with their `shipped` orders.",
+                            de: "Erste Abfrage: die Städte in `customers`, ohne NULL. Zweite Abfrage: die Städte der Personen, verknüpft mit ihren Bestellungen im Status `shipped`.",
+                        },
+                        {
+                            en: "`SELECT city FROM customers WHERE city IS NOT NULL EXCEPT SELECT c.city FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status = 'shipped';`",
+                            de: "`SELECT city FROM customers WHERE city IS NOT NULL EXCEPT SELECT c.city FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status = 'shipped';`",
+                        },
+                    ],
+                    focusTable: "customers",
+                    task: {
+                        kind: "query",
+                        solution:
+                            "SELECT city FROM customers WHERE city IS NOT NULL EXCEPT SELECT c.city FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.status = 'shipped';",
+                        requireKeywords: ["EXCEPT"],
+                    },
+                },
             ],
         },
         {
             id: "bulk-modify",
             title: { en: "Changing Data with Queries", de: "Daten mit Abfragen ändern" },
             summary: {
-                en: "Let a query decide which rows to copy or change: INSERT ... SELECT and UPDATE with a subquery.",
-                de: "Lass eine Abfrage entscheiden, welche Zeilen kopiert oder geändert werden: INSERT ... SELECT und UPDATE mit Unterabfrage.",
+                en: "Let a query decide which rows to copy, change or delete: INSERT ... SELECT, and UPDATE and DELETE with a subquery.",
+                de: "Lass eine Abfrage entscheiden, welche Zeilen kopiert, geändert oder gelöscht werden: INSERT ... SELECT sowie UPDATE und DELETE mit Unterabfrage.",
             },
             levels: [
                 {
@@ -995,6 +1295,49 @@ export const advancedCourse: Course = {
                             "UPDATE products SET price = price * 1.1 WHERE id IN (SELECT product_id FROM reviews GROUP BY product_id HAVING AVG(rating) >= 4.5);",
                         // Rounded, so `ROUND(price * 1.1, 2)` and `price * 110 / 100` count as well.
                         checkQuery: "SELECT id, ROUND(price, 2) FROM products ORDER BY id;",
+                        ordered: true,
+                    },
+                },
+                {
+                    id: "delete-subquery",
+                    title: { en: "Reviews of the Gone", de: "Bewertungen fürs Vergriffene" },
+                    goal: {
+                        en: "Delete every review of a product that is sold out (`stock` 0). Reviews of products in stock stay.",
+                        de: "Lösch jede Bewertung eines ausverkauften Produkts (`stock` 0). Bewertungen von Produkten auf Lager bleiben.",
+                    },
+                    lesson: {
+                        en: "`DELETE ... WHERE column IN (SELECT ...)` deletes exactly the rows the subquery points at, however many there are and whatever their ids: `DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled');`",
+                        de: "`DELETE ... WHERE spalte IN (SELECT ...)` löscht genau die Zeilen, auf die die Unterabfrage zeigt, egal wie viele es sind und welche ids sie haben: `DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled');`",
+                    },
+                    story: {
+                        en: "The product pages of sold-out items are going offline. Their reviews go with them.",
+                        de: "Die Produktseiten der ausverkauften Artikel gehen offline. Ihre Bewertungen gehen mit.",
+                    },
+                    objectives: [
+                        {
+                            en: "Find the sold-out products in a subquery",
+                            de: "Finde die ausverkauften Produkte in einer Unterabfrage",
+                        },
+                        {
+                            en: "Delete only their reviews",
+                            de: "Lösch nur ihre Bewertungen",
+                        },
+                    ],
+                    hints: [
+                        {
+                            en: "The subquery is `SELECT id FROM products WHERE stock = 0`; compare it with `reviews.product_id`.",
+                            de: "Die Unterabfrage ist `SELECT id FROM products WHERE stock = 0`; vergleich sie mit `reviews.product_id`.",
+                        },
+                        {
+                            en: "`DELETE FROM reviews WHERE product_id IN (SELECT id FROM products WHERE stock = 0);`",
+                            de: "`DELETE FROM reviews WHERE product_id IN (SELECT id FROM products WHERE stock = 0);`",
+                        },
+                    ],
+                    focusTable: "reviews",
+                    task: {
+                        kind: "state",
+                        solution: "DELETE FROM reviews WHERE product_id IN (SELECT id FROM products WHERE stock = 0);",
+                        checkQuery: "SELECT id, product_id FROM reviews ORDER BY id;",
                         ordered: true,
                     },
                 },

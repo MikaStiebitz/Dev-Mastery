@@ -3,7 +3,7 @@ import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { courseLevels, type Course, type Localized } from "~/content";
 import { findExam } from "~/content/exams";
 import type { ExamResults } from "~/lib/exam/results";
-import type { Progress } from "~/lib/progress";
+import { isCourseFinished, type Progress } from "~/lib/progress";
 import { pageUrl } from "~/lib/site";
 
 /**
@@ -32,6 +32,7 @@ export const CERTIFICATE_SIZE = { width: 2000, height: 1414 } as const;
 const CERTIFICATE_TITLES: Record<string, Localized> = {
     beginner: { en: "SQL Fundamentals", de: "SQL-Grundlagen" },
     "sql-advanced": { en: "Advanced SQL", de: "SQL für Fortgeschrittene" },
+    "sql-pro": { en: "Professional SQL", de: "SQL für Profis" },
 };
 
 export function certificateTitle(course: Course): Localized {
@@ -63,7 +64,9 @@ export interface Certificate {
 export function getCertificate(course: Course, progress: Progress, exams: ExamResults, kept = false): Certificate {
     const levels = courseLevels(course);
     const levelsDone = levels.filter(entry => progress.levels[entry.level.id]).length;
-    const levelsComplete = levels.length > 0 && levelsDone === levels.length;
+    const allDone = levels.length > 0 && levelsDone === levels.length;
+    // Finished before levels were added to the course counts too (content/legacy.ts).
+    const levelsComplete = allDone || isCourseFinished(progress, course);
     const record = exams[course.id];
     // A course without an exam (none yet) cannot be certified: the exam is what the certificate says.
     const exam = findExam(course.id) && record?.passed ? { solved: record.bestSolved, total: record.total } : null;
@@ -72,7 +75,7 @@ export function getCertificate(course: Course, progress: Progress, exams: ExamRe
         course,
         levelsTotal: levels.length,
         levelsDone,
-        levelsCertified: levelsComplete || !kept ? levels.length : levelsDone || levels.length,
+        levelsCertified: allDone || !(kept || levelsComplete) ? levels.length : levelsDone || levels.length,
         stagesTotal: course.stages.length,
         levelsComplete,
         exam,
