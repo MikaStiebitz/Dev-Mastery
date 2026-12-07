@@ -104,6 +104,7 @@ interface Responded {
 function startWorker(options: {
     basePath?: string;
     version?: string;
+    buildId?: string;
     urls: string[];
     caches?: FakeCacheStorage;
     network: ReturnType<typeof createNetwork>;
@@ -115,12 +116,13 @@ function startWorker(options: {
         version: options.version ?? "v1",
         basePath,
         precacheUrls: options.urls,
+        buildId: options.buildId,
     });
     const caches = options.caches ?? new FakeCacheStorage();
     const listeners = new Map<string, Listener[]>();
     const self = {
         location: new URL(`${ORIGIN}${basePath}/sw.js`),
-        registration: { navigationPreload: { enable: vi.fn(async () => undefined) } },
+        registration: { navigationPreload: { disable: vi.fn(async () => undefined) } },
         clients: { claim: vi.fn(async () => undefined) },
         skipWaiting: vi.fn(async () => undefined),
         addEventListener: (type: string, listener: Listener) => {
@@ -163,9 +165,9 @@ function startWorker(options: {
         return responded;
     };
 
-    const message = (data: unknown) => {
+    const message = (data: unknown, ports: { postMessage(message: unknown): void }[] = []) => {
         const waits: Promise<unknown>[] = [];
-        dispatch("message", { data, waitUntil: (promise: Promise<unknown>) => waits.push(promise) });
+        dispatch("message", { data, ports, waitUntil: (promise: Promise<unknown>) => waits.push(promise) });
         return Promise.all(waits);
     };
 
@@ -219,6 +221,7 @@ describe("assembling the worker", () => {
         expect(() => new Script(source)).not.toThrow();
         expect(source).not.toMatch(/^\s*(import|export)\s/m);
         expect(source).toContain('const CACHE_VERSION = "abc123";');
+        expect(source).toContain('const BUILD_ID = "development";');
         expect(source).toContain('const BASE_PATH = "/preview";');
         // `$d$level` survives intact: no accidental replacement patterns.
         expect(source).toContain('"/preview/level/__next.$d$level.__PAGE__.txt"');
@@ -304,7 +307,7 @@ describe("install and activate", () => {
             ["sqlmastery-precache:/:v1", "sqlmastery-precache:/preview:v0", "some-other-library"].sort(),
         );
         expect(worker.self.clients.claim).toHaveBeenCalledOnce();
-        expect(worker.self.registration.navigationPreload.enable).toHaveBeenCalledOnce();
+        expect(worker.self.registration.navigationPreload.disable).toHaveBeenCalledOnce();
     });
 
     it("activates a waiting update only when the page asks for it", async () => {
@@ -316,6 +319,20 @@ describe("install and activate", () => {
 
         await worker.message({ type: "SKIP_WAITING" });
         expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
+    });
+
+    it("tells the page which build it came from, without taking over", async () => {
+        const network = createNetwork(SITE);
+        const worker = startWorker({ urls: URLS, network, buildId: "abc123def" });
+        await worker.lifecycle("install");
+
+        const port = { postMessage: vi.fn() };
+        await worker.message({ type: "GET_BUILD_ID" }, [port]);
+        expect(port.postMessage).toHaveBeenCalledWith({ type: "BUILD_ID", buildId: "abc123def" });
+        expect(worker.self.skipWaiting).not.toHaveBeenCalled();
+
+        // Asked without a port to answer on, it stays quiet instead of throwing.
+        await expect(worker.message({ type: "GET_BUILD_ID" })).resolves.toEqual([]);
     });
 });
 
@@ -337,12 +354,14 @@ describe("navigations", () => {
         expect(await response.text()).toBe("<h1>intro, newer deploy</h1>");
     });
 
-    it("use the navigation-preload response instead of fetching twice", async () => {
+    it("revalidate the page instead of trusting the HTTP cache or a leftover preload", async () => {
         const { worker, network } = await installedWorker();
-        const preload = new Response("<h1>preloaded</h1>");
+        const preload = new Response("<h1>preloaded, maybe from the HTTP cache</h1>");
         const response = await answer(worker.fetchEvent("/intro/", { mode: "navigate", preload }));
-        expect(await response.text()).toBe("<h1>preloaded</h1>");
-        expect(network.fetch).not.toHaveBeenCalled();
+        expect(await response.text()).toBe(SITE["/intro/"]);
+        expect(network.requests.map(request => [new URL(request.url).pathname, request.cache])).toEqual([
+            ["/intro/", "no-cache"],
+        ]);
     });
 
     it.each(["/intro", "/intro/", "/intro/index.html", "/intro/?stage=Intro&level=3"])(

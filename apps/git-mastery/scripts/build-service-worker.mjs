@@ -17,6 +17,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Script } from "node:vm";
 import { resolveBasePath } from "../src/config/basePath.js";
+import { resolveBuildId } from "../src/config/buildId.js";
 import { assembleServiceWorker } from "./pwa/assemble.js";
 import { buildPrecacheManifest, computeCacheVersion } from "./pwa/precache.js";
 
@@ -44,6 +45,8 @@ async function main() {
         version,
         basePath,
         precacheUrls: entries.map(entry => entry.url),
+        // The same id next.config.js gave the pages, so a page can recognise a worker of its own build.
+        buildId: resolveBuildId(process.env),
     });
 
     // A worker that does not parse never installs, and nothing tells the player. Fail the build instead.

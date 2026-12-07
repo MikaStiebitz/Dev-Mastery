@@ -6,7 +6,13 @@ import { Button } from "~/components/ui/button";
 import { Toast, ToastViewport } from "~/components/ui/toast";
 import { useLanguage } from "~/contexts/LanguageContext";
 import { textDirection } from "~/lib/languages";
-import { createUpdateApplier, serviceWorkerUrls, watchForUpdates } from "~/lib/pwa/serviceWorkerClient";
+import {
+    createUpdateApplier,
+    serviceWorkerUrls,
+    settleUpdate,
+    watchForUpdates,
+    type WorkerLike,
+} from "~/lib/pwa/serviceWorkerClient";
 // Imported for its side effect too: it starts listening for `beforeinstallprompt` as soon as the
 // client bundle runs, before any component has mounted (see installStore.ts).
 import "~/lib/pwa/installStore";
@@ -81,6 +87,17 @@ export function PwaRoot() {
         let disposed = false;
         let stopWatching: () => void = () => undefined;
         let lastUpdateCheck = Date.now();
+        // Only the newest waiting worker's answer counts; an older one may answer after it.
+        let latestUpdate = 0;
+
+        const onUpdateReady = (worker: WorkerLike) => {
+            const update = ++latestUpdate;
+            void settleUpdate(worker, process.env.NEXT_PUBLIC_BUILD_ID ?? "").then(outcome => {
+                if (disposed || update !== latestUpdate) return;
+                // A worker of this page's own build took over quietly: nothing new for the player.
+                setUpdateReady(outcome === "notify");
+            });
+        };
 
         const register = async () => {
             try {
@@ -89,7 +106,7 @@ export function PwaRoot() {
                 const registration = await container.register(scriptUrl, { scope, updateViaCache: "none" });
                 if (disposed) return;
                 registrationRef.current = registration;
-                stopWatching = watchForUpdates(registration, container, () => setUpdateReady(true));
+                stopWatching = watchForUpdates(registration, container, onUpdateReady);
             } catch {
                 // No worker (blocked storage, an old browser): the site keeps working online as before.
             }

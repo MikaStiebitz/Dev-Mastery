@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+    BUILD_ID_REQUEST,
+    BUILD_ID_TIMEOUT_MS,
     SKIP_WAITING_MESSAGE,
     UPDATE_FALLBACK_MS,
+    askBuildId,
     createUpdateApplier,
     serviceWorkerUrls,
+    settleUpdate,
     watchForUpdates,
+    type ChannelLike,
     type ContainerLike,
+    type PortLike,
     type RegistrationLike,
     type WorkerLike,
 } from "~/lib/pwa/serviceWorkerClient";
@@ -79,14 +85,17 @@ describe("watchForUpdates", () => {
         expect(onUpdate).not.toHaveBeenCalled();
         worker.moveTo("installed");
         expect(onUpdate).toHaveBeenCalledOnce();
+        expect(onUpdate).toHaveBeenCalledWith(worker);
     });
 
     it("reports an update that was already waiting when the page loaded", () => {
         const registration = new FakeRegistration();
-        registration.waiting = new FakeWorker("installed");
+        const waiting = new FakeWorker("installed");
+        registration.waiting = waiting;
         const onUpdate = vi.fn();
         watchForUpdates(registration, new FakeContainer(new FakeWorker("activated")), onUpdate);
         expect(onUpdate).toHaveBeenCalledOnce();
+        expect(onUpdate).toHaveBeenCalledWith(waiting);
     });
 
     it("picks up an install that was already running when it started watching", () => {
@@ -179,5 +188,81 @@ describe("applying an update", () => {
         expect(reload).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
         expect(reload).toHaveBeenCalledOnce();
+    });
+});
+
+describe("settling an update", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    /** A channel whose far end is the worker: `answer` plays the worker replying on the port. */
+    function fakeChannel() {
+        const port1: PortLike & { closed: boolean } = {
+            onmessage: null,
+            closed: false,
+            close() {
+                this.closed = true;
+            },
+        };
+        const port2 = {} as Transferable;
+        const channel: ChannelLike = { port1, port2 };
+        return {
+            channel,
+            port1,
+            port2,
+            answer: (data: unknown) => port1.onmessage?.(new MessageEvent("message", { data })),
+        };
+    }
+
+    it("asks the worker for its build on a port and reads the answer", async () => {
+        const { channel, port1, port2, answer } = fakeChannel();
+        const worker = new FakeWorker("installed");
+        const sent: unknown[][] = [];
+        worker.postMessage = (message: unknown, transfer?: unknown[]) => void sent.push([message, transfer]);
+
+        const asked = askBuildId(worker, BUILD_ID_TIMEOUT_MS, () => channel);
+        expect(sent).toEqual([[BUILD_ID_REQUEST, [port2]]]);
+        answer({ type: "BUILD_ID", buildId: "abc" });
+        await expect(asked).resolves.toBe("abc");
+        expect(port1.closed).toBe(true);
+    });
+
+    it("treats a worker that never answers as unknown", async () => {
+        vi.useFakeTimers();
+        const { channel } = fakeChannel();
+        const asked = askBuildId(new FakeWorker("installed"), BUILD_ID_TIMEOUT_MS, () => channel);
+        vi.advanceTimersByTime(BUILD_ID_TIMEOUT_MS);
+        await expect(asked).resolves.toBeNull();
+    });
+
+    it("treats a garbled answer as unknown", async () => {
+        const { channel, answer } = fakeChannel();
+        const asked = askBuildId(new FakeWorker("installed"), BUILD_ID_TIMEOUT_MS, () => channel);
+        answer({ type: "BUILD_ID", buildId: 42 });
+        await expect(asked).resolves.toBeNull();
+    });
+
+    it("lets a worker of the page's own build take over quietly", async () => {
+        // A fresh visit after a deploy: the page came from the network and is already the new build.
+        const worker = new FakeWorker("installed");
+        await expect(settleUpdate(worker, "build-2", async () => "build-2")).resolves.toBe("activated");
+        expect(worker.messages).toEqual([SKIP_WAITING_MESSAGE]);
+    });
+
+    it("reports a worker that is newer than the page", async () => {
+        // A tab left open across a deploy: the page is the old build.
+        const worker = new FakeWorker("installed");
+        await expect(settleUpdate(worker, "build-1", async () => "build-2")).resolves.toBe("notify");
+        expect(worker.messages).toEqual([]);
+    });
+
+    it("reports when either side cannot say which build it is", async () => {
+        const worker = new FakeWorker("installed");
+        await expect(settleUpdate(worker, "build-1", async () => null)).resolves.toBe("notify");
+        const ask = vi.fn(async () => "");
+        await expect(settleUpdate(worker, "", ask)).resolves.toBe("notify");
+        expect(ask).not.toHaveBeenCalled();
+        expect(worker.messages).toEqual([]);
     });
 });

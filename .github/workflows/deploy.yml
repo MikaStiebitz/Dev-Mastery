@@ -1,8 +1,17 @@
 name: Deploy Next.js static export to GitHub Pages
 
+# Only a change that can alter the site deploys it. Every deploy ships a new service worker, and a
+# player with the old one gets "update available", so a merge that only touches SQL Mastery, the
+# account Worker or the docs must not redeploy Git Mastery.
 on:
     push:
         branches: [main]
+        paths:
+            - "apps/git-mastery/**"
+            - "packages/**"
+            - "package.json"
+            - "package-lock.json"
+            - ".github/workflows/deploy.yml"
     workflow_dispatch:
 
 permissions:

@@ -22,7 +22,9 @@
  * - Other origins and non-GET requests are not touched at all (see classifyRequest for why).
  *
  * Updates: a new deploy produces a new CACHE_VERSION, so the browser sees a changed sw.js, installs
- * it next to the running one and lets it wait. The page shows "update available"; its reload button
+ * it next to the running one and lets it wait. The page asks it for its BUILD_ID first: a page that is
+ * already that build (pages load network first, so a fresh visit usually is) lets it take over quietly
+ * with SKIP_WAITING and shows nothing. Otherwise the page shows "update available"; its reload button
  * posts SKIP_WAITING, the new worker activates, deletes the old caches and takes over, and the page
  * reloads once on `controllerchange` (src/lib/pwa/serviceWorkerClient.ts).
  */
@@ -42,6 +44,8 @@ import {
 
 /** Content hash of everything precached; it changes whenever any precached file does. */
 const CACHE_VERSION = /* @inject CACHE_VERSION */ "development";
+/** The commit this build came from; the page asks for it to tell an update from its own build. */
+const BUILD_ID = /* @inject BUILD_ID */ "development";
 /** The deployment's basePath, already normalised (`""` or `/<repo>`). */
 const BASE_PATH = /* @inject BASE_PATH */ "";
 /** Every URL fetched on install. Generated from out/ by scripts/pwa/precache.js. */
@@ -69,11 +73,14 @@ const NOT_FOUND_PAGE = `${BASE_PATH}/404.html`;
  *     respondWith(response: Promise<Response>): void;
  * }} FetchEventLike
  *
- * @typedef {ExtendableEventLike & { readonly data: unknown }} MessageEventLike
+ * @typedef {ExtendableEventLike & {
+ *     readonly data: unknown;
+ *     readonly ports: readonly { postMessage(message: unknown): void }[];
+ * }} MessageEventLike
  *
  * @typedef {object} WorkerScope
  * @property {{ readonly href: string; readonly origin: string }} location
- * @property {{ readonly navigationPreload?: { enable(): Promise<void> } }} registration
+ * @property {{ readonly navigationPreload?: { disable(): Promise<void> } }} registration
  * @property {{ claim(): Promise<void> }} clients
  * @property {() => Promise<void>} skipWaiting
  * @property {((type: "install" | "activate", listener: (event: ExtendableEventLike) => void) => void) &
@@ -149,9 +156,11 @@ async function activate() {
     await Promise.all(
         names.filter(name => name !== CACHE_NAME && isOwnCache(name, BASE_PATH)).map(name => caches.delete(name)),
     );
-    // Lets the page request start while the worker boots, so network-first costs no extra latency.
+    // Navigation preload stays off (earlier versions turned it on): a preloaded page may come from
+    // the browser's HTTP cache, which the host lets keep a page for ten minutes, so a visit right after
+    // a deploy would get the old page. pageFromNetwork revalidates instead.
     if (sw.registration.navigationPreload) {
-        await sw.registration.navigationPreload.enable();
+        await sw.registration.navigationPreload.disable();
     }
     // Control the pages that are already open, so the very first visit is offline-ready without a
     // reload. On an update this happens only after the player asked for it (SKIP_WAITING).
@@ -161,8 +170,13 @@ async function activate() {
 // ── Messages from the page ────────────────────────────────────────────────────────────────────
 sw.addEventListener("message", event => {
     const { data } = event;
-    if (typeof data === "object" && data !== null && "type" in data && data.type === "SKIP_WAITING") {
+    if (typeof data !== "object" || data === null || !("type" in data)) return;
+    if (data.type === "SKIP_WAITING") {
         event.waitUntil(sw.skipWaiting());
+    } else if (data.type === "GET_BUILD_ID") {
+        // Answered while still waiting: the page compares it with its own build before it decides
+        // whether "update available" is news (src/lib/pwa/serviceWorkerClient.ts).
+        event.ports[0]?.postMessage({ type: "BUILD_ID", buildId: BUILD_ID });
     }
 });
 
@@ -222,15 +236,18 @@ function navigate(event) {
 }
 
 /**
- * The navigation's network answer: the preloaded response when navigation preload is on, otherwise a
- * fetch. The preload promise is always awaited, so the browser never cancels it with a warning.
+ * The navigation's network answer, revalidated with the host instead of taken from the HTTP cache:
+ * network first only keeps its promise (the latest deploy for an online player) if "network" is not
+ * a ten-minute-old copy. Unchanged pages cost a 304. A navigation that still carries a preload (one
+ * that started before activate switched preload off) has it awaited, so the browser never cancels
+ * it with a warning, and then ignored.
  *
  * @param {FetchEventLike} event
  * @returns {Promise<Response>}
  */
 async function pageFromNetwork(event) {
-    const preloaded = await event.preloadResponse;
-    return preloaded ?? fetch(event.request);
+    await event.preloadResponse;
+    return fetch(new Request(event.request, { cache: "no-cache" }));
 }
 
 /**

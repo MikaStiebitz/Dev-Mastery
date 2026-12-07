@@ -3,6 +3,8 @@
  * its own domain, so there is no basePath unless SQL_MASTERY_BASE_PATH asks for one (a preview under
  * a sub-path, for example).
  */
+import { resolveBuildId } from "./src/config/buildId.js";
+
 const rawBasePath = (process.env.SQL_MASTERY_BASE_PATH ?? "").trim().replace(/^\/+|\/+$/g, "");
 const basePath = rawBasePath ? `/${rawBasePath}` : "";
 
@@ -11,8 +13,10 @@ const config = {
     output: "export",
     basePath,
     assetPrefix: basePath || undefined,
+    // The build id lets the page tell a worker of its own deploy from a newer one (src/config/buildId.js).
     env: {
         NEXT_PUBLIC_BASE_PATH: basePath,
+        NEXT_PUBLIC_BUILD_ID: resolveBuildId(process.env),
     },
 
     // Workspace packages ship TypeScript source; Next compiles them like the app's own files.
