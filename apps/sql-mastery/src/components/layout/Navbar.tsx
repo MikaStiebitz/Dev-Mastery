@@ -14,6 +14,7 @@ import { useCoins } from "~/lib/shopStore";
 import { GIT_MASTERY_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { AccountButton } from "./AccountButton";
+import { SupportButton } from "../support/SupportButton";
 import { Brand } from "./Brand";
 
 /**
@@ -153,6 +154,8 @@ export function Navbar() {
                             </button>
                         ))}
                     </div>
+
+                    <SupportButton />
 
                     <AccountButton />
 
