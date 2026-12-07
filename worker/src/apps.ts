@@ -104,6 +104,45 @@ export interface AppLevelClaim {
     stars: AppStars;
     /** Unix seconds, clamped to the past and floored to whole seconds as stored. */
     completedAt: number;
+    /** How the completion went, when the client said (migration 0007); see `parseCompletionStats`. */
+    stats?: CompletionStats;
+}
+
+/** How a first completion went, for the class statistics. Every field optional. */
+export interface CompletionStats {
+    mistakes?: number;
+    wrong?: number;
+    hinted?: boolean;
+    seconds?: number;
+}
+
+/** Counters above this are clamped: nobody types ten thousand statements into one level. */
+export const MAX_STAT_COUNT = 9999;
+/** A day: anything longer is a tab left open, and reads as a day. */
+export const MAX_STAT_SECONDS = 24 * 3600;
+
+function statCount(value: unknown, max: number): number | null | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+    return Math.min(max, Math.floor(value));
+}
+
+/**
+ * The optional statistics of a sync entry or an attempt report. Null when one is the wrong type (the
+ * request is malformed); an empty object when none were sent, which older clients do.
+ */
+export function parseCompletionStats(entry: Record<string, unknown>): CompletionStats | null {
+    const mistakes = statCount(entry.mistakes, MAX_STAT_COUNT);
+    const wrong = statCount(entry.wrong, MAX_STAT_COUNT);
+    const seconds = statCount(entry.seconds, MAX_STAT_SECONDS);
+    if (mistakes === null || wrong === null || seconds === null) return null;
+    if (entry.hinted !== undefined && entry.hinted !== null && typeof entry.hinted !== "boolean") return null;
+    const stats: CompletionStats = {};
+    if (mistakes !== undefined) stats.mistakes = mistakes;
+    if (wrong !== undefined) stats.wrong = wrong;
+    if (seconds !== undefined) stats.seconds = seconds;
+    if (typeof entry.hinted === "boolean") stats.hinted = entry.hinted;
+    return stats;
 }
 
 export interface AppSyncRequest {
@@ -150,6 +189,8 @@ export function validateAppSync(raw: unknown, app: AppDefinition, nowMs: number)
         if (!isLevelId(id) || !isStars(stars)) return null;
         const ms = parseTimestamp(at);
         if (ms === null) return null;
+        const stats = parseCompletionStats(entry);
+        if (stats === null) return null;
 
         if (!app.levelIds.has(id)) {
             rejected.add(id);
@@ -159,11 +200,17 @@ export function validateAppSync(raw: unknown, app: AppDefinition, nowMs: number)
         // A time from the future is a skewed clock: the level was completed by now at the latest.
         const completedAt = Math.min(nowSeconds, Math.floor(Math.max(ms, EARLIEST_COMPLETION_MS) / 1000));
         const previous = byId.get(id);
-        byId.set(id, {
+        const first = !previous || completedAt < previous.completedAt;
+        const claim: AppLevelClaim = {
             id,
             stars: previous && previous.stars > stars ? previous.stars : stars,
             completedAt: previous ? Math.min(previous.completedAt, completedAt) : completedAt,
-        });
+        };
+        // The statistics describe the first completion, so they come with the earliest entry.
+        const sent = Object.keys(stats).length > 0 ? stats : undefined;
+        const kept = first ? (sent ?? previous?.stats) : (previous?.stats ?? sent);
+        if (kept) claim.stats = kept;
+        byId.set(id, claim);
     }
 
     const request: AppSyncRequest = { levels: [...byId.values()], rejected: [...rejected] };
@@ -174,4 +221,36 @@ export function validateAppSync(raw: unknown, app: AppDefinition, nowMs: number)
     }
 
     return request;
+}
+
+// ── Attempts ─────────────────────────────────────────────────────────────────
+
+export interface AttemptReport {
+    level: string;
+    mistakes: number;
+    wrong: number;
+    hinted: boolean;
+    /** Unix seconds the student first opened the level, clamped to the past. */
+    startedAt: number;
+}
+
+/**
+ * `POST /v1/apps/:app/attempt`: how an unsolved level is going. Null when malformed or the level is
+ * not in the app's catalog (an attempt at an unknown level has nowhere to be shown, so it is not
+ * worth a `rejected` list).
+ */
+export function validateAttempt(raw: unknown, app: AppDefinition, nowMs: number): AttemptReport | null {
+    if (!isPlainRecord(raw) || !isLevelId(raw.level) || !app.levelIds.has(raw.level)) return null;
+    const stats = parseCompletionStats(raw);
+    if (stats === null) return null;
+    const ms = parseTimestamp(raw.startedAt);
+    if (ms === null) return null;
+    const nowSeconds = Math.floor(nowMs / 1000);
+    return {
+        level: raw.level,
+        mistakes: stats.mistakes ?? 0,
+        wrong: stats.wrong ?? 0,
+        hinted: stats.hinted ?? false,
+        startedAt: Math.min(nowSeconds, Math.floor(Math.max(ms, EARLIEST_COMPLETION_MS) / 1000)),
+    };
 }

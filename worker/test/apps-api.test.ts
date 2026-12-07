@@ -34,6 +34,7 @@ const MIGRATIONS = [
     "0004_classrooms.sql",
     "0005_class_visual_mode.sql",
     "0006_apps.sql",
+    "0007_class_rules_and_stats.sql",
 ];
 
 async function openDatabase(): Promise<SqliteDb | null> {
@@ -236,7 +237,7 @@ describe.skipIf(sqlite === null)("other apps' progress through the Worker", () =
 
     describe("the schema", () => {
         it("adds the two tables and the classes column without touching existing rows", () => {
-            expect(count("SELECT COUNT(*) FROM pragma_table_info('app_progress')")).toBe(5);
+            expect(count("SELECT COUNT(*) FROM pragma_table_info('app_progress')")).toBe(9); // 5 from 0006, 4 statistics from 0007
             expect(count("SELECT COUNT(*) FROM pragma_table_info('app_cursor')")).toBe(4);
             const column = sqlite!
                 .prepare("SELECT dflt_value, \"notnull\" FROM pragma_table_info('classes') WHERE name = 'app'")

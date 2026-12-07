@@ -4,6 +4,8 @@
  *     GET  /v1/apps/:app/state   the app's progress
  *     POST /v1/apps/:app/sync    { levels: [{ id, stars, at }], cursor? }, then the progress
  *     POST /v1/apps/:app/reset   forget this app's progress, then the (empty) progress
+ *     POST /v1/apps/:app/attempt { level, mistakes, wrong, hinted, startedAt }: how an unsolved
+ *                                class level is going, for the teacher (204, written or not)
  *
  * Everything else about the account (sign-up, sign-in, password, username, role, deletion) is the
  * shared routes in `index.ts`. Their answers keep carrying Git's state for the deployed Git client;
@@ -14,13 +16,27 @@
  * second source of truth that the leaderboard and the classrooms never read.
  */
 
-import { findApp, validateAppSync, type AppDefinition } from "./apps";
-import { errorResponse, json, readJsonBody } from "./http";
+import { findApp, validateAppSync, validateAttempt, type AppDefinition } from "./apps";
+import { errorResponse, json, noContent, readJsonBody } from "./http";
 import { syncGate } from "./ratelimit";
 import type { AppSyncResponse, Env } from "./types";
 import * as db from "./db";
 
 const APP_PATH = /^\/v1\/apps\/([^/]+)\/([^/]+)$/;
+
+/**
+ * 204 whether a row was written or not: a learner outside any class, or on a level their class does
+ * not follow, is not told anything about classes by this route.
+ */
+async function handleAttempt(request: Request, env: Env, userId: number, app: AppDefinition): Promise<Response> {
+    const body = await readJsonBody(request);
+    if (!body.ok) return errorResponse(body.error, body.error === "payload_too_large" ? 413 : 400, request, env);
+    const now = Date.now();
+    const report = validateAttempt(body.value, app, now);
+    if (!report) return errorResponse("malformed", 400, request, env);
+    await db.recordAttempt(env.DB, userId, app.id, report, Math.floor(now / 1000));
+    return noContent(request, env);
+}
 
 async function handleSync(request: Request, env: Env, userId: number, app: AppDefinition): Promise<Response> {
     const body = await readJsonBody(request);
@@ -56,7 +72,9 @@ export async function routeApps(
               ? "sync"
               : action === "reset" && method === "POST"
                 ? "reset"
-                : null;
+                : action === "attempt" && method === "POST"
+                  ? "attempt"
+                  : null;
     if (!route) return errorResponse("not_found", 404, request, env);
 
     // The same per-account bucket as Git's /v1/sync: one budget per player, whichever app spends it,
@@ -68,5 +86,6 @@ export async function routeApps(
 
     if (route === "state") return json(await db.loadAppState(env.DB, session.userId, app.id), 200, request, env);
     if (route === "sync") return handleSync(request, env, session.userId, app);
+    if (route === "attempt") return handleAttempt(request, env, session.userId, app);
     return json(await db.resetAppProgress(env.DB, session.userId, app.id), 200, request, env);
 }

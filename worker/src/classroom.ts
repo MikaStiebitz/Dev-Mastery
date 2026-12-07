@@ -133,6 +133,41 @@ export interface ClassPatch {
     graphVisible?: boolean;
     graphInteractive?: boolean;
     visualMode?: boolean;
+    /** Replaces the class's rules whole. Only the other apps' clients send it. */
+    rules?: ClassRules;
+}
+
+// ── Rules ────────────────────────────────────────────────────────────────────
+
+/**
+ * How much help a class's learners get from a level's hints: shown on request (`on`, the game's
+ * default), only after `HINTS_AFTER_ATTEMPTS` failed tries (`after`), or not at all (`off`).
+ */
+export type HintPolicy = "on" | "after" | "off";
+export const HINT_POLICIES: readonly HintPolicy[] = ["on", "after", "off"];
+/** Failed tries (errors and wrong answers together) before `after` opens the hints. Mirrored by the client. */
+export const HINTS_AFTER_ATTEMPTS = 2;
+
+/** One level's overrides. Absent fields follow the class. */
+export interface LevelRule {
+    /** Unix seconds. */
+    dueAt?: number;
+    hints?: HintPolicy;
+}
+
+/** A class's rules as stored (`classes.rules`, migration 0007). Absent fields are the defaults. */
+export interface ClassRules {
+    hints?: HintPolicy;
+    /** False switches the query builder off on the class's levels. */
+    builder?: boolean;
+    levels?: Record<string, LevelRule>;
+}
+
+/** The rules as the API answers them: every field present, deadlines as ISO times. */
+export interface ClassRulesView {
+    hints: HintPolicy;
+    builder: boolean;
+    levels: Record<string, { dueAt: string | null; hints: HintPolicy | null }>;
 }
 
 export type ClassInputError =
@@ -141,7 +176,8 @@ export type ClassInputError =
     | "invalid_note"
     | "invalid_due"
     | "unknown_level"
-    | "too_many_levels";
+    | "too_many_levels"
+    | "invalid_rules";
 
 export type ClassInputResult = { ok: true; patch: ClassPatch } | { ok: false; error: ClassInputError };
 
@@ -231,7 +267,7 @@ export function validateClassInput(
     isKnownLevel: (ref: string) => boolean = isKnownLevelRef,
 ): ClassInputResult {
     if (!isPlainRecord(raw)) return { ok: false, error: "malformed" };
-    const { name, note, levels, sequential, joinOpen, dueAt, graphVisible, graphInteractive, visualMode } = raw;
+    const { name, note, levels, sequential, joinOpen, dueAt, graphVisible, graphInteractive, visualMode, rules } = raw;
 
     const wrongType =
         (name !== undefined && typeof name !== "string") ||
@@ -242,7 +278,8 @@ export function validateClassInput(
         (dueAt !== undefined && dueAt !== null && typeof dueAt !== "string") ||
         (graphVisible !== undefined && typeof graphVisible !== "boolean") ||
         (graphInteractive !== undefined && typeof graphInteractive !== "boolean") ||
-        (visualMode !== undefined && typeof visualMode !== "boolean");
+        (visualMode !== undefined && typeof visualMode !== "boolean") ||
+        (rules !== undefined && !isPlainRecord(rules));
     if (wrongType) return { ok: false, error: "malformed" };
 
     const patch: ClassPatch = {};
@@ -293,5 +330,104 @@ export function validateClassInput(
         patch.dueAt = Math.floor(ms / 1000);
     }
 
+    if (rules !== undefined) {
+        const parsed = validateClassRules(rules, isKnownLevel);
+        if (!parsed) return { ok: false, error: "invalid_rules" };
+        patch.rules = parsed;
+    }
+
     return { ok: true, patch };
+}
+
+function parseDue(value: unknown): number | null | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== "string" || value.length > 40) return null;
+    const ms = Date.parse(value);
+    if (!Number.isFinite(ms) || ms < DUE_MIN_MS || ms > DUE_MAX_MS) return null;
+    return Math.floor(ms / 1000);
+}
+
+function isHintPolicy(value: unknown): value is HintPolicy {
+    return typeof value === "string" && (HINT_POLICIES as readonly string[]).includes(value);
+}
+
+/**
+ * A teacher's rules, as sent (`ClassRulesView`'s shape, any field optional), reduced to what is
+ * stored: defaults left out, level entries that override nothing dropped, deadlines in seconds.
+ * Null when anything is the wrong type or a level is not in the app's catalog. Unknown fields are
+ * ignored, as everywhere in this file.
+ */
+export function validateClassRules(
+    raw: unknown,
+    isKnownLevel: (ref: string) => boolean = isKnownLevelRef,
+): ClassRules | null {
+    if (!isPlainRecord(raw)) return null;
+    const out: ClassRules = {};
+    if (raw.hints !== undefined) {
+        if (!isHintPolicy(raw.hints)) return null;
+        if (raw.hints !== "on") out.hints = raw.hints;
+    }
+    if (raw.builder !== undefined) {
+        if (typeof raw.builder !== "boolean") return null;
+        if (!raw.builder) out.builder = false;
+    }
+    if (raw.levels !== undefined) {
+        if (!isPlainRecord(raw.levels)) return null;
+        const entries = Object.entries(raw.levels);
+        if (entries.length > CLASS_LIMITS.levelsMax) return null;
+        const levels: Record<string, LevelRule> = {};
+        for (const [ref, value] of entries) {
+            if (!isKnownLevel(ref) || !isPlainRecord(value)) return null;
+            const rule: LevelRule = {};
+            const due = parseDue(value.dueAt);
+            if (due === null) return null;
+            if (due !== undefined) rule.dueAt = due;
+            if (value.hints !== undefined && value.hints !== null) {
+                if (!isHintPolicy(value.hints)) return null;
+                rule.hints = value.hints;
+            }
+            if (rule.dueAt !== undefined || rule.hints !== undefined) levels[ref] = rule;
+        }
+        if (Object.keys(levels).length > 0) out.levels = levels;
+    }
+    return out;
+}
+
+/** Stored rules (`classes.rules`) read back; anything unreadable reads as the defaults. */
+export function parseStoredRules(json: string): ClassRules {
+    let value: unknown;
+    try {
+        value = JSON.parse(json);
+    } catch {
+        return {};
+    }
+    if (!isPlainRecord(value)) return {};
+    const out: ClassRules = {};
+    if (isHintPolicy(value.hints) && value.hints !== "on") out.hints = value.hints;
+    if (value.builder === false) out.builder = false;
+    if (isPlainRecord(value.levels)) {
+        const levels: Record<string, LevelRule> = {};
+        for (const [ref, rule] of Object.entries(value.levels)) {
+            if (!isPlainRecord(rule)) continue;
+            const kept: LevelRule = {};
+            if (typeof rule.dueAt === "number" && Number.isFinite(rule.dueAt) && rule.dueAt > 0)
+                kept.dueAt = rule.dueAt;
+            if (isHintPolicy(rule.hints)) kept.hints = rule.hints;
+            if (kept.dueAt !== undefined || kept.hints !== undefined) levels[ref] = kept;
+        }
+        if (Object.keys(levels).length > 0) out.levels = levels;
+    }
+    return out;
+}
+
+/** The stored rules as the API answers them. */
+export function rulesView(rules: ClassRules): ClassRulesView {
+    const levels: ClassRulesView["levels"] = {};
+    for (const [ref, rule] of Object.entries(rules.levels ?? {})) {
+        levels[ref] = {
+            dueAt: rule.dueAt !== undefined ? new Date(rule.dueAt * 1000).toISOString() : null,
+            hints: rule.hints ?? null,
+        };
+    }
+    return { hints: rules.hints ?? "on", builder: rules.builder !== false, levels };
 }
