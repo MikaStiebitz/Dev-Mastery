@@ -32,6 +32,7 @@ import {
 } from "./http";
 import { foldEvents } from "./ledger";
 import { checkUsername } from "./moderation/username";
+import { APP_BOARD_PATH, handleAppLeaderboard } from "./appBoard";
 import { getSnapshot, listedAccountIds, presentSnapshot, rankOf, sanitizeBests } from "./leaderboard";
 import { clearFailures, leaderboardGate, loginGate, recordFailure, registerGate, syncGate } from "./ratelimit";
 import { isKnownLevel } from "./catalog";
@@ -407,6 +408,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
 
     if (path === "/v1/leaderboard" && method === "GET") return handleLeaderboard(request, env);
+    const appBoard = APP_BOARD_PATH.exec(path);
+    if (appBoard && method === "GET") return handleAppLeaderboard(request, env, appBoard[1] ?? "", authenticate);
 
     // Anonymous and secret-free: answered even by a Worker that was deployed without its pepper.
     if (path === "/v1/telemetry" && method === "POST") return handleTelemetry(request, env);

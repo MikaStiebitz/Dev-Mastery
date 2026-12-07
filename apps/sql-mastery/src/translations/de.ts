@@ -1,9 +1,12 @@
 import { accountTranslations } from "./account";
+import { achievementStrings } from "./achievements";
 import { builderStrings } from "./builder";
+import { seasonalStrings } from "./seasonal";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
 import { classroomPlusStrings } from "./classroomPlus";
 import { coursesDe } from "./courses";
+import { shareStrings } from "./share";
 import type { TranslationKey } from "./en";
 import { learnStrings } from "./learn";
 import { pwaDe } from "./pwa";
@@ -13,6 +16,7 @@ import { supportStrings } from "./support";
 /** Deutsche UI-Texte. Level-Texte stehen bei den Leveln (src/content). */
 export const de: Record<TranslationKey, string> = {
     ...coursesDe,
+    ...shareStrings.de,
     ...pwaDe,
     "meta.title": "SQL Mastery - SQL spielend lernen",
     "meta.description":
@@ -196,6 +200,8 @@ export const de: Record<TranslationKey, string> = {
     ...accountTranslations.de,
     ...builderStrings.de,
     ...shopStrings.de,
+    ...achievementStrings.de,
+    ...seasonalStrings.de,
     ...learnStrings.de,
     ...sheetStrings.de,
     ...classroomStrings.de,

@@ -11,6 +11,7 @@ import { currentCourse, EMPTY_PROGRESS, nextOpenLevel, summary, useHydrated, use
 import { ClassBanner } from "../classroom/ClassBanner";
 import { LearnTeaser } from "../learn/LearnTeaser";
 import { PageLayout } from "../layout/PageLayout";
+import { SeasonBanner } from "../seasonal/SeasonBanner";
 import { CourseMap, CourseMapFromUrl } from "./CourseMap";
 import { Features } from "./Features";
 import { SchemaHero } from "./SchemaHero";
@@ -198,6 +199,9 @@ export function Home() {
                         </div>
                     </div>
                 </section>
+
+                {/* ── Seasonal event (only while one runs) ─────────────────── */}
+                <SeasonBanner />
 
                 {/* ── Stage map ────────────────────────────────────────────── */}
                 <section

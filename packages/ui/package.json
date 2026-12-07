@@ -7,6 +7,10 @@
     "exports": {
         "./tokens.css": "./src/styles/tokens.css",
         "./cn": "./src/cn.ts",
+        "./share/ShareDialog": "./src/share/ShareDialog.tsx",
+        "./share/ShareTrigger": "./src/share/ShareTrigger.tsx",
+        "./share/PlatformIcon": "./src/share/PlatformIcon.tsx",
+        "./share/*": "./src/share/*.ts",
         "./*": "./src/*.tsx"
     },
     "peerDependencies": {

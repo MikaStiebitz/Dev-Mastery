@@ -14,8 +14,10 @@
  */
 
 import { STAGE_LEVELS } from "../src/catalog.ts";
+import { SQL_LEVEL_IDS } from "../src/catalogs/sql.ts";
 import {
     buildFunnelReport,
+    knownSqlSubjects,
     knownSubjects,
     parseReportArgs,
     renderMarkdown,
@@ -23,8 +25,9 @@ import {
     totalsQuery,
 } from "../src/funnelReport.ts";
 
-const USAGE = `Usage: npm run funnel -- [--days N] [--min-starts N] [--json]
+const USAGE = `Usage: npm run funnel -- [--app git|sql] [--days N] [--min-starts N] [--json]
 
+  --app NAME       which app: git (default) or sql
   --days N         window in days, 1 to 90 (default 30)
   --min-starts N   starts a level needs before it is ranked (default 20)
   --json           print the report as JSON instead of Markdown
@@ -72,11 +75,14 @@ async function query(sql) {
 }
 
 try {
-    const [totals, steps] = await Promise.all([query(totalsQuery(args.days)), query(stepsQuery(args.days))]);
+    const [totals, steps] = await Promise.all([
+        query(totalsQuery(args.days, args.app)),
+        query(stepsQuery(args.days, args.app)),
+    ]);
     const report = buildFunnelReport(totals, steps, {
         days: args.days,
         minStarts: args.minStarts,
-        knownSubjects: knownSubjects(STAGE_LEVELS),
+        knownSubjects: args.app === "sql" ? knownSqlSubjects(SQL_LEVEL_IDS) : knownSubjects(STAGE_LEVELS),
     });
     const generatedAt = new Date();
     process.stdout.write(
