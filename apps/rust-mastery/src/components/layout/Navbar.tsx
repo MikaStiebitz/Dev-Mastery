@@ -1,7 +1,10 @@
 "use client";
 
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
-import { Award, BookOpen, Github, LayoutGrid, Trophy } from "lucide-react";
+import { GithubStarChip } from "@mastery/app/GithubStarChip";
+import { HubButton } from "@mastery/app/HubButton";
+import { NavTip } from "@mastery/app/NavTip";
+import { Award, BookOpen, LayoutGrid, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,7 +12,7 @@ import { rustApp } from "~/app.config";
 import { useI18n } from "~/contexts/LanguageContext";
 import { LANGUAGES } from "~/lib/languages";
 import { useHydrated, useProgress, xpOf } from "~/lib/progress";
-import { HUB_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL } from "~/lib/site";
 
 import { AccountButton } from "./AccountButton";
 import { Brand, BrandMark } from "./Brand";
@@ -38,6 +41,7 @@ export function Navbar() {
             <nav
                 className="container mx-auto flex min-h-16 items-center gap-1.5 px-4 sm:gap-3"
                 aria-label={t("nav.main")}>
+                <HubButton language={language} hubUrl={HUB_URL} className="max-sm:hidden" />
                 <Brand className="max-sm:hidden sm:me-1" compact />
 
                 {/* On a phone the logo opens the switcher; a small grid badge says it is a menu. */}
@@ -67,18 +71,19 @@ export function Navbar() {
                 <ul className="flex min-w-0 items-center gap-0 sm:gap-1">
                     {links.map(({ href, label, icon: Icon, current }) => (
                         <li key={href}>
-                            <Link
-                                href={href}
-                                aria-current={current ? "page" : undefined}
-                                title={label}
-                                className={`focus-visible:outline-gm-cyan flex h-10 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 lg:px-3 ${
-                                    current
-                                        ? "bg-gm-deep text-gm-ink"
-                                        : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
-                                }`}>
-                                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="sr-only lg:not-sr-only">{label}</span>
-                            </Link>
+                            <NavTip label={label} tipClassName="lg:hidden">
+                                <Link
+                                    href={href}
+                                    aria-current={current ? "page" : undefined}
+                                    className={`focus-visible:outline-gm-cyan flex h-10 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 lg:px-3 ${
+                                        current
+                                            ? "bg-gm-deep text-gm-ink"
+                                            : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
+                                    }`}>
+                                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span className="sr-only lg:not-sr-only">{label}</span>
+                                </Link>
+                            </NavTip>
                         </li>
                     ))}
                 </ul>
@@ -114,15 +119,7 @@ export function Navbar() {
 
                     <AccountButton />
 
-                    <a
-                        href={REPOSITORY_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t("nav.source")}
-                        title={t("nav.source")}
-                        className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 2xl:flex">
-                        <Github className="h-4 w-4" aria-hidden="true" />
-                    </a>
+                    <GithubStarChip language={language} className="hidden 2xl:inline-flex" />
                 </div>
             </nav>
         </header>

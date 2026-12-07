@@ -10,7 +10,6 @@ export const en = {
     "nav.exam": "Exams",
     "nav.achievements": "Achievements",
     "nav.language": "Language",
-    "nav.source": "Source code on GitHub",
     "nav.xp": "{xp} XP",
 
     "tier.beginner": "Beginner",
