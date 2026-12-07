@@ -27,7 +27,7 @@ const actions = vi.hoisted(() => ({
     downloadBlob: vi.fn(),
     shareNatively: vi.fn(async () => "shared"),
 }));
-vi.mock("~/lib/share/shareActions", () => actions);
+vi.mock("@mastery/ui/share/actions", () => actions);
 
 // Every level of the beginner course, read from the course itself so new levels do not break the test.
 const beginnerDone = Object.fromEntries(
