@@ -532,6 +532,34 @@ Cloudflare Pages preview URLs (`*.pages.dev`) never match an exact list, so sign
 previews. Local development needs nothing: SQL Mastery's dev server on `http://localhost:3001` is
 allowed by the same localhost rule as Git's whenever the Worker runs under `wrangler dev`.
 
+## Account extras: exams, certificates, the SQL shop and arcade
+
+Level progress was the only thing that followed an account, so a second browser showed every level
+but no certificates, no bought SQL items and no arcade scores. `GET` and `POST /v1/extras/:app`
+(`src/extrasRoutes.ts`, `:app` is `git` or `sql`) carry the rest, in one JSON document per account and
+app in `app_extras` (migration 0008). The client sends everything it has and adopts the answer, which
+is the merge of both sides, so one request pulls and pushes.
+
+- **Cosmetic claims, so a merge is enough.** Nothing here is priced, ranked or read by a leaderboard
+  (Git's coins, shop and minigames stay in the ledger). The server enforces the shape (known course,
+  item and game ids, bounded sizes) and one rule: every part only grows. A pass is an OR, a best score
+  or a count the larger, a first date the earlier, a list the union (`src/extras.ts`). A request that
+  adds nothing writes no row.
+- **What is in it.** Exam results per course; earned certificates (`kept`) and the date each was first
+  issued, never the name it was issued to; SQL only: the shop's owned items (not which theme is on)
+  and the arcade's best, plays and paid flag per game.
+- **Ids are copies.** `src/extras.ts` lists the courses, shop items and arcade games, and
+  `packages/account/src/extras.ts` holds the client's copy of the merge. A parity test in
+  `packages/account/test/extras-parity.test.ts` runs both on random documents, and each app's
+  `extrasSync` test compares its own ids with this registry, so a new course, item or game is added in
+  the same change on both sides. An id the Worker does not know is dropped, not refused.
+- **Resetting Git** (`POST /v1/account/reset`) also removes the Git exam results from the document,
+  because the game clears them locally and a merge would otherwise bring them back; earned
+  certificates stay, as on the device. Resetting SQL leaves its extras alone, as it does locally.
+  Deleting the account removes the rows (cascade).
+- **Deploy order is the usual one:** migration, then Worker, then the sites. A site deployed first just
+  gets 404 from the route and carries on; it syncs once the Worker is there.
+
 ## Things that will cost you an afternoon if you do not know them
 
 - **PBKDF2 is capped at 100,000 iterations in production, and the cap is not enforced locally.**

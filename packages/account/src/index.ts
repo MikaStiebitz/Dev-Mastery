@@ -6,6 +6,7 @@
 export * from "./classes";
 export * from "./client";
 export * from "./engine";
+export * from "./extras";
 export * from "./leaderboard";
 export * from "./levels";
 export * from "./outbox";

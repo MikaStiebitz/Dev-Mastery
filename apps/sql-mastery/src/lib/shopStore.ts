@@ -8,10 +8,12 @@ import {
     coinBalance,
     coinsEarned,
     EMPTY_SHOP,
+    findItem,
     parseShop,
     purchase,
     SHOP_KEY,
     type PurchaseResult,
+    type ShopItemId,
     type ShopState,
     type ThemeId,
 } from "~/lib/shop";
@@ -75,6 +77,18 @@ export function setExtra(extra: "zebra" | "wide", on: boolean) {
     const state = readShop();
     if (!state.owned.includes(extra)) return;
     save({ ...state, [extra]: on });
+}
+
+/**
+ * Takes in the items the account says were bought (`lib/extrasSync.ts`): any this device lacks are
+ * added, after the ones it has. Nothing is switched on, since the theme and the extras are a choice
+ * made per device, and nothing is ever taken off.
+ */
+export function adoptOwned(ids: readonly string[]) {
+    const state = readShop();
+    const owned = [...state.owned, ...ids.filter(id => !state.owned.includes(id as ShopItemId) && findItem(id))];
+    if (owned.length === state.owned.length) return;
+    save({ ...state, owned: owned as ShopItemId[] });
 }
 
 export function useShop(): ShopState {

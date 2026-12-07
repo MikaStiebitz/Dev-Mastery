@@ -64,6 +64,9 @@ export function getGrandfatheredCourses(): Partial<Record<DifficultyLevel, boole
 // a new level and the exam started to gate the certificate, so players who had finished a course saw
 // their certificate disappear (GitHub discussion #151). The keys below remember what was earned.
 
+/** Fired on this page when a certificate is remembered or issued, for the account sync (storage events only reach other tabs). */
+export const CERTIFICATES_CHANGE_EVENT = "gitmastery:certificates";
+
 /** Courses whose certificate was earned on this device, under whatever rules applied then. */
 export const KEPT_CERTIFICATES_STORAGE_KEY = "gitmastery-certificate-kept";
 
@@ -124,7 +127,10 @@ export function rememberEarnedCertificates(courses: DifficultyLevel[]): void {
     try {
         const kept = readCourseList(KEPT_CERTIFICATES_STORAGE_KEY) ?? [];
         const next = EXAM_COURSES.filter(course => kept.includes(course) || courses.includes(course));
-        if (next.length !== kept.length) localStorage.setItem(KEPT_CERTIFICATES_STORAGE_KEY, JSON.stringify(next));
+        if (next.length !== kept.length) {
+            localStorage.setItem(KEPT_CERTIFICATES_STORAGE_KEY, JSON.stringify(next));
+            window.dispatchEvent(new Event(CERTIFICATES_CHANGE_EVENT));
+        }
     } catch {
         // Blocked storage: the certificate shows while the progress says so, it just is not remembered.
     }

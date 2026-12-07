@@ -13,6 +13,8 @@
         "./outbox": "./src/outbox.ts",
         "./leaderboard": "./src/leaderboard.ts",
         "./levels": "./src/levels.ts",
+        "./extras": "./src/extras.ts",
+        "./useExtrasSync": "./src/useExtrasSync.ts",
         "./strings": "./src/strings.ts",
         "./AuthProvider": "./src/AuthProvider.tsx",
         "./AccountDialog": "./src/ui/AccountDialog.tsx",

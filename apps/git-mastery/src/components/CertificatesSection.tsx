@@ -32,7 +32,7 @@ import {
     renderCertificate,
     type Certificate,
 } from "~/lib/certificate";
-import { getCertificateExamStatus } from "~/lib/exam/status";
+import { CERTIFICATES_CHANGE_EVENT, getCertificateExamStatus } from "~/lib/exam/status";
 import { ProgressManager } from "~/models/ProgressManager";
 import type { DifficultyLevel } from "~/types";
 
@@ -167,6 +167,7 @@ function getIssuedAt(difficultyId: DifficultyLevel, when: Date = new Date()): Da
     const stored = readIssuedDates();
     stored[difficultyId] = when.toISOString();
     writeStored(ISSUED_KEY, JSON.stringify(stored));
+    window.dispatchEvent(new Event(CERTIFICATES_CHANGE_EVENT));
     return when;
 }
 

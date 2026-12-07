@@ -36,6 +36,15 @@ import {
 import { deriveState } from "./ledger";
 import { CLASS_LIMITS, CODE_ATTEMPTS, generateCode, parseStoredRules, rulesView, type ClassPatch } from "./classroom";
 import { classLevels, type AttemptReport, type CompletionStats } from "./apps";
+import {
+    EMPTY_EXTRAS,
+    isEmptyExtras,
+    mergeExtras,
+    parseStoredExtras,
+    serializeExtras,
+    type Extras,
+    type ExtrasApp,
+} from "./extras";
 
 export interface UserRow {
     id: number;
@@ -710,6 +719,12 @@ export async function resetProgress(db: D1Database, userId: number): Promise<voi
             .prepare("UPDATE cursor SET stage = 'intro', level = 1, updated_at = unixepoch() WHERE user_id = ?1")
             .bind(userId),
         db.prepare("UPDATE users SET reset_count = reset_count + 1 WHERE id = ?1").bind(userId),
+        // An exam pass vouches for levels that are gone now, so the game clears it locally on a reset
+        // and the account must too, or the next sync would bring it straight back. Earned
+        // certificates are kept, as they are on the device.
+        db
+            .prepare("UPDATE app_extras SET data = json_remove(data, '$.exams') WHERE user_id = ?1 AND app = 'git'")
+            .bind(userId),
     ]);
 }
 
@@ -1752,3 +1767,43 @@ export async function removeMember(
 }
 
 export { nowSeconds };
+
+// ── Extras ───────────────────────────────────────────────────────────────────
+//
+// Exam results, certificates, the SQL shop and arcade, one JSON document per account and app in
+// `app_extras` (migration 0008). The document is merged in the Worker (`extras.ts`) so every part
+// only grows; this is just the read and the write.
+
+/** One account's extras for one app, as stored. Nothing stored is the empty document. */
+export async function loadExtras(db: D1Database, userId: number, app: ExtrasApp): Promise<Extras> {
+    const row = await db
+        .prepare("SELECT data FROM app_extras WHERE user_id = ?1 AND app = ?2")
+        .bind(userId, app.id)
+        .first<{ data: string }>();
+    return parseStoredExtras(row?.data, app);
+}
+
+/**
+ * Merge a sync into what is stored and answer with the result. Written only when the merge adds
+ * something, so a client resending what the server already has costs one read and no written row.
+ *
+ * Read-then-write rather than one statement: two devices syncing in the same instant can lose one
+ * side's addition, but each keeps what it has and sends it again on its next sync, and the merge
+ * is idempotent, so the loss heals itself instead of needing a lock.
+ */
+export async function commitExtras(db: D1Database, userId: number, app: ExtrasApp, incoming: Extras): Promise<Extras> {
+    const stored = await loadExtras(db, userId, app);
+    const merged = mergeExtras(stored, incoming, app);
+    const before = serializeExtras(mergeExtras(stored, EMPTY_EXTRAS, app));
+    const after = serializeExtras(merged);
+    if (after !== before && !isEmptyExtras(merged)) {
+        await db
+            .prepare(
+                `INSERT INTO app_extras (user_id, app, data, updated_at) VALUES (?1, ?2, ?3, unixepoch())
+                 ON CONFLICT(user_id, app) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+            )
+            .bind(userId, app.id, after)
+            .run();
+    }
+    return merged;
+}

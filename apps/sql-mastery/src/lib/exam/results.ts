@@ -95,6 +95,20 @@ function read(): ExamResults {
 }
 
 export const readExamResults = read;
+export const subscribeExamResults = subscribe;
+
+/**
+ * Takes in the results the account merged in (`lib/extrasSync.ts`). The merge only grows what this
+ * device had, so it replaces the stored copy rather than being merged again.
+ */
+export function adoptExamResults(results: ExamResults) {
+    try {
+        localStorage.setItem(EXAM_RESULTS_KEY, JSON.stringify(results));
+    } catch {
+        cache = { raw: cache?.raw ?? null, results };
+    }
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+}
 
 /** Records a finished attempt, merged into what is stored now (another tab may have written). */
 export function recordExamOutcome(outcome: ExamOutcome) {
@@ -107,7 +121,7 @@ export function recordExamOutcome(outcome: ExamOutcome) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function subscribe(onChange: () => void) {
+export function subscribe(onChange: () => void) {
     const onStorage = (event: StorageEvent) => {
         if (event.key === EXAM_RESULTS_KEY || event.key === null) onChange();
     };

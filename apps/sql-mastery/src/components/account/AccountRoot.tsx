@@ -1,13 +1,15 @@
 "use client";
 
-import type { LevelProgressSource } from "@mastery/account";
-import { AuthProvider } from "@mastery/account/AuthProvider";
+import { createAccountClient, type LevelProgressSource } from "@mastery/account";
+import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { AccountDialogProvider } from "@mastery/account/AccountDialog";
-import type { ReactNode } from "react";
+import { useExtrasSync } from "@mastery/account/useExtrasSync";
+import { useMemo, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
 import { ACCOUNT_APP, ACCOUNT_APP_NAME, accountOutbox } from "~/lib/accountSync";
+import { SQL_EXTRAS_APP, sqlExtrasSource } from "~/lib/extrasSync";
 import { currentCourse, nextOpenLevel, readProgress, replaceLevels, subscribeProgress } from "~/lib/progress";
 
 /** SQL Mastery's progress as the account sync sees it: level records, and the next open level. */
@@ -20,6 +22,17 @@ export const sqlProgressSource: LevelProgressSource = {
         return nextOpenLevel(progress, currentCourse(progress))?.level.id ?? null;
     },
 };
+
+/**
+ * Keeps exam results, certificates, the shop and the arcade in step with the account while signed in
+ * (`lib/extrasSync.ts`). Renders nothing.
+ */
+function ExtrasSync({ baseUrl }: { baseUrl: string }) {
+    const { signedIn, authed } = useAccount();
+    const { call } = useMemo(() => createAccountClient({ baseUrl, app: ACCOUNT_APP }), [baseUrl]);
+    useExtrasSync({ app: SQL_EXTRAS_APP, source: sqlExtrasSource, call, authed, signedIn });
+    return null;
+}
 
 /**
  * The optional account around the whole app: the session, the background sync and the one account
@@ -35,7 +48,10 @@ export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children:
             progress={sqlProgressSource}
             outbox={accountOutbox}
             language={language}>
-            <AccountDialogProvider>{children}</AccountDialogProvider>
+            <AccountDialogProvider>
+                <ExtrasSync baseUrl={baseUrl} />
+                {children}
+            </AccountDialogProvider>
         </AuthProvider>
     );
 }

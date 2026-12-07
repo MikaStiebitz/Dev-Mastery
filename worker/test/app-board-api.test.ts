@@ -28,6 +28,7 @@ const MIGRATIONS = [
     "0005_class_visual_mode.sql",
     "0006_apps.sql",
     "0007_class_rules_and_stats.sql",
+    "0008_app_extras.sql",
 ];
 
 async function openDatabase(): Promise<SqliteDb | null> {
