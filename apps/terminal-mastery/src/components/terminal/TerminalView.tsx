@@ -1,0 +1,190 @@
+"use client";
+
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
+
+import type { RunResult, Session } from "~/shell/session";
+
+type Entry =
+    | { k: "cmd"; path: string; text: string }
+    | { k: "out"; stream: "out" | "err"; text: string }
+    | { k: "note"; text: string };
+
+export interface TerminalHandle {
+    focus(): void;
+    /** Types and runs a line, as if the learner had (used by the example buttons). */
+    run(line: string): void;
+}
+
+export interface TerminalViewProps {
+    session: Session;
+    /** After every command, with its result. */
+    onRun?: (result: RunResult) => void;
+    /** `nano file`: the page opens its editor for this absolute path. */
+    onEdit?: (path: string) => void;
+    /** A line shown above the first prompt. */
+    welcome?: string;
+    disabled?: boolean;
+    label: string;
+    className?: string;
+    handle?: Ref<TerminalHandle>;
+    autoFocus?: boolean;
+}
+
+/**
+ * The terminal: a prompt that is a real text field, with history on the arrow keys and completion on
+ * Tab. All commands run in the in-memory Session; nothing here touches the visitor's machine.
+ */
+export function TerminalView({ session, onRun, onEdit, welcome, disabled, label, className = "", handle, autoFocus }: TerminalViewProps) {
+    const [entries, setEntries] = useState<Entry[]>(() => (welcome ? [{ k: "note", text: welcome }] : []));
+    const [value, setValue] = useState("");
+    const [path, setPath] = useState(() => session.prompt().path);
+    const historyIndex = useRef<number | null>(null);
+    const draft = useRef("");
+    const inputRef = useRef<HTMLInputElement>(null);
+    const screenRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const screen = screenRef.current;
+        if (screen) screen.scrollTop = screen.scrollHeight;
+    }, [entries]);
+
+    useEffect(() => {
+        if (autoFocus) inputRef.current?.focus();
+    }, [autoFocus]);
+
+    const submit = useCallback(
+        (line: string) => {
+            const before = session.prompt().path;
+            const result = session.exec(line);
+            const added: Entry[] = [{ k: "cmd", path: before, text: line }];
+            for (const chunk of result.chunks) added.push({ k: "out", stream: chunk.stream, text: chunk.text });
+            setEntries(current => (result.clear ? [] : [...current, ...added]));
+            setPath(session.prompt().path);
+            historyIndex.current = null;
+            if (result.editor) onEdit?.(result.editor);
+            onRun?.(result);
+        },
+        [session, onRun, onEdit],
+    );
+
+    useImperativeHandle(handle, () => ({ focus: () => inputRef.current?.focus(), run: line => submit(line) }), [submit]);
+
+    function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+        const history = session.world.history;
+        if (event.key === "Enter") {
+            event.preventDefault();
+            const line = value;
+            setValue("");
+            submit(line);
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if (history.length === 0) return;
+            if (historyIndex.current === null) {
+                draft.current = value;
+                historyIndex.current = history.length - 1;
+            } else historyIndex.current = Math.max(0, historyIndex.current - 1);
+            setValue(history[historyIndex.current] ?? "");
+        } else if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if (historyIndex.current === null) return;
+            if (historyIndex.current >= history.length - 1) {
+                historyIndex.current = null;
+                setValue(draft.current);
+            } else {
+                historyIndex.current += 1;
+                setValue(history[historyIndex.current] ?? "");
+            }
+        } else if (event.key === "Tab") {
+            event.preventDefault();
+            const completion = session.complete(value);
+            setValue(completion.line);
+            if (completion.choices.length > 1) {
+                setEntries(current => [
+                    ...current,
+                    { k: "cmd", path, text: value },
+                    { k: "out", stream: "out", text: `${completion.choices.join("  ")}\n` },
+                ]);
+            }
+        } else if (event.ctrlKey && event.key.toLowerCase() === "l") {
+            event.preventDefault();
+            setEntries([]);
+        } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
+            event.preventDefault();
+            setEntries(current => [...current, { k: "cmd", path, text: `${value}^C` }]);
+            setValue("");
+        } else if (event.ctrlKey && event.key.toLowerCase() === "u") {
+            event.preventDefault();
+            setValue("");
+        }
+    }
+
+    return (
+        <div
+            role="log"
+            aria-label={label}
+            aria-live="polite"
+            className={`gm-inset flex min-h-0 flex-col overflow-hidden [font-family:var(--font-code)] text-[0.8125rem] leading-6 ${className}`}
+            onClick={() => inputRef.current?.focus()}>
+            <div className="flex items-center gap-1.5 border-b-2 border-gm-line px-3 py-2" aria-hidden="true">
+                <span className="bg-gm-coral h-2.5 w-2.5 rounded-full" />
+                <span className="bg-gm-gold h-2.5 w-2.5 rounded-full" />
+                <span className="bg-gm-lime h-2.5 w-2.5 rounded-full" />
+                <span className="text-gm-ink-dim ms-2 text-xs">user@mastery: {path}</span>
+            </div>
+            <div ref={screenRef} className="gm-scroll min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                {entries.map((entry, index) => {
+                    if (entry.k === "note") {
+                        return (
+                            <p key={index} className="text-gm-ink-dim whitespace-pre-wrap">
+                                {entry.text}
+                            </p>
+                        );
+                    }
+                    if (entry.k === "cmd") {
+                        return (
+                            <p key={index} className="break-all whitespace-pre-wrap">
+                                <Prompt path={entry.path} />
+                                <span className="text-gm-ink">{entry.text}</span>
+                            </p>
+                        );
+                    }
+                    return (
+                        <span
+                            key={index}
+                            className={`block break-words whitespace-pre-wrap ${entry.stream === "err" ? "text-gm-coral" : "text-gm-ink-soft"}`}>
+                            {entry.text}
+                        </span>
+                    );
+                })}
+                <label className="flex items-baseline">
+                    <span className="sr-only">{label}</span>
+                    <Prompt path={path} />
+                    <input
+                        ref={inputRef}
+                        value={value}
+                        disabled={disabled}
+                        onChange={event => setValue(event.target.value)}
+                        onKeyDown={onKeyDown}
+                        autoCapitalize="off"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        enterKeyHint="go"
+                        className="text-gm-ink caret-gm-cyan min-w-0 flex-1 bg-transparent outline-none disabled:opacity-60"
+                    />
+                </label>
+            </div>
+        </div>
+    );
+}
+
+function Prompt({ path }: { path: string }) {
+    return (
+        <span className="shrink-0 select-none">
+            <span className="text-gm-lime font-semibold">user@mastery</span>
+            <span className="text-gm-ink-dim">:</span>
+            <span className="text-gm-cyan font-semibold">{path}</span>
+            <span className="text-gm-ink-dim">$ </span>
+        </span>
+    );
+}

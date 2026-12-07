@@ -1,0 +1,81 @@
+import type { ProcSpec } from "~/shell/shell";
+import type { Session } from "~/shell/session";
+import type { FsSpec } from "~/shell/vfs";
+
+export interface Localized {
+    en: string;
+    de: string;
+}
+
+/** A level's starting world, as authors write it: paths without a leading "/" live in the home directory. */
+export type HomeFs = Readonly<Record<string, string | import("~/shell/vfs").FileSpec>>;
+
+export interface Quiz {
+    prompt: Localized;
+    choices: Localized[];
+    /** Index of the right choice. */
+    answer: number;
+    explain: Localized;
+}
+
+/** One case of a script goal: run the learner's script with these arguments in a world with these extra files. */
+export interface ScriptCase {
+    args?: string[];
+    files?: HomeFs;
+    /** What the script must print. */
+    stdout: string;
+    /** The exit status it must end with (default 0). */
+    status?: number;
+}
+
+export type Goal =
+    /** Some command the learner runs prints what the reference command prints, on this folder and on hidden ones. */
+    | { kind: "output"; solution: string; variants?: HomeFs[]; sortLines?: boolean }
+    /** The world must look a certain way after a command. `solution` are lines that get there. */
+    | { kind: "state"; check: (session: Session) => boolean; solution: readonly string[] }
+    /** The learner writes a script; it must give the right output for every case. */
+    | {
+          kind: "script";
+          path: string;
+          cases: readonly ScriptCase[];
+          /** Must the file be executable and run as `./name`? Otherwise `bash name` is fine too. */
+          executable?: boolean;
+          /** A script that passes: written straight into the file system when the content is validated. */
+          solution: { content: string; mode?: number };
+      };
+
+export interface Level {
+    id: string;
+    kind: "challenge" | "quiz";
+    title: Localized;
+    /** One or two sentences that set the scene. */
+    story: Localized;
+    /** What to do; `backticks` mark commands. */
+    task: Localized;
+    /** The idea of the level in a few lines, shown before the task. */
+    concept?: Localized;
+    fs: HomeFs;
+    cwd?: string;
+    procs?: readonly ProcSpec[];
+    goal?: Goal;
+    /** Command names the winning command line has to use (so the level teaches what it is about). */
+    mustUse?: readonly string[];
+    /** From a nudge to nearly the answer. */
+    hints: readonly Localized[];
+    /** Shown once the level is solved. */
+    after?: Localized;
+    quiz?: readonly Quiz[];
+}
+
+/** Paths in an author's spec to absolute paths. */
+export function homeFs(spec: HomeFs | undefined): FsSpec {
+    const out: Record<string, string | import("~/shell/vfs").FileSpec> = {};
+    for (const [path, value] of Object.entries(spec ?? {})) {
+        out[path.startsWith("/") ? path : `/home/user/${path}`] = value;
+    }
+    return out;
+}
+
+export function loc(en: string, de: string): Localized {
+    return { en, de };
+}

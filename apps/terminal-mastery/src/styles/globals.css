@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+
+/* The shared primitives live in packages; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
+
+/* Terminal type: code must look like what you type. Geist Mono draws `<=`, `>=` and `->` as single
+   ligature glyphs; a course that teaches what to type needs every character as the key makes it. */
+@layer base {
+    code,
+    kbd,
+    pre,
+    textarea,
+    input,
+    [class*="--font-code"] {
+        font-variant-ligatures: none;
+        font-feature-settings:
+            "liga" 0,
+            "calt" 0;
+    }
+}
+
+/* A faint scanline texture on the terminal screens only; off for people who prefer less motion/contrast. */
+@utility crt {
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 2px,
+        color-mix(in oklab, var(--color-gm-lime) 3%, transparent) 3px
+    );
+}

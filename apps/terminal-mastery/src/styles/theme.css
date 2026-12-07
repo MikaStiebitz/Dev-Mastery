@@ -1,0 +1,41 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Terminal Mastery's palette: "Phosphor".
+
+   Every Mastery app shares the arcade system from @mastery/ui (shapes, buttons, panels, motion)
+   and the meaning of each colour role; each app has its own tones. This file only changes values:
+
+     role in tokens.css     meaning                                   Terminal Mastery tone
+     gm-void/night/deep     page, panels, insets                      near-black with a green cast, like a CRT
+     gm-line                borders                                   dark moss
+     gm-grape (+hi, edge)   the main line, secondary buttons, hints   steel blue
+     gm-cyan (+edge)        the app's signature, focus, the prompt    magenta
+     gm-lime (+edge)        go, success, the primary button           phosphor green
+     gm-coral (+edge)       errors, danger (also stderr)              coral red
+     gm-gold (+edge)        points and rewards                        lemon gold
+     gm-ink (soft, dim)     text                                      green-white
+
+   Contrast (WCAG 2.1): ink on night 16.1:1, ink-dim on night 7.4:1, void on lime 14.2:1, void on
+   magenta 8.4:1, coral on night 6.1:1. Re-check them when a value changes. Keep app/layout.tsx
+   themeColor and public/icon.svg in step with void and magenta.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+    --color-gm-void: oklch(0.15 0.02 165);
+    --color-gm-night: oklch(0.2 0.026 166);
+    --color-gm-deep: oklch(0.255 0.034 167);
+    --color-gm-line: oklch(0.37 0.05 168);
+    --color-gm-grape: oklch(0.5 0.12 245);
+    --color-gm-grape-hi: oklch(0.68 0.12 242);
+    --color-gm-grape-edge: oklch(0.33 0.1 248);
+    --color-gm-cyan: oklch(0.76 0.19 335);
+    --color-gm-cyan-edge: oklch(0.54 0.18 335);
+    --color-gm-lime: oklch(0.87 0.21 148);
+    --color-gm-lime-edge: oklch(0.62 0.17 150);
+    --color-gm-coral: oklch(0.72 0.18 28);
+    --color-gm-coral-edge: oklch(0.52 0.17 28);
+    --color-gm-gold: oklch(0.9 0.15 100);
+    --color-gm-gold-edge: oklch(0.66 0.13 92);
+    --color-gm-ink: oklch(0.97 0.012 160);
+    --color-gm-ink-soft: oklch(0.87 0.035 162);
+    --color-gm-ink-dim: oklch(0.74 0.045 164);
+}

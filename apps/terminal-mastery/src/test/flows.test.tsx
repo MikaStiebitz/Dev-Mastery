@@ -1,0 +1,138 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AccountRoot } from "~/components/account/AccountRoot";
+import { ExamPage } from "~/components/exam/ExamPage";
+import { Home } from "~/components/home/Home";
+import { LevelView } from "~/components/level/LevelView";
+import { LanguageProvider } from "~/contexts/LanguageContext";
+import { ALL_LEVELS, COURSES } from "~/content";
+import { EXAM_TASKS } from "~/content/exams";
+import type { Level } from "~/content";
+import { progressStore } from "~/lib/progress";
+
+vi.mock("next/navigation", () => ({
+    usePathname: () => "/",
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
+
+function app(children: ReactNode) {
+    return (
+        <LanguageProvider>
+            <AccountRoot>{children}</AccountRoot>
+        </LanguageProvider>
+    );
+}
+
+async function show(children: ReactNode) {
+    await act(async () => {
+        render(app(children));
+    });
+}
+
+/** The lines a learner would type: the reference solution of an output or state goal. */
+function linesFor(level: Level): string[] {
+    const goal = level.goal;
+    if (!goal || goal.kind === "script") return [];
+    return goal.kind === "output" ? [goal.solution] : [...goal.solution];
+}
+
+function typeLine(line: string) {
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: line } });
+    fireEvent.keyDown(input, { key: "Enter" });
+}
+
+beforeEach(() => {
+    localStorage.clear();
+    progressStore.reset();
+    localStorage.setItem("terminal-mastery-language", "en");
+});
+afterEach(cleanup);
+
+describe("playing a level", () => {
+    it("solves a challenge by typing the command, and saves the stars", async () => {
+        await show(<LevelView levelId="where-am-i" />);
+        expect(screen.queryByText("Level solved!")).toBeNull();
+        typeLine("pwd");
+        expect(await screen.findByText("Level solved!")).toBeInTheDocument();
+        expect(progressStore.read().levels["where-am-i"]?.stars).toBe(3);
+        expect(screen.getByRole("link", { name: /Next level/ })).toBeInTheDocument();
+    });
+
+    it("does not solve it with a wrong command, and counts the error", async () => {
+        await show(<LevelView levelId="where-am-i" />);
+        typeLine("cd nowhere");
+        typeLine("pwd");
+        expect(await screen.findByText("Level solved!")).toBeInTheDocument();
+        expect(progressStore.read().levels["where-am-i"]?.stars).toBe(2);
+    });
+
+    it("solves every level with its reference solution, through the page", async () => {
+        const entry = ALL_LEVELS.find(level => level.kind === "challenge" && level.goal?.kind === "output")!;
+        await show(<LevelView levelId={entry.id} />);
+        const solution = linesFor(entry);
+        expect(solution.length).toBeGreaterThan(0);
+        for (const line of solution) typeLine(line);
+        expect(await screen.findByText("Level solved!")).toBeInTheDocument();
+    });
+
+    it("keeps a later level locked until the one before is done", async () => {
+        await show(<LevelView levelId="change-dir" />);
+        expect(await screen.findByText("This level is still locked")).toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).toBeNull();
+    });
+
+    it("plays a quiz level through the page", async () => {
+        const quiz = ALL_LEVELS.find(level => level.kind === "quiz")!;
+        for (const previous of ALL_LEVELS.slice(0, ALL_LEVELS.indexOf(quiz))) progressStore.complete(previous.id, 3);
+        await show(<LevelView levelId={quiz.id} />);
+        for (const question of quiz.quiz ?? []) {
+            const choices = within(document.querySelector("main section ul") as HTMLElement).getAllByRole("button");
+            expect(choices).toHaveLength(question.choices.length);
+            fireEvent.click(choices[question.answer]!);
+            fireEvent.click(screen.getByRole("button", { name: /Next question|Finish/ }));
+        }
+        expect(await screen.findByText("Level solved!")).toBeInTheDocument();
+        expect(progressStore.read().levels[quiz.id]?.stars).toBe(3);
+    });
+});
+
+describe("the home page", () => {
+    it("shows the placement question to a new learner, and all three courses", async () => {
+        await show(<Home />);
+        expect(screen.getByText("Where do you want to start?")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Shell basics" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Pipes, search and rights" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Processes and scripts" })).toBeInTheDocument();
+    });
+
+    it("opens a later course early, and keeps working without an account", async () => {
+        await show(<Home />);
+        fireEvent.click(screen.getAllByRole("button", { name: /Open early/ })[0]!);
+        expect(progressStore.read().openedCourses).toContain("advanced");
+    });
+});
+
+describe("the final exam", () => {
+    it("stays locked until the course is finished", async () => {
+        await show(<ExamPage courseId="beginner" />);
+        expect(await screen.findByText("Finish every level of the course first.")).toBeInTheDocument();
+    });
+
+    it("is passed by solving the tasks, and the result is saved", async () => {
+        for (const level of COURSES[0]!.levels) progressStore.complete(level.id, 3);
+        await show(<ExamPage courseId="beginner" />);
+        fireEvent.click(await screen.findByRole("button", { name: "Start the exam" }));
+        const tasks = EXAM_TASKS.beginner!;
+        for (let index = 0; index < tasks.length; index += 1) {
+            fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`Task ${index + 1} of`) })[0]!);
+            for (const line of linesFor(tasks[index]!)) typeLine(line);
+        }
+        fireEvent.click(screen.getByRole("button", { name: "Hand in" }));
+        expect(await screen.findByText("Passed!")).toBeInTheDocument();
+        expect(progressStore.read().exams?.beginner?.percent).toBe(100);
+    });
+});

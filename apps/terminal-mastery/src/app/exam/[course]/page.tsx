@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { ExamPage } from "~/components/exam/ExamPage";
+import { COURSES } from "~/content";
+
+interface ExamRouteProps {
+    params: Promise<{ course: string }>;
+}
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+    return COURSES.map(course => ({ course: course.id }));
+}
+
+export async function generateMetadata({ params }: ExamRouteProps): Promise<Metadata> {
+    const { course: courseId } = await params;
+    const course = COURSES.find(entry => entry.id === courseId);
+    if (!course) return {};
+    return {
+        title: `${course.title.en} final exam · Terminal Mastery`,
+        description: `The final exam of the ${course.title.en} course: shell tasks on a clock, without hints, checked on hidden folders.`,
+    };
+}
+
+export default async function ExamRoute({ params }: ExamRouteProps) {
+    const { course } = await params;
+    if (!COURSES.some(entry => entry.id === course)) notFound();
+    return <ExamPage courseId={course} />;
+}
