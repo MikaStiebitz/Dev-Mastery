@@ -4,7 +4,7 @@ import { normalizeBaseUrl } from "@mastery/account/client";
  * Build-time configuration, like Git Mastery's `src/env.js`.
  *
  * NEXT_PUBLIC_ACCOUNT_API_URL is the base URL of the optional account Worker, e.g.
- * https://gitmastery-accounts.<sub>.workers.dev. Leave it unset and accounts are simply absent: no
+ * https://api.devmastery.org. Leave it unset and accounts are simply absent: no
  * sign-in button, no network calls, and the game behaves exactly as it does without them.
  *
  * Public by nature: under `output: "export"` there is no server at runtime, so every NEXT_PUBLIC_
