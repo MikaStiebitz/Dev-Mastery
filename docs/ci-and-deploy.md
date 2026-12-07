@@ -14,10 +14,16 @@
 
 ## Deploys
 
-| Site | Workflow | Runs when these change |
-| --- | --- | --- |
-| gitmastery.me (GitHub Pages) | `deploy.yml` | `apps/git-mastery`, `packages/{account,i18n,supporter,ui}`, root `package*.json`, `tsconfig.base.json` |
-| sqlmastery.app (Cloudflare) | `deploy-sql.yml` | `apps/sql-mastery`, `packages/{account,i18n,sql-engine,supporter,ui}`, same root files |
+| Site                            | Workflow                    | Runs when these change                                                                                 |
+| ------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| gitmastery.me (GitHub Pages)    | `deploy.yml`                | `apps/git-mastery`, `packages/{account,i18n,supporter,ui}`, root `package*.json`, `tsconfig.base.json` |
+| sqlmastery.app (Cloudflare)     | `deploy-sql.yml`            | `apps/sql-mastery`, `packages/{account,i18n,sql-engine,supporter,ui}`, same root files                 |
+| devmastery.org hub (Cloudflare) | `deploy-hub.yml`, job `hub` | `apps/hub`, `packages/{i18n,ui}`, same root files                                                      |
+| devmastery.org/git (Cloudflare) | `deploy-hub.yml`, job `git` | same list as `deploy.yml`, plus `apps/hub/scripts/stage-subpath.mjs`                                   |
+| devmastery.org/sql (Cloudflare) | `deploy-hub.yml`, job `sql` | same list as `deploy-sql.yml`, plus `apps/hub/scripts/stage-subpath.mjs`                               |
+
+`deploy-hub.yml` decides per job with `dorny/paths-filter`; a manual run deploys all three. Setup:
+`apps/hub/DEPLOY.md`.
 
 - A new package, or a new file a site's build reads outside its app folder, must be added to that
   workflow's `paths` and to the same list in `changed-areas.sh` and `vercel-ignore.sh`.

@@ -37,6 +37,7 @@ jobs:
             sql: ${{ steps.areas.outputs.sql }}
             packages: ${{ steps.areas.outputs.packages }}
             worker: ${{ steps.areas.outputs.worker }}
+            hub: ${{ steps.areas.outputs.hub }}
         steps:
             # Only the script is needed; the changed files come from the API, not from git history.
             - uses: actions/checkout@v4
@@ -153,6 +154,27 @@ jobs:
         defaults:
             run:
                 working-directory: apps/sql-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # The Dev Mastery hub (devmastery.org): typecheck, tests (including the deploy wiring) and the export.
+    hub:
+        name: Dev Mastery hub
+        needs: changes
+        if: needs.changes.outputs.hub == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/hub
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

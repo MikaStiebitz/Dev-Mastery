@@ -10,6 +10,8 @@ name: Deploy Dev Mastery hub to Cloudflare
 # hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this
 # workflow builds them a second time with the /git or /sql prefix. Only what changed is rebuilt: a
 # merge that touches SQL Mastery alone deploys /sql and leaves the hub and /git alone.
+# The package lists are the packages each app imports (as in deploy.yml / deploy-sql.yml). A deploy is
+# never cancelled half way; the newest waiting push goes next.
 # One-time setup (zone, token, www redirect): apps/hub/DEPLOY.md.
 
 on:
@@ -19,9 +21,14 @@ on:
             - "apps/hub/**"
             - "apps/git-mastery/**"
             - "apps/sql-mastery/**"
-            - "packages/**"
+            - "packages/account/**"
+            - "packages/i18n/**"
+            - "packages/sql-engine/**"
+            - "packages/supporter/**"
+            - "packages/ui/**"
             - "package.json"
             - "package-lock.json"
+            - "tsconfig.base.json"
             - ".github/workflows/deploy-hub.yml"
     workflow_dispatch:
 
@@ -44,6 +51,7 @@ jobs:
                       shared: &shared
                         - "package.json"
                         - "package-lock.json"
+                        - "tsconfig.base.json"
                         - ".github/workflows/deploy-hub.yml"
                       hub:
                         - *shared
@@ -53,12 +61,19 @@ jobs:
                       git:
                         - *shared
                         - "apps/git-mastery/**"
-                        - "packages/**"
+                        - "packages/account/**"
+                        - "packages/i18n/**"
+                        - "packages/supporter/**"
+                        - "packages/ui/**"
                         - "apps/hub/scripts/stage-subpath.mjs"
                       sql:
                         - *shared
                         - "apps/sql-mastery/**"
-                        - "packages/**"
+                        - "packages/account/**"
+                        - "packages/i18n/**"
+                        - "packages/sql-engine/**"
+                        - "packages/supporter/**"
+                        - "packages/ui/**"
                         - "apps/hub/scripts/stage-subpath.mjs"
 
     hub:
@@ -67,7 +82,7 @@ jobs:
         runs-on: ubuntu-latest
         concurrency:
             group: deploy-hub
-            cancel-in-progress: true
+            cancel-in-progress: false
         environment:
             name: dev-mastery
             url: https://devmastery.org
@@ -103,7 +118,7 @@ jobs:
         runs-on: ubuntu-latest
         concurrency:
             group: deploy-hub-git
-            cancel-in-progress: true
+            cancel-in-progress: false
         environment:
             name: dev-mastery
             url: https://devmastery.org/git/
@@ -148,7 +163,7 @@ jobs:
         runs-on: ubuntu-latest
         concurrency:
             group: deploy-hub-sql
-            cancel-in-progress: true
+            cancel-in-progress: false
         environment:
             name: dev-mastery
             url: https://devmastery.org/sql/

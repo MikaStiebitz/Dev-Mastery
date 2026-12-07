@@ -15,10 +15,9 @@ domains and deploys (gitmastery.me via `deploy.yml`, sqlmastery.app via `deploy-
 
 ## One-time setup
 
-1. **Zone.** `devmastery.org` must be a zone in the Cloudflare account "Mikkon Studios". Bought at
-   Cloudflare Registrar, it already is. Bought elsewhere: Cloudflare dashboard → Add a domain →
-   `devmastery.org` (Free plan), then set the two Cloudflare nameservers it shows at the registrar.
-   Wait until the zone shows "Active".
+1. **Zone.** `devmastery.org` must be an active zone in the Cloudflare account "Mikkon Studios". It is
+   since 2026-12-07: the account Worker already answers at `api.devmastery.org` (PR #156). The hub
+   only uses the apex and `/git`, `/sql`; it adds no route that could catch `api.devmastery.org`.
 2. **No DNS records needed for the apex.** The first hub deploy creates the record and certificate for
    `devmastery.org` (custom domain). Delete any parking `A`/`CNAME` record the registrar left on the
    apex first, or the custom domain cannot be created.
@@ -30,8 +29,9 @@ domains and deploys (gitmastery.me via `deploy.yml`, sqlmastery.app via `deploy-
    _Zone → Workers Routes → Edit_ for `devmastery.org`. If the token is limited to specific zones, add
    `devmastery.org` to it (My Profile → API Tokens → edit). "All zones" already covers it.
 5. **Account Worker first.** `worker/wrangler.jsonc` now allows `https://devmastery.org` in
-   `ALLOWED_ORIGINS`. Deploy the account Worker (`cd worker && npx wrangler deploy`) before the
-   hub, or sign-in under `/git` and `/sql` fails with a CORS error.
+   `ALLOWED_ORIGINS`. Deploy the account Worker again (`cd worker && npx wrangler deploy`) before the
+   hub, or sign-in under `/git` and `/sql` fails with a CORS error. The games read the Worker's
+   address from the repository variable `ACCOUNT_API_URL` (now `https://api.devmastery.org`).
 6. **First deploy.** Actions → "Deploy Dev Mastery hub to Cloudflare" → Run workflow (a manual run
    deploys all three). After that, merges deploy only what changed.
 7. **Optional analytics.** Cloudflare → Web Analytics → add `devmastery.org`, copy the site token
