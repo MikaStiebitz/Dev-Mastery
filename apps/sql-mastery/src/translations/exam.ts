@@ -92,7 +92,7 @@ const en = {
     "share.format.certificate": "Certificate",
     "share.format.hint.certificate": "Print, LinkedIn",
     "share.text.certificate":
-        "I earned the SQL Mastery certificate {course}: {levels} levels of real SQL and a timed final exam without hints, {solved} of {total} tasks solved.",
+        "I earned the SQL Mastery certificate “{course}”: {levels} levels of real SQL and a timed final exam without hints, {solved} of {total} tasks solved.",
     "share.card.certificateKicker": "Course certificate",
     "share.card.examTasks": "Exam",
     "share.card.examScore": "Final exam",
@@ -194,7 +194,7 @@ const de: Record<ExamKey, string> = {
     "share.format.certificate": "Zertifikat",
     "share.format.hint.certificate": "Drucken, LinkedIn",
     "share.text.certificate":
-        "Ich habe das SQL-Mastery-Zertifikat {course}: {levels} Level echtes SQL und eine Abschlussprüfung auf Zeit ohne Hinweise, {solved} von {total} Aufgaben gelöst.",
+        "Ich habe das SQL-Mastery-Zertifikat „{course}“: {levels} Level echtes SQL und eine Abschlussprüfung auf Zeit ohne Hinweise, {solved} von {total} Aufgaben gelöst.",
     "share.card.certificateKicker": "Kurszertifikat",
     "share.card.examTasks": "Prüfung",
     "share.card.examScore": "Abschlussprüfung",
