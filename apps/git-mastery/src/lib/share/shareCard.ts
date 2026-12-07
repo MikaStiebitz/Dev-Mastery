@@ -1,3 +1,4 @@
+import { fillTemplate } from "@mastery/ui/share/platforms";
 import { getPageUrl } from "~/lib/site";
 import type { Certificate } from "~/lib/certificate";
 import { formatStars } from "~/lib/stars";
@@ -110,10 +111,7 @@ export function getShareUrl(card: ShareCard): string {
 
 type Translate = (key: string) => string;
 
-/** Fills `{name}` placeholders. Unknown placeholders are left alone so a missing value is visible. */
-export function fillTemplate(template: string, values: Record<string, string | number>): string {
-    return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
-}
+export { fillTemplate } from "@mastery/ui/share/platforms";
 
 /**
  * The caption that goes with the image, without the link.
@@ -181,30 +179,4 @@ export function getShareFilename(card: ShareCard, format: ShareFormat): string {
     return format === "certificate" ? `gitmastery-${subject}.png` : `gitmastery-${subject}-${format}.png`;
 }
 
-export type SharePlatform = "x" | "linkedin" | "whatsapp" | "bluesky" | "reddit" | "telegram";
-
-export const SHARE_PLATFORMS: SharePlatform[] = ["x", "linkedin", "whatsapp", "bluesky", "reddit", "telegram"];
-
-/**
- * Web share links per platform. None of them can carry an image — that is the platforms' choice,
- * not ours — so the dialog copies the image to the clipboard first and says so.
- */
-export function getPlatformShareUrl(platform: SharePlatform, text: string, url: string): string {
-    const q = (params: Record<string, string>) => new URLSearchParams(params).toString();
-    const message = `${text.trim()}\n${url}`;
-    switch (platform) {
-        case "x":
-            return `https://x.com/intent/post?${q({ text: text.trim(), url })}`;
-        case "linkedin":
-            // LinkedIn reads the page's own preview and ignores any text passed in.
-            return `https://www.linkedin.com/sharing/share-offsite/?${q({ url })}`;
-        case "whatsapp":
-            return `https://wa.me/?${q({ text: message })}`;
-        case "bluesky":
-            return `https://bsky.app/intent/compose?${q({ text: message })}`;
-        case "reddit":
-            return `https://www.reddit.com/submit?${q({ url, title: text.trim().split("\n")[0] ?? "" })}`;
-        case "telegram":
-            return `https://t.me/share/url?${q({ url, text: text.trim() })}`;
-    }
-}
+export { SHARE_PLATFORMS, getPlatformShareUrl, type SharePlatform } from "@mastery/ui/share/platforms";

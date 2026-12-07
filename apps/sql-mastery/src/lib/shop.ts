@@ -1,6 +1,14 @@
 import { ALL_LEVELS } from "~/content";
 import { arcadeCoins, EMPTY_ARCADE, maxArcadeCoins, type ArcadeState } from "~/lib/arcade/games";
 import type { Progress } from "~/lib/progress";
+import {
+    eventForTheme,
+    inEventAt,
+    type LimitedThemeId,
+    SEASONAL_COIN_MULTIPLIER,
+    windowAt,
+} from "~/lib/seasonalEvents";
+import { LIMITED_ITEMS } from "~/lib/seasonalShop";
 
 /**
  * The shop: what SQL Mastery's coins buy. Everything is cosmetic or a convenience, never a lock on
@@ -18,7 +26,7 @@ export const SHOP_KEY = "sql-mastery-shop";
 export const COINS_PER_LEVEL = 10;
 export const COINS_THREE_STAR_BONUS = 5;
 
-export type ThemeId = "phosphor" | "dusk" | "copper";
+export type ThemeId = "phosphor" | "dusk" | "copper" | LimitedThemeId;
 export type ShopItemId = ThemeId | "zebra" | "wide" | "legend";
 
 export interface ShopItem {
@@ -42,11 +50,17 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     { id: "legend", price: 400, kind: "badge", rarity: "legendary" },
 ];
 
+/** Every item that can be owned: the regular stock and the limited themes of the seasonal events. */
 export function findItem(id: string): ShopItem | undefined {
-    return SHOP_ITEMS.find(item => item.id === id);
+    return SHOP_ITEMS.find(item => item.id === id) ?? LIMITED_ITEMS.find(item => item.id === id);
 }
 
-export const THEME_IDS: readonly ThemeId[] = ["phosphor", "dusk", "copper"];
+export const THEME_IDS: readonly ThemeId[] = [
+    "phosphor",
+    "dusk",
+    "copper",
+    ...LIMITED_ITEMS.map(item => item.id as ThemeId),
+];
 
 export function isThemeId(value: unknown): value is ThemeId {
     return typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
@@ -54,17 +68,25 @@ export function isThemeId(value: unknown): value is ThemeId {
 
 // ── Coins ────────────────────────────────────────────────────────────────────
 
-/** What the learner has earned so far, from the stars on every completed level and the arcade. */
+/**
+ * What the learner has earned so far, from the stars on every completed level and the arcade. A level
+ * first completed during a seasonal event pays double (its record's time says so, which is why the
+ * coins stay derived: a second device or a fresh sign-in shows the same total). The stars it is later
+ * raised to are paid on the same terms. XP is never doubled, and neither are arcade rewards (their
+ * records carry no time).
+ */
 export function coinsEarned(progress: Progress, arcade: ArcadeState = EMPTY_ARCADE): number {
     let coins = arcadeCoins(arcade);
     for (const entry of ALL_LEVELS) {
         const record = progress.levels[entry.level.id];
-        if (record) coins += COINS_PER_LEVEL + (record.stars === 3 ? COINS_THREE_STAR_BONUS : 0);
+        if (!record) continue;
+        const pay = COINS_PER_LEVEL + (record.stars === 3 ? COINS_THREE_STAR_BONUS : 0);
+        coins += inEventAt(record.at) ? pay * SEASONAL_COIN_MULTIPLIER : pay;
     }
     return coins;
 }
 
-/** The most coins the current catalog can ever pay: every level with three stars, every arcade game. */
+/** The most coins the current catalog can ever pay at the standard rate: every level with three stars, every arcade game. */
 export function maxEarnableCoins(): number {
     return ALL_LEVELS.length * (COINS_PER_LEVEL + COINS_THREE_STAR_BONUS) + maxArcadeCoins();
 }
@@ -116,16 +138,21 @@ export function coinBalance(progress: Progress, state: ShopState, arcade: Arcade
     return Math.max(0, coinsEarned(progress, arcade) - coinsSpent(state));
 }
 
-export type PurchaseResult = { ok: true; state: ShopState } | { ok: false; reason: "owned" | "unknown" | "poor" };
+export type PurchaseResult =
+    | { ok: true; state: ShopState }
+    | { ok: false; reason: "owned" | "unknown" | "poor" | "closed" };
 
 /**
  * Buys an item. A theme is put on straight away and an extra switched on; both can be switched off
  * again on the shop page. Pure: the store below saves what this returns.
  */
-export function purchase(state: ShopState, balance: number, id: string): PurchaseResult {
+export function purchase(state: ShopState, balance: number, id: string, now: number = Date.now()): PurchaseResult {
     const item = findItem(id);
     if (!item) return { ok: false, reason: "unknown" };
     if (state.owned.includes(item.id)) return { ok: false, reason: "owned" };
+    // A limited theme is on sale only while its event runs.
+    const event = eventForTheme(item.id);
+    if (event && !windowAt(event, now)) return { ok: false, reason: "closed" };
     if (balance < item.price) return { ok: false, reason: "poor" };
     const next: ShopState = { ...state, owned: [...state.owned, item.id] };
     if (item.kind === "theme") return { ok: true, state: { ...next, theme: item.id as ThemeId } };

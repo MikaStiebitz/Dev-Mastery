@@ -46,6 +46,7 @@ const steps = (
 describe("command line arguments", () => {
     it("defaults to 30 days, Markdown and 20 starts", () => {
         expect(parseReportArgs([])).toEqual({
+            app: "git",
             days: DEFAULT_DAYS,
             minStarts: DEFAULT_MIN_STARTS,
             json: false,

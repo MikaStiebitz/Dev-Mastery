@@ -450,6 +450,14 @@ id or `null`. All three need the bearer token (`401 unauthorized` without one), 
 headers as every route, and spend the same per-account `RL_SYNC_USER` budget as `/v1/sync`
 (`429 rate_limited`, `Retry-After: 10`). A spent D1 quota answers `503 storage_quota_exhausted`.
 
+- **The app leaderboard** (`GET /v1/apps/:app/leaderboard`, `src/appBoard.ts`) is public like Git's
+  and writes nothing: an aggregate over `app_progress`, cached per app in memory (same TTL and read
+  budget as Git's board), re-checked against current names and visibility on every read. Points are
+  10 per level plus 5 for three stars (the coins SQL Mastery's shop pays); a token adds the caller's
+  own live standing (`me`). Each listed player carries their achievements, computed from their rows
+  by `src/sqlAchievements.ts`, which `apps/sql-mastery/src/test/achievements.test.ts` holds equal to
+  the game's own rules. Visibility is the account's one switch, `POST /v1/account/leaderboard`, so
+  hiding in one app hides in every app. No migration.
 - **Which apps.** `:app` must be in the registry in `src/apps.ts`; today that is only `sql`. Git and
   every unknown id answer `404 unknown_app`. Git is left out on purpose: its progress is the ledger
   behind `/v1/sync`, which prices levels and feeds the leaderboard and the classrooms. The reverse
@@ -560,3 +568,24 @@ Renaming someone by hand is one query:
 ```sql
 UPDATE users SET username = 'NewName', username_key = 'newname' WHERE username_key = 'oldname';
 ```
+
+### SQL Mastery uses the same funnel
+
+SQL Mastery reports to the same endpoint and dataset, so nothing new has to be created. Its events
+carry `app: "sql"` and the level's id, and the Worker accepts only ids it also accepts for progress
+sync (`src/catalogs/sql.ts`), so a new level is counted as soon as it is listed there. Its rows differ
+from Git's in three places: `index1` is `sql:<level id>`, `blob2` is the course, `blob3` the level's
+place in the course (from 1), and the rows add `blob7` (`sql`) and `blob8` (the level id). Git's rows
+are unchanged and have no `blob7`, so the report tells the two apart with it.
+
+```bash
+npm run funnel -- --app sql           # SQL Mastery; without --app it is Git Mastery
+npm run funnel -- --app sql --days 14
+```
+
+The SQL site sends only when it was built with `NEXT_PUBLIC_ACCOUNT_API_URL` (the deploy workflow
+already sets it), and obeys the same privacy signals. `https://sqlmastery.app` is already in
+`ALLOWED_ORIGINS`.
+
+Deploy order: the Worker first, then the site. A site that is live before the Worker is new only
+loses its funnel events (an old Worker answers 400 and the game never reads it); nothing else breaks.

@@ -3,6 +3,8 @@
 @import "./theme.css";
 @import "./sheet.css";
 @import "./themes.css";
+@import "./seasonal.css";
+@import "./support.css";
 
 /* The shared primitives live in packages/ui and packages/account; Tailwind only scans this app by default. */
 @source "../../../../packages/ui/src";

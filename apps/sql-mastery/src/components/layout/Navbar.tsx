@@ -9,9 +9,9 @@ import {
     GitBranch,
     Github,
     GraduationCap,
-    Home,
     School,
     Star,
+    Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,6 +25,7 @@ import { useCoins } from "~/lib/shopStore";
 import { GIT_MASTERY_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { AccountButton } from "./AccountButton";
+import { SupportButton } from "../support/SupportButton";
 import { Brand } from "./Brand";
 
 /**
@@ -49,15 +50,7 @@ export function Navbar() {
     const accountsOn = useOptionalAccount()?.enabled === true;
 
     const links = [
-        {
-            href: "/",
-            label: t("nav.home"),
-            icon: Home,
-            current: pathname === "/",
-            // Below 2xl there is no room for every link with its label. The logo leads home as
-            // well, so Home is the one that steps aside there.
-            hiddenClass: "hidden 2xl:block",
-        },
+        // No Home link: the logo leads home, and the bar needs the room for everything else.
         {
             href: levelCourse ? coursePath(levelCourse.id) : "/#course",
             label: t("courses.nav"),
@@ -78,6 +71,12 @@ export function Navbar() {
             icon: Gamepad2,
             current: pathname.startsWith("/arcade"),
             hiddenClass: "hidden md:block",
+        },
+        {
+            href: "/achievements/",
+            label: t("achievements.nav"),
+            icon: Trophy,
+            current: pathname.startsWith("/achievements") || pathname.startsWith("/leaderboard"),
         },
         // Classes need an account, so the link exists only in builds that have one.
         ...(accountsOn
@@ -109,14 +108,14 @@ export function Navbar() {
                                 aria-current={current ? "page" : undefined}
                                 title={label}
                                 className={`focus-visible:outline-gm-cyan flex h-10 items-center gap-2 rounded-full text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 ${
-                                    accountsOn ? "min-w-8 justify-center px-0 sm:min-w-9 sm:px-3" : "px-3"
+                                    accountsOn ? "min-w-7 justify-center px-0 sm:min-w-9 sm:px-2" : "px-3"
                                 } ${
                                     current
                                         ? "bg-gm-deep text-gm-ink"
                                         : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
                                 }`}>
                                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="sr-only xl:not-sr-only">{label}</span>
+                                <span className="sr-only 2xl:not-sr-only">{label}</span>
                             </Link>
                         </li>
                     ))}
@@ -172,6 +171,8 @@ export function Navbar() {
                             </button>
                         ))}
                     </div>
+
+                    <SupportButton />
 
                     <AccountButton />
 

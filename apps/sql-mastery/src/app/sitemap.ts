@@ -19,6 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
         { url: pageUrl("/playground/"), changeFrequency: "monthly", priority: 0.6 },
         { url: pageUrl("/arcade/"), changeFrequency: "monthly", priority: 0.5 },
         { url: pageUrl("/shop/"), changeFrequency: "monthly", priority: 0.4 },
+        { url: pageUrl("/achievements/"), changeFrequency: "monthly", priority: 0.3 },
+        { url: pageUrl("/leaderboard/"), changeFrequency: "daily", priority: 0.3 },
         ...ALL_LEVELS.map(entry => ({
             url: pageUrl(levelPath(entry.level.id)),
             changeFrequency: "monthly" as const,

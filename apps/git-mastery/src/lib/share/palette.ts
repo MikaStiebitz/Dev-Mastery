@@ -30,24 +30,4 @@ export const SHARE_COLORS = {
 
 export type ShareColor = (typeof SHARE_COLORS)[keyof typeof SHARE_COLORS];
 
-/** Which design token each entry mirrors, so the parity test knows what to compare. */
-export const SHARE_COLOR_TOKENS: Record<keyof typeof SHARE_COLORS, string> = {
-    void: "gm-void",
-    night: "gm-night",
-    deep: "gm-deep",
-    line: "gm-line",
-    grape: "gm-grape",
-    grapeHi: "gm-grape-hi",
-    grapeEdge: "gm-grape-edge",
-    lime: "gm-lime",
-    limeEdge: "gm-lime-edge",
-    coral: "gm-coral",
-    coralEdge: "gm-coral-edge",
-    cyan: "gm-cyan",
-    cyanEdge: "gm-cyan-edge",
-    gold: "gm-gold",
-    goldEdge: "gm-gold-edge",
-    ink: "gm-ink",
-    inkSoft: "gm-ink-soft",
-    inkDim: "gm-ink-dim",
-};
+export { SHARE_COLOR_TOKENS } from "@mastery/ui/share/palette";

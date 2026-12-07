@@ -32,17 +32,24 @@ const ids = ALL_LEVELS.map(entry => entry.level.id);
 const progressOf = (stars: Record<string, 1 | 2 | 3>): Progress => ({
     version: 1,
     levels: Object.fromEntries(
-        Object.entries(stars).map(([id, s]) => [id, { stars: s, at: "2026-12-04T00:00:00.000Z" }]),
+        Object.entries(stars).map(([id, s]) => [id, { stars: s, at: "2026-03-04T00:00:00.000Z" }]),
     ),
 });
 
 beforeEach(() => {
+    // These tests are about the standard rate; a clock inside a seasonal event would double coins
+    // (test/seasonal.test.tsx covers that). Only Date is faked, so timers and promises run as usual.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-10T12:00:00Z"));
     localStorage.clear();
     document.documentElement.removeAttribute("data-sql-theme");
     document.documentElement.removeAttribute("data-sql-zebra");
     document.documentElement.removeAttribute("data-sql-wide");
 });
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 describe("coins", () => {
     it("pays 10 per level and 5 more for three stars", () => {

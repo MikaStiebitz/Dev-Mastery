@@ -15,7 +15,7 @@ export function Brand({ compact = false, className = "" }: { compact?: boolean; 
             </span>
             {/* Compact (the phone navigation) shows only the mark, but the link keeps its name: with
                 accounts on, it is the phone's only link home. */}
-            <span className={`font-display text-gm-ink text-lg ${compact ? "sr-only sm:not-sr-only" : ""}`}>
+            <span className={`font-display text-gm-ink text-lg ${compact ? "sr-only md:not-sr-only" : ""}`}>
                 SQL Mastery
             </span>
         </Link>

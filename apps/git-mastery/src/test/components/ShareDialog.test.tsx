@@ -30,7 +30,7 @@ const actions = vi.hoisted(() => ({
     shareNatively: vi.fn(async () => "shared"),
 }));
 
-vi.mock("~/lib/share/shareActions", () => actions);
+vi.mock("@mastery/ui/share/actions", () => actions);
 
 const level: LevelShareCard = {
     kind: "level",
