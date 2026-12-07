@@ -5,6 +5,7 @@ import { seasonalStrings } from "./seasonal";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
 import { coursesEn } from "./courses";
+import { shareStrings } from "./share";
 import { learnStrings } from "./learn";
 import { pwaEn } from "./pwa";
 import { sheetStrings } from "./sheet";
@@ -13,6 +14,7 @@ import { supportStrings } from "./support";
 /** English UI strings. Level texts live with the levels (src/content). */
 export const en = {
     ...coursesEn,
+    ...shareStrings.en,
     ...pwaEn,
     "meta.title": "SQL Mastery - Learn SQL Through Play",
     "meta.description":
