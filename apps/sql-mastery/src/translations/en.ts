@@ -1,4 +1,5 @@
 import { accountTranslations } from "./account";
+import { achievementStrings } from "./achievements";
 import { builderStrings } from "./builder";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
@@ -189,6 +190,7 @@ export const en = {
     ...accountTranslations.en,
     ...builderStrings.en,
     ...shopStrings.en,
+    ...achievementStrings.en,
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,

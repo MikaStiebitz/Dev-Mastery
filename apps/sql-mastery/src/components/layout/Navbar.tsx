@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
-import { BookOpen, Coins, FlaskConical, GitBranch, GraduationCap, Home, School } from "lucide-react";
+import { BookOpen, Coins, FlaskConical, GitBranch, GraduationCap, Home, School, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -57,6 +57,12 @@ export function Navbar() {
             label: t("nav.playground"),
             icon: FlaskConical,
             current: pathname.startsWith("/playground"),
+        },
+        {
+            href: "/achievements/",
+            label: t("achievements.nav"),
+            icon: Trophy,
+            current: pathname.startsWith("/achievements") || pathname.startsWith("/leaderboard"),
         },
         // Classes need an account, so the link exists only in builds that have one.
         ...(accountsOn

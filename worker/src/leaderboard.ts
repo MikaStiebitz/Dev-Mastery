@@ -284,42 +284,55 @@ interface Cached {
     expiresAt: number;
 }
 
-let cached: Cached | null = null;
-let refreshing: Promise<Snapshot> | null = null;
+/** Git's board is the default; every other app's board is cached under its own id. */
+const GIT_BOARD = "git";
 
-/** Test hook: forget the in-memory snapshot. */
+const cached = new Map<string, Cached>();
+const refreshing = new Map<string, Promise<Snapshot>>();
+
+/** Test hook: forget every in-memory snapshot. */
 export function resetLeaderboardCache(): void {
-    cached = null;
-    refreshing = null;
+    cached.clear();
+    refreshing.clear();
 }
 
 /**
- * The current snapshot, refreshed at most once per interval per isolate.
+ * The current snapshot, refreshed at most once per interval per isolate (and per board).
  *
  * Concurrent callers during a refresh share one query. If a refresh fails — quota exhausted, say —
  * the previous snapshot is served instead of an error: a stale board is a fine answer and a failed
  * one would add a second query to a database that is already struggling.
+ *
+ * `board` names whose board it is: Git's by default, another app's by its id. The boards are
+ * cached apart, so one app's refresh neither serves nor evicts another's.
  */
 export async function getSnapshot(
     env: Env,
     now: number,
     load: () => Promise<Snapshot>,
+    board: string = GIT_BOARD,
 ): Promise<{ snapshot: Snapshot; maxAge: number }> {
-    if (cached && now < cached.expiresAt) {
-        return { snapshot: cached.snapshot, maxAge: Math.max(0, Math.floor((cached.expiresAt - now) / 1000)) };
+    const fresh = cached.get(board);
+    if (fresh && now < fresh.expiresAt) {
+        return { snapshot: fresh.snapshot, maxAge: Math.max(0, Math.floor((fresh.expiresAt - now) / 1000)) };
     }
 
-    refreshing ??= load().finally(() => {
-        refreshing = null;
-    });
+    let pending = refreshing.get(board);
+    if (!pending) {
+        pending = load().finally(() => {
+            refreshing.delete(board);
+        });
+        refreshing.set(board, pending);
+    }
 
     try {
-        const snapshot = await refreshing;
+        const snapshot = await pending;
         const expiresAt = now + ttlSeconds(env, snapshot.rowsRead) * 1000;
-        cached = { snapshot, expiresAt };
+        cached.set(board, { snapshot, expiresAt });
         return { snapshot, maxAge: Math.floor((expiresAt - now) / 1000) };
     } catch (error) {
-        if (cached) return { snapshot: cached.snapshot, maxAge: 60 };
+        const stale = cached.get(board);
+        if (stale) return { snapshot: stale.snapshot, maxAge: 60 };
         throw error;
     }
 }

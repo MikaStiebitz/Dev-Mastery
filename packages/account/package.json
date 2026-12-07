@@ -10,6 +10,7 @@
         "./client": "./src/client.ts",
         "./session": "./src/session.ts",
         "./outbox": "./src/outbox.ts",
+        "./leaderboard": "./src/leaderboard.ts",
         "./levels": "./src/levels.ts",
         "./strings": "./src/strings.ts",
         "./AuthProvider": "./src/AuthProvider.tsx",
