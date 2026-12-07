@@ -1,0 +1,90 @@
+/**
+ * SQL Mastery's achievements, worked out on the server so the leaderboard can show other people's.
+ *
+ * `apps/sql-mastery/src/lib/achievements.ts` computes the same thing from a learner's own save.
+ * The two must agree (a badge on your screen that is missing on the board is a bug nobody would
+ * believe), so `apps/sql-mastery/src/test/achievementsParity.test.ts` runs both over the same saves
+ * and fails if they differ. Change a rule in one place and that test names the other.
+ *
+ * Everything is derived from the levels an account has completed and their stars: nothing is
+ * stored, so a badge costs no write and cannot disagree with the progress it describes. Pure, so
+ * it is tested without a database.
+ */
+
+import { SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "./catalogs/sql";
+
+export const SQL_ACHIEVEMENT_IDS = [
+    "first-query",
+    "getting-going",
+    "halfway",
+    "completionist",
+    "stage-clear",
+    "filter-fan",
+    "data-editor",
+    "aggregator",
+    "joiner",
+    "subquery-sage",
+    "beginner-course",
+    "advanced-course",
+    "flawless",
+    "perfectionist",
+    "star-collector",
+    "flawless-course",
+] as const;
+
+export type SqlAchievementId = (typeof SQL_ACHIEVEMENT_IDS)[number];
+
+export const PERFECTIONIST_TARGET = 20;
+export const STAR_COLLECTOR_TARGET = 60;
+export const GETTING_GOING_TARGET = 10;
+
+/** The levels "subquery-sage" asks for: every place the catalog nests a SELECT in a statement. */
+export const SUBQUERY_LEVELS: readonly string[] = ["subquery-scalar", "subquery-in", "update-subquery"];
+
+/** Stars per completed level id (1 to 3). A level absent from the map is not completed. */
+export type SqlStars = Readonly<Record<string, number>>;
+
+function clampStars(value: number | undefined): number {
+    return typeof value === "number" && value >= 1 && value <= 3 ? Math.floor(value) : 1;
+}
+
+/** The ids of every achievement this progress has unlocked, in display order. */
+export function unlockedSqlAchievements(completed: SqlStars): SqlAchievementId[] {
+    // Only levels the catalog defines count, so a retired level cannot inflate a total.
+    const done = new Map<string, number>();
+    for (const id of SQL_LEVEL_IDS) {
+        if (Object.hasOwn(completed, id)) done.set(id, clampStars(completed[id]));
+    }
+
+    const all = (ids: readonly string[]) => ids.length > 0 && ids.every(id => done.has(id));
+    const stageDone = (stage: string) => all(SQL_STAGES[stage] ?? []);
+    const courseLevels = (course: string) => (SQL_COURSES[course] ?? []).flatMap(stage => SQL_STAGES[stage] ?? []);
+
+    let starTotal = 0;
+    let threeStars = 0;
+    for (const stars of done.values()) {
+        starTotal += stars;
+        if (stars === 3) threeStars += 1;
+    }
+
+    const unlocked: Record<SqlAchievementId, boolean> = {
+        "first-query": done.size >= 1,
+        "getting-going": done.size >= GETTING_GOING_TARGET,
+        halfway: done.size >= Math.ceil(SQL_LEVEL_IDS.length / 2),
+        completionist: done.size >= SQL_LEVEL_IDS.length,
+        "stage-clear": Object.keys(SQL_STAGES).some(stageDone),
+        "filter-fan": stageDone("filter"),
+        "data-editor": stageDone("modify"),
+        aggregator: stageDone("aggregate") && stageDone("group"),
+        joiner: stageDone("join"),
+        "subquery-sage": all(SUBQUERY_LEVELS),
+        "beginner-course": all(courseLevels("beginner")),
+        "advanced-course": all(courseLevels("sql-advanced")),
+        flawless: threeStars >= 1,
+        perfectionist: threeStars >= PERFECTIONIST_TARGET,
+        "star-collector": starTotal >= STAR_COLLECTOR_TARGET,
+        "flawless-course": courseLevels("beginner").every(id => done.get(id) === 3),
+    };
+
+    return SQL_ACHIEVEMENT_IDS.filter(id => unlocked[id]);
+}

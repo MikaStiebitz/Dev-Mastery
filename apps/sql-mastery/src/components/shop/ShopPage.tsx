@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { summary, useHydrated } from "~/lib/progress";
+import { ShareProgressButton } from "~/components/share/ShareButtons";
 import { getRankStatus, RANKS } from "~/lib/ranks";
 import {
     COINS_PER_LEVEL,
@@ -148,6 +149,7 @@ export function ShopPage() {
                                           })
                                         : t("shop.rank.top")}
                                 </p>
+                                {hydrated && xp > 0 && <ShareProgressButton size="sm" className="mt-3" />}
                             </div>
                         </div>
                     </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { gradeAttempt, splitStatements, statementKind, type ExecOutcome } from "@mastery/sql-engine";
+import { gradeAttempt, splitStatements, statementKind, type ExecOutcome, type ResultSet } from "@mastery/sql-engine";
 import { Button } from "@mastery/ui/button";
 import {
     ArrowRight,
@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ClassBanner } from "~/components/classroom/ClassBanner";
+import { ShareLevelButton } from "~/components/share/ShareButtons";
 import { SupportCard } from "~/components/support/SupportCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import {
@@ -83,6 +84,8 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
     const [showHints, setShowHints] = useState(false);
     const [toolUsed, setToolUsed] = useState(false);
     const [solvedStars, setSolvedStars] = useState<Stars>();
+    /** The query that solved the level and what it returned, for the share card. */
+    const [solvedWith, setSolvedWith] = useState<{ query: string; result?: ResultSet }>();
     /** What this visit paid so far: a replay that raises the stars adds its bonus to the first payout. */
     const [reward, setReward] = useState<{ coins: number; xp: number }>();
     /** The latest script and the keywords the grader missed in it, for the toolbox's chips. */
@@ -140,6 +143,13 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 if (result.passed) {
                     const stars = starsFor(mistakes.current);
                     setSolvedStars(previous => previous ?? stars);
+                    setSolvedWith(
+                        previous =>
+                            previous ?? {
+                                query: script,
+                                result: outcome.ok && task.kind === "query" ? outcome.results.at(-1) : undefined,
+                            },
+                    );
                     const before = readProgress();
                     completeLevel(level.id, stars);
                     const coins = coinsEarned(readProgress()) - coinsEarned(before);
@@ -170,6 +180,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
         mistakes.current = 0;
         setToolUsed(false);
         setSolvedStars(undefined);
+        setSolvedWith(undefined);
         setReward(undefined);
         setLastScript("");
         setMissingKeywords([]);
@@ -241,6 +252,16 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                         </p>
                     )}
                 </div>
+                {solvedWith && solvedStars && (
+                    <ShareLevelButton
+                        entry={entry}
+                        stars={solvedStars}
+                        query={solvedWith.query}
+                        result={solvedWith.result}
+                        variant="ghost"
+                        className="border-gm-void/40 text-gm-void hover:bg-gm-void hover:text-gm-lime"
+                    />
+                )}
                 <Link
                     href={nextHref}
                     className="bg-gm-void text-gm-lime focus-visible:outline-gm-void flex min-h-11 items-center gap-1.5 rounded-[6px] px-3 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2">
