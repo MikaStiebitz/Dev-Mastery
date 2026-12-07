@@ -33,7 +33,9 @@ npx wrangler d1 migrations apply gitmastery-accounts --remote
 npx wrangler deploy
 ```
 
-`wrangler deploy` prints the Worker's URL. Set it as a **repository variable** (not a secret) named
+The Worker answers at **https://api.devmastery.org** (custom domain, declared in `wrangler.jsonc`)
+and still at its old workers.dev URL, which app versions cached before December 2026 call. Set the
+custom domain as a **repository variable** (not a secret) named
 `ACCOUNT_API_URL` under Settings → Secrets and variables → Actions → Variables, next to the
 `CLOUDFLARE_ANALYTICS_TOKEN` that is already there. The deploy workflow passes it to the build as
 `NEXT_PUBLIC_ACCOUNT_API_URL`.

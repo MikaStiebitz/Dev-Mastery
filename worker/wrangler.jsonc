@@ -13,6 +13,12 @@
     "name": "gitmastery-accounts",
     "main": "src/index.ts",
 
+    // Public address of the API, used by every Dev Mastery app (repo variable ACCOUNT_API_URL).
+    // The workers.dev URL stays on explicitly: adding `routes` would otherwise turn it off on the
+    // next deploy, and app versions cached before the switch (PWA) still call it.
+    "routes": [{ "pattern": "api.devmastery.org", "custom_domain": true }],
+    "workers_dev": true,
+
     // A compatibility date of 2026-08-04 or later enables nodejs_compat and nodejs_compat_v2 by
     // default, so no compatibility_flags are needed.
     "compatibility_date": "2026-09-22",
