@@ -4,6 +4,7 @@
  */
 await import("./src/env.js");
 const { resolveBasePath } = await import("./src/config/basePath.js");
+const { resolveBuildId } = await import("./src/config/buildId.js");
 
 // GitHub project pages are served from /<repo-name>/, a custom domain from the root. The rule is
 // shared with the service-worker build (scripts/build-service-worker.mjs), so it lives in one module.
@@ -20,8 +21,10 @@ const config = {
 
     // The client registers the service worker and the manifest names its start URL and scope; both
     // have to carry the same prefix as every other URL of the build.
+    // The build id lets the page tell a worker of its own deploy from a newer one (src/config/buildId.js).
     env: {
         NEXT_PUBLIC_BASE_PATH: basePath,
+        NEXT_PUBLIC_BUILD_ID: resolveBuildId(process.env),
     },
 
     // Workspace packages ship TypeScript source; Next compiles them like the app's own files.
