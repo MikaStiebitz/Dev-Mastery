@@ -27,6 +27,7 @@ import {
     type ReactNode,
 } from "react";
 
+import { ExplainErrorLink } from "~/components/errors/ExplainErrorLink";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
 import type { SqlOptionType } from "~/lib/completion";
 
@@ -166,6 +167,7 @@ function EntryStatus({ entry }: { entry: ConsoleEntry }) {
                     <span>
                         <span className="font-bold">{t("console.error")}:</span>{" "}
                         {outcome.timedOut ? t("console.timedOut") : outcome.error}
+                        {!outcome.timedOut && <ExplainErrorLink error={outcome.error} />}
                     </span>
                 </p>
             )}

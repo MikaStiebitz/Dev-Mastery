@@ -1,11 +1,13 @@
 "use client";
 
-import { FlaskConical, GitBranch, Github, GraduationCap, Home, Scale, ShieldCheck } from "lucide-react";
+import { Bug, FlaskConical, GitBranch, Github, GraduationCap, Home, Scale, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { useEngineVersion } from "~/lib/engine";
 import { GIT_MASTERY_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+
+import { useErrorText } from "~/components/errors/useErrorText";
 
 import { Brand } from "./Brand";
 
@@ -14,6 +16,7 @@ const linkClass =
 
 export function Footer() {
     const { t } = useI18n();
+    const finder = useErrorText().text;
     // The SQLite version is only known once a page has started the engine.
     const version = useEngineVersion();
 
@@ -50,6 +53,12 @@ export function Footer() {
                             <Link href="/playground/" className={linkClass}>
                                 <FlaskConical className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                 {t("nav.playground")}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link href="/errors/" className={linkClass}>
+                                <Bug className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                {finder("finder.nav")}
                             </Link>
                         </li>
                     </ul>
