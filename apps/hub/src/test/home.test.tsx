@@ -80,7 +80,7 @@ describe("the catalogue and the account", () => {
         localStorage.setItem("dev-mastery-language", "en");
         localStorage.setItem("dev-mastery-language-explicit", "1");
         await renderHome();
-        for (const name of ["Terminal Mastery", "API Mastery", "Python Basics", "Rust Mastery"]) {
+        for (const name of ["Terminal Mastery", "API Mastery", "Rust Mastery"]) {
             expect(screen.getByText(name)).toBeInTheDocument();
             expect(screen.queryByRole("link", { name: new RegExp(name) })).toBeNull();
         }

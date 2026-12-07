@@ -19,6 +19,7 @@ const COPY: Readonly<Record<string, { pitch: TranslationKey; facts: TranslationK
     git: { pitch: "git.pitch", facts: "git.facts" },
     sql: { pitch: "sql.pitch", facts: "sql.facts" },
     frontend: { pitch: "frontend.pitch", facts: "frontend.facts" },
+    python: { pitch: "python.pitch", facts: "python.facts" },
     agentic: { pitch: "agentic.pitch", facts: "agentic.facts" },
 };
 

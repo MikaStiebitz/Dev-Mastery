@@ -9,6 +9,7 @@ import {
     findClassApp,
     validateAppSync,
 } from "../src/apps";
+import { PYTHON_LEVEL_IDS } from "../src/catalogs/python";
 import { SQL_LEVEL_IDS } from "../src/catalogs/sql";
 import { STAGE_LEVELS } from "../src/catalog";
 
@@ -30,6 +31,17 @@ describe("the app registry", () => {
         expect([...sql.levelIds]).toEqual([...SQL_LEVEL_IDS]);
     });
 
+    it("knows Python Mastery, with its whole catalog, and accepts its level ids in a class", () => {
+        const python = findApp("python")!;
+        expect(python.id).toBe("python");
+        expect([...python.levelIds]).toEqual([...PYTHON_LEVEL_IDS]);
+        expect(python.levelIds.has("hello-world")).toBe(true);
+        expect(findClassApp("python")?.isKnownLevel("hello-world")).toBe(true);
+        expect(findClassApp("python")?.isKnownLevel("select-all")).toBe(false);
+        expect(new Set(PYTHON_LEVEL_IDS).size).toBe(PYTHON_LEVEL_IDS.length);
+        for (const id of PYTHON_LEVEL_IDS) expect(SQL_LEVEL_IDS).not.toContain(id);
+    });
+
     it("does not offer Git, whose progress is the ledger behind /v1/sync", () => {
         expect(findApp("git")).toBeNull();
     });
@@ -40,7 +52,7 @@ describe("the app registry", () => {
             "SQL",
             "sql ",
             "Sql",
-            "python",
+            "cobol",
             "__proto__",
             "constructor",
             "toString",

@@ -6,6 +6,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   git  apps/git-mastery (/git) -> Worker git-mastery-hub, route devmastery.org/git/*
 #   sql  apps/sql-mastery (/sql) -> Worker sql-mastery-hub, route devmastery.org/sql/*
 #   frontend apps/frontend-mastery (/frontend) -> Worker frontend-mastery-hub, route devmastery.org/frontend/*
+#   python apps/python-mastery (/python) -> Worker python-mastery-hub, route devmastery.org/python/*
 #   agentic apps/agentic-mastery (/agentic) -> Worker agentic-mastery-hub, route devmastery.org/agentic/*
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
@@ -24,10 +25,12 @@ on:
             - "apps/git-mastery/**"
             - "apps/sql-mastery/**"
             - "apps/frontend-mastery/**"
+            - "apps/python-mastery/**"
             - "apps/agentic-mastery/**"
             - "packages/account/**"
             - "packages/app/**"
             - "packages/i18n/**"
+            - "packages/python-engine/**"
             - "packages/sql-engine/**"
             - "packages/supporter/**"
             - "packages/ui/**"
@@ -48,6 +51,7 @@ jobs:
             git: ${{ steps.filter.outputs.git }}
             sql: ${{ steps.filter.outputs.sql }}
             frontend: ${{ steps.filter.outputs.frontend }}
+            python: ${{ steps.filter.outputs.python }}
             agentic: ${{ steps.filter.outputs.agentic }}
         steps:
             - uses: actions/checkout@v4
@@ -92,6 +96,16 @@ jobs:
                         - "packages/account/**"
                         - "packages/app/**"
                         - "packages/i18n/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      python:
+                        - *shared
+                        - "apps/python-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/i18n/**"
+                        - "packages/python-engine/**"
+                        - "packages/supporter/**"
                         - "packages/ui/**"
                         - "apps/hub/scripts/stage-subpath.mjs"
                       agentic:
@@ -308,5 +322,46 @@ jobs:
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   workingDirectory: apps/frontend-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    python:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.python == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-python
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/python/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Python Mastery for /python
+              working-directory: apps/python-mastery
+              env:
+                  PYTHON_MASTERY_BASE_PATH: /python
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_HUB_URL: /
+              # prebuild copies Pyodide (about 12 MB) from node_modules into public/pyodide.
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/python-mastery python --indexable
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /python was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/python-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc

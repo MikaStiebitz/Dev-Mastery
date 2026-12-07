@@ -38,6 +38,7 @@ jobs:
             frontend: ${{ steps.areas.outputs.frontend }}
             packages: ${{ steps.areas.outputs.packages }}
             worker: ${{ steps.areas.outputs.worker }}
+            python: ${{ steps.areas.outputs.python }}
             agentic: ${{ steps.areas.outputs.agentic }}
             hub: ${{ steps.areas.outputs.hub }}
         steps:
@@ -178,6 +179,28 @@ jobs:
         defaults:
             run:
                 working-directory: apps/frontend-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Python Mastery: typecheck, the course checks (every solution run in real Python under Pyodide)
+    # and the export.
+    python-mastery:
+        name: Python Mastery
+        needs: changes
+        if: needs.changes.outputs.python == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/python-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

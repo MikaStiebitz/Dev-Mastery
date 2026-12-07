@@ -41,6 +41,8 @@ GIT='^(apps/git-mastery/|packages/(account|app|i18n|supporter|ui)/|worker/)'
 SQL='^(apps/sql-mastery/|packages/(account|app|i18n|sql-engine|supporter|ui)/|worker/)'
 # frontend: the app, the packages it imports (the CSS and Tailwind engines live in the app), and worker/ (catalog parity test).
 FRONTEND='^(apps/frontend-mastery/|packages/(account|app|i18n|ui)/|worker/)'
+# python: the app, the packages it imports (python-engine is only Python's), and worker/ (catalog parity test).
+PYTHON='^(apps/python-mastery/|packages/(account|app|i18n|python-engine|supporter|ui)/|worker/)'
 # agentic: the app, the packages it imports, and worker/ (catalog parity test).
 AGENTIC='^(apps/agentic-mastery/|packages/(account|app|i18n|ui)/|worker/)'
 # packages: the shared packages test and typecheck on their own.
@@ -53,27 +55,29 @@ HUB='^(apps/hub/|packages/(account|app|i18n|ui)/)'
 
 match() { printf '%s\n' "$files" | grep -Eq "$1"; }
 
-git=false sql=false frontend=false agentic=false packages=false worker=false hub=false
+git=false sql=false frontend=false python=false agentic=false packages=false worker=false hub=false
 if [ "$all" = true ] || match "$SHARED"; then
-    git=true sql=true frontend=true agentic=true packages=true worker=true hub=true
+    git=true sql=true frontend=true python=true agentic=true packages=true worker=true hub=true
 else
     match "$GIT" && git=true
     match "$SQL" && sql=true
     match "$FRONTEND" && frontend=true
+    match "$PYTHON" && python=true
     match "$AGENTIC" && agentic=true
     match "$PACKAGES" && packages=true
     match "$WORKER" && worker=true
     match "$HUB" && hub=true
     # A file that is neither ignored nor in a known area (a new app, say) runs everything.
-    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$FRONTEND|$AGENTIC|$PACKAGES|$WORKER|$HUB" || true)
+    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$FRONTEND|$PYTHON|$AGENTIC|$PACKAGES|$WORKER|$HUB" || true)
     if [ -n "$unknown" ]; then
-        git=true sql=true frontend=true agentic=true packages=true worker=true hub=true
+        git=true sql=true frontend=true python=true agentic=true packages=true worker=true hub=true
     fi
 fi
 
 echo "git=$git"
 echo "sql=$sql"
 echo "frontend=$frontend"
+echo "python=$python"
 echo "agentic=$agentic"
 echo "packages=$packages"
 echo "worker=$worker"
