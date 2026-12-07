@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { ClassBanner } from "~/components/classroom/ClassBanner";
 import { ShareLevelButton } from "~/components/share/ShareButtons";
+import { SupportCard } from "~/components/support/SupportCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import {
     ALL_LEVELS,
@@ -441,7 +442,12 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 console={{
                     path: `~/${course.id}/${level.id}.db`,
                     placeholder: level.starter,
-                    footer: banner,
+                    footer: solved ? (
+                        <>
+                            {banner}
+                            <SupportCard />
+                        </>
+                    ) : null,
                     onReset: () => void sql.reset(),
                     resetLabel: t("level.reset"),
                 }}

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Supporter codes for GitMastery (see src/lib/supporter/code.ts for the format).
+ * Supporter codes for the Mastery apps, one key for all of them (format: packages/supporter/src/code.ts).
  *
- *   npm run supporter:init                 create the key pair, rewrite src/lib/supporter/publicKey.ts
+ *   npm run supporter:init                 create the key pair, rewrite packages/supporter/src/publicKey.ts
  *   npm run supporter:sync                 write the public key of an existing key into publicKey.ts
  *   npm run supporter:issue                one code for everyone (put it in the sponsor welcome message)
  *   npm run supporter:issue -- "Ada"       a code that thanks "Ada" by name
@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const publicKeyFile = process.env.GITMASTERY_PUBLIC_KEY_FILE ?? join(root, "src/lib/supporter/publicKey.ts");
+const publicKeyFile = process.env.GITMASTERY_PUBLIC_KEY_FILE ?? join(root, "../../packages/supporter/src/publicKey.ts");
 const keyFile = process.env.GITMASTERY_SUPPORTER_KEY ?? join(homedir(), ".gitmastery-supporter-key");
 
 const toBase64Url = buffer => Buffer.from(buffer).toString("base64url");
