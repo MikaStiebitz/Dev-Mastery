@@ -2,6 +2,7 @@ import { accountTranslations } from "./account";
 import { builderStrings } from "./builder";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
+import { classroomPlusStrings } from "./classroomPlus";
 import { coursesEn } from "./courses";
 import { learnStrings } from "./learn";
 import { sheetStrings } from "./sheet";
@@ -192,6 +193,7 @@ export const en = {
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,
+    ...classroomPlusStrings.en,
 } as const;
 
 export type TranslationKey = keyof typeof en;

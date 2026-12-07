@@ -13,6 +13,7 @@ import { useHydrated, useProgress } from "~/lib/progress";
 
 import { PageLayout } from "../layout/PageLayout";
 import { ClassDashboard } from "./ClassDashboard";
+import { ClassRulesSummary } from "./ClassRulesSummary";
 import {
     ClassroomUnavailable,
     ConfirmDialog,
@@ -186,6 +187,8 @@ function StudentClassView({ summary }: { summary: StudentClassSummary }) {
                     <p className="text-gm-ink mt-2 leading-relaxed whitespace-pre-line">{summary.note}</p>
                 </section>
             )}
+
+            <ClassRulesSummary summary={summary} />
 
             <section
                 aria-labelledby="mine-progress"
