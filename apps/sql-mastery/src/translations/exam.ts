@@ -84,6 +84,18 @@ const en = {
     "exam.row.passed": "Passed with {solved} of {total}. Your certificate is ready.",
     "exam.row.start": "Start",
     "exam.row.certificate": "Certificate",
+
+    "share.button.certificate": "Share certificate",
+    "share.dialog.title.certificate": "Share your certificate",
+    "share.dialog.description.certificate":
+        "The image is your certificate, or a card about it. The link opens SQL Mastery.",
+    "share.format.certificate": "Certificate",
+    "share.format.hint.certificate": "Print, LinkedIn",
+    "share.text.certificate":
+        "I earned the SQL Mastery certificate {course}: {levels} levels of real SQL and a timed final exam without hints, {solved} of {total} tasks solved.",
+    "share.card.certificateKicker": "Course certificate",
+    "share.card.examTasks": "Exam",
+    "share.card.examScore": "Final exam",
 };
 
 export type ExamKey = keyof typeof en;
@@ -174,6 +186,18 @@ const de: Record<ExamKey, string> = {
     "exam.row.passed": "Bestanden mit {solved} von {total}. Dein Zertifikat ist bereit.",
     "exam.row.start": "Starten",
     "exam.row.certificate": "Zertifikat",
+
+    "share.button.certificate": "Zertifikat teilen",
+    "share.dialog.title.certificate": "Zertifikat teilen",
+    "share.dialog.description.certificate":
+        "Das Bild ist dein Zertifikat oder eine Karte dazu. Der Link öffnet SQL Mastery.",
+    "share.format.certificate": "Zertifikat",
+    "share.format.hint.certificate": "Drucken, LinkedIn",
+    "share.text.certificate":
+        "Ich habe das SQL-Mastery-Zertifikat {course}: {levels} Level echtes SQL und eine Abschlussprüfung auf Zeit ohne Hinweise, {solved} von {total} Aufgaben gelöst.",
+    "share.card.certificateKicker": "Kurszertifikat",
+    "share.card.examTasks": "Prüfung",
+    "share.card.examScore": "Abschlussprüfung",
 };
 
 export const examStrings = { en, de };

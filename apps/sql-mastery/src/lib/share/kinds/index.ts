@@ -1,3 +1,4 @@
+import { certificateKind, type CertificateShareCard } from "./certificate";
 import { levelKind, type LevelShareCard } from "./level";
 import { progressKind, type ProgressShareCard } from "./progress";
 import type { ShareKind } from "./types";
@@ -11,6 +12,7 @@ import type { ShareKind } from "./types";
 export interface SqlShareCards {
     level: LevelShareCard;
     progress: ProgressShareCard;
+    certificate: CertificateShareCard;
     // 1/3: add `<kind>: <Card>;` here.
 }
 
@@ -19,6 +21,7 @@ export type SqlShareCard = SqlShareCards[keyof SqlShareCards];
 const KINDS: { [K in keyof SqlShareCards]: ShareKind<SqlShareCards[K]> } = {
     level: levelKind,
     progress: progressKind,
+    certificate: certificateKind,
     // 2/3: add `<kind>: <kind>Kind,` here (and import it above: 3/3).
 };
 
@@ -26,4 +29,4 @@ export function kindOf<Card extends SqlShareCard>(card: Card): ShareKind<Card> {
     return KINDS[card.kind] as unknown as ShareKind<Card>;
 }
 
-export type { LevelShareCard, ProgressShareCard };
+export type { CertificateShareCard, LevelShareCard, ProgressShareCard };

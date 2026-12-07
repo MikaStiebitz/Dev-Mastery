@@ -1,3 +1,5 @@
+import { fillTemplate } from "@mastery/i18n/fillTemplate";
+
 import { courseLevels, type Course, type Localized } from "~/content";
 import { findExam } from "~/content/exams";
 import type { ExamResults } from "~/lib/exam/results";
@@ -9,9 +11,8 @@ import { pageUrl } from "~/lib/site";
  * exam passed. Honest completion certificates issued by SQL Mastery itself, not an accredited
  * qualification; the issuer on the image and in LinkedIn's form is always SQL Mastery.
  *
- * Share cards hook in here: a certificate share card can render `renderCertificate()` (the
- * certificate as an image) or build its own card from `Certificate`, and should issue the
- * certificate through `issueCertificate()` so the date and the ID match the download.
+ * The certificate share card (lib/share/kinds/certificate.ts) draws the same image from the same
+ * facts, and issues the certificate through `issueCertificate()` so date and ID match the download.
  */
 
 export const CERTIFICATE_ISSUER = "SQL Mastery";
@@ -158,6 +159,62 @@ export interface CertificateText {
     idLine: string;
     badge: [string, string];
     seal: string;
+}
+
+/** What the certificate says, independent of the language it is written in. */
+export interface CertificateFacts {
+    name: string;
+    courseId: string;
+    title: Localized;
+    /** ISO date (yyyy-mm-dd) the certificate is issued on. */
+    date: string;
+    levelsTotal: number;
+    stagesTotal: number;
+    examSolved: number;
+    examTotal: number;
+}
+
+/** The facts of an earned certificate, issued to `name` on `date`. */
+export function certificateFacts(certificate: Certificate, name: string, date: string): CertificateFacts {
+    return {
+        name: name.trim(),
+        courseId: certificate.course.id,
+        title: certificateTitle(certificate.course),
+        date,
+        levelsTotal: certificate.levelsTotal,
+        stagesTotal: certificate.stagesTotal,
+        examSolved: certificate.exam?.solved ?? 0,
+        examTotal: certificate.exam?.total ?? 0,
+    };
+}
+
+/** Noon UTC of an ISO date, so the day is the same in every time zone. */
+export const issueDate = (date: string) => new Date(`${date}T12:00:00Z`);
+
+/**
+ * Every line of the certificate in one language. `t` is the plain translation lookup (key → text),
+ * so the panel and the share card (which only gets a plain lookup) write the same certificate.
+ */
+export function certificateText(
+    facts: CertificateFacts,
+    t: (key: string) => string,
+    language: string,
+): CertificateText {
+    const date = issueDate(facts.date);
+    const id = getCertificateId(facts.name, facts.courseId, date);
+    const title = facts.title[language as keyof Localized] ?? facts.title.en;
+    return {
+        name: facts.name,
+        date: date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+        completed: t("cert.img.completed"),
+        title,
+        scope: fillTemplate(t("cert.img.scope"), { levels: facts.levelsTotal, stages: facts.stagesTotal }, language),
+        exam: fillTemplate(t("cert.img.exam"), { solved: facts.examSolved, total: facts.examTotal }, language),
+        role: t("cert.img.role"),
+        idLine: fillTemplate(t("cert.img.id"), { id }),
+        badge: [t("cert.img.badge1"), t("cert.img.badge2")],
+        seal: t("cert.img.seal"),
+    };
 }
 
 /** Hex copies of the Tiefsee tokens: canvas does not read CSS variables. */

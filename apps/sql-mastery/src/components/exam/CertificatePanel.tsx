@@ -3,19 +3,24 @@
 import { Award, Download, Linkedin } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
-import { useI18n } from "~/contexts/LanguageContext";
+import { useI18n, useLanguage } from "~/contexts/LanguageContext";
 import {
     canvasToBlob,
+    certificateFacts,
+    certificateText,
     certificateTitle,
+    formatIsoDate,
     getCertificateId,
     getIssued,
     getLinkedInAddToProfileUrl,
     issueCertificate,
+    issueDate,
     renderCertificate,
     type Certificate,
-    type CertificateText,
 } from "~/lib/certificate";
+import type { CertificateShareCard } from "~/lib/share/kinds";
 
+import { SqlShareTrigger } from "../share/ShareButtons";
 import { Sheet } from "../sheet/Sheet";
 
 const PREVIEW_DELAY_MS = 300;
@@ -23,10 +28,7 @@ const PREVIEW_DELAY_MS = 300;
 /**
  * The course certificate, once earned: a name field, a live preview, the PNG download and
  * LinkedIn's "Add to profile". The certificate is issued (its date fixed, so its ID stays the same)
- * on the first download.
- *
- * A certificate share card (another feature) belongs next to the download button: it can reuse
- * `renderCertificate()` with `certificateText()` below, and `issueCertificate()` before sharing.
+ * on the first download or the first export from the share dialog.
  */
 export function CertificatePanel({ certificate }: { certificate: Certificate }) {
     const { t, pick, language } = useI18n();
@@ -38,29 +40,29 @@ export function CertificatePanel({ certificate }: { certificate: Certificate }) 
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
 
-    const issuedAt = useMemo(() => (issued ? new Date(`${issued.date}T12:00:00Z`) : new Date()), [issued]);
+    const { t: rawT } = useLanguage();
+    const issuedDate = issued?.date ?? formatIsoDate(new Date());
+    const issuedAt = issueDate(issuedDate);
     const trimmed = name.trim();
     const certId = trimmed ? getCertificateId(trimmed, courseId, issuedAt) : "";
     const title = pick(certificateTitle(certificate.course));
 
     const text = useMemo(
-        (): CertificateText => ({
-            name: trimmed,
-            date: issuedAt.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" }),
-            completed: t("cert.img.completed"),
-            title,
-            scope: t("cert.img.scope", { levels: certificate.levelsTotal, stages: certificate.stagesTotal }),
-            exam: t("cert.img.exam", {
-                solved: certificate.exam?.solved ?? 0,
-                total: certificate.exam?.total ?? 0,
-            }),
-            role: t("cert.img.role"),
-            idLine: t("cert.img.id", { id: certId }),
-            badge: [t("cert.img.badge1"), t("cert.img.badge2")],
-            seal: t("cert.img.seal"),
-        }),
-        [trimmed, issuedAt, language, t, title, certificate, certId],
+        () => certificateText(certificateFacts(certificate, trimmed, issuedDate), rawT, language),
+        [certificate, trimmed, issuedDate, rawT, language],
     );
+
+    const shareCard = (date: string): CertificateShareCard => ({
+        ...certificateFacts(certificate, trimmed, date),
+        kind: "certificate",
+        courseName: title,
+    });
+    // Sharing the certificate image issues it, like a download: the name is locked from then on.
+    const commitShare = () => {
+        const entry = issueCertificate(courseId, trimmed);
+        setIssued(entry);
+        return shareCard(entry.date);
+    };
 
     // The preview follows the name, a moment after typing stops.
     useEffect(() => {
@@ -92,12 +94,9 @@ export function CertificatePanel({ certificate }: { certificate: Certificate }) 
         try {
             const entry = issueCertificate(courseId, trimmed);
             setIssued(entry);
-            const date = new Date(`${entry.date}T12:00:00Z`);
-            const canvas = await renderCertificate({
-                ...text,
-                date: date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" }),
-                idLine: t("cert.img.id", { id: getCertificateId(trimmed, courseId, date) }),
-            });
+            const canvas = await renderCertificate(
+                certificateText(certificateFacts(certificate, trimmed, entry.date), rawT, language),
+            );
             const url = URL.createObjectURL(await canvasToBlob(canvas));
             const link = document.createElement("a");
             link.href = url;
@@ -155,17 +154,21 @@ export function CertificatePanel({ certificate }: { certificate: Certificate }) 
                     </button>
                     {trimmed ? (
                         <a
-                            href={getLinkedInAddToProfileUrl(
-                                pick(certificateTitle(certificate.course)),
-                                certId,
-                                issuedAt,
-                            )}
+                            href={getLinkedInAddToProfileUrl(title, certId, issuedAt)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn-arcade btn-arcade-night btn-arcade-sm">
                             <Linkedin className="h-4 w-4" aria-hidden="true" />
                             {t("cert.linkedin")}
                         </a>
+                    ) : null}
+                    {trimmed ? (
+                        <SqlShareTrigger
+                            size="sm"
+                            label={t("share.button.certificate")}
+                            build={() => shareCard(issuedDate)}
+                            commit={commitShare}
+                        />
                     ) : null}
                 </div>
                 {failed && (
