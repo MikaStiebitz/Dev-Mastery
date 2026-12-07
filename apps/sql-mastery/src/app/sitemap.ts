@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { ALL_LEVELS, levelPath } from "~/content";
+import { EXAMS, examPath } from "~/content/exams";
 import { CHAPTER_SLUGS, chapterPath } from "~/lib/learn/chapters";
 import { pageUrl } from "~/lib/site";
 
@@ -18,6 +19,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
         })),
         { url: pageUrl("/playground/"), changeFrequency: "monthly", priority: 0.6 },
         { url: pageUrl("/shop/"), changeFrequency: "monthly", priority: 0.4 },
+        ...EXAMS.map(exam => ({
+            url: pageUrl(examPath(exam.course)),
+            changeFrequency: "monthly" as const,
+            priority: 0.5,
+        })),
         ...ALL_LEVELS.map(entry => ({
             url: pageUrl(levelPath(entry.level.id)),
             changeFrequency: "monthly" as const,

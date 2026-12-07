@@ -1,5 +1,6 @@
 import { accountTranslations } from "./account";
 import { builderStrings } from "./builder";
+import { examStrings } from "./exam";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
 import { coursesEn } from "./courses";
@@ -189,6 +190,7 @@ export const en = {
     ...accountTranslations.en,
     ...builderStrings.en,
     ...shopStrings.en,
+    ...examStrings.en,
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,

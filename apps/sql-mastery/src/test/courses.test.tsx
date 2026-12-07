@@ -44,6 +44,13 @@ function store(levelIds: string[], openedCourses?: string[]) {
 
 const inLanguage = (node: React.ReactNode) => render(<LanguageProvider>{node}</LanguageProvider>);
 
+/** A passed final exam: after a course's last level, an open exam comes before the next course. */
+const passExam = (course: string) =>
+    localStorage.setItem(
+        "sql-mastery-exams",
+        JSON.stringify({ [course]: { passed: true, bestSolved: 4, total: 4, attempts: 1, lastTaskIds: [] } }),
+    );
+
 /** Outside the Next.js build, `Link` drops the trailing slash that the static export adds back. */
 const expectHref = (element: Element, path: string) =>
     expect(element.getAttribute("href")?.replace(/\/?$/, "/")).toBe(path.replace(/\/?(#.*)?$/, "/$1"));
@@ -159,6 +166,7 @@ describe("level navigation", () => {
 
     it("offers the next course after a course's last level", async () => {
         store(beginnerIds);
+        passExam("beginner");
         inLanguage(<LevelView levelId={beginnerIds.at(-1)!} />);
         await act(async () => {});
         const onward = screen.getByRole("link", { name: /Next course: Advanced/ });
@@ -167,6 +175,7 @@ describe("level navigation", () => {
 
     it("picks the next course up where a learner who skipped ahead left off", async () => {
         store([...beginnerIds, ...advancedIds.slice(0, 3)], ["sql-advanced"]);
+        passExam("beginner");
         inLanguage(<LevelView levelId={beginnerIds.at(-1)!} />);
         await act(async () => {});
         expectHref(screen.getByRole("link", { name: /Next course: Advanced/ }), levelPath(advancedIds[3]!));
