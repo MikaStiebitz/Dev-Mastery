@@ -450,6 +450,14 @@ id or `null`. All three need the bearer token (`401 unauthorized` without one), 
 headers as every route, and spend the same per-account `RL_SYNC_USER` budget as `/v1/sync`
 (`429 rate_limited`, `Retry-After: 10`). A spent D1 quota answers `503 storage_quota_exhausted`.
 
+- **The app leaderboard** (`GET /v1/apps/:app/leaderboard`, `src/appBoard.ts`) is public like Git's
+  and writes nothing: an aggregate over `app_progress`, cached per app in memory (same TTL and read
+  budget as Git's board), re-checked against current names and visibility on every read. Points are
+  10 per level plus 5 for three stars (the coins SQL Mastery's shop pays); a token adds the caller's
+  own live standing (`me`). Each listed player carries their achievements, computed from their rows
+  by `src/sqlAchievements.ts`, which `apps/sql-mastery/src/test/achievements.test.ts` holds equal to
+  the game's own rules. Visibility is the account's one switch, `POST /v1/account/leaderboard`, so
+  hiding in one app hides in every app. No migration.
 - **Which apps.** `:app` must be in the registry in `src/apps.ts`; today that is only `sql`. Git and
   every unknown id answer `404 unknown_app`. Git is left out on purpose: its progress is the ledger
   behind `/v1/sync`, which prices levels and feeds the leaderboard and the classrooms. The reverse

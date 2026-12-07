@@ -9,48 +9,30 @@
  * A level the game has and this list lacks is answered in `rejected` and not stored. The client
  * keeps it locally and sends it again, so deploying the Worker after the site loses nothing.
  */
-export const SQL_LEVEL_IDS: readonly string[] = [
+export const SQL_COURSES: Readonly<Record<string, readonly string[]>> = {
+    beginner: ["select", "filter", "sort", "modify"],
+    "sql-advanced": ["aggregate", "group", "join", "logic", "bulk-modify"],
+};
+
+/**
+ * The stages in teaching order, each with its levels: the grouping the achievements are written
+ * against (`sqlAchievements.ts`). Stage ids are the game's own (`apps/sql-mastery/src/content`).
+ */
+export const SQL_STAGES: Readonly<Record<string, readonly string[]>> = {
     // Beginner course (beginner)
-    "select-all",
-    "pick-columns",
-    "calculate",
-    "distinct",
-    "where",
-    "compare",
-    "and-or",
-    "in",
-    "like",
-    "null",
-    "order-by",
-    "multi-sort",
-    "limit",
-    "offset",
-    "insert",
-    "update",
-    "delete",
-    "create-table",
+    select: ["select-all", "pick-columns", "calculate", "distinct"],
+    filter: ["where", "compare", "and-or", "in", "like", "null"],
+    sort: ["order-by", "multi-sort", "limit", "offset"],
+    modify: ["insert", "update", "delete", "create-table"],
     // Advanced course (sql-advanced)
-    "count-rows",
-    "count-null",
-    "sum-avg",
-    "min-max",
-    "group-by",
-    "group-sum",
-    "having",
-    "group-month",
-    "inner-join",
-    "join-three",
-    "left-join",
-    "left-join-count",
-    "join-revenue",
-    "self-join",
-    "case",
-    "coalesce",
-    "string-functions",
-    "date-functions",
-    "subquery-scalar",
-    "subquery-in",
-    "union",
-    "insert-select",
-    "update-subquery",
-];
+    aggregate: ["count-rows", "count-null", "sum-avg", "min-max"],
+    group: ["group-by", "group-sum", "having", "group-month"],
+    join: ["inner-join", "join-three", "left-join", "left-join-count", "join-revenue", "self-join"],
+    logic: ["case", "coalesce", "string-functions", "date-functions", "subquery-scalar", "subquery-in", "union"],
+    "bulk-modify": ["insert-select", "update-subquery"],
+};
+
+/** Every level id, in teaching order (the order a class shows them in). */
+export const SQL_LEVEL_IDS: readonly string[] = Object.values(SQL_COURSES).flatMap(stages =>
+    stages.flatMap(stage => SQL_STAGES[stage] ?? []),
+);
