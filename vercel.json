@@ -3,5 +3,6 @@
     "framework": null,
     "installCommand": "npm ci",
     "buildCommand": "npm run build -w git-mastery",
-    "outputDirectory": "apps/git-mastery/out"
+    "outputDirectory": "apps/git-mastery/out",
+    "ignoreCommand": "bash .github/scripts/vercel-ignore.sh"
 }

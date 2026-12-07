@@ -2,15 +2,25 @@ name: Deploy Next.js static export to GitHub Pages
 
 # Only a change that can alter the site deploys it. Every deploy ships a new service worker, and a
 # player with the old one gets "update available", so a merge that only touches SQL Mastery, the
-# account Worker or the docs must not redeploy Git Mastery.
+# account Worker or the docs must not redeploy Git Mastery. The package list is the packages this
+# app imports (apps/git-mastery/package.json); SQL's own packages/sql-engine is not in it. A new
+# package or a new file the build reads outside apps/git-mastery has to be added here.
+#
+# GitHub Pages must be set to "Source: GitHub Actions" (Settings > Pages). With "Deploy from a branch"
+# GitHub builds the repository root with Jekyll on every push to main, which puts the README on the
+# site until the next deploy from here, and for good when this workflow is path-filtered out.
 on:
     push:
         branches: [main]
         paths:
             - "apps/git-mastery/**"
-            - "packages/**"
+            - "packages/account/**"
+            - "packages/i18n/**"
+            - "packages/supporter/**"
+            - "packages/ui/**"
             - "package.json"
             - "package-lock.json"
+            - "tsconfig.base.json"
             - ".github/workflows/deploy.yml"
     workflow_dispatch:
 
@@ -19,9 +29,12 @@ permissions:
     pages: write
     id-token: write
 
+# One Pages deployment at a time, and a running one is never cancelled half way: a newer push waits
+# and only the newest waiting run goes on. The site stays on the old version until the new one is
+# complete (deploy-pages switches atomically), then the app's update notice offers the reload.
 concurrency:
     group: pages
-    cancel-in-progress: true
+    cancel-in-progress: false
 
 jobs:
     build:
