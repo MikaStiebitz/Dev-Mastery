@@ -1,0 +1,25 @@
+import type { MetadataRoute } from "next";
+
+import { ALL_LEVELS, COURSES, examPath, levelPath } from "~/content/courses";
+import { pageUrl } from "~/lib/site";
+
+export const dynamic = "force-static";
+
+/** Every page as the static export serves it, with the trailing slash that is its canonical form. */
+export default function sitemap(): MetadataRoute.Sitemap {
+    return [
+        { url: pageUrl("/"), changeFrequency: "weekly", priority: 1 },
+        { url: pageUrl("/exam/"), changeFrequency: "monthly", priority: 0.5 },
+        ...COURSES.map(course => ({
+            url: pageUrl(examPath(course.id)),
+            changeFrequency: "monthly" as const,
+            priority: 0.5,
+        })),
+        { url: pageUrl("/achievements/"), changeFrequency: "monthly", priority: 0.3 },
+        ...ALL_LEVELS.map(entry => ({
+            url: pageUrl(levelPath(entry.level.id)),
+            changeFrequency: "monthly" as const,
+            priority: 0.6,
+        })),
+    ];
+}

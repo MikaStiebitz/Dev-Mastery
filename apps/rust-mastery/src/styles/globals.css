@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+
+/* The shared primitives live in packages/ui, packages/account and packages/app; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
+
+/* Code is what this course teaches: every character has to look like the key that makes it. */
+@layer base {
+    code,
+    kbd,
+    pre,
+    [class*="--font-code"] {
+        font-variant-ligatures: none;
+        font-feature-settings:
+            "liga" 0,
+            "calt" 0;
+    }
+}
+
+/* Rust source in the cabinet's materials: a lined panel with a gutter. */
+@utility rs-code {
+    font-family: var(--font-code);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    tab-size: 4;
+}
+
+/* The compiler's message: rustc draws errors in red and notes in blue; the panel keeps that reading. */
+@utility rs-diagnostic {
+    font-family: var(--font-code);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    white-space: pre;
+}
+
+/* Printing a certificate prints the certificate and nothing else. */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .certificate-print,
+    .certificate-print * {
+        visibility: visible;
+    }
+    .certificate-print {
+        position: fixed;
+        inset: 0;
+        border: 0;
+    }
+    @page {
+        size: A4 landscape;
+        margin: 0;
+    }
+}
