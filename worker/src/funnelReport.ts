@@ -11,7 +11,7 @@
  * Column layout of the dataset (see `toDataPoint` in `funnelEvents.ts`):
  *   index1 "stage/level" (Git) or "sql:level-id" (SQL)
  *   blob1 kind · blob2 stage · blob3 level · blob4 language · blob5 mode · blob6 course
- *   blob7 app ("sql"; Git rows have none) · blob8 SQL level id
+ *   blob7 app ("sql", "python", "rust"; Git rows have none) · blob8 level id
  *   double1 seconds · double2 commands · double3 failed · double4 hints · double5 step
  *   double6 stars · double7 supersedes · double8 supersededStep · double9 schema version
  */
@@ -36,7 +36,7 @@ export const SCORE_WEIGHTS = Object.freeze({ abandon: 0.6, hints: 0.25, fails: 0
 export const FAILS_PER_CLEAR_CEILING = 5;
 
 /** Which app's funnel a report is about. Git is every row that is not marked "sql". */
-export const REPORT_APPS = ["git", "sql"] as const;
+export const REPORT_APPS = ["git", "sql", "python", "rust"] as const;
 export type ReportApp = (typeof REPORT_APPS)[number];
 
 export interface ReportArgs {
@@ -108,8 +108,8 @@ export function parseReportArgs(argv: readonly string[]): ReportArgs | { error: 
 /** The window clause. Only ever built from a checked integer, so the SQL cannot be steered. */
 function windowClause(days: number, app: ReportApp): string {
     if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) throw new RangeError(`invalid window: ${days} days`);
-    // Git rows predate blob7, so Git is "not SQL" rather than "is Git".
-    const appClause = app === "sql" ? "blob7 = 'sql'" : "blob7 != 'sql'";
+    // Git rows predate blob7, so Git is "not another app" rather than "is Git".
+    const appClause = app === "git" ? "blob7 != 'sql' AND blob7 != 'python' AND blob7 != 'rust'" : `blob7 = '${app}'`;
     return `timestamp > NOW() - INTERVAL '${days}' DAY AND double9 = ${SCHEMA_VERSION} AND ${appClause}`;
 }
 
@@ -211,9 +211,14 @@ export function knownSubjects(stageLevels: Readonly<Record<string, readonly numb
     return Object.entries(stageLevels).flatMap(([stage, levels]) => levels.map(level => `${stage}/${level}`));
 }
 
+/** Every level of an app that names its levels by id, as "<app>:level-id", in the order the game lists them. */
+export function knownIdSubjects(app: string, levelIds: readonly string[]): string[] {
+    return levelIds.map(id => `${app}:${id}`);
+}
+
 /** Every SQL level, as "sql:level-id", in the order the game lists them. */
 export function knownSqlSubjects(levelIds: readonly string[]): string[] {
-    return levelIds.map(id => `sql:${id}`);
+    return knownIdSubjects("sql", levelIds);
 }
 
 export function attentionScore(stats: Pick<LevelStats, "abandonRate" | "hintRate" | "failsPerClear">): number {

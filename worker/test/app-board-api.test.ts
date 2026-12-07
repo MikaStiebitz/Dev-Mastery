@@ -284,7 +284,7 @@ describe.skipIf(sqlite === null)("the SQL leaderboard through the Worker", () =>
     });
 
     it("does not answer for Git or for an app that does not exist", async () => {
-        for (const app of ["git", "python", "__proto__"]) {
+        for (const app of ["git", "cobol", "__proto__"]) {
             const reply = await call("GET", `/v1/apps/${app}/leaderboard`);
             expect(reply.status, app).toBe(404);
         }

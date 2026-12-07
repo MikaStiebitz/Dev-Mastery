@@ -496,7 +496,7 @@ describe.skipIf(sqlite === null)("other apps' progress through the Worker", () =
 
     describe("which apps exist", () => {
         it("answers Git and unknown apps with unknown_app, on every route", async () => {
-            for (const app of ["git", "python", "SQL", "__proto__", "constructor", "%73ql"]) {
+            for (const app of ["git", "cobol", "SQL", "__proto__", "constructor", "%73ql"]) {
                 for (const [method, action] of [
                     ["GET", "state"],
                     ["POST", "sync"],

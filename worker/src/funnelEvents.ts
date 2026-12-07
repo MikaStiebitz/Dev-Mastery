@@ -13,6 +13,8 @@
  */
 
 import { DIFFICULTY_STAGES, isKnownLevel } from "./catalog";
+import { PYTHON_LEVEL_IDS } from "./catalogs/python";
+import { RUST_LEVEL_IDS } from "./catalogs/rust";
 import { SQL_LEVEL_IDS } from "./catalogs/sql";
 
 /**
@@ -44,7 +46,7 @@ export const FUNNEL_LANGUAGES = ["de", "en", "es", "fa", "hi", "pt-BR", "tr"] as
  * exactly what it was before SQL Mastery had a funnel; every other app is named, and must be one
  * `apps.ts` knows.
  */
-export const FUNNEL_APPS = ["git", "sql"] as const;
+export const FUNNEL_APPS = ["git", "sql", "python", "rust"] as const;
 export type FunnelApp = (typeof FUNNEL_APPS)[number];
 
 /** What an unknown, well-formed language or course is recorded as. Never free text. */
@@ -113,6 +115,14 @@ const MODES = new Set<string>(FUNNEL_MODES);
 const LANGUAGES = new Set<string>(FUNNEL_LANGUAGES);
 const COURSES = new Set<string>(Object.keys(DIFFICULTY_STAGES));
 const SQL_LEVELS: ReadonlySet<string> = new Set(SQL_LEVEL_IDS);
+const PYTHON_LEVELS: ReadonlySet<string> = new Set(PYTHON_LEVEL_IDS);
+const RUST_LEVELS: ReadonlySet<string> = new Set(RUST_LEVEL_IDS);
+/** Every app but Git names its levels by id; the ids are the ones progress sync accepts for it. */
+const LEVELS_BY_APP: Readonly<Record<string, ReadonlySet<string>>> = {
+    sql: SQL_LEVELS,
+    python: PYTHON_LEVELS,
+    rust: RUST_LEVELS,
+};
 
 /** Short, lowercase, and nothing else — what a language code or a course id looks like. */
 const LANGUAGE_SHAPE = /^[a-z]{2,3}$/;
@@ -172,9 +182,13 @@ export function validateFunnelEvent(raw: unknown): FunnelEvent | null {
     if (app === "git") {
         if (raw.levelId !== undefined || !isKnownLevel(stage, level)) return null;
     } else {
-        // SQL names its level by id, checked against the same list progress sync uses, so a level
-        // added to the game is accepted here the moment it is accepted there.
-        if (typeof raw.levelId !== "string" || !LEVEL_ID_SHAPE.test(raw.levelId) || !SQL_LEVELS.has(raw.levelId)) {
+        // SQL and Python name their level by id, checked against the same list progress sync uses, so
+        // a level added to the game is accepted here the moment it is accepted there.
+        if (
+            typeof raw.levelId !== "string" ||
+            !LEVEL_ID_SHAPE.test(raw.levelId) ||
+            !LEVELS_BY_APP[app]?.has(raw.levelId)
+        ) {
             return null;
         }
         if (level < 1 || level > MAX_COURSE_LEVELS) return null;

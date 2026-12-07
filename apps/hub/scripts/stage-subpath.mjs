@@ -19,9 +19,11 @@ import { join, resolve } from "node:path";
  * The `_headers` file for a game staged under `/<prefix>`.
  *
  * @param {string} prefix e.g. "sql", without slashes
+ * @param {{ indexable?: boolean }} [options] `indexable`: the app has no domain of its own, so this copy
+ *     is its only home and search engines may index it (Python Mastery). Default: noindex.
  * @returns {string}
  */
-export function hubHeaders(prefix) {
+export function hubHeaders(prefix, { indexable = false } = {}) {
     const base = `/${prefix}`;
     return `# Written by apps/hub/scripts/stage-subpath.mjs for the copy served at devmastery.org${base}/.
 # Next puts a content hash in every file name under _next/static/, so those never change.
@@ -34,21 +36,21 @@ ${base}/sw.js
 ${base}/manifest.webmanifest
   Cache-Control: no-cache
 
-# The copy is not indexed: search engines should send people to the game's own domain, which is the
-# canonical home of every page (SQL Mastery's pages carry no canonical link that would say so).
+${indexable ? "# This app has no domain of its own, so this copy is its home and stays indexable." : "# The copy is not indexed: search engines should send people to the game's own domain, which is the\n# canonical home of every page (SQL Mastery's pages carry no canonical link that would say so)."}
 ${base}/*
-  X-Robots-Tag: noindex
-  X-Content-Type-Options: nosniff
+${indexable ? "" : "  X-Robots-Tag: noindex\n"}  X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 `;
 }
 
 async function main() {
-    const [appDir, rawPrefix] = process.argv.slice(2);
+    const args = process.argv.slice(2);
+    const indexable = args.includes("--indexable");
+    const [appDir, rawPrefix] = args.filter(arg => !arg.startsWith("--"));
     const prefix = (rawPrefix ?? "").replace(/^\/+|\/+$/g, "");
     if (!appDir || !/^[a-z][a-z0-9-]*$/.test(prefix)) {
-        console.error("usage: node apps/hub/scripts/stage-subpath.mjs <app dir> <prefix, e.g. sql>");
+        console.error("usage: node apps/hub/scripts/stage-subpath.mjs <app dir> <prefix, e.g. sql> [--indexable]");
         process.exit(1);
     }
     const out = resolve(appDir, "out");
@@ -63,7 +65,7 @@ async function main() {
     for (const stray of ["_headers", "CNAME", ".nojekyll"]) {
         await rm(join(dest, prefix, stray), { force: true });
     }
-    await writeFile(join(dest, "_headers"), hubHeaders(prefix));
+    await writeFile(join(dest, "_headers"), hubHeaders(prefix, { indexable }));
     console.log(`✓ ${out} staged at ${join(dest, prefix)} for devmastery.org/${prefix}/`);
 }
 
