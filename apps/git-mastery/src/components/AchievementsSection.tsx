@@ -72,6 +72,10 @@ export function AchievementsSection() {
                     <div className="flex flex-wrap items-center gap-3">
                         <RankChip score={progress.score} />
                         <ShareProgressButton size="sm" />
+                        <a href="#certificates" className="btn-arcade btn-arcade-sm btn-arcade-night">
+                            <Award className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                            {t("exam.certificates.link")}
+                        </a>
                     </div>
                 </div>
 

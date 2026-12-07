@@ -111,7 +111,7 @@ function buildHero(card: ShareCard, t: Translate, language: string): PosterHero 
                 title: card.certificate.title,
                 subtitle: card.holderName,
                 stats: [
-                    { value: number(card.certificate.levelsTotal), label: t("share.card.levels"), tone: C.lime },
+                    { value: number(card.certificate.levelsCertified), label: t("share.card.levels"), tone: C.lime },
                     { value: number(card.certificate.stagesTotal), label: t("share.card.stages"), tone: C.ink },
                 ],
                 keycap: { text: t("share.card.certified"), face: C.gold, edge: C.goldEdge },

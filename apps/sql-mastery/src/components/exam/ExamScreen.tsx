@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Course } from "~/content";
 import type { ExamPaper, ExamTask } from "~/content/exams";
-import { getCertificate } from "~/lib/certificate";
 import { recordExamOutcome, readExamResults, useExamResults } from "~/lib/exam/results";
 import {
     attemptStorageKey,
@@ -21,7 +20,7 @@ import {
     type ExamJournals,
     type ExamOutcome,
 } from "~/lib/exam/rules";
-import { useProgress } from "~/lib/progress";
+import { useCertificates } from "~/lib/useCertificates";
 
 import { ExamBriefing } from "./ExamBriefing";
 import { ExamResults } from "./ExamResults";
@@ -40,7 +39,6 @@ type Phase =
  * attempt over (hands it in, or starts a new one), this tab steps back instead of writing over it.
  */
 export function ExamScreen({ course, exam }: { course: Course; exam: ExamPaper }) {
-    const progress = useProgress();
     const results = useExamResults();
     const [phase, setPhase] = useState<Phase>({ name: "loading" });
     const attemptRef = useRef<ExamAttempt | null>(null);
@@ -55,7 +53,7 @@ export function ExamScreen({ course, exam }: { course: Course; exam: ExamPaper }
         [exam],
     );
 
-    const certificate = getCertificate(course, progress, results);
+    const certificate = useCertificates([course])[0]!;
     const record = results[course.id];
 
     const isCurrent = useCallback(

@@ -6,10 +6,8 @@ import Link from "next/link";
 import { useI18n } from "~/contexts/LanguageContext";
 import type { Course } from "~/content";
 import { examPath, findExam } from "~/content/exams";
-import { getCertificate } from "~/lib/certificate";
-import { useExamResults } from "~/lib/exam/results";
 import { taskCount } from "~/lib/exam/rules";
-import { EMPTY_PROGRESS, useHydrated, useProgress } from "~/lib/progress";
+import { useCertificates } from "~/lib/useCertificates";
 
 /**
  * The last row of a course's stage map: the final exam, and the certificate behind it. Locked until
@@ -17,13 +15,10 @@ import { EMPTY_PROGRESS, useHydrated, useProgress } from "~/lib/progress";
  */
 export function ExamCourseRow({ course }: { course: Course }) {
     const { t } = useI18n();
-    const hydrated = useHydrated();
-    const progress = useProgress();
-    const results = useExamResults();
+    const [certificate] = useCertificates([course]);
     const exam = findExam(course.id);
-    if (!exam) return null;
+    if (!exam || !certificate) return null;
 
-    const certificate = getCertificate(course, hydrated ? progress : EMPTY_PROGRESS, hydrated ? results : {});
     const state = certificate.earned ? "passed" : certificate.levelsComplete ? "ready" : "locked";
     const values = { minutes: exam.minutes, tasks: taskCount(exam), total: certificate.levelsTotal };
 

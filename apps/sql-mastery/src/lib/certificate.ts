@@ -20,6 +20,8 @@ export const CERTIFICATE_SIGNATORY = "Mika Stiebitz";
 export const CERTIFICATE_DOMAIN = "sqlmastery.app";
 /** localStorage: course id → { date first issued, name issued to } on this device. */
 export const CERTIFICATE_ISSUED_KEY = "sql-mastery-certificate-issued";
+/** localStorage: course ids whose certificate was earned on this device. Kept even if a course grows. */
+export const CERTIFICATE_KEPT_KEY = "sql-mastery-certificate-kept";
 
 /** A4 landscape, the shape people expect of a certificate. */
 export const CERTIFICATE_SIZE = { width: 2000, height: 1414 } as const;
@@ -38,6 +40,11 @@ export interface Certificate {
     course: Course;
     levelsTotal: number;
     levelsDone: number;
+    /**
+     * Levels the certificate vouches for: the whole course, or for a kept certificate whose course has
+     * grown since, the levels that were done.
+     */
+    levelsCertified: number;
     stagesTotal: number;
     levelsComplete: boolean;
     /** The passed exam's best result; null while it is not passed. */
@@ -47,23 +54,54 @@ export interface Certificate {
     earned: boolean;
 }
 
-export function getCertificate(course: Course, progress: Progress, exams: ExamResults): Certificate {
+/**
+ * `kept`: the certificate was earned before (see `isCertificateKept`). A certificate is never taken
+ * back: not when levels are added to its course, and not when the rules change.
+ */
+export function getCertificate(course: Course, progress: Progress, exams: ExamResults, kept = false): Certificate {
     const levels = courseLevels(course);
     const levelsDone = levels.filter(entry => progress.levels[entry.level.id]).length;
     const levelsComplete = levels.length > 0 && levelsDone === levels.length;
     const record = exams[course.id];
     // A course without an exam (none yet) cannot be certified: the exam is what the certificate says.
     const exam = findExam(course.id) && record?.passed ? { solved: record.bestSolved, total: record.total } : null;
+    const earned = (levelsComplete && exam !== null) || kept;
     return {
         course,
         levelsTotal: levels.length,
         levelsDone,
+        levelsCertified: levelsComplete || !kept ? levels.length : levelsDone || levels.length,
         stagesTotal: course.stages.length,
         levelsComplete,
         exam,
-        examPending: levelsComplete && exam === null,
-        earned: levelsComplete && exam !== null,
+        examPending: levelsComplete && !earned,
+        earned,
     };
+}
+
+function readKept(): string[] {
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem(CERTIFICATE_KEPT_KEY) ?? "[]");
+        return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+    } catch {
+        return [];
+    }
+}
+
+/** The course's certificate was earned on this device before: remembered, or issued (downloaded or shared). */
+export function isCertificateKept(courseId: string): boolean {
+    return readKept().includes(courseId) || getIssued(courseId) !== undefined;
+}
+
+/** Remember an earned certificate, so a later change to the course cannot take it back. */
+export function rememberCertificate(courseId: string): void {
+    const kept = readKept();
+    if (kept.includes(courseId)) return;
+    try {
+        localStorage.setItem(CERTIFICATE_KEPT_KEY, JSON.stringify([...kept, courseId]));
+    } catch {
+        // Storage blocked: the certificate shows while progress says so, it just is not remembered.
+    }
 }
 
 /** Short, stable, readable id: the same name, course and date always give the same one. */
@@ -181,7 +219,7 @@ export function certificateFacts(certificate: Certificate, name: string, date: s
         courseId: certificate.course.id,
         title: certificateTitle(certificate.course),
         date,
-        levelsTotal: certificate.levelsTotal,
+        levelsTotal: certificate.levelsCertified,
         stagesTotal: certificate.stagesTotal,
         examSolved: certificate.exam?.solved ?? 0,
         examTotal: certificate.exam?.total ?? 0,

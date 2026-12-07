@@ -35,7 +35,7 @@ import { getActiveClass } from "~/lib/classroom";
 import { nextInClass } from "~/components/classroom/student/nextInClass";
 import { getDifficultyForStage, getDifficultyProgress } from "~/lib/courseProgress";
 import { EXAM_RULES } from "~/lib/exam/rules";
-import { getGrandfatheredCourses } from "~/lib/exam/status";
+import { getKeptCertificates } from "~/lib/exam/status";
 import { seasonalBonus } from "~/lib/seasonalEvents";
 import { noteLevelCommand, noteLevelMistake } from "~/lib/levelTelemetry";
 
@@ -669,7 +669,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     courseProgress.levelsTotal > 0 &&
                     courseProgress.levelsDone === courseProgress.levelsTotal &&
                     !progressManager.hasPassedExam(course) &&
-                    !getGrandfatheredCourses()[course];
+                    !getKeptCertificates(progress.completedLevels)[course];
 
                 if (examIsNext) {
                     setTerminalOutput(prev => [

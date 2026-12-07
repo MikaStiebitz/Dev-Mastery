@@ -18,7 +18,7 @@ import {
     type ExamJournals,
     type ExamOutcome,
 } from "~/lib/exam/rules";
-import { getCourseExamState, getGrandfatheredCourses } from "~/lib/exam/status";
+import { getCourseExamState, getKeptCertificates } from "~/lib/exam/status";
 import type { ExamTask } from "~/lib/exam/types";
 import { examTaskIds, examTasks, getExamTask } from "~/levels/exams";
 import { ProgressManager } from "~/models/ProgressManager";
@@ -60,7 +60,7 @@ export function ExamScreen({ course }: { course: DifficultyLevel }) {
         const read = () => {
             progressManager.syncExamResults();
             setProgress(progressManager.getProgress());
-            setIssued(getGrandfatheredCourses());
+            setIssued(getKeptCertificates(progressManager.getProgress().completedLevels));
         };
         read();
         // This tab's own saves, and those of other tabs (an exam passed there).
