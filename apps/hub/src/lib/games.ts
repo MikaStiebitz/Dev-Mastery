@@ -18,6 +18,7 @@ export interface Game extends MasteryAppEntry {
 const COPY: Readonly<Record<string, { pitch: TranslationKey; facts: TranslationKey }>> = {
     git: { pitch: "git.pitch", facts: "git.facts" },
     sql: { pitch: "sql.pitch", facts: "sql.facts" },
+    frontend: { pitch: "frontend.pitch", facts: "frontend.facts" },
     agentic: { pitch: "agentic.pitch", facts: "agentic.facts" },
 };
 

@@ -39,6 +39,8 @@ SHARED='^(package\.json|package-lock\.json|tsconfig\.base\.json|\.github/workflo
 GIT='^(apps/git-mastery/|packages/(account|app|i18n|supporter|ui)/|worker/)'
 # sql: the app, the packages it imports (sql-engine is only SQL's), and worker/ (achievement parity test).
 SQL='^(apps/sql-mastery/|packages/(account|app|i18n|sql-engine|supporter|ui)/|worker/)'
+# frontend: the app, the packages it imports (the CSS and Tailwind engines live in the app), and worker/ (catalog parity test).
+FRONTEND='^(apps/frontend-mastery/|packages/(account|app|i18n|ui)/|worker/)'
 # agentic: the app, the packages it imports, and worker/ (catalog parity test).
 AGENTIC='^(apps/agentic-mastery/|packages/(account|app|i18n|ui)/|worker/)'
 # packages: the shared packages test and typecheck on their own.
@@ -51,25 +53,27 @@ HUB='^(apps/hub/|packages/(account|app|i18n|ui)/)'
 
 match() { printf '%s\n' "$files" | grep -Eq "$1"; }
 
-git=false sql=false agentic=false packages=false worker=false hub=false
+git=false sql=false frontend=false agentic=false packages=false worker=false hub=false
 if [ "$all" = true ] || match "$SHARED"; then
-    git=true sql=true agentic=true packages=true worker=true hub=true
+    git=true sql=true frontend=true agentic=true packages=true worker=true hub=true
 else
     match "$GIT" && git=true
     match "$SQL" && sql=true
+    match "$FRONTEND" && frontend=true
     match "$AGENTIC" && agentic=true
     match "$PACKAGES" && packages=true
     match "$WORKER" && worker=true
     match "$HUB" && hub=true
     # A file that is neither ignored nor in a known area (a new app, say) runs everything.
-    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$AGENTIC|$PACKAGES|$WORKER|$HUB" || true)
+    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$FRONTEND|$AGENTIC|$PACKAGES|$WORKER|$HUB" || true)
     if [ -n "$unknown" ]; then
-        git=true sql=true agentic=true packages=true worker=true hub=true
+        git=true sql=true frontend=true agentic=true packages=true worker=true hub=true
     fi
 fi
 
 echo "git=$git"
 echo "sql=$sql"
+echo "frontend=$frontend"
 echo "agentic=$agentic"
 echo "packages=$packages"
 echo "worker=$worker"
