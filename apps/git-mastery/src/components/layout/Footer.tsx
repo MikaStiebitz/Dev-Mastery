@@ -20,6 +20,8 @@ import { ProTipDisplay } from "../ProTipDisplay";
 import { InstallAppButton } from "../pwa/InstallAppButton";
 import { accountsEnabled } from "~/lib/accountApi";
 import { textDirection } from "~/lib/languages";
+import { hubHref } from "@mastery/app/registry";
+
 import { HUB_URL, SQL_MASTERY_NAME, SQL_MASTERY_URL } from "~/lib/site";
 
 interface FooterProps {
@@ -107,15 +109,14 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
 
                     {/* Project */}
                     <div className="flex flex-col gap-1">
-                        {HUB_URL ? (
-                            // Only in the copy under the hub: the way back to every game. A product name, so untranslated.
-                            <a
-                                href={HUB_URL}
-                                className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
-                                <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                                Dev Mastery
-                            </a>
-                        ) : null}
+                        {/* The way back to every app, in every build: the hub on this origin under
+                            devmastery.org, the public hub on gitmastery.me. A product name, so untranslated. */}
+                        <a
+                            href={hubHref(HUB_URL)}
+                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                            <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                            Dev Mastery
+                        </a>
                         <a
                             href="https://github.com/MikaStiebitz/Dev-Mastery"
                             target="_blank"

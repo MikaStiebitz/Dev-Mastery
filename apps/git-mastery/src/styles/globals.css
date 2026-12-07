@@ -3,6 +3,7 @@
 
 /* The shared primitives live in packages/ui; Tailwind only scans this app by default. */
 @source "../../../../packages/ui/src";
+@source "../../../../packages/app/src";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Purchased terminal skins — the material layer.

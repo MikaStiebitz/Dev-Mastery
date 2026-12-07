@@ -13,7 +13,7 @@ const config = {
         NEXT_PUBLIC_BUILD_ID: resolveBuildId(process.env),
     },
     // Workspace packages ship TypeScript source; Next compiles them like the app's own files.
-    transpilePackages: ["@mastery/i18n", "@mastery/ui"],
+    transpilePackages: ["@mastery/account", "@mastery/app", "@mastery/i18n", "@mastery/ui"],
     trailingSlash: true,
     images: { unoptimized: true },
 };

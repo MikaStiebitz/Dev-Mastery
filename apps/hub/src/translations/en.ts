@@ -15,6 +15,9 @@ export const en = {
     "nav.source": "Source code",
     "nav.language": "Language",
     "nav.home": "Dev Mastery home",
+    "nav.progress": "Progress",
+    "nav.signIn": "Sign in",
+    "nav.account": "Your account: {name}",
 
     "hero.lede":
         "Real commands, real databases, right in your browser. No install, no account. Pick a game and type your first command in seconds.",
@@ -40,14 +43,33 @@ export const en = {
     "sql.facts": "SQLite in the browser · query editor · exam + certificate",
 
     "next.title": "Next in the cabinet",
-    "next.intro": "Ideas for the next games. They will live right here, at devmastery.org.",
-    "next.idea": "Idea",
-    "next.terminal": "Shell basics: files, pipes, permissions, and the commands you use every day.",
-    "next.regex": "Build patterns until they match, one test string at a time.",
+    "next.intro": "The next apps on the way. They will live right here, at devmastery.org, with the same account.",
+    "next.idea": "Coming",
+
+    "progress.title": "Your progress",
+    "progress.intro":
+        "Every app in one place. Without an account this is what this browser saved; signed in, your account joins in, on every device.",
+    "progress.total": "{count} levels cleared in {apps} apps",
+    "progress.none": "Nothing played yet. Pick an app and type your first command.",
+    "progress.fromDevice": "on this device",
+    "progress.fromAccount": "in your account",
+    "account.title": "Your account",
+    "account.intro":
+        "Optional, and one for every Mastery app. Sign in here once: SQL Mastery and the apps to come pick it up on this site.",
+    "account.sharedNote": "Already have an account from Git Mastery or SQL Mastery? Sign in with it here.",
+    "account.signedInAs": "Signed in as {name}",
+    "account.adoptNote": "SQL Mastery and the apps to come use this sign-in on devmastery.org automatically.",
+    "account.gitNote":
+        "Git Mastery asks you to sign in there once more, so it can merge this device's progress with your account.",
+    "account.refresh": "Refresh",
+    "account.loading": "Loading your progress…",
+    "account.offline": "Could not reach the server. Showing the progress on this device.",
+    "account.signOutHint": "Signs you out on this site, in every app.",
+    "account.disabled": "Accounts are not available in this build. Your progress stays in your browser.",
 
     "rules.title": "House rules",
     "rules.intro":
-        "One arcade, one account. Play without signing in, or sign in once per game to keep your progress on every device.",
+        "One arcade, one account. Play without signing in, or sign in once here to keep your progress on every device.",
     "rules.file": "house-rules.txt",
     "rules.1": "The games are free and ad-free.",
     "rules.2": "No account needed. Your progress stays in your browser.",

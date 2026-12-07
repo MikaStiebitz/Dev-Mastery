@@ -1,0 +1,72 @@
+import { fillTemplate } from "@mastery/i18n/fillTemplate";
+
+/**
+ * The framework's own strings: the app switcher, the way back to the hub, the course tiers and the
+ * placement question. English and German ship here; any other language falls back to English, and an
+ * app can override any string (or add a language) with `messages`, like `@mastery/account`'s dialog.
+ */
+
+export const appStringsEn = {
+    "hub.name": "Dev Mastery",
+    "hub.back": "All apps",
+    "hub.backHint": "Back to Dev Mastery, the hub of every app",
+    "switcher.label": "Switch app",
+    "switcher.title": "Mastery apps",
+    "switcher.hub": "Dev Mastery hub",
+    "switcher.hubHint": "Progress, account and every app",
+    "switcher.current": "You are here",
+    "switcher.soon": "Coming soon",
+
+    "tier.beginner": "Beginner",
+    "tier.advanced": "Advanced",
+    "tier.pro": "Pro",
+
+    "placement.title": "Where do you want to start?",
+    "placement.intro": "A few quick questions, so you do not have to sit through what you already know.",
+    "placement.result": "We suggest the {tier} course.",
+    "placement.start": "Start {course}",
+    "placement.skip": "Start from the beginning",
+    "placement.dismiss": "Hide the question",
+    "placement.question": "Question {index} of {count}",
+} as const;
+
+export type AppStringKey = keyof typeof appStringsEn;
+
+export const appStringsDe: Record<AppStringKey, string> = {
+    "hub.name": "Dev Mastery",
+    "hub.back": "Alle Apps",
+    "hub.backHint": "Zurück zu Dev Mastery, dem Hub aller Apps",
+    "switcher.label": "App wechseln",
+    "switcher.title": "Mastery-Apps",
+    "switcher.hub": "Dev-Mastery-Hub",
+    "switcher.hubHint": "Fortschritt, Konto und alle Apps",
+    "switcher.current": "Du bist hier",
+    "switcher.soon": "Bald",
+
+    "tier.beginner": "Einsteiger",
+    "tier.advanced": "Fortgeschritten",
+    "tier.pro": "Profi",
+
+    "placement.title": "Wo möchtest du einsteigen?",
+    "placement.intro": "Ein paar kurze Fragen, damit du nicht durcharbeiten musst, was du schon kannst.",
+    "placement.result": "Wir empfehlen dir den Kurs {tier}.",
+    "placement.start": "{course} starten",
+    "placement.skip": "Von vorn beginnen",
+    "placement.dismiss": "Frage ausblenden",
+    "placement.question": "Frage {index} von {count}",
+};
+
+const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>> = { en: appStringsEn, de: appStringsDe };
+
+export type AppTranslate = (key: AppStringKey, values?: Readonly<Record<string, string | number>>) => string;
+
+export function createAppTranslator(
+    language: string,
+    messages?: Partial<Record<AppStringKey, string>>,
+): AppTranslate {
+    const table = BUILT_IN[language] ?? appStringsEn;
+    return (key, values) => {
+        const text = messages?.[key] ?? table[key] ?? appStringsEn[key];
+        return values ? fillTemplate(text, values, language) : text;
+    };
+}

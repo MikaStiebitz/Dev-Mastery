@@ -1,14 +1,15 @@
 "use client";
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
+import { AppSwitcher } from "@mastery/app/AppSwitcher";
 import {
     BookOpen,
     Coins,
     FlaskConical,
     Gamepad2,
-    GitBranch,
     Github,
     GraduationCap,
+    LayoutGrid,
     School,
     Star,
     Trophy,
@@ -22,11 +23,11 @@ import { LANGUAGES } from "~/lib/languages";
 import { summary, useHydrated, useProgress } from "~/lib/progress";
 import { formatStars, useRepoStars } from "~/lib/repoStars";
 import { useCoins } from "~/lib/shopStore";
-import { GIT_MASTERY_URL, REPOSITORY_URL } from "~/lib/site";
+import { GIT_MASTERY_URL, HUB_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { AccountButton } from "./AccountButton";
 import { SupportButton } from "../support/SupportButton";
-import { Brand } from "./Brand";
+import { Brand, BrandMark } from "./Brand";
 
 /**
  * A lean version of Git Mastery's bar: the same sticky void strip with a 2px rule, the keycap, the
@@ -96,7 +97,35 @@ export function Navbar() {
             <nav
                 className="container mx-auto flex min-h-16 items-center gap-1.5 px-4 sm:gap-3"
                 aria-label={t("nav.main")}>
-                <Brand className="sm:me-3" compact />
+                <Brand className="max-sm:hidden sm:me-1" compact />
+
+                {/* The hub and the other Mastery apps, the same chip as in every app's bar. A phone has
+                    no room for the chip next to the logo, so there the logo opens the switcher, whose
+                    "SQL Mastery" entry leads home; a small grid badge says it is a menu. */}
+                <AppSwitcher
+                    current="sql"
+                    language={language}
+                    hubUrl={HUB_URL}
+                    overrides={{ git: GIT_MASTERY_URL }}
+                    className="sm:hidden"
+                    trigger={
+                        <span className="group relative">
+                            <BrandMark />
+                            <span className="border-gm-void bg-gm-night text-gm-lime absolute -end-1.5 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full border">
+                                <LayoutGrid className="h-2.5 w-2.5" aria-hidden="true" />
+                            </span>
+                        </span>
+                    }
+                />
+                <AppSwitcher
+                    current="sql"
+                    language={language}
+                    hubUrl={HUB_URL}
+                    overrides={{ git: GIT_MASTERY_URL }}
+                    className="max-sm:hidden"
+                    labelClassName="hidden xl:inline"
+                    triggerClassName="sm:me-2"
+                />
 
                 {/* With the Class link a phone needs every pixel, so the links lose their padding
                     there; a build without accounts keeps the roomier links it always had. */}
@@ -176,13 +205,6 @@ export function Navbar() {
 
                     <AccountButton />
 
-                    <a
-                        href={GIT_MASTERY_URL}
-                        title={t("nav.sisterHint")}
-                        className="group border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan hidden h-10 items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 lg:flex">
-                        <GitBranch className="text-gm-grape-hi h-4 w-4" aria-hidden="true" />
-                        {t("nav.sister")}
-                    </a>
                     <a
                         href={REPOSITORY_URL}
                         target="_blank"

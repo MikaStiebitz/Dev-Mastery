@@ -18,6 +18,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { useEngineVersion } from "~/lib/engine";
 import { InstallAppButton } from "~/components/pwa/InstallAppButton";
 import { GIT_MASTERY_URL, HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { hubHref } from "@mastery/app/registry";
 
 import { useCheatText } from "~/components/cheatsheet/useCheatText";
 import { useErrorText } from "~/components/errors/useErrorText";
@@ -92,13 +93,12 @@ export function Footer() {
                 </nav>
 
                 <div className="flex flex-col gap-1">
-                    {HUB_URL ? (
-                        // Only in the copy under the hub: the way back to every game. A product name, so untranslated.
-                        <a href={HUB_URL} className={linkClass}>
-                            <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                            Dev Mastery
-                        </a>
-                    ) : null}
+                    {/* The way back to every app, in every build: the hub on this origin under
+                        devmastery.org, the public hub on sqlmastery.app. A product name, so untranslated. */}
+                    <a href={hubHref(HUB_URL)} className={linkClass}>
+                        <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                        Dev Mastery
+                    </a>
                     <a href={GIT_MASTERY_URL} className={linkClass}>
                         <GitBranch className="text-gm-grape-hi h-4 w-4" aria-hidden="true" />
                         {t("footer.sister")}

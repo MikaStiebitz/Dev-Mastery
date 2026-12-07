@@ -1,6 +1,7 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HubAccountProvider } from "~/components/account/HubAccountProvider";
 import { HomePage } from "~/components/home/HomePage";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 
@@ -25,7 +26,9 @@ async function renderHome() {
     await act(async () => {
         render(
             <LanguageProvider>
-                <HomePage />
+                <HubAccountProvider baseUrl="">
+                    <HomePage />
+                </HubAccountProvider>
             </LanguageProvider>,
         );
     });
@@ -36,8 +39,13 @@ describe("the hub's home page", () => {
         localStorage.setItem("dev-mastery-language", "en");
         localStorage.setItem("dev-mastery-language-explicit", "1");
         await renderHome();
-        expect(screen.getByRole("link", { name: /play git mastery/i })).toHaveAttribute("href", "/git/");
-        expect(screen.getByRole("link", { name: /play sql mastery/i })).toHaveAttribute("href", "/sql/");
+        // In the cabinet and on the progress board.
+        for (const link of screen.getAllByRole("link", { name: /play git mastery/i })) {
+            expect(link).toHaveAttribute("href", "/git/");
+        }
+        for (const link of screen.getAllByRole("link", { name: /play sql mastery/i })) {
+            expect(link).toHaveAttribute("href", "/sql/");
+        }
         expect(screen.getByRole("link", { name: /gitmastery\.me/i })).toHaveAttribute("href", "https://gitmastery.me/");
         expect(screen.getByRole("link", { name: /pick a game/i })).toHaveAttribute("href", "#games");
     });
@@ -55,9 +63,68 @@ describe("the hub's home page", () => {
         );
         await renderHome();
         const links = screen.getAllByRole("link", { name: "Git Mastery weiterspielen" });
-        expect(links.length).toBe(2); // the hero and the cabinet
+        expect(links.length).toBe(3); // the hero, the cabinet and the progress board
         for (const link of links) expect(link).toHaveAttribute("href", "/git/");
-        expect(screen.getByText("2 Level geschafft · 30 Münzen")).toBeInTheDocument();
-        expect(screen.getByText("1 Level geschafft · 3 Sterne")).toBeInTheDocument();
+        // In the cabinet and on the progress board.
+        expect(screen.getAllByText("2 Level geschafft · 30 Münzen")).toHaveLength(2);
+        expect(screen.getAllByText("1 Level geschafft · 3 Sterne")).toHaveLength(2);
+        expect(screen.getByText("3 Level in 2 Apps geschafft")).toBeInTheDocument();
+    });
+});
+
+describe("the catalogue and the account", () => {
+    it("announces the coming apps as slots without links, and no Regex", async () => {
+        localStorage.setItem("dev-mastery-language", "en");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        await renderHome();
+        for (const name of ["Terminal Mastery", "API Mastery", "Frontend Mastery", "Python Basics", "Rust Mastery", "Agentic Mastery"]) {
+            expect(screen.getByText(name)).toBeInTheDocument();
+            expect(screen.queryByRole("link", { name: new RegExp(name) })).toBeNull();
+        }
+        expect(screen.queryByText(/Regex/)).toBeNull();
+    });
+
+    it("says when a build has no accounts", async () => {
+        localStorage.setItem("dev-mastery-language", "de");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        await renderHome();
+        expect(screen.getByText(/Konten gibt es in diesem Build nicht/)).toBeInTheDocument();
+    });
+
+    it("signs in once and shows every app's progress from the account", async () => {
+        localStorage.setItem("dev-mastery-language", "de");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+            if (url.endsWith("/v1/auth/login")) {
+                expect(JSON.parse(String(init?.body))).toEqual({ username: "mika", password: "geheim123" });
+                return new Response(JSON.stringify({ token: "tok", expiresAt: "", username: "mika", role: "student" }));
+            }
+            if (url.endsWith("/v1/state")) {
+                return new Response(JSON.stringify({ state: { completedLevels: { Intro: [1, 2, 3] }, coins: 50 } }));
+            }
+            return new Response(JSON.stringify({ levels: {} }));
+        });
+        vi.stubGlobal("fetch", fetch);
+        await act(async () => {
+            render(
+                <LanguageProvider>
+                    <HubAccountProvider baseUrl="https://api.example">
+                        <HomePage />
+                    </HubAccountProvider>
+                </LanguageProvider>,
+            );
+        });
+        fireEvent.change(screen.getByLabelText("Benutzername"), { target: { value: "mika" } });
+        fireEvent.change(screen.getByLabelText("Passwort"), { target: { value: "geheim123" } });
+        await act(async () => {
+            // The second "Anmelden" is the form's submit button; the first picks the sign-in tab.
+            fireEvent.click(screen.getAllByRole("button", { name: "Anmelden" })[1]!);
+        });
+        expect(await screen.findByText("Angemeldet als mika")).toBeInTheDocument();
+        expect(await screen.findByText("3 Level geschafft · 50 Münzen")).toBeInTheDocument();
+        expect(screen.getByText("in deinem Konto")).toBeInTheDocument();
+        // The apps on this origin pick the sign-in up from here.
+        expect(localStorage.getItem("dev-mastery-token")).toBe("tok");
+        vi.unstubAllGlobals();
     });
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, Database, GitBranch } from "lucide-react";
+import { AppIcon } from "@mastery/app/AppIcon";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -22,18 +23,15 @@ export default function NotFound() {
                         <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
                         {t("notFound.home")}
                     </Link>
-                    {GAMES.map(game => {
-                        const Icon = game.id === "git" ? GitBranch : Database;
-                        return (
-                            <a
-                                key={game.id}
-                                href={game.path}
-                                className={`palette-${game.id} btn-arcade btn-arcade-sm btn-arcade-night`}>
-                                <Icon className="text-gm-lime h-4 w-4" aria-hidden="true" />
-                                {game.name}
-                            </a>
-                        );
-                    })}
+                    {GAMES.map(game => (
+                        <a
+                            key={game.id}
+                            href={game.path}
+                            className={`${game.palette} btn-arcade btn-arcade-sm btn-arcade-night`}>
+                            <AppIcon name={game.icon} className="text-gm-lime h-4 w-4" />
+                            {game.name}
+                        </a>
+                    ))}
                 </div>
             </div>
         </section>

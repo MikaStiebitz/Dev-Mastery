@@ -19,6 +19,7 @@
         "typecheck": "tsc --noEmit -p ."
     },
     "dependencies": {
+        "@mastery/app": "*",
         "@mastery/i18n": "*",
         "@mastery/supporter": "*",
         "@mastery/ui": "*",

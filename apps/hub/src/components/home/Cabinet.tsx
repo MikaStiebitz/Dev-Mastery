@@ -1,29 +1,39 @@
 "use client";
 
-import { ArrowUpRight, CheckCircle2, Database, GitBranch, Play } from "lucide-react";
+import { AppIcon } from "@mastery/app/AppIcon";
+import { localize } from "@mastery/app/registry";
+import { ArrowUpRight, CheckCircle2, Play } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { domainUrl, type Game } from "~/lib/games";
 import type { GameProgress } from "~/lib/progress";
 
-const ICONS = { git: GitBranch, sql: Database } as const;
-const DEMO_TILT = { git: "-1.4deg", sql: "1.2deg" } as const;
+const DEMO_TILTS = ["-1.4deg", "1.2deg"] as const;
 
 /**
  * One game's cabinet: painted in the game's own colours (palettes.css), with its attract-mode screen,
  * a sentence on what you do there, your progress on this device and the way in.
  */
-export function Cabinet({ game, progress, screen }: { game: Game; progress: GameProgress | null; screen: ReactNode }) {
-    const { t } = useI18n();
-    const Icon = ICONS[game.id];
+export function Cabinet({
+    game,
+    progress,
+    screen,
+    index = 0,
+}: {
+    game: Game;
+    progress: GameProgress | null;
+    screen: ReactNode;
+    index?: number;
+}) {
+    const { t, language } = useI18n();
     const own = domainUrl(game);
     const headingId = `cabinet-${game.id}`;
 
     const progressText = progress
         ? progress.levels === 1 && progress.points === 0
             ? t("games.progressOne")
-            : t(game.id === "git" ? "games.progressGit" : "games.progressSql", {
+            : t(progress.pointsKind === "coins" ? "games.progressGit" : "games.progressSql", {
                   count: progress.levels,
                   coins: progress.points,
                   stars: progress.points,
@@ -33,11 +43,11 @@ export function Cabinet({ game, progress, screen }: { game: Game; progress: Game
     return (
         <article
             aria-labelledby={headingId}
-            className={`palette-${game.id} cabinet flex flex-col overflow-hidden`}
-            style={{ "--tilt": DEMO_TILT[game.id] } as CSSProperties}>
+            className={`${game.palette} cabinet flex flex-col overflow-hidden`}
+            style={{ "--tilt": DEMO_TILTS[index % DEMO_TILTS.length] } as CSSProperties}>
             <header className="border-gm-line bg-gm-deep flex items-center gap-3 border-b-2 px-5 py-4">
                 <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-11 w-11 shrink-0 items-center justify-center rounded-[0.8rem] border-2 shadow-[0_4px_0_var(--color-gm-grape-edge)]">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
+                    <AppIcon name={game.icon} className="h-6 w-6" />
                 </span>
                 <h3
                     id={headingId}
@@ -52,8 +62,10 @@ export function Cabinet({ game, progress, screen }: { game: Game; progress: Game
             <div className="p-4 sm:p-5">{screen}</div>
 
             <div className="flex flex-1 flex-col gap-4 px-5 pb-6 sm:px-6">
-                <p className="text-gm-ink-soft leading-relaxed text-pretty">{t(game.pitch)}</p>
-                <p className="font-code text-gm-ink-dim text-xs leading-relaxed">{t(game.facts)}</p>
+                <p className="text-gm-ink-soft leading-relaxed text-pretty">
+                    {game.pitch ? t(game.pitch) : localize(game.tagline, language)}
+                </p>
+                {game.facts ? <p className="font-code text-gm-ink-dim text-xs leading-relaxed">{t(game.facts)}</p> : null}
 
                 <p className="flex items-center gap-2 text-sm font-semibold" aria-live="polite">
                     {progressText ? (

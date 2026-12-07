@@ -4,13 +4,18 @@ import { createAccountClient, type LevelProgressSource } from "@mastery/account"
 import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
+import { adoptHubSession } from "@mastery/app/hubSession";
 import { useMemo, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
-import { ACCOUNT_APP, ACCOUNT_APP_NAME, accountOutbox } from "~/lib/accountSync";
+import { ACCOUNT_APP, ACCOUNT_APP_NAME, accountOutbox, accountSession } from "~/lib/accountSync";
 import { SQL_EXTRAS_APP, sqlExtrasSource } from "~/lib/extrasSync";
 import { currentCourse, nextOpenLevel, readProgress, replaceLevels, subscribeProgress } from "~/lib/progress";
+
+// Under the hub (devmastery.org/sql), a sign-in made on the hub carries over before the account engine
+// starts; on sqlmastery.app there is no hub session on this origin and this does nothing.
+if (typeof window !== "undefined") adoptHubSession(ACCOUNT_APP, accountSession);
 
 /** SQL Mastery's progress as the account sync sees it: level records, and the next open level. */
 export const sqlProgressSource: LevelProgressSource = {

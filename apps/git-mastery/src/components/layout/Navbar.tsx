@@ -21,6 +21,8 @@ import {
     HelpCircle,
     Settings,
     Check,
+    ChevronDown,
+    Ellipsis,
     Gamepad2,
     ShoppingCart,
     UserRound,
@@ -28,11 +30,13 @@ import {
     LifeBuoy,
     School,
     MessagesSquare,
-    Database,
 } from "lucide-react";
+import { AppSwitcher } from "@mastery/app/AppSwitcher";
+import { hubHref } from "@mastery/app/registry";
+import { Menu as DropdownMenu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { useGameContext } from "~/contexts/GameContext";
 import { useLanguage } from "~/contexts/LanguageContext";
-import { LANGUAGES, textDirection, type Language } from "~/lib/languages";
+import { LANGUAGES, type Language } from "~/lib/languages";
 import { ClientOnly } from "~/components/ClientOnly";
 import { BadgeDisplay } from "~/components/BadgeDisplay";
 import { DebugModal } from "~/components/DebugModal";
@@ -49,7 +53,7 @@ import { eventName } from "~/components/seasonal/seasonMeta";
 import { SEASONAL_COIN_MULTIPLIER } from "~/lib/seasonalEvents";
 import { env } from "~/env";
 import { OfflineNotice } from "~/components/pwa/OfflineNotice";
-import { SQL_MASTERY_NAME, SQL_MASTERY_URL } from "~/lib/site";
+import { HUB_URL, SQL_MASTERY_URL } from "~/lib/site";
 
 interface NavbarProps {
     showLevelInfo?: boolean;
@@ -303,26 +307,73 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     );
 
     /**
-     * The way over to SQL Mastery, the sister game, which links back here from its own bar.
-     *
-     * On a desktop it is a round icon chip at the end of the utility icons, next to the GitHub chip:
-     * an account build has no room for a label (measured signed in, in Spanish and Turkish: before
-     * the chip 59px were spare at xl and 21px at 2xl; "SQL Mastery" with its icon needs about 120).
-     * The border and the lime glyph set it apart from the borderless page icons, the title names it
-     * on hover, and the drawer and the footer carry the full name. Same tab, like SQL Mastery's link
-     * to Git Mastery, so both directions behave alike.
+     * The way to the hub and the other Mastery apps (SQL Mastery and the ones to come): one labelled
+     * "Apps" chip beside the logo, the same in every app's bar (@mastery/app). It replaced the lone
+     * database icon that used to stand for SQL Mastery among the utilities.
      */
-    const sqlChip = (className = "") => (
-        <a
-            href={SQL_MASTERY_URL}
-            title={`${SQL_MASTERY_NAME} · ${t("nav.sqlMasteryHint")}`}
-            className={cn(
-                "border-gm-line bg-gm-night hover:border-gm-grape-hi hover:bg-gm-deep focus-visible:outline-gm-cyan inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2",
-                className,
-            )}>
-            <Database className="text-gm-lime h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">{SQL_MASTERY_NAME}</span>
-        </a>
+    const switcherMessages = {
+        "switcher.label": t("nav.apps"),
+        "switcher.title": t("nav.appsTitle"),
+        "switcher.hub": t("nav.hub"),
+        "switcher.hubHint": t("nav.hubHint"),
+        "switcher.current": t("nav.appsCurrent"),
+        "switcher.soon": t("nav.appsSoon"),
+    };
+
+    /**
+     * Everything that is not a place to play, behind one labelled "More" button: the reference pages,
+     * the board and the classroom, the language, support and the repository. Each entry carries its
+     * name next to its icon, so nothing in the bar has to be guessed from a glyph.
+     */
+    const moreMenu = (
+        <DropdownMenu
+            label={t("nav.more")}
+            title={t("nav.more")}
+            triggerClassName="text-gm-ink-soft hover:bg-gm-deep hover:text-gm-ink focus-visible:outline-gm-cyan aria-expanded:bg-gm-deep aria-expanded:text-gm-ink inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[0.85rem] px-3 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2"
+            trigger={
+                <>
+                    <Ellipsis className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t("nav.more")}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                </>
+            }>
+            <MenuLabel>{t("nav.menuHelp")}</MenuLabel>
+            {referenceLinks.map(({ href, label, icon: Icon, current }) => (
+                <MenuItem key={href} asChild current={current}>
+                    <Link href={href}>
+                        <Icon className="text-gm-ink-dim h-4 w-4 shrink-0" aria-hidden="true" />
+                        {label}
+                    </Link>
+                </MenuItem>
+            ))}
+            <MenuSeparator />
+            <MenuItem onClick={() => setLanguageDialogOpen(true)}>
+                <Languages className="text-gm-cyan h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1">{t("nav.language")}</span>
+                <span className="text-gm-ink-dim text-xs">
+                    {LANGUAGES.find(l => l.code === language)?.nativeName ?? language.toUpperCase()}
+                </span>
+            </MenuItem>
+            <MenuSeparator />
+            <MenuLabel>{t("nav.menuCommunity")}</MenuLabel>
+            <MenuItem onClick={openSponsor}>
+                <Heart
+                    className={`text-gm-gold h-4 w-4 shrink-0 ${isSupporter ? "fill-current" : ""}`}
+                    aria-hidden="true"
+                />
+                {sponsorLabel}
+            </MenuItem>
+            <MenuItem asChild>
+                <a href="https://github.com/MikaStiebitz/Dev-Mastery" target="_blank" rel="noopener noreferrer">
+                    <Github className="text-gm-ink-dim h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{t("nav.starOnGithub")}</span>
+                    <span className="flex items-center gap-1 text-xs font-bold tabular-nums">
+                        {formattedRepoStars}
+                        <Star className="fill-gm-gold text-gm-gold h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                </a>
+            </MenuItem>
+        </DropdownMenu>
     );
 
     /**
@@ -440,6 +491,15 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                     <span className="font-display text-gm-ink hidden text-lg sm:inline">GitMastery</span>
                 </Link>
 
+                <AppSwitcher
+                    current="git"
+                    language={language}
+                    hubUrl={HUB_URL}
+                    overrides={{ sql: SQL_MASTERY_URL }}
+                    messages={switcherMessages}
+                    labelClassName="hidden md:inline"
+                />
+
                 {/* Which page you're on. The level you're playing is deliberately NOT repeated here:
                     the level page's own header already states "Level 4 · Remote Repositories" directly
                     above the content, and a second truncated copy of it ("L4 Remote Repositori…") only
@@ -457,91 +517,32 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                     </span>
                 )}
 
-                {/* Account builds carry three more controls (board, classroom, account); they only fit
-                    up to 2xl with the tighter lg spacing and padding, measured at 1280 to 1440px with
-                    a signed-in user in Spanish and Turkish, the longest languages. At 2xl the gaps are
-                    10px, not 12: the SQL Mastery chip costs the row 10px, and with two badges (500 XP
-                    and ten levels, a common state) that tipped a signed-in bar at 1536px into sideways
-                    scrolling even in English and German. */}
-                <div className={cn("ms-auto flex items-center gap-2", auth.enabled ? "2xl:gap-2.5" : "xl:gap-3")}>
-                    {/* Empty until the first badge is earned, and an empty box would still take a gap
-                        of the row: 10px that the SQL Mastery chip needs at 2xl in Spanish and Turkish. */}
+                {/* The bar in three groups: where to play (labelled), "More" for everything else
+                    (labelled entries in a menu), and what you have (purse, account, next level). */}
+                <div className="ms-auto flex items-center gap-2">
+                    {/* Empty until the first badge is earned, and an empty box would still take a gap. */}
                     <div className="hidden 2xl:block 2xl:empty:hidden">
                         <BadgeDisplay />
                     </div>
 
-                    {/* Where you can go. Labelled as soon as they fit (measured: the full set needs
-                        more room than 1280px leaves, three fit from xl), and the page you're on stays
-                        in the bar as a pressed key instead of disappearing. Home is the logo here, so
-                        the bar keeps its three places to play; the mobile menu still lists Home. */}
+                    {/* Where you can go: the three places to play, with their names. Home is the
+                        logo; the page you're on stays in the bar as a pressed key. */}
                     <ul className="hidden items-center gap-1 lg:flex">
                         {primaryLinks
                             .filter(link => link.href !== "/")
                             .map(({ href, label, icon: Icon, current }) => (
                                 <li key={href}>
-                                    <Button
-                                        variant={current ? "secondary" : "ghost"}
-                                        className={cn("px-3", auth.enabled ? "2xl:px-4" : "xl:px-4")}
-                                        asChild>
+                                    <Button variant={current ? "secondary" : "ghost"} className="px-3" asChild>
                                         <Link href={href} aria-current={current ? "page" : undefined} title={label}>
                                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                            <span className="hidden xl:inline">{label}</span>
-                                            <span className="sr-only xl:hidden">{label}</span>
+                                            <span>{label}</span>
                                         </Link>
                                     </Button>
                                 </li>
                             ))}
                     </ul>
 
-                    {/* Reference pages and settings. Deliberately quieter than the destinations
-                        above — same icons, smaller and without labels — so the row reads as two
-                        groups rather than one undifferentiated strip of glyphs. The buttons are 32px
-                        wide, not 36: the 28px that saves in an account build is what lets the SQL
-                        Mastery chip fit at xl with a four- or five-digit coin balance in es/tr. */}
-                    <div className="hidden items-center gap-0.5 lg:flex">
-                        <span className="bg-gm-line me-1.5 h-6 w-px shrink-0" aria-hidden="true" />
-
-                        {referenceLinks.map(({ href, label, icon: Icon, current }) => (
-                            <Button
-                                key={href}
-                                variant={current ? "secondary" : "ghost"}
-                                size="icon"
-                                className="h-9 w-8"
-                                asChild>
-                                <Link href={href} aria-current={current ? "page" : undefined} title={label}>
-                                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                    <span className="sr-only">{label}</span>
-                                </Link>
-                            </Button>
-                        ))}
-
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-8"
-                            onClick={() => setLanguageDialogOpen(true)}
-                            title={t("nav.language")}
-                            aria-label={t("nav.language")}>
-                            <Languages className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-9 w-8"
-                            onClick={openSponsor}
-                            title={sponsorLabel}
-                            aria-label={sponsorLabel}>
-                            <Heart
-                                className={`text-gm-gold h-4 w-4 ${isSupporter ? "fill-current" : ""}`}
-                                aria-hidden="true"
-                            />
-                        </Button>
-
-                        {sqlChip()}
-
-                        {starChip("hidden 2xl:inline-flex")}
-                    </div>
+                    <div className="hidden lg:block">{moreMenu}</div>
 
                     {/* What you have, and what to do next. */}
                     <span className="bg-gm-line hidden h-6 w-px shrink-0 lg:block" aria-hidden="true" />
@@ -559,19 +560,6 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                         title={t("nav.language")}
                         aria-label={t("nav.language")}>
                         <Languages className="text-gm-cyan h-4 w-4" aria-hidden="true" />
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="inline-flex sm:hidden"
-                        onClick={openSponsor}
-                        title={sponsorLabel}
-                        aria-label={sponsorLabel}>
-                        <Heart
-                            className={`text-gm-gold h-4 w-4 ${isSupporter ? "fill-current" : ""}`}
-                            aria-hidden="true"
-                        />
                     </Button>
 
                     <Button asChild className="hidden px-3 lg:inline-flex xl:px-4">
@@ -648,18 +636,15 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                             </Link>
                         </Button>
 
-                        {/* The sister game, set apart from this app's own pages by its border and the
-                            line that says what it is. */}
+                        {/* The way home to the hub, set apart from this app's own pages by its border and
+                            the line that says what it is. The other apps are in the Apps chip. */}
                         <Button variant="outline" className="h-auto min-h-11 w-full justify-start py-2" asChild>
-                            <a href={SQL_MASTERY_URL} onClick={() => setMobileMenuOpen(false)}>
-                                <Database className="text-gm-lime h-4 w-4" aria-hidden="true" />
+                            <a href={hubHref(HUB_URL)} onClick={() => setMobileMenuOpen(false)}>
+                                <Home className="text-gm-lime h-4 w-4" aria-hidden="true" />
                                 <span className="flex min-w-0 flex-col items-start leading-tight">
-                                    <span>{SQL_MASTERY_NAME}</span>
-                                    {/* Its own direction, so "SQL" ends a Persian line instead of opening it. */}
-                                    <span
-                                        dir={textDirection(language)}
-                                        className="text-gm-ink-dim text-xs font-medium whitespace-normal">
-                                        {t("nav.sqlMasteryHint")}
+                                    <span>{t("nav.hub")}</span>
+                                    <span className="text-gm-ink-dim text-xs font-medium whitespace-normal">
+                                        {t("nav.hubHint")}
                                     </span>
                                 </span>
                             </a>

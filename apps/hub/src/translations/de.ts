@@ -11,6 +11,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "nav.source": "Quellcode",
     "nav.language": "Sprache",
     "nav.home": "Dev Mastery Startseite",
+    "nav.progress": "Fortschritt",
+    "nav.signIn": "Anmelden",
+    "nav.account": "Dein Konto: {name}",
 
     "hero.lede":
         "Echte Befehle, echte Datenbanken, direkt im Browser. Keine Installation, kein Konto. Such dir ein Spiel aus und tipp in Sekunden deinen ersten Befehl.",
@@ -36,14 +39,34 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "sql.facts": "SQLite im Browser · Abfrage-Editor · Prüfung + Zertifikat",
 
     "next.title": "Bald im Automaten",
-    "next.intro": "Ideen für die nächsten Spiele. Sie kommen genau hierher, auf devmastery.org.",
-    "next.idea": "Idee",
-    "next.terminal": "Shell-Grundlagen: Dateien, Pipes, Rechte und die Befehle, die du jeden Tag brauchst.",
-    "next.regex": "Baue Muster, bis sie passen, ein Teststring nach dem anderen.",
+    "next.intro": "Die nächsten Apps sind unterwegs. Sie kommen genau hierher, auf devmastery.org, mit demselben Konto.",
+    "next.idea": "Kommt",
+
+    "progress.title": "Dein Fortschritt",
+    "progress.intro":
+        "Alle Apps an einem Ort. Ohne Konto siehst du, was dieser Browser gespeichert hat; angemeldet kommt dein Konto dazu, auf jedem Gerät.",
+    "progress.total": "{count} Level in {apps} Apps geschafft",
+    "progress.none": "Noch nichts gespielt. Such dir eine App aus und tipp deinen ersten Befehl.",
+    "progress.fromDevice": "auf diesem Gerät",
+    "progress.fromAccount": "in deinem Konto",
+    "account.title": "Dein Konto",
+    "account.intro":
+        "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an: SQL Mastery und die kommenden Apps übernehmen es auf dieser Seite.",
+    "account.sharedNote":
+        "Du hast schon ein Konto aus Git Mastery oder SQL Mastery? Melde dich hier einfach damit an.",
+    "account.signedInAs": "Angemeldet als {name}",
+    "account.adoptNote": "SQL Mastery und die kommenden Apps nutzen diese Anmeldung auf devmastery.org automatisch.",
+    "account.gitNote":
+        "Git Mastery fragt dort noch einmal nach, damit es den Fortschritt auf diesem Gerät mit deinem Konto zusammenführen kann.",
+    "account.refresh": "Aktualisieren",
+    "account.loading": "Dein Fortschritt wird geladen…",
+    "account.offline": "Der Server ist nicht erreichbar. Du siehst den Fortschritt auf diesem Gerät.",
+    "account.signOutHint": "Meldet dich auf dieser Seite in allen Apps ab.",
+    "account.disabled": "Konten gibt es in diesem Build nicht. Dein Fortschritt bleibt in deinem Browser.",
 
     "rules.title": "Hausordnung",
     "rules.intro":
-        "Eine Spielhalle, ein Konto. Spiel ohne Anmeldung, oder melde dich einmal pro Spiel an und nimm deinen Fortschritt auf jedes Gerät mit.",
+        "Eine Spielhalle, ein Konto. Spiel ohne Anmeldung, oder melde dich hier einmal an und nimm deinen Fortschritt auf jedes Gerät mit.",
     "rules.file": "hausordnung.txt",
     "rules.1": "Die Spiele sind kostenlos und werbefrei.",
     "rules.2": "Kein Konto nötig. Dein Fortschritt bleibt in deinem Browser.",

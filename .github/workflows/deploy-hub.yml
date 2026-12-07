@@ -22,6 +22,7 @@ on:
             - "apps/git-mastery/**"
             - "apps/sql-mastery/**"
             - "packages/account/**"
+            - "packages/app/**"
             - "packages/i18n/**"
             - "packages/sql-engine/**"
             - "packages/supporter/**"
@@ -56,12 +57,15 @@ jobs:
                       hub:
                         - *shared
                         - "apps/hub/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
                         - "packages/ui/**"
                         - "packages/i18n/**"
                       git:
                         - *shared
                         - "apps/git-mastery/**"
                         - "packages/account/**"
+                        - "packages/app/**"
                         - "packages/i18n/**"
                         - "packages/supporter/**"
                         - "packages/ui/**"
@@ -70,6 +74,7 @@ jobs:
                         - *shared
                         - "apps/sql-mastery/**"
                         - "packages/account/**"
+                        - "packages/app/**"
                         - "packages/i18n/**"
                         - "packages/sql-engine/**"
                         - "packages/supporter/**"
@@ -98,6 +103,8 @@ jobs:
             - name: Build the hub
               working-directory: apps/hub
               env:
+                  # The hub signs in and shows every app's progress from the account Worker.
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
                   NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
               run: npm run build
             - name: Note the missing Cloudflare token
