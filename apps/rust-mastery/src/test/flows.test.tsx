@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { rustApp } from "~/app.config";
 import { ExamRunner } from "~/components/exam/ExamRunner";
+import { Hero } from "~/components/home/Hero";
 import { LevelView } from "~/components/LevelView";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { LanguageProvider } from "~/contexts/LanguageContext";
@@ -133,6 +134,20 @@ describe("an exam", () => {
         expect(screen.getByText("Your certificate")).toBeInTheDocument();
         expect(screen.getByLabelText(/Name on the certificate/)).toBeInTheDocument();
         vi.restoreAllMocks();
+    });
+});
+
+describe("the home page", () => {
+    it("lets both hero columns shrink, so the code sample scrolls inside its box instead of widening the page on a phone", () => {
+        const { container } = render(
+            <LanguageProvider>
+                <Hero />
+            </LanguageProvider>,
+        );
+        const grid = container.querySelector("section")!;
+        expect(grid.className).toContain("grid");
+        for (const column of Array.from(grid.children)) expect(column.className).toContain("min-w-0");
+        cleanup();
     });
 });
 
