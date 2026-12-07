@@ -1,5 +1,7 @@
 /** Shared shapes for the account API. */
 
+import type { ClassRulesView } from "./classroom";
+
 export interface Env {
     DB: D1Database;
     /** Comma-separated exact origins. No wildcards. */
@@ -156,6 +158,8 @@ export interface PublicUser {
 interface ClassApp {
     /** The app the class teaches, e.g. "sql". Absent means Git. */
     app?: string;
+    /** The class's rules (hints, query builder, per-level deadlines). Absent on Git classes. */
+    rules?: ClassRulesView;
 }
 
 /** What an account is for. Stated at registration, switchable later in the account settings. */
@@ -217,7 +221,33 @@ export interface MemberProgress {
     /** The cursor as a level ref, but only while it is on one of the class's levels; null otherwise. */
     current: string | null;
     /** Only levels that are in the class. One star is implied by completion; level_stars upgrades it. */
-    completed: Record<string, { at: string; stars: number }>;
+    completed: Record<string, CompletionView>;
+    /**
+     * Class levels the student opened and has not solved, with how it is going. Other apps only
+     * (absent on Git classes); a level that is also in `completed` is listed only there.
+     */
+    attempts?: Record<string, AttemptView>;
+}
+
+/**
+ * A completed level. In another app's class it also says how the first completion went, when the
+ * completing client reported it (`null` for unknown).
+ */
+export interface CompletionView {
+    at: string;
+    stars: number;
+    mistakes?: number | null;
+    wrong?: number | null;
+    hinted?: boolean | null;
+    seconds?: number | null;
+}
+
+export interface AttemptView {
+    mistakes: number;
+    wrong: number;
+    hinted: boolean;
+    startedAt: string;
+    updatedAt: string;
 }
 
 export interface TeacherClassDetail extends ClassSettings, ClassApp {

@@ -19,6 +19,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ClassBanner } from "~/components/classroom/ClassBanner";
+import { ClassHintNote } from "~/components/classroom/ClassHintNote";
+import { ClassLevelNotice } from "~/components/classroom/ClassLevelNotice";
+import { useLevelPolicy } from "~/components/classroom/useLevelPolicy";
 import { ShareLevelButton } from "~/components/share/ShareButtons";
 import { SupportCard } from "~/components/support/SupportCard";
 import { useI18n } from "~/contexts/LanguageContext";
@@ -37,6 +40,8 @@ import {
 import { examPath, findExam } from "~/content/exams";
 import { useWriteMode } from "~/lib/builderMode";
 import { getEngine } from "~/lib/engine";
+import { finishAttempt, flushReport, readAttempt, recordAttempt, setClassLevel } from "~/lib/attempts";
+import { hintsOpen } from "~/lib/classPolicy";
 import { useExamResults } from "~/lib/exam/results";
 import { countsForGrading, feedbackFor } from "~/lib/feedback";
 import { useLevelFunnel } from "~/lib/useLevelFunnel";
@@ -96,12 +101,39 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
     const [missingKeywords, setMissingKeywords] = useState<string[]>([]);
     const scripts = useRef<string[]>([]);
     const mistakes = useRef(0);
+    const policy = useLevelPolicy(level.id);
+    /** Failed tries at this level so far (all visits while unsolved), for a class that opens hints late. */
+    const [failedTries, setFailedTries] = useState(0);
+    /** Whether this visit counts toward the level's first completion statistics. */
+    const tracking = useRef(false);
     /** The engine's restart count after the last script, to tell whether the next one caused one. */
     const restartsSeen = useRef(0);
 
     useEffect(() => {
         restartsSeen.current = getEngine().restarts;
     }, []);
+
+    // An unsolved level keeps an attempt: how it goes becomes the completion's statistics, and in a
+    // class the teacher sees it while it is unsolved.
+    const inClass = policy !== null;
+    useEffect(() => {
+        setClassLevel(level.id, inClass);
+    }, [level.id, inClass]);
+    useEffect(() => {
+        tracking.current = !readProgress().levels[level.id];
+        if (!tracking.current) return;
+        const attempt = recordAttempt(level.id, "open");
+        setFailedTries(attempt.mistakes + attempt.wrong);
+        return () => flushReport(level.id);
+    }, [level.id, inClass]);
+
+    const countTry = useCallback(
+        (kind: "mistake" | "wrong") => {
+            setFailedTries(count => count + 1);
+            if (tracking.current) recordAttempt(level.id, kind);
+        },
+        [level.id],
+    );
 
     const { noteScript, noteReset } = useLevelFunnel({
         entry,
@@ -115,7 +147,10 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
             const engine = getEngine();
             const workerRestarted = engine.restarts > restartsSeen.current;
             restartsSeen.current = engine.restarts;
-            if (!outcome.ok) mistakes.current++;
+            if (!outcome.ok) {
+                mistakes.current++;
+                countTry("mistake");
+            }
             noteScript(!outcome.ok);
             // The grader replays what the live database went through, failed scripts included:
             // SQLite keeps the statements of a script that ran before the one that failed or was
@@ -143,6 +178,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 });
                 setMissingKeywords(result.missingKeywords);
                 if (usedTheTool(entry.level, script, outcome, result)) setToolUsed(true);
+                if (!result.passed && outcome.ok) countTry("wrong");
                 if (result.passed) {
                     const stars = starsFor(mistakes.current);
                     setSolvedStars(previous => previous ?? stars);
@@ -154,7 +190,9 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                             },
                     );
                     const before = readProgress();
-                    completeLevel(level.id, stars);
+                    const first = !before.levels[level.id];
+                    completeLevel(level.id, stars, first && tracking.current ? finishAttempt(level.id) : undefined);
+                    tracking.current = false;
                     const coins = coinsEarned(readProgress()) - coinsEarned(before);
                     if (coins > 0) {
                         const xp = before.levels[level.id] ? 0 : XP_PER_LEVEL;
@@ -174,7 +212,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 restartsSeen.current = engine.restarts;
             }
         },
-        [datasets, entry, level, noteScript, t],
+        [datasets, entry, level, noteScript, t, countTry],
     );
 
     const onReset = useCallback(() => {
@@ -216,7 +254,10 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 expandTemplate(tool.template, hole => t(holeKey(hole))),
             ),
         );
-    const building = mode === "builder" && start !== undefined;
+    // A class can switch the query builder off on its levels.
+    const builderAllowed = start !== undefined && (policy?.builder ?? true);
+    const building = mode === "builder" && builderAllowed;
+    const hintsAllowed = hintsOpen(policy, failedTries);
 
     const solved = solvedStars !== undefined;
     const done = solved || Boolean(record);
@@ -383,7 +424,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
 
                                 <Glossary toolbox={toolbox} />
 
-                                {showHints && (
+                                {showHints && hintsAllowed && (
                                     <RecordRow label={t("level.hints")} icon={<HelpCircle aria-hidden="true" />}>
                                         <ol id="level-hints" className="text-gm-ink-soft space-y-2 text-sm">
                                             {level.hints.map((hint, index) => (
@@ -404,17 +445,26 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                             </div>
 
                             <div className="border-gm-line flex flex-col gap-2 border-t px-4 py-4 sm:flex-row sm:flex-wrap sm:gap-3 sm:px-5">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setShowHints(shown => !shown)}
-                                    aria-expanded={showHints}
-                                    aria-controls="level-hints"
-                                    className="sm:min-w-[10rem] sm:flex-1">
-                                    <HelpCircle className="h-4 w-4" aria-hidden="true" />
-                                    <span className="truncate">
-                                        {showHints ? t("level.hideHints") : t("level.showHints")}
-                                    </span>
-                                </Button>
+                                {hintsAllowed ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            setShowHints(shown => {
+                                                if (!shown && tracking.current) recordAttempt(level.id, "hint");
+                                                return !shown;
+                                            })
+                                        }
+                                        aria-expanded={showHints}
+                                        aria-controls="level-hints"
+                                        className="sm:min-w-[10rem] sm:flex-1">
+                                        <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                                        <span className="truncate">
+                                            {showHints ? t("level.hideHints") : t("level.showHints")}
+                                        </span>
+                                    </Button>
+                                ) : (
+                                    <ClassHintNote policy={policy!} tries={failedTries} />
+                                )}
                                 {done && (
                                     <Button asChild className="sm:min-w-[10rem] sm:flex-1">
                                         <Link href={nextHref}>
@@ -449,7 +499,8 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 builder={builder}
                 mode={mode}
                 onModeChange={setMode}
-                builderAvailable={start !== undefined}
+                builderAvailable={builderAllowed}
+                modeSwitch={policy?.builder !== false}
                 onArm={() => setPanel("tables")}
                 toolbar={<ToolboxStrip toolbox={toolbox} states={toolState} onInsert={insertTool} />}
                 console={{
@@ -619,6 +670,7 @@ export function LevelView({ levelId }: { levelId: string }) {
         <PageLayout>
             <div className="container mx-auto p-3 sm:p-4">
                 <ClassBanner levelId={entry.level.id} className="mb-3 sm:mb-4" />
+                <ClassLevelNotice levelId={entry.level.id} className="mb-3 sm:mb-4" />
                 <header className="mb-4 flex items-start justify-between gap-3 sm:mb-5">
                     <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

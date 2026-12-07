@@ -5,6 +5,7 @@ import { examStrings } from "./exam";
 import { seasonalStrings } from "./seasonal";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
+import { classroomPlusStrings } from "./classroomPlus";
 import { coursesEn } from "./courses";
 import { shareStrings } from "./share";
 import { learnStrings } from "./learn";
@@ -204,6 +205,7 @@ export const en = {
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,
+    ...classroomPlusStrings.en,
     ...supportStrings.en,
 } as const;
 

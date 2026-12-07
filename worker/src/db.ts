@@ -34,8 +34,8 @@ import {
     type Snapshot,
 } from "./leaderboard";
 import { deriveState } from "./ledger";
-import { CLASS_LIMITS, CODE_ATTEMPTS, generateCode, type ClassPatch } from "./classroom";
-import { classLevels } from "./apps";
+import { CLASS_LIMITS, CODE_ATTEMPTS, generateCode, parseStoredRules, rulesView, type ClassPatch } from "./classroom";
+import { classLevels, type AttemptReport, type CompletionStats } from "./apps";
 
 export interface UserRow {
     id: number;
@@ -756,7 +756,7 @@ export async function loadAppState(db: D1Database, userId: number, app: string):
 }
 
 export interface AppSyncInput {
-    levels: readonly { id: string; stars: AppStars; completedAt: number }[];
+    levels: readonly { id: string; stars: AppStars; completedAt: number; stats?: CompletionStats }[];
     cursor?: string;
 }
 
@@ -782,15 +782,30 @@ export async function commitAppSync(
         statements.push(
             db
                 .prepare(
-                    `INSERT INTO app_progress (user_id, app, level_id, stars, completed_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5)
+                    `INSERT INTO app_progress (user_id, app, level_id, stars, completed_at, mistakes, wrong, hinted, seconds)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
                      ON CONFLICT(user_id, app, level_id) DO UPDATE
                         SET stars        = MAX(app_progress.stars, excluded.stars),
-                            completed_at = MIN(app_progress.completed_at, excluded.completed_at)
+                            completed_at = MIN(app_progress.completed_at, excluded.completed_at),
+                            mistakes     = COALESCE(app_progress.mistakes, excluded.mistakes),
+                            wrong        = COALESCE(app_progress.wrong, excluded.wrong),
+                            hinted       = COALESCE(app_progress.hinted, excluded.hinted),
+                            seconds      = COALESCE(app_progress.seconds, excluded.seconds)
                       WHERE excluded.stars > app_progress.stars
-                         OR excluded.completed_at < app_progress.completed_at`,
+                         OR excluded.completed_at < app_progress.completed_at
+                         OR (app_progress.mistakes IS NULL AND excluded.mistakes IS NOT NULL)`,
                 )
-                .bind(userId, app, level.id, level.stars, level.completedAt),
+                .bind(
+                    userId,
+                    app,
+                    level.id,
+                    level.stars,
+                    level.completedAt,
+                    level.stats?.mistakes ?? null,
+                    level.stats?.wrong ?? null,
+                    level.stats?.hinted === undefined ? null : level.stats.hinted ? 1 : 0,
+                    level.stats?.seconds ?? null,
+                ),
         );
     }
 
@@ -822,8 +837,44 @@ export async function resetAppProgress(db: D1Database, userId: number, app: stri
     await db.batch([
         db.prepare("DELETE FROM app_progress WHERE user_id = ?1 AND app = ?2").bind(userId, app),
         db.prepare("DELETE FROM app_cursor WHERE user_id = ?1 AND app = ?2").bind(userId, app),
+        db.prepare("DELETE FROM app_attempts WHERE user_id = ?1 AND app = ?2").bind(userId, app),
     ]);
     return { app, levels: {}, cursor: null };
+}
+
+/**
+ * Store how an unsolved level is going, for the teacher of a class that has it. Written only when the
+ * account is a member of a class of this app that follows the level (a class with no list of its
+ * own follows the whole catalog), so playing outside a class writes nothing and no teacher learns
+ * about levels outside their class. Counters only grow and the start time only moves earlier, so
+ * two tabs reporting out of order cannot lower anything. Returns whether a row was written.
+ */
+export async function recordAttempt(
+    db: D1Database,
+    userId: number,
+    app: string,
+    report: AttemptReport,
+    now: number,
+): Promise<boolean> {
+    const result = await db
+        .prepare(
+            `INSERT INTO app_attempts (user_id, app, level_id, mistakes, wrong, hinted, started_at, updated_at)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+              WHERE EXISTS (
+                    SELECT 1 FROM class_members m JOIN classes c ON c.id = m.class_id
+                     WHERE m.user_id = ?1 AND c.app = ?2
+                       AND (json_array_length(c.levels) = 0
+                            OR EXISTS (SELECT 1 FROM json_each(c.levels) WHERE value = ?3)))
+             ON CONFLICT(user_id, app, level_id) DO UPDATE
+                SET mistakes   = MAX(app_attempts.mistakes, excluded.mistakes),
+                    wrong      = MAX(app_attempts.wrong, excluded.wrong),
+                    hinted     = MAX(app_attempts.hinted, excluded.hinted),
+                    started_at = MIN(app_attempts.started_at, excluded.started_at),
+                    updated_at = excluded.updated_at`,
+        )
+        .bind(userId, app, report.level, report.mistakes, report.wrong, report.hinted ? 1 : 0, report.startedAt, now)
+        .run();
+    return (result.meta?.changes ?? 0) > 0;
 }
 
 // ── Classrooms ───────────────────────────────────────────────────────────────
@@ -901,12 +952,14 @@ interface ClassRecord {
     graph_visible: number;
     graph_interactive: number;
     visual_mode: number;
+    /** JSON, see `parseStoredRules`. */
+    rules: string;
     created_at: number;
     updated_at: number;
 }
 
 const CLASS_COLUMNS =
-    "id, owner_id, app, name, code, note, levels, sequential, join_open, due_at, graph_visible, graph_interactive, visual_mode, created_at, updated_at";
+    "id, owner_id, app, name, code, note, levels, sequential, join_open, due_at, graph_visible, graph_interactive, visual_mode, rules, created_at, updated_at";
 
 function isoSeconds(seconds: number): string {
     return new Date(seconds * 1000).toISOString();
@@ -938,13 +991,18 @@ function tagApp<T extends object>(value: T, app: string): T & { app?: string } {
     return app === "git" ? value : { ...value, app };
 }
 
+/** `tagApp` plus the class's rules, which only the other apps' classes carry (migration 0007). */
+function tagClass<T extends object>(value: T, row: { app: string; rules: string }): T & { app?: string } {
+    return row.app === "git" ? value : { ...value, app: row.app, rules: rulesView(parseStoredRules(row.rules)) };
+}
+
 /** The class's levels as its members follow them: its own list, or its app's default (see `classLevels`). */
 function followedLevels(row: { app: string; levels: string }): string[] {
     return [...classLevels(row.app, parseLevels(row.levels))];
 }
 
 function toTeacherDetail(row: ClassRecord, members: MemberProgress[]): TeacherClassDetail {
-    return tagApp(
+    return tagClass(
         {
             id: row.id,
             name: row.name,
@@ -961,7 +1019,7 @@ function toTeacherDetail(row: ClassRecord, members: MemberProgress[]): TeacherCl
             updatedAt: isoSeconds(row.updated_at),
             members,
         },
-        row.app,
+        row,
     );
 }
 
@@ -977,12 +1035,13 @@ interface StudentClassRecord {
     graph_visible: number;
     graph_interactive: number;
     visual_mode: number;
+    rules: string;
     joined_at: number;
 }
 
 /** What a member sees: the class and its teacher's name, never the code or anyone else in it. */
 function toStudentSummary(row: StudentClassRecord): StudentClassSummary {
-    return tagApp(
+    return tagClass(
         {
             id: row.id,
             name: row.name,
@@ -996,7 +1055,7 @@ function toStudentSummary(row: StudentClassRecord): StudentClassSummary {
             visualMode: row.visual_mode === 1,
             joinedAt: isoSeconds(row.joined_at),
         },
-        row.app,
+        row,
     );
 }
 
@@ -1041,12 +1100,22 @@ export const APP_CLASS_MEMBERS_SQL = `SELECT m.user_id, u.username, m.joined_at,
       WHERE m.class_id = ?1
       ORDER BY lower(u.username), u.id`;
 
-export const APP_CLASS_COMPLETIONS_SQL = `SELECT p.user_id, p.level_id, p.completed_at, p.stars
+export const APP_CLASS_COMPLETIONS_SQL = `SELECT p.user_id, p.level_id, p.completed_at, p.stars,
+            p.mistakes, p.wrong, p.hinted, p.seconds
        FROM class_members m
        JOIN app_progress p
          ON p.user_id = m.user_id
         AND p.app = ?2
         AND p.level_id IN (SELECT value FROM json_each(?3))
+      WHERE m.class_id = ?1`;
+
+/** The unsolved class levels the members have opened (migration 0007), probed by key like the rest. */
+export const APP_CLASS_ATTEMPTS_SQL = `SELECT a.user_id, a.level_id, a.mistakes, a.wrong, a.hinted, a.started_at, a.updated_at
+       FROM class_members m
+       JOIN app_attempts a
+         ON a.user_id = m.user_id
+        AND a.app = ?2
+        AND a.level_id IN (SELECT value FROM json_each(?3))
       WHERE m.class_id = ?1`;
 
 interface MemberRow {
@@ -1062,6 +1131,18 @@ interface CompletionRow {
     ref: string;
     occurred_at: number;
     stars: number;
+    /** Other apps only: how the first completion went (null for unknown). */
+    stats?: { mistakes: number | null; wrong: number | null; hinted: number | null; seconds: number | null };
+}
+
+interface AttemptRow {
+    user_id: number;
+    level_id: string;
+    mistakes: number;
+    wrong: number;
+    hinted: number;
+    started_at: number;
+    updated_at: number;
 }
 
 /**
@@ -1074,7 +1155,12 @@ interface CompletionRow {
  * purchase, a sign-in or a reset sets just as well, and so would say when the student was online
  * at all.
  */
-function toMembers(members: MemberRow[], completions: CompletionRow[], levels: readonly string[]): MemberProgress[] {
+function toMembers(
+    members: MemberRow[],
+    completions: CompletionRow[],
+    levels: readonly string[],
+    attempts?: AttemptRow[],
+): MemberProgress[] {
     const classLevelSet = new Set(levels);
     const byUser = new Map<number, MemberProgress>();
     const lastActive = new Map<number, number>();
@@ -1094,13 +1180,38 @@ function toMembers(members: MemberRow[], completions: CompletionRow[], levels: r
     for (const row of completions) {
         const member = byUser.get(row.user_id);
         if (!member) continue;
-        member.completed[row.ref] = { at: isoSeconds(row.occurred_at), stars: row.stars };
+        const stats = row.stats;
+        const known = stats && Object.values(stats).some(value => value !== null);
+        member.completed[row.ref] = known
+            ? {
+                  at: isoSeconds(row.occurred_at),
+                  stars: row.stars,
+                  mistakes: stats.mistakes,
+                  wrong: stats.wrong,
+                  hinted: stats.hinted === null ? null : stats.hinted === 1,
+                  seconds: stats.seconds,
+              }
+            : { at: isoSeconds(row.occurred_at), stars: row.stars };
         lastActive.set(row.user_id, Math.max(lastActive.get(row.user_id) ?? 0, row.occurred_at));
     }
 
     for (const [userId, seconds] of lastActive) {
         const member = byUser.get(userId);
         if (member) member.lastActiveAt = isoSeconds(seconds);
+    }
+
+    // A level solved since its last report is only a completion. Absent on a member with none.
+    for (const row of attempts ?? []) {
+        const member = byUser.get(row.user_id);
+        if (!member || member.completed[row.level_id]) continue;
+        member.attempts ??= {};
+        member.attempts[row.level_id] = {
+            mistakes: row.mistakes,
+            wrong: row.wrong,
+            hinted: row.hinted === 1,
+            startedAt: isoSeconds(row.started_at),
+            updatedAt: isoSeconds(row.updated_at),
+        };
     }
 
     return ordered;
@@ -1117,9 +1228,10 @@ async function loadMembers(
     levels: readonly string[],
 ): Promise<MemberProgress[]> {
     if (app !== "git") {
-        const [members, completions] = await db.batch<Record<string, unknown>>([
+        const [members, completions, attempts] = await db.batch<Record<string, unknown>>([
             db.prepare(APP_CLASS_MEMBERS_SQL).bind(classId, app),
             db.prepare(APP_CLASS_COMPLETIONS_SQL).bind(classId, app, JSON.stringify(levels)),
+            db.prepare(APP_CLASS_ATTEMPTS_SQL).bind(classId, app, JSON.stringify(levels)),
         ]);
         return toMembers(
             (
@@ -1141,6 +1253,10 @@ async function loadMembers(
                     level_id: string;
                     completed_at: number;
                     stars: number;
+                    mistakes: number | null;
+                    wrong: number | null;
+                    hinted: number | null;
+                    seconds: number | null;
                 }[]
             ).map(row => ({
                 user_id: row.user_id,
@@ -1148,8 +1264,15 @@ async function loadMembers(
                 occurred_at: row.completed_at,
                 // The column's CHECK keeps stars in range; clamped anyway, as in `toAppState`.
                 stars: Math.min(3, Math.max(1, row.stars)),
+                stats: {
+                    mistakes: row.mistakes ?? null,
+                    wrong: row.wrong ?? null,
+                    hinted: row.hinted ?? null,
+                    seconds: row.seconds ?? null,
+                },
             })),
             levels,
+            (attempts?.results ?? []) as unknown as AttemptRow[],
         );
     }
 
@@ -1209,8 +1332,8 @@ export async function createClass(
         const row = await db
             .prepare(
                 `INSERT INTO classes (owner_id, name, code, note, levels, sequential, join_open, due_at,
-                                      graph_visible, graph_interactive, visual_mode, app)
-                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13
+                                      graph_visible, graph_interactive, visual_mode, app, rules)
+                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13, ?14
                   WHERE (SELECT role FROM users WHERE id = ?1) = 'teacher'
                     AND (SELECT COUNT(*) FROM classes WHERE owner_id = ?1) < ?12
                  ON CONFLICT(code) DO NOTHING
@@ -1230,6 +1353,7 @@ export async function createClass(
                 settings.visualMode === false ? 0 : 1,
                 CLASS_LIMITS.classesPerTeacher,
                 app,
+                JSON.stringify(settings.rules ?? {}),
             )
             .first<ClassRecord>();
         if (row) return { ok: true, detail: toTeacherDetail(row, []) };
@@ -1278,7 +1402,7 @@ export async function listClasses(
         db
             .prepare(
                 `SELECT c.id, c.app, c.name, u.username AS teacher, c.note, c.levels, c.sequential, c.due_at,
-                        c.graph_visible, c.graph_interactive, c.visual_mode, m.joined_at
+                        c.graph_visible, c.graph_interactive, c.visual_mode, c.rules, m.joined_at
                    FROM class_members m
                    JOIN classes c ON c.id = m.class_id
                    JOIN users u ON u.id = c.owner_id
@@ -1338,7 +1462,7 @@ export async function loadClassView(
     const row = await db
         .prepare(
             `SELECT c.id, c.owner_id, c.app, c.name, c.code, c.note, c.levels, c.sequential, c.join_open, c.due_at,
-                    c.graph_visible, c.graph_interactive, c.visual_mode, c.created_at, c.updated_at,
+                    c.graph_visible, c.graph_interactive, c.visual_mode, c.rules, c.created_at, c.updated_at,
                     u.username AS teacher, m.joined_at
                FROM classes c
                JOIN users u ON u.id = c.owner_id
@@ -1395,6 +1519,7 @@ export async function updateClass(
                         graph_visible     = COALESCE(?9, graph_visible),
                         graph_interactive = COALESCE(?10, graph_interactive),
                         visual_mode       = COALESCE(?11, visual_mode),
+                        rules             = COALESCE(?13, rules),
                         updated_at = unixepoch()
                   WHERE id = ?1 AND owner_id = ?2 AND app = ?12
                  RETURNING ${CLASS_COLUMNS}`,
@@ -1412,6 +1537,7 @@ export async function updateClass(
                 flag(patch.graphInteractive),
                 flag(patch.visualMode),
                 app,
+                patch.rules ? JSON.stringify(patch.rules) : null,
             )
             .first<ClassRecord>();
     }
@@ -1571,7 +1697,7 @@ export async function loadJoinedClass(
     const row = await db
         .prepare(
             `SELECT c.id, c.app, c.name, u.username AS teacher, c.note, c.levels, c.sequential, c.due_at,
-                    c.graph_visible, c.graph_interactive, c.visual_mode, m.joined_at
+                    c.graph_visible, c.graph_interactive, c.visual_mode, c.rules, m.joined_at
                FROM class_members m
                JOIN classes c ON c.id = m.class_id
                JOIN users u ON u.id = c.owner_id

@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { useI18n } from "~/contexts/LanguageContext";
 import { levelPath } from "~/content";
 import { classCourses, classroomApi, memberCourseStats, relativeTime } from "~/lib/classroom";
+import { openAttempt } from "~/lib/classStats";
 
 import { ConfirmDialog, useClassroomAccount } from "./shared";
 
@@ -218,19 +219,37 @@ export function Roster({
                                             {group.entries.map((entry, index) => {
                                                 const record = member.completed[entry.level.id];
                                                 const here = member.current === entry.level.id;
+                                                // An unsolved level they opened: its failed tries so far.
+                                                const raw = record ? undefined : member.attempts?.[entry.level.id];
+                                                const attempt = raw
+                                                    ? openAttempt(member.username, entry.level.id, raw, loadedAt)
+                                                    : undefined;
                                                 const state = record
                                                     ? t("classroom.roster.starsState", { count: record.stars })
-                                                    : t("classroom.roster.notDone");
+                                                    : attempt
+                                                      ? t("classTeach.roster.trying", { count: attempt.tries })
+                                                      : t("classroom.roster.notDone");
                                                 return (
                                                     <td
                                                         key={entry.level.id}
-                                                        className={`h-9 min-w-8 px-1 text-center ${index === 0 ? "border-gm-line border-s-2" : ""} ${here ? "mark-amber" : record ? "mark-mint" : ""}`}>
+                                                        className={`h-9 min-w-8 px-1 text-center ${index === 0 ? "border-gm-line border-s-2" : ""} ${attempt?.stuck ? "mark-coral" : here ? "mark-amber" : record ? "mark-mint" : ""}`}>
                                                         <span
                                                             aria-hidden="true"
+                                                            title={attempt ? state : undefined}
                                                             className={
-                                                                record ? "text-gm-gold font-semibold" : "text-gm-line"
+                                                                record
+                                                                    ? "text-gm-gold font-semibold"
+                                                                    : attempt
+                                                                      ? attempt.stuck
+                                                                          ? "text-gm-coral text-xs font-semibold"
+                                                                          : "text-gm-ink-soft text-xs"
+                                                                      : "text-gm-line"
                                                             }>
-                                                            {record ? record.stars : "·"}
+                                                            {record
+                                                                ? record.stars
+                                                                : attempt
+                                                                  ? `${attempt.tries}×`
+                                                                  : "·"}
                                                         </span>
                                                         <span className="sr-only">
                                                             {t("classroom.roster.levelCell", {

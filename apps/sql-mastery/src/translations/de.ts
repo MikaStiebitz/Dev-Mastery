@@ -5,6 +5,7 @@ import { examStrings } from "./exam";
 import { seasonalStrings } from "./seasonal";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
+import { classroomPlusStrings } from "./classroomPlus";
 import { coursesDe } from "./courses";
 import { shareStrings } from "./share";
 import type { TranslationKey } from "./en";
@@ -206,5 +207,6 @@ export const de: Record<TranslationKey, string> = {
     ...learnStrings.de,
     ...sheetStrings.de,
     ...classroomStrings.de,
+    ...classroomPlusStrings.de,
     ...supportStrings.de,
 };

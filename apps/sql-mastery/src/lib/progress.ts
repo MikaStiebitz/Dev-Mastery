@@ -1,5 +1,6 @@
 "use client";
 
+import { pickStats, type LevelStats } from "@mastery/account";
 import { useSyncExternalStore } from "react";
 
 import { ALL_LEVELS, COURSES, courseLevels, findCourse, findLevel, type Course } from "~/content";
@@ -16,7 +17,8 @@ const CHANGE_EVENT = "sql-mastery-progress-change";
 
 export type Stars = 1 | 2 | 3;
 
-export interface LevelRecord {
+/** Optional `LevelStats`: how the first completion went, for a class's statistics. */
+export interface LevelRecord extends LevelStats {
     stars: Stars;
     /** ISO time of the first completion. */
     at: string;
@@ -60,7 +62,7 @@ export function parseProgress(raw: string | null): Progress {
         if (parsed.version !== 1 || !parsed.levels || typeof parsed.levels !== "object") return EMPTY_PROGRESS;
         const levels: Record<string, LevelRecord> = {};
         for (const [id, record] of Object.entries(parsed.levels as Record<string, unknown>)) {
-            if (isRecord(record)) levels[id] = { stars: record.stars, at: record.at };
+            if (isRecord(record)) levels[id] = { stars: record.stars, at: record.at, ...pickStats(record) };
         }
         const opened = Array.isArray(parsed.openedCourses)
             ? [...new Set(parsed.openedCourses.filter((id): id is string => typeof id === "string"))]
@@ -71,15 +73,23 @@ export function parseProgress(raw: string | null): Progress {
     }
 }
 
-/** Records a completion. A replay only ever raises the stars; the first completion time stays. */
-export function withCompletion(progress: Progress, levelId: string, stars: Stars, now: Date): Progress {
+/**
+ * Records a completion. A replay only ever raises the stars; the first completion time stays, and
+ * so do the statistics of the first completion (`stats` only count on a first one).
+ */
+export function withCompletion(
+    progress: Progress,
+    levelId: string,
+    stars: Stars,
+    now: Date,
+    stats?: LevelStats,
+): Progress {
     const previous = progress.levels[levelId];
     if (previous && previous.stars >= stars) return progress;
-    return {
-        ...progress,
-        version: 1,
-        levels: { ...progress.levels, [levelId]: { stars, at: previous?.at ?? now.toISOString() } },
-    };
+    const record: LevelRecord = previous
+        ? { stars, at: previous.at, ...pickStats(previous) }
+        : { stars, at: now.toISOString(), ...pickStats(stats ?? {}) };
+    return { ...progress, version: 1, levels: { ...progress.levels, [levelId]: record } };
 }
 
 /** Records that the learner chose to start a course early. */
@@ -192,9 +202,9 @@ function save(next: Progress) {
     }
 }
 
-export function completeLevel(levelId: string, stars: Stars) {
+export function completeLevel(levelId: string, stars: Stars, stats?: LevelStats) {
     const previous = read();
-    const next = withCompletion(previous, levelId, stars, new Date());
+    const next = withCompletion(previous, levelId, stars, new Date(), stats);
     save(next);
     // Queued before the change is announced, so the account sync that the announcement wakes up
     // already finds it. A replay that does not beat the stored result changes nothing to upload.

@@ -22,6 +22,8 @@ interface WriteColumnProps {
     onModeChange: (mode: WriteMode) => void;
     /** False where the builder cannot write the answer: the builder mode then shows the editor. */
     builderAvailable: boolean;
+    /** False hides the Editor | Builder switch, e.g. when a class switched the builder off. */
+    modeSwitch?: boolean;
     /** Called when a slot starts waiting for the table view, so the page can bring it into view. */
     onArm?: () => void;
     /** Above the editor while typing, e.g. the toolbox. */
@@ -55,6 +57,7 @@ export function WriteColumn({
     mode,
     onModeChange,
     builderAvailable,
+    modeSwitch = true,
     onArm,
     toolbar,
     console: consoleOptions,
@@ -101,8 +104,9 @@ export function WriteColumn({
 
     return (
         <div className={`flex min-w-0 flex-col gap-3 ${className}`}>
-            <ModeSwitch mode={mode} onChange={changeMode} />
-            {mode === "builder" &&
+            {modeSwitch && <ModeSwitch mode={mode} onChange={changeMode} />}
+            {modeSwitch &&
+                mode === "builder" &&
                 (builderAvailable ? (
                     <QueryBuilder
                         model={builder.model}

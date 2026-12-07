@@ -2,6 +2,7 @@ import {
     createAccountClient,
     createClassroomClient,
     type ApiFailure,
+    type ClassRules,
     type MemberProgress,
     type StudentClassSummary,
 } from "@mastery/account";
@@ -97,7 +98,9 @@ export function ownClassProgress(levelIds: readonly string[], progress: Progress
     const groups = classCourses(levelIds);
     const entries = groups.flatMap(group => group.entries);
     const done = entries.filter(entry => progress.levels[entry.level.id]).length;
-    const next = entries.find(entry => !progress.levels[entry.level.id]);
+    // The teacher's order, which is the order a class played in order asks for.
+    const byId = new Map(entries.map(entry => [entry.level.id, entry]));
+    const next = levelIds.map(id => byId.get(id)).find(entry => entry && !progress.levels[entry.level.id]);
     return { groups, done, total: entries.length, next };
 }
 
@@ -138,6 +141,15 @@ export interface CachedClass {
     name: string;
     teacher: string;
     levels: string[];
+    /** The teacher's rules and order, as last listed; absent in caches written by older builds. */
+    sequential?: boolean;
+    dueAt?: string | null;
+    rules?: ClassRules;
+}
+
+/** What the cache keeps of a class: enough for the class bar and the rules on a level page. */
+function toCached({ id, name, teacher, levels, sequential, dueAt, rules }: StudentClassSummary): CachedClass {
+    return { id, name, teacher, levels, sequential, dueAt, ...(rules ? { rules } : {}) };
 }
 
 interface ClassCache {
@@ -187,7 +199,7 @@ function parseCache(raw: string | null): ClassCache | null {
 export function rememberClasses(username: string, classes: readonly StudentClassSummary[]) {
     const cache: ClassCache = {
         username,
-        classes: classes.map(({ id, name, teacher, levels }) => ({ id, name, teacher, levels })),
+        classes: classes.map(toCached),
     };
     writeStorage(CLASSES_KEY, JSON.stringify(cache));
 }
@@ -196,8 +208,7 @@ export function rememberClasses(username: string, classes: readonly StudentClass
 export function rememberJoined(username: string, summary: StudentClassSummary) {
     const current = parseCache(readStorage(CLASSES_KEY));
     const others = current?.username === username ? current.classes.filter(item => item.id !== summary.id) : [];
-    const { id, name, teacher, levels } = summary;
-    writeStorage(CLASSES_KEY, JSON.stringify({ username, classes: [{ id, name, teacher, levels }, ...others] }));
+    writeStorage(CLASSES_KEY, JSON.stringify({ username, classes: [toCached(summary), ...others] }));
 }
 
 /** Drop one class, just left. */
@@ -219,6 +230,11 @@ export function cachedClassFor(raw: string | null, username: string | null): Cac
     if (!username) return null;
     const cache = parseCache(raw);
     return cache?.username === username ? (cache.classes[0] ?? null) : null;
+}
+
+/** Whether the cache was written for `username` at all, even as an empty list. */
+export function classCacheKnows(raw: string | null, username: string): boolean {
+    return parseCache(raw)?.username === username;
 }
 
 /** Hide the bar for this class; a class joined later brings it back. */

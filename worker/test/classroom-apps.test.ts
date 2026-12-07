@@ -33,6 +33,7 @@ const MIGRATIONS = [
     "0004_classrooms.sql",
     "0005_class_visual_mode.sql",
     "0006_apps.sql",
+    "0007_class_rules_and_stats.sql",
 ];
 
 async function openDatabase(files: string[] = MIGRATIONS): Promise<SqliteDb | null> {
@@ -590,7 +591,9 @@ describe.skipIf(sqlite === null)("classes of other apps", () => {
                         .prepare("INSERT INTO users (username, username_key, password_hash) VALUES (?1, ?2, 'x')")
                         .run(name, name.toLowerCase());
                     sqlite!
-                        .prepare("INSERT INTO app_progress VALUES (?1, 'sql', 'select-all', 2, 1767225600)")
+                        .prepare(
+                            "INSERT INTO app_progress (user_id, app, level_id, stars, completed_at) VALUES (?1, 'sql', 'select-all', 2, 1767225600)",
+                        )
                         .run(lastInsertRowid);
                     sqlite!
                         .prepare("INSERT INTO class_members (class_id, user_id) VALUES (?1, ?2)")

@@ -14,7 +14,7 @@ const en = {
         "Teachers make a class and share its code. Students join with it, and the teacher sees how far everyone got in SQL Mastery. Both need a free account.",
     "classroom.lead.teacher": "Your classes in SQL Mastery. Open one to see how far each student got.",
     "classroom.lead.student":
-        "Join your class with the code from your teacher. Your teacher then sees which SQL Mastery levels you finished, and nothing else.",
+        "Join your class with the code from your teacher. Your teacher then sees how you are doing on the class's levels (finished, stars, failed tries, hints opened), and nothing else.",
     "classroom.signIn": "Sign in",
     "classroom.register": "Create an account",
     "classroom.haveCode": "I have a class code",
@@ -83,7 +83,7 @@ const en = {
     "classroom.join.signedOutClosed": "Already in this class? Sign in to open it.",
     "classroom.join.openClass": "Open class",
     "classroom.join.signedOut":
-        "Sign in or create a free account to join. Your teacher then sees which levels you finished in this class.",
+        "Sign in or create a free account to join. Your teacher then sees how you are doing on this class's levels: finished, stars, failed tries and hints.",
     "classroom.join.as": "You join as {username}.",
     "classroom.join.signedInAs": "Signed in as {username}.",
     "classroom.join.action": "Join class",
@@ -140,7 +140,7 @@ const en = {
     "classroom.roster.starsState": "{count} of 3 stars",
     "classroom.roster.notDone": "not done",
     "classroom.roster.legend":
-        "1–3: stars in that level. Dot: not done yet. Amber cell: where the learner is now. The column numbers open the levels.",
+        "1–3: stars in that level. 4×: opened, not solved, 4 failed tries so far (red: seems stuck). Dot: not started. Amber edge: where the learner is now. The column numbers open the levels.",
     "classroom.roster.refresh": "Refresh",
     "classroom.roster.updated": "As of {time}",
     "classroom.roster.remove": "Remove {username}",
@@ -165,7 +165,8 @@ const en = {
     "classroom.mine.progress": "Your progress",
     "classroom.mine.continue": "Continue: {level}",
     "classroom.mine.allDone": "You finished every level of this class.",
-    "classroom.mine.privacy": "{teacher} sees which levels you finished and how many stars you got, and nothing else.",
+    "classroom.mine.privacy":
+        "On this class's levels, {teacher} sees which you finished, your stars, how many tries a level took and whether you opened the hints. Nothing else.",
     "classroom.mine.leave": "Leave class",
     "classroom.mine.leaveTitle": "Leave “{name}”?",
     "classroom.mine.leaveText":
@@ -211,7 +212,7 @@ const de: Record<keyof typeof en, string> = {
         "Lehrkräfte legen eine Klasse an und teilen ihren Code. Lernende treten damit bei, und die Lehrkraft sieht, wie weit alle in SQL Mastery gekommen sind. Beide brauchen dafür ein kostenloses Konto.",
     "classroom.lead.teacher": "Deine Klassen in SQL Mastery. Öffne eine, um zu sehen, wie weit deine Lernenden sind.",
     "classroom.lead.student":
-        "Tritt deiner Klasse mit dem Code deiner Lehrkraft bei. Deine Lehrkraft sieht dann, welche Level in SQL Mastery du geschafft hast, und sonst nichts.",
+        "Tritt deiner Klasse mit dem Code deiner Lehrkraft bei. Deine Lehrkraft sieht dann, wie es bei den Leveln der Klasse läuft (geschafft, Sterne, Fehlversuche, Hinweise geöffnet), und sonst nichts.",
     "classroom.signIn": "Anmelden",
     "classroom.register": "Konto erstellen",
     "classroom.haveCode": "Ich habe einen Klassencode",
@@ -284,7 +285,7 @@ const de: Record<keyof typeof en, string> = {
     "classroom.join.signedOutClosed": "Schon in dieser Klasse? Melde dich an, um sie zu öffnen.",
     "classroom.join.openClass": "Klasse öffnen",
     "classroom.join.signedOut":
-        "Melde dich an oder erstelle ein kostenloses Konto, um beizutreten. Deine Lehrkraft sieht dann, welche Level du in dieser Klasse geschafft hast.",
+        "Melde dich an oder erstelle ein kostenloses Konto, um beizutreten. Deine Lehrkraft sieht dann, wie es bei den Leveln dieser Klasse läuft: geschafft, Sterne, Fehlversuche und Hinweise.",
     "classroom.join.as": "Du trittst als {username} bei.",
     "classroom.join.signedInAs": "Angemeldet als {username}.",
     "classroom.join.action": "Klasse beitreten",
@@ -341,7 +342,7 @@ const de: Record<keyof typeof en, string> = {
     "classroom.roster.starsState": "{count} von 3 Sternen",
     "classroom.roster.notDone": "nicht geschafft",
     "classroom.roster.legend":
-        "1–3: Sterne in diesem Level. Punkt: noch nicht geschafft. Gelb hinterlegt: Hier ist die Person gerade. Die Spaltennummern öffnen die Level.",
+        "1–3: Sterne in diesem Level. 4×: angefangen, noch nicht gelöst, bisher 4 Fehlversuche (rot: hängt wohl). Punkt: noch nicht angefangen. Gelber Rand: Hier ist die Person gerade. Die Spaltennummern öffnen die Level.",
     "classroom.roster.refresh": "Aktualisieren",
     "classroom.roster.updated": "Stand: {time}",
     "classroom.roster.remove": "{username} entfernen",
@@ -366,7 +367,8 @@ const de: Record<keyof typeof en, string> = {
     "classroom.mine.progress": "Dein Fortschritt",
     "classroom.mine.continue": "Weiter: {level}",
     "classroom.mine.allDone": "Du hast alle Level dieser Klasse geschafft.",
-    "classroom.mine.privacy": "{teacher} sieht, welche Level du geschafft hast und wie viele Sterne, und sonst nichts.",
+    "classroom.mine.privacy":
+        "Bei den Leveln dieser Klasse sieht {teacher}, welche du geschafft hast, deine Sterne, wie viele Versuche ein Level gebraucht hat und ob du die Hinweise geöffnet hast. Sonst nichts.",
     "classroom.mine.leave": "Klasse verlassen",
     "classroom.mine.leaveTitle": "„{name}“ verlassen?",
     "classroom.mine.leaveText":

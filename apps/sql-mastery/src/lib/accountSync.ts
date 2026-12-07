@@ -3,6 +3,7 @@ import {
     createSessionStore,
     isLevelEntry,
     mergeEntry,
+    pickStats,
     type LevelEntry,
     type LevelRecord,
 } from "@mastery/account";
@@ -38,5 +39,5 @@ export function accountsEnabled(): boolean {
  */
 export function queueForAccount(levelId: string, record: LevelRecord): void {
     if (!accountsEnabled() || !accountSession.read()) return;
-    accountOutbox.enqueue({ id: levelId, stars: record.stars, at: record.at });
+    accountOutbox.enqueue({ id: levelId, stars: record.stars, at: record.at, ...pickStats(record) });
 }
