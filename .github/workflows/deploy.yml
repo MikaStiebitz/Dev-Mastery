@@ -15,6 +15,7 @@ on:
         paths:
             - "apps/git-mastery/**"
             - "packages/account/**"
+            - "packages/app/**"
             - "packages/i18n/**"
             - "packages/supporter/**"
             - "packages/ui/**"

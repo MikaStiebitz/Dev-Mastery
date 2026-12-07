@@ -9,6 +9,7 @@
 /* The shared primitives live in packages/ui and packages/account; Tailwind only scans this app by default. */
 @source "../../../../packages/ui/src";
 @source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    SQL Mastery's own surfaces. Everything else comes from the shared tokens.

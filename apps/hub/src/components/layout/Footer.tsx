@@ -1,6 +1,7 @@
 "use client";
 
-import { Database, GitBranch, Github, Scale } from "lucide-react";
+import { AppIcon } from "@mastery/app/AppIcon";
+import { Github, Scale } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
@@ -26,17 +27,14 @@ export function Footer() {
 
                 <nav aria-label={t("footer.nav")}>
                     <ul className="flex flex-col gap-1">
-                        {GAMES.map(game => {
-                            const Icon = game.id === "git" ? GitBranch : Database;
-                            return (
-                                <li key={game.id}>
-                                    <a href={game.path} className={linkClass}>
-                                        <Icon className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                                        {game.name}
-                                    </a>
-                                </li>
-                            );
-                        })}
+                        {GAMES.map(game => (
+                            <li key={game.id}>
+                                <a href={game.path} className={linkClass}>
+                                    <AppIcon name={game.icon} className="text-gm-ink-dim h-4 w-4" />
+                                    {game.name}
+                                </a>
+                            </li>
+                        ))}
                     </ul>
                 </nav>
 

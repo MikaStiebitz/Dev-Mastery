@@ -78,7 +78,8 @@ afterEach(() => {
 describe("the cheat sheet page", () => {
     it("lists every entry under its topic, closed", () => {
         wrap(<CheatSheetPage />);
-        expect(screen.getAllByRole("button", { expanded: false })).toHaveLength(CHEAT_ENTRIES.length);
+        // In the page itself: the bar has its own menu buttons (the app switcher).
+        expect(within(screen.getByRole("main")).getAllByRole("button", { expanded: false })).toHaveLength(CHEAT_ENTRIES.length);
         expect(screen.getByRole("heading", { level: 2, name: /^Joins/ })).toBeInTheDocument();
         expect(screen.getByRole("navigation", { name: ui["cheat.categories"] })).toBeInTheDocument();
     });

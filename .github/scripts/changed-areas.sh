@@ -36,15 +36,15 @@ IGNORED='^(.*\.md|docs/|LICENSE|CNAME|vercel\.json|test-results\.txt|\.claude/|\
 # SHARED touches every area: root dependencies, the TypeScript base and CI itself.
 SHARED='^(package\.json|package-lock\.json|tsconfig\.base\.json|\.github/workflows/ci\.yml|\.github/scripts/)'
 # git: the app, the packages it imports, and worker/ (its tests read the Worker's catalog and rules).
-GIT='^(apps/git-mastery/|packages/(account|i18n|supporter|ui)/|worker/)'
+GIT='^(apps/git-mastery/|packages/(account|app|i18n|supporter|ui)/|worker/)'
 # sql: the app, the packages it imports (sql-engine is only SQL's), and worker/ (achievement parity test).
-SQL='^(apps/sql-mastery/|packages/(account|i18n|sql-engine|supporter|ui)/|worker/)'
+SQL='^(apps/sql-mastery/|packages/(account|app|i18n|sql-engine|supporter|ui)/|worker/)'
 # packages: the shared packages test and typecheck on their own.
 PACKAGES='^packages/'
 # worker: the account Worker has its own lockfile and tests.
 WORKER='^worker/'
 # hub: the Dev Mastery hub (devmastery.org) and the packages it imports.
-HUB='^(apps/hub/|packages/(i18n|ui)/)'
+HUB='^(apps/hub/|packages/(account|app|i18n|ui)/)'
 # --------------------------------------------------------------------------------------------------
 
 match() { printf '%s\n' "$files" | grep -Eq "$1"; }

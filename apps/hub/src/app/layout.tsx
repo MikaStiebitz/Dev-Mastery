@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { HubAccountProvider } from "~/components/account/HubAccountProvider";
 import { Footer } from "~/components/layout/Footer";
 import { Navbar } from "~/components/layout/Navbar";
 import { UpdateNotice } from "~/components/UpdateNotice";
@@ -52,9 +53,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 ) : null}
                 <LanguageProvider>
                     <DocumentLanguage />
-                    <Navbar />
-                    <main id="main">{children}</main>
-                    <Footer />
+                    <HubAccountProvider>
+                        <Navbar />
+                        <main id="main">{children}</main>
+                        <Footer />
+                    </HubAccountProvider>
                     <UpdateNotice />
                 </LanguageProvider>
             </body>

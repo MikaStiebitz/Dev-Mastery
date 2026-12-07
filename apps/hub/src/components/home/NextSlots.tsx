@@ -1,14 +1,17 @@
 "use client";
 
+import { AppIcon } from "@mastery/app/AppIcon";
+import { localize } from "@mastery/app/registry";
+
 import { useI18n } from "~/contexts/LanguageContext";
 import { UPCOMING } from "~/lib/games";
 
 /** Empty slots in the cabinet row: ideas for the next games, never links. */
 export function NextSlots() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     return (
         <section aria-labelledby="next-title" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-            <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-center">
+            <div className="grid gap-8">
                 <div>
                     <h2
                         id="next-title"
@@ -17,19 +20,20 @@ export function NextSlots() {
                     </h2>
                     <p className="text-gm-ink-soft mt-4 max-w-[30rem] leading-relaxed">{t("next.intro")}</p>
                 </div>
-                <ul className="grid gap-5 sm:grid-cols-2">
+                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {UPCOMING.map(game => (
                         <li key={game.id} className="slot-empty flex flex-col gap-3 p-5">
                             <div className="flex items-center justify-between gap-3">
-                                <span className="font-display text-gm-ink-soft text-[1.3rem] leading-tight">
+                                <span className="font-display text-gm-ink-soft flex items-center gap-2.5 text-[1.3rem] leading-tight">
+                                    <AppIcon name={game.icon} className="text-gm-ink-dim h-5 w-5 shrink-0" />
                                     {game.name}
                                 </span>
-                                <span className="gm-chip border-gm-line text-gm-ink-soft">{t("next.idea")}</span>
+                                <span className="gm-chip border-gm-line text-gm-ink-soft shrink-0">{t("next.idea")}</span>
                             </div>
                             <p className="font-code text-gm-ink-dim truncate text-xs">
                                 <span className="text-gm-cyan">$</span> {game.prompt}
                             </p>
-                            <p className="text-gm-ink-soft text-sm leading-relaxed">{t(game.blurb)}</p>
+                            <p className="text-gm-ink-soft text-sm leading-relaxed">{localize(game.tagline, language)}</p>
                         </li>
                     ))}
                 </ul>

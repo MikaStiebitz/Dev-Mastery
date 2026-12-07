@@ -12,6 +12,7 @@ on:
         paths:
             - "apps/sql-mastery/**"
             - "packages/account/**"
+            - "packages/app/**"
             - "packages/i18n/**"
             - "packages/sql-engine/**"
             - "packages/supporter/**"

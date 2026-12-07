@@ -14,7 +14,7 @@ if [ -z "$prev" ] || ! git cat-file -e "$prev^{commit}" 2>/dev/null; then
 fi
 
 if git diff --quiet "$prev" HEAD -- \
-    apps/git-mastery packages/account packages/i18n packages/supporter packages/ui \
+    apps/git-mastery packages/account packages/app packages/i18n packages/supporter packages/ui \
     package.json package-lock.json tsconfig.base.json vercel.json; then
     echo "Nothing the Git Mastery site reads changed since $prev: skipping the build."
     exit 0

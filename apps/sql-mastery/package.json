@@ -24,6 +24,7 @@
         "@dnd-kit/utilities": "3.2.2",
         "@lezer/highlight": "1.2.5",
         "@mastery/account": "*",
+        "@mastery/app": "*",
         "@mastery/i18n": "*",
         "@mastery/supporter": "*",
         "@mastery/sql-engine": "*",

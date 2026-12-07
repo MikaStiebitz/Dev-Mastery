@@ -1,0 +1,38 @@
+{
+    "name": "@mastery/app",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "The framework every Mastery app is built on: the app registry, defineApp (courses, placement, achievements, certificates), local-first progress with optional account sync, the shared session under the hub, and the navigation back to devmastery.org.",
+    "exports": {
+        ".": "./src/index.ts",
+        "./registry": "./src/registry.ts",
+        "./defineApp": "./src/defineApp.ts",
+        "./progress": "./src/progress.ts",
+        "./store": "./src/store.ts",
+        "./placement": "./src/placement.ts",
+        "./achievements": "./src/achievements.ts",
+        "./certificate": "./src/certificate.ts",
+        "./hubSession": "./src/hubSession.ts",
+        "./hubProgress": "./src/hubProgress.ts",
+        "./strings": "./src/strings.ts",
+        "./AppSwitcher": "./src/ui/AppSwitcher.tsx",
+        "./HubLink": "./src/ui/HubLink.tsx",
+        "./PlacementCard": "./src/ui/PlacementCard.tsx",
+        "./AppIcon": "./src/ui/AppIcon.tsx",
+        "./updateCheck": "./src/updateCheck.ts"
+    },
+    "scripts": {
+        "test": "vitest",
+        "test:run": "vitest run",
+        "typecheck": "tsc --noEmit -p ."
+    },
+    "peerDependencies": {
+        "@mastery/account": "*",
+        "@mastery/i18n": "*",
+        "@mastery/ui": "*",
+        "lucide-react": "^0.556.0",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0"
+    }
+}

@@ -14,6 +14,8 @@
         "preview": "node scripts/preview.mjs"
     },
     "dependencies": {
+        "@mastery/account": "*",
+        "@mastery/app": "*",
         "@mastery/i18n": "*",
         "@mastery/ui": "*",
         "@tailwindcss/postcss": "^4.1.17",
