@@ -13,7 +13,7 @@ const APPS: Record<string, ExtrasApp> = {
     git: { id: "git", courses: ["beginner", "advanced", "pro"], shopItems: [], arcadeGames: [] },
     sql: {
         id: "sql",
-        courses: ["beginner", "sql-advanced"],
+        courses: ["beginner", "sql-advanced", "sql-pro"],
         shopItems: ["zebra", "phosphor", "wide", "dusk", "copper", "legend", "relation", "blueprint", "ledger"],
         arcadeGames: ["clause-order", "bug-hunt", "result-guess", "join-detective"],
     },
