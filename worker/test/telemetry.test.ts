@@ -79,6 +79,8 @@ const batch = (...events: unknown[]) => ({ v: FUNNEL_SCHEMA_VERSION, events });
 describe("validating one event", () => {
     it("accepts a known level and fills defaults for the counters it did not send", () => {
         expect(validateFunnelEvent(event())).toEqual({
+            app: "git",
+            levelId: "",
             kind: "start",
             stage: "intro",
             level: 1,

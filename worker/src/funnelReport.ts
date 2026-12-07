@@ -9,8 +9,9 @@
  * the report needs no build step.
  *
  * Column layout of the dataset (see `toDataPoint` in `funnelEvents.ts`):
- *   index1 "stage/level"
+ *   index1 "stage/level" (Git) or "sql:level-id" (SQL)
  *   blob1 kind · blob2 stage · blob3 level · blob4 language · blob5 mode · blob6 course
+ *   blob7 app ("sql"; Git rows have none) · blob8 SQL level id
  *   double1 seconds · double2 commands · double3 failed · double4 hints · double5 step
  *   double6 stars · double7 supersedes · double8 supersededStep · double9 schema version
  */
@@ -34,7 +35,12 @@ const SCHEMA_VERSION = 1;
 export const SCORE_WEIGHTS = Object.freeze({ abandon: 0.6, hints: 0.25, fails: 0.15 });
 export const FAILS_PER_CLEAR_CEILING = 5;
 
+/** Which app's funnel a report is about. Git is every row that is not marked "sql". */
+export const REPORT_APPS = ["git", "sql"] as const;
+export type ReportApp = (typeof REPORT_APPS)[number];
+
 export interface ReportArgs {
+    app: ReportApp;
     days: number;
     minStarts: number;
     json: boolean;
@@ -49,7 +55,13 @@ function wholeNumber(value: string | undefined, min: number, max: number): numbe
 
 /** `--days 14`, `--days=14`, `--min-starts 50`, `--json`, `--help`. */
 export function parseReportArgs(argv: readonly string[]): ReportArgs | { error: string } {
-    const args: ReportArgs = { days: DEFAULT_DAYS, minStarts: DEFAULT_MIN_STARTS, json: false, help: false };
+    const args: ReportArgs = {
+        app: "git",
+        days: DEFAULT_DAYS,
+        minStarts: DEFAULT_MIN_STARTS,
+        json: false,
+        help: false,
+    };
 
     for (let index = 0; index < argv.length; index++) {
         const raw = argv[index] ?? "";
@@ -66,6 +78,14 @@ export function parseReportArgs(argv: readonly string[]): ReportArgs | { error: 
             case "-h":
                 args.help = true;
                 break;
+            case "--app": {
+                const app = value();
+                if (!(REPORT_APPS as readonly (string | undefined)[]).includes(app)) {
+                    return { error: `--app needs one of: ${REPORT_APPS.join(", ")}` };
+                }
+                args.app = app as ReportApp;
+                break;
+            }
             case "--days": {
                 const days = wholeNumber(value(), 1, MAX_DAYS);
                 if (days === null) return { error: `--days needs a whole number from 1 to ${MAX_DAYS}` };
@@ -86,9 +106,11 @@ export function parseReportArgs(argv: readonly string[]): ReportArgs | { error: 
 }
 
 /** The window clause. Only ever built from a checked integer, so the SQL cannot be steered. */
-function windowClause(days: number): string {
+function windowClause(days: number, app: ReportApp): string {
     if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) throw new RangeError(`invalid window: ${days} days`);
-    return `timestamp > NOW() - INTERVAL '${days}' DAY AND double9 = ${SCHEMA_VERSION}`;
+    // Git rows predate blob7, so Git is "not SQL" rather than "is Git".
+    const appClause = app === "sql" ? "blob7 = 'sql'" : "blob7 != 'sql'";
+    return `timestamp > NOW() - INTERVAL '${days}' DAY AND double9 = ${SCHEMA_VERSION} AND ${appClause}`;
 }
 
 /**
@@ -98,7 +120,7 @@ function windowClause(days: number): string {
  * stored row then stands for several events. The median is computed per group, but only the
  * `complete` group's (time to clear) is used.
  */
-export function totalsQuery(days: number): string {
+export function totalsQuery(days: number, app: ReportApp = "git"): string {
     return [
         "SELECT",
         "    index1 AS subject,",
@@ -109,13 +131,13 @@ export function totalsQuery(days: number): string {
         "    SUM(_sample_interval * double7) AS supersedes,",
         "    quantileExactWeighted(0.5)(double1, _sample_interval) AS medianSeconds",
         `FROM ${FUNNEL_DATASET}`,
-        `WHERE ${windowClause(days)}`,
+        `WHERE ${windowClause(days, app)}`,
         "GROUP BY subject, kind",
     ].join("\n");
 }
 
 /** Where abandons stood, and which earlier abandons later events superseded. */
-export function stepsQuery(days: number): string {
+export function stepsQuery(days: number, app: ReportApp = "git"): string {
     return [
         "SELECT",
         "    index1 AS subject,",
@@ -124,7 +146,7 @@ export function stepsQuery(days: number): string {
         "    double8 AS supersededStep,",
         "    SUM(_sample_interval) AS events",
         `FROM ${FUNNEL_DATASET}`,
-        `WHERE ${windowClause(days)} AND (blob1 = 'abandon' OR blob1 = 'complete')`,
+        `WHERE ${windowClause(days, app)} AND (blob1 = 'abandon' OR blob1 = 'complete')`,
         "GROUP BY subject, kind, step, supersededStep",
     ].join("\n");
 }
@@ -187,6 +209,11 @@ export interface FunnelReport {
 /** Every level the catalog knows, as "stage/level", in course order. */
 export function knownSubjects(stageLevels: Readonly<Record<string, readonly number[]>>): string[] {
     return Object.entries(stageLevels).flatMap(([stage, levels]) => levels.map(level => `${stage}/${level}`));
+}
+
+/** Every SQL level, as "sql:level-id", in the order the game lists them. */
+export function knownSqlSubjects(levelIds: readonly string[]): string[] {
+    return levelIds.map(id => `sql:${id}`);
 }
 
 export function attentionScore(stats: Pick<LevelStats, "abandonRate" | "hintRate" | "failsPerClear">): number {

@@ -37,6 +37,7 @@ import {
 import { useWriteMode } from "~/lib/builderMode";
 import { getEngine } from "~/lib/engine";
 import { countsForGrading, feedbackFor } from "~/lib/feedback";
+import { useLevelFunnel } from "~/lib/useLevelFunnel";
 import { usedTheTool } from "~/lib/objectives";
 import {
     completeLevel,
@@ -99,12 +100,20 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
         restartsSeen.current = getEngine().restarts;
     }, []);
 
+    const { noteScript, noteReset } = useLevelFunnel({
+        entry,
+        hintsOpen: showHints,
+        solvedStars,
+        step: solvedStars !== undefined ? -1 : toolUsed && level.objectives.length > 1 ? 1 : 0,
+    });
+
     const onScript = useCallback(
         async (script: string, outcome: ExecOutcome) => {
             const engine = getEngine();
             const workerRestarted = engine.restarts > restartsSeen.current;
             restartsSeen.current = engine.restarts;
             if (!outcome.ok) mistakes.current++;
+            noteScript(!outcome.ok);
             // The grader replays what the live database went through, failed scripts included:
             // SQLite keeps the statements of a script that ran before the one that failed or was
             // stopped for taking too long.
@@ -162,10 +171,11 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                 restartsSeen.current = engine.restarts;
             }
         },
-        [datasets, entry, level, t],
+        [datasets, entry, level, noteScript, t],
     );
 
     const onReset = useCallback(() => {
+        noteReset();
         scripts.current = [];
         mistakes.current = 0;
         setToolUsed(false);
@@ -174,7 +184,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
         setReward(undefined);
         setLastScript("");
         setMissingKeywords([]);
-    }, []);
+    }, [noteReset]);
 
     const sql = useSqlConsole({ seed, draftKey: `${DRAFT_KEY_PREFIX}${level.id}`, onScript, onReset });
 
