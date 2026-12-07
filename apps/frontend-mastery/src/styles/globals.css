@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+
+/* The shared primitives live in packages; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Frontend Mastery's own surfaces. Everything else comes from the shared tokens.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The browser window around a live preview: a title bar with three dots, then the page. */
+@utility fm-browser {
+    background: var(--color-gm-void);
+    border: 2px solid var(--color-gm-line);
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+/* The checkerboard behind a preview, so a transparent page is visible as such. */
+@utility fm-paper {
+    background-color: #fff;
+}
+
+/* A line of code in the lesson text. */
+@utility fm-code {
+    font-family: var(--font-code);
+    font-size: 0.875em;
+    background: var(--color-gm-void);
+    border: 1px solid var(--color-gm-line);
+    border-radius: 0.4rem;
+    padding: 0.05em 0.4em;
+    color: var(--color-gm-cyan);
+    font-variant-ligatures: none;
+}
+
+/* The pink wash behind the hero and the battle arena: a hint of the signature on graphite. */
+@utility fm-glow {
+    background-image:
+        radial-gradient(
+            60rem 28rem at 12% -8%,
+            color-mix(in oklab, var(--color-gm-cyan) 16%, transparent),
+            transparent 60%
+        ),
+        radial-gradient(
+            50rem 24rem at 100% 0%,
+            color-mix(in oklab, var(--color-gm-grape-hi) 12%, transparent),
+            transparent 60%
+        );
+}
+
+@layer base {
+    code,
+    kbd,
+    pre,
+    textarea,
+    .cm-editor {
+        font-variant-ligatures: none;
+        font-feature-settings:
+            "liga" 0,
+            "calt" 0;
+    }
+}
+
+/* CodeMirror, in the palette. The editor reads the arcade tokens, so a theme change reaches it too. */
+.cm-editor {
+    font-family: var(--font-code);
+    font-size: 0.875rem;
+    background: var(--color-gm-void);
+    color: var(--color-gm-ink);
+    height: 100%;
+}
+.cm-editor.cm-focused {
+    outline: 3px solid var(--color-gm-cyan);
+    outline-offset: -3px;
+}
+.cm-editor .cm-scroller {
+    font-family: inherit;
+    line-height: 1.6;
+}
+.cm-editor .cm-content {
+    caret-color: var(--color-gm-cyan);
+    padding: 0.5rem 0;
+}
+.cm-editor .cm-cursor {
+    border-left-color: var(--color-gm-cyan) !important;
+    border-left-width: 2px !important;
+}
+.cm-editor .cm-gutters {
+    background: var(--color-gm-night);
+    color: var(--color-gm-ink-dim);
+    border-right: 2px solid var(--color-gm-line);
+}
+.cm-editor .cm-activeLine {
+    background: color-mix(in oklab, var(--color-gm-deep) 60%, transparent);
+}
+.cm-editor .cm-activeLineGutter {
+    background: var(--color-gm-deep);
+    color: var(--color-gm-ink);
+}
+.cm-editor .cm-selectionBackground,
+.cm-editor.cm-focused .cm-selectionBackground {
+    background: color-mix(in oklab, var(--color-gm-grape) 55%, transparent) !important;
+}
+.cm-editor .cm-matchingBracket {
+    background: color-mix(in oklab, var(--color-gm-cyan) 30%, transparent) !important;
+    outline: 1px solid var(--color-gm-cyan);
+}
+
+/* Syntax colours: roles, not hues. Keywords are the signature, values mint, numbers butter. */
+.tok-keyword,
+.tok-tagName {
+    color: var(--color-gm-cyan);
+}
+.tok-propertyName,
+.tok-attributeName {
+    color: var(--color-gm-grape-hi);
+}
+.tok-string,
+.tok-atom,
+.tok-className {
+    color: var(--color-gm-lime);
+}
+.tok-number,
+.tok-unit {
+    color: var(--color-gm-gold);
+}
+.tok-comment {
+    color: var(--color-gm-ink-dim);
+    font-style: italic;
+}
+.tok-variableName,
+.tok-labelName {
+    color: var(--color-gm-ink);
+}
+.tok-punctuation,
+.tok-operator,
+.tok-bracket,
+.tok-angleBracket {
+    color: var(--color-gm-ink-soft);
+}
+
+.cm-editor .cm-lineNumbers .cm-gutterElement {
+    padding: 0 0.6rem 0 0.8rem;
+}

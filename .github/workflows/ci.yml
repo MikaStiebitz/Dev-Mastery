@@ -35,6 +35,7 @@ jobs:
         outputs:
             git: ${{ steps.areas.outputs.git }}
             sql: ${{ steps.areas.outputs.sql }}
+            frontend: ${{ steps.areas.outputs.frontend }}
             packages: ${{ steps.areas.outputs.packages }}
             worker: ${{ steps.areas.outputs.worker }}
             agentic: ${{ steps.areas.outputs.agentic }}
@@ -155,6 +156,28 @@ jobs:
         defaults:
             run:
                 working-directory: apps/sql-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Frontend Mastery: typecheck, the content checks (every solution graded in a real Chrome, every wrong
+    # answer rejected) and the export. ubuntu-latest ships Google Chrome, which the checks drive.
+    frontend-mastery:
+        name: Frontend Mastery
+        needs: changes
+        if: needs.changes.outputs.frontend == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/frontend-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

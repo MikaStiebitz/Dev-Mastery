@@ -7,6 +7,7 @@ The hub and the games under it are three Cloudflare Workers with static assets, 
 | `dev-mastery-hub` | `devmastery.org` (everything) | `apps/hub/wrangler.jsonc` (custom domain)     | `apps/hub`                          |
 | `git-mastery-hub` | `devmastery.org/git/*`        | `apps/git-mastery/wrangler.hub.jsonc` (route) | `apps/git-mastery`, basePath `/git` |
 | `sql-mastery-hub` | `devmastery.org/sql/*`        | `apps/sql-mastery/wrangler.hub.jsonc` (route) | `apps/sql-mastery`, basePath `/sql` |
+| `frontend-mastery-hub` | `devmastery.org/frontend/*` | `apps/frontend-mastery/wrangler.hub.jsonc` (route) | `apps/frontend-mastery`, basePath `/frontend` |
 | `agentic-mastery-hub` | `devmastery.org/agentic/*` | `apps/agentic-mastery/wrangler.hub.jsonc` (route) | `apps/agentic-mastery`, basePath `/agentic` |
 
 A Workers route wins over a custom domain on the same host, so `/git/...` and `/sql/...` reach the

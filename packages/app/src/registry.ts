@@ -127,18 +127,18 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
     {
         id: "frontend",
         name: "Frontend Mastery",
-        status: "soon",
+        status: "live",
         path: "/frontend/",
         domain: null,
         icon: "layout",
         palette: "palette-frontend",
         tagline: {
-            en: "HTML, CSS and the DOM: build the page and watch it change",
-            de: "HTML, CSS und das DOM: Seiten bauen und zusehen, wie sie sich ändern",
+            en: "CSS and Tailwind by doing: live previews, CSS battles and a component gallery",
+            de: "CSS und Tailwind durch Machen: Live-Vorschau, CSS-Battles und eine Komponenten-Galerie",
         },
         prompt: '<button class="cta">',
-        progress: null,
-        accountApp: null,
+        progress: { key: "frontend-mastery-progress", format: "levels" },
+        accountApp: "frontend",
     },
     {
         id: "python",

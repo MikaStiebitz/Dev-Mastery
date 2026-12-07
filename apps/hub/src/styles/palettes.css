@@ -75,3 +75,26 @@
     /* The cabinet's sticker: Agentic's orchid signature. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-frontend {
+    --color-gm-void: oklch(0.165 0.014 60);
+    --color-gm-night: oklch(0.215 0.018 60);
+    --color-gm-deep: oklch(0.27 0.022 60);
+    --color-gm-line: oklch(0.4 0.03 60);
+    --color-gm-grape: oklch(0.5 0.1 205);
+    --color-gm-grape-hi: oklch(0.7 0.11 200);
+    --color-gm-grape-edge: oklch(0.34 0.08 205);
+    --color-gm-cyan: oklch(0.76 0.17 350);
+    --color-gm-cyan-edge: oklch(0.55 0.17 350);
+    --color-gm-lime: oklch(0.87 0.16 155);
+    --color-gm-lime-edge: oklch(0.62 0.13 155);
+    --color-gm-coral: oklch(0.7 0.18 30);
+    --color-gm-coral-edge: oklch(0.5 0.16 30);
+    --color-gm-gold: oklch(0.89 0.14 95);
+    --color-gm-gold-edge: oklch(0.65 0.12 90);
+    --color-gm-ink: oklch(0.97 0.008 80);
+    --color-gm-ink-soft: oklch(0.87 0.02 75);
+    --color-gm-ink-dim: oklch(0.75 0.03 70);
+    /* The cabinet's sticker: Frontend's pink signature. */
+    --cabinet-accent: var(--color-gm-cyan);
+}
