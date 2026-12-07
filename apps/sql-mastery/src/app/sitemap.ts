@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { ALL_LEVELS, levelPath } from "~/content";
 import { EXAMS, examPath } from "~/content/exams";
+import { CHEATSHEET_PATH } from "~/lib/cheatsheet/entries";
 import { ERROR_ENTRIES } from "~/lib/errors/entries";
 import { errorPath } from "~/lib/errors/links";
 import { CHAPTER_SLUGS, chapterPath } from "~/lib/learn/chapters";
@@ -20,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.7,
         })),
         { url: pageUrl("/playground/"), changeFrequency: "monthly", priority: 0.6 },
+        { url: pageUrl(CHEATSHEET_PATH), changeFrequency: "monthly", priority: 0.7 },
         { url: pageUrl("/arcade/"), changeFrequency: "monthly", priority: 0.5 },
         { url: pageUrl("/shop/"), changeFrequency: "monthly", priority: 0.4 },
         ...EXAMS.map(exam => ({
