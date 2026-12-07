@@ -1,70 +1,179 @@
 "use client";
 
 import { AppIcon } from "@mastery/app/AppIcon";
-import { Github, UserRound } from "lucide-react";
+import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
+import { NavTip } from "@mastery/app/NavTip";
+import { REPOSITORY_URL } from "@mastery/app/repoStars";
+import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
+import { ChevronDown, Github, Heart, LayoutGrid, UserRound } from "lucide-react";
 import Link from "next/link";
 
 import { useAccount } from "~/components/account/HubAccountProvider";
+import { useSponsor } from "~/components/support/SupportRoot";
 import { useI18n } from "~/contexts/LanguageContext";
-import { GAMES } from "~/lib/games";
-import { REPOSITORY_URL } from "~/lib/site";
+import { GAMES, UPCOMING } from "~/lib/games";
+import { useSavedProgress } from "~/lib/progress";
+import { useSupporter } from "~/lib/support";
 
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Mark } from "./Mark";
 
-export function Navbar() {
+const CHIP =
+    "border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 text-xs font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2";
+
+/**
+ * Every app in one menu: on a desktop a two-column panel under the chip, on a phone or tablet a
+ * sheet across the screen under the bar (the chip sits too far from the edge there for a panel to
+ * hang off it). Each app shows its icon in its own colour, its name, what it teaches and how far
+ * this device got; announced apps follow as a quiet line, and the repository closes the list.
+ */
+function AppsMenu() {
+    const { t, language } = useI18n();
+    const progress = useSavedProgress();
+    const lang = language === "de" ? "de" : "en";
+
+    return (
+        <Menu
+            label={t("nav.appsMenu")}
+            align="end"
+            triggerClassName={`${CHIP} aria-expanded:border-gm-grape-hi aria-expanded:bg-gm-deep aria-expanded:text-gm-ink px-3`}
+            panelClassName="grid w-[38rem] grid-cols-2 gap-1 p-2 [&>[role=separator]]:col-span-full max-lg:fixed max-lg:inset-x-4 max-lg:top-[4.5rem] max-lg:mx-auto max-lg:w-auto max-lg:max-w-xl max-sm:grid-cols-1 max-sm:max-h-[calc(100svh-6rem)]"
+            trigger={
+                <>
+                    <LayoutGrid className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t("nav.apps")}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                </>
+            }>
+            <MenuLabel className="col-span-full">{t("nav.appsTitle")}</MenuLabel>
+            {GAMES.map(game => {
+                const played = progress[game.id]?.levels ?? 0;
+                return (
+                    <MenuItem key={game.id} asChild className="items-start py-2.5">
+                        {/* A plain link: every app is its own deploy on this domain, not a page of the hub. */}
+                        <a href={game.path}>
+                            <span
+                                className={`${game.palette} border-gm-line bg-gm-deep text-gm-lime flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] border-2`}>
+                                <AppIcon name={game.icon} className="h-5 w-5" />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="text-gm-ink">{game.name}</span>
+                                <span className="text-gm-ink-dim line-clamp-2 text-xs leading-snug font-medium">
+                                    {game.tagline[lang]}
+                                </span>
+                                {played > 0 && (
+                                    <span className="text-gm-lime text-[0.7rem] font-bold tabular-nums">
+                                        {t("nav.appsPlayed", { count: played })}
+                                    </span>
+                                )}
+                            </span>
+                        </a>
+                    </MenuItem>
+                );
+            })}
+            {UPCOMING.length > 0 && (
+                <>
+                    <MenuSeparator />
+                    <div className="col-span-full flex flex-wrap items-center gap-1.5 px-3 py-2">
+                        <span className="text-gm-ink-dim me-1 text-xs font-bold tracking-wide uppercase">
+                            {t("nav.appsSoon")}
+                        </span>
+                        {UPCOMING.map(app => (
+                            <span
+                                key={app.id}
+                                className="border-gm-line text-gm-ink-dim inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs font-semibold">
+                                <AppIcon name={app.icon} className="h-3.5 w-3.5" />
+                                {app.name}
+                            </span>
+                        ))}
+                    </div>
+                </>
+            )}
+            <MenuSeparator />
+            <MenuItem asChild className="col-span-full">
+                <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+                    <Github className="text-gm-ink-dim h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{t("nav.github")}</span>
+                    <RepoStarCount />
+                </a>
+            </MenuItem>
+        </Menu>
+    );
+}
+
+/** The heart: opens the sponsor dialog, filled in gold for a supporter. Labelled once there is room. */
+function SupportButton() {
     const { t } = useI18n();
+    const sponsor = useSponsor();
+    const supporter = useSupporter();
+    if (!sponsor) return null;
+    const isSupporter = supporter !== null;
+    const tip = isSupporter ? t("support.nav.supporter") : t("support.nav.tip");
+    return (
+        <NavTip label={tip}>
+            <button
+                type="button"
+                onClick={sponsor.openSponsor}
+                aria-label={tip}
+                className={`${CHIP} hover:border-gm-gold-edge w-10 justify-center lg:w-auto lg:px-3`}>
+                <Heart
+                    className={`text-gm-gold h-4 w-4 shrink-0 ${isSupporter ? "fill-current" : ""}`}
+                    aria-hidden="true"
+                />
+                <span className="hidden lg:inline">{t("support.nav")}</span>
+            </button>
+        </NavTip>
+    );
+}
+
+/**
+ * The hub's bar: the mark on the left; on the right the apps menu, the visitor's progress, support,
+ * the repository and the language. Nothing is an unexplained icon: chips carry a label once there
+ * is room, and a tooltip until then.
+ */
+export function Navbar() {
+    const { t, language } = useI18n();
     const account = useAccount();
+    const accountTip = account.session ? t("nav.account", { name: account.session.username }) : t("nav.signIn");
+
     return (
         <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
                 <Link
                     href="/"
                     aria-label={t("nav.home")}
-                    className="group focus-visible:outline-gm-cyan inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4">
+                    className="group focus-visible:outline-gm-cyan inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4">
                     <Mark />
-                    <span className="font-display text-gm-ink hidden text-lg min-[380px]:inline">Dev Mastery</span>
+                    <span className="font-display text-gm-ink hidden text-lg whitespace-nowrap sm:inline">
+                        Dev Mastery
+                    </span>
                 </Link>
 
                 <nav aria-label={t("nav.label")} className="ms-auto flex items-center gap-1.5 sm:gap-2">
-                    {GAMES.map(game => (
-                        // A plain link: the game is another deploy on this domain, not a page of the hub.
-                        <a
-                            key={game.id}
-                            href={game.path}
-                            className="text-gm-ink-soft hover:bg-gm-night hover:text-gm-ink inline-flex h-10 items-center gap-2 rounded-[0.85rem] px-2.5 text-sm font-semibold transition-colors duration-150">
-                            <AppIcon name={game.icon} className={`${game.palette} text-gm-lime h-4 w-4`} />
-                            <span className="hidden md:inline">{game.name}</span>
-                            <span className="md:hidden">{game.id.toUpperCase()}</span>
-                        </a>
-                    ))}
+                    <AppsMenu />
+
                     {account.enabled ? (
                         // Progress and the account live on the home page; the chip says who is signed in.
-                        <a
-                            href="/#progress"
-                            title={account.session ? t("nav.account", { name: account.session.username }) : t("nav.signIn")}
-                            className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink inline-flex h-10 items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors duration-150">
-                            <UserRound
-                                className={`h-4 w-4 shrink-0 ${account.session ? "text-gm-lime" : "text-gm-ink-dim"}`}
-                                aria-hidden="true"
-                            />
-                            <span className="hidden max-w-[12ch] truncate sm:inline">
-                                {account.session ? account.session.username : t("nav.progress")}
-                            </span>
-                            <span className="sr-only sm:hidden">
-                                {account.session ? t("nav.account", { name: account.session.username }) : t("nav.signIn")}
-                            </span>
-                        </a>
+                        <NavTip label={accountTip}>
+                            <a
+                                href="/#progress"
+                                aria-label={accountTip}
+                                className={`${CHIP} w-10 justify-center md:w-auto md:px-3`}>
+                                <UserRound
+                                    className={`h-4 w-4 shrink-0 ${account.session ? "text-gm-lime" : "text-gm-ink-dim"}`}
+                                    aria-hidden="true"
+                                />
+                                <span className="hidden max-w-[12ch] truncate md:inline">
+                                    {account.session ? account.session.username : t("nav.progress")}
+                                </span>
+                            </a>
+                        </NavTip>
                     ) : null}
-                    <a
-                        href={REPOSITORY_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={t("nav.source")}
-                        className="border-gm-line bg-gm-night hover:border-gm-grape-hi hover:bg-gm-deep hidden h-9 w-9 items-center justify-center rounded-full border-2 transition-colors duration-150 sm:inline-flex">
-                        <Github className="text-gm-ink h-4 w-4" aria-hidden="true" />
-                        <span className="sr-only">{t("nav.source")}</span>
-                    </a>
+
+                    <SupportButton />
+
+                    <GithubStarChip language={language} className="hidden md:inline-flex" />
+
                     <LanguageSwitch />
                 </nav>
             </div>

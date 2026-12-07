@@ -2,16 +2,21 @@
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
+import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
+import { HubButton, HubMenuItem } from "@mastery/app/HubButton";
+import { NavTip } from "@mastery/app/NavTip";
+import { Menu, MenuItem, MenuSeparator } from "@mastery/ui/menu";
 import {
     BookOpen,
     Coins,
     FlaskConical,
-    Gamepad2,
     Github,
     GraduationCap,
+    Heart,
+    Joystick,
     LayoutGrid,
+    Menu as MenuIcon,
     School,
-    Star,
     Trophy,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,18 +26,19 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { coursePath, findLevel } from "~/content";
 import { LANGUAGES } from "~/lib/languages";
 import { summary, useHydrated, useProgress } from "~/lib/progress";
-import { formatStars, useRepoStars } from "~/lib/repoStars";
 import { useCoins } from "~/lib/shopStore";
 import { GIT_MASTERY_URL, HUB_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { AccountButton } from "./AccountButton";
 import { SupportButton } from "../support/SupportButton";
+import { useSponsor } from "../support/SupportRoot";
 import { Brand, BrandMark } from "./Brand";
 
 /**
  * A lean version of Git Mastery's bar: the same sticky void strip with a 2px rule, the keycap, the
- * pill-shaped chips. SQL Mastery has four destinations, so there is no drawer: on a phone they
- * shrink to icons and stay where they are.
+ * pill-shaped chips. It opens with the way home ("Dev Mastery ›") and the app switcher. Nothing is
+ * an unexplained icon: from lg the destinations are icons with a tooltip, labelled once they fit, and
+ * below lg they move into one labelled menu, where a phone also finds support and the repository.
  */
 export function Navbar() {
     const { t, language, setLanguage } = useI18n();
@@ -43,7 +49,7 @@ export function Navbar() {
     const { balance: coins } = useCoins();
     const shownXp = hydrated ? xp : 0;
     const shownCoins = hydrated ? coins : 0;
-    const repoStars = useRepoStars();
+    const sponsor = useSponsor();
 
     // On a level page, "Courses" leads back to that level's course; elsewhere to the current one.
     const levelId = /^\/levels\/([^/]+)/.exec(pathname)?.[1];
@@ -65,14 +71,7 @@ export function Navbar() {
             icon: FlaskConical,
             current: pathname.startsWith("/playground"),
         },
-        // On a phone the arcade is reached from the footer: a fifth icon does not fit there.
-        {
-            href: "/arcade/",
-            label: t("arcade.nav"),
-            icon: Gamepad2,
-            current: pathname.startsWith("/arcade"),
-            hiddenClass: "hidden md:block",
-        },
+        { href: "/arcade/", label: t("arcade.nav"), icon: Joystick, current: pathname.startsWith("/arcade") },
         {
             href: "/achievements/",
             label: t("achievements.nav"),
@@ -91,17 +90,20 @@ export function Navbar() {
               ]
             : []),
     ];
+    const currentLink = links.find(link => link.current);
 
     return (
         <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <nav
-                className="container mx-auto flex min-h-16 items-center gap-1.5 px-4 sm:gap-3"
+                className="container mx-auto flex min-h-16 items-center gap-1.5 px-4 sm:gap-2.5"
                 aria-label={t("nav.main")}>
-                <Brand className="max-sm:hidden sm:me-1" compact />
+                <HubButton language={language} hubUrl={HUB_URL} className="max-sm:hidden" />
+
+                <Brand className="max-sm:hidden" compact />
 
                 {/* The hub and the other Mastery apps, the same chip as in every app's bar. A phone has
                     no room for the chip next to the logo, so there the logo opens the switcher, whose
-                    "SQL Mastery" entry leads home; a small grid badge says it is a menu. */}
+                    first entry leads to the hub; a small grid badge says it is a menu. */}
                 <AppSwitcher
                     current="sql"
                     language={language}
@@ -124,60 +126,110 @@ export function Navbar() {
                     overrides={{ git: GIT_MASTERY_URL }}
                     className="max-sm:hidden"
                     labelClassName="hidden xl:inline"
-                    triggerClassName="sm:me-2"
+                    triggerClassName="lg:me-1"
                 />
 
-                {/* With the Class link a phone needs every pixel, so the links lose their padding
-                    there; a build without accounts keeps the roomier links it always had. */}
-                <ul className={`flex min-w-0 items-center ${accountsOn ? "gap-0 sm:gap-1" : "gap-1"}`}>
-                    {links.map(({ href, label, icon: Icon, current, hiddenClass }) => (
-                        <li key={href} className={hiddenClass}>
-                            <Link
-                                href={href}
-                                aria-current={current ? "page" : undefined}
-                                title={label}
-                                className={`focus-visible:outline-gm-cyan flex h-10 items-center gap-2 rounded-full text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 ${
-                                    accountsOn ? "min-w-7 justify-center px-0 sm:min-w-9 sm:px-2" : "px-3"
-                                } ${
-                                    current
-                                        ? "bg-gm-deep text-gm-ink"
-                                        : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
-                                }`}>
-                                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="sr-only 2xl:not-sr-only">{label}</span>
+                {/* Below lg: one labelled menu, which names the page you are on where there is room. */}
+                <Menu
+                    label={t("nav.menu")}
+                    align="start"
+                    className="lg:hidden"
+                    triggerClassName="text-gm-ink-soft hover:bg-gm-night hover:text-gm-ink focus-visible:outline-gm-cyan aria-expanded:bg-gm-deep aria-expanded:text-gm-ink inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2"
+                    trigger={
+                        <>
+                            <MenuIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>{t("nav.menu")}</span>
+                            {currentLink && (
+                                <span className="text-gm-ink-dim hidden font-medium md:inline">
+                                    · {currentLink.label}
+                                </span>
+                            )}
+                        </>
+                    }>
+                    {links.map(({ href, label, icon: Icon, current }) => (
+                        <MenuItem key={href} asChild current={current}>
+                            <Link href={href}>
+                                <Icon className="text-gm-cyan h-4 w-4 shrink-0" aria-hidden="true" />
+                                {label}
                             </Link>
-                        </li>
+                        </MenuItem>
                     ))}
-                </ul>
+                    <MenuSeparator />
+                    {sponsor && (
+                        <MenuItem onClick={sponsor.openSponsor}>
+                            <Heart className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                            {t("support.nav")}
+                        </MenuItem>
+                    )}
+                    <MenuItem asChild>
+                        <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+                            <Github className="text-gm-ink-dim h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="flex-1">{t("nav.starOnGithub")}</span>
+                            <RepoStarCount />
+                        </a>
+                    </MenuItem>
+                    <HubMenuItem language={language} hubUrl={HUB_URL} />
+                </Menu>
+
+                {/* From lg: the destinations in the bar, as icons with a tooltip. They take their
+                    labels once the room left in the bar holds them all (a container query, so the
+                    language, the account's name and the classroom link can never push them out). */}
+                <div className="@container hidden min-w-0 flex-1 lg:block">
+                    <ul className="flex items-center gap-1">
+                        {links.map(({ href, label, icon: Icon, current }) => (
+                            <li key={href}>
+                                <NavTip label={label} tipClassName="@[42.5rem]:hidden">
+                                    <Link
+                                        href={href}
+                                        aria-current={current ? "page" : undefined}
+                                        aria-label={label}
+                                        className={`focus-visible:outline-gm-cyan flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 @[42.5rem]:px-3 ${
+                                            current
+                                                ? "bg-gm-deep text-gm-ink"
+                                                : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
+                                        }`}>
+                                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span className="hidden @[42.5rem]:inline" aria-hidden="true">
+                                            {label}
+                                        </span>
+                                    </Link>
+                                </NavTip>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
 
                 <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
                     {/* XP and coins in one link to the shop. On a phone it drops the pill and stacks
                         the numbers over small labels, so it fits next to the language switch. */}
-                    <Link
-                        href="/shop/"
-                        aria-current={pathname.startsWith("/shop") ? "page" : undefined}
-                        title={t("shop.nav")}
-                        className="text-gm-gold sm:border-gm-gold-edge sm:bg-gm-night focus-visible:outline-gm-cyan hover:text-gm-ink flex shrink-0 items-center gap-2 px-1 text-xs font-bold tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 sm:h-10 sm:rounded-full sm:border-2 sm:px-3">
-                        <span className="flex flex-col gap-0.5 text-[10px] leading-none sm:hidden" aria-hidden="true">
-                            <span className="flex items-center justify-end gap-0.5">
-                                <span>{shownXp.toLocaleString(language)}</span>
-                                <span className="w-3 text-[8px]">XP</span>
+                    <NavTip label={t("shop.nav")}>
+                        <Link
+                            href="/shop/"
+                            aria-current={pathname.startsWith("/shop") ? "page" : undefined}
+                            className="text-gm-gold sm:border-gm-gold-edge sm:bg-gm-night focus-visible:outline-gm-cyan hover:text-gm-ink flex shrink-0 items-center gap-2 px-1 text-xs font-bold tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 sm:h-10 sm:rounded-full sm:border-2 sm:px-3">
+                            <span
+                                className="flex flex-col gap-0.5 text-[10px] leading-none sm:hidden"
+                                aria-hidden="true">
+                                <span className="flex items-center justify-end gap-0.5">
+                                    <span>{shownXp.toLocaleString(language)}</span>
+                                    <span className="w-3 text-[8px]">XP</span>
+                                </span>
+                                <span className="flex items-center justify-end gap-0.5">
+                                    <span>{shownCoins.toLocaleString(language)}</span>
+                                    <Coins className="h-3 w-3" />
+                                </span>
                             </span>
-                            <span className="flex items-center justify-end gap-0.5">
+                            <span className="hidden items-center gap-2 sm:flex" aria-hidden="true">
+                                <span>{t("nav.xp", { xp: shownXp })}</span>
+                                <span className="bg-gm-line h-4 w-px" />
+                                <Coins className="h-4 w-4" />
                                 <span>{shownCoins.toLocaleString(language)}</span>
-                                <Coins className="h-3 w-3" />
                             </span>
-                        </span>
-                        <span className="hidden items-center gap-2 sm:flex" aria-hidden="true">
-                            <span>{t("nav.xp", { xp: shownXp })}</span>
-                            <span className="bg-gm-line h-4 w-px" />
-                            <Coins className="h-4 w-4" />
-                            <span>{shownCoins.toLocaleString(language)}</span>
-                        </span>
-                        <span className="sr-only" aria-live="polite">
-                            {t("shop.nav.readout", { xp: shownXp, coins: shownCoins })}
-                        </span>
-                    </Link>
+                            <span className="sr-only" aria-live="polite">
+                                {t("shop.nav.readout", { xp: shownXp, coins: shownCoins })}
+                            </span>
+                        </Link>
+                    </NavTip>
 
                     <div
                         role="group"
@@ -205,22 +257,7 @@ export function Navbar() {
 
                     <AccountButton />
 
-                    <a
-                        href={REPOSITORY_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t("nav.starOnGithub")}
-                        title={t("nav.starOnGithub")}
-                        className="group border-gm-line bg-gm-night text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan hidden h-10 shrink-0 items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 2xl:flex">
-                        <Github
-                            className="text-gm-ink-soft group-hover:text-gm-ink h-4 w-4 transition-colors duration-150"
-                            aria-hidden="true"
-                        />
-                        <span className="flex items-center gap-1 text-xs font-bold tabular-nums">
-                            {formatStars(repoStars)}
-                            <Star className="fill-gm-gold text-gm-gold h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                    </a>
+                    <GithubStarChip language={language} className="hidden xl:inline-flex" />
                 </div>
             </nav>
         </header>

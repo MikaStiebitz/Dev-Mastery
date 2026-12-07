@@ -4,9 +4,10 @@ import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { LayoutGrid } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { appHref, hubHref, localize, MASTERY_APPS, type MasteryAppEntry } from "../registry";
+import { appHref, localize, MASTERY_APPS, type MasteryAppEntry } from "../registry";
 import { createAppTranslator, type AppStringKey } from "../strings";
 import { AppIcon } from "./AppIcon";
+import { HubMenuItem } from "./HubButton";
 
 export interface AppSwitcherProps {
     /** The app this bar belongs to, by registry id. */
@@ -71,17 +72,7 @@ export function AppSwitcher({
                     </>
                 )
             }>
-            <MenuItem asChild>
-                <a href={hubHref(hubUrl)}>
-                    <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.65rem] border-2">
-                        <AppIcon name="home" className="h-4 w-4" />
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                        <span className="text-gm-ink">{t("switcher.hub")}</span>
-                        <span className="text-gm-ink-dim text-xs font-medium">{t("switcher.hubHint")}</span>
-                    </span>
-                </a>
-            </MenuItem>
+            <HubMenuItem language={language} hubUrl={hubUrl} messages={messages} />
             <MenuSeparator />
             <MenuLabel>{t("switcher.title")}</MenuLabel>
             {live.map(app => {

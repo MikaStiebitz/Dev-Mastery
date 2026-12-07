@@ -59,7 +59,7 @@ const common = {
     "progress.title": "İlerleme",
     "footer.legalNotice": "Yasal Bilgiler",
     "footer.alsoFromUs": "Ayrıca bizden",
-    "footer.sqlMasteryTeaser": "SQL'i adım adım öğren, doğrudan tarayıcında gerçek bir veritabanıyla.",
+    "footer.hubTeaser": "Tüm Mastery uygulamaları tek yerde: Git, SQL, Terminal, Python ve daha fazlası.",
     "themes.title": "Terminal Temaları",
     "themes.subtitle": "Terminal görünümünü seç",
     "themes.unlockHint": "Kilidini açmak için mağazadan satın al",

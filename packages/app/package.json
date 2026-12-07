@@ -18,6 +18,10 @@
         "./strings": "./src/strings.ts",
         "./AppSwitcher": "./src/ui/AppSwitcher.tsx",
         "./HubLink": "./src/ui/HubLink.tsx",
+        "./HubButton": "./src/ui/HubButton.tsx",
+        "./NavTip": "./src/ui/NavTip.tsx",
+        "./GithubStarChip": "./src/ui/GithubStarChip.tsx",
+        "./repoStars": "./src/repoStars.ts",
         "./PlacementCard": "./src/ui/PlacementCard.tsx",
         "./AppIcon": "./src/ui/AppIcon.tsx",
         "./updateCheck": "./src/updateCheck.ts"

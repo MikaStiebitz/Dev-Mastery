@@ -28,7 +28,6 @@ export const de: Record<TranslationKey, string> = {
     "footer.tagline": "Lerne Python, indem du es schreibst. Echtes Python, direkt in deinem Browser.",
     "footer.privacy": "Jedes Programm läuft auf deinem Gerät. Nichts, was du tippst, wird irgendwohin gesendet.",
     "footer.nav": "Fußnavigation",
-    "footer.sister": "Auch von uns: Git Mastery",
     "footer.source": "Quellcode",
 
     "notFound.title": "Diese Seite ist abgehauen",

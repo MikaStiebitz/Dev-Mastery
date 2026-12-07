@@ -2,6 +2,7 @@
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
 import { useOptionalAccountDialog } from "@mastery/account/AccountDialog";
+import { NavTip } from "@mastery/app/NavTip";
 import { AlertTriangle, Check, CloudOff, Loader2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -58,40 +59,41 @@ export function AccountButton() {
 
     return (
         <>
-            <button
-                type="button"
-                onClick={() => dialog.openAccount()}
-                title={signedIn ? `${account.username} · ${statusText}` : t("account.nav.signInHint")}
-                aria-label={
-                    signedIn
-                        ? `${t("account.nav.account", { username: account.username! })}. ${statusText}`
-                        : t("account.nav.signIn")
-                }
-                className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan relative flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-2.5 text-xs font-bold transition-colors duration-150 after:absolute after:-inset-1 after:content-[''] focus-visible:outline-3 focus-visible:outline-offset-2">
-                <span className="relative flex">
-                    <UserRound
-                        className={`h-4 w-4 shrink-0 ${signedIn ? "text-gm-lime" : "text-gm-ink-dim"}`}
-                        aria-hidden="true"
-                    />
-                    {badge && BadgeIcon && (
-                        <span
-                            className={`absolute -end-2 -bottom-2 flex h-3.5 w-3.5 items-center justify-center rounded-full border ${badge.className}`}
-                            aria-hidden="true">
-                            <BadgeIcon
-                                className={`h-2.5 w-2.5 ${account.status === "syncing" ? "animate-spin motion-reduce:animate-none" : ""}`}
-                                strokeWidth={3.5}
-                            />
-                        </span>
+            <NavTip label={signedIn ? `${account.username} · ${statusText}` : t("account.nav.signInHint")} align="end">
+                <button
+                    type="button"
+                    onClick={() => dialog.openAccount()}
+                    aria-label={
+                        signedIn
+                            ? `${t("account.nav.account", { username: account.username! })}. ${statusText}`
+                            : t("account.nav.signIn")
+                    }
+                    className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan relative flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border-2 px-2.5 text-xs font-bold transition-colors duration-150 after:absolute after:-inset-1 after:content-[''] focus-visible:outline-3 focus-visible:outline-offset-2">
+                    <span className="relative flex">
+                        <UserRound
+                            className={`h-4 w-4 shrink-0 ${signedIn ? "text-gm-lime" : "text-gm-ink-dim"}`}
+                            aria-hidden="true"
+                        />
+                        {badge && BadgeIcon && (
+                            <span
+                                className={`absolute -end-2 -bottom-2 flex h-3.5 w-3.5 items-center justify-center rounded-full border ${badge.className}`}
+                                aria-hidden="true">
+                                <BadgeIcon
+                                    className={`h-2.5 w-2.5 ${account.status === "syncing" ? "animate-spin motion-reduce:animate-none" : ""}`}
+                                    strokeWidth={3.5}
+                                />
+                            </span>
+                        )}
+                    </span>
+                    {signedIn && justSaved ? (
+                        <span className="text-gm-lime hidden sm:block">{t("account.nav.saved")}</span>
+                    ) : signedIn ? (
+                        <span className="hidden max-w-[12ch] truncate lg:block">{account.username}</span>
+                    ) : (
+                        <span className="hidden xl:block">{t("account.nav.signIn")}</span>
                     )}
-                </span>
-                {signedIn && justSaved ? (
-                    <span className="text-gm-lime hidden sm:block">{t("account.nav.saved")}</span>
-                ) : signedIn ? (
-                    <span className="hidden max-w-[12ch] truncate lg:block">{account.username}</span>
-                ) : (
-                    <span className="hidden xl:block">{t("account.nav.signIn")}</span>
-                )}
-            </button>
+                </button>
+            </NavTip>
             <span className="sr-only" role="status">
                 {justSaved ? t("account.nav.status.synced") : ""}
             </span>

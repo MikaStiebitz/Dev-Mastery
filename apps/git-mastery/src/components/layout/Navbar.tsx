@@ -23,7 +23,7 @@ import {
     Check,
     ChevronDown,
     Ellipsis,
-    Gamepad2,
+    Joystick,
     ShoppingCart,
     UserRound,
     ListOrdered,
@@ -32,6 +32,8 @@ import {
     MessagesSquare,
 } from "lucide-react";
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
+import { HubButton } from "@mastery/app/HubButton";
+import { NavTip } from "@mastery/app/NavTip";
 import { hubHref } from "@mastery/app/registry";
 import { Menu as DropdownMenu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { useGameContext } from "~/contexts/GameContext";
@@ -263,7 +265,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     const primaryLinks = [
         { href: "/", label: t("nav.home"), icon: Home, current: isHomePage },
         { href: "/playground", label: t("nav.playground"), icon: BookCopy, current: isPlaygroundPage },
-        { href: "/arcade", label: t("nav.arcade"), icon: Gamepad2, current: isArcadePage },
+        { href: "/arcade", label: t("nav.arcade"), icon: Joystick, current: isArcadePage },
         { href: "/simulation", label: t("nav.simulation"), icon: MessagesSquare, current: isSimulationPage },
     ];
 
@@ -328,7 +330,6 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     const moreMenu = (
         <DropdownMenu
             label={t("nav.more")}
-            title={t("nav.more")}
             triggerClassName="text-gm-ink-soft hover:bg-gm-deep hover:text-gm-ink focus-visible:outline-gm-cyan aria-expanded:bg-gm-deep aria-expanded:text-gm-ink inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[0.85rem] px-3 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2"
             trigger={
                 <>
@@ -396,28 +397,31 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
 
         return (
             <ClientOnly fallback={<div className={cn("h-10 w-10 shrink-0", className)} aria-hidden="true" />}>
-                <button
-                    type="button"
-                    onClick={openAccount}
-                    title={auth.signedIn ? (auth.username ?? t("account.account")) : t("account.title")}
-                    aria-label={auth.signedIn ? `${t("account.account")}: ${auth.username}` : t("account.signIn")}
-                    className={cn(
-                        "border-gm-line bg-gm-night hover:border-gm-grape-hi hover:bg-gm-deep focus-visible:outline-gm-cyan flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2",
-                        className,
-                    )}>
-                    <UserRound
-                        className={cn("h-4 w-4 shrink-0", auth.signedIn ? "text-gm-lime" : "text-gm-ink-dim")}
-                        aria-hidden="true"
-                    />
-                    {/* The name steps aside from xl to 2xl, where the destinations take their labels
+                <NavTip
+                    label={auth.signedIn ? (auth.username ?? t("account.account")) : t("account.title")}
+                    align="end">
+                    <button
+                        type="button"
+                        onClick={openAccount}
+                        aria-label={auth.signedIn ? `${t("account.account")}: ${auth.username}` : t("account.signIn")}
+                        className={cn(
+                            "border-gm-line bg-gm-night hover:border-gm-grape-hi hover:bg-gm-deep focus-visible:outline-gm-cyan flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2",
+                            className,
+                        )}>
+                        <UserRound
+                            className={cn("h-4 w-4 shrink-0", auth.signedIn ? "text-gm-lime" : "text-gm-ink-dim")}
+                            aria-hidden="true"
+                        />
+                        {/* The name steps aside from xl to 2xl, where the destinations take their labels
                         and the bar has no width left for it (measured: up to 56px too wide in Turkish
                         at 1280px). The lime icon still says you're signed in. */}
-                    {auth.signedIn && (
-                        <span className="text-gm-ink-soft hidden max-w-[10ch] truncate text-xs font-semibold lg:block xl:hidden 2xl:block">
-                            {auth.username}
-                        </span>
-                    )}
-                </button>
+                        {auth.signedIn && (
+                            <span className="text-gm-ink-soft hidden max-w-[10ch] truncate text-xs font-semibold lg:block xl:hidden 2xl:block">
+                                {auth.username}
+                            </span>
+                        )}
+                    </button>
+                </NavTip>
             </ClientOnly>
         );
     };
@@ -425,62 +429,67 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     const purseChip = (className = "") => (
         <ClientOnly
             fallback={<div className={cn("h-10 w-[92px] shrink-0 sm:w-[140px]", className)} aria-hidden="true" />}>
-            <button
-                type="button"
-                onClick={openShop}
-                title={t("shop.title")}
-                aria-label={`${t("shop.title")} — ${purse.coins} ${t("shop.coins")}${seasonMarker ? ` — ${seasonMarker}` : ""}`}
-                className={cn(
-                    "border-gm-gold-edge bg-gm-night hover:border-gm-gold hover:bg-gm-deep focus-visible:outline-gm-gold relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2",
-                    className,
-                )}>
-                <span className="text-gm-gold flex items-center gap-1.5 text-xs font-bold tabular-nums">
-                    <Coins className="h-4 w-4" aria-hidden="true" />
-                    {purse.coins}
-                    <span className="sr-only">{t("shop.coins")}</span>
-                </span>
-                {/* While a seasonal event runs, the purse says so: every coin pays double. A sticker
+            <NavTip label={t("shop.title")}>
+                <button
+                    type="button"
+                    onClick={openShop}
+                    aria-label={`${t("shop.title")} — ${purse.coins} ${t("shop.coins")}${seasonMarker ? ` — ${seasonMarker}` : ""}`}
+                    className={cn(
+                        "border-gm-gold-edge bg-gm-night hover:border-gm-gold hover:bg-gm-deep focus-visible:outline-gm-gold relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2",
+                        className,
+                    )}>
+                    <span className="text-gm-gold flex items-center gap-1.5 text-xs font-bold tabular-nums">
+                        <Coins className="h-4 w-4" aria-hidden="true" />
+                        {purse.coins}
+                        <span className="sr-only">{t("shop.coins")}</span>
+                    </span>
+                    {/* While a seasonal event runs, the purse says so: every coin pays double. A sticker
                     on the corner, out of the flow, because the season is only known after hydration
                     and an inline mark would shove the whole right side of the bar sideways. */}
-                {seasonMarker && (
-                    <CoinMultiplierMark
-                        multiplier={SEASONAL_COIN_MULTIPLIER}
-                        label={seasonMarker}
-                        variant="corner"
-                        className="pointer-events-none absolute -end-2 -top-2"
-                    />
-                )}
-                {/* Coins are the actionable number, so they stay on a phone; the running
+                    {seasonMarker && (
+                        <CoinMultiplierMark
+                            multiplier={SEASONAL_COIN_MULTIPLIER}
+                            label={seasonMarker}
+                            variant="corner"
+                            className="pointer-events-none absolute -end-2 -top-2"
+                        />
+                    )}
+                    {/* Coins are the actionable number, so they stay on a phone; the running
                     total joins them once there is room. An account build's desktop bar has none
                     to spare below 2xl: it also carries the board, the classroom and the account. */}
-                <span
-                    className={cn(
-                        "bg-gm-line hidden h-4 w-px shrink-0 sm:block",
-                        auth.enabled && "lg:hidden 2xl:block",
-                    )}
-                    aria-hidden="true"></span>
-                <span
-                    className={cn(
-                        "text-gm-ink-soft hidden items-center gap-1 text-xs font-semibold sm:flex",
-                        auth.enabled && "lg:hidden 2xl:flex",
-                    )}>
-                    <Trophy className="text-gm-ink-dim h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="tabular-nums">{purse.score}</span>
-                    <span className="text-gm-ink-dim" aria-hidden="true">
-                        XP
+                    <span
+                        className={cn(
+                            "bg-gm-line hidden h-4 w-px shrink-0 sm:block",
+                            auth.enabled && "lg:hidden 2xl:block",
+                        )}
+                        aria-hidden="true"></span>
+                    <span
+                        className={cn(
+                            "text-gm-ink-soft hidden items-center gap-1 text-xs font-semibold sm:flex",
+                            auth.enabled && "lg:hidden 2xl:flex",
+                        )}>
+                        <Trophy className="text-gm-ink-dim h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="tabular-nums">{purse.score}</span>
+                        <span className="text-gm-ink-dim" aria-hidden="true">
+                            XP
+                        </span>
+                        <span className="sr-only">{t("home.points")}</span>
                     </span>
-                    <span className="sr-only">{t("home.points")}</span>
-                </span>
-                {/* The cart is what says "this opens something" — it stays at every width, because
+                    {/* The cart is what says "this opens something" — it stays at every width, because
                     a phone needs the affordance more than a desktop does, not less. */}
-                <ShoppingCart className="text-gm-gold-edge h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </button>
+                    <ShoppingCart className="text-gm-gold-edge h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
+            </NavTip>
         </ClientOnly>
     );
 
     return (
         <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <nav className="container mx-auto flex min-h-16 items-center gap-3 px-4" aria-label={t("nav.home")}>
+                {/* The way home to devmastery.org, read as "Dev Mastery › Git Mastery". A phone reaches
+                    the hub through the Apps chip and the drawer instead. */}
+                <HubButton language={language} hubUrl={HUB_URL} className="-me-1 max-sm:hidden" />
+
                 {/* Logo and brand */}
                 <Link
                     href="/"
@@ -497,7 +506,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                     hubUrl={HUB_URL}
                     overrides={{ sql: SQL_MASTERY_URL }}
                     messages={switcherMessages}
-                    labelClassName="hidden md:inline"
+                    labelClassName="hidden md:inline lg:hidden xl:inline"
                 />
 
                 {/* Which page you're on. The level you're playing is deliberately NOT repeated here:
@@ -533,7 +542,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                             .map(({ href, label, icon: Icon, current }) => (
                                 <li key={href}>
                                     <Button variant={current ? "secondary" : "ghost"} className="px-3" asChild>
-                                        <Link href={href} aria-current={current ? "page" : undefined} title={label}>
+                                        <Link href={href} aria-current={current ? "page" : undefined}>
                                             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                             <span>{label}</span>
                                         </Link>
@@ -552,23 +561,29 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                     {accountButton()}
 
                     {/* Phones: keep the language switch in the header, not only inside the menu */}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="inline-flex lg:hidden"
-                        onClick={() => setLanguageDialogOpen(true)}
-                        title={t("nav.language")}
-                        aria-label={t("nav.language")}>
-                        <Languages className="text-gm-cyan h-4 w-4" aria-hidden="true" />
-                    </Button>
+                    <NavTip label={t("nav.language")} className="lg:hidden">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setLanguageDialogOpen(true)}
+                            aria-label={t("nav.language")}>
+                            <Languages className="text-gm-cyan h-4 w-4" aria-hidden="true" />
+                        </Button>
+                    </NavTip>
 
-                    <Button asChild className="hidden px-3 lg:inline-flex xl:px-4">
-                        <Link href={learnHref}>
-                            <Code className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span className="hidden xl:inline">{t("nav.startLearning")}</span>
-                            <span className="sr-only xl:hidden">{t("nav.startLearning")}</span>
-                        </Link>
-                    </Button>
+                    <NavTip
+                        label={t("nav.startLearning")}
+                        align="end"
+                        className="max-lg:hidden"
+                        tipClassName="xl:hidden">
+                        <Button asChild className="px-3 xl:px-4">
+                            <Link href={learnHref}>
+                                <Code className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span className="hidden xl:inline">{t("nav.startLearning")}</span>
+                                <span className="sr-only xl:hidden">{t("nav.startLearning")}</span>
+                            </Link>
+                        </Button>
+                    </NavTip>
 
                     {/* Mobile menu button */}
                     <Button

@@ -3,8 +3,8 @@ import {
     GitBranch,
     Github,
     BookCopy,
-    Database,
     Gamepad2,
+    Joystick,
     Download,
     HelpCircle,
     Home,
@@ -22,7 +22,7 @@ import { accountsEnabled } from "~/lib/accountApi";
 import { textDirection } from "~/lib/languages";
 import { hubHref } from "@mastery/app/registry";
 
-import { HUB_URL, SQL_MASTERY_NAME, SQL_MASTERY_URL } from "~/lib/site";
+import { HUB_URL } from "~/lib/site";
 
 interface FooterProps {
     className?: string;
@@ -41,7 +41,7 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
     const links = [
         { href: "/", label: t("nav.home"), icon: Home },
         { href: "/playground", label: t("nav.playground"), icon: BookCopy },
-        { href: "/arcade", label: t("nav.arcade"), icon: Gamepad2 },
+        { href: "/arcade", label: t("nav.arcade"), icon: Joystick },
         { href: "/simulation", label: t("nav.simulation"), icon: MessagesSquare },
         { href: "/installation", label: t("nav.installation"), icon: Download },
         { href: "/faq", label: t("nav.faq"), icon: HelpCircle },
@@ -68,24 +68,24 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
                             <span className="font-display text-gm-ink text-lg">GitMastery</span>
                         </Link>
 
-                        {/* The sister game: one small card under the mark, the way SQL Mastery's footer
-                            points back here. Same tab in both directions. The card takes the reading
-                            direction itself: the Persian line starts with "SQL", which would otherwise
-                            set the paragraph left to right and put the full stop on the wrong side. */}
+                        {/* The way to every other app: one small card under the mark, to the hub at
+                            devmastery.org (the copy served under the hub stays on its origin). The card
+                            takes the reading direction itself, so a Persian line keeps its full stop on
+                            the right side. */}
                         <a
-                            href={SQL_MASTERY_URL}
+                            href={hubHref(HUB_URL)}
                             dir={textDirection(language)}
                             className="group border-gm-line bg-gm-night hover:border-gm-grape-hi focus-visible:outline-gm-cyan mt-5 flex items-start gap-3 rounded-[0.85rem] border-2 p-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2">
                             <span className="border-gm-line bg-gm-deep flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.7rem] border-2">
-                                <Database className="text-gm-lime h-4 w-4" aria-hidden="true" />
+                                <Gamepad2 className="text-gm-lime h-4 w-4" aria-hidden="true" />
                             </span>
                             <span className="flex min-w-0 flex-col gap-0.5">
                                 <span className="text-gm-ink-dim text-xs font-semibold">{t("footer.alsoFromUs")}</span>
                                 <span className="text-gm-ink group-hover:text-gm-lime text-sm font-bold transition-colors duration-150">
-                                    {SQL_MASTERY_NAME}
+                                    Dev Mastery
                                 </span>
                                 <span className="text-gm-ink-soft text-xs leading-relaxed">
-                                    {t("footer.sqlMasteryTeaser")}
+                                    {t("footer.hubTeaser")}
                                 </span>
                             </span>
                         </a>
@@ -109,14 +109,6 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
 
                     {/* Project */}
                     <div className="flex flex-col gap-1">
-                        {/* The way back to every app, in every build: the hub on this origin under
-                            devmastery.org, the public hub on gitmastery.me. A product name, so untranslated. */}
-                        <a
-                            href={hubHref(HUB_URL)}
-                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
-                            <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                            Dev Mastery
-                        </a>
                         <a
                             href="https://github.com/MikaStiebitz/Dev-Mastery"
                             target="_blank"

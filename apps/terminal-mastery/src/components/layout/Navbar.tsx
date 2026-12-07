@@ -2,6 +2,7 @@
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
+import { HubButton } from "@mastery/app/HubButton";
 import { summarize } from "@mastery/app/progress";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { BookOpen, FlaskConical, LayoutGrid, Menu as MenuIcon, ScrollText, Trophy } from "lucide-react";
@@ -40,6 +41,7 @@ export function Navbar() {
     return (
         <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <nav className="container mx-auto flex min-h-16 items-center gap-2 px-4 sm:gap-3" aria-label={t("nav.main")}>
+                <HubButton language={language} hubUrl={HUB_URL} className="max-sm:hidden" />
                 <Brand className="max-sm:hidden sm:me-1" compact />
 
                 {/* A phone has no room for the logo and the chip: there the logo opens the switcher. */}

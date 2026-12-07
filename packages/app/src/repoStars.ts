@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+/** The one repository every Mastery app lives in. */
+export const REPOSITORY_URL = "https://github.com/MikaStiebitz/Dev-Mastery";
+
 const API_URL = "https://api.github.com/repos/MikaStiebitz/Dev-Mastery";
 
-/** 1234 becomes "1.2K", like Git Mastery's chip. Null (not loaded yet, or the request failed) shows "--". */
+/** 1234 becomes "1.2K". Null (not loaded yet, or the request failed) shows "--". */
 export function formatStars(stars: number | null): string {
     if (stars === null) return "--";
     return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(stars);
@@ -12,7 +15,7 @@ export function formatStars(stars: number | null): string {
 
 /**
  * The repository's star count from GitHub, or null while it loads or when it cannot be had
- * (offline, rate limit): the chip then simply shows no number.
+ * (offline, rate limit).
  */
 export function useRepoStars(): number | null {
     const [stars, setStars] = useState<number | null>(null);
@@ -21,7 +24,6 @@ export function useRepoStars(): number | null {
         // Offline the request can only fail, and Chrome logs every failed request as an error.
         if (!navigator.onLine) return;
         const controller = new AbortController();
-
         void (async () => {
             try {
                 const response = await fetch(API_URL, {
@@ -32,10 +34,9 @@ export function useRepoStars(): number | null {
                 const data: { stargazers_count?: number } = await response.json();
                 if (typeof data.stargazers_count === "number") setStars(data.stargazers_count);
             } catch {
-                // Keep the chip usable even if the API call fails or is rate-limited.
+                // Rate-limited, blocked or aborted: the chip stays usable and simply shows no number.
             }
         })();
-
         return () => controller.abort();
     }, []);
 

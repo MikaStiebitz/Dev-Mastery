@@ -9,6 +9,7 @@ import Script from "next/script";
 import { HubAccountProvider } from "~/components/account/HubAccountProvider";
 import { Footer } from "~/components/layout/Footer";
 import { Navbar } from "~/components/layout/Navbar";
+import { SupportRoot } from "~/components/support/SupportRoot";
 import { UpdateNotice } from "~/components/UpdateNotice";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { SITE_URL } from "~/lib/site";
@@ -54,9 +55,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <LanguageProvider>
                     <DocumentLanguage />
                     <HubAccountProvider>
-                        <Navbar />
-                        <main id="main">{children}</main>
-                        <Footer />
+                        <SupportRoot>
+                            <Navbar />
+                            <main id="main">{children}</main>
+                            <Footer />
+                        </SupportRoot>
                     </HubAccountProvider>
                     <UpdateNotice />
                 </LanguageProvider>

@@ -41,9 +41,9 @@ describe("the classroom without NEXT_PUBLIC_ACCOUNT_API_URL", () => {
         renderWithAccount(<Navbar />);
         expect(await screen.findByRole("navigation")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: /class/i })).toBeNull();
-        // The links keep the padding and spacing they had before the classroom existed.
+        // The links are icons with a tooltip, and take their labels once the bar has room for them.
         const course = screen.getByRole("link", { name: "Courses" });
-        expect(course).toHaveClass("px-3");
+        expect(course).toHaveClass("px-2", "@[42.5rem]:px-3");
         expect(course).not.toHaveClass("px-0");
         expect(course.closest("ul")).toHaveClass("gap-1");
         // There is no Home link: the logo leads home.

@@ -1,7 +1,9 @@
 "use client";
 
 import { AppIcon } from "@mastery/app/AppIcon";
-import { Github, Scale } from "lucide-react";
+import { Github, Heart, Scale } from "lucide-react";
+
+import { useSponsor } from "~/components/support/SupportRoot";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
@@ -14,6 +16,7 @@ const linkClass =
 
 export function Footer() {
     const { t } = useI18n();
+    const sponsor = useSponsor();
     return (
         <footer className="border-gm-line bg-gm-void border-t-2">
             <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -45,6 +48,17 @@ export function Footer() {
                             {t("footer.source")}
                         </a>
                     </li>
+                    {sponsor && (
+                        <li>
+                            <button
+                                type="button"
+                                onClick={sponsor.openSponsor}
+                                className={`${linkClass} cursor-pointer`}>
+                                <Heart className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                                {t("support.nav.tip")}
+                            </button>
+                        </li>
+                    )}
                     <li>
                         <a href={IMPRINT_URL} className={linkClass}>
                             <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />

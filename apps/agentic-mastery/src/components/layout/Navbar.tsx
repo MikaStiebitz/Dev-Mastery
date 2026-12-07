@@ -2,6 +2,7 @@
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
+import { HubButton } from "@mastery/app/HubButton";
 import { summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { BookOpen, Github, LayoutGrid, Trophy } from "lucide-react";
@@ -54,6 +55,7 @@ export function Navbar() {
             <nav
                 className="container mx-auto flex min-h-16 items-center gap-1.5 px-4 sm:gap-3"
                 aria-label={t("nav.main")}>
+                <HubButton language={language} hubUrl={HUB_URL} className="max-sm:hidden" />
                 <Brand className="max-sm:hidden sm:me-1" compact />
 
                 <AppSwitcher

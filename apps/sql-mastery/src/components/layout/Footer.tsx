@@ -5,7 +5,7 @@ import {
     Bug,
     FlaskConical,
     Gamepad2,
-    GitBranch,
+    Joystick,
     Github,
     GraduationCap,
     Home,
@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useI18n } from "~/contexts/LanguageContext";
 import { useEngineVersion } from "~/lib/engine";
 import { InstallAppButton } from "~/components/pwa/InstallAppButton";
-import { GIT_MASTERY_URL, HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
 import { hubHref } from "@mastery/app/registry";
 
 import { useCheatText } from "~/components/cheatsheet/useCheatText";
@@ -79,7 +79,7 @@ export function Footer() {
                         </li>
                         <li>
                             <Link href="/arcade/" className={linkClass}>
-                                <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                <Joystick className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                 {t("arcade.nav")}
                             </Link>
                         </li>
@@ -98,10 +98,6 @@ export function Footer() {
                     <a href={hubHref(HUB_URL)} className={linkClass}>
                         <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         Dev Mastery
-                    </a>
-                    <a href={GIT_MASTERY_URL} className={linkClass}>
-                        <GitBranch className="text-gm-grape-hi h-4 w-4" aria-hidden="true" />
-                        {t("footer.sister")}
                     </a>
                     <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />

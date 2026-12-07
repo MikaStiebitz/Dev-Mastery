@@ -1,12 +1,12 @@
 "use client";
 
 import { hubHref } from "@mastery/app/registry";
-import { FlaskConical, GitBranch, Github, Home, Scale, ShieldCheck, Trophy, Gamepad2, GraduationCap } from "lucide-react";
+import { FlaskConical, Github, Home, Scale, ShieldCheck, Trophy, Gamepad2, GraduationCap } from "lucide-react";
 import Link from "next/link";
 
 import { InstallAppButton } from "~/components/pwa/InstallAppButton";
 import { useI18n } from "~/contexts/LanguageContext";
-import { GIT_MASTERY_URL, HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { Brand } from "./Brand";
 
@@ -62,10 +62,6 @@ export function Footer() {
                     <a href={hubHref(HUB_URL)} className={linkClass}>
                         <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         Dev Mastery
-                    </a>
-                    <a href={GIT_MASTERY_URL} className={linkClass}>
-                        <GitBranch className="text-gm-grape-hi h-4 w-4" aria-hidden="true" />
-                        {t("footer.sister")}
                     </a>
                     <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />

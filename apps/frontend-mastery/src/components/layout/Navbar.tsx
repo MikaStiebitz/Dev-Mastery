@@ -1,6 +1,7 @@
 "use client";
 
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
+import { HubButton } from "@mastery/app/HubButton";
 import { useAppProgress } from "@mastery/app/store";
 import { summarize } from "@mastery/app/progress";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
@@ -104,6 +105,7 @@ export function Navbar() {
             <nav
                 className="container mx-auto flex min-h-16 items-center gap-2 px-4 sm:gap-3"
                 aria-label={t("nav.main")}>
+                <HubButton language={language} hubUrl={HUB_URL} className="max-sm:hidden" />
                 <Brand className="max-sm:hidden sm:me-1" compact />
 
                 {/* The hub and the other apps. A phone has no room for the chip next to the logo, so there

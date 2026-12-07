@@ -27,7 +27,6 @@ export const en = {
     "footer.tagline": "Learn Python by writing it. Real Python, right in your browser.",
     "footer.privacy": "Every program runs on your device. Nothing you type is sent anywhere.",
     "footer.nav": "Footer navigation",
-    "footer.sister": "Also by us: Git Mastery",
     "footer.source": "Source code",
 
     "notFound.title": "This page has wandered off",

@@ -53,7 +53,7 @@ const common: Record<string, string> = {
     "progress.title": "Progresso",
     "footer.legalNotice": "Aviso legal",
     "footer.alsoFromUs": "Também feito por nós",
-    "footer.sqlMasteryTeaser": "Aprenda SQL passo a passo, com um banco de dados real direto no seu navegador.",
+    "footer.hubTeaser": "Todos os apps Mastery em um só lugar: Git, SQL, Terminal, Python e mais.",
     "themes.title": "Temas do terminal",
     "themes.subtitle": "Escolha a aparência do seu terminal",
     "themes.unlockHint": "Compre na loja para desbloquear",

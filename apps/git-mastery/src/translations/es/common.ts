@@ -60,7 +60,7 @@ const common = {
     "progress.title": "Progreso",
     "footer.legalNotice": "Aviso Legal",
     "footer.alsoFromUs": "También de nosotros",
-    "footer.sqlMasteryTeaser": "Aprende SQL paso a paso, con una base de datos real directamente en tu navegador.",
+    "footer.hubTeaser": "Todas las apps Mastery en un solo lugar: Git, SQL, Terminal, Python y más.",
     "themes.title": "Temas del Terminal",
     "themes.subtitle": "Elige la apariencia de tu terminal",
     "themes.unlockHint": "Compra en la tienda para desbloquear",

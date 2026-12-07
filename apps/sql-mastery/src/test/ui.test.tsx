@@ -361,11 +361,13 @@ describe("Navbar", () => {
                 <Navbar />
             </LanguageProvider>,
         );
-        const chip = screen.getByRole("link", { name: en["nav.starOnGithub"] });
+        // The shared chip from @mastery/app, the same in every Mastery app's bar.
+        const chip = screen.getByRole("link", { name: /^Star on GitHub/ });
         expect(chip).toHaveAttribute("href", "https://github.com/MikaStiebitz/Dev-Mastery");
         // Until the count arrives, and when GitHub says no, the chip shows "--".
         expect(chip).toHaveTextContent("--");
         await waitFor(() => expect(chip).toHaveTextContent("1.2K"));
+        expect(chip).toHaveAccessibleName("Star on GitHub (1.2K stars on GitHub)");
         vi.unstubAllGlobals();
     });
 });

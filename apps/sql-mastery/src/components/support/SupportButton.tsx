@@ -1,5 +1,6 @@
 "use client";
 
+import { NavTip } from "@mastery/app/NavTip";
 import { Heart } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -19,14 +20,15 @@ export function SupportButton() {
     const label = filled ? t("support.nav.supporter") : t("support.nav");
 
     return (
-        <button
-            type="button"
-            onClick={sponsor.openSponsor}
-            title={label}
-            aria-label={label}
-            className="border-gm-line bg-gm-night hover:border-gm-gold-edge focus-visible:outline-gm-cyan relative hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-colors duration-150 after:absolute after:-inset-1 after:content-[''] focus-visible:outline-3 focus-visible:outline-offset-2 sm:flex">
-            <Heart className={`text-gm-gold h-4 w-4 ${filled ? "fill-current" : ""}`} aria-hidden="true" />
-        </button>
+        <NavTip label={label} align="end" className="max-sm:hidden">
+            <button
+                type="button"
+                onClick={sponsor.openSponsor}
+                aria-label={label}
+                className="border-gm-line bg-gm-night hover:border-gm-gold-edge focus-visible:outline-gm-cyan relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-colors duration-150 after:absolute after:-inset-1 after:content-[''] focus-visible:outline-3 focus-visible:outline-offset-2">
+                <Heart className={`text-gm-gold h-4 w-4 ${filled ? "fill-current" : ""}`} aria-hidden="true" />
+            </button>
+        </NavTip>
     );
 }
 
