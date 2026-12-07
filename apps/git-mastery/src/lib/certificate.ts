@@ -35,6 +35,11 @@ export interface Certificate {
     levelsTotal: number;
     stagesTotal: number;
     levelsDone: number;
+    /**
+     * Levels the certificate vouches for: the whole course, or for a kept certificate whose course has
+     * grown since, the levels that were done (the course as it was when it was earned).
+     */
+    levelsCertified: number;
     /** Every level of the course is cleared. */
     levelsComplete: boolean;
     /** The course's final exam was passed, with the best result so far. */
@@ -54,6 +59,11 @@ export interface Certificate {
 export interface CertificateExamStatus {
     passed?: Partial<Record<DifficultyLevel, { solved: number; total: number }>>;
     grandfathered?: Partial<Record<DifficultyLevel, boolean>>;
+    /**
+     * Courses whose certificate was earned before and stays earned even if the course has grown since
+     * or a new rule arrived (see `getKeptCertificates` in lib/exam/status).
+     */
+    kept?: Partial<Record<DifficultyLevel, boolean>>;
 }
 
 /**
@@ -73,6 +83,8 @@ export function getCertificates(
         const levelsComplete = progress.levelsTotal > 0 && progress.levelsDone === progress.levelsTotal;
         const exam = examStatus.passed?.[id] ?? null;
         const cleared = exam !== null || examStatus.grandfathered?.[id] === true;
+        const kept = examStatus.kept?.[id] === true;
+        const earned = (levelsComplete && cleared) || kept;
         return {
             difficultyId: id,
             title: COURSE_TITLES[id],
@@ -80,10 +92,12 @@ export function getCertificates(
             levelsTotal: progress.levelsTotal,
             stagesTotal: progress.stagesTotal,
             levelsDone: progress.levelsDone,
+            levelsCertified:
+                levelsComplete || !kept ? progress.levelsTotal : progress.levelsDone || progress.levelsTotal,
             levelsComplete,
             exam,
-            examPending: levelsComplete && !cleared,
-            earned: levelsComplete && cleared,
+            examPending: levelsComplete && !earned,
+            earned,
         };
     });
 }
@@ -140,7 +154,7 @@ export function getLinkedInShareUrl(): string {
 export function getShareCaption(certificate: Certificate): string {
     const exam = certificate.exam ? " and passed its timed final exam without hints" : "";
     return [
-        `I just completed the GitMastery ${certificate.title} course — ${certificate.levelsTotal} levels of real Git commands across ${certificate.stagesTotal} stages${exam}. 🎮`,
+        `I just completed the GitMastery ${certificate.title} course — ${certificate.levelsCertified} levels of real Git commands across ${certificate.stagesTotal} stages${exam}. 🎮`,
         "",
         "Learn Git by playing it, free in your browser:",
         getPageUrl("/"),
@@ -274,7 +288,7 @@ export async function renderCertificate(options: RenderOptions): Promise<HTMLCan
     ctx.fillStyle = COLORS.sub;
     ctx.font = `400 32px ${SANS}`;
     ctx.fillText(
-        `an interactive ${certificate.level.toLowerCase()} course of ${certificate.levelsTotal} hands-on levels across ${certificate.stagesTotal} stages,`,
+        `an interactive ${certificate.level.toLowerCase()} course of ${certificate.levelsCertified} hands-on levels across ${certificate.stagesTotal} stages,`,
         L,
         720,
     );

@@ -11,6 +11,7 @@ import { useHydrated, useProgress } from "~/lib/progress";
 
 import { PageLayout } from "../layout/PageLayout";
 import { ACHIEVEMENT_ICONS } from "./achievementIcons";
+import { CertificatesHub } from "./CertificatesHub";
 
 /** /achievements/: every milestone, how close the locked ones are, and the star total. */
 export function AchievementsPage() {
@@ -61,6 +62,8 @@ export function AchievementsPage() {
                     {hydrated && unlocked === 0 && (
                         <p className="text-gm-ink-soft text-sm">{t("achievements.empty")}</p>
                     )}
+
+                    <CertificatesHub />
 
                     <section className="sheet overflow-hidden shadow-[0_6px_0_var(--color-gm-line)]">
                         <div className="sheet-head">

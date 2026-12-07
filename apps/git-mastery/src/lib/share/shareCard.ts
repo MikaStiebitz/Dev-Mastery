@@ -137,7 +137,7 @@ export function getShareText(card: ShareCard, t: Translate): string {
         case "certificate":
             return fillTemplate(t("share.text.certificate"), {
                 course: card.certificate.title,
-                levels: card.certificate.levelsTotal,
+                levels: card.certificate.levelsCertified,
             });
         case "minigame":
             return fillTemplate(t(card.newBest ? "share.text.minigameBest" : "share.text.minigame"), {

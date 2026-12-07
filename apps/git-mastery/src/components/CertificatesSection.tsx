@@ -2,7 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Award, Check, Download, GraduationCap, Linkedin, Lock, Printer } from "lucide-react";
+import {
+    ArrowRight,
+    Award,
+    Check,
+    Download,
+    GraduationCap,
+    Linkedin,
+    Lock,
+    Play,
+    Printer,
+    Sparkles,
+} from "lucide-react";
+import { getAvailableStagesForDifficulty } from "~/config/difficulties";
+import { allStages } from "~/levels";
+import { getStageLevelIds } from "~/lib/courseProgress";
 import { fill } from "~/components/exam/text";
 import { useGameContext } from "~/contexts/GameContext";
 import { useLanguage } from "~/contexts/LanguageContext";
@@ -156,14 +170,29 @@ function getIssuedAt(difficultyId: DifficultyLevel, when: Date = new Date()): Da
     return when;
 }
 
+/** Where to pick a course up: its first level not cleared yet, or null once every level is. */
+export function firstOpenLevelHref(course: DifficultyLevel, completedLevels: Record<string, number[]>): string | null {
+    for (const stageKey of getAvailableStagesForDifficulty(course)) {
+        const stage = allStages[stageKey as keyof typeof allStages];
+        if (!stage) continue;
+        const done = new Set(completedLevels[stageKey] ?? []);
+        const open = getStageLevelIds(stageKey).find(id => !done.has(id));
+        if (open !== undefined) return `/${stage.id}?stage=${stageKey}&level=${open}`;
+    }
+    return null;
+}
+
 function CertificateCard({
     certificate,
     name,
     onIssued,
+    continueHref,
 }: {
     certificate: Certificate;
     name: string;
     onIssued?: () => void;
+    /** The course's first open level, for the "continue" link. */
+    continueHref: string | null;
 }) {
     const { t } = useLanguage();
     const { progressManager } = useGameContext();
@@ -266,10 +295,29 @@ function CertificateCard({
                 <div>
                     <h3 className="font-display text-gm-ink text-lg leading-tight">{certificate.title}</h3>
                     <p className="text-gm-ink-dim text-sm">
-                        {certificate.level} · {certificate.levelsDone}/{certificate.levelsTotal} levels
+                        {certificate.level} ·{" "}
+                        {fill(t("exam.certificates.levels"), {
+                            done: certificate.levelsDone,
+                            total: certificate.levelsTotal,
+                        })}
                     </p>
                 </div>
             </div>
+
+            <span
+                className="bg-gm-line block h-1.5 overflow-hidden rounded-full"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={certificate.levelsTotal}
+                aria-valuenow={certificate.levelsDone}
+                aria-label={certificate.title}>
+                <span
+                    className={`block h-full ${certificate.levelsComplete ? "bg-gm-lime" : "bg-gm-cyan"}`}
+                    style={{
+                        width: `${certificate.levelsTotal > 0 ? Math.round((certificate.levelsDone / certificate.levelsTotal) * 100) : 0}%`,
+                    }}
+                />
+            </span>
 
             {certificate.exam && (
                 <p className="gm-chip border-gm-lime-edge text-gm-lime self-start">
@@ -288,21 +336,21 @@ function CertificateCard({
                         disabled={!ready}
                         onClick={() => void download()}
                         className="btn-arcade btn-arcade-lime btn-arcade-sm">
-                        <Download className="h-4 w-4" aria-hidden="true" /> Download PNG
+                        <Download className="h-4 w-4" aria-hidden="true" /> {t("exam.certificates.download")}
                     </button>
                     <button
                         type="button"
                         disabled={!ready}
                         onClick={() => void print()}
                         className="btn-arcade btn-arcade-gold btn-arcade-sm">
-                        <Printer className="h-4 w-4" aria-hidden="true" /> Print certificate
+                        <Printer className="h-4 w-4" aria-hidden="true" /> {t("exam.certificates.print")}
                     </button>
                     <button
                         type="button"
                         disabled={!ready}
                         onClick={addToLinkedInProfile}
                         className="btn-arcade btn-arcade-cyan btn-arcade-sm">
-                        <Linkedin className="h-4 w-4" aria-hidden="true" /> Add to LinkedIn profile
+                        <Linkedin className="h-4 w-4" aria-hidden="true" /> {t("exam.certificates.linkedin")}
                     </button>
                     <ShareTrigger
                         label={t("share.button")}
@@ -311,9 +359,18 @@ function CertificateCard({
                         commit={issueShareCard}
                         variant="secondary"
                     />
-                    {!name.trim() && (
-                        <p className="text-gm-ink-dim text-xs">
-                            Enter your full name above first — it is printed on the certificate.
+                    {!name.trim() && <p className="text-gm-ink-dim text-xs">{t("exam.certificates.nameFirst")}</p>}
+                    {!certificate.levelsComplete && continueHref && (
+                        <p className="text-gm-ink-soft mt-1 text-sm leading-relaxed">
+                            <Sparkles className="text-gm-cyan me-1 inline h-4 w-4 align-[-3px]" aria-hidden="true" />
+                            {fill(t("exam.certificates.newLevels"), {
+                                count: certificate.levelsTotal - certificate.levelsDone,
+                            })}{" "}
+                            <Link
+                                href={continueHref}
+                                className="text-gm-cyan font-semibold underline underline-offset-2">
+                                {t("exam.certificates.continue")}
+                            </Link>
                         </p>
                     )}
                 </div>
@@ -331,9 +388,17 @@ function CertificateCard({
                     </Link>
                 </div>
             ) : (
-                <p className="text-gm-ink-dim text-sm">
-                    Finish all {certificate.levelsTotal} levels to earn this certificate.
-                </p>
+                <div className="flex flex-col gap-3">
+                    <p className="text-gm-ink-dim text-sm">
+                        {fill(t("exam.certificates.finishAll"), { total: certificate.levelsTotal })}
+                    </p>
+                    {continueHref && (
+                        <Link href={continueHref} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                            <Play className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden="true" />
+                            {t("exam.certificates.continue")}
+                        </Link>
+                    )}
+                </div>
             )}
         </li>
     );
@@ -342,6 +407,7 @@ function CertificateCard({
 /** One certificate per finished course, downloadable as an image and ready to post. */
 export function CertificatesSection() {
     const { progressManager } = useGameContext();
+    const { t } = useLanguage();
     const [name, setName] = useState("");
     const [lockedName, setLockedName] = useState<string | null>(null);
     const [completed, setCompleted] = useState(progressManager.getProgress().completedLevels);
@@ -374,8 +440,10 @@ export function CertificatesSection() {
     };
 
     const certificates = useMemo(() => getCertificates(completed, examStatus), [completed, examStatus]);
-    // A course whose levels are all done is worth showing even before its exam: it says what is left.
-    const visible = certificates.some(c => c.levelsComplete);
+    // The one place for certificates and course progress: shown as soon as anything is played (like
+    // the achievements above it), so a certificate is never hidden behind a course that has grown.
+    const hasPlayed = Object.values(completed).some(levels => levels.length > 0);
+    const visible = hasPlayed || certificates.some(c => c.earned);
 
     // Arriving from the exam's "Get your certificate": the section only exists once the client has
     // rendered it, after the browser has already given up on the #certificates anchor. The jump is
@@ -395,15 +463,12 @@ export function CertificatesSection() {
             aria-labelledby="certificates-heading">
             <div className="mx-auto max-w-5xl">
                 <h2 id="certificates-heading" className="font-display text-gm-ink text-2xl sm:text-3xl">
-                    Your certificates
+                    {t("exam.certificates.title")}
                 </h2>
-                <p className="text-gm-ink-soft mt-2 max-w-prose">
-                    Issued by GitMastery for every course you finish. Download the image to post on LinkedIn or
-                    Instagram, or add it to your LinkedIn profile.
-                </p>
+                <p className="text-gm-ink-soft mt-2 max-w-prose">{t("exam.certificates.lead")}</p>
 
                 <label className="mt-6 block max-w-sm">
-                    <span className="text-gm-ink-soft text-sm font-semibold">Your full name (required)</span>
+                    <span className="text-gm-ink-soft text-sm font-semibold">{t("exam.certificates.nameLabel")}</span>
                     <input
                         type="text"
                         required
@@ -415,16 +480,12 @@ export function CertificatesSection() {
                             setName(event.target.value);
                             writeStored(NAME_KEY, event.target.value);
                         }}
-                        placeholder="Your full name"
+                        placeholder={t("exam.certificates.namePlaceholder")}
                         className={`border-gm-line bg-gm-void text-gm-ink mt-1 w-full rounded-lg border-2 px-3 py-2 ${
                             isLocked ? "cursor-not-allowed opacity-60" : ""
                         }`}
                     />
-                    {isLocked && (
-                        <p className="text-gm-ink-dim mt-1.5 text-xs">
-                            🔒 Name is locked because a certificate has already been issued.
-                        </p>
-                    )}
+                    {isLocked && <p className="text-gm-ink-dim mt-1.5 text-xs">{t("exam.certificates.nameLocked")}</p>}
                 </label>
 
                 <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -434,13 +495,11 @@ export function CertificatesSection() {
                             certificate={certificate}
                             name={name}
                             onIssued={handleIssued}
+                            continueHref={firstOpenLevelHref(certificate.difficultyId, completed)}
                         />
                     ))}
                 </ul>
-                <p className="text-gm-ink-dim mt-4 text-xs">
-                    Completion certificates issued by GitMastery, signed by Mika Stiebitz. Not an accredited
-                    qualification.
-                </p>
+                <p className="text-gm-ink-dim mt-4 text-xs">{t("exam.certificates.disclaimer")}</p>
             </div>
         </section>
     );
