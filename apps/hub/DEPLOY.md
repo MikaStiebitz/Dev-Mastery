@@ -8,7 +8,11 @@ The hub and the games under it are three Cloudflare Workers with static assets, 
 | `git-mastery-hub` | `devmastery.org/git/*`        | `apps/git-mastery/wrangler.hub.jsonc` (route) | `apps/git-mastery`, basePath `/git` |
 | `sql-mastery-hub` | `devmastery.org/sql/*`        | `apps/sql-mastery/wrangler.hub.jsonc` (route) | `apps/sql-mastery`, basePath `/sql` |
 | `frontend-mastery-hub` | `devmastery.org/frontend/*` | `apps/frontend-mastery/wrangler.hub.jsonc` (route) | `apps/frontend-mastery`, basePath `/frontend` |
+| `python-mastery-hub` | `devmastery.org/python/*` | `apps/python-mastery/wrangler.hub.jsonc` (route) | `apps/python-mastery`, basePath `/python` |
 | `agentic-mastery-hub` | `devmastery.org/agentic/*` | `apps/agentic-mastery/wrangler.hub.jsonc` (route) | `apps/agentic-mastery`, basePath `/agentic` |
+| `api-mastery-hub` | `devmastery.org/api-mastery/*` | `apps/api-mastery/wrangler.hub.jsonc` (route) | `apps/api-mastery`, basePath `/api-mastery` |
+| `terminal-mastery-hub` | `devmastery.org/terminal/*` | `apps/terminal-mastery/wrangler.hub.jsonc` (route) | `apps/terminal-mastery`, basePath `/terminal` |
+| `rust-mastery-hub` | `devmastery.org/rust/*` | `apps/rust-mastery/wrangler.hub.jsonc` (route) | `apps/rust-mastery`, basePath `/rust` |
 
 A Workers route wins over a custom domain on the same host, so `/git/...` and `/sql/...` reach the
 games and every other path reaches the hub. Each one deploys on its own:

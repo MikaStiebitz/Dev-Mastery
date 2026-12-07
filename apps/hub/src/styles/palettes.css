@@ -98,3 +98,95 @@
     /* The cabinet's sticker: Frontend's pink signature. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-python {
+    --color-gm-void: oklch(0.165 0.025 215);
+    --color-gm-night: oklch(0.21 0.034 215);
+    --color-gm-deep: oklch(0.265 0.045 214);
+    --color-gm-line: oklch(0.38 0.05 213);
+    --color-gm-grape: oklch(0.5 0.14 250);
+    --color-gm-grape-hi: oklch(0.7 0.12 245);
+    --color-gm-grape-edge: oklch(0.33 0.11 252);
+    --color-gm-cyan: oklch(0.8 0.12 225);
+    --color-gm-cyan-edge: oklch(0.58 0.11 232);
+    --color-gm-lime: oklch(0.86 0.18 140);
+    --color-gm-lime-edge: oklch(0.62 0.15 143);
+    --color-gm-coral: oklch(0.7 0.19 24);
+    --color-gm-coral-edge: oklch(0.5 0.16 24);
+    --color-gm-gold: oklch(0.9 0.16 98);
+    --color-gm-gold-edge: oklch(0.66 0.13 90);
+    --color-gm-ink: oklch(0.97 0.008 215);
+    --color-gm-ink-soft: oklch(0.87 0.025 215);
+    --color-gm-ink-dim: oklch(0.74 0.035 214);
+    /* The cabinet's sticker: Python's sky blue. */
+    --cabinet-accent: var(--color-gm-cyan);
+}
+
+.palette-terminal {
+    --color-gm-void: oklch(0.15 0.02 165);
+    --color-gm-night: oklch(0.2 0.026 166);
+    --color-gm-deep: oklch(0.255 0.034 167);
+    --color-gm-line: oklch(0.37 0.05 168);
+    --color-gm-grape: oklch(0.5 0.12 245);
+    --color-gm-grape-hi: oklch(0.68 0.12 242);
+    --color-gm-grape-edge: oklch(0.33 0.1 248);
+    --color-gm-cyan: oklch(0.76 0.19 335);
+    --color-gm-cyan-edge: oklch(0.54 0.18 335);
+    --color-gm-lime: oklch(0.87 0.21 148);
+    --color-gm-lime-edge: oklch(0.62 0.17 150);
+    --color-gm-coral: oklch(0.72 0.18 28);
+    --color-gm-coral-edge: oklch(0.52 0.17 28);
+    --color-gm-gold: oklch(0.9 0.15 100);
+    --color-gm-gold-edge: oklch(0.66 0.13 92);
+    --color-gm-ink: oklch(0.97 0.012 160);
+    --color-gm-ink-soft: oklch(0.87 0.035 162);
+    --color-gm-ink-dim: oklch(0.74 0.045 164);
+    /* The cabinet's sticker: Terminal's magenta signature on phosphor green. */
+    --cabinet-accent: var(--color-gm-cyan);
+}
+
+.palette-rust {
+    --color-gm-void: oklch(0.17 0.012 55);
+    --color-gm-night: oklch(0.215 0.018 52);
+    --color-gm-deep: oklch(0.265 0.026 50);
+    --color-gm-line: oklch(0.38 0.035 50);
+    --color-gm-grape: oklch(0.52 0.12 245);
+    --color-gm-grape-hi: oklch(0.7 0.11 240);
+    --color-gm-grape-edge: oklch(0.34 0.09 248);
+    --color-gm-cyan: oklch(0.75 0.16 52);
+    --color-gm-cyan-edge: oklch(0.54 0.15 45);
+    --color-gm-lime: oklch(0.84 0.15 135);
+    --color-gm-lime-edge: oklch(0.6 0.13 138);
+    --color-gm-coral: oklch(0.7 0.19 25);
+    --color-gm-coral-edge: oklch(0.5 0.17 25);
+    --color-gm-gold: oklch(0.88 0.14 92);
+    --color-gm-gold-edge: oklch(0.65 0.12 85);
+    --color-gm-ink: oklch(0.97 0.008 70);
+    --color-gm-ink-soft: oklch(0.87 0.02 65);
+    --color-gm-ink-dim: oklch(0.74 0.03 60);
+    /* The cabinet's sticker: Rust's rust orange. */
+    --cabinet-accent: var(--color-gm-cyan);
+}
+
+.palette-api {
+    --color-gm-void: oklch(0.155 0.014 55);
+    --color-gm-night: oklch(0.2 0.022 55);
+    --color-gm-deep: oklch(0.26 0.036 52);
+    --color-gm-line: oklch(0.38 0.055 50);
+    --color-gm-grape: oklch(0.5 0.17 38);
+    --color-gm-grape-hi: oklch(0.72 0.15 45);
+    --color-gm-grape-edge: oklch(0.32 0.11 36);
+    --color-gm-cyan: oklch(0.82 0.12 188);
+    --color-gm-cyan-edge: oklch(0.6 0.11 192);
+    --color-gm-lime: oklch(0.87 0.19 138);
+    --color-gm-lime-edge: oklch(0.62 0.16 142);
+    --color-gm-coral: oklch(0.72 0.2 8);
+    --color-gm-coral-edge: oklch(0.52 0.18 8);
+    --color-gm-gold: oklch(0.9 0.15 98);
+    --color-gm-gold-edge: oklch(0.66 0.13 90);
+    --color-gm-ink: oklch(0.97 0.01 70);
+    --color-gm-ink-soft: oklch(0.87 0.025 65);
+    --color-gm-ink-dim: oklch(0.74 0.035 60);
+    /* The cabinet's sticker: API Mastery's turquoise signature. */
+    --cabinet-accent: var(--color-gm-cyan);
+}

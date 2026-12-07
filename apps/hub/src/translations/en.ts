@@ -18,6 +18,46 @@ export const en = {
     "nav.progress": "Progress",
     "nav.signIn": "Sign in",
     "nav.account": "Your account: {name}",
+    "nav.apps": "Apps",
+    "nav.appsMenu": "All Mastery apps",
+    "nav.appsTitle": "Pick an app",
+    "nav.appsSoon": "Coming soon",
+    "nav.appsPlayed": "Levels solved: {count}",
+    "nav.appsNew": "Not started",
+    "nav.github": "Source code on GitHub",
+
+    "support.nav": "Support",
+    "support.nav.tip": "Support Dev Mastery",
+    "support.nav.supporter": "You support Dev Mastery. Thank you!",
+    "support.title": "Keep Dev Mastery free",
+    "support.lead":
+        "Every app here is free, with no ads and no paywall. One person builds them and pays for the domains and servers. If they helped you, a coffee keeps them going.",
+    "support.hosting": "**Hosting:** domains, servers and the account backend for every app",
+    "support.development": "**New apps and levels:** time to build the next one",
+    "support.openSource": "**Open source:** everything stays free and on GitHub",
+    "support.github": "GitHub Sponsors",
+    "support.coffee": "Buy me a coffee",
+    "support.note": "No perks hidden behind it: every level stays free.",
+    "support.dialog.close": "Close",
+    "support.redeem.toggle": "I already support: enter my code",
+    "support.redeem.label": "Your supporter code",
+    "support.redeem.submit": "Redeem",
+    "support.redeem.checking": "Checking…",
+    "support.redeem.hint": "The code from your thank-you mail. It works in every Mastery app.",
+    "support.redeem.error.invalid": "That code does not look right. Copy it once more from the mail.",
+    "support.redeem.error.unsupported": "This browser cannot check the code. Try a current Chrome, Firefox or Safari.",
+    "support.redeem.error.storage": "The code is fine, but this browser does not let us save it (private mode?).",
+    "support.thanks.title": "Thank you for your support!",
+    "support.thanks.title.named": "Thank you, {name}!",
+    "support.thanks.lead": "You keep Dev Mastery free for everyone. Your code works in every Mastery app.",
+    "support.thanks.more": "Want to give again?",
+    "support.thanks.forget": "Forget my code on this device",
+    "support.nudge.title": "Enjoying Dev Mastery?",
+    "support.nudge.body.early": "You have solved {count} levels so far. If the apps help you, a small coffee keeps them free.",
+    "support.nudge.body.late": "{count} solved levels: you clearly like it here. A small coffee keeps every app free.",
+    "support.nudge.later": "Maybe later",
+    "support.nudge.already": "I already support",
+    "support.nudge.note": "This question comes back rarely, and never while you play.",
 
     "hero.lede":
         "Real commands, real databases, right in your browser. No install, no account. Pick a game and type your first command in seconds.",
@@ -44,9 +84,21 @@ export const en = {
     "frontend.pitch":
         "Learn CSS and Tailwind v4 by writing it. Tasks are checked against the page the browser really renders, plus CSS battles scored by pixels, a component gallery and a final exam.",
     "frontend.facts": "Live preview · CSS and Tailwind v4 · CSS battles · exam + certificate",
+    "terminal.pitch":
+        "Learn the Linux shell in a terminal that lives in your browser. Navigate folders, chain commands with pipes, search with grep and find, set permissions, manage processes and write scripts. Every level checks what your commands did, not what you typed.",
+    "terminal.facts": "Simulated Bash in the browser · files, pipes, permissions, scripts · 3 courses · exam + certificate",
+    "rust.pitch":
+        "Think like the compiler. Predict what a program prints, find the line the borrow checker rejects and pick the fix; every wrong answer shows the real rustc message. No download, it works offline.",
+    "rust.facts": "Ownership and borrowing puzzles · rustc messages · 3 courses · exam + certificate",
+    "python.pitch":
+        "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
+    "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",
     "agentic.pitch":
         "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
     "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 3 courses · exam + certificate",
+    "api.pitch":
+        "Send real-looking HTTP requests to a practice server that lives in your browser. Read status codes, headers and JSON, log in with tokens, page through lists, handle retries and webhooks and ask for exactly the data you need with GraphQL. Tasks are checked against the server's data, and a hidden second dataset catches copied answers.",
+    "api.facts": "Practice server in the browser · request and response side by side · 3 courses · exam + certificate",
 
     "next.title": "Next in the cabinet",
     "next.intro": "The next apps on the way. They will live right here, at devmastery.org, with the same account.",

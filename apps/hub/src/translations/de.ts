@@ -14,6 +14,46 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "nav.progress": "Fortschritt",
     "nav.signIn": "Anmelden",
     "nav.account": "Dein Konto: {name}",
+    "nav.apps": "Apps",
+    "nav.appsMenu": "Alle Mastery-Apps",
+    "nav.appsTitle": "Such dir eine App aus",
+    "nav.appsSoon": "Bald",
+    "nav.appsPlayed": "Gelöste Level: {count}",
+    "nav.appsNew": "Noch nicht gestartet",
+    "nav.github": "Quellcode auf GitHub",
+
+    "support.nav": "Unterstützen",
+    "support.nav.tip": "Dev Mastery unterstützen",
+    "support.nav.supporter": "Du unterstützt Dev Mastery. Danke!",
+    "support.title": "Halte Dev Mastery kostenlos",
+    "support.lead":
+        "Jede App hier ist kostenlos, ohne Werbung und ohne Bezahlschranke. Eine Person baut sie und zahlt Domains und Server. Wenn sie dir geholfen haben, hält ein Kaffee sie am Laufen.",
+    "support.hosting": "**Hosting:** Domains, Server und das Konto-Backend aller Apps",
+    "support.development": "**Neue Apps und Level:** Zeit, um die nächste zu bauen",
+    "support.openSource": "**Open Source:** alles bleibt kostenlos und auf GitHub",
+    "support.github": "GitHub Sponsors",
+    "support.coffee": "Einen Kaffee spendieren",
+    "support.note": "Nichts ist dahinter versteckt: Jedes Level bleibt kostenlos.",
+    "support.dialog.close": "Schließen",
+    "support.redeem.toggle": "Ich unterstütze schon: Code eingeben",
+    "support.redeem.label": "Dein Unterstützer-Code",
+    "support.redeem.submit": "Einlösen",
+    "support.redeem.checking": "Wird geprüft…",
+    "support.redeem.hint": "Der Code aus deiner Dankes-Mail. Er gilt in jeder Mastery-App.",
+    "support.redeem.error.invalid": "Der Code sieht nicht richtig aus. Kopier ihn noch einmal aus der Mail.",
+    "support.redeem.error.unsupported": "Dieser Browser kann den Code nicht prüfen. Versuch es mit einem aktuellen Chrome, Firefox oder Safari.",
+    "support.redeem.error.storage": "Der Code stimmt, aber dieser Browser lässt uns ihn nicht speichern (privater Modus?).",
+    "support.thanks.title": "Danke für deine Unterstützung!",
+    "support.thanks.title.named": "Danke, {name}!",
+    "support.thanks.lead": "Du hältst Dev Mastery für alle kostenlos. Dein Code gilt in jeder Mastery-App.",
+    "support.thanks.more": "Magst du noch einmal geben?",
+    "support.thanks.forget": "Meinen Code auf diesem Gerät vergessen",
+    "support.nudge.title": "Gefällt dir Dev Mastery?",
+    "support.nudge.body.early": "Du hast schon {count} Level gelöst. Wenn dir die Apps helfen, hält ein kleiner Kaffee sie kostenlos.",
+    "support.nudge.body.late": "{count} gelöste Level: Dir gefällt es hier offensichtlich. Ein kleiner Kaffee hält jede App kostenlos.",
+    "support.nudge.later": "Vielleicht später",
+    "support.nudge.already": "Ich unterstütze schon",
+    "support.nudge.note": "Diese Frage kommt selten wieder, und nie, während du spielst.",
 
     "hero.lede":
         "Echte Befehle, echte Datenbanken, direkt im Browser. Keine Installation, kein Konto. Such dir ein Spiel aus und tipp in Sekunden deinen ersten Befehl.",
@@ -40,9 +80,21 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "frontend.pitch":
         "Lerne CSS und Tailwind v4, indem du es schreibst. Die Aufgaben werden gegen die Seite geprüft, die der Browser wirklich rendert, dazu CSS-Battles nach Pixel-Treffern, eine Komponenten-Galerie und eine Abschlussprüfung.",
     "frontend.facts": "Live-Vorschau · CSS und Tailwind v4 · CSS-Battles · Prüfung + Zertifikat",
+    "terminal.pitch":
+        "Lerne die Linux-Shell in einem Terminal, das in deinem Browser läuft. Navigiere durch Ordner, verkette Befehle mit Pipes, suche mit grep und find, setze Rechte, verwalte Prozesse und schreibe Skripte. Jedes Level prüft, was deine Befehle bewirkt haben, nicht was du getippt hast.",
+    "terminal.facts": "Simuliertes Bash im Browser · Dateien, Pipes, Rechte, Skripte · 3 Kurse · Prüfung + Zertifikat",
+    "rust.pitch":
+        "Denke wie der Compiler. Sage vorher, was ein Programm ausgibt, finde die Zeile, die der Borrow Checker ablehnt, und wähle die Korrektur; jede falsche Antwort zeigt die echte rustc-Meldung. Ohne Download, funktioniert offline.",
+    "rust.facts": "Ownership- und Borrowing-Rätsel · rustc-Meldungen · 3 Kurse · Prüfung + Zertifikat",
+    "python.pitch":
+        "Echtes Python läuft in deinem Browser. Schreibe Programme vom ersten print bis zu Klassen und Generatoren, jede Lösung wird durch Ausführen geprüft.",
+    "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",
     "agentic.pitch":
         "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
     "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 3 Kurse · Prüfung + Zertifikat",
+    "api.pitch":
+        "Schicke echt wirkende HTTP-Requests an einen Übungsserver, der in deinem Browser läuft. Lies Statuscodes, Header und JSON, melde dich mit Tokens an, blättere durch Listen, gehe mit Retries und Webhooks um und frage mit GraphQL genau die Daten ab, die du brauchst. Aufgaben werden gegen die Daten des Servers geprüft, ein versteckter zweiter Datensatz entlarvt abgeschriebene Antworten.",
+    "api.facts": "Übungsserver im Browser · Request und Antwort nebeneinander · 3 Kurse · Prüfung + Zertifikat",
 
     "next.title": "Bald im Automaten",
     "next.intro": "Die nächsten Apps sind unterwegs. Sie kommen genau hierher, auf devmastery.org, mit demselben Konto.",

@@ -78,10 +78,46 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         },
     ],
     [
+        "api",
+        {
+            id: "api",
+            courses: new Set(["beginner", "advanced", "pro"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
         "frontend",
         {
             id: "frontend",
             courses: new Set(["css-basics", "css-layout", "css-modern", "tailwind"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
+        "python",
+        {
+            id: "python",
+            courses: new Set(["beginner", "advanced", "pro"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
+        "terminal",
+        {
+            id: "terminal",
+            courses: new Set(["beginner", "advanced", "pro"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
+        "rust",
+        {
+            id: "rust",
+            courses: new Set(["beginner", "advanced", "pro"]),
             shopItems: new Set<string>(),
             arcadeGames: new Set<string>(),
         },
