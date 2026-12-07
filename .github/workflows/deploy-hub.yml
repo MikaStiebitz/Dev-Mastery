@@ -8,6 +8,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   frontend apps/frontend-mastery (/frontend) -> Worker frontend-mastery-hub, route devmastery.org/frontend/*
 #   python apps/python-mastery (/python) -> Worker python-mastery-hub, route devmastery.org/python/*
 #   agentic apps/agentic-mastery (/agentic) -> Worker agentic-mastery-hub, route devmastery.org/agentic/*
+#   api apps/api-mastery (/api-mastery) -> Worker api-mastery-hub, route devmastery.org/api-mastery/*
 #   terminal apps/terminal-mastery (/terminal) -> Worker terminal-mastery-hub, route devmastery.org/terminal/*
 #   rust apps/rust-mastery (/rust) -> Worker rust-mastery-hub, route devmastery.org/rust/*
 #
@@ -29,6 +30,7 @@ on:
             - "apps/frontend-mastery/**"
             - "apps/python-mastery/**"
             - "apps/agentic-mastery/**"
+            - "apps/api-mastery/**"
             - "apps/terminal-mastery/**"
             - "apps/rust-mastery/**"
             - "packages/account/**"
@@ -57,6 +59,7 @@ jobs:
             frontend: ${{ steps.filter.outputs.frontend }}
             python: ${{ steps.filter.outputs.python }}
             agentic: ${{ steps.filter.outputs.agentic }}
+            api: ${{ steps.filter.outputs.api }}
             terminal: ${{ steps.filter.outputs.terminal }}
             rust: ${{ steps.filter.outputs.rust }}
         steps:
@@ -133,6 +136,14 @@ jobs:
                       agentic:
                         - *shared
                         - "apps/agentic-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/i18n/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      api:
+                        - *shared
+                        - "apps/api-mastery/**"
                         - "packages/account/**"
                         - "packages/app/**"
                         - "packages/i18n/**"
@@ -465,5 +476,45 @@ jobs:
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   workingDirectory: apps/python-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    api:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-api
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/api-mastery/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build API Mastery for /api-mastery
+              working-directory: apps/api-mastery
+              env:
+                  API_MASTERY_BASE_PATH: /api-mastery
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/api-mastery api-mastery
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /api-mastery was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/api-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc

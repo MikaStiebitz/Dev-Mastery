@@ -23,6 +23,7 @@ const COPY: Readonly<Record<string, { pitch: TranslationKey; facts: TranslationK
     rust: { pitch: "rust.pitch", facts: "rust.facts" },
     python: { pitch: "python.pitch", facts: "python.facts" },
     agentic: { pitch: "agentic.pitch", facts: "agentic.facts" },
+    api: { pitch: "api.pitch", facts: "api.facts" },
 };
 
 export const GAMES: readonly Game[] = LIVE_APPS.map(app => ({

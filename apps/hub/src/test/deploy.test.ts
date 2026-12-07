@@ -48,6 +48,8 @@ describe("how the games are served under the hub", () => {
         expect(workflow).toContain("stage-subpath.mjs apps/python-mastery python --indexable");
         expect(workflow).toContain("AGENTIC_MASTERY_BASE_PATH: /agentic");
         expect(workflow).toContain("stage-subpath.mjs apps/agentic-mastery agentic");
+        expect(workflow).toContain("API_MASTERY_BASE_PATH: /api-mastery");
+        expect(workflow).toContain("stage-subpath.mjs apps/api-mastery api-mastery");
         expect(workflow).toContain("TERMINAL_MASTERY_BASE_PATH: /terminal");
         expect(workflow).toContain("stage-subpath.mjs apps/terminal-mastery terminal --indexable");
         expect(workflow).toContain("RUST_MASTERY_BASE_PATH: /rust");

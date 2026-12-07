@@ -49,6 +49,9 @@ describe("the hub's home page", () => {
         for (const link of screen.getAllByRole("link", { name: /play agentic mastery/i })) {
             expect(link).toHaveAttribute("href", "/agentic/");
         }
+        for (const link of screen.getAllByRole("link", { name: /play api mastery/i })) {
+            expect(link).toHaveAttribute("href", "/api-mastery/");
+        }
         for (const link of screen.getAllByRole("link", { name: /play terminal mastery/i })) {
             expect(link).toHaveAttribute("href", "/terminal/");
         }
@@ -82,14 +85,10 @@ describe("the hub's home page", () => {
 });
 
 describe("the catalogue and the account", () => {
-    it("announces the coming apps as slots without links, and no Regex", async () => {
+    it("has no Regex card, and every announced app would be a slot without a link", async () => {
         localStorage.setItem("dev-mastery-language", "en");
         localStorage.setItem("dev-mastery-language-explicit", "1");
         await renderHome();
-        for (const name of ["API Mastery"]) {
-            expect(screen.getByText(name)).toBeInTheDocument();
-            expect(screen.queryByRole("link", { name: new RegExp(name) })).toBeNull();
-        }
         expect(screen.queryByText(/Regex/)).toBeNull();
     });
 

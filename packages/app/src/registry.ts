@@ -111,8 +111,8 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
     {
         id: "api",
         name: "API Mastery",
-        status: "soon",
-        path: "/api/",
+        status: "live",
+        path: "/api-mastery/",
         domain: null,
         icon: "plug",
         palette: "palette-api",
@@ -121,8 +121,8 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
             de: "HTTP, REST und JSON: echte Requests schicken und die Antworten lesen",
         },
         prompt: "curl -X POST /v1/orders",
-        progress: null,
-        accountApp: null,
+        progress: { key: "api-mastery-progress", format: "levels" },
+        accountApp: "api",
     },
     {
         id: "frontend",

@@ -167,3 +167,26 @@
     /* The cabinet's sticker: Rust's rust orange. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-api {
+    --color-gm-void: oklch(0.155 0.014 55);
+    --color-gm-night: oklch(0.2 0.022 55);
+    --color-gm-deep: oklch(0.26 0.036 52);
+    --color-gm-line: oklch(0.38 0.055 50);
+    --color-gm-grape: oklch(0.5 0.17 38);
+    --color-gm-grape-hi: oklch(0.72 0.15 45);
+    --color-gm-grape-edge: oklch(0.32 0.11 36);
+    --color-gm-cyan: oklch(0.82 0.12 188);
+    --color-gm-cyan-edge: oklch(0.6 0.11 192);
+    --color-gm-lime: oklch(0.87 0.19 138);
+    --color-gm-lime-edge: oklch(0.62 0.16 142);
+    --color-gm-coral: oklch(0.72 0.2 8);
+    --color-gm-coral-edge: oklch(0.52 0.18 8);
+    --color-gm-gold: oklch(0.9 0.15 98);
+    --color-gm-gold-edge: oklch(0.66 0.13 90);
+    --color-gm-ink: oklch(0.97 0.01 70);
+    --color-gm-ink-soft: oklch(0.87 0.025 65);
+    --color-gm-ink-dim: oklch(0.74 0.035 60);
+    /* The cabinet's sticker: API Mastery's turquoise signature. */
+    --cabinet-accent: var(--color-gm-cyan);
+}

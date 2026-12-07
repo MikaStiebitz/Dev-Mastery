@@ -10,6 +10,7 @@ The hub and the games under it are three Cloudflare Workers with static assets, 
 | `frontend-mastery-hub` | `devmastery.org/frontend/*` | `apps/frontend-mastery/wrangler.hub.jsonc` (route) | `apps/frontend-mastery`, basePath `/frontend` |
 | `python-mastery-hub` | `devmastery.org/python/*` | `apps/python-mastery/wrangler.hub.jsonc` (route) | `apps/python-mastery`, basePath `/python` |
 | `agentic-mastery-hub` | `devmastery.org/agentic/*` | `apps/agentic-mastery/wrangler.hub.jsonc` (route) | `apps/agentic-mastery`, basePath `/agentic` |
+| `api-mastery-hub` | `devmastery.org/api-mastery/*` | `apps/api-mastery/wrangler.hub.jsonc` (route) | `apps/api-mastery`, basePath `/api-mastery` |
 | `terminal-mastery-hub` | `devmastery.org/terminal/*` | `apps/terminal-mastery/wrangler.hub.jsonc` (route) | `apps/terminal-mastery`, basePath `/terminal` |
 | `rust-mastery-hub` | `devmastery.org/rust/*` | `apps/rust-mastery/wrangler.hub.jsonc` (route) | `apps/rust-mastery`, basePath `/rust` |
 
