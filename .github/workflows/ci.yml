@@ -36,6 +36,7 @@ jobs:
             git: ${{ steps.areas.outputs.git }}
             sql: ${{ steps.areas.outputs.sql }}
             frontend: ${{ steps.areas.outputs.frontend }}
+            terminal: ${{ steps.areas.outputs.terminal }}
             packages: ${{ steps.areas.outputs.packages }}
             worker: ${{ steps.areas.outputs.worker }}
             python: ${{ steps.areas.outputs.python }}
@@ -222,6 +223,28 @@ jobs:
         defaults:
             run:
                 working-directory: apps/agentic-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Terminal Mastery: typecheck, the content checks (every reference solution solves its level, every wrong
+    # answer is rejected) and the export.
+    terminal-mastery:
+        name: Terminal Mastery
+        needs: changes
+        if: needs.changes.outputs.terminal == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/terminal-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

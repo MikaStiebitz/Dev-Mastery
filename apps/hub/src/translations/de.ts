@@ -40,6 +40,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "frontend.pitch":
         "Lerne CSS und Tailwind v4, indem du es schreibst. Die Aufgaben werden gegen die Seite geprüft, die der Browser wirklich rendert, dazu CSS-Battles nach Pixel-Treffern, eine Komponenten-Galerie und eine Abschlussprüfung.",
     "frontend.facts": "Live-Vorschau · CSS und Tailwind v4 · CSS-Battles · Prüfung + Zertifikat",
+    "terminal.pitch":
+        "Lerne die Linux-Shell in einem Terminal, das in deinem Browser läuft. Navigiere durch Ordner, verkette Befehle mit Pipes, suche mit grep und find, setze Rechte, verwalte Prozesse und schreibe Skripte. Jedes Level prüft, was deine Befehle bewirkt haben, nicht was du getippt hast.",
+    "terminal.facts": "Simuliertes Bash im Browser · Dateien, Pipes, Rechte, Skripte · 3 Kurse · Prüfung + Zertifikat",
     "python.pitch":
         "Echtes Python läuft in deinem Browser. Schreibe Programme vom ersten print bis zu Klassen und Generatoren, jede Lösung wird durch Ausführen geprüft.",
     "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",

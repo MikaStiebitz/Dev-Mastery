@@ -95,7 +95,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
     {
         id: "terminal",
         name: "Terminal Mastery",
-        status: "soon",
+        status: "live",
         path: "/terminal/",
         domain: null,
         icon: "terminal",
@@ -105,8 +105,8 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
             de: "Shell-Grundlagen: Dateien, Pipes, Rechte und die Befehle, die du täglich brauchst",
         },
         prompt: "ls -la | grep .md",
-        progress: null,
-        accountApp: null,
+        progress: { key: "terminal-mastery-progress", format: "levels" },
+        accountApp: "terminal",
     },
     {
         id: "api",

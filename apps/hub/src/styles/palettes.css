@@ -121,3 +121,26 @@
     /* The cabinet's sticker: Python's sky blue. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-terminal {
+    --color-gm-void: oklch(0.15 0.02 165);
+    --color-gm-night: oklch(0.2 0.026 166);
+    --color-gm-deep: oklch(0.255 0.034 167);
+    --color-gm-line: oklch(0.37 0.05 168);
+    --color-gm-grape: oklch(0.5 0.12 245);
+    --color-gm-grape-hi: oklch(0.68 0.12 242);
+    --color-gm-grape-edge: oklch(0.33 0.1 248);
+    --color-gm-cyan: oklch(0.76 0.19 335);
+    --color-gm-cyan-edge: oklch(0.54 0.18 335);
+    --color-gm-lime: oklch(0.87 0.21 148);
+    --color-gm-lime-edge: oklch(0.62 0.17 150);
+    --color-gm-coral: oklch(0.72 0.18 28);
+    --color-gm-coral-edge: oklch(0.52 0.17 28);
+    --color-gm-gold: oklch(0.9 0.15 100);
+    --color-gm-gold-edge: oklch(0.66 0.13 92);
+    --color-gm-ink: oklch(0.97 0.012 160);
+    --color-gm-ink-soft: oklch(0.87 0.035 162);
+    --color-gm-ink-dim: oklch(0.74 0.045 164);
+    /* The cabinet's sticker: Terminal's magenta signature on phosphor green. */
+    --cabinet-accent: var(--color-gm-cyan);
+}

@@ -44,6 +44,9 @@ export const en = {
     "frontend.pitch":
         "Learn CSS and Tailwind v4 by writing it. Tasks are checked against the page the browser really renders, plus CSS battles scored by pixels, a component gallery and a final exam.",
     "frontend.facts": "Live preview · CSS and Tailwind v4 · CSS battles · exam + certificate",
+    "terminal.pitch":
+        "Learn the Linux shell in a terminal that lives in your browser. Navigate folders, chain commands with pipes, search with grep and find, set permissions, manage processes and write scripts. Every level checks what your commands did, not what you typed.",
+    "terminal.facts": "Simulated Bash in the browser · files, pipes, permissions, scripts · 3 courses · exam + certificate",
     "python.pitch":
         "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
     "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",
