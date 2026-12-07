@@ -41,12 +41,13 @@ describe("the classroom without NEXT_PUBLIC_ACCOUNT_API_URL", () => {
         renderWithAccount(<Navbar />);
         expect(await screen.findByRole("navigation")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: /class/i })).toBeNull();
-        // Without the Class link there is room for Home on a phone, so it stays.
-        expect(screen.getByRole("link", { name: "Home" }).closest("li")).not.toHaveClass("hidden");
-        // ...and the links keep the padding and spacing they had before the classroom existed.
-        expect(screen.getByRole("link", { name: "Home" })).toHaveClass("px-3");
-        expect(screen.getByRole("link", { name: "Home" })).not.toHaveClass("px-0");
-        expect(screen.getByRole("link", { name: "Home" }).closest("ul")).toHaveClass("gap-1");
+        // The links keep the padding and spacing they had before the classroom existed.
+        const course = screen.getByRole("link", { name: "Courses" });
+        expect(course).toHaveClass("px-3");
+        expect(course).not.toHaveClass("px-0");
+        expect(course.closest("ul")).toHaveClass("gap-1");
+        // There is no Home link: the logo leads home.
+        expect(screen.queryByRole("link", { name: "Home" })).toBeNull();
     });
 
     it("renders no class bar, even with a stored session and a cached class", async () => {

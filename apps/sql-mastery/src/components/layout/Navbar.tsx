@@ -5,10 +5,10 @@ import {
     BookOpen,
     Coins,
     FlaskConical,
+    Gamepad2,
     GitBranch,
     Github,
     GraduationCap,
-    Home,
     School,
     Star,
     Trophy,
@@ -50,15 +50,7 @@ export function Navbar() {
     const accountsOn = useOptionalAccount()?.enabled === true;
 
     const links = [
-        {
-            href: "/",
-            label: t("nav.home"),
-            icon: Home,
-            current: pathname === "/",
-            // With the Class link and the account button, a phone has no room for five links. The
-            // logo leads home as well, so Home is the one that steps aside there.
-            phoneHidden: accountsOn,
-        },
+        // No Home link: the logo leads home, and the bar needs the room for everything else.
         {
             href: levelCourse ? coursePath(levelCourse.id) : "/#course",
             label: t("courses.nav"),
@@ -71,6 +63,14 @@ export function Navbar() {
             label: t("nav.playground"),
             icon: FlaskConical,
             current: pathname.startsWith("/playground"),
+        },
+        // On a phone the arcade is reached from the footer: a fifth icon does not fit there.
+        {
+            href: "/arcade/",
+            label: t("arcade.nav"),
+            icon: Gamepad2,
+            current: pathname.startsWith("/arcade"),
+            hiddenClass: "hidden md:block",
         },
         {
             href: "/achievements/",
@@ -101,21 +101,21 @@ export function Navbar() {
                 {/* With the Class link a phone needs every pixel, so the links lose their padding
                     there; a build without accounts keeps the roomier links it always had. */}
                 <ul className={`flex min-w-0 items-center ${accountsOn ? "gap-0 sm:gap-1" : "gap-1"}`}>
-                    {links.map(({ href, label, icon: Icon, current, phoneHidden }) => (
-                        <li key={href} className={phoneHidden ? "hidden sm:block" : undefined}>
+                    {links.map(({ href, label, icon: Icon, current, hiddenClass }) => (
+                        <li key={href} className={hiddenClass}>
                             <Link
                                 href={href}
                                 aria-current={current ? "page" : undefined}
                                 title={label}
                                 className={`focus-visible:outline-gm-cyan flex h-10 items-center gap-2 rounded-full text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 ${
-                                    accountsOn ? "min-w-8 justify-center px-0 sm:min-w-9 sm:px-3" : "px-3"
+                                    accountsOn ? "min-w-7 justify-center px-0 sm:min-w-9 sm:px-2" : "px-3"
                                 } ${
                                     current
                                         ? "bg-gm-deep text-gm-ink"
                                         : "text-gm-ink-dim hover:bg-gm-night hover:text-gm-ink"
                                 }`}>
                                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="sr-only md:not-sr-only">{label}</span>
+                                <span className="sr-only 2xl:not-sr-only">{label}</span>
                             </Link>
                         </li>
                     ))}

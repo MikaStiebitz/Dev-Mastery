@@ -1,3 +1,4 @@
+import { arcadeStrings } from "./arcade";
 import { accountTranslations } from "./account";
 import { achievementStrings } from "./achievements";
 import { builderStrings } from "./builder";
@@ -204,6 +205,7 @@ export const de: Record<TranslationKey, string> = {
     ...examStrings.de,
     ...achievementStrings.de,
     ...seasonalStrings.de,
+    ...arcadeStrings.de,
     ...learnStrings.de,
     ...sheetStrings.de,
     ...classroomStrings.de,

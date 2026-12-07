@@ -23,6 +23,7 @@ import {
     windowInYear,
 } from "~/lib/seasonalEvents";
 import { LIMITED_ITEMS } from "~/lib/seasonalShop";
+import { maxArcadeCoins } from "~/lib/arcade/games";
 import {
     coinBalance,
     coinsEarned,
@@ -134,7 +135,7 @@ describe("coins", () => {
     });
 
     it("leaves XP alone and the standard ceiling where it was", () => {
-        expect(maxEarnableCoins()).toBe(ALL_LEVELS.length * 15);
+        expect(maxEarnableCoins()).toBe(ALL_LEVELS.length * 15 + maxArcadeCoins());
         // The regular stock is still the thing to save for; the limited themes are extras on top.
         expect(SHOP_ITEMS.reduce((sum, item) => sum + item.price, 0)).toBeGreaterThan(maxEarnableCoins());
     });

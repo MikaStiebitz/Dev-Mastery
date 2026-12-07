@@ -1,6 +1,6 @@
 "use client";
 
-import { Bug, FlaskConical, GitBranch, Github, GraduationCap, Home, Scale, ShieldCheck } from "lucide-react";
+import { Bug, FlaskConical, Gamepad2, GitBranch, Github, GraduationCap, Home, Scale, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -55,6 +55,12 @@ export function Footer() {
                             <Link href="/playground/" className={linkClass}>
                                 <FlaskConical className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                 {t("nav.playground")}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link href="/arcade/" className={linkClass}>
+                                <Gamepad2 className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                {t("arcade.nav")}
                             </Link>
                         </li>
                         <li>

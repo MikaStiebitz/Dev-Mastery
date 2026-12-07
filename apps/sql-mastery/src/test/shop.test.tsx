@@ -22,6 +22,7 @@ import {
     SHOP_KEY,
     totalShopPrice,
 } from "~/lib/shop";
+import { maxArcadeCoins } from "~/lib/arcade/games";
 import { de } from "~/translations/de";
 import { en } from "~/translations/en";
 
@@ -63,7 +64,7 @@ describe("coins", () => {
     });
 
     it("keeps the most anyone can earn below the price of everything, so there is always something to save for", () => {
-        expect(maxEarnableCoins()).toBe(ALL_LEVELS.length * 15);
+        expect(maxEarnableCoins()).toBe(ALL_LEVELS.length * 15 + maxArcadeCoins());
         expect(totalShopPrice()).toBeGreaterThan(maxEarnableCoins());
     });
 

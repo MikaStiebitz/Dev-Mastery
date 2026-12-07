@@ -630,7 +630,7 @@ describe("the class bar", () => {
 });
 
 describe("the navigation in a build with accounts", () => {
-    it("links the classroom, and makes room for it on a phone by letting Home step aside", async () => {
+    it("links the classroom, and leaves the way home to the logo", async () => {
         stubWorker({});
         navigation.pathname = "/classroom/";
         renderPage(<Navbar />, "de");
@@ -638,11 +638,11 @@ describe("the navigation in a build with accounts", () => {
         const classLink = within(nav).getByRole("link", { name: "Klasse" });
         expect(classLink.getAttribute("href")).toMatch(/^\/classroom\/?$/);
         expect(classLink).toHaveAttribute("aria-current", "page");
-        // The logo still leads home on a phone; from sm up, the Home link is back.
-        expect(within(nav).getByRole("link", { name: "Start" }).closest("li")).toHaveClass("hidden", "sm:block");
+        // The logo leads home, so the bar has no Home link of its own.
+        expect(within(nav).queryByRole("link", { name: "Start" })).toBeNull();
         // ...and so it must keep its name there: visually hidden, never display:none.
         const logoName = within(nav).getByRole("link", { name: "SQL Mastery" }).querySelector("span:last-child");
-        expect(logoName).toHaveClass("sr-only", "sm:not-sr-only");
+        expect(logoName).toHaveClass("sr-only", "md:not-sr-only");
         expect(logoName).not.toHaveClass("hidden");
     });
 });

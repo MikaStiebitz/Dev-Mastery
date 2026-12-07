@@ -1,3 +1,4 @@
+import { arcadeStrings } from "./arcade";
 import { accountTranslations } from "./account";
 import { achievementStrings } from "./achievements";
 import { builderStrings } from "./builder";
@@ -202,6 +203,7 @@ export const en = {
     ...examStrings.en,
     ...achievementStrings.en,
     ...seasonalStrings.en,
+    ...arcadeStrings.en,
     ...learnStrings.en,
     ...sheetStrings.en,
     ...classroomStrings.en,
