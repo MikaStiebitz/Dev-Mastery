@@ -46,6 +46,9 @@ describe("the hub's home page", () => {
         for (const link of screen.getAllByRole("link", { name: /play sql mastery/i })) {
             expect(link).toHaveAttribute("href", "/sql/");
         }
+        for (const link of screen.getAllByRole("link", { name: /play agentic mastery/i })) {
+            expect(link).toHaveAttribute("href", "/agentic/");
+        }
         expect(screen.getByRole("link", { name: /gitmastery\.me/i })).toHaveAttribute("href", "https://gitmastery.me/");
         expect(screen.getByRole("link", { name: /pick a game/i })).toHaveAttribute("href", "#games");
     });
@@ -77,7 +80,7 @@ describe("the catalogue and the account", () => {
         localStorage.setItem("dev-mastery-language", "en");
         localStorage.setItem("dev-mastery-language-explicit", "1");
         await renderHome();
-        for (const name of ["Terminal Mastery", "API Mastery", "Frontend Mastery", "Python Basics", "Rust Mastery", "Agentic Mastery"]) {
+        for (const name of ["Terminal Mastery", "API Mastery", "Frontend Mastery", "Python Basics", "Rust Mastery"]) {
             expect(screen.getByText(name)).toBeInTheDocument();
             expect(screen.queryByRole("link", { name: new RegExp(name) })).toBeNull();
         }

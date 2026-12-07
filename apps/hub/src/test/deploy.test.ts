@@ -42,6 +42,8 @@ describe("how the games are served under the hub", () => {
         expect(workflow).toContain("SQL_MASTERY_BASE_PATH: /sql");
         expect(workflow).toContain("stage-subpath.mjs apps/git-mastery git");
         expect(workflow).toContain("stage-subpath.mjs apps/sql-mastery sql");
+        expect(workflow).toContain("AGENTIC_MASTERY_BASE_PATH: /agentic");
+        expect(workflow).toContain("stage-subpath.mjs apps/agentic-mastery agentic");
     });
 
     it("staged headers carry the prefix and keep the copy out of search results", () => {

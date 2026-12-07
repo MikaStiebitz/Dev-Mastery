@@ -1,0 +1,25 @@
+# Agentic Mastery
+
+Prompting, agentic coding, MCP servers, skills and orchestration, learned with interactive exercises. Built on `@mastery/app` (see `docs/new-app.md`). Served at `devmastery.org/agentic`.
+
+```bash
+npm run dev -w agentic-mastery        # http://localhost:3009
+npm run test:run -w agentic-mastery   # content checks, exercise UI tests, share/palette checks
+```
+
+## Content
+
+- Three courses in `src/content/{beginner,advanced,pro}.ts`, level kinds: `lesson`, `quiz` and `exercise` (rewrite, builder, spot, order, match). Every string is `{ en, de }`.
+- Level ids and course ids are permanent: saves, accounts and the Worker key on them. A new level needs its id in `worker/src/catalogs/agentic.ts` (`src/test/worker-catalog.test.ts` fails otherwise).
+- `src/test/content.test.ts` is the authoring contract: every rubric passes its model answer and fails the weak prompt, every builder's `ok` options form a valid file and every wrong option is rejected by the validator, every exercise has a solution, de and en exist everywhere. `src/test/exercises.test.tsx` solves every exercise through the real UI.
+- Rewrite exercises are graded by `lib/rubric.ts` (lowercase, accent-folded substring and regex rules, no AI call). Write rubric terms in lowercase and give English and German words. Builders (`lib/builders.ts`) assemble a real file from picks and run a real validator (`mcpServers` JSON, SKILL.md frontmatter).
+- Facts about tools (permission modes, MCP spec revision, skills format) change. Each lesson links its official sources; re-check them when a course is touched.
+
+## Look
+
+Palette "Aurora" (`--color-gm-*` in `src/styles/theme.css`; deep teal ground, orchid signature, green for "go"). The share card palette in `src/lib/share/palette.ts` is a hex copy, kept in step by `src/test/app.test.ts`. `themeColor`, manifest and `public/icon*.png` follow the same colours.
+
+## Not wired on purpose
+
+- Exam results sync through the account's extras (`src/lib/extrasSync.ts`); the name on a certificate stays on the device.
+- No funnel events and no classes UI yet (the Worker already accepts `?app=agentic` classes).

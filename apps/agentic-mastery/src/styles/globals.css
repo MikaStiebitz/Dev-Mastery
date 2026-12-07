@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+
+/* The shared primitives live in packages/ui, packages/account and packages/app; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Agentic Mastery's own surfaces. Everything else comes from the shared tokens.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Code, prompts and transcripts: no ligatures, every character is the key that makes it. */
+@layer base {
+    code,
+    kbd,
+    pre,
+    textarea,
+    .prose-code {
+        font-variant-ligatures: none;
+        font-feature-settings:
+            "liga" 0,
+            "calt" 0;
+    }
+}
+
+/* A lesson column: comfortable measure, generous leading. */
+@utility lesson-measure {
+    max-width: 44rem;
+}
+
+/* A step that was just clicked in a transcript pulses once. */
+@keyframes agentic-pop {
+    from {
+        transform: scale(0.985);
+    }
+}
+
+@utility animate-pop {
+    animation: agentic-pop 220ms var(--ease-out-expo) both;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+/* Print only the certificate sheet: everything else is hidden, the sheet keeps its colours. */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .print-area,
+    .print-area * {
+        visibility: visible;
+    }
+    .print-area {
+        position: absolute;
+        inset: 0 0 auto 0;
+        width: 100%;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

@@ -10,6 +10,7 @@
  * unit-tested directly. The routes are in `appRoutes.ts`, the SQL in `db.ts`.
  */
 
+import { AGENTIC_LEVEL_IDS } from "./catalogs/agentic";
 import { SQL_LEVEL_IDS } from "./catalogs/sql";
 import { isKnownLevelRef } from "./classroom";
 import type { AppStars } from "./types";
@@ -34,6 +35,7 @@ export interface AppDefinition {
  */
 const APPS: ReadonlyMap<string, AppDefinition> = new Map([
     ["sql", { id: "sql", levelIds: new Set(SQL_LEVEL_IDS), levels: SQL_LEVEL_IDS }],
+    ["agentic", { id: "agentic", levelIds: new Set(AGENTIC_LEVEL_IDS), levels: AGENTIC_LEVEL_IDS }],
 ]);
 
 /** The app with this id, or null for Git and for anything unknown. A Map, so `__proto__` is just unknown. */

@@ -6,9 +6,9 @@ import { appHref, hubHref, LIVE_APPS, MASTERY_APPS, UPCOMING_APPS } from "../src
 import { createSessionStore } from "@mastery/account";
 
 describe("registry", () => {
-    it("lists Git and SQL as live and the announced apps, without Regex", () => {
-        expect(LIVE_APPS.map(app => app.id)).toEqual(["git", "sql"]);
-        expect(UPCOMING_APPS.map(app => app.id)).toEqual(["terminal", "api", "frontend", "python", "rust", "agentic"]);
+    it("lists Git, SQL and Agentic as live and the announced apps, without Regex", () => {
+        expect(LIVE_APPS.map(app => app.id)).toEqual(["git", "sql", "agentic"]);
+        expect(UPCOMING_APPS.map(app => app.id)).toEqual(["terminal", "api", "frontend", "python", "rust"]);
         expect(MASTERY_APPS.some(app => app.id === "regex")).toBe(false);
         expect(new Set(MASTERY_APPS.map(app => app.path)).size).toBe(MASTERY_APPS.length);
     });

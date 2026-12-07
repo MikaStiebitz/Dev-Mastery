@@ -41,6 +41,9 @@ export const en = {
     "sql.pitch":
         "Real SQLite runs in your browser. Write queries, change tables and see every row the moment you press run.",
     "sql.facts": "SQLite in the browser · query editor · exam + certificate",
+    "agentic.pitch":
+        "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
+    "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 3 courses · exam + certificate",
 
     "next.title": "Next in the cabinet",
     "next.intro": "The next apps on the way. They will live right here, at devmastery.org, with the same account.",

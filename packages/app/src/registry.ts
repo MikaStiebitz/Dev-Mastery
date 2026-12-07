@@ -175,7 +175,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
     {
         id: "agentic",
         name: "Agentic Mastery",
-        status: "soon",
+        status: "live",
         path: "/agentic/",
         domain: null,
         icon: "bot",
@@ -185,8 +185,8 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
             de: "Prompting, Agentic Coding, MCP-Server, Skills und wie du der Mensch im Loop bleibst",
         },
         prompt: "/plan → review → ship",
-        progress: null,
-        accountApp: null,
+        progress: { key: "agentic-mastery-progress", format: "levels" },
+        accountApp: "agentic",
     },
 ];
 

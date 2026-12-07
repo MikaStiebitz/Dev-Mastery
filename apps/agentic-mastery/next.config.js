@@ -1,0 +1,29 @@
+/**
+ * Agentic Mastery is a static export that lives under the hub (devmastery.org/agentic), so the
+ * deploy builds it with AGENTIC_MASTERY_BASE_PATH=/agentic. Without it (local development) it runs
+ * at the root.
+ */
+import { resolveBuildId } from "./src/config/buildId.js";
+import { resolveBasePath } from "./src/config/basePath.js";
+
+const basePath = resolveBasePath(process.env);
+
+/** @type {import("next").NextConfig} */
+const config = {
+    output: "export",
+    basePath,
+    assetPrefix: basePath || undefined,
+    // The build id lets an open page notice a newer deploy (scripts/write-version.mjs writes it too).
+    env: {
+        NEXT_PUBLIC_BASE_PATH: basePath,
+        NEXT_PUBLIC_BUILD_ID: resolveBuildId(process.env),
+    },
+
+    // Workspace packages ship TypeScript source; Next compiles them like the app's own files.
+    transpilePackages: ["@mastery/account", "@mastery/app", "@mastery/i18n", "@mastery/ui"],
+
+    trailingSlash: true,
+    images: { unoptimized: true },
+};
+
+export default config;
