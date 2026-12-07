@@ -1,0 +1,55 @@
+import "~/styles/globals.css";
+
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
+import type { Metadata, Viewport } from "next";
+import { Bungee } from "next/font/google";
+import Script from "next/script";
+
+import { AccountRoot } from "~/components/account/AccountRoot";
+import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
+import { BASE_PATH, CLOUDFLARE_ANALYTICS_TOKEN, SITE_URL } from "~/env";
+import { en } from "~/translations/en";
+
+// The arcade marquee face, shared by every Mastery app.
+const bungee = Bungee({ weight: "400", subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-bungee" });
+
+export const metadata: Metadata = {
+    metadataBase: new URL(SITE_URL),
+    title: en["meta.title"],
+    description: en["meta.description"],
+    keywords: "api, rest, http, status codes, json, authentication, pagination, webhooks, graphql, learn",
+    icons: [
+        { rel: "icon", url: `${BASE_PATH}/icon.svg`, type: "image/svg+xml" },
+        { rel: "apple-touch-icon", url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180" },
+    ],
+    appleWebApp: { capable: true, title: "API Mastery", statusBarStyle: "black-translucent" },
+    // The copy under the hub is not indexed (stage-subpath.mjs sends noindex); the canonical home is the hub.
+    openGraph: { title: en["meta.title"], description: en["meta.description"], siteName: "API Mastery", type: "website" },
+};
+
+// The browser chrome in gm-void, like the page. Keep in step with styles/theme.css.
+export const viewport: Viewport = {
+    themeColor: "#110B07",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+    return (
+        <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${bungee.variable}`} suppressHydrationWarning>
+            <body className="dark bg-gm-void overflow-x-hidden">
+                {CLOUDFLARE_ANALYTICS_TOKEN ? (
+                    // Cloudflare Web Analytics: cookie-free page views, no personal data.
+                    <Script
+                        defer
+                        src="https://static.cloudflareinsights.com/beacon.min.js"
+                        data-cf-beacon={JSON.stringify({ token: CLOUDFLARE_ANALYTICS_TOKEN })}
+                    />
+                ) : null}
+                <LanguageProvider>
+                    <DocumentLanguage />
+                    <AccountRoot>{children}</AccountRoot>
+                </LanguageProvider>
+            </body>
+        </html>
+    );
+}
