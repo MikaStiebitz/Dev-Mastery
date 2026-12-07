@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptionalAccount } from "@mastery/account/AuthProvider";
-import { BookOpen, Coins, FlaskConical, GitBranch, GraduationCap, Home, School } from "lucide-react";
+import { BookOpen, Coins, FlaskConical, GitBranch, Github, GraduationCap, Home, School, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,8 +9,9 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { coursePath, findLevel } from "~/content";
 import { LANGUAGES } from "~/lib/languages";
 import { summary, useHydrated, useProgress } from "~/lib/progress";
+import { formatStars, useRepoStars } from "~/lib/repoStars";
 import { useCoins } from "~/lib/shopStore";
-import { GIT_MASTERY_URL } from "~/lib/site";
+import { GIT_MASTERY_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { AccountButton } from "./AccountButton";
 import { Brand } from "./Brand";
@@ -29,6 +30,7 @@ export function Navbar() {
     const { balance: coins } = useCoins();
     const shownXp = hydrated ? xp : 0;
     const shownCoins = hydrated ? coins : 0;
+    const repoStars = useRepoStars();
 
     // On a level page, "Courses" leads back to that level's course; elsewhere to the current one.
     const levelId = /^\/levels\/([^/]+)/.exec(pathname)?.[1];
@@ -160,6 +162,22 @@ export function Navbar() {
                         className="group border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan hidden h-10 items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 lg:flex">
                         <GitBranch className="text-gm-grape-hi h-4 w-4" aria-hidden="true" />
                         {t("nav.sister")}
+                    </a>
+                    <a
+                        href={REPOSITORY_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t("nav.starOnGithub")}
+                        title={t("nav.starOnGithub")}
+                        className="group border-gm-line bg-gm-night text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan hidden h-10 shrink-0 items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 2xl:flex">
+                        <Github
+                            className="text-gm-ink-soft group-hover:text-gm-ink h-4 w-4 transition-colors duration-150"
+                            aria-hidden="true"
+                        />
+                        <span className="flex items-center gap-1 text-xs font-bold tabular-nums">
+                            {formatStars(repoStars)}
+                            <Star className="fill-gm-gold text-gm-gold h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
                     </a>
                 </div>
             </nav>
