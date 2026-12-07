@@ -1,6 +1,7 @@
 import { accountTranslations } from "./account";
 import { achievementStrings } from "./achievements";
 import { builderStrings } from "./builder";
+import { examStrings } from "./exam";
 import { seasonalStrings } from "./seasonal";
 import { shopStrings } from "./shop";
 import { classroomStrings } from "./classroom";
@@ -199,6 +200,7 @@ export const de: Record<TranslationKey, string> = {
     ...accountTranslations.de,
     ...builderStrings.de,
     ...shopStrings.de,
+    ...examStrings.de,
     ...achievementStrings.de,
     ...seasonalStrings.de,
     ...learnStrings.de,
