@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "~/contexts/LanguageContext";
 import { announceEngineReady, getEngine } from "~/lib/engine";
 import type { Feedback } from "~/lib/feedback";
+import { coffeeLines } from "~/lib/support/coffee";
 import { expandTemplate, findTool, TOOL_CARDS, type HoleName } from "~/lib/toolbox";
 import type { TranslationKey } from "~/translations/en";
 
@@ -244,6 +245,9 @@ export function useSqlConsole({ seed, draftKey, onScript, onReset, replay }: Use
                     });
                     return;
                 }
+                case ".coffee":
+                    push({ kind: "command", input, lines: coffeeLines(t), tone: "info" });
+                    return;
                 default:
                     push({ kind: "command", input, lines: [t("console.unknownCommand", { command })], tone: "error" });
             }
