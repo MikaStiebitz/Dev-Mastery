@@ -11,7 +11,6 @@ export const de: Record<TranslationKey, string> = {
     "nav.exam": "Prüfungen",
     "nav.achievements": "Erfolge",
     "nav.language": "Sprache",
-    "nav.source": "Quellcode auf GitHub",
     "nav.xp": "{xp} XP",
     "tier.beginner": "Einsteiger",
     "tier.advanced": "Fortgeschritten",
