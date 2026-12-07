@@ -6,11 +6,13 @@ import { classroomStrings } from "./classroom";
 import { coursesDe } from "./courses";
 import type { TranslationKey } from "./en";
 import { learnStrings } from "./learn";
+import { pwaDe } from "./pwa";
 import { sheetStrings } from "./sheet";
 
 /** Deutsche UI-Texte. Level-Texte stehen bei den Leveln (src/content). */
 export const de: Record<TranslationKey, string> = {
     ...coursesDe,
+    ...pwaDe,
     "meta.title": "SQL Mastery - SQL spielend lernen",
     "meta.description":
         "Lerne SQL mit echtem SQLite direkt im Browser: kurze Level, sofortiges Feedback, Antworten werden am Ergebnis geprüft.",
