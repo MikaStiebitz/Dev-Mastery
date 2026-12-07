@@ -5,7 +5,7 @@
     "type": "module",
     "description": "SQL Mastery: learn SQL by playing, with real SQLite running in the browser.",
     "scripts": {
-        "build": "next build",
+        "build": "next build && node scripts/build-service-worker.mjs",
         "dev": "next dev --port 3001",
         "start": "next start",
         "test": "vitest",
