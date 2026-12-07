@@ -58,7 +58,7 @@ function save(next: ShopState) {
 /** Buys `id` with the coins the learner has now. Returns whether it went through. */
 export function buyItem(id: string, progress: Progress): PurchaseResult {
     const state = readShop();
-    const result = purchase(state, coinBalance(progress, state), id);
+    const result = purchase(state, coinBalance(progress, state), id, Date.now());
     if (result.ok) save(result.state);
     return result;
 }

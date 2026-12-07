@@ -13,6 +13,7 @@
  */
 
 import { DIFFICULTY_STAGES, isKnownLevel } from "./catalog";
+import { SQL_LEVEL_IDS } from "./catalogs/sql";
 
 /**
  * Written into every data point. Analytics Engine columns are positional and a dataset cannot be
@@ -38,6 +39,14 @@ export type FunnelMode = (typeof FUNNEL_MODES)[number];
  */
 export const FUNNEL_LANGUAGES = ["de", "en", "es", "fa", "hi", "pt-BR", "tr"] as const;
 
+/**
+ * The apps that report. Absent in an event means Git Mastery, so what Git sends and stores stays
+ * exactly what it was before SQL Mastery had a funnel; every other app is named, and must be one
+ * `apps.ts` knows.
+ */
+export const FUNNEL_APPS = ["git", "sql"] as const;
+export type FunnelApp = (typeof FUNNEL_APPS)[number];
+
 /** What an unknown, well-formed language or course is recorded as. Never free text. */
 export const OTHER = "other";
 
@@ -57,10 +66,15 @@ export const FUNNEL_LIMITS = Object.freeze({
 
 /** One validated event, with every counter present. */
 export interface FunnelEvent {
+    /** "git" unless the event said otherwise. */
+    app: FunnelApp;
     kind: FunnelEventKind;
-    /** Lowercase stage id, as in the catalog: "intro", "teamwork". */
+    /** Lowercase stage id, as in the catalog: "intro", "teamwork". For SQL, the course id. */
     stage: string;
+    /** Git: the level's number in its stage. SQL: its 1-based place in its course. */
     level: number;
+    /** SQL only: the level's id ("select-all"), which is what a report names it by. Empty for Git. */
+    levelId: string;
     lang: string;
     mode: FunnelMode;
     course: string;
@@ -98,11 +112,16 @@ const KINDS = new Set<string>(FUNNEL_EVENT_KINDS);
 const MODES = new Set<string>(FUNNEL_MODES);
 const LANGUAGES = new Set<string>(FUNNEL_LANGUAGES);
 const COURSES = new Set<string>(Object.keys(DIFFICULTY_STAGES));
+const SQL_LEVELS: ReadonlySet<string> = new Set(SQL_LEVEL_IDS);
 
 /** Short, lowercase, and nothing else — what a language code or a course id looks like. */
 const LANGUAGE_SHAPE = /^[a-z]{2,3}$/;
 const COURSE_SHAPE = /^[a-z][a-z0-9-]{0,23}$/;
 const STAGE_SHAPE = /^[a-z][a-z0-9-]{0,31}$/;
+const LEVEL_ID_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** A course is never longer than this; a bound for the forged ones, not a limit on any real one. */
+const MAX_COURSE_LEVELS = 200;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -140,7 +159,27 @@ export function validateFunnelEvent(raw: unknown): FunnelEvent | null {
     const { kind, stage, level } = raw;
     if (typeof kind !== "string" || !KINDS.has(kind)) return null;
     if (typeof stage !== "string" || !STAGE_SHAPE.test(stage)) return null;
-    if (typeof level !== "number" || !Number.isInteger(level) || !isKnownLevel(stage, level)) return null;
+    if (typeof level !== "number" || !Number.isInteger(level)) return null;
+
+    // Absent is Git. A named app must be a known one: an app this Worker has not heard of yet is
+    // refused (like an unknown level), not folded into Git's numbers.
+    let app: FunnelApp = "git";
+    if (raw.app !== undefined) {
+        if (typeof raw.app !== "string" || !(FUNNEL_APPS as readonly string[]).includes(raw.app)) return null;
+        app = raw.app as FunnelApp;
+    }
+    let levelId = "";
+    if (app === "git") {
+        if (raw.levelId !== undefined || !isKnownLevel(stage, level)) return null;
+    } else {
+        // SQL names its level by id, checked against the same list progress sync uses, so a level
+        // added to the game is accepted here the moment it is accepted there.
+        if (typeof raw.levelId !== "string" || !LEVEL_ID_SHAPE.test(raw.levelId) || !SQL_LEVELS.has(raw.levelId)) {
+            return null;
+        }
+        if (level < 1 || level > MAX_COURSE_LEVELS) return null;
+        levelId = raw.levelId;
+    }
 
     const lang = vocabulary(raw.lang, LANGUAGES, LANGUAGE_SHAPE);
     const course = vocabulary(raw.course, COURSES, COURSE_SHAPE);
@@ -173,9 +212,11 @@ export function validateFunnelEvent(raw: unknown): FunnelEvent | null {
     const outcome = kind === "complete" || kind === "abandon";
     const replaces = outcome ? supersedes : 0;
     return {
+        app,
         kind: kind as FunnelEventKind,
         stage,
         level,
+        levelId,
         lang,
         mode,
         course,
@@ -220,10 +261,16 @@ export function validateFunnelBatch(raw: unknown): FunnelBatch | null {
 
 /** The positional columns, named. The report and the README use the same numbering. */
 export interface FunnelDataPoint {
-    /** index1: "stage/level", the sampling key. */
+    /** index1: "stage/level" for Git, "sql:level-id" for SQL. The sampling key. */
     indexes: [string];
-    /** blob1..blob6: kind, stage, level, language, mode, course. */
-    blobs: [string, string, string, string, string, string];
+    /**
+     * blob1..blob6: kind, stage, level, language, mode, course. SQL rows add blob7, the app ("sql"),
+     * and blob8, the level id. Git rows have no blob7, exactly as before, so `blob7 != 'sql'` is
+     * Git's whole history.
+     */
+    blobs:
+        | [string, string, string, string, string, string]
+        | [string, string, string, string, string, string, string, string];
     /**
      * double1..double9: seconds, commands, failed, hints, step, stars, supersedes, supersededStep,
      * schema version.
@@ -232,9 +279,17 @@ export interface FunnelDataPoint {
 }
 
 export function toDataPoint(event: FunnelEvent): FunnelDataPoint {
+    const base: [string, string, string, string, string, string] = [
+        event.kind,
+        event.stage,
+        String(event.level),
+        event.lang,
+        event.mode,
+        event.course,
+    ];
     return {
-        indexes: [`${event.stage}/${event.level}`],
-        blobs: [event.kind, event.stage, String(event.level), event.lang, event.mode, event.course],
+        indexes: [event.app === "git" ? `${event.stage}/${event.level}` : `${event.app}:${event.levelId}`],
+        blobs: event.app === "git" ? base : [...base, event.app, event.levelId],
         doubles: [
             event.seconds,
             event.commands,
