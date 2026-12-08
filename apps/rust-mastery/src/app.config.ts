@@ -131,6 +131,12 @@ const achievements: readonly AchievementConfig[] = [
         rule: { kind: "exam", course: "beginner" },
     },
     {
+        id: "exam-advanced",
+        title: L("Certified everyday Rust", "Rust im Alltag zertifiziert"),
+        description: L("Pass the Everyday Rust exam.", "Bestehe die Prüfung Rust im Alltag."),
+        rule: { kind: "exam", course: "advanced" },
+    },
+    {
         id: "exam-pro",
         title: L("Certified systems", "Systems zertifiziert"),
         description: L("Pass the Systems Rust exam.", "Bestehe die Prüfung Systems-Rust."),

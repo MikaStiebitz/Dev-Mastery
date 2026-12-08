@@ -68,6 +68,7 @@ export const terminalApp = defineApp({
         { id: "pro-done", title: { en: "Script wizard", de: "Skript-Zauberer" }, description: { en: "Finish the Processes and scripts course.", de: "Schließe den Kurs Prozesse und Skripte ab." }, rule: { kind: "course", course: "pro" } },
         { id: "perfect-beginner", title: { en: "Flawless start", de: "Makelloser Start" }, description: { en: "Three stars on every Shell basics level.", de: "Drei Sterne in jedem Level der Shell-Grundlagen." }, rule: { kind: "perfect-course", course: "beginner" } },
         { id: "exam-beginner", title: { en: "Certified: basics", de: "Zertifiziert: Grundlagen" }, description: { en: "Pass the Shell basics exam.", de: "Bestehe die Prüfung der Shell-Grundlagen." }, rule: { kind: "exam", course: "beginner" } },
+        { id: "exam-advanced", title: { en: "Certified: pipes", de: "Zertifiziert: Pipes" }, description: { en: "Pass the Pipes, search and rights exam.", de: "Bestehe die Prüfung für Pipes, Suche und Rechte." }, rule: { kind: "exam", course: "advanced" } },
         { id: "exam-pro", title: { en: "Certified: scripting", de: "Zertifiziert: Skripte" }, description: { en: "Pass the Processes and scripts exam.", de: "Bestehe die Prüfung für Prozesse und Skripte." }, rule: { kind: "exam", course: "pro" } },
         { id: "all-courses", title: { en: "Terminal master", de: "Terminal-Meister" }, description: { en: "Finish every course.", de: "Schließe jeden Kurs ab." }, rule: { kind: "all-courses" } },
     ],
