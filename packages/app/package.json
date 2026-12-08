@@ -17,6 +17,8 @@
         "./hubProgress": "./src/hubProgress.ts",
         "./strings": "./src/strings.ts",
         "./AppSwitcher": "./src/ui/AppSwitcher.tsx",
+        "./MasteryNavbar": "./src/ui/MasteryNavbar.tsx",
+        "./navFit": "./src/navFit.ts",
         "./HubLink": "./src/ui/HubLink.tsx",
         "./HubButton": "./src/ui/HubButton.tsx",
         "./NavTip": "./src/ui/NavTip.tsx",
