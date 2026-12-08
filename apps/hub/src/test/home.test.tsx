@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HubAccountProvider } from "~/components/account/HubAccountProvider";
@@ -71,16 +71,19 @@ describe("the hub's home page", () => {
         );
         localStorage.setItem(
             "sql-mastery-progress",
-            JSON.stringify({ version: 1, levels: { a: { stars: 3, at: "2026-12-01T09:00:00Z" } } }),
+            JSON.stringify({ version: 1, levels: { "select-all": { stars: 3, at: "2026-12-01T09:00:00Z" } } }),
         );
         await renderHome();
         const links = screen.getAllByRole("link", { name: "Git Mastery weiterspielen" });
         expect(links.length).toBe(3); // the hero, the cabinet and the progress board
         for (const link of links) expect(link).toHaveAttribute("href", "/git/");
-        // In the cabinet and on the progress board.
-        expect(screen.getAllByText("2 Level geschafft · 30 Münzen")).toHaveLength(2);
-        expect(screen.getAllByText("1 Level geschafft · 3 Sterne")).toHaveLength(2);
-        expect(screen.getByText("3 Level in 2 Apps geschafft")).toBeInTheDocument();
+        // The cabinets say how far each game is; the board counts it against everything there is to clear.
+        expect(screen.getAllByText("2 Level geschafft · 30 Münzen")).toHaveLength(1);
+        expect(screen.getAllByText("1 Level geschafft · 3 Sterne")).toHaveLength(1);
+        const board = screen.getByRole("region", { name: "Dein Fortschritt" });
+        expect(within(board).getByRole("progressbar", { name: /^3 von \d+ Leveln$/ })).toBeInTheDocument();
+        expect(within(board).getAllByText("Auf diesem Gerät gespeichert")).toHaveLength(2);
+        expect(within(board).getByRole("link", { name: "Ganzer Fortschritt" })).toHaveAttribute("href", expect.stringMatching(/^\/progress\/?$/));
     });
 });
 
@@ -129,8 +132,9 @@ describe("the catalogue and the account", () => {
             fireEvent.click(screen.getAllByRole("button", { name: "Anmelden" })[1]!);
         });
         expect(await screen.findByText("Angemeldet als mika")).toBeInTheDocument();
-        expect(await screen.findByText("3 Level geschafft · 50 Münzen")).toBeInTheDocument();
-        expect(screen.getByText("in deinem Konto")).toBeInTheDocument();
+        const board = screen.getByRole("region", { name: "Dein Fortschritt" });
+        expect(await within(board).findByText("Aus deinem Konto")).toBeInTheDocument();
+        expect(within(board).getByRole("progressbar", { name: /^3 von \d+ Leveln$/ })).toBeInTheDocument();
         // The apps on this origin pick the sign-in up from here.
         expect(localStorage.getItem("dev-mastery-token")).toBe("tok");
         vi.unstubAllGlobals();

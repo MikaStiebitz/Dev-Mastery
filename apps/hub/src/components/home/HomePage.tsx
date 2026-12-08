@@ -59,7 +59,7 @@ export function HomePage() {
                 </div>
             </section>
 
-            <ProgressBoard local={progress} />
+            <ProgressBoard />
             <NextSlots />
             <HouseRules />
         </>

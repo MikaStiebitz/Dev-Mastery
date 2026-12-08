@@ -1,7 +1,9 @@
 import type { TranslationKey } from "./en";
+import { overviewDe } from "./overview";
 
 /** The hub's German strings. Same keys as en.ts. */
 export const de: Readonly<Record<TranslationKey, string>> = {
+    ...overviewDe,
     "meta.title": "Dev Mastery: Lerne Git, SQL und mehr, indem du spielst",
     "meta.description":
         "Browserspiele für echte Entwickler-Werkzeuge: echte Git-Befehle tippen, echtes SQL gegen SQLite schreiben. Kostenlos, ohne Installation, ohne Konto.",
@@ -102,8 +104,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
 
     "progress.title": "Dein Fortschritt",
     "progress.intro":
-        "Alle Apps an einem Ort. Ohne Konto siehst du, was dieser Browser gespeichert hat; angemeldet kommt dein Konto dazu, auf jedem Gerät.",
-    "progress.total": "{count} Level in {apps} Apps geschafft",
+        "Alle Apps auf einen Blick: wie weit du bist, je Schwierigkeit, und was du zuletzt gespielt hast. Ohne Konto siehst du, was dieser Browser gespeichert hat; angemeldet kommt dein Konto dazu, auf jedem Gerät.",
     "progress.none": "Noch nichts gespielt. Such dir eine App aus und tipp deinen ersten Befehl.",
     "progress.fromDevice": "auf diesem Gerät",
     "progress.fromAccount": "in deinem Konto",

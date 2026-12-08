@@ -60,6 +60,9 @@ describe("hub progress", () => {
         expect(result.ok).toBe(true);
         expect(result.progress.git?.levels).toBe(1);
         expect(result.progress.sql?.points).toBe(2);
+        // The unsummarized saves come along for the hub's detailed overview.
+        expect(result.saves.git).toEqual({ completedLevels: { Intro: [1] }, coins: 10 });
+        expect(result.saves.sql).toMatchObject({ levels: { a: { stars: 2 } } });
         expect(fetch).toHaveBeenCalledWith("https://api.example/v1/apps/sql/state", expect.anything());
     });
 

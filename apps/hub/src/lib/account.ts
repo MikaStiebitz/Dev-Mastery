@@ -1,7 +1,7 @@
 "use client";
 
 import { createAccountClient, normalizeBaseUrl, type ApiResult, type AuthSuccess, type Empty, type Session } from "@mastery/account";
-import { fetchAccountProgress, type ProgressByApp } from "@mastery/app/hubProgress";
+import { fetchAccountProgress, type ProgressByApp, type SavesByApp } from "@mastery/app/hubProgress";
 import { createHubSessionStore, resolveHubSession } from "@mastery/app/hubSession";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -25,6 +25,8 @@ export interface HubAccount {
     status: AccountStatus;
     /** Each live app's progress in the account, once loaded. */
     progress: ProgressByApp | null;
+    /** The same, unsummarized (per level, with times), for the progress overview. */
+    saves: SavesByApp | null;
     signIn(username: string, password: string): Promise<ApiResult<AuthSuccess>>;
     register(username: string, password: string): Promise<ApiResult<AuthSuccess>>;
     signOut(): Promise<void>;
@@ -41,11 +43,13 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
     const [session, setSession] = useState<Session | null>(null);
     const [status, setStatus] = useState<AccountStatus>("idle");
     const [progress, setProgress] = useState<ProgressByApp | null>(null);
+    const [saves, setSaves] = useState<SavesByApp | null>(null);
 
     const forget = useCallback(() => {
         store.clear();
         setSession(null);
         setProgress(null);
+        setSaves(null);
         setStatus("idle");
     }, [store]);
 
@@ -56,6 +60,7 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
             const result = await fetchAccountProgress({ baseUrl, token: current.token });
             if (result.expired) return forget();
             setProgress(result.progress);
+            setSaves(result.saves);
             setStatus(result.ok ? "ready" : "offline");
         },
         [baseUrl, enabled, forget],
@@ -71,7 +76,10 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
             if (event.key !== null && !event.key.startsWith("dev-mastery-")) return;
             const next = store.read();
             setSession(next);
-            if (!next) setProgress(null);
+            if (!next) {
+                setProgress(null);
+                setSaves(null);
+            }
         };
         window.addEventListener("storage", onStorage);
         return () => window.removeEventListener("storage", onStorage);
@@ -93,6 +101,7 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
         session,
         status,
         progress,
+        saves,
         async signIn(username, password) {
             const result = await client.login(username.trim(), password);
             accept(result);

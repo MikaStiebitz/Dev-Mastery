@@ -1,3 +1,5 @@
+import { overviewEn } from "./overview";
+
 /**
  * The hub's English strings, which are also the fallback and the source of the key type. German
  * (de.ts) must have exactly the same keys; src/test/translations.test.ts checks that.
@@ -6,6 +8,7 @@
  * every language.
  */
 export const en = {
+    ...overviewEn,
     "meta.title": "Dev Mastery: learn Git, SQL and more by playing",
     "meta.description":
         "Browser games that teach real developer tools: type real Git commands, write real SQL against SQLite. Free, no install, no account needed.",
@@ -106,8 +109,7 @@ export const en = {
 
     "progress.title": "Your progress",
     "progress.intro":
-        "Every app in one place. Without an account this is what this browser saved; signed in, your account joins in, on every device.",
-    "progress.total": "{count} levels cleared in {apps} apps",
+        "Every app at a glance: how far you are, per difficulty, and what you played last. Without an account this is what this browser saved; signed in, your account joins in, on every device.",
     "progress.none": "Nothing played yet. Pick an app and type your first command.",
     "progress.fromDevice": "on this device",
     "progress.fromAccount": "in your account",

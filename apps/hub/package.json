@@ -11,6 +11,7 @@
         "test": "vitest",
         "test:run": "vitest run",
         "typecheck": "tsc --noEmit -p .",
+        "sync:catalog": "node --experimental-strip-types --no-warnings scripts/sync-catalog.mjs",
         "preview": "node scripts/preview.mjs"
     },
     "dependencies": {
