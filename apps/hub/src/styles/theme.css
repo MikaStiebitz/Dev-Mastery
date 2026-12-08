@@ -17,7 +17,7 @@
    Contrast (WCAG 2.1, computed from the oklch values below): ink on void 18.0:1, ink-soft on void
    12.8:1, ink-dim on night 7.6:1, ink on magenta 5.6:1, void on pink 9.9:1, void on lime 15.3:1.
    The Grape Floor Rule holds here too: on the magenta section only gm-ink (ink-soft is 4.0:1).
-   Keep app/layout.tsx themeColor (#0d0911) and app/icon.svg (#b51c79, #670242) in step.
+   Keep app/layout.tsx themeColor (#0d0911) and public/icon.svg (#b51c79, #670242) in step.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @theme {
