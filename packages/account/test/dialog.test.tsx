@@ -156,7 +156,7 @@ describe("creating an account", () => {
         fireEvent.change(password, { target: { value: "short" } });
         fireEvent.blur(password);
         expect(within(dialog()).getByText("Your password needs at least 8 characters.")).toBeVisible();
-        expect(within(dialog()).getByText(/no email and no password reset/)).toBeVisible();
+        expect(within(dialog()).getByText(/Without one there is no password reset/)).toBeVisible();
     });
 
     it("says whether a name is free once typing pauses", async () => {

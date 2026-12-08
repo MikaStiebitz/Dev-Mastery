@@ -134,6 +134,29 @@ if (typeof window !== "undefined") adoptHubSession("terminal", progressStore.ses
 The engine uploads what the store queued, merges the account's levels into the device on sign-in
 (higher stars, earlier time) and never deletes anything silently.
 
+The account dialog already brings Google sign-in, "forgot password", the email address and
+"restore purchases". Paid content goes behind the shared paywall, never a paywall of the app's own,
+so every app sells the same way (prices and the free tier: [pricing.md](pricing.md)):
+
+```tsx
+import { Paywall } from "@mastery/account/Paywall";
+
+// The app's pro course: shows the offer (course or Hub-Pass) until the account owns it.
+<Paywall product={{ kind: "pro" }}>
+    <ProCourse />
+</Paywall>
+
+// A course's verified certificate.
+<Paywall product={{ kind: "cert", course: "pro" }}>
+    <VerifiedCertificate />
+</Paywall>
+```
+
+Beginner and advanced courses stay free; only an app's pro course and verified certificates sit
+behind it. For your own checks, `useEntitlements().has(proSku(app))` from
+`@mastery/account/useEntitlements`. A course id must exist in the Worker's `extras.ts` registry, or
+Checkout refuses it.
+
 ## 5. Navigation, placement, achievements
 
 - Navbar: `<AppSwitcher current="terminal" language={language} hubUrl={HUB_URL} />` next to the

@@ -94,6 +94,8 @@ export interface AccountEngine {
      * role may have been switched in another app or on another device since this one stored it.
      */
     adoptRole(role: Role): void;
+    /** Take over a session made elsewhere: a Google sign-in, whose code the provider exchanged. */
+    acceptSession(auth: AuthSuccess): void;
 }
 
 export const FLUSH_DEBOUNCE_MS = 1_500;
@@ -503,5 +505,6 @@ export function createAccountEngine(options: AccountEngineOptions): AccountEngin
             return result;
         },
         adoptRole,
+        acceptSession: accept,
     };
 }
