@@ -64,6 +64,8 @@ export interface SessionUser {
     eggAwardedAt: number;
     /** Read with the session on every request, so a switch applies to the very next call. */
     role: Role;
+    /** When this session was made: a purchase without a password asks for a recent sign-in. */
+    sessionCreatedAt: number;
 }
 
 interface EventRecord {
@@ -164,7 +166,7 @@ export async function findSessionUser(db: D1Database, tokenHash: string): Promis
     const row = await db
         .prepare(
             `SELECT u.id AS userId, u.username, u.created_at AS createdAt, u.egg_awarded_at AS eggAwardedAt,
-                    u.role
+                    u.role, s.created_at AS sessionCreatedAt
                FROM sessions s JOIN users u ON u.id = s.user_id
               WHERE s.token_hash = ?1 AND s.expires_at > unixepoch()
               LIMIT 1`,

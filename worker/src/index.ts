@@ -11,15 +11,8 @@
  * being the real game client.
  */
 
-import {
-    DUMMY_HASH,
-    PASSWORD_MAX_LENGTH,
-    PASSWORD_MIN_LENGTH,
-    createSessionToken,
-    hashPassword,
-    hashSessionToken,
-    verifyPassword,
-} from "./crypto";
+import { DUMMY_HASH, PASSWORD_MAX_LENGTH, createSessionToken, hashPassword, verifyPassword } from "./crypto";
+import { authenticate, isAcceptablePassword, sessionExpiry, type Authed } from "./authCore";
 import {
     clientIp,
     errorResponse,
@@ -41,65 +34,13 @@ import { validateSyncRequest } from "./validate";
 import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./classes";
 import { routeApps } from "./appRoutes";
 import { routeExtras } from "./extrasRoutes";
+import { RECENT_SIGN_IN_SECONDS, routeAccount, routePublicAccount } from "./accountRoutes";
+import { routeBilling, routePublicBilling } from "./billingRoutes";
+import { routeGoogleAccount, routePublicGoogle } from "./googleAuth";
+import { routePages } from "./pages";
+import { hasPassword } from "./accountDb";
 import type { Env, Role, SyncResponse } from "./types";
 import * as db from "./db";
-
-/** A reject list of the most-guessed passwords. Short on purpose: a long list belongs elsewhere. */
-const COMMON_PASSWORDS = new Set([
-    "password",
-    "password1",
-    "password123",
-    "12345678",
-    "123456789",
-    "1234567890",
-    "qwertyui",
-    "qwerty123",
-    "iloveyou",
-    "princess",
-    "sunshine",
-    "football",
-    "baseball",
-    "welcome1",
-    "admin123",
-    "letmein1",
-    "passwort",
-    "gitmastery",
-    "git12345",
-]);
-
-function isAcceptablePassword(password: unknown): password is string {
-    if (typeof password !== "string") return false;
-    if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) return false;
-    if (COMMON_PASSWORDS.has(password.toLowerCase())) return false;
-    // One character repeated is long but not a password.
-    if (/^(.)\1*$/.test(password)) return false;
-    return true;
-}
-
-function bearerToken(request: Request): string | null {
-    const header = request.headers.get("Authorization");
-    if (!header?.startsWith("Bearer ")) return null;
-    const token = header.slice(7).trim();
-    return token.length > 0 && token.length <= 256 ? token : null;
-}
-
-function sessionExpiry(env: Env): number {
-    const days = Number.parseInt(env.SESSION_TTL_DAYS, 10);
-    return nowSeconds() + (Number.isFinite(days) && days > 0 ? days : 90) * 24 * 60 * 60;
-}
-
-interface Authed {
-    session: db.SessionUser;
-    tokenHash: string;
-}
-
-async function authenticate(request: Request, env: Env): Promise<Authed | null> {
-    const token = bearerToken(request);
-    if (!token) return null;
-    const tokenHash = await hashSessionToken(token);
-    const session = await db.findSessionUser(env.DB, tokenHash);
-    return session ? { session, tokenHash } : null;
-}
 
 /** The pepper has no fallback. A deploy that forgot the secret must fail loudly, not silently. */
 function pepperOrNull(env: Env): string | null {
@@ -178,7 +119,9 @@ async function handleLogin(request: Request, env: Env, pepper: string): Promise<
     // Always spend a full verification, even with no user to verify against. Returning early here
     // would make a missing account answer in about a millisecond and a real one in five, which is
     // an account-enumeration oracle for anyone with a stopwatch.
-    const stored = user?.password_hash ?? DUMMY_HASH;
+    // An account that signs in with Google only has no password hash; it costs the same dummy
+    // verification, so its existence does not show in the timing either.
+    const stored = user && hasPassword(user.password_hash) ? user.password_hash : DUMMY_HASH;
     const { valid, needsRehash } = await verifyPassword(candidate, stored, pepper);
 
     if (!user || !valid) {
@@ -310,14 +253,20 @@ async function handleChangeUsername(request: Request, env: Env, auth: Authed): P
 async function handleDeleteAccount(request: Request, env: Env, auth: Authed, pepper: string): Promise<Response> {
     const body = await readJson(request);
     if (typeof body !== "object" || body === null) return errorResponse("malformed", 400, request, env);
-    const { password } = body as { password?: unknown };
-    if (typeof password !== "string") return errorResponse("invalid_credentials", 401, request, env);
+    const { password: rawPassword } = body as { password?: unknown };
+    const password = typeof rawPassword === "string" ? rawPassword : "";
 
     const user = await db.findUserById(env.DB, auth.session.userId);
     if (!user) return errorResponse("invalid_credentials", 401, request, env);
 
-    const { valid } = await verifyPassword(password, user.password_hash, pepper);
-    if (!valid) return errorResponse("invalid_credentials", 401, request, env);
+    if (hasPassword(user.password_hash)) {
+        const { valid } = await verifyPassword(password, user.password_hash, pepper);
+        if (!valid) return errorResponse("invalid_credentials", 401, request, env);
+    } else if (nowSeconds() - auth.session.sessionCreatedAt > RECENT_SIGN_IN_SECONDS) {
+        // An account that signs in with Google only has no password to confirm; a fresh sign-in
+        // stands in for it.
+        return errorResponse("reauth_required", 403, request, env);
+    }
 
     await db.deleteUser(env.DB, user.id);
     return noContent(request, env);
@@ -404,6 +353,13 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (method === "OPTIONS") return handlePreflight(request, env);
 
+    // The pages mail links open, and the public billing routes (catalogue, Stripe's webhook). None
+    // reads a session or hashes a password, so none needs the pepper.
+    const page = routePages(request, path, method);
+    if (page) return page;
+    const publicBilling = routePublicBilling(request, env, path, method);
+    if (publicBilling) return publicBilling;
+
     if (path === "/v1/health" && method === "GET") {
         return json({ ok: true, time: new Date().toISOString() }, 200, request, env);
     }
@@ -424,6 +380,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!pepper) return errorResponse("server_misconfigured", 500, request, env);
 
     if (path === "/v1/auth/register" && method === "POST") return handleRegister(request, env, pepper);
+    const publicAccount = routePublicAccount(request, env, path, method, pepper);
+    if (publicAccount) return publicAccount;
+    const google = routePublicGoogle(request, env, path, method, url);
+    if (google) return google;
     if (path === "/v1/auth/login" && method === "POST") return handleLogin(request, env, pepper);
 
     if (path === "/v1/auth/check-username" && method === "POST") {
@@ -466,6 +426,14 @@ async function route(request: Request, env: Env): Promise<Response> {
         return handleLeaderboardVisibility(request, env, auth);
     }
     if (path === "/v1/account/role" && method === "POST") return handleSetRole(request, env, auth.session);
+    const account = routeAccount(request, env, auth, path, method, pepper);
+    if (account) return account;
+    const googleAccount = routeGoogleAccount(request, env, auth, path, method);
+    if (googleAccount) return googleAccount;
+    if (path.startsWith("/v1/billing/")) {
+        const billing = routeBilling(request, env, auth, path, method, pepper, url);
+        if (billing) return billing;
+    }
 
     if (path === "/v1/classes" || path.startsWith("/v1/classes/")) {
         return routeClasses(request, env, auth.session, path, method);

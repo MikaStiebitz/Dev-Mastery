@@ -68,7 +68,22 @@
         // A teacher's writes and role switches, per account. Far above what a person clicking
         // through the settings does, far below what would dent the daily write quota.
         { "name": "RL_CLASS_WRITE", "namespace_id": "1007", "simple": { "limit": 30, "period": 60 } },
+        // Mail per account: confirmation and reset mails. The exact cap (5 an hour) is counted in
+        // D1; this only turns a burst away before it costs a row.
+        { "name": "RL_MAIL_USER", "namespace_id": "1010", "simple": { "limit": 3, "period": 60 } },
+        // The unauthenticated mail routes per IP: "forgot password", confirming and resetting.
+        { "name": "RL_MAIL_IP", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
+        // Google sign-in starts and code exchanges per IP. A class signing in with Google at the
+        // start of a lesson is two calls per student.
+        { "name": "RL_OAUTH_IP", "namespace_id": "1012", "simple": { "limit": 90, "period": 60 } },
+        // Checkout, portal, restore and receipts per account: each is a Stripe API call.
+        { "name": "RL_BILLING_USER", "namespace_id": "1013", "simple": { "limit": 10, "period": 60 } },
     ],
+
+    // Cloudflare Email Service, for confirmation and password-reset mails only. The sender domain
+    // (devmastery.org) must be onboarded under Email Service > Email Sending first. Remove this
+    // block and the mail routes answer `email_unavailable`; nothing else changes.
+    "send_email": [{ "name": "EMAIL" }],
 
     // Where `POST /v1/telemetry` writes: one data point per level event (start, hint, reset,
     // complete, abandon), with no user, session, IP or user agent in it. Analytics Engine rather
@@ -96,9 +111,26 @@
         // origin signs in too; www only redirects, like the others.
         "ALLOWED_ORIGINS": "https://gitmastery.me,https://www.gitmastery.me,https://sqlmastery.app,https://www.sqlmastery.app,https://devmastery.org,https://www.devmastery.org",
         "SESSION_TTL_DAYS": "90",
+        // The sender of account mails, on the onboarded domain.
+        "EMAIL_FROM": "no-reply@devmastery.org",
+        // Where links in mails and the Google redirect point. The Google OAuth client must list
+        // <PUBLIC_API_URL>/v1/auth/google/callback as an authorised redirect URI.
+        "PUBLIC_API_URL": "https://api.devmastery.org",
+        // The Google OAuth client id is public (it is in every sign-in URL). Empty = no Google
+        // sign-in; the secret is GOOGLE_CLIENT_SECRET, set with `wrangler secret put`.
+        "GOOGLE_CLIENT_ID": "",
+        // "true" sells through Stripe Managed Payments (Stripe is the merchant of record and
+        // handles VAT); anything else is plain Stripe, where VAT is the seller's job.
+        "STRIPE_MANAGED_PAYMENTS": "true",
+        // The Hub-Pass sells at the early-bird price until this ISO date. Empty = regular price.
+        "HUB_PASS_EARLY_BIRD_UNTIL": "",
     },
 
     // Names, never values. `wrangler deploy` refuses to ship without these set.
+    //
+    // Optional secrets, each switching one feature on (without it that feature answers 503):
+    // GOOGLE_CLIENT_SECRET (Google sign-in), STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (buying).
+    // Test-mode values (sk_test_..., a test-mode webhook's whsec_...) until the shop goes live.
     "secrets": {
         "required": ["PASSWORD_PEPPER"],
     },

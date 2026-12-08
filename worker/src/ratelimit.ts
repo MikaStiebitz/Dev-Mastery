@@ -178,3 +178,30 @@ export async function classWriteGate(env: Env, userId: number): Promise<Gate> {
     const allowed = await perLocation(env.RL_CLASS_WRITE, `class:write:${userId}`);
     return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
 }
+
+/**
+ * Mail, per account and per IP. Each mail costs a send from Email Service's quota and lands in a
+ * real person's inbox, so the binding is only the fast first layer: `accountRoutes.ts` also counts
+ * the account's tokens of the last hour in D1, which is exact. A reset request names an address
+ * rather than an account, so its per-account bucket is keyed on the address's account when there is
+ * one, and the per-IP bucket covers the rest.
+ */
+export async function mailGate(env: Env, ip: string, accountKey: string | null): Promise<Gate> {
+    const [byIp, byAccount] = await Promise.all([
+        perLocation(env.RL_MAIL_IP, `mail:ip:${ip}`),
+        accountKey === null ? Promise.resolve(true) : perLocation(env.RL_MAIL_USER, `mail:${accountKey}`),
+    ]);
+    return byIp && byAccount ? ALLOWED : { ok: false, retryAfter: 60 };
+}
+
+/** Google sign-in starts and code exchanges, per IP. Each start writes one short-lived row. */
+export async function oauthGate(env: Env, ip: string): Promise<Gate> {
+    const allowed = await perLocation(env.RL_OAUTH_IP, `oauth:ip:${ip}`);
+    return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
+}
+
+/** Checkout, portal, restore and receipt lookups, per account: every one is a Stripe API call. */
+export async function billingGate(env: Env, userId: number): Promise<Gate> {
+    const allowed = await perLocation(env.RL_BILLING_USER, `billing:${userId}`);
+    return allowed ? ALLOWED : { ok: false, retryAfter: 30 };
+}
