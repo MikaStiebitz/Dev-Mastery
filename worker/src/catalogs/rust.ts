@@ -19,6 +19,7 @@ export const RUST_COURSES: Readonly<Record<string, readonly string[]>> = {
         "ownership-move",
         "borrowing",
         "structs-enums",
+        "slices",
     ],
     advanced: [
         "option-result",
@@ -28,6 +29,7 @@ export const RUST_COURSES: Readonly<Record<string, readonly string[]>> = {
         "iterators-closures",
         "error-handling",
         "modules-tests",
+        "patterns",
     ],
     pro: [
         "smart-pointers",
@@ -38,6 +40,7 @@ export const RUST_COURSES: Readonly<Record<string, readonly string[]>> = {
         "struct-lifetimes",
         "unsafe-macros",
         "idioms",
+        "custom-iterators",
     ],
 };
 
