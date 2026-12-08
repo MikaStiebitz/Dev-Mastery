@@ -161,7 +161,6 @@ export default function Home() {
     const [progress, setProgress] = useState(progressManager.getProgress());
     const [showDifficultySelector, setShowDifficultySelector] = useState(false);
     const [showMinigames, setShowMinigames] = useState(false);
-    const [isFirstVisit, setIsFirstVisit] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
 
     const rootRef = useRef<HTMLDivElement>(null);
@@ -359,21 +358,6 @@ export default function Home() {
             window.removeEventListener("storage", updateProgress);
         };
     }, [progressManager, isMounted]);
-
-    // Check for first visit and show difficulty selector
-    useEffect(() => {
-        if (!isMounted) return;
-
-        const hasVisitedBefore = localStorage.getItem("gitgud-has-visited");
-        const hasSelectedDifficulty = localStorage.getItem("gitgud-difficulty");
-
-        // Show difficulty selector if it's the first visit OR no difficulty has been selected
-        if (!hasVisitedBefore || !hasSelectedDifficulty) {
-            setIsFirstVisit(true);
-            setShowDifficultySelector(true);
-            localStorage.setItem("gitgud-has-visited", "true");
-        }
-    }, [isMounted]);
 
     // Get all stages with translated content - filtered by difficulty
     const allStages = levelManager.getAllStages(t);
@@ -1100,11 +1084,7 @@ export default function Home() {
 
             <DifficultySelector
                 isOpen={showDifficultySelector}
-                onClose={() => {
-                    setShowDifficultySelector(false);
-                    setIsFirstVisit(false);
-                }}
-                isInitialSelection={isFirstVisit}
+                onClose={() => setShowDifficultySelector(false)}
             />
 
             <Minigames isOpen={showMinigames} onClose={() => setShowMinigames(false)} />

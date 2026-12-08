@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Home } from "~/components/home/Home";
 import { Navbar } from "~/components/layout/Navbar";
-import { PLACEMENT_KEY } from "~/components/home/Placement";
+import { Placement, PLACEMENT_KEY } from "~/components/home/Placement";
 import { LevelView } from "~/components/LevelView";
 import { Playground, PLAYGROUND_DATASET_KEY } from "~/components/Playground";
 import { courseLevels, coursePath, courseQuery, findCourse, levelPath } from "~/content";
@@ -143,10 +143,16 @@ describe("course switcher", () => {
 });
 
 describe("placement question", () => {
-    const question = () => screen.queryByRole("region", { name: en["placement.title"] });
+    const question = () => screen.queryByRole("dialog", { name: en["placement.title"] });
+    const page = () => (
+        <>
+            <Home />
+            <Placement />
+        </>
+    );
 
     it("asks a new visitor where to start and opens the courses before the chosen one", () => {
-        inLanguage(<Home />);
+        inLanguage(page());
         const choices = within(question()!).getAllByRole("link");
         expect(choices).toHaveLength(3);
         expectHref(choices[0]!, levelPath(beginnerIds[0]!));
@@ -161,18 +167,18 @@ describe("placement question", () => {
     });
 
     it("asks only once, and never someone who has played already", () => {
-        inLanguage(<Home />);
+        inLanguage(page());
         fireEvent.click(within(question()!).getByRole("button", { name: en["placement.dismiss"] }));
         expect(question()).toBeNull();
         expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
         cleanup();
-        inLanguage(<Home />);
+        inLanguage(page());
         expect(question()).toBeNull();
 
         cleanup();
         localStorage.clear();
         store([beginnerIds[0]!]);
-        inLanguage(<Home />);
+        inLanguage(page());
         expect(question()).toBeNull();
     });
 });
