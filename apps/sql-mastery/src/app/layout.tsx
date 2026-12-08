@@ -10,6 +10,7 @@ import { AccountRoot } from "~/components/account/AccountRoot";
 import { PwaRoot } from "~/components/pwa/PwaRoot";
 import { ShopEffects } from "~/components/shop/ShopEffects";
 import { SupportRoot } from "~/components/support/SupportRoot";
+import { Placement } from "~/components/home/Placement";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { CLOUDFLARE_ANALYTICS_TOKEN } from "~/env";
 import { SHOP_BOOT_SCRIPT } from "~/lib/shop";
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <DocumentLanguage />
                     <ShopEffects />
                     <PwaRoot />
+                    <Placement />
                     <AccountRoot>
                         <SupportRoot>{children}</SupportRoot>
                     </AccountRoot>

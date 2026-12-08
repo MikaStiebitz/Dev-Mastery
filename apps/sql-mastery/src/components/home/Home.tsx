@@ -14,7 +14,6 @@ import { PageLayout } from "../layout/PageLayout";
 import { SeasonBanner } from "../seasonal/SeasonBanner";
 import { CourseMap, CourseMapFromUrl } from "./CourseMap";
 import { Features } from "./Features";
-import { Placement } from "./Placement";
 import { SchemaHero } from "./SchemaHero";
 
 const TICKER = [
@@ -111,7 +110,6 @@ export function Home() {
                                     {t("home.playground")}
                                 </Link>
                             </div>
-                            <Placement />
                         </div>
 
                         <div className="mx-auto w-full max-w-[32rem] lg:ms-auto lg:me-0">

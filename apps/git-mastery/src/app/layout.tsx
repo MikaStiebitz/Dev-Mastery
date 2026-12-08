@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { Bungee } from "next/font/google";
 import { type Metadata, type Viewport } from "next";
 import Script from "next/script";
+import { FirstVisitDifficulty } from "~/components/FirstVisitDifficulty";
 import { GameProvider } from "~/contexts/GameContext";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { TerminalThemeWrapper } from "~/components/TerminalThemeWrapper";
@@ -132,6 +133,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                                 <SupportNudge />
                             </SponsorProvider>
                             <ReflogDialog />
+                            <FirstVisitDifficulty />
                             <PwaRoot />
                         </TerminalThemeWrapper>
                     </GameProvider>
