@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -67,16 +67,20 @@ describe("how the games are served under the hub", () => {
     // Cloudflare puts _headers on the 404 page as well. A long max-age on /_next/static/* made a
     // chunk that 404ed mid-deploy stay broken in the browser for a year (devmastery.org, 2026-12-07).
     it("never lets a browser keep a missing chunk", () => {
-        const files = [
-            hubHeaders("sql"),
-            hubHeaders("python", { indexable: true }),
-            ...["hub", "sql-mastery", "terminal-mastery", "frontend-mastery", "python-mastery", "agentic-mastery"].map(app =>
-                read(`apps/${app}/public/_headers`),
-            ),
-        ];
-        for (const headers of files) {
-            expect(headers).not.toMatch(/immutable|max-age=[1-9]/);
-            expect(headers).toContain("max-age=0, must-revalidate");
+        // Every app's own _headers (used on its own domain), found by scanning, so a new app is covered.
+        const own = readdirSync(resolve(repo, "apps"))
+            .filter(app => existsSync(resolve(repo, `apps/${app}/public/_headers`)))
+            .map(app => [`apps/${app}/public/_headers`, read(`apps/${app}/public/_headers`)] as const);
+        expect(own.map(([path]) => path)).toEqual(
+            expect.arrayContaining(["apps/hub/public/_headers", "apps/api-mastery/public/_headers"]),
+        );
+        // The copy of every game staged under devmastery.org/<prefix>/ gets its _headers from hubHeaders.
+        const staged = ["git", "sql", "python", "terminal", "frontend", "agentic", "rust", "api-mastery"].map(
+            prefix => [`hubHeaders(${prefix})`, hubHeaders(prefix, { indexable: prefix === "rust" })] as const,
+        );
+        for (const [name, headers] of [...own, ...staged]) {
+            expect(headers, name).not.toMatch(/immutable|max-age=[1-9]/);
+            expect(headers, name).toContain("max-age=0, must-revalidate");
         }
     });
 });
