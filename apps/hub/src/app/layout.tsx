@@ -13,6 +13,7 @@ import { Navbar } from "~/components/layout/Navbar";
 import { SupportRoot } from "~/components/support/SupportRoot";
 import { UpdateNotice } from "~/components/UpdateNotice";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
+import { jsonLdScript, OG_IMAGE, siteJsonLd, SITE_DESCRIPTION, SITE_NAME } from "~/lib/seo";
 import { SITE_URL } from "~/lib/site";
 import { en } from "~/translations/en";
 
@@ -24,16 +25,38 @@ const ANALYTICS_TOKEN = process.env.NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN?.trim
 
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
-    title: en["meta.title"],
-    description: en["meta.description"],
-    keywords: "learn git, learn sql, git game, sql game, interactive tutorial, developer tools, browser game",
+    title: { default: en["meta.title"], template: `%s · ${SITE_NAME}` },
+    description: SITE_DESCRIPTION,
+    applicationName: SITE_NAME,
+    keywords:
+        "learn git, learn sql, learn python, learn rust, linux terminal, git game, sql game, interactive tutorial, developer tools, browser game",
     alternates: { canonical: "/" },
+    // Google wants a favicon that is a multiple of 48 px (favicon.ico carries 16, 32 and 48) or an SVG.
+    icons: {
+        icon: [
+            { url: "/favicon.ico", sizes: "48x48" },
+            { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+            { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+        ],
+        apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    manifest: "/manifest.webmanifest",
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
     openGraph: {
         title: en["meta.title"],
-        description: en["meta.description"],
-        siteName: "Dev Mastery",
+        description: SITE_DESCRIPTION,
+        siteName: SITE_NAME,
         type: "website",
         url: "/",
+        locale: "en_US",
+        alternateLocale: ["de_DE"],
+        images: [OG_IMAGE],
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: en["meta.title"],
+        description: SITE_DESCRIPTION,
+        images: [OG_IMAGE.url],
     },
 };
 
@@ -46,6 +69,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     return (
         <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${bungee.variable}`}>
             <body className="dark bg-gm-void min-h-screen overflow-x-hidden antialiased">
+                <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
                 {ANALYTICS_TOKEN ? (
                     <Script
                         defer
