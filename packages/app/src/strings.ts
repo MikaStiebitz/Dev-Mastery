@@ -31,6 +31,15 @@ export const appStringsEn = {
     "placement.skip": "Start from the beginning",
     "placement.dismiss": "Hide the question",
     "placement.question": "Question {index} of {count}",
+    "placement.dialog.title": "What is your level?",
+    "placement.dialog.intro": "Pick where you stand and you start there. Every course stays open to you later.",
+    "placement.hint.beginner": "I am just starting out",
+    "placement.hint.advanced": "I know the basics",
+    "placement.hint.pro": "I use it every day",
+    "placement.levels": "{count} levels",
+    "placement.unsure": "Not sure? Answer a few questions",
+    "placement.back": "Back",
+    "placement.later": "Decide later",
 } as const;
 
 export type AppStringKey = keyof typeof appStringsEn;
@@ -60,6 +69,15 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "placement.skip": "Von vorn beginnen",
     "placement.dismiss": "Frage ausblenden",
     "placement.question": "Frage {index} von {count}",
+    "placement.dialog.title": "Wie fit bist du schon?",
+    "placement.dialog.intro": "Such dir aus, wo du stehst, dann startest du dort. Jeden Kurs kannst du später trotzdem öffnen.",
+    "placement.hint.beginner": "Ich fange gerade an",
+    "placement.hint.advanced": "Ich kenne die Grundlagen",
+    "placement.hint.pro": "Ich nutze es täglich",
+    "placement.levels": "{count} Level",
+    "placement.unsure": "Unsicher? Beantworte ein paar Fragen",
+    "placement.back": "Zurück",
+    "placement.later": "Später entscheiden",
 };
 
 const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>> = { en: appStringsEn, de: appStringsDe };

@@ -7,6 +7,7 @@ import { Bungee } from "next/font/google";
 import Script from "next/script";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
+import { PlacementRoot } from "~/components/PlacementRoot";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { CLOUDFLARE_ANALYTICS_TOKEN } from "~/env";
 import { SITE_URL } from "~/lib/site";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 ) : null}
                 <LanguageProvider>
                     <DocumentLanguage />
+                    <PlacementRoot />
                     <AccountRoot>{children}</AccountRoot>
                 </LanguageProvider>
             </body>

@@ -1,0 +1,50 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { createProgressStore } from "../src/store";
+import { PlacementDialog } from "../src/ui/PlacementDialog";
+import { demoApp } from "./fixture";
+
+function setup(language = "en") {
+    const store = createProgressStore(demoApp);
+    render(<PlacementDialog store={store} language={language} levelHref={id => `/levels/${id}/`} />);
+    return store;
+}
+
+describe("PlacementDialog", () => {
+    it("asks a new learner for their level and starts the course of the chosen tier", () => {
+        const store = setup();
+        expect(screen.getByRole("dialog", { name: "What is your level?" })).toBeInTheDocument();
+        const pro = screen.getByRole("link", { name: /Pro/ });
+        expect(pro).toHaveAttribute("href", "/levels/orch-1/");
+        fireEvent.click(pro);
+        expect(store.read().placement?.tier).toBe("pro");
+        expect(store.read().openedCourses).toEqual(["flows", "orchestra"]);
+        // Answered once: it does not come back.
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("recommends a tier from the questions when the learner is not sure", () => {
+        const store = setup();
+        fireEvent.click(screen.getByRole("button", { name: "Not sure? Answer a few questions" }));
+        fireEvent.click(screen.getByRole("button", { name: "Daily" }));
+        fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+        expect(screen.getByText("We suggest the Pro course.")).toBeInTheDocument();
+        fireEvent.click(screen.getAllByRole("link", { name: /Pro/ })[0]!);
+        expect(store.read().placement?.tier).toBe("pro");
+    });
+
+    it("counts closing it as an answer, and never asks someone who already has progress", () => {
+        const store = setup("de");
+        fireEvent.click(screen.getByRole("button", { name: "Später entscheiden" }));
+        expect(store.read().placement?.tier).toBeNull();
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        const returning = createProgressStore(demoApp);
+        returning.complete("orch-1", 3);
+        act(() => {
+            render(<PlacementDialog store={returning} language="en" levelHref={id => id} />);
+        });
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});

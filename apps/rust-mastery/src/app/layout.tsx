@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
+import { PlacementRoot } from "~/components/PlacementRoot";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { SITE_URL } from "~/lib/site";
 import { en } from "~/translations/en";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <body className="dark bg-gm-void overflow-x-hidden">
                 <LanguageProvider>
                     <DocumentLanguage />
+                    <PlacementRoot />
                     <AccountRoot>{children}</AccountRoot>
                 </LanguageProvider>
             </body>

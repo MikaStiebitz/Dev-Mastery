@@ -12,7 +12,7 @@ they all do the same way lives in **`@mastery/app`** (`packages/app`). What make
 | Progress on the device, queued for the account   | `createProgressStore` (`@mastery/app/store`)                |
 | Account: sign-in dialog, background sync         | `@mastery/account` (`AuthProvider`, `AccountDialog`)        |
 | One sign-in under the hub                        | `adoptHubSession` (`@mastery/app/hubSession`)               |
-| Placement question on the first visit            | `<PlacementCard>` (`@mastery/app/PlacementCard`)            |
+| Level question on the first visit, on any page   | `<PlacementDialog>` (`@mastery/app/PlacementDialog`)        |
 | Achievements, certificates                       | `achievementStates`, `courseCertificate` (`@mastery/app`)   |
 | Share cards                                      | `@mastery/ui/share` (`ShareDialog`, `ShareTrigger`)         |
 | Classes                                          | `@mastery/account/classes` (`?app=<id>` on the class routes) |
@@ -141,7 +141,9 @@ The engine uploads what the store queued, merges the account's levels into the d
   links to https://devmastery.org).
 - Keep the bar to labelled destinations; put everything else in a `Menu` from `@mastery/ui/menu`
   with labelled entries (see Git Mastery's "More" menu).
-- Home page: `<PlacementCard store={progressStore} language={language} levelHref={id => \`/levels/${id}/\`} Link={Link} />`.
+- First visit: mount `<PlacementDialog store={progressStore} language={language} levelHref={id => \`/levels/${id}/\`} Link={Link} />`
+  once in the root layout (a small client component, like `PlacementRoot` in Rust Mastery), so it asks "what is your
+  level?" on whatever page a new learner lands on. `<PlacementCard>` is the same question inline.
 - Achievements: `achievementStates(app, progress)`; after a completion, `newlyEarned(app, before, after)`
   says what to celebrate. Certificates: `courseCertificate(app, progress, course)`; draw the card with
   `@mastery/ui/share`.
@@ -177,7 +179,7 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
 - [ ] Registry entry `live`, with `progress` and `accountApp`
 - [ ] `defineApp` config with beginner, advanced and pro courses
 - [ ] Progress store, account root with `adoptHubSession`
-- [ ] App switcher in the bar, hub link in the footer, placement card on the home page
+- [ ] App switcher in the bar, hub link in the footer, `<PlacementDialog>` in the root layout
 - [ ] Worker catalog + `APPS` entry, Worker deployed
 - [ ] `wrangler.hub.jsonc`, deploy job, CI area, hub palette
 - [ ] `npm run typecheck` and `npm run test:run` green

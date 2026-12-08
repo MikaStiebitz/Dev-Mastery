@@ -23,6 +23,7 @@
         "./GithubStarChip": "./src/ui/GithubStarChip.tsx",
         "./repoStars": "./src/repoStars.ts",
         "./PlacementCard": "./src/ui/PlacementCard.tsx",
+        "./PlacementDialog": "./src/ui/PlacementDialog.tsx",
         "./AppIcon": "./src/ui/AppIcon.tsx",
         "./updateCheck": "./src/updateCheck.ts"
     },
