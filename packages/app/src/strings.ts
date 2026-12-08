@@ -20,6 +20,9 @@ export const appStringsEn = {
     "switcher.current": "You are here",
     "switcher.soon": "Coming soon",
 
+    "nav.more": "More",
+    "nav.menu": "Menu",
+
     "tier.beginner": "Beginner",
     "tier.advanced": "Advanced",
     "tier.pro": "Pro",
@@ -48,6 +51,9 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "switcher.hubHint": "Fortschritt, Konto und alle Apps",
     "switcher.current": "Du bist hier",
     "switcher.soon": "Bald",
+
+    "nav.more": "Mehr",
+    "nav.menu": "Menü",
 
     "tier.beginner": "Einsteiger",
     "tier.advanced": "Fortgeschritten",
