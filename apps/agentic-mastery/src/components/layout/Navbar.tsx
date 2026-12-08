@@ -3,7 +3,7 @@
 import { MasteryNavbar, type NavDestination } from "@mastery/app/MasteryNavbar";
 import { summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
-import { BookOpen, Github, Trophy } from "lucide-react";
+import { BookOpen, Github, NotebookText, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -34,6 +34,12 @@ export function Navbar() {
             label: t("nav.courses"),
             icon: BookOpen,
             current: pathname.startsWith("/levels") || pathname.startsWith("/exam"),
+        },
+        {
+            href: "/cheatsheet/",
+            label: t("nav.cheatsheet"),
+            icon: NotebookText,
+            current: pathname.startsWith("/cheatsheet"),
         },
         {
             href: "/achievements/",

@@ -1,0 +1,298 @@
+import type { CheatGroup } from "@mastery/app/cheatsheet";
+
+const L = (en: string, de: string) => ({ en, de });
+
+/** The frontend cheat sheet: CSS and Tailwind to look up while building a page. */
+export const CHEAT_GROUPS: readonly CheatGroup[] = [
+    {
+        id: "foundations",
+        title: L("Foundations", "Grundlagen"),
+        entries: [
+            {
+                id: "box-model",
+                name: "box-sizing / margin / padding",
+                summary: L("Every element is a box: content, padding, border, margin. Set border-box so width includes padding and border.", "Jedes Element ist eine Box: Inhalt, Innenabstand, Rahmen, Außenabstand. Mit border-box enthält width Innenabstand und Rahmen."),
+                syntax: "*, *::before, *::after { box-sizing: border-box; }\n.card { padding: 1rem; margin-block: 2rem; border: 1px solid; }",
+                parts: [
+                    ["margin: 0 auto", L("Center a block with a set width", "Einen Block mit fester Breite zentrieren")],
+                    ["padding-inline / margin-block", L("Left-right / top-bottom (logical)", "Links-rechts / oben-unten (logisch)")],
+                    ["gap", L("Space between children of flex and grid", "Abstand zwischen Kindern bei Flex und Grid")],
+                ],
+                examples: [["margin: 1rem 2rem;", L("1rem top and bottom, 2rem left and right", "1rem oben und unten, 2rem links und rechts")]],
+            },
+            {
+                id: "selectors",
+                name: L("Selectors", "Selektoren"),
+                summary: L("Pick the elements to style. Keep specificity low: classes, not ids or !important.", "Die Elemente zum Gestalten auswählen. Spezifität niedrig halten: Klassen, nicht ids oder !important."),
+                parts: [
+                    [".a  #a  div", L("Class, id, element", "Klasse, id, Element")],
+                    [".a .b", L("A .b anywhere inside .a", "Ein .b irgendwo in .a")],
+                    [".a > .b", L("Direct child only", "Nur direktes Kind")],
+                    [".a + .b / .a ~ .b", L("The next sibling / any later sibling", "Das nächste Geschwister / jedes spätere")],
+                    ["a:hover  li:nth-child(2n)", L("Pseudo-classes: states and positions", "Pseudo-Klassen: Zustände und Positionen")],
+                    [":is(h1, h2)  :where()  :not()", L("Group or exclude; :where adds no specificity", "Gruppieren oder ausschließen; :where bringt keine Spezifität")],
+                    [".card:has(img)", L("Parent selector: a card that contains an image", "Eltern-Selektor: eine Karte, die ein Bild enthält")],
+                ],
+                examples: [["input:focus-visible { outline: 3px solid; }", L("A focus ring for keyboard users only", "Ein Fokusring nur für Tastaturnutzer")]],
+            },
+            {
+                id: "units",
+                name: L("Units", "Einheiten"),
+                summary: L("Use rem for type and spacing so it follows the user's font size.", "rem für Schrift und Abstände, damit sie der Schriftgröße der Nutzer folgen."),
+                parts: [
+                    ["rem / em", L("Relative to the root / the element's font size", "Relativ zur Wurzel- / zur Schriftgröße des Elements")],
+                    ["%", L("Relative to the parent", "Relativ zum Elternelement")],
+                    ["vw vh dvh", L("Viewport units; dvh follows mobile browser bars", "Viewport-Einheiten; dvh folgt den Leisten mobiler Browser")],
+                    ["ch", L("The width of a 0: good for line length", "Die Breite einer 0: gut für Zeilenlänge")],
+                ],
+                examples: [["max-width: 65ch;", L("A comfortable reading width", "Eine angenehme Lesebreite")]],
+            },
+            {
+                id: "colors",
+                name: L("Colors", "Farben"),
+                summary: L("Prefer custom properties for your palette. Check contrast: 4.5:1 for body text.", "Nimm Custom Properties für deine Palette. Kontrast prüfen: 4,5:1 für Fließtext."),
+                parts: [
+                    ["#1a73e8  rgb()  hsl()", L("Common notations", "Gängige Schreibweisen")],
+                    ["oklch(0.7 0.15 250)", L("Perceptual: easy to make lighter/darker steps", "Wahrnehmungsbasiert: Hell-/Dunkelstufen sind leicht")],
+                    ["color-mix(in oklch, red 30%, white)", L("Mix two colors", "Zwei Farben mischen")],
+                    ["light-dark(#111, #eee)", L("One value per color scheme", "Ein Wert je Farbschema")],
+                ],
+                examples: [[":root { --accent: oklch(0.65 0.2 260); }\na { color: var(--accent); }", L("Define once, use everywhere", "Einmal definieren, überall nutzen")]],
+            },
+            {
+                id: "typography",
+                name: L("Typography", "Typografie"),
+                summary: L("Unitless line-height, a readable measure, and fluid sizes.", "Einheitenlose Zeilenhöhe, lesbare Zeilenlänge und fließende Größen."),
+                parts: [
+                    ["line-height: 1.5", L("Unitless: scales with the font size", "Einheitenlos: skaliert mit der Schriftgröße")],
+                    ["font-size: clamp(1rem, 2vw + 0.5rem, 1.5rem)", L("Fluid between a minimum and a maximum", "Fließend zwischen Minimum und Maximum")],
+                    ["text-wrap: balance | pretty", L("Nicer line breaks for headings / paragraphs", "Schönere Umbrüche für Überschriften / Absätze")],
+                    ["font-display: swap", L("Show text right away while a web font loads", "Text sofort zeigen, während die Webschrift lädt")],
+                ],
+                examples: [["h1 { text-wrap: balance; }", L("Avoid a lonely last word", "Ein einsames letztes Wort vermeiden")]],
+            },
+        ],
+    },
+    {
+        id: "layout",
+        title: L("Layout", "Layout"),
+        entries: [
+            {
+                id: "flexbox",
+                name: "display: flex",
+                summary: L("One-dimensional layout: a row or a column. The container sets the rules.", "Eindimensionales Layout: eine Zeile oder Spalte. Der Container legt die Regeln fest."),
+                syntax: ".row {\n  display: flex;\n  gap: 1rem;\n  align-items: center;\n  justify-content: space-between;\n}",
+                parts: [
+                    ["flex-direction: row | column", L("The main axis", "Die Hauptachse")],
+                    ["justify-content", L("Along the main axis", "Entlang der Hauptachse")],
+                    ["align-items", L("Across the main axis", "Quer zur Hauptachse")],
+                    ["flex-wrap: wrap", L("Let items wrap onto more lines", "Elemente auf mehrere Zeilen umbrechen lassen")],
+                    ["flex: 1", L("Take the free space (grow 1, shrink 1, basis 0)", "Den freien Platz einnehmen (grow 1, shrink 1, basis 0)")],
+                    ["margin-left: auto", L("Push one item to the far end", "Ein Element ans Ende schieben")],
+                ],
+                examples: [["display: flex; flex-direction: column; min-height: 100dvh;", L("A page with a footer at the bottom", "Eine Seite mit Footer ganz unten")]],
+            },
+            {
+                id: "grid",
+                name: "display: grid",
+                summary: L("Two-dimensional layout: rows and columns together.", "Zweidimensionales Layout: Zeilen und Spalten zusammen."),
+                syntax: ".layout {\n  display: grid;\n  grid-template-columns: 240px 1fr;\n  gap: 1rem;\n}",
+                parts: [
+                    ["fr", L("A share of the free space", "Ein Anteil am freien Platz")],
+                    ["repeat(3, 1fr)", L("Three equal columns", "Drei gleiche Spalten")],
+                    ["grid-template-areas", L("Name regions and draw the layout", "Bereiche benennen und das Layout zeichnen")],
+                    ["grid-column: 1 / -1", L("Span from the first to the last line", "Von der ersten bis zur letzten Linie reichen")],
+                    ["place-items: center", L("Center in both directions", "In beide Richtungen zentrieren")],
+                    ["subgrid", L("Child grids that align to the parent's tracks", "Kind-Raster, die sich an den Spuren des Elternrasters ausrichten")],
+                ],
+                examples: [["grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));", L("A responsive card grid without media queries", "Ein responsives Kartenraster ohne Media Queries")]],
+            },
+            {
+                id: "positioning",
+                name: "position",
+                summary: L("Take an element out of the normal flow only when you must.", "Ein Element nur aus dem normalen Fluss nehmen, wenn es sein muss."),
+                parts: [
+                    ["relative", L("Stay in flow; becomes the anchor for children", "Im Fluss bleiben; wird Anker für Kinder")],
+                    ["absolute", L("Placed against the nearest positioned parent", "Platziert am nächsten positionierten Elternelement")],
+                    ["fixed", L("Placed against the viewport", "Platziert am Viewport")],
+                    ["sticky", L("Normal, until it reaches its top offset", "Normal, bis es seinen oberen Versatz erreicht")],
+                    ["inset: 0", L("top, right, bottom and left at once", "top, right, bottom und left zugleich")],
+                ],
+                examples: [["header { position: sticky; top: 0; z-index: 10; }", L("A header that stays on screen", "Ein Header, der sichtbar bleibt")]],
+            },
+            {
+                id: "responsive",
+                name: L("Responsive design", "Responsives Design"),
+                summary: L("Start with the small screen, add rules as there is room.", "Mit dem kleinen Bildschirm anfangen, Regeln hinzufügen, wenn Platz ist."),
+                syntax: "@media (min-width: 48rem) {\n  .layout { grid-template-columns: 240px 1fr; }\n}",
+                parts: [
+                    ["<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">", L("Required for phones", "Für Handys nötig")],
+                    ["@media (prefers-color-scheme: dark)", L("Follow the system theme", "Dem Systemdesign folgen")],
+                    ["@media (prefers-reduced-motion: reduce)", L("Calm down animations on request", "Animationen auf Wunsch beruhigen")],
+                    ["@container (min-width: 30rem)", L("Respond to the container, not the screen", "Auf den Container reagieren, nicht auf den Bildschirm")],
+                ],
+                examples: [[".card-host { container-type: inline-size; }\n@container (min-width: 30rem) { .card { display: flex; } }", L("A component that adapts to where it is placed", "Eine Komponente, die sich an ihren Ort anpasst")]],
+            },
+            {
+                id: "images",
+                name: L("Images", "Bilder"),
+                summary: L("Size them, so the page does not jump while they load.", "Gib ihnen eine Größe, damit die Seite beim Laden nicht springt."),
+                parts: [
+                    ["width / height attributes", L("Reserve the space before the image arrives", "Platz reservieren, bevor das Bild da ist")],
+                    ["max-width: 100%; height: auto", L("Never wider than the container", "Nie breiter als der Container")],
+                    ["object-fit: cover", L("Fill a box and crop, keep the ratio", "Eine Box füllen und beschneiden, Seitenverhältnis erhalten")],
+                    ["aspect-ratio: 16 / 9", L("Keep a shape", "Eine Form halten")],
+                    ["loading=\"lazy\" / decoding=\"async\"", L("Load off-screen images later", "Bilder außerhalb des Bildschirms später laden")],
+                ],
+                examples: [["<img src=\"a.avif\" alt=\"A red kite\" width=\"800\" height=\"450\">", L("Always write a real alt text", "Immer einen echten Alt-Text schreiben")]],
+            },
+        ],
+    },
+    {
+        id: "modern",
+        title: L("Modern CSS", "Modernes CSS"),
+        entries: [
+            {
+                id: "custom-properties",
+                name: "--custom-properties",
+                summary: L("Variables that cascade. Change one value and everything using it follows.", "Variablen, die kaskadieren. Einen Wert ändern, und alles, was ihn nutzt, folgt."),
+                syntax: ":root { --gap: 1rem; }\n.card { padding: var(--gap, 0.5rem); }",
+                parts: [["var(--x, fallback)", L("Use it, with a fallback", "Nutzen, mit Rückfallwert")]],
+                examples: [[".dark { --bg: #111; --fg: #eee; }", L("Theme by overriding variables", "Themes durch Überschreiben von Variablen")]],
+            },
+            {
+                id: "nesting",
+                name: L("Nesting", "Verschachteln"),
+                summary: L("Write child rules inside the parent, as plain CSS.", "Kindregeln im Elternelement schreiben, als reines CSS."),
+                syntax: ".card {\n  padding: 1rem;\n  &:hover { background: #eee; }\n  & h2 { margin: 0; }\n}",
+                examples: [[".btn { &.primary { background: blue; } }", L("Same as .btn.primary", "Wie .btn.primary")]],
+            },
+            {
+                id: "layers",
+                name: "@layer",
+                summary: L("Control which rules win by layer order, not by specificity fights.", "Steuern, welche Regeln gewinnen, über die Reihenfolge der Ebenen statt über Spezifitätskämpfe."),
+                syntax: "@layer reset, base, components, utilities;\n@layer components { .btn { ... } }",
+                examples: [["@layer reset { * { margin: 0; } }", L("Later layers beat earlier ones, whatever the selector", "Spätere Ebenen schlagen frühere, egal welcher Selektor")]],
+            },
+            {
+                id: "transitions",
+                name: "transition / @keyframes",
+                summary: L("Animate only transform and opacity: they are cheap. Respect reduced motion.", "Nur transform und opacity animieren: sie sind günstig. Reduzierte Bewegung respektieren."),
+                syntax: ".btn { transition: transform 150ms ease-out; }\n.btn:hover { transform: translateY(-2px); }\n\n@keyframes fade { from { opacity: 0; } to { opacity: 1; } }",
+                parts: [
+                    ["animation: fade 300ms both", L("Run the keyframes", "Die Keyframes abspielen")],
+                    ["@media (prefers-reduced-motion: reduce)", L("Turn it off there", "Dort abschalten")],
+                ],
+                examples: [["@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }", L("A simple safety net", "Ein einfaches Sicherheitsnetz")]],
+            },
+            {
+                id: "functions",
+                name: "clamp() min() max() calc()",
+                summary: L("Do math in CSS, with mixed units.", "In CSS rechnen, mit gemischten Einheiten."),
+                parts: [
+                    ["clamp(min, ideal, max)", L("A value that stays between two limits", "Ein Wert, der zwischen zwei Grenzen bleibt")],
+                    ["calc(100% - 2rem)", L("Mix units; spaces around + and - are required", "Einheiten mischen; Leerzeichen um + und - sind Pflicht")],
+                ],
+                examples: [["width: min(100% - 2rem, 70rem);", L("A centered page column with side space", "Eine zentrierte Seitenspalte mit Rand")]],
+            },
+        ],
+    },
+    {
+        id: "tailwind",
+        title: L("Tailwind CSS", "Tailwind CSS"),
+        entries: [
+            {
+                id: "tw-spacing",
+                name: L("Spacing and size", "Abstand und Größe"),
+                summary: L("A number is a step of 0.25rem. p-4 is 1rem.", "Eine Zahl ist ein Schritt von 0,25rem. p-4 ist 1rem."),
+                parts: [
+                    ["p-4 px-6 pt-2", L("Padding: all / sides / top", "Innenabstand: alle / Seiten / oben")],
+                    ["m-4 mx-auto mt-8", L("Margin", "Außenabstand")],
+                    ["space-y-4", L("Space between children", "Abstand zwischen Kindern")],
+                    ["w-full max-w-xl h-10 size-8", L("Width, max width, height, both", "Breite, Maximalbreite, Höhe, beides")],
+                ],
+                examples: [["<div class=\"mx-auto max-w-xl p-6\">", L("A centered, padded column", "Eine zentrierte Spalte mit Innenabstand")]],
+            },
+            {
+                id: "tw-layout",
+                name: L("Flex and grid", "Flex und Grid"),
+                summary: L("The same ideas as CSS, as class names.", "Dieselben Ideen wie in CSS, als Klassennamen."),
+                parts: [
+                    ["flex items-center justify-between gap-4", L("A row with space between", "Eine Zeile mit Abstand dazwischen")],
+                    ["flex-col  flex-wrap  flex-1", L("Direction, wrap, grow", "Richtung, Umbruch, Wachsen")],
+                    ["grid grid-cols-3 gap-4", L("A three-column grid", "Ein Raster mit drei Spalten")],
+                    ["col-span-2", L("Span two columns", "Zwei Spalten überspannen")],
+                ],
+                examples: [["<ul class=\"grid grid-cols-1 gap-4 md:grid-cols-3\">", L("One column on phones, three from md", "Eine Spalte auf Handys, drei ab md")]],
+            },
+            {
+                id: "tw-typography",
+                name: L("Text and color", "Text und Farbe"),
+                summary: L("Size, weight and color as classes.", "Größe, Gewicht und Farbe als Klassen."),
+                parts: [
+                    ["text-sm text-xl", L("Font size (with a sensible line height)", "Schriftgröße (mit passender Zeilenhöhe)")],
+                    ["font-medium font-bold", L("Weight", "Gewicht")],
+                    ["text-slate-700 bg-white/80", L("Color; /80 is 80% opacity", "Farbe; /80 sind 80 % Deckkraft")],
+                    ["truncate  line-clamp-2", L("Cut long text with an ellipsis", "Langen Text mit Auslassungspunkten kürzen")],
+                ],
+                examples: [["<h1 class=\"text-3xl font-bold tracking-tight\">", L("A heading", "Eine Überschrift")]],
+            },
+            {
+                id: "tw-variants",
+                name: L("Variants", "Varianten"),
+                summary: L("Prefix a class to apply it only in a state or at a size.", "Eine Klasse mit einem Präfix gilt nur in einem Zustand oder ab einer Größe."),
+                parts: [
+                    ["hover: focus-visible: active:", L("Interaction states", "Interaktionszustände")],
+                    ["sm: md: lg: xl:", L("From this width up (mobile first)", "Ab dieser Breite aufwärts (Mobile first)")],
+                    ["dark:", L("In dark mode", "Im Dunkelmodus")],
+                    ["group-hover: peer-checked:", L("React to a parent or sibling", "Auf Eltern oder Geschwister reagieren")],
+                    ["disabled: aria-[expanded=true]:", L("Attribute and ARIA states", "Attribut- und ARIA-Zustände")],
+                ],
+                examples: [["<button class=\"bg-blue-600 hover:bg-blue-700 focus-visible:ring-2 disabled:opacity-50\">", L("A button with three states", "Ein Button mit drei Zuständen")]],
+            },
+            {
+                id: "tw-config",
+                name: L("Theme and arbitrary values", "Theme und freie Werte"),
+                summary: L("In v4, define your design tokens in CSS. For a one-off, use brackets.", "In v4 definierst du deine Design-Tokens in CSS. Für einen Einzelfall nimmst du eckige Klammern."),
+                syntax: "@import \"tailwindcss\";\n@theme {\n  --color-brand: oklch(0.65 0.2 260);\n  --font-display: \"Inter\", sans-serif;\n}",
+                parts: [
+                    ["bg-brand", L("Now a class, from --color-brand", "Jetzt eine Klasse, aus --color-brand")],
+                    ["w-[37rem]  top-[3px]", L("A one-off value", "Ein einmaliger Wert")],
+                    ["@apply", L("Use sparingly: prefer components", "Sparsam nutzen: besser Komponenten")],
+                ],
+                examples: [["<div class=\"bg-[#1a73e8] w-[calc(100%-2rem)]\">", L("Arbitrary color and width", "Freie Farbe und Breite")]],
+            },
+        ],
+    },
+    {
+        id: "html-a11y",
+        title: L("HTML and accessibility", "HTML und Barrierefreiheit"),
+        entries: [
+            {
+                id: "semantics",
+                name: L("Semantic HTML", "Semantisches HTML"),
+                summary: L("Use the element that means the thing. It brings keyboard and screen reader support for free.", "Nimm das Element, das die Sache bedeutet. Es bringt Tastatur- und Screenreader-Unterstützung gratis mit."),
+                parts: [
+                    ["header nav main section article footer", L("Page structure", "Seitenstruktur")],
+                    ["button vs a", L("button does something; a goes somewhere", "button tut etwas; a geht irgendwohin")],
+                    ["h1 → h2 → h3", L("One h1; do not skip levels", "Ein h1; keine Ebenen überspringen")],
+                    ["label for=\"id\"", L("Every input needs a label", "Jedes Eingabefeld braucht ein Label")],
+                ],
+                examples: [["<button type=\"button\" aria-expanded=\"false\" aria-controls=\"menu\">Menu</button>", L("State for assistive technology", "Zustand für assistive Technik")]],
+            },
+            {
+                id: "a11y-checks",
+                name: L("Quick accessibility checks", "Schnelle Barrierefreiheits-Prüfung"),
+                summary: L("Five checks that catch most problems.", "Fünf Prüfungen, die die meisten Probleme finden."),
+                parts: [
+                    ["Tab", L("Can you reach and use everything with the keyboard? Is the focus visible?", "Erreichst und bedienst du alles mit der Tastatur? Ist der Fokus sichtbar?")],
+                    ["Contrast", L("4.5:1 for text, 3:1 for large text and icons", "4,5:1 für Text, 3:1 für großen Text und Icons")],
+                    ["alt", L("Describe what the image says; alt=\"\" if it is decoration", "Beschreibe, was das Bild aussagt; alt=\"\" wenn es Dekoration ist")],
+                    ["Zoom 200%", L("Nothing is cut off or overlapping", "Nichts wird abgeschnitten oder überlappt")],
+                    ["Target size", L("At least 24 × 24 px, better 44 × 44 for touch", "Mindestens 24 × 24 px, für Touch besser 44 × 44")],
+                ],
+                examples: [[".visually-hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }", L("Hide text visually but keep it for screen readers", "Text optisch verstecken, aber für Screenreader behalten")]],
+            },
+        ],
+    },
+];

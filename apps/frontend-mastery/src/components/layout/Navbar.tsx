@@ -3,7 +3,7 @@
 import { MasteryNavbar, type NavDestination } from "@mastery/app/MasteryNavbar";
 import { useAppProgress } from "@mastery/app/store";
 import { summarize } from "@mastery/app/progress";
-import { Component, FlaskConical, GraduationCap, Lightbulb, ScrollText, Swords, Trophy } from "lucide-react";
+import { Component, FlaskConical, GraduationCap, Lightbulb, NotebookText, ScrollText, Swords, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -77,6 +77,14 @@ export function Navbar() {
             group: t("nav.explore"),
             icon: ScrollText,
             current: on("/rules"),
+        },
+        {
+            href: "/cheatsheet/",
+            label: t("nav.cheatsheet"),
+            hint: t("nav.cheatsheet.hint"),
+            group: t("nav.explore"),
+            icon: NotebookText,
+            current: on("/cheatsheet"),
         },
         {
             href: "/achievements/",

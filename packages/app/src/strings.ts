@@ -43,6 +43,10 @@ export const appStringsEn = {
     "placement.unsure": "Not sure? Answer a few questions",
     "placement.back": "Back",
     "placement.later": "Decide later",
+    "cheat.search": "Search the cheat sheet",
+    "cheat.empty": "Nothing matches. Try a shorter word.",
+    "cheat.copy": "Copy",
+    "cheat.copied": "Copied",
 } as const;
 
 export type AppStringKey = keyof typeof appStringsEn;
@@ -84,6 +88,10 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "placement.unsure": "Unsicher? Beantworte ein paar Fragen",
     "placement.back": "Zurück",
     "placement.later": "Später entscheiden",
+    "cheat.search": "Spickzettel durchsuchen",
+    "cheat.empty": "Nichts gefunden. Probiere ein kürzeres Wort.",
+    "cheat.copy": "Kopieren",
+    "cheat.copied": "Kopiert",
 };
 
 const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>> = { en: appStringsEn, de: appStringsDe };

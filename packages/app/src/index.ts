@@ -6,6 +6,7 @@
  */
 export * from "./achievements";
 export * from "./certificate";
+export * from "./cheatsheet";
 export * from "./defineApp";
 export * from "./hubProgress";
 export * from "./hubSession";

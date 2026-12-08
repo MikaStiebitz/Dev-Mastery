@@ -1,7 +1,7 @@
 "use client";
 
 import { MasteryNavbar, type NavDestination } from "@mastery/app/MasteryNavbar";
-import { BookOpen, FlaskConical, GraduationCap, Trophy } from "lucide-react";
+import { BookOpen, FlaskConical, GraduationCap, NotebookText, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -35,6 +35,12 @@ export function Navbar() {
             label: t("nav.playground"),
             icon: FlaskConical,
             current: pathname.startsWith("/playground"),
+        },
+        {
+            href: "/cheatsheet/",
+            label: t("nav.cheatsheet"),
+            icon: NotebookText,
+            current: pathname.startsWith("/cheatsheet"),
         },
         {
             href: "/achievements/",

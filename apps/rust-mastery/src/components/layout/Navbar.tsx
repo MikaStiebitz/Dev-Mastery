@@ -2,7 +2,7 @@
 
 import { GithubStarChip } from "@mastery/app/GithubStarChip";
 import { MasteryNavbar, type NavDestination } from "@mastery/app/MasteryNavbar";
-import { Award, BookOpen, Trophy } from "lucide-react";
+import { Award, BookOpen, NotebookText, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -30,6 +30,12 @@ export function Navbar() {
     const destinations: NavDestination[] = [
         { href: "/#courses", label: t("nav.courses"), icon: BookOpen, current: pathname.startsWith("/levels") },
         { href: "/exam/", label: t("nav.exam"), icon: Award, current: pathname.startsWith("/exam") },
+        {
+            href: "/cheatsheet/",
+            label: t("nav.cheatsheet"),
+            icon: NotebookText,
+            current: pathname.startsWith("/cheatsheet"),
+        },
         {
             href: "/achievements/",
             label: t("nav.achievements"),

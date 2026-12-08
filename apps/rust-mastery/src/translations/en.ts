@@ -9,6 +9,9 @@ export const en = {
     "nav.courses": "Courses",
     "nav.exam": "Exams",
     "nav.achievements": "Achievements",
+    "nav.cheatsheet": "Cheat sheet",
+    "cheatsheet.title": "Rust cheat sheet",
+    "cheatsheet.intro": "The syntax and the ideas the compiler checks: ownership, borrowing, traits, iterators and concurrency, to look up while you code.",
     "nav.language": "Language",
     "nav.xp": "{xp} XP",
 

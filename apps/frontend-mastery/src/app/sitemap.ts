@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         ["/inspiration/", 0.6],
         ["/rules/", 0.7],
         ["/exam/", 0.4],
+        ["/cheatsheet/", 0.6],
         ["/achievements/", 0.3],
     ] as const;
     return [
