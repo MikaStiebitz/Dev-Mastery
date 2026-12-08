@@ -40,17 +40,17 @@ GIT='^(apps/git-mastery/|packages/(account|app|i18n|supporter|ui)/|worker/)'
 # sql: the app, the packages it imports (sql-engine is only SQL's), and worker/ (achievement parity test).
 SQL='^(apps/sql-mastery/|packages/(account|app|i18n|sql-engine|supporter|ui)/|worker/)'
 # frontend: the app, the packages it imports (the CSS and Tailwind engines live in the app), and worker/ (catalog parity test).
-FRONTEND='^(apps/frontend-mastery/|packages/(account|app|i18n|ui)/|worker/)'
+FRONTEND='^(apps/frontend-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # python: the app, the packages it imports (python-engine is only Python's), and worker/ (catalog parity test).
 PYTHON='^(apps/python-mastery/|packages/(account|app|i18n|python-engine|supporter|ui)/|worker/)'
 # agentic: the app, the packages it imports, and worker/ (catalog parity test).
-AGENTIC='^(apps/agentic-mastery/|packages/(account|app|i18n|ui)/|worker/)'
+AGENTIC='^(apps/agentic-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # terminal: the app, the packages it imports, and worker/ (catalog parity test).
-TERMINAL='^(apps/terminal-mastery/|packages/(account|app|i18n|ui)/|worker/)'
+TERMINAL='^(apps/terminal-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # rust: the app, the packages it imports, and worker/ (catalog parity test).
-RUST='^(apps/rust-mastery/|packages/(account|app|i18n|ui)/|worker/)'
+RUST='^(apps/rust-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # api: the app, the packages it imports, and worker/ (catalog parity test).
-API='^(apps/api-mastery/|packages/(account|app|i18n|ui)/|worker/)'
+API='^(apps/api-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # packages: the shared packages test and typecheck on their own.
 PACKAGES='^packages/'
 # worker: the account Worker has its own lockfile and tests.

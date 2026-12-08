@@ -1,0 +1,30 @@
+{
+    "name": "@mastery/pwa",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Offline and install support for the Mastery apps that have no service worker of their own: the worker and its build, the page-side registration and update notice, and the web manifest.",
+    "exports": {
+        "./build": "./src/build/build.mjs",
+        "./basePath": "./src/basePath.js",
+        "./buildId": "./src/buildId.js",
+        "./serviceWorkerClient": "./src/client/serviceWorkerClient.ts",
+        "./webManifest": "./src/client/webManifest.ts",
+        "./PwaRoot": "./src/client/PwaRoot.tsx"
+    },
+    "scripts": {
+        "test": "vitest",
+        "test:run": "vitest run",
+        "typecheck": "tsc --noEmit -p .",
+        "icons": "node scripts/make-icons.mjs"
+    },
+    "peerDependencies": {
+        "@mastery/ui": "*",
+        "lucide-react": "^0.556.0",
+        "next": "^15.0.0 || ^16.0.0",
+        "react": "^19.1.0"
+    },
+    "devDependencies": {
+        "playwright-core": "*"
+    }
+}

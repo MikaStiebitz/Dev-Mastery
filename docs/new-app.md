@@ -13,6 +13,7 @@ they all do the same way lives in **`@mastery/app`** (`packages/app`). What make
 | Account: sign-in dialog, background sync         | `@mastery/account` (`AuthProvider`, `AccountDialog`)        |
 | One sign-in under the hub                        | `adoptHubSession` (`@mastery/app/hubSession`)               |
 | Level question on the first visit, on any page   | `<PlacementDialog>` (`@mastery/app/PlacementDialog`)        |
+| Offline and install                              | `@mastery/pwa` (see its README)                             |
 | Achievements, certificates                       | `achievementStates`, `courseCertificate` (`@mastery/app`)   |
 | Share cards                                      | `@mastery/ui/share` (`ShareDialog`, `ShareTrigger`)         |
 | Classes                                          | `@mastery/account/classes` (`?app=<id>` on the class routes) |

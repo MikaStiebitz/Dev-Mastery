@@ -5,7 +5,7 @@
     "type": "module",
     "description": "Frontend Mastery: learn CSS and Tailwind by writing it, with a live preview that grades what the browser really renders.",
     "scripts": {
-        "build": "node scripts/vendor-tailwind.mjs && next build && node scripts/write-version.mjs",
+        "build": "node scripts/vendor-tailwind.mjs && next build && node scripts/build-service-worker.mjs",
         "dev": "node scripts/vendor-tailwind.mjs && next dev --port 3002",
         "vendor:tailwind": "node scripts/vendor-tailwind.mjs",
         "start": "next start",
@@ -24,6 +24,7 @@
         "@lezer/highlight": "1.2.5",
         "@mastery/account": "*",
         "@mastery/app": "*",
+        "@mastery/pwa": "*",
         "@mastery/i18n": "*",
         "@mastery/ui": "*",
         "@radix-ui/react-dialog": "^1.1.1",

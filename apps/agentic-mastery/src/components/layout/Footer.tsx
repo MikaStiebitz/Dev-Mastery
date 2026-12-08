@@ -1,7 +1,6 @@
 "use client";
 
 import { HubLink } from "@mastery/app/HubLink";
-import { useUpdateAvailable } from "@mastery/app/updateCheck";
 import { Github, Scale, ShieldCheck } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -14,23 +13,8 @@ const linkClass =
 
 export function Footer() {
     const { t, language } = useI18n();
-    const updateAvailable = useUpdateAvailable(process.env.NEXT_PUBLIC_BUILD_ID, `${BASE_PATH}/version.json`);
-
     return (
         <footer className="bg-gm-void border-gm-line mt-auto border-t-2">
-            {updateAvailable && (
-                <div
-                    role="status"
-                    className="bg-gm-deep text-gm-ink flex items-center justify-center gap-3 px-4 py-2 text-sm">
-                    <span>{t("footer.update")}</span>
-                    <button
-                        type="button"
-                        onClick={() => window.location.reload()}
-                        className="btn-arcade btn-arcade-cyan btn-arcade-sm">
-                        {t("footer.reload")}
-                    </button>
-                </div>
-            )}
             <div className="container mx-auto grid gap-8 px-4 py-10 sm:grid-cols-2 lg:gap-12">
                 <div className="max-w-sm">
                     <Brand />

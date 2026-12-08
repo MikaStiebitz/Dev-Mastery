@@ -7,6 +7,7 @@ import { Bungee } from "next/font/google";
 import Script from "next/script";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
+import { OfflineRoot } from "~/components/OfflineRoot";
 import { PlacementRoot } from "~/components/PlacementRoot";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { CLOUDFLARE_ANALYTICS_TOKEN } from "~/env";
@@ -22,7 +23,10 @@ export const metadata: Metadata = {
     description: en["meta.description"],
     keywords:
         "css, tailwind, learn css, flexbox, grid, responsive design, css battle, frontend, tailwind v4, container queries",
-    icons: [{ rel: "icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg`, type: "image/svg+xml" }],
+    icons: [
+        { rel: "icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg`, type: "image/svg+xml" },
+        { rel: "apple-touch-icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/apple-touch-icon.png`, sizes: "180x180" },
+    ],
     openGraph: {
         title: en["meta.title"],
         description: en["meta.description"],
@@ -55,6 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <LanguageProvider>
                     <DocumentLanguage />
                     <PlacementRoot />
+                    <OfflineRoot />
                     <AccountRoot>{children}</AccountRoot>
                 </LanguageProvider>
             </body>

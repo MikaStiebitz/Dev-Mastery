@@ -5,7 +5,7 @@
     "type": "module",
     "description": "Agentic Mastery: prompting, agentic coding, MCP servers, skills and orchestration, learned with interactive exercises.",
     "scripts": {
-        "build": "next build && node scripts/write-version.mjs",
+        "build": "next build && node scripts/build-service-worker.mjs",
         "dev": "next dev --port 3009",
         "start": "next start",
         "test": "vitest",
@@ -15,6 +15,7 @@
     "dependencies": {
         "@mastery/account": "*",
         "@mastery/app": "*",
+        "@mastery/pwa": "*",
         "@mastery/i18n": "*",
         "@mastery/ui": "*",
         "@radix-ui/react-dialog": "^1.1.1",

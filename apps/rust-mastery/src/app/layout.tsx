@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
+import { OfflineRoot } from "~/components/OfflineRoot";
 import { PlacementRoot } from "~/components/PlacementRoot";
 import { DocumentLanguage, LanguageProvider } from "~/contexts/LanguageContext";
 import { SITE_URL } from "~/lib/site";
@@ -21,7 +22,10 @@ export const metadata: Metadata = {
     title: en["meta.title"],
     description: en["meta.description"],
     keywords: "rust, learn rust, rust tutorial, ownership, borrow checker, lifetimes, rust exercises",
-    icons: [{ rel: "icon", url: `${basePath}/icon.svg`, type: "image/svg+xml" }],
+    icons: [
+        { rel: "icon", url: `${basePath}/icon.svg`, type: "image/svg+xml" },
+        { rel: "apple-touch-icon", url: `${basePath}/apple-touch-icon.png`, sizes: "180x180" },
+    ],
     openGraph: {
         title: en["meta.title"],
         description: en["meta.description"],
@@ -42,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <LanguageProvider>
                     <DocumentLanguage />
                     <PlacementRoot />
+                    <OfflineRoot />
                     <AccountRoot>{children}</AccountRoot>
                 </LanguageProvider>
             </body>

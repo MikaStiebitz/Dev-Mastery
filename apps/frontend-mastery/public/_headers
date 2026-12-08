@@ -5,8 +5,10 @@
 /_next/static/*
   Cache-Control: public, max-age=0, must-revalidate
 
-# The build id is re-checked now and then, so an open page can offer a reload after a deploy.
-/version.json
+# The worker and the manifest are re-checked on every visit, so a deploy reaches installed apps.
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
   Cache-Control: no-cache
 
 /*

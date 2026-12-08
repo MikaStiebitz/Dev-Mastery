@@ -5,7 +5,9 @@
 /_next/static/*
   Cache-Control: public, max-age=0, must-revalidate
 
-# The manifest is re-checked on every visit.
+# The worker and the manifest are re-checked on every visit, so a deploy reaches installed apps.
+/sw.js
+  Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
 

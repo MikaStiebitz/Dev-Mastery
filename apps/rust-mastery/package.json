@@ -5,7 +5,7 @@
     "type": "module",
     "description": "Rust Mastery: learn ownership, borrowing and the compiler by playing, with no compiler in the browser.",
     "scripts": {
-        "build": "next build",
+        "build": "next build && node scripts/build-service-worker.mjs",
         "dev": "next dev --port 3002",
         "start": "next start",
         "test": "vitest",
@@ -16,6 +16,7 @@
     "dependencies": {
         "@mastery/account": "*",
         "@mastery/app": "*",
+        "@mastery/pwa": "*",
         "@mastery/i18n": "*",
         "@mastery/ui": "*",
         "@radix-ui/react-dialog": "^1.1.1",
