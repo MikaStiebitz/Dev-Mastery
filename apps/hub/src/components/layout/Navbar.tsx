@@ -8,6 +8,7 @@ import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { ChevronDown, Github, Heart, LayoutGrid, UserRound } from "lucide-react";
 import Link from "next/link";
 
+import { useAccountDialog } from "~/components/account/AccountDialog";
 import { useAccount } from "~/components/account/HubAccountProvider";
 import { useSponsor } from "~/components/support/SupportRoot";
 import { useI18n } from "~/contexts/LanguageContext";
@@ -127,6 +128,42 @@ function SupportButton() {
 }
 
 /**
+ * The account chip: "Sign in" while nobody is, the username once someone is. It opens the account
+ * dialog; without one around it (a test) it falls back to the account panel on the home page.
+ */
+function AccountChip({ tip }: { tip: string }) {
+    const { t } = useI18n();
+    const account = useAccount();
+    const dialog = useAccountDialog();
+    const className = `${CHIP} w-10 justify-center sm:w-auto sm:px-3`;
+    const content = (
+        <>
+            <UserRound
+                className={`h-4 w-4 shrink-0 ${account.session ? "text-gm-lime" : "text-gm-ink-dim"}`}
+                aria-hidden="true"
+            />
+            <span className="hidden max-w-[12ch] truncate sm:inline">
+                {account.session ? account.session.username : t("nav.signIn")}
+            </span>
+        </>
+    );
+    return dialog ? (
+        <button
+            type="button"
+            onClick={dialog.openAccount}
+            aria-label={tip}
+            aria-haspopup="dialog"
+            className={className}>
+            {content}
+        </button>
+    ) : (
+        <a href="/#progress" aria-label={tip} className={className}>
+            {content}
+        </a>
+    );
+}
+
+/**
  * The hub's bar: the mark on the left; on the right the apps menu, the visitor's progress, support,
  * the repository and the language. Nothing is an unexplained icon: chips carry a label once there
  * is room, and a tooltip until then.
@@ -153,20 +190,9 @@ export function Navbar() {
                     <AppsMenu />
 
                     {account.enabled ? (
-                        // Progress and the account live on the home page; the chip says who is signed in.
+                        // The way in: opens the account dialog, and says who is signed in once someone is.
                         <NavTip label={accountTip}>
-                            <a
-                                href="/#progress"
-                                aria-label={accountTip}
-                                className={`${CHIP} w-10 justify-center md:w-auto md:px-3`}>
-                                <UserRound
-                                    className={`h-4 w-4 shrink-0 ${account.session ? "text-gm-lime" : "text-gm-ink-dim"}`}
-                                    aria-hidden="true"
-                                />
-                                <span className="hidden max-w-[12ch] truncate md:inline">
-                                    {account.session ? account.session.username : t("nav.progress")}
-                                </span>
-                            </a>
+                            <AccountChip tip={accountTip} />
                         </NavTip>
                     ) : null}
 

@@ -124,6 +124,7 @@ export const en = {
     "account.offline": "Could not reach the server. Showing the progress on this device.",
     "account.signOutHint": "Signs you out on this site, in every app.",
     "account.disabled": "Accounts are not available in this build. Your progress stays in your browser.",
+    "account.close": "Close",
 
     "rules.title": "House rules",
     "rules.intro":

@@ -121,6 +121,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "account.offline": "Der Server ist nicht erreichbar. Du siehst den Fortschritt auf diesem Gerät.",
     "account.signOutHint": "Meldet dich auf dieser Seite in allen Apps ab.",
     "account.disabled": "Konten gibt es in diesem Build nicht. Dein Fortschritt bleibt in deinem Browser.",
+    "account.close": "Schließen",
 
     "rules.title": "Hausordnung",
     "rules.intro":

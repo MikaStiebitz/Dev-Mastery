@@ -14,8 +14,10 @@ type Mode = "signIn" | "register";
 /**
  * The account on the hub: sign in or create one, then manage it. The wording of every field and
  * every error comes from `@mastery/account`, so the hub says exactly what the apps' dialogs say.
+ *
+ * `embedded` is for the account dialog, which supplies the frame and the title itself.
  */
-export function AccountPanel() {
+export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
     const { t, language } = useI18n();
     const account = useAccount();
     const ta = createAccountTranslator(language);
@@ -66,14 +68,16 @@ export function AccountPanel() {
         void run(() => (mode === "signIn" ? account.signIn : account.register)(username, password));
     };
 
+    const frame = embedded ? "" : "gm-panel p-5";
+    const heading = embedded ? null : <h3 className="font-display text-gm-ink text-xl">{t("account.title")}</h3>;
     const field = "gm-field";
     const label = "text-gm-ink-soft text-sm font-semibold";
 
     if (!account.session) {
         return (
-            <div className="gm-panel p-5" id="account">
-                <h3 className="font-display text-gm-ink text-xl">{t("account.title")}</h3>
-                <p className="text-gm-ink-soft mt-2 text-sm leading-relaxed">{t("account.intro")}</p>
+            <div className={frame} id={embedded ? undefined : "account"}>
+                {heading}
+                <p className={`text-gm-ink-soft text-sm leading-relaxed ${embedded ? "" : "mt-2"}`}>{t("account.intro")}</p>
 
                 <div role="group" aria-label={ta("tabsLabel")} className="gm-inset mt-4 grid grid-cols-2 gap-1 p-1">
                     {(["signIn", "register"] as const).map(option => (
@@ -138,9 +142,9 @@ export function AccountPanel() {
     }
 
     return (
-        <div className="gm-panel p-5" id="account">
-            <h3 className="font-display text-gm-ink text-xl">{t("account.title")}</h3>
-            <p className="text-gm-ink mt-2 flex items-center gap-2 text-sm font-semibold">
+        <div className={frame} id={embedded ? undefined : "account"}>
+            {heading}
+            <p className={`text-gm-ink flex items-center gap-2 text-sm font-semibold ${embedded ? "" : "mt-2"}`}>
                 <UserRound className="text-gm-lime h-4 w-4" aria-hidden="true" />
                 {t("account.signedInAs", { name: account.session.username })}
             </p>
