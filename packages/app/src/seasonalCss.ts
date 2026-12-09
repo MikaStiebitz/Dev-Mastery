@@ -1,0 +1,123 @@
+import type { SeasonId } from "./seasons";
+
+/**
+ * The styles of the seasonal layer. They are injected by `<SeasonalDecor>` (one <style> element, only
+ * while a season is on), so no app needs to import a stylesheet and nothing is shipped to a page that
+ * does not use it.
+ *
+ * Every navbar in the repo marks its <header> with `data-mastery-nav`. The trim hangs off that:
+ * snow lying on the bar (a background image), and a string of lights below it (two pseudo-elements
+ * that pulse against each other). All of it ignores the pointer.
+ */
+
+const svg = (markup: string, width: number, height: number): string =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'>${markup}</svg>`,
+    )}")`;
+
+/** Lumps of a colour along the top edge of the bar: snow, blossom, gold dust. */
+function cap(fill: string, shade: string): string {
+    const lumps: Array<[number, number]> = [
+        [10, 4],
+        [26, 6.5],
+        [46, 3.5],
+        [60, 5],
+        [80, 7],
+        [102, 4],
+        [118, 5.5],
+        [134, 3.5],
+    ];
+    const shadow = lumps.map(([x, r]) => `<circle cx='${x}' cy='4.5' r='${r}' fill='${shade}'/>`).join("");
+    const body = lumps.map(([x, r]) => `<circle cx='${x}' cy='3' r='${r}' fill='${fill}'/>`).join("");
+    return svg(
+        `${shadow}<rect y='0' width='140' height='4' fill='${shade}'/>${body}<rect width='140' height='3' fill='${fill}'/>`,
+        140,
+        14,
+    );
+}
+
+/**
+ * A string of lights: a wire sagging between hooks every 40px with a bulb at the bottom of each sag.
+ * Two layers share one wire: the first draws the wire and the bulbs of the even sags, the second only
+ * the odd ones, so the two can pulse against each other.
+ */
+function lights(layer: "a" | "b", colors: readonly [string, string], wire: string): string {
+    const bulb = (x: number, color: string) =>
+        `<circle cx='${x}' cy='9' r='6' fill='${color}' opacity='.22'/>` +
+        `<rect x='${x - 1.6}' y='5.2' width='3.2' height='2.4' rx='.8' fill='${wire}'/>` +
+        `<ellipse cx='${x}' cy='10' rx='2.6' ry='3.4' fill='${color}'/>`;
+    const sags = [0, 40, 80, 120].map(x => `Q${x + 20} 11 ${x + 40} 1`).join(" ");
+    const xs = layer === "a" ? [20, 100] : [60, 140];
+    return svg(
+        (layer === "a" ? `<path d='M0 1 ${sags}' fill='none' stroke='${wire}' stroke-width='1.3'/>` : "") +
+            bulb(xs[0]!, colors[0]) +
+            bulb(xs[1]!, colors[1]),
+        160,
+        20,
+    );
+}
+
+interface Trim {
+    cap: string | null;
+    layerA: string | null;
+    layerB: string | null;
+}
+
+const TRIMS: Record<SeasonId, Trim> = {
+    christmas: {
+        cap: cap("#f6f9ff", "#aebfe0"),
+        layerA: lights("a", ["#ff4d5e", "#4cc9f0"], "#46604f"),
+        layerB: lights("b", ["#ffd23f", "#5be37d"], "#46604f"),
+    },
+    newyear: {
+        cap: cap("#ffd86b", "#b8892a"),
+        layerA: lights("a", ["#ffd23f", "#fff2c2"], "#6b5a2e"),
+        layerB: lights("b", ["#c77dff", "#4cc9f0"], "#6b5a2e"),
+    },
+    halloween: {
+        cap: null,
+        layerA: lights("a", ["#ff8a1f", "#b86bff"], "#4a3a58"),
+        layerB: lights("b", ["#8be04a", "#ff8a1f"], "#4a3a58"),
+    },
+    spring: {
+        cap: cap("#ffc9de", "#e397b6"),
+        layerA: null,
+        layerB: null,
+    },
+};
+
+export const SEASONAL_STYLE_ID = "mastery-seasonal-css";
+
+export function seasonalCss(): string {
+    const rules: string[] = [
+        `.mastery-decor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:calc(var(--z-sticky,30) + 1);}`,
+        `.mastery-decor-toggle{position:fixed;inset-inline-start:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:calc(var(--z-sticky,30) + 2);display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:9999px;border:2px solid var(--color-gm-line,#4a3f66);background:var(--color-gm-night,#1d1530);color:#bfe3ff;cursor:pointer;opacity:.85;transition:opacity .15s,border-color .15s,transform .15s;}`,
+        `.mastery-decor-toggle:hover{opacity:1;border-color:var(--color-gm-grape-hi,#9a7bff);}`,
+        `.mastery-decor-toggle:focus-visible{outline:3px solid var(--color-gm-cyan,#4cc9f0);outline-offset:2px;opacity:1;}`,
+        `.mastery-decor-toggle[data-on="false"]{color:var(--color-gm-ink-dim,#8d84a8);opacity:.6;}`,
+        `.mastery-decor-toggle[data-on="false"]:hover{opacity:1;}`,
+        `.mastery-decor-toggle svg{width:20px;height:20px;}`,
+        `.mastery-decor-toggle[data-on="false"] svg{opacity:.7;}`,
+        `.mastery-decor-toggle[data-on="false"]::after{content:"";position:absolute;width:26px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg);}`,
+        `@keyframes mastery-decor-glow-a{0%,100%{opacity:1}50%{opacity:.45}}`,
+        `@keyframes mastery-decor-glow-b{0%,100%{opacity:.45}50%{opacity:1}}`,
+    ];
+    for (const [id, trim] of Object.entries(TRIMS) as Array<[SeasonId, Trim]>) {
+        const root = `html[data-season-decor="${id}"] [data-mastery-nav]`;
+        if (trim.cap) {
+            rules.push(`${root}{background-image:${trim.cap};background-repeat:repeat-x;background-position:0 0;}`);
+        }
+        const string = (layer: string, animation: string) =>
+            `content:"";position:absolute;inset-inline:0;top:calc(100% + 2px);height:20px;pointer-events:none;background-image:${layer};background-repeat:repeat-x;background-position:0 0;animation:${animation} 3.2s ease-in-out infinite;`;
+        if (trim.layerA) rules.push(`${root}::before{${string(trim.layerA, "mastery-decor-glow-a")}}`);
+        if (trim.layerB) {
+            rules.push(`${root}::after{${string(trim.layerB, "mastery-decor-glow-b")}}`);
+        }
+    }
+    rules.push(
+        `@media (prefers-reduced-motion: reduce){[data-mastery-nav]::before,[data-mastery-nav]::after{animation:none!important;}.mastery-decor-toggle{transition:none;}}`,
+    );
+    // Print and forced-colours users get no decoration on the page.
+    rules.push(`@media print{.mastery-decor-canvas,.mastery-decor-toggle{display:none!important;}}`);
+    return rules.join("\n");
+}

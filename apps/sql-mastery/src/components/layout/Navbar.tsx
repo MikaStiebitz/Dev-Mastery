@@ -93,7 +93,7 @@ export function Navbar() {
     const currentLink = links.find(link => link.current);
 
     return (
-        <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
+        <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <nav
                 className="container mx-auto flex min-h-16 items-center gap-1.5 px-4 sm:gap-2.5"
                 aria-label={t("nav.main")}>

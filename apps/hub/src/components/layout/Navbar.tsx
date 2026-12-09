@@ -174,7 +174,7 @@ export function Navbar() {
     const accountTip = account.session ? t("nav.account", { name: account.session.username }) : t("nav.signIn");
 
     return (
-        <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
+        <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
                 <Link
                     href="/"

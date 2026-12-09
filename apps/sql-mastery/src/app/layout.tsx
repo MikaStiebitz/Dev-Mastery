@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { PwaRoot } from "~/components/pwa/PwaRoot";
 import { ShopEffects } from "~/components/shop/ShopEffects";
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <AccountRoot>
                         <SupportRoot>{children}</SupportRoot>
                     </AccountRoot>
+                    <SeasonalDecor />
                 </LanguageProvider>
             </body>
         </html>

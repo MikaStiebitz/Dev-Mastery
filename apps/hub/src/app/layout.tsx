@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountDialogProvider } from "~/components/account/AccountDialog";
 import { HubAccountProvider } from "~/components/account/HubAccountProvider";
 import { Footer } from "~/components/layout/Footer";
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                         </AccountDialogProvider>
                     </HubAccountProvider>
                     <UpdateNotice />
+                    <SeasonalDecor />
                 </LanguageProvider>
             </body>
         </html>

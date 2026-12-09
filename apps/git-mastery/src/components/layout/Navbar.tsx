@@ -484,7 +484,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     );
 
     return (
-        <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
+        <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             <nav className="container mx-auto flex min-h-16 items-center gap-3 px-4" aria-label={t("nav.home")}>
                 {/* The way home to devmastery.org, read as "Dev Mastery › Git Mastery". A phone reaches
                     the hub through the Apps chip and the drawer instead. */}

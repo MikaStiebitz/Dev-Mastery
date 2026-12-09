@@ -29,7 +29,9 @@
         "./cheatsheet": "./src/cheatsheet.ts",
         "./PlacementDialog": "./src/ui/PlacementDialog.tsx",
         "./AppIcon": "./src/ui/AppIcon.tsx",
-        "./updateCheck": "./src/updateCheck.ts"
+        "./updateCheck": "./src/updateCheck.ts",
+        "./seasons": "./src/seasons.ts",
+        "./SeasonalDecor": "./src/ui/SeasonalDecor.tsx"
     },
     "scripts": {
         "test": "vitest",

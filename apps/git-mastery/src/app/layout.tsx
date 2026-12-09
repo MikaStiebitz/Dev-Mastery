@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { Bungee } from "next/font/google";
 import { type Metadata, type Viewport } from "next";
 import Script from "next/script";
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { FirstVisitDifficulty } from "~/components/FirstVisitDifficulty";
 import { GameProvider } from "~/contexts/GameContext";
 import { LanguageProvider } from "~/contexts/LanguageContext";
@@ -137,6 +138,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                             <PwaRoot />
                         </TerminalThemeWrapper>
                     </GameProvider>
+                    <SeasonalDecor />
                 </LanguageProvider>
                 <script
                     type="application/ld+json"

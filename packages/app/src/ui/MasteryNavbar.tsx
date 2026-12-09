@@ -122,7 +122,7 @@ export function MasteryNavbar({
     const [fit, setFit] = useState<number | null>(null);
 
     return (
-        <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
+        <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             {skipLink}
             <nav className="container mx-auto flex min-h-16 items-center gap-2 px-4 sm:gap-3" aria-label={label}>
                 <HubButton language={language} hubUrl={hubUrl} className="max-sm:hidden" />

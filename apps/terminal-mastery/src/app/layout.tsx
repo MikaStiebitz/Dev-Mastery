@@ -5,6 +5,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { OfflineRoot } from "~/components/OfflineRoot";
 import { PlacementRoot } from "~/components/PlacementRoot";
@@ -39,13 +40,17 @@ export const viewport: Viewport = { themeColor: "#0a1410" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
     return (
-        <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${bungee.variable}`} suppressHydrationWarning>
+        <html
+            lang="en"
+            className={`${GeistSans.variable} ${GeistMono.variable} ${bungee.variable}`}
+            suppressHydrationWarning>
             <body className="dark bg-gm-void overflow-x-hidden">
                 <LanguageProvider>
                     <DocumentLanguage />
                     <PlacementRoot />
                     <OfflineRoot />
                     <AccountRoot>{children}</AccountRoot>
+                    <SeasonalDecor />
                 </LanguageProvider>
             </body>
         </html>
