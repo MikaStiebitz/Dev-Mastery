@@ -121,6 +121,8 @@ async function handleCheckout(request: Request, env: Env, auth: Authed, pepper: 
                 price_data: {
                     currency: offer.currency,
                     unit_amount: offer.amount,
+                    // The price a learner sees is the price they pay; VAT comes out of it.
+                    tax_behavior: "inclusive",
                     product_data: { name: offer.name, tax_code: offer.taxCode, metadata: { sku: id } },
                 },
             },

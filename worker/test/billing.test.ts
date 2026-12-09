@@ -6,6 +6,7 @@ import {
     covers,
     earlyBirdActive,
     hasAccess,
+    appDisplayName,
     offerFor,
     parseSku,
     publicCatalog,
@@ -65,6 +66,15 @@ describe("the catalogue", () => {
             expect(offer.currency).toBe("eur");
             expect(offer.duration === null).toBe(id !== "teacher");
         }
+    });
+
+    it("names products after the app, as learners know it", () => {
+        expect(appDisplayName("sql")).toBe("SQL Mastery");
+        expect(appDisplayName("api")).toBe("API Mastery");
+        expect(appDisplayName("python")).toBe("Python Mastery");
+        expect(offerFor({ kind: "cert", app: "git", course: "pro" }, { now: 0 }).name).toBe(
+            "Git Mastery verified certificate (pro)",
+        );
     });
 
     it("lets the Hub-Pass cover pro courses and certificates, the teacher plan only pro courses", () => {

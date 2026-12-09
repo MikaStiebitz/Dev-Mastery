@@ -118,7 +118,7 @@
         "PUBLIC_API_URL": "https://api.devmastery.org",
         // The Google OAuth client id is public (it is in every sign-in URL). Empty = no Google
         // sign-in; the secret is GOOGLE_CLIENT_SECRET, set with `wrangler secret put`.
-        "GOOGLE_CLIENT_ID": "",
+        "GOOGLE_CLIENT_ID": "702222061510-b6a3dvckf1nofaakumeli6as8hgmicpt.apps.googleusercontent.com",
         // "true" sells through Stripe Managed Payments (Stripe is the merchant of record and
         // handles VAT); anything else is plain Stripe, where VAT is the seller's job.
         "STRIPE_MANAGED_PAYMENTS": "true",
@@ -128,10 +128,12 @@
 
     // Names, never values. `wrangler deploy` refuses to ship without these set.
     //
-    // Optional secrets, each switching one feature on (without it that feature answers 503):
-    // GOOGLE_CLIENT_SECRET (Google sign-in), STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (buying).
-    // Test-mode values (sk_test_..., a test-mode webhook's whsec_...) until the shop goes live.
+    // Set with `wrangler secret put`; locally in .dev.vars. Wrangler loads only the secrets listed
+    // here in `wrangler dev`, and refuses to deploy while one is missing. GOOGLE_CLIENT_SECRET
+    // switches on Google sign-in, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET buying (the code still
+    // answers 503 without them). Test-mode values (sk_test_..., a test-mode webhook's whsec_...)
+    // until the shop goes live.
     "secrets": {
-        "required": ["PASSWORD_PEPPER"],
+        "required": ["PASSWORD_PEPPER", "GOOGLE_CLIENT_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
     },
 }

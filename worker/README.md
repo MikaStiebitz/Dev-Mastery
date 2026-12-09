@@ -595,6 +595,16 @@ recent sign-in for Google-only accounts). Only the signed webhook or "restore pu
 read the session from Stripe, and both move the purchase row from `open` to `paid` once, which is the
 only thing that writes an entitlement. A full refund or a dispute revokes it.
 
+All three new secrets are listed under `secrets.required` in `wrangler.jsonc`, so `wrangler dev`
+reads them from `.dev.vars` and `wrangler deploy` refuses to run until each is set. Set them before
+the first deploy of this code.
+
+Already set up (2026-12-09): Stripe account "Dev Mastery" in the Mikkon Studios organisation
+(sandbox with Managed Payments, the webhook below, customer portal), Google Cloud project
+`dev-mastery-517200` with the OAuth client (publishing status "Test": only listed test users can
+sign in until the app is published, which needs a privacy policy link), and Email Sending for
+`devmastery.org`.
+
 Setup, in test mode first:
 
 ```bash

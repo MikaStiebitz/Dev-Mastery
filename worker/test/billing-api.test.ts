@@ -203,9 +203,18 @@ describe.skipIf(sqlite === null)("billing", () => {
                 success_url: `${RETURN_TO}#mastery-purchase=done`,
             });
             const item = (
-                body.line_items as { price_data: { unit_amount: number; product_data: { tax_code: string } } }[]
+                body.line_items as {
+                    price_data: {
+                        unit_amount: number;
+                        tax_behavior: string;
+                        product_data: { name: string; tax_code: string };
+                    };
+                }[]
             )[0]!;
             expect(item.price_data.unit_amount).toBe(PRICE_PRO_COURSE);
+            // The listed price is the price paid: VAT is inside it, never added at checkout.
+            expect(item.price_data.tax_behavior).toBe("inclusive");
+            expect(item.price_data.product_data.name).toBe("SQL Mastery pro course");
             expect(item.price_data.product_data.tax_code).toBe("txcd_20060358");
             expect(
                 count(sqlite!, "SELECT COUNT(*) FROM purchases WHERE status = 'open' AND user_id = ?1", ada.id),

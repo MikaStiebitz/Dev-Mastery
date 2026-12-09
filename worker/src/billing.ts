@@ -17,7 +17,7 @@
 
 import { findExtrasApp } from "./extras";
 
-/** Euro cents. Stripe adds VAT on top or includes it, as the account's tax settings say. */
+/** Euro cents, VAT included: Checkout sends them as tax-inclusive, so 12 € is what a learner pays. */
 export const PRICE_PRO_COURSE = 1200;
 export const PRICE_VERIFIED_CERTIFICATE = 600;
 export const PRICE_HUB_PASS = 2900;
@@ -85,6 +85,12 @@ export function earlyBirdActive(until: string | undefined, now: number): boolean
     return Number.isFinite(end) && now < end;
 }
 
+/** "SQL Mastery" for "sql": how the product is named on the checkout page and the receipt. */
+export function appDisplayName(app: string): string {
+    const word = app === "sql" || app === "api" ? app.toUpperCase() : app.charAt(0).toUpperCase() + app.slice(1);
+    return `${word} Mastery`;
+}
+
 export interface Offer {
     sku: string;
     amount: number;
@@ -115,7 +121,7 @@ export function offerFor(sku: Sku, options: { earlyBirdUntil?: string; now: numb
                 sku: id,
                 amount: PRICE_PRO_COURSE,
                 currency: CURRENCY,
-                name: `Dev Mastery pro course: ${sku.app}`,
+                name: `${appDisplayName(sku.app)} pro course`,
                 taxCode: TAX_CODE_COURSE,
                 duration: null,
             };
@@ -124,7 +130,7 @@ export function offerFor(sku: Sku, options: { earlyBirdUntil?: string; now: numb
                 sku: id,
                 amount: PRICE_VERIFIED_CERTIFICATE,
                 currency: CURRENCY,
-                name: `Dev Mastery verified certificate: ${sku.app} ${sku.course}`,
+                name: `${appDisplayName(sku.app)} verified certificate (${sku.course})`,
                 taxCode: TAX_CODE_COURSE,
                 duration: null,
             };
