@@ -190,3 +190,26 @@
     /* The cabinet's sticker: API Mastery's turquoise signature. */
     --cabinet-accent: var(--color-gm-cyan);
 }
+
+.palette-robotics {
+    --color-gm-void: oklch(0.155 0.026 160);
+    --color-gm-night: oklch(0.2 0.036 160);
+    --color-gm-deep: oklch(0.25 0.046 160);
+    --color-gm-line: oklch(0.37 0.06 158);
+    --color-gm-grape: oklch(0.5 0.115 155);
+    --color-gm-grape-hi: oklch(0.72 0.13 152);
+    --color-gm-grape-edge: oklch(0.32 0.085 156);
+    --color-gm-cyan: oklch(0.86 0.165 95);
+    --color-gm-cyan-edge: oklch(0.6 0.13 85);
+    --color-gm-lime: oklch(0.86 0.14 182);
+    --color-gm-lime-edge: oklch(0.6 0.11 185);
+    --color-gm-coral: oklch(0.7 0.19 28);
+    --color-gm-coral-edge: oklch(0.5 0.17 28);
+    --color-gm-gold: oklch(0.8 0.14 62);
+    --color-gm-gold-edge: oklch(0.58 0.13 55);
+    --color-gm-ink: oklch(0.97 0.012 150);
+    --color-gm-ink-soft: oklch(0.86 0.028 152);
+    --color-gm-ink-dim: oklch(0.74 0.036 154);
+    /* The cabinet's sticker: Robotics' signal yellow. */
+    --cabinet-accent: var(--color-gm-cyan);
+}

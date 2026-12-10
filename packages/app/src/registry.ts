@@ -25,6 +25,7 @@ export type AppIconName =
     | "python"
     | "cog"
     | "bot"
+    | "cpu"
     | "home";
 
 /**
@@ -187,6 +188,22 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         prompt: "/plan → review → ship",
         progress: { key: "agentic-mastery-progress", format: "levels" },
         accountApp: "agentic",
+    },
+    {
+        id: "robotics",
+        name: "Robotics Mastery",
+        status: "live",
+        path: "/robotics/",
+        domain: null,
+        icon: "cpu",
+        palette: "palette-robotics",
+        tagline: {
+            en: "Electronics, kinematics and control: the theory behind robots, hands-on",
+            de: "Elektronik, Kinematik und Regelung: die Theorie hinter Robotern, zum Anfassen",
+        },
+        prompt: "θ2 = acos((x²+y²−L1²−L2²) / 2L1L2)",
+        progress: { key: "robotics-mastery-progress", format: "levels" },
+        accountApp: "robotics",
     },
 ];
 

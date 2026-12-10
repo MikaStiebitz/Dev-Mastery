@@ -43,6 +43,7 @@ jobs:
             python: ${{ steps.areas.outputs.python }}
             agentic: ${{ steps.areas.outputs.agentic }}
             api: ${{ steps.areas.outputs.api }}
+            robotics: ${{ steps.areas.outputs.robotics }}
             hub: ${{ steps.areas.outputs.hub }}
         steps:
             # Only the script is needed; the changed files come from the API, not from git history.
@@ -225,6 +226,28 @@ jobs:
         defaults:
             run:
                 working-directory: apps/agentic-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Robotics Mastery: typecheck, the content checks (every exercise solved in the UI, every worked answer
+    # recomputed from the models) and the export.
+    robotics-mastery:
+        name: Robotics Mastery
+        needs: changes
+        if: needs.changes.outputs.robotics == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/robotics-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

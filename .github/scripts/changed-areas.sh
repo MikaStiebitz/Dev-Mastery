@@ -51,6 +51,8 @@ TERMINAL='^(apps/terminal-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 RUST='^(apps/rust-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # api: the app, the packages it imports, and worker/ (catalog parity test).
 API='^(apps/api-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
+# robotics: the app, the packages it imports, and worker/ (catalog parity test).
+ROBOTICS='^(apps/robotics-mastery/|packages/(account|app|i18n|pwa|ui)/|worker/)'
 # packages: the shared packages test and typecheck on their own.
 PACKAGES='^packages/'
 # worker: the account Worker has its own lockfile and tests.
@@ -61,9 +63,9 @@ HUB='^(apps/hub/|packages/(account|app|i18n|ui)/)'
 
 match() { printf '%s\n' "$files" | grep -Eq "$1"; }
 
-git=false sql=false frontend=false python=false agentic=false api=false rust=false terminal=false packages=false worker=false hub=false
+git=false sql=false frontend=false python=false agentic=false api=false rust=false terminal=false robotics=false packages=false worker=false hub=false
 if [ "$all" = true ] || match "$SHARED"; then
-    git=true sql=true frontend=true python=true agentic=true api=true rust=true terminal=true packages=true worker=true hub=true
+    git=true sql=true frontend=true python=true agentic=true api=true rust=true terminal=true robotics=true packages=true worker=true hub=true
 else
     match "$GIT" && git=true
     match "$SQL" && sql=true
@@ -73,13 +75,14 @@ else
     match "$API" && api=true
     match "$TERMINAL" && terminal=true
     match "$RUST" && rust=true
+    match "$ROBOTICS" && robotics=true
     match "$PACKAGES" && packages=true
     match "$WORKER" && worker=true
     match "$HUB" && hub=true
     # A file that is neither ignored nor in a known area (a new app, say) runs everything.
-    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$FRONTEND|$PYTHON|$AGENTIC|$API|$RUST|$TERMINAL|$PACKAGES|$WORKER|$HUB" || true)
+    unknown=$(printf '%s\n' "$files" | grep -Ev "$IGNORED" | grep -Ev "$GIT|$SQL|$FRONTEND|$PYTHON|$AGENTIC|$API|$RUST|$TERMINAL|$ROBOTICS|$PACKAGES|$WORKER|$HUB" || true)
     if [ -n "$unknown" ]; then
-        git=true sql=true frontend=true python=true agentic=true api=true rust=true terminal=true packages=true worker=true hub=true
+        git=true sql=true frontend=true python=true agentic=true api=true rust=true terminal=true robotics=true packages=true worker=true hub=true
     fi
 fi
 
@@ -91,6 +94,7 @@ echo "agentic=$agentic"
 echo "api=$api"
 echo "terminal=$terminal"
 echo "rust=$rust"
+echo "robotics=$robotics"
 echo "packages=$packages"
 echo "worker=$worker"
 echo "hub=$hub"

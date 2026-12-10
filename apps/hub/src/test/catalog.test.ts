@@ -4,6 +4,7 @@ import { AGENTIC_COURSES } from "../../../../worker/src/catalogs/agentic";
 import { API_COURSES } from "../../../../worker/src/catalogs/api";
 import { FRONTEND_COURSES } from "../../../../worker/src/catalogs/frontend";
 import { PYTHON_COURSES } from "../../../../worker/src/catalogs/python";
+import { ROBOTICS_COURSES } from "../../../../worker/src/catalogs/robotics";
 import { RUST_COURSES } from "../../../../worker/src/catalogs/rust";
 import { SQL_COURSES, SQL_LEVEL_IDS, SQL_STAGES } from "../../../../worker/src/catalogs/sql";
 import { TERMINAL_COURSES } from "../../../../worker/src/catalogs/terminal";
@@ -24,6 +25,7 @@ const fresh = buildCatalog({
         python: PYTHON_COURSES,
         rust: RUST_COURSES,
         agentic: AGENTIC_COURSES,
+        robotics: ROBOTICS_COURSES,
     },
 });
 
