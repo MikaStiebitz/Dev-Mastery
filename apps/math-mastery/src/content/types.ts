@@ -332,10 +332,23 @@ export interface Level {
     calculator?: boolean;
 }
 
+/** A named run of neighbouring levels inside a course ("Fractions", "Percentages"). */
+export interface CourseSection {
+    /** Unique inside its course; part of the anchor `#section-<course>-<id>`. */
+    id: string;
+    title: Localized;
+    /** Level ids, in course order. Every level of the course is in exactly one section. */
+    levels: readonly string[];
+}
+
 export interface Course {
     id: string;
     tier: Tier;
     title: Localized;
+    /** The subject in one or two words, for the topic picker ("Fractions and percentages"). */
+    topic: Localized;
+    /** The course cut into topics, in course order. */
+    sections: readonly CourseSection[];
     description: Localized;
     /** The school years or semester it matches, for the course map ("Klasse 5–6"). */
     stage: Localized;

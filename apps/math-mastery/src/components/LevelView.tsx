@@ -12,7 +12,7 @@ import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
-import { calculatorAllowed, findLevelContent, levelPath } from "~/content/courses";
+import { calculatorAllowed, findLevelContent, findSection, levelPath } from "~/content/courses";
 import type { Task } from "~/content/types";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 import { freshSeed, resolveTasks } from "~/lib/tasks";
@@ -37,6 +37,7 @@ export function LevelView({ levelId }: { levelId: string }) {
 
     if (!entry || !resolved) return null;
     const { level, course } = entry;
+    const section = findSection(level.id);
     const locked = hydrated && !override && !isLevelUnlocked(mathApp, progress, levelId);
     const done = progress.levels[levelId];
     const next = mathApp.levels[mathApp.levels.findIndex(candidate => candidate.level.id === levelId) + 1];
@@ -92,10 +93,18 @@ export function LevelView({ levelId }: { levelId: string }) {
         <article className="mx-auto flex max-w-3xl flex-col gap-6">
             <header className="flex flex-col gap-2">
                 <p className="text-gm-ink-dim flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase">
-                    <Link href="/#courses" className="hover:text-gm-cyan focus-visible:outline-gm-cyan rounded">
+                    <Link
+                        href={`/#course-${course.id}`}
+                        className="hover:text-gm-cyan focus-visible:outline-gm-cyan rounded">
                         {pick(course.title)}
                     </Link>
                     <span aria-hidden="true">·</span>
+                    {section && (
+                        <>
+                            <span>{pick(section.title)}</span>
+                            <span aria-hidden="true">·</span>
+                        </>
+                    )}
                     <span>{t("level.of", { n: entry.index + 1, total: course.levels.length })}</span>
                     {done && (
                         <StarRow stars={done.stars} size="h-3.5 w-3.5" label={t("level.stars", { n: done.stars })} />

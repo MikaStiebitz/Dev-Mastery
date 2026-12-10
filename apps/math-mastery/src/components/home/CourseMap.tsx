@@ -7,6 +7,8 @@ import {
     nextOpenLevel,
     summarize,
     type CourseConfig,
+    type LevelConfig,
+    type AppProgress,
     type Tier,
 } from "@mastery/app";
 import { Award, Check, ChevronDown, Lock, Play } from "lucide-react";
@@ -17,14 +19,17 @@ import { mathApp } from "~/app.config";
 import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
-import { examPath, findCourseContent, findLevelContent, levelPath } from "~/content/courses";
+import { COURSES, examPath, findCourseContent, findLevelContent, levelPath } from "~/content/courses";
 import { useHydrated, useProgress } from "~/lib/progress";
 
 const TIERS: readonly Tier[] = ["beginner", "advanced", "pro"];
 
+const SECTION_COUNT = COURSES.reduce((sum, course) => sum + course.sections.length, 0);
+
 /**
- * All courses on one screen: three stages, each course a row with its progress that opens to its
- * levels. The course to continue is open; the others stay folded until asked for.
+ * All courses on one screen: a topic picker, then three stages, each course a row with its progress
+ * that opens to its levels, sorted into the course's topics. The course to continue is open; the
+ * others stay folded until asked for.
  */
 export function CourseMap() {
     const { t, pick } = useI18n();
@@ -64,6 +69,7 @@ export function CourseMap() {
                     <p className="text-gm-ink-soft mt-1 text-sm">
                         {t("courses.overview", {
                             courses: mathApp.courses.length,
+                            sections: SECTION_COUNT,
                             levels: total.total,
                             done: total.done,
                         })}
@@ -79,6 +85,25 @@ export function CourseMap() {
                     {allOpen ? t("courses.collapseAll") : t("courses.expandAll")}
                 </button>
             </header>
+
+            <nav aria-label={t("courses.topics")} className="flex flex-wrap items-center gap-2">
+                <span className="text-gm-ink-dim mr-1 text-sm font-semibold" aria-hidden="true">
+                    {t("courses.topics")}
+                </span>
+                {COURSES.map(course => (
+                    <a
+                        key={course.id}
+                        href={`#course-${course.id}`}
+                        onClick={() => {
+                            // Only open: folding the others here would move the target while the page scrolls to it.
+                            setTouched(true);
+                            setOpen(state => ({ ...state, [course.id]: true }));
+                        }}
+                        className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan rounded-full border-2 px-3 py-1 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2">
+                        {pick(course.topic)}
+                    </a>
+                ))}
+            </nav>
 
             {TIERS.map(tier => {
                 const courses = mathApp.courses.filter(course => course.tier === tier);
@@ -126,6 +151,9 @@ function CourseRow({
     const next = unlocked ? nextOpenLevel(mathApp, shown, course) : undefined;
     const complete = summary.done === summary.total;
     const panel = `course-panel-${course.id}`;
+    const content = findCourseContent(course.id);
+    const sections = content?.sections ?? [];
+    const levels = mathApp.courseLevels(course);
 
     return (
         <div
@@ -148,9 +176,12 @@ function CourseRow({
                             )}
                             {complete && <Check className="text-gm-lime h-5 w-5" aria-hidden="true" />}
                         </span>
-                        <span className="text-gm-ink-dim block text-sm">
-                            {pick(findCourseContent(course.id)?.stage ?? { en: "", de: "" })}
-                        </span>
+                        <span className="text-gm-ink-dim block text-sm">{content ? pick(content.stage) : ""}</span>
+                        {!expanded && (
+                            <span className="text-gm-ink-soft mt-1 block text-sm">
+                                {sections.map(section => pick(section.title)).join(", ")}
+                            </span>
+                        )}
                     </span>
                     <span className="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
                         <span
@@ -176,70 +207,46 @@ function CourseRow({
                 </button>
             </h4>
             <div id={panel} hidden={!expanded} className="border-gm-line border-t-2 px-4 pt-3 pb-4">
-                {course.description && <p className="text-gm-ink-soft max-w-3xl text-sm">{pick(course.description)}</p>}
-                {!unlocked && <p className="text-gm-ink-dim mt-2 max-w-3xl text-sm">{t("courses.locked")}</p>}
-                <ol className="mt-3 grid gap-x-6 lg:grid-cols-2">
-                    {mathApp.courseLevels(course).map(({ level, index }) => {
-                        const record = shown.levels[level.id];
-                        const levelOpen = isLevelUnlocked(mathApp, shown, level.id);
-                        const isNext = next?.level.id === level.id;
-                        const summaryText = findLevelContent(level.id)?.level.summary;
-                        const body = (
-                            <>
-                                <span
-                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums ${
-                                        record
-                                            ? "border-gm-lime-edge text-gm-lime"
-                                            : isNext
-                                              ? "border-gm-cyan bg-gm-cyan text-gm-void"
-                                              : "border-gm-line text-gm-ink-dim"
-                                    }`}>
-                                    {record ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span
-                                        className={`block font-semibold ${levelOpen ? "text-gm-ink" : "text-gm-ink-soft"}`}>
-                                        {pick(level.title)}
-                                    </span>
-                                    {summaryText && (
-                                        <span className="text-gm-ink-dim block truncate text-xs">
-                                            <RichText text={pick(summaryText)} />
-                                        </span>
-                                    )}
-                                </span>
-                                {record ? (
-                                    <StarRow
-                                        stars={record.stars}
-                                        size="h-3.5 w-3.5"
-                                        label={t("level.stars", { n: record.stars })}
-                                    />
-                                ) : isNext ? (
-                                    <span className="text-gm-cyan inline-flex items-center gap-1 text-sm font-bold whitespace-nowrap">
-                                        <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                                        {summary.done ? t("courses.next") : t("courses.start")}
-                                    </span>
-                                ) : levelOpen ? null : (
-                                    <Lock className="text-gm-ink-dim h-4 w-4" aria-label={t("courses.levelLocked")} />
-                                )}
-                            </>
-                        );
-                        const row = "border-gm-line/60 flex items-center gap-3 border-b px-1 py-2.5";
+                {!unlocked && <p className="text-gm-ink-dim mb-3 max-w-3xl text-sm">{t("courses.locked")}</p>}
+                <div className="gap-x-8 lg:columns-2">
+                    {sections.map(section => {
+                        const own = levels.filter(({ level }) => section.levels.includes(level.id));
+                        const done = own.filter(({ level }) => shown.levels[level.id]).length;
+                        const heading = `section-${course.id}-${section.id}`;
                         return (
-                            <li key={level.id} className="min-w-0">
-                                {levelOpen ? (
-                                    <Link
-                                        href={levelPath(level.id)}
-                                        className={`${row} hover:bg-gm-void/50 focus-visible:outline-gm-cyan rounded-md transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-1`}>
-                                        {body}
-                                    </Link>
-                                ) : (
-                                    <div className={`${row} opacity-70`}>{body}</div>
-                                )}
-                            </li>
+                            <section
+                                key={section.id}
+                                id={heading}
+                                aria-labelledby={`${heading}-title`}
+                                className="mb-5 min-w-0 break-inside-avoid">
+                                <h5
+                                    id={`${heading}-title`}
+                                    className="border-gm-line flex items-baseline justify-between gap-3 border-b-2 pb-1.5">
+                                    <span
+                                        className={`text-sm font-bold ${done === own.length ? "text-gm-lime" : "text-gm-cyan"}`}>
+                                        {pick(section.title)}
+                                    </span>
+                                    <span className="text-gm-ink-dim text-xs whitespace-nowrap tabular-nums">
+                                        {t("courses.sectionProgress", { done, total: own.length })}
+                                    </span>
+                                </h5>
+                                <ol>
+                                    {own.map(({ level, index }) => (
+                                        <LevelRow
+                                            key={level.id}
+                                            level={level}
+                                            index={index}
+                                            progress={shown}
+                                            isNext={next?.level.id === level.id}
+                                            started={summary.done > 0}
+                                        />
+                                    ))}
+                                </ol>
+                            </section>
                         );
                     })}
-                </ol>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
                     {next && (
                         <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
                             <Play className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -257,5 +264,72 @@ function CourseRow({
                 </div>
             </div>
         </div>
+    );
+}
+
+function LevelRow({
+    level,
+    index,
+    progress,
+    isNext,
+    started,
+}: {
+    level: LevelConfig;
+    index: number;
+    progress: AppProgress;
+    isNext: boolean;
+    started: boolean;
+}) {
+    const { t, pick } = useI18n();
+    const record = progress.levels[level.id];
+    const levelOpen = isLevelUnlocked(mathApp, progress, level.id);
+    const summaryText = findLevelContent(level.id)?.level.summary;
+    const body = (
+        <>
+            <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums ${
+                    record
+                        ? "border-gm-lime-edge text-gm-lime"
+                        : isNext
+                          ? "border-gm-cyan bg-gm-cyan text-gm-void"
+                          : "border-gm-line text-gm-ink-dim"
+                }`}>
+                {record ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className={`block font-semibold ${levelOpen ? "text-gm-ink" : "text-gm-ink-soft"}`}>
+                    {pick(level.title)}
+                </span>
+                {summaryText && (
+                    <span className="text-gm-ink-dim block truncate text-xs">
+                        <RichText text={pick(summaryText)} />
+                    </span>
+                )}
+            </span>
+            {record ? (
+                <StarRow stars={record.stars} size="h-3.5 w-3.5" label={t("level.stars", { n: record.stars })} />
+            ) : isNext ? (
+                <span className="text-gm-cyan inline-flex items-center gap-1 text-sm font-bold whitespace-nowrap">
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    {started ? t("courses.next") : t("courses.start")}
+                </span>
+            ) : levelOpen ? null : (
+                <Lock className="text-gm-ink-dim h-4 w-4" aria-label={t("courses.levelLocked")} />
+            )}
+        </>
+    );
+    const row = "border-gm-line/60 flex items-center gap-3 border-b px-1 py-2.5";
+    return (
+        <li className="min-w-0">
+            {levelOpen ? (
+                <Link
+                    href={levelPath(level.id)}
+                    className={`${row} hover:bg-gm-void/50 focus-visible:outline-gm-cyan rounded-md transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-1`}>
+                    {body}
+                </Link>
+            ) : (
+                <div className={`${row} opacity-70`}>{body}</div>
+            )}
+        </li>
     );
 }

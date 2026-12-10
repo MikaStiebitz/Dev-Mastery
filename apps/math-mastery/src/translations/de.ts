@@ -67,7 +67,9 @@ export const de: Record<TranslationKey, string> = {
     "courses.levelLocked": "Gesperrt",
     "courses.jump": "Zu einem Kurs springen",
     "courses.overview":
-        "{courses} Kurse, {levels} Level, {done} davon geschafft. Tipp auf einen Kurs, um seine Level zu sehen.",
+        "{courses} Kurse mit {sections} Themen und {levels} Leveln, {done} Level geschafft. Tipp auf einen Kurs, um seine Themen zu sehen.",
+    "courses.topics": "Direkt zum Thema",
+    "courses.sectionProgress": "{done} von {total}",
     "courses.expandAll": "Alle Kurse aufklappen",
     "courses.collapseAll": "Alle Kurse zuklappen",
     "courses.tier.beginner": "Klasse 5 bis 7: Rechnen, Brüche, Figuren",

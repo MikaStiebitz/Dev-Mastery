@@ -63,7 +63,10 @@ export const en = {
         "Finish the previous course first, or answer the placement question. You can also open any level directly.",
     "courses.levelLocked": "Locked",
     "courses.jump": "Jump to a course",
-    "courses.overview": "{courses} courses, {levels} levels, {done} of them done. Tap a course to see its levels.",
+    "courses.overview":
+        "{courses} courses with {sections} topics and {levels} levels, {done} levels done. Tap a course to see its topics.",
+    "courses.topics": "Jump to a topic",
+    "courses.sectionProgress": "{done} of {total}",
     "courses.expandAll": "Open all courses",
     "courses.collapseAll": "Close all courses",
     "courses.tier.beginner": "Grades 5 to 7: arithmetic, fractions, shapes",

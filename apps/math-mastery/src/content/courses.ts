@@ -28,6 +28,24 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 5–6", "Klasse 5–6"),
         calculator: false,
+        topic: L("Numbers", "Zahlen"),
+        sections: [
+            {
+                id: "place-value-rules",
+                title: L("Place value and rules", "Stellenwerte und Rechenregeln"),
+                levels: ["place-value", "order-of-operations"],
+            },
+            {
+                id: "divisors-primes",
+                title: L("Divisors and primes", "Teiler und Primzahlen"),
+                levels: ["divisibility", "primes", "gcd-lcm"],
+            },
+            {
+                id: "negatives-powers",
+                title: L("Negative numbers and powers", "Negative Zahlen und Potenzen"),
+                levels: ["negative-numbers", "integer-multiplication", "powers-squares"],
+            },
+        ],
         levels: withGuides(NUMBERS),
     },
     {
@@ -40,6 +58,17 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 6–7", "Klasse 6–7"),
         calculator: false,
+        topic: L("Fractions and percentages", "Brüche und Prozente"),
+        sections: [
+            {
+                id: "fractions",
+                title: L("Fractions", "Brüche"),
+                levels: ["fraction-basics", "simplify-fractions", "add-fractions", "multiply-fractions"],
+            },
+            { id: "decimals", title: L("Decimals", "Dezimalzahlen"), levels: ["decimals"] },
+            { id: "percentages", title: L("Percentages", "Prozente"), levels: ["percent", "percent-change"] },
+            { id: "ratios", title: L("Ratios", "Verhältnisse"), levels: ["ratios"] },
+        ],
         levels: withGuides(FRACTIONS),
     },
     {
@@ -52,6 +81,24 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 5–7", "Klasse 5–7"),
         calculator: false,
+        topic: L("Shapes", "Figuren"),
+        sections: [
+            {
+                id: "position-angles",
+                title: L("Position and angles", "Lage und Winkel"),
+                levels: ["coordinates", "angles"],
+            },
+            {
+                id: "area-volume",
+                title: L("Area and volume", "Flächen und Volumen"),
+                levels: ["perimeter-area", "triangle-area", "circles", "volume"],
+            },
+            {
+                id: "symmetry-units",
+                title: L("Symmetry and units", "Symmetrie und Einheiten"),
+                levels: ["symmetry-transformations", "units"],
+            },
+        ],
         levels: withGuides(GEOMETRY_BASICS),
     },
     {
@@ -64,6 +111,20 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 7–10", "Klasse 7–10"),
         calculator: true,
+        topic: L("Algebra", "Algebra"),
+        sections: [
+            { id: "terms", title: L("Terms", "Terme"), levels: ["variables-terms", "expand", "binomials"] },
+            {
+                id: "equations",
+                title: L("Equations and inequalities", "Gleichungen und Ungleichungen"),
+                levels: ["linear-equations", "inequalities", "linear-systems", "quadratic-equations"],
+            },
+            {
+                id: "powers-formulas",
+                title: L("Powers and formulas", "Potenzen und Formeln"),
+                levels: ["powers-roots", "rearranging"],
+            },
+        ],
         levels: withGuides(ALGEBRA),
     },
     {
@@ -76,6 +137,29 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 8–11", "Klasse 8–11"),
         calculator: true,
+        topic: L("Functions", "Funktionen"),
+        sections: [
+            {
+                id: "lines",
+                title: L("Functions and lines", "Funktionen und Geraden"),
+                levels: ["function-concept", "linear-functions", "line-through-points"],
+            },
+            {
+                id: "parabolas-polynomials",
+                title: L("Parabolas and polynomials", "Parabeln und Polynome"),
+                levels: ["quadratic-functions", "zeros", "power-functions"],
+            },
+            {
+                id: "exp-log",
+                title: L("Exponentials and logarithms", "Exponentialfunktionen und Logarithmen"),
+                levels: ["exponential", "logarithms"],
+            },
+            {
+                id: "transforming-graphs",
+                title: L("Transforming graphs", "Graphen verändern"),
+                levels: ["transformations"],
+            },
+        ],
         levels: withGuides(FUNCTIONS),
     },
     {
@@ -88,6 +172,24 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 8–10", "Klasse 8–10"),
         calculator: true,
+        topic: L("Geometry", "Geometrie"),
+        sections: [
+            {
+                id: "triangles",
+                title: L("Pythagoras and similarity", "Pythagoras und Ähnlichkeit"),
+                levels: ["pythagoras", "similarity"],
+            },
+            {
+                id: "trigonometry",
+                title: L("Trigonometry", "Trigonometrie"),
+                levels: ["trig-ratios", "unit-circle", "sine-cosine-law", "trig-functions"],
+            },
+            {
+                id: "solids-coordinates",
+                title: L("Solids and coordinates", "Körper und Koordinaten"),
+                levels: ["solids", "distance-midpoint"],
+            },
+        ],
         levels: withGuides(GEOMETRY),
     },
     {
@@ -100,6 +202,20 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 6–12", "Klasse 6–12"),
         calculator: true,
+        topic: L("Statistics", "Statistik"),
+        sections: [
+            { id: "statistics", title: L("Statistics", "Statistik"), levels: ["mean-median", "spread"] },
+            {
+                id: "probability",
+                title: L("Probability", "Wahrscheinlichkeit"),
+                levels: ["probability-basics", "tree-diagrams", "combinatorics", "conditional"],
+            },
+            {
+                id: "random-variables",
+                title: L("Distributions", "Verteilungen"),
+                levels: ["binomial", "expected-value"],
+            },
+        ],
         levels: withGuides(STOCHASTICS),
     },
     {
@@ -112,6 +228,25 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Upper school (grade 11–13)", "Oberstufe (Klasse 11–13)"),
         calculator: true,
+        topic: L("Calculus", "Analysis"),
+        sections: [
+            { id: "limits", title: L("Limits", "Grenzwerte"), levels: ["sequences-limits", "limits-continuity"] },
+            {
+                id: "differentiation",
+                title: L("Differentiation", "Ableiten"),
+                levels: ["derivative-concept", "derivative-rules", "product-quotient-chain"],
+            },
+            {
+                id: "using-derivatives",
+                title: L("Using derivatives", "Ableitungen anwenden"),
+                levels: ["tangent-lines", "curve-sketching", "optimization"],
+            },
+            {
+                id: "integration",
+                title: L("Integration", "Integrieren"),
+                levels: ["antiderivatives", "definite-integrals", "integration-techniques"],
+            },
+        ],
         levels: withGuides(CALCULUS),
     },
     {
@@ -124,6 +259,24 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Upper school and first semester", "Oberstufe und erstes Semester"),
         calculator: true,
+        topic: L("Linear algebra", "Lineare Algebra"),
+        sections: [
+            {
+                id: "vectors",
+                title: L("Vectors", "Vektoren"),
+                levels: ["vectors", "dot-product", "cross-product", "lines-planes"],
+            },
+            {
+                id: "matrices-systems",
+                title: L("Matrices and systems", "Matrizen und Gleichungssysteme"),
+                levels: ["matrices", "gauss", "determinants", "inverse"],
+            },
+            {
+                id: "maps-eigenvalues",
+                title: L("Maps and eigenvalues", "Abbildungen und Eigenwerte"),
+                levels: ["linear-maps", "eigenvalues"],
+            },
+        ],
         levels: withGuides(LINEAR_ALGEBRA),
     },
     {
@@ -136,6 +289,28 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("University, first year", "Studium, erstes Jahr"),
         calculator: true,
+        topic: L("University", "Studium"),
+        sections: [
+            {
+                id: "foundations",
+                title: L("Logic, proofs, complex numbers", "Logik, Beweise, komplexe Zahlen"),
+                levels: ["logic-sets", "proofs-induction", "complex-numbers"],
+            },
+            { id: "series", title: L("Series", "Reihen"), levels: ["series", "taylor"] },
+            {
+                id: "several-variables",
+                title: L("Several variables", "Mehrere Variablen"),
+                levels: ["partial-derivatives", "multiple-integrals"],
+            },
+            {
+                id: "models-numerics",
+                title: L(
+                    "Differential equations, distributions, numerics",
+                    "Differentialgleichungen, Verteilungen, Numerik",
+                ),
+                levels: ["differential-equations", "distributions", "newton-method"],
+            },
+        ],
         levels: withGuides(HIGHER_MATH),
     },
 ];
@@ -150,6 +325,12 @@ export const ALL_LEVELS: readonly { level: Level; course: Course; index: number 
 
 export function findLevelContent(id: string) {
     return ALL_LEVELS.find(entry => entry.level.id === id);
+}
+
+/** The section of its course a level belongs to. */
+export function findSection(levelId: string) {
+    const course = COURSES.find(candidate => candidate.levels.some(level => level.id === levelId));
+    return course?.sections.find(section => section.levels.includes(levelId));
 }
 
 export function findCourseContent(id: string) {

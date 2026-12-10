@@ -8,7 +8,7 @@ import { LabView } from "~/components/lesson/LabView";
 import { LessonView } from "~/components/lesson/LessonView";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { LanguageProvider } from "~/contexts/LanguageContext";
-import { ALL_LEVELS } from "~/content/courses";
+import { ALL_LEVELS, COURSES } from "~/content/courses";
 import { progressStore } from "~/lib/progress";
 import { resolveTasks } from "~/lib/tasks";
 
@@ -197,7 +197,7 @@ describe("the course overview", () => {
 
     it("opens one course at the start and names what there is", () => {
         renderWithLanguage(<CourseMap />);
-        expect(screen.getByText(/10 courses, 89 levels, 0 of them done/)).toBeInTheDocument();
+        expect(screen.getByText(/10 courses with 34 topics and 89 levels, 0 levels done/)).toBeInTheDocument();
         const open = toggles().filter(button => button.getAttribute("aria-expanded") === "true");
         expect(open).toHaveLength(1);
         expect(open[0]).toBe(toggles()[0]);
@@ -223,6 +223,41 @@ describe("the course overview", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Close all courses" }));
         for (const button of toggles()) expect(button).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("sorts the levels of a course into its topics, each with its own count", () => {
+        const first = COURSES[0]!;
+        progressStore.complete(first.levels[0]!.id, 3);
+        renderWithLanguage(<CourseMap />);
+        const row = document.getElementById(`course-${first.id}`)!;
+        const headings = within(row).getAllByRole("heading", { level: 5 });
+        expect(headings.map(heading => heading.textContent)).toEqual(
+            first.sections.map(
+                (section, index) => `${section.title.en}${index === 0 ? 1 : 0} of ${section.levels.length}`,
+            ),
+        );
+        for (const section of first.sections) {
+            const block = document.getElementById(`section-${first.id}-${section.id}`)!;
+            expect(within(block).getAllByRole("listitem")).toHaveLength(section.levels.length);
+        }
+    });
+
+    it("names the topics of a folded course on its row", () => {
+        renderWithLanguage(<CourseMap />);
+        const folded = COURSES[1]!;
+        const button = toggles()[1]!;
+        expect(button).toHaveTextContent(folded.sections.map(section => section.title.en).join(", "));
+    });
+
+    it("opens a course from the topic picker and keeps the others as they are", () => {
+        renderWithLanguage(<CourseMap />);
+        const picker = screen.getByRole("navigation", { name: "Jump to a topic" });
+        expect(within(picker).getAllByRole("link")).toHaveLength(COURSES.length);
+        fireEvent.click(within(picker).getByRole("link", { name: "Statistics" }));
+        const index = COURSES.findIndex(course => course.id === "stochastics");
+        expect(toggles()[index]).toHaveAttribute("aria-expanded", "true");
+        expect(toggles()[0]).toHaveAttribute("aria-expanded", "true");
+        expect(within(picker).getByRole("link", { name: "Statistics" })).toHaveAttribute("href", "#course-stochastics");
     });
 
     it("opens the course to continue once a level is done", () => {

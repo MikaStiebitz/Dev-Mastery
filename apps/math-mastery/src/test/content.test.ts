@@ -169,6 +169,28 @@ describe("the course content", () => {
         ).toEqual(tiers);
     });
 
+    it("cuts every course into named topics that cover its levels once and in order", () => {
+        const topics = new Set<string>();
+        for (const course of COURSES) {
+            for (const text of [course.topic.en, course.topic.de])
+                expect(text.trim(), `${course.id} topic`).not.toBe("");
+            expect(topics.has(course.topic.en), `duplicate topic ${course.topic.en}`).toBe(false);
+            topics.add(course.topic.en);
+
+            expect(course.sections.length, `${course.id} sections`).toBeGreaterThanOrEqual(2);
+            const ids = course.sections.map(section => section.id);
+            expect(new Set(ids).size, `${course.id} section ids`).toBe(ids.length);
+            for (const section of course.sections) {
+                expect(section.id, `${course.id} section id`).toMatch(/^[a-z][a-z0-9-]*$/);
+                expect(section.levels.length, `${course.id}/${section.id} levels`).toBeGreaterThanOrEqual(1);
+                for (const text of [section.title.en, section.title.de])
+                    expect(text.trim(), `${course.id}/${section.id} title`).not.toBe("");
+            }
+            // Flattened, the sections are the course: no level left out, none twice, none out of order.
+            expect(course.sections.flatMap(section => section.levels)).toEqual(course.levels.map(level => level.id));
+        }
+    });
+
     it("gives every level a lesson and four to six tasks, with unique ids", () => {
         const levelIds = new Set<string>();
         for (const { level } of ALL_LEVELS) {
