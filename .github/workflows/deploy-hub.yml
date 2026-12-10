@@ -12,6 +12,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   terminal apps/terminal-mastery (/terminal) -> Worker terminal-mastery-hub, route devmastery.org/terminal/*
 #   rust apps/rust-mastery (/rust) -> Worker rust-mastery-hub, route devmastery.org/rust/*
 #   math apps/math-mastery (/math) -> Worker math-mastery-hub, route devmastery.org/math/*
+#   robotics apps/robotics-mastery (/robotics) -> Worker robotics-mastery-hub, route devmastery.org/robotics/*
 #   network apps/network-mastery (/network) -> Worker network-mastery-hub, route devmastery.org/network/*
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
@@ -36,6 +37,7 @@ on:
             - "apps/terminal-mastery/**"
             - "apps/rust-mastery/**"
             - "apps/math-mastery/**"
+            - "apps/robotics-mastery/**"
             - "apps/network-mastery/**"
             - "packages/account/**"
             - "packages/app/**"
@@ -68,6 +70,7 @@ jobs:
             terminal: ${{ steps.filter.outputs.terminal }}
             rust: ${{ steps.filter.outputs.rust }}
             math: ${{ steps.filter.outputs.math }}
+            robotics: ${{ steps.filter.outputs.robotics }}
             network: ${{ steps.filter.outputs.network }}
         steps:
             - uses: actions/checkout@v4
@@ -143,15 +146,6 @@ jobs:
                         - "packages/i18n/**"
                         - "packages/ui/**"
                         - "apps/hub/scripts/stage-subpath.mjs"
-                      network:
-                        - *shared
-                        - "apps/network-mastery/**"
-                        - "packages/account/**"
-                        - "packages/app/**"
-                        - "packages/pwa/**"
-                        - "packages/i18n/**"
-                        - "packages/ui/**"
-                        - "apps/hub/scripts/stage-subpath.mjs"
                       math:
                         - *shared
                         - "apps/math-mastery/**"
@@ -164,6 +158,24 @@ jobs:
                       agentic:
                         - *shared
                         - "apps/agentic-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/pwa/**"
+                        - "packages/i18n/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      network:
+                        - *shared
+                        - "apps/network-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/pwa/**"
+                        - "packages/i18n/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      robotics:
+                        - *shared
+                        - "apps/robotics-mastery/**"
                         - "packages/account/**"
                         - "packages/app/**"
                         - "packages/pwa/**"
@@ -386,46 +398,6 @@ jobs:
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc
 
-    network:
-        needs: changes
-        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.network == 'true'
-        runs-on: ubuntu-latest
-        concurrency:
-            group: deploy-hub-network
-            cancel-in-progress: false
-        environment:
-            name: dev-mastery
-            url: https://devmastery.org/network/
-        env:
-            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-        steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: 22
-                  cache: npm
-            - run: npm ci
-            - name: Build Network Mastery for /network
-              working-directory: apps/network-mastery
-              env:
-                  NETWORK_MASTERY_BASE_PATH: /network
-                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
-                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
-                  NEXT_PUBLIC_HUB_URL: /
-              run: npm run build
-            - run: node apps/hub/scripts/stage-subpath.mjs apps/network-mastery network --indexable
-            - name: Note the missing Cloudflare token
-              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
-              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /network was built but not deployed. See apps/hub/DEPLOY.md."
-            - name: Deploy to Cloudflare
-              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
-              uses: cloudflare/wrangler-action@v4
-              with:
-                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-                  workingDirectory: apps/network-mastery
-                  wranglerVersion: "4.136.3"
-                  command: deploy --config wrangler.hub.jsonc
-
     math:
         needs: changes
         if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.math == 'true'
@@ -503,6 +475,86 @@ jobs:
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   workingDirectory: apps/agentic-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    network:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.network == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-network
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/network/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Network Mastery for /network
+              working-directory: apps/network-mastery
+              env:
+                  NETWORK_MASTERY_BASE_PATH: /network
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/network-mastery network --indexable
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /network was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/network-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    robotics:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.robotics == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-robotics
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/robotics/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Robotics Mastery for /robotics
+              working-directory: apps/robotics-mastery
+              env:
+                  ROBOTICS_MASTERY_BASE_PATH: /robotics
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/robotics-mastery robotics --indexable
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /robotics was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/robotics-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc
 

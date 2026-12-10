@@ -25,6 +25,7 @@ const COPY: Readonly<Record<string, { pitch: TranslationKey; facts: TranslationK
     python: { pitch: "python.pitch", facts: "python.facts" },
     agentic: { pitch: "agentic.pitch", facts: "agentic.facts" },
     api: { pitch: "api.pitch", facts: "api.facts" },
+    robotics: { pitch: "robotics.pitch", facts: "robotics.facts" },
     network: { pitch: "network.pitch", facts: "network.facts" },
 };
 

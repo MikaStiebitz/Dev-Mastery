@@ -412,6 +412,46 @@ export const CATALOG: Catalog = {
             },
         ],
     },
+    robotics: {
+        courses: [
+            {
+                id: "beginner",
+                tier: "beginner",
+                exam: true,
+                levels: [
+                    "what-is-a-robot", "voltage-current-resistance", "ohms-law-practice",
+                    "series-and-parallel", "voltage-divider", "diodes-and-leds", "led-series-resistor",
+                    "digital-signals", "microcontrollers", "adc-readings", "pwm-basics", "pwm-motor-speed",
+                    "sensors", "sensor-math", "motors-and-drivers", "h-bridge", "power-and-batteries",
+                    "battery-runtime", "parts-match", "electronics-quiz",
+                ],
+            },
+            {
+                id: "advanced",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "frames-and-vectors", "angles-and-trig", "trig-practice", "rotation-matrices",
+                    "rotate-points", "homogeneous-transforms", "place-the-gripper-frame", "frame-upside-down",
+                    "chaining-transforms", "sensor-to-world", "forward-kinematics", "reach-with-joints",
+                    "fk-practice", "inverse-kinematics", "solve-ik", "ik-joint-limits", "ik-with-orientation",
+                    "mobile-robots", "drive-to-goal", "drive-an-arc", "rotations-in-3d", "ik-steps",
+                    "kinematics-quiz",
+                ],
+            },
+            {
+                id: "pro",
+                tier: "pro",
+                exam: true,
+                levels: [
+                    "feedback-control", "pid-explained", "tune-p", "tune-pd", "tune-pid-load", "pid-in-code",
+                    "pid-loop-order", "velocity-kinematics", "jacobian-practice", "trajectory-planning",
+                    "trapezoid-profile", "dynamics-and-torque", "torque-practice", "sensor-fusion",
+                    "complementary-filter", "localization-and-planning", "control-terms-match", "pro-quiz",
+                ],
+            },
+        ],
+    },
     network: {
         courses: [
             {

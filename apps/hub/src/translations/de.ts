@@ -97,6 +97,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "agentic.pitch":
         "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
     "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 3 Kurse · Prüfung + Zertifikat",
+    "robotics.pitch":
+        "Die Theorie hinter Robotern zum Anfassen: Widerstände für echte Schaltungen wählen, eine H-Brücke schalten, Koordinatensysteme drehen, einen Roboterarm steuern und seine inverse Kinematik lösen, einen Radroboter programmieren und einen PID-Regler an einer Live-Simulation einstellen. Mit eingebautem Taschenrechner für die Mathe.",
+    "robotics.facts": "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",
     "network.pitch":
         "Baue Netzwerke im Browser: Tippe Befehle in simulierte Router und Switches, schließe PCs an, richte VLANs, Trunks, OSPF, DHCP, ACLs und NAT ein und sieh, wie sich die Topologie ändert. Jedes Lab wird am laufenden Netz geprüft, und Subnetting-Drills üben die Rechnerei, bis sie sitzt.",
     "network.facts": "Simulierte Router- und Switch-Konsolen · Live-Topologie · Subnetting-Drills · 3 Kurse · Prüfung + Zertifikat",
