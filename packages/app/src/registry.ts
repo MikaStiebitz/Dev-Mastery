@@ -25,6 +25,7 @@ export type AppIconName =
     | "python"
     | "cog"
     | "bot"
+    | "sigma"
     | "cpu"
     | "home";
 
@@ -188,6 +189,22 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         prompt: "/plan → review → ship",
         progress: { key: "agentic-mastery-progress", format: "levels" },
         accountApp: "agentic",
+    },
+    {
+        id: "math",
+        name: "Math Mastery",
+        status: "live",
+        path: "/math/",
+        domain: null,
+        icon: "sigma",
+        palette: "palette-math",
+        tagline: {
+            en: "From grade 5 to university: graphs, equations, calculus and linear algebra, interactive",
+            de: "Von Klasse 5 bis zum Studium: Graphen, Gleichungen, Analysis und lineare Algebra, interaktiv",
+        },
+        prompt: "f'(x) = 3x² − 4",
+        progress: { key: "math-mastery-progress", format: "levels" },
+        accountApp: "math",
     },
     {
         id: "robotics",

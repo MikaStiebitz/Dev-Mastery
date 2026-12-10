@@ -1,0 +1,295 @@
+"use client";
+
+import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
+import { ArrowLeft, ArrowRight, BookOpen, Home, Lock, NotebookText, RotateCcw, Trophy } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+
+import { mathApp } from "~/app.config";
+import { CalculatorDock } from "~/components/math/Calculator";
+import { LessonView, Recap } from "~/components/lesson/LessonView";
+import { RichText } from "~/components/RichText";
+import { StarRow } from "~/components/StarRow";
+import { TaskCard } from "~/components/tasks/TaskCard";
+import { useI18n } from "~/contexts/LanguageContext";
+import { calculatorAllowed, findLevelContent, findSection, levelPath } from "~/content/courses";
+import type { Task } from "~/content/types";
+import { progressStore, useHydrated, useProgress } from "~/lib/progress";
+import { freshSeed, resolveTasks } from "~/lib/tasks";
+
+type Stage = "lesson" | "tasks" | "done";
+
+/** One level: its lesson, then its tasks one by one (fresh numbers each run), then the result. */
+export function LevelView({ levelId }: { levelId: string }) {
+    const { t, pick } = useI18n();
+    const progress = useProgress();
+    const hydrated = useHydrated();
+    const entry = findLevelContent(levelId);
+    const resolved = mathApp.findLevel(levelId);
+    const [stage, setStage] = useState<Stage>("lesson");
+    const [tasks, setTasks] = useState<Task[]>([]);
+    const [run, setRun] = useState(0);
+    const [taskIndex, setTaskIndex] = useState(0);
+    const [override, setOverride] = useState(false);
+    const [notes, setNotes] = useState(false);
+    const totals = useRef({ mistakes: 0, hinted: false, startedAt: Date.now() });
+    const [result, setResult] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
+
+    if (!entry || !resolved) return null;
+    const { level, course } = entry;
+    const section = findSection(level.id);
+    const locked = hydrated && !override && !isLevelUnlocked(mathApp, progress, levelId);
+    const done = progress.levels[levelId];
+    const next = mathApp.levels[mathApp.levels.findIndex(candidate => candidate.level.id === levelId) + 1];
+    const calculator = calculatorAllowed(course, level);
+
+    if (locked) {
+        return (
+            <div className="gm-panel mx-auto flex max-w-xl flex-col items-center gap-4 rounded-[1rem] p-8 text-center">
+                <Lock className="text-gm-gold h-8 w-8" aria-hidden="true" />
+                <h1 className="font-display text-gm-ink text-xl">{t("level.locked.title")}</h1>
+                <p className="text-gm-ink-soft text-sm">
+                    {t("level.locked.body", {
+                        previous: resolved.previous ? pick(resolved.previous.title) : pick(course.title),
+                    })}
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                    {resolved.previous && (
+                        <Link href={levelPath(resolved.previous.id)} className="btn-arcade btn-arcade-lime">
+                            {t("level.locked.previous")}
+                        </Link>
+                    )}
+                    <button type="button" className="btn-arcade btn-arcade-night" onClick={() => setOverride(true)}>
+                        {t("level.locked.open")}
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    const start = () => {
+        if (tasks.length === 0 || stage === "done") {
+            setTasks(resolveTasks(level.tasks, freshSeed(), level.id));
+            setTaskIndex(0);
+            totals.current = { mistakes: 0, hinted: false, startedAt: Date.now() };
+            setRun(value => value + 1);
+        }
+        setStage("tasks");
+    };
+
+    const finish = () => {
+        const before = progressStore.read();
+        const stars = starsFor(totals.current.mistakes);
+        const after = progressStore.complete(levelId, stars, {
+            wrong: totals.current.mistakes,
+            hinted: totals.current.hinted,
+            seconds: Math.max(1, Math.round((Date.now() - totals.current.startedAt) / 1000)),
+        });
+        setResult({ stars, earned: newlyEarned(mathApp, before, after) });
+        setStage("done");
+    };
+
+    return (
+        <article className="mx-auto flex max-w-3xl flex-col gap-6">
+            <header className="flex flex-col gap-2">
+                <p className="text-gm-ink-dim flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase">
+                    <Link
+                        href={`/#course-${course.id}`}
+                        className="hover:text-gm-cyan focus-visible:outline-gm-cyan rounded">
+                        {pick(course.title)}
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                    {section && (
+                        <>
+                            <span>{pick(section.title)}</span>
+                            <span aria-hidden="true">·</span>
+                        </>
+                    )}
+                    <span>{t("level.of", { n: entry.index + 1, total: course.levels.length })}</span>
+                    {done && (
+                        <StarRow stars={done.stars} size="h-3.5 w-3.5" label={t("level.stars", { n: done.stars })} />
+                    )}
+                </p>
+                <h1 className="font-display text-gm-ink text-2xl sm:text-3xl">{pick(level.title)}</h1>
+                <p className="text-gm-ink-soft">
+                    <RichText text={pick(level.summary)} />
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                    {calculator ? (
+                        <CalculatorDock />
+                    ) : (
+                        <span className="text-gm-ink-dim text-xs">{t("level.noCalculator")}</span>
+                    )}
+                </div>
+            </header>
+
+            <ol className="grid grid-cols-3 gap-2" aria-label={t("level.steps")}>
+                {(["lesson", "tasks", "done"] as const).map((step, index) => {
+                    const order = { lesson: 0, tasks: 1, done: 2 }[stage];
+                    const state = index === order ? "current" : index < order ? "past" : "ahead";
+                    return (
+                        <li
+                            key={step}
+                            aria-current={state === "current" ? "step" : undefined}
+                            className={`flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-xs font-bold sm:text-sm ${
+                                state === "current"
+                                    ? "border-gm-cyan bg-gm-cyan/10 text-gm-ink"
+                                    : state === "past"
+                                      ? "border-gm-lime-edge text-gm-lime"
+                                      : "border-gm-line text-gm-ink-dim"
+                            }`}>
+                            <span className="tabular-nums">{index + 1}</span>
+                            <span className="truncate">
+                                {step === "tasks"
+                                    ? t("level.step.tasks", { n: level.tasks.length })
+                                    : t(`level.step.${step}`)}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+
+            {stage === "lesson" && (
+                <>
+                    <LessonView level={level} />
+                    <div className="gm-panel flex flex-col items-start gap-3 rounded-[1rem] p-5">
+                        <p className="text-gm-ink-soft text-sm">{t("level.ready", { n: level.tasks.length })}</p>
+                        <button type="button" className="btn-arcade btn-arcade-lime" onClick={start}>
+                            {tasks.length > 0
+                                ? t("level.backToTasks")
+                                : t("level.startTasks", { n: level.tasks.length })}
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    </div>
+                    <nav className="flex flex-wrap justify-between gap-3 text-sm" aria-label={t("level.neighbours")}>
+                        {resolved.previous ? (
+                            <Link
+                                href={levelPath(resolved.previous.id)}
+                                className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                {pick(resolved.previous.title)}
+                            </Link>
+                        ) : (
+                            <span />
+                        )}
+                        {next && (
+                            <Link
+                                href={levelPath(next.level.id)}
+                                className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                {pick(next.level.title)}
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        )}
+                    </nav>
+                </>
+            )}
+
+            {stage === "tasks" && tasks.length > 0 && (
+                <>
+                    <div
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={tasks.length}
+                        aria-valuenow={taskIndex}
+                        aria-label={t("level.progress")}
+                        className="bg-gm-night h-2 overflow-hidden rounded-full">
+                        <div
+                            className="bg-gm-lime h-full transition-[width] duration-300 motion-reduce:transition-none"
+                            style={{ width: `${(taskIndex / tasks.length) * 100}%` }}
+                        />
+                    </div>
+                    <TaskCard
+                        key={`${run}-${tasks[taskIndex]!.id}`}
+                        task={tasks[taskIndex]!}
+                        number={taskIndex + 1}
+                        count={tasks.length}
+                        last={taskIndex === tasks.length - 1}
+                        notes={level.guide?.recap}
+                        onDone={({ mistakes, hinted }) => {
+                            totals.current.mistakes += mistakes;
+                            totals.current.hinted ||= hinted;
+                            if (taskIndex === tasks.length - 1) finish();
+                            else setTaskIndex(taskIndex + 1);
+                        }}
+                    />
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        {level.guide && (
+                            <button
+                                type="button"
+                                aria-expanded={notes}
+                                aria-controls="level-notes"
+                                onClick={() => setNotes(!notes)}
+                                className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                <NotebookText className="h-4 w-4" aria-hidden="true" />
+                                {notes ? t("level.notes.hide") : t("level.notes.show")}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setStage("lesson")}
+                            className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                            <BookOpen className="h-4 w-4" aria-hidden="true" />
+                            {t("level.backToLesson")}
+                        </button>
+                    </div>
+                    {level.guide && notes && (
+                        <div id="level-notes">
+                            <Recap guide={level.guide} />
+                        </div>
+                    )}
+                </>
+            )}
+
+            {stage === "done" && result && (
+                <section
+                    className="gm-panel flex flex-col items-center gap-4 rounded-[1rem] p-8 text-center"
+                    aria-live="polite">
+                    <h2 className="font-display text-gm-lime text-2xl">{t("level.done.title")}</h2>
+                    <StarRow stars={result.stars} size="h-9 w-9" label={t("level.stars", { n: result.stars })} />
+                    <p className="text-gm-ink-soft text-sm">
+                        {result.stars === 3
+                            ? t("level.done.perfect")
+                            : t("level.done.mistakes", { n: totals.current.mistakes })}
+                    </p>
+                    {result.earned.length > 0 && (
+                        <ul className="flex flex-col gap-2">
+                            {result.earned.map(id => {
+                                const achievement = mathApp.achievements?.find(candidate => candidate.id === id);
+                                if (!achievement) return null;
+                                return (
+                                    <li
+                                        key={id}
+                                        className="border-gm-gold-edge bg-gm-gold/10 text-gm-gold flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-bold">
+                                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                                        {t("level.done.achievement", { title: pick(achievement.title) })}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                    <div className="mt-2 flex flex-wrap justify-center gap-3">
+                        {next ? (
+                            <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
+                                {t("level.done.next", { title: pick(next.level.title) })}
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        ) : (
+                            <Link href="/achievements/" className="btn-arcade btn-arcade-lime">
+                                <Trophy className="h-4 w-4" aria-hidden="true" />
+                                {t("level.done.all")}
+                            </Link>
+                        )}
+                        <button type="button" className="btn-arcade btn-arcade-night" onClick={start}>
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                            {t("level.done.again")}
+                        </button>
+                        <Link href="/#courses" className="btn-arcade btn-arcade-night">
+                            <Home className="h-4 w-4" aria-hidden="true" />
+                            {t("level.done.courses")}
+                        </Link>
+                    </div>
+                </section>
+            )}
+        </article>
+    );
+}

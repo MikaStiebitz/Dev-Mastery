@@ -279,6 +279,102 @@ export const CATALOG: Catalog = {
             },
         ],
     },
+    math: {
+        courses: [
+            {
+                id: "numbers",
+                tier: "beginner",
+                exam: true,
+                levels: [
+                    "place-value", "order-of-operations", "divisibility", "primes", "gcd-lcm",
+                    "negative-numbers", "integer-multiplication", "powers-squares",
+                ],
+            },
+            {
+                id: "fractions",
+                tier: "beginner",
+                exam: true,
+                levels: [
+                    "fraction-basics", "simplify-fractions", "add-fractions", "multiply-fractions",
+                    "decimals", "percent", "percent-change", "ratios",
+                ],
+            },
+            {
+                id: "geometry-basics",
+                tier: "beginner",
+                exam: true,
+                levels: [
+                    "coordinates", "angles", "perimeter-area", "triangle-area", "circles", "volume",
+                    "symmetry-transformations", "units",
+                ],
+            },
+            {
+                id: "algebra",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "variables-terms", "expand", "binomials", "linear-equations", "inequalities",
+                    "linear-systems", "quadratic-equations", "powers-roots", "rearranging",
+                ],
+            },
+            {
+                id: "functions",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "function-concept", "linear-functions", "line-through-points", "quadratic-functions",
+                    "zeros", "power-functions", "exponential", "logarithms", "transformations",
+                ],
+            },
+            {
+                id: "geometry",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "pythagoras", "similarity", "trig-ratios", "unit-circle", "sine-cosine-law",
+                    "trig-functions", "solids", "distance-midpoint",
+                ],
+            },
+            {
+                id: "stochastics",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "mean-median", "spread", "probability-basics", "tree-diagrams", "combinatorics",
+                    "conditional", "binomial", "expected-value",
+                ],
+            },
+            {
+                id: "calculus",
+                tier: "pro",
+                exam: true,
+                levels: [
+                    "sequences-limits", "limits-continuity", "derivative-concept", "derivative-rules",
+                    "product-quotient-chain", "tangent-lines", "curve-sketching", "optimization",
+                    "antiderivatives", "definite-integrals", "integration-techniques",
+                ],
+            },
+            {
+                id: "linear-algebra",
+                tier: "pro",
+                exam: true,
+                levels: [
+                    "vectors", "dot-product", "cross-product", "lines-planes", "matrices", "gauss",
+                    "determinants", "inverse", "linear-maps", "eigenvalues",
+                ],
+            },
+            {
+                id: "higher-math",
+                tier: "pro",
+                exam: true,
+                levels: [
+                    "logic-sets", "proofs-induction", "complex-numbers", "series", "taylor",
+                    "partial-derivatives", "multiple-integrals", "differential-equations", "distributions",
+                    "newton-method",
+                ],
+            },
+        ],
+    },
     agentic: {
         courses: [
             {

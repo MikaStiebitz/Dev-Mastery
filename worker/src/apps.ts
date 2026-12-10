@@ -13,6 +13,7 @@
 import { AGENTIC_LEVEL_IDS } from "./catalogs/agentic";
 import { API_LEVEL_IDS } from "./catalogs/api";
 import { FRONTEND_LEVEL_IDS } from "./catalogs/frontend";
+import { MATH_LEVEL_IDS } from "./catalogs/math";
 import { PYTHON_LEVEL_IDS } from "./catalogs/python";
 import { ROBOTICS_LEVEL_IDS } from "./catalogs/robotics";
 import { RUST_LEVEL_IDS } from "./catalogs/rust";
@@ -47,6 +48,7 @@ const APPS: ReadonlyMap<string, AppDefinition> = new Map([
     ["python", { id: "python", levelIds: new Set(PYTHON_LEVEL_IDS), levels: PYTHON_LEVEL_IDS }],
     ["terminal", { id: "terminal", levelIds: new Set(TERMINAL_LEVEL_IDS), levels: TERMINAL_LEVEL_IDS }],
     ["rust", { id: "rust", levelIds: new Set(RUST_LEVEL_IDS), levels: RUST_LEVEL_IDS }],
+    ["math", { id: "math", levelIds: new Set(MATH_LEVEL_IDS), levels: MATH_LEVEL_IDS }],
     ["robotics", { id: "robotics", levelIds: new Set(ROBOTICS_LEVEL_IDS), levels: ROBOTICS_LEVEL_IDS }],
 ]);
 
