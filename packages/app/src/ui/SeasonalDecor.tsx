@@ -2,6 +2,7 @@
 
 import { Flower2, Ghost, PartyPopper, Snowflake } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { createPortal } from "react-dom";
 
 import { SEASONAL_STYLE_ID, seasonalCss } from "../seasonalCss";
 import { createParticleField } from "../seasonalField";
@@ -36,26 +37,43 @@ function label(season: Season, enabled: boolean, language: string): string {
     return enabled ? `Turn off ${name}` : `Turn on ${name}`;
 }
 
+/** The navbar the trim and the toggle hang off (every bar in the repo carries the marker). */
+function findNav(): HTMLElement | null {
+    return document.querySelector<HTMLElement>("[data-mastery-nav]");
+}
+
+export interface SeasonalDecorProps {
+    /**
+     * Draw the season's particles (falling snow) over the page. Only the hub's front door does: in
+     * the apps the lessons stay calm and only the navbar trim shows.
+     */
+    particles?: boolean;
+}
+
 /**
- * The seasonal decoration layer: on by date (Christmas snow, New Year confetti, Halloween embers,
- * spring petals), one round button to switch it off, remembered in localStorage. Mount it once in a
- * root layout; it renders nothing outside a season.
+ * The seasonal decoration layer: on by date (winter: snow on the navbar and a string of lights under
+ * it, plus snowfall where `particles` is set), one small toggle to switch it off, remembered in
+ * localStorage. Mount it once in a root layout; it renders nothing outside a season.
  *
- * Purely visual: a fixed canvas that takes no clicks, and a trim on every navbar marked
- * `data-mastery-nav` (snow on the bar, a string of lights). It stops when the tab is hidden, and
- * with `prefers-reduced-motion` nothing moves: only the still trim stays.
+ * The toggle hangs from the navbar like an ornament and steps aside once the page is scrolled, so it
+ * never sits on top of text (without a navbar it falls back to a round button in the corner).
+ * Purely visual otherwise: the canvas takes no clicks and stops when the tab is hidden, and with
+ * `prefers-reduced-motion` nothing moves: only the still trim stays.
  */
-export function SeasonalDecor() {
+export function SeasonalDecor({ particles = false }: SeasonalDecorProps = {}) {
     const [season, setSeason] = useState<Season | null>(null);
     const [enabled, setEnabled] = useState(true);
     const [reduced, setReduced] = useState(false);
     const [language, setLanguage] = useState("en");
+    const [nav, setNav] = useState<HTMLElement | null>(null);
+    const [scrolled, setScrolled] = useState(false);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     // Date, preference, motion setting and the page's language: all known only in the browser.
     useEffect(() => {
         setSeason(resolveSeason(new Date(), window.location.search, storage("session")));
         setEnabled(readSeasonalEnabled(storage("local")));
+        setNav(findNav());
 
         const query = window.matchMedia("(prefers-reduced-motion: reduce)");
         const onMotion = () => setReduced(query.matches);
@@ -101,7 +119,21 @@ export function SeasonalDecor() {
         return () => html.removeAttribute("data-season-decor");
     }, [season, enabled]);
 
-    const animated = season !== null && enabled && !reduced;
+    // Keep hold of the navbar if a page swaps it, and know whether the page is scrolled.
+    useEffect(() => {
+        if (!season) return;
+        const observer = new MutationObserver(() => setNav(current => (current?.isConnected ? current : findNav())));
+        observer.observe(document.body, { childList: true, subtree: true });
+        const onScroll = () => setScrolled(window.scrollY > 24);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("scroll", onScroll);
+        };
+    }, [season]);
+
+    const animated = particles && season !== null && enabled && !reduced;
     const kind = season?.particles;
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -128,19 +160,25 @@ export function SeasonalDecor() {
     const Icon = ICONS[season.id];
     const text = label(season, enabled, language);
 
+    const button = (
+        <button
+            type="button"
+            className="mastery-decor-toggle"
+            data-on={enabled}
+            data-placement={nav ? "nav" : "corner"}
+            data-scrolled={scrolled}
+            aria-label={text}
+            title={text}
+            data-season={season.id}
+            onClick={toggle}>
+            <Icon aria-hidden />
+        </button>
+    );
+
     return (
         <>
             {animated && <canvas ref={canvasRef} className="mastery-decor-canvas" aria-hidden="true" />}
-            <button
-                type="button"
-                className="mastery-decor-toggle"
-                data-on={enabled}
-                aria-label={text}
-                title={text}
-                data-season={season.id}
-                onClick={toggle}>
-                <Icon aria-hidden />
-            </button>
+            {nav ? createPortal(button, nav) : button}
         </>
     );
 }

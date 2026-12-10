@@ -17,13 +17,19 @@ export interface Season {
     from: readonly [number, number];
     to: readonly [number, number];
     particles: ParticleKind;
+    /**
+     * Whether the season switches itself on by date. A season that is not live is ready but off: it
+     * only shows as a preview (`?season=<id>`). To turn one on for real, set this to true.
+     */
+    live: boolean;
     /** What the toggle calls the decoration, per language. Other languages use English. */
     name: Record<"en" | "de", string>;
 }
 
 /**
- * In order of priority: the first season whose range holds today wins. To add a season: append an
- * entry here, give it a particle kind (or add one in seasonalField.ts) and a trim in seasonalCss.ts.
+ * In order of priority: the first live season whose range holds today wins. To add a season: append
+ * an entry here, give it a particle kind (or add one in seasonalField.ts) and a trim in
+ * seasonalCss.ts. Only winter (all of December) is live for now; the others are prepared and off.
  */
 export const SEASONS: readonly Season[] = [
     {
@@ -31,13 +37,15 @@ export const SEASONS: readonly Season[] = [
         from: [12, 31],
         to: [1, 3],
         particles: "confetti",
+        live: false,
         name: { en: "New Year decorations", de: "Silvester-Deko" },
     },
     {
         id: "christmas",
         from: [12, 1],
-        to: [12, 30],
+        to: [12, 31],
         particles: "snow",
+        live: true,
         name: { en: "Christmas decorations", de: "Weihnachtsdeko" },
     },
     {
@@ -45,6 +53,7 @@ export const SEASONS: readonly Season[] = [
         from: [10, 20],
         to: [11, 1],
         particles: "embers",
+        live: false,
         name: { en: "Halloween decorations", de: "Halloween-Deko" },
     },
     {
@@ -52,6 +61,7 @@ export const SEASONS: readonly Season[] = [
         from: [3, 20],
         to: [4, 30],
         particles: "petals",
+        live: false,
         name: { en: "Spring decorations", de: "Frühlingsdeko" },
     },
 ];
@@ -68,9 +78,9 @@ function inRange(date: Date, season: Season): boolean {
     return from <= to ? today >= from && today <= to : today >= from || today <= to;
 }
 
-/** The season that is on for this date, or null in between. */
-export function seasonForDate(date: Date): Season | null {
-    return SEASONS.find(season => inRange(date, season)) ?? null;
+/** The live season that is on for this date, or null in between. */
+export function seasonForDate(date: Date, seasons: readonly Season[] = SEASONS): Season | null {
+    return seasons.find(season => season.live && inRange(date, season)) ?? null;
 }
 
 export function seasonById(id: string | null | undefined): Season | null {
