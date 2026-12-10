@@ -91,14 +91,24 @@ export const SEASONAL_STYLE_ID = "mastery-seasonal-css";
 export function seasonalCss(): string {
     const rules: string[] = [
         `.mastery-decor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:calc(var(--z-sticky,30) + 1);}`,
-        `.mastery-decor-toggle{position:fixed;inset-inline-start:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:calc(var(--z-sticky,30) + 2);display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:9999px;border:2px solid var(--color-gm-line,#4a3f66);background:var(--color-gm-night,#1d1530);color:#bfe3ff;cursor:pointer;opacity:.85;transition:opacity .15s,border-color .15s,transform .15s;}`,
-        `.mastery-decor-toggle:hover{opacity:1;border-color:var(--color-gm-grape-hi,#9a7bff);}`,
-        `.mastery-decor-toggle:focus-visible{outline:3px solid var(--color-gm-cyan,#4cc9f0);outline-offset:2px;opacity:1;}`,
-        `.mastery-decor-toggle[data-on="false"]{color:var(--color-gm-ink-dim,#8d84a8);opacity:.6;}`,
-        `.mastery-decor-toggle[data-on="false"]:hover{opacity:1;}`,
-        `.mastery-decor-toggle svg{width:20px;height:20px;}`,
+        // The toggle. Its own look first, then where it sits: hanging from the navbar like an
+        // ornament (the usual place), or a round button in the corner when a page has no navbar.
+        `.mastery-decor-toggle{display:flex;align-items:center;justify-content:center;padding:0;border-radius:9999px;border:2px solid var(--color-gm-line,#4a3f66);background:var(--color-gm-night,#1d1530);color:#bfe3ff;cursor:pointer;transition:opacity .2s,translate .2s,border-color .15s;}`,
+        `.mastery-decor-toggle:hover{border-color:var(--color-gm-grape-hi,#9a7bff);}`,
+        `.mastery-decor-toggle:focus-visible{outline:3px solid var(--color-gm-cyan,#4cc9f0);outline-offset:2px;}`,
+        `.mastery-decor-toggle svg{width:16px;height:16px;}`,
+        `.mastery-decor-toggle[data-on="false"]{color:var(--color-gm-ink-dim,#8d84a8);}`,
         `.mastery-decor-toggle[data-on="false"] svg{opacity:.7;}`,
-        `.mastery-decor-toggle[data-on="false"]::after{content:"";position:absolute;width:26px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg);}`,
+        `.mastery-decor-toggle[data-on="false"]::after{content:"";position:absolute;width:20px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-45deg);}`,
+        `.mastery-decor-toggle[data-placement="nav"]{position:absolute;top:calc(100% + 10px);inset-inline-end:max(12px,env(safe-area-inset-right));width:28px;height:28px;z-index:1;transform-origin:50% -10px;}`,
+        // The hook it hangs from.
+        `.mastery-decor-toggle[data-placement="nav"]::before{content:"";position:absolute;bottom:100%;left:50%;width:2px;height:10px;margin-left:-1px;background:var(--color-gm-line,#4a3f66);pointer-events:none;}`,
+        `.mastery-decor-toggle[data-placement="nav"][data-on="true"]{animation:mastery-decor-sway 4s ease-in-out infinite;}`,
+        // Scrolled: content now passes under the bar, so the ornament steps aside (keyboard focus brings it back).
+        `.mastery-decor-toggle[data-placement="nav"][data-scrolled="true"]:not(:focus-visible){opacity:0;translate:0 -10px;pointer-events:none;}`,
+        `.mastery-decor-toggle[data-placement="corner"]{position:fixed;inset-inline-start:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:calc(var(--z-sticky,30) + 2);width:36px;height:36px;opacity:.85;}`,
+        `.mastery-decor-toggle[data-placement="corner"]:hover,.mastery-decor-toggle[data-placement="corner"]:focus-visible{opacity:1;}`,
+        `@keyframes mastery-decor-sway{0%,100%{rotate:-5deg}50%{rotate:5deg}}`,
         `@keyframes mastery-decor-glow-a{0%,100%{opacity:1}50%{opacity:.45}}`,
         `@keyframes mastery-decor-glow-b{0%,100%{opacity:.45}50%{opacity:1}}`,
     ];
@@ -115,7 +125,7 @@ export function seasonalCss(): string {
         }
     }
     rules.push(
-        `@media (prefers-reduced-motion: reduce){[data-mastery-nav]::before,[data-mastery-nav]::after{animation:none!important;}.mastery-decor-toggle{transition:none;}}`,
+        `@media (prefers-reduced-motion: reduce){[data-mastery-nav]::before,[data-mastery-nav]::after,.mastery-decor-toggle{animation:none!important;}.mastery-decor-toggle{transition:none;}}`,
     );
     // Print and forced-colours users get no decoration on the page.
     rules.push(`@media print{.mastery-decor-canvas,.mastery-decor-toggle{display:none!important;}}`);

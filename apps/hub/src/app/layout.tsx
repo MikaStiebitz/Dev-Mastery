@@ -90,7 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                         </AccountDialogProvider>
                     </HubAccountProvider>
                     <UpdateNotice />
-                    <SeasonalDecor />
+                    <SeasonalDecor particles />
                 </LanguageProvider>
             </body>
         </html>
