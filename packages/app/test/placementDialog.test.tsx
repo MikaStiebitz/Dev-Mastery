@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { createProgressStore } from "../src/store";
 import { PlacementDialog } from "../src/ui/PlacementDialog";
-import { demoApp } from "./fixture";
+import { demoApp, demoAppWithoutQuiz } from "./fixture";
 
-function setup(language = "en") {
-    const store = createProgressStore(demoApp);
+function setup(language = "en", app = demoApp) {
+    const store = createProgressStore(app);
     render(<PlacementDialog store={store} language={language} levelHref={id => `/levels/${id}/`} />);
     return store;
 }
@@ -24,8 +24,8 @@ describe("PlacementDialog", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("recommends a tier from the questions when the learner is not sure", () => {
-        const store = setup();
+    it("recommends a tier from the self-assessment when the app has no quiz", () => {
+        const store = setup("en", demoAppWithoutQuiz);
         fireEvent.click(screen.getByRole("button", { name: "Not sure? Answer a few questions" }));
         fireEvent.click(screen.getByRole("button", { name: "Daily" }));
         fireEvent.click(screen.getByRole("button", { name: "Yes" }));

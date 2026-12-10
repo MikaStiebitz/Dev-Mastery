@@ -1,5 +1,8 @@
 "use client";
 
+import type { QuizResult } from "@mastery/app/quiz";
+import { QuizRunner, QuizStartButton, QuizSummary, quizLength } from "@mastery/app/PlacementQuiz";
+import { createAppTranslator } from "@mastery/app/strings";
 import { useState, useEffect, type KeyboardEvent } from "react";
 import { Button } from "~/components/ui/button";
 import {
@@ -14,6 +17,7 @@ import { Check, Circle, Settings } from "lucide-react";
 import { useGameContext } from "~/contexts/GameContext";
 import { useLanguage } from "~/contexts/LanguageContext";
 import { difficulties } from "~/config/difficulties";
+import { GIT_PLACEMENT_QUIZ } from "~/config/placementQuiz";
 import { allStages } from "~/levels";
 import type { DifficultyLevel } from "~/types";
 
@@ -25,8 +29,14 @@ interface DifficultySelectorProps {
 
 export function DifficultySelector({ isOpen, onClose, isInitialSelection = false }: DifficultySelectorProps) {
     const { currentDifficulty, setCurrentDifficulty } = useGameContext();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel>(currentDifficulty);
+    // The optional one-minute quiz on the first visit (`@mastery/app/PlacementQuiz`): its result
+    // preselects the difficulty, the learner still confirms (or picks another).
+    const quizT = createAppTranslator(language);
+    const [quizRunning, setQuizRunning] = useState(false);
+    const [quizRun, setQuizRun] = useState(0);
+    const [quiz, setQuiz] = useState<{ result: QuizResult; timedOut: boolean } | null>(null);
 
     // Updates selectedDifficulty whenever currentDifficulty changes
     useEffect(() => {
@@ -82,7 +92,50 @@ export function DifficultySelector({ isOpen, onClose, isInitialSelection = false
                     </DialogDescription>
                 </DialogHeader>
 
+                {isInitialSelection && !quizRunning && !quiz && (
+                    <div className="mt-5">
+                        <QuizStartButton
+                            count={quizLength(GIT_PLACEMENT_QUIZ)}
+                            t={quizT}
+                            onClick={() => setQuizRunning(true)}
+                        />
+                    </div>
+                )}
+                {quizRunning && (
+                    <QuizRunner
+                        key={quizRun}
+                        bank={GIT_PLACEMENT_QUIZ}
+                        language={language}
+                        t={quizT}
+                        onCancel={() => setQuizRunning(false)}
+                        onDone={(result, timedOut) => {
+                            setQuizRunning(false);
+                            setQuiz({ result, timedOut });
+                            setSelectedDifficulty(result.tier);
+                        }}
+                    />
+                )}
+                {quiz && (
+                    <div>
+                        <QuizSummary result={quiz.result} language={language} t={quizT} timedOut={quiz.timedOut} />
+                        <p className="text-gm-lime mt-4 text-sm font-semibold">
+                            {quizT("placement.result", { tier: t(`difficulty.${quiz.result.tier}`) })}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setQuiz(null);
+                                setQuizRun(current => current + 1);
+                                setQuizRunning(true);
+                            }}
+                            className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2">
+                            {quizT("quiz.retake")}
+                        </button>
+                    </div>
+                )}
+
                 <div
+                    hidden={quizRunning}
                     role="radiogroup"
                     aria-label={t("difficulty.selectTitle")}
                     className="mt-5 grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
@@ -145,7 +198,7 @@ export function DifficultySelector({ isOpen, onClose, isInitialSelection = false
                     })}
                 </div>
 
-                <DialogFooter>
+                <DialogFooter hidden={quizRunning}>
                     {!isInitialSelection && (
                         <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
                             {t("difficulty.cancel")}

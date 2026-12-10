@@ -11,6 +11,7 @@ import { localize } from "../registry";
 import { useAppProgress, type ProgressStore } from "../store";
 import { createAppTranslator, type AppStringKey } from "../strings";
 import { PlacementQuestions } from "./PlacementQuestions";
+import { QuizFlow, QuizStartButton, quizLength } from "./PlacementQuiz";
 
 type LinkLike = ComponentType<{ href: string; className?: string; onClick?: () => void; children: ReactNode }>;
 
@@ -32,8 +33,9 @@ const DefaultLink: LinkLike = ({ href, className, onClick, children }) => (
 
 /**
  * The first-visit question, asked on whatever page a new learner lands on: what is your level?
- * Beginner, advanced or pro starts the matching course (and opens the ones before it); "not sure"
- * asks the app's placement questions and recommends a tier. Closing it counts as an answer
+ * Beginner, advanced or pro starts the matching course (and opens the ones before it). With a quiz bank
+ * in the config, a one-minute test (`PlacementQuiz.tsx`) is offered next to them; without one, "not
+ * sure" asks the app's self-assessment questions instead. Closing it counts as an answer
  * ("decide later"), so it is asked once and never nags. Mount it once in the app's root layout.
  */
 export function PlacementDialog({ store, language, levelHref, Link = DefaultLink, messages }: PlacementDialogProps) {
@@ -41,8 +43,10 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
     const progress = useAppProgress(store);
     const { app } = store;
     const questions = app.placement?.questions ?? [];
+    const bank = app.placement?.quiz ?? [];
     const [ready, setReady] = useState(false);
-    const [quiz, setQuiz] = useState(false);
+    // "pick": the three tiers; "questions": the self-assessment; "quiz": the one-minute test.
+    const [mode, setMode] = useState<"pick" | "questions" | "quiz">("pick");
     const [answers, setAnswers] = useState<Record<string, number>>({});
 
     // Server and first client render see an empty progress; wait for the real one before asking.
@@ -96,9 +100,29 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
                     <DialogDescription>{t("placement.dialog.intro")}</DialogDescription>
                 </DialogHeader>
 
-                {!quiz ? (
-                    <div className="mt-5 grid gap-2.5">{tiers.map(tier => startLink(tier, false))}</div>
-                ) : (
+                {mode === "pick" && (
+                    <>
+                        <div className="mt-5 grid gap-2.5">{tiers.map(tier => startLink(tier, false))}</div>
+                        {bank.length > 0 && (
+                            <div className="mt-4">
+                                <QuizStartButton count={quizLength(bank)} t={t} onClick={() => setMode("quiz")} />
+                            </div>
+                        )}
+                    </>
+                )}
+
+                {mode === "quiz" && (
+                    <QuizFlow
+                        store={store}
+                        language={language}
+                        t={t}
+                        levelHref={levelHref}
+                        Link={Link}
+                        onLeave={() => setMode("pick")}
+                    />
+                )}
+
+                {mode === "questions" && (
                     <>
                         <PlacementQuestions
                             questions={questions}
@@ -120,22 +144,24 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
                     </>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-x-5">
-                    {questions.length > 0 && (
+                {mode !== "quiz" && (
+                    <div className="mt-4 flex flex-wrap items-center gap-x-5">
+                        {questions.length > 0 && bank.length === 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setMode(current => (current === "questions" ? "pick" : "questions"))}
+                                className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2">
+                                {mode === "questions" ? t("placement.back") : t("placement.unsure")}
+                            </button>
+                        )}
                         <button
                             type="button"
-                            onClick={() => setQuiz(current => !current)}
-                            className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2">
-                            {quiz ? t("placement.back") : t("placement.unsure")}
+                            onClick={() => store.setPlacement(null)}
+                            className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2">
+                            {t("placement.later")}
                         </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={() => store.setPlacement(null)}
-                        className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2">
-                        {t("placement.later")}
-                    </button>
-                </div>
+                    </div>
+                )}
             </DialogContent>
         </Dialog>
     );

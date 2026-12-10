@@ -2,6 +2,7 @@
 
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { ArrowRight, Cpu, FolderTree, WifiOff } from "lucide-react";
 import Link from "next/link";
 
@@ -81,6 +82,7 @@ export function Home() {
 
             <div className="container mx-auto px-4">
                 <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />
+                <QuizDialogButton store={progressStore} language={language} levelHref={levelPath} Link={Link} className="mt-4" />
             </div>
 
             <CourseMap />

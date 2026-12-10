@@ -1,6 +1,7 @@
 import { defineApp, type AppConfig } from "@mastery/app/defineApp";
 
 import { ALL_ENTRIES, BATTLE_COURSE, COURSES } from "~/content";
+import { FRONTEND_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * Frontend Mastery as the framework sees it. The courses, their levels and the order come straight
@@ -37,6 +38,7 @@ export const frontendApp = defineApp({
         },
     ],
     placement: {
+        quiz: FRONTEND_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "box",

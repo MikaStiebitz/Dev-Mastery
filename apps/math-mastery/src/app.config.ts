@@ -2,6 +2,7 @@ import { defineApp, type AchievementConfig, type PlacementQuestion } from "@mast
 
 import { L } from "~/content/build";
 import { COURSES } from "~/content/courses";
+import { MATH_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * The placement question: four short problems from different school years. The median of the
@@ -135,7 +136,7 @@ export const mathApp = defineApp({
         description: course.description,
         levels: course.levels.map(level => ({ id: level.id, title: level.title, kind: "challenge" as const })),
     })),
-    placement: { questions: placement },
+    placement: { questions: placement, quiz: MATH_PLACEMENT_QUIZ },
     achievements,
     exams: COURSES.map(course => ({ course: course.id, passPercent: 70 })),
     xpPerLevel: 10,
