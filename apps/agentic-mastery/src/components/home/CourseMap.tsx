@@ -13,13 +13,14 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { KIND_ICONS, kindKey } from "~/lib/levels";
 import { progressStore, useHydrated } from "~/lib/progress";
 
-const TIER_ACCENT = {
+const COURSE_ACCENT: Record<string, string> = {
     beginner: "border-gm-lime-edge",
     advanced: "border-gm-cyan-edge",
     pro: "border-gm-grape-hi",
-} as const;
+    toolbox: "border-gm-gold-edge",
+};
 
-/** The three courses with their levels, the exam and the certificate. */
+/** The courses with their levels, the exam and the certificate. */
 export function CourseMap() {
     const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
@@ -27,7 +28,7 @@ export function CourseMap() {
     const tier = createAppTranslator(language);
 
     return (
-        <div className="mt-10 grid gap-6 lg:grid-cols-3 lg:items-start">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 md:items-start xl:grid-cols-4">
             {COURSES.map(course => {
                 const config = agenticApp.findCourse(course.id)!;
                 const unlocked = isCourseUnlocked(agenticApp, progress, config);
@@ -38,12 +39,13 @@ export function CourseMap() {
                 const passed = examResult !== undefined && examResult.percent >= EXAM_PASS_PERCENT;
                 const started = sum.done > 0;
                 const first = course.levels[0]!;
+                const required = agenticApp.requiredCourse(config);
                 return (
                     <section
                         key={course.id}
                         id={`course-${course.id}`}
                         aria-labelledby={`title-${course.id}`}
-                        className={`bg-gm-night scroll-mt-24 rounded-[1.4rem] border-2 p-5 sm:p-6 ${TIER_ACCENT[course.tier]} ${
+                        className={`bg-gm-night scroll-mt-24 rounded-[1.4rem] border-2 p-5 sm:p-6 ${COURSE_ACCENT[course.id] ?? "border-gm-line"} ${
                             unlocked ? "" : "opacity-90"
                         }`}>
                         <p className="text-gm-cyan text-xs font-bold tracking-wider uppercase">
@@ -144,7 +146,7 @@ export function CourseMap() {
                                 <>
                                     <p className="text-gm-ink-dim flex items-center gap-2 text-sm">
                                         <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                        {t("course.locked")}
+                                        {t("course.locked", { course: required ? pick(required.title) : "" })}
                                     </p>
                                     <button
                                         type="button"

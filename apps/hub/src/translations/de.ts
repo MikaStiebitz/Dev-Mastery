@@ -96,7 +96,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",
     "agentic.pitch":
         "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
-    "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 3 Kurse · Prüfung + Zertifikat",
+    "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 4 Kurse · Tool-Verzeichnis · Prüfung + Zertifikat",
     "robotics.pitch":
         "Die Theorie hinter Robotern zum Anfassen: Widerstände für echte Schaltungen wählen, eine H-Brücke schalten, Koordinatensysteme drehen, einen Roboterarm steuern und seine inverse Kinematik lösen, einen Radroboter programmieren und einen PID-Regler an einer Live-Simulation einstellen. Mit eingebautem Taschenrechner für die Mathe.",
     "robotics.facts": "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",

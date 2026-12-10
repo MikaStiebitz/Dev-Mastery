@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return [
         { url: url("/"), changeFrequency: "weekly", priority: 1 },
         { url: url("/cheatsheet/"), changeFrequency: "monthly", priority: 0.6 },
+        { url: url("/directory/"), changeFrequency: "monthly", priority: 0.7 },
         { url: url("/achievements/"), changeFrequency: "monthly", priority: 0.3 },
         ...COURSES.map(course => ({
             url: url(examPath(course.id)),

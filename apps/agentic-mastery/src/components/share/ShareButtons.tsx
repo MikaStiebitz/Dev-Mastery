@@ -16,7 +16,7 @@ function AgenticShareTrigger(props: Omit<ShareTriggerProps<AgenticShareCard>, "a
     return <ShareTrigger {...props} adapter={agenticShareAdapter} t={t} language={language} />;
 }
 
-/** "Share progress": levels, stars, XP and the three courses. Built when pressed, from the device's progress then. */
+/** "Share progress": levels, stars, XP and the courses. Built when pressed, from the device's progress then. */
 export function ShareProgressButton(props: ButtonProps) {
     const { t, pick } = useI18n();
     return (

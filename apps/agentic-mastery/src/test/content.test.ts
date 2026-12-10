@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { ALL_LEVELS, COURSES, EXAM_QUESTIONS, type Exercise, type Question, type Rule } from "~/content";
+import {
+    ALL_LEVELS,
+    CORE_COURSE_IDS,
+    COURSES,
+    EXAM_QUESTIONS,
+    type Exercise,
+    type Question,
+    type Rule,
+} from "~/content";
 import { assemble, validateBuilder, type Picks } from "~/lib/builders";
 import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, riskIds, shuffled } from "~/lib/exercises";
 import { gradeRewrite, ruleMet } from "~/lib/rubric";
@@ -148,8 +156,8 @@ function checkExercise(exercise: Exercise, where: string) {
 }
 
 describe.each(COURSES.map(course => [course.id, course] as const))("course %s", (_id, course) => {
-    it("has an id equal to its tier and a sensible size", () => {
-        expect(course.id).toBe(course.tier);
+    it("has a permanent id (the first three equal their tier) and a sensible size", () => {
+        if (CORE_COURSE_IDS.includes(course.id)) expect(course.id).toBe(course.tier);
         expect(course.levels.length).toBeGreaterThanOrEqual(10);
         expect(course.levels.length).toBeLessThanOrEqual(16);
     });
@@ -214,8 +222,9 @@ describe("across the app", () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it("has the three courses in teaching order", () => {
-        expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro"]);
+    it("has the courses in their permanent order", () => {
+        expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro", "toolbox"]);
+        expect(CORE_COURSE_IDS).toEqual(["beginner", "advanced", "pro"]);
     });
 
     it("rule evaluation folds case and accents", () => {

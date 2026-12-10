@@ -13,7 +13,7 @@ export interface ShareContext {
 
 export const SOCIAL_FORMATS: readonly ShareFormatId[] = ["landscape", "square", "story"];
 
-/** The progress across all courses: levels, stars, XP and the three courses as stations. */
+/** The progress across all courses: levels, stars, XP and the courses as stations. */
 export interface ProgressShareCard {
     kind: "progress";
     levelsDone: number;
