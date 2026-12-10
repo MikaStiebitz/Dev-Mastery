@@ -1,0 +1,1247 @@
+import { choices, fracInput, fracTex, gen, L, num, paren } from "./build";
+import type { Level } from "./types";
+
+/** Course 9, upper school and first semester: vectors, matrices, linear systems, eigenvalues. */
+
+type Vec = number[];
+type Mat = number[][];
+
+const vecTex = (v: readonly number[]) => `\\begin{pmatrix} ${v.map(num).join(" \\\\ ")} \\end{pmatrix}`;
+const matTex = (m: readonly (readonly number[])[]) =>
+    `\\begin{pmatrix} ${m.map(row => row.map(num).join(" & ")).join(" \\\\ ")} \\end{pmatrix}`;
+const dot = (a: Vec, b: Vec) => a.reduce((sum, x, i) => sum + x * b[i]!, 0);
+const cross = (a: Vec, b: Vec): Vec => [
+    a[1]! * b[2]! - a[2]! * b[1]!,
+    a[2]! * b[0]! - a[0]! * b[2]!,
+    a[0]! * b[1]! - a[1]! * b[0]!,
+];
+const matMul = (a: Mat, b: Mat): Mat =>
+    a.map(row => b[0]!.map((_, j) => row.reduce((sum, x, k) => sum + x * b[k]![j]!, 0)));
+const det2 = (m: Mat) => m[0]![0]! * m[1]![1]! - m[0]![1]! * m[1]![0]!;
+const det3 = (m: Mat) =>
+    m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) -
+    m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) +
+    m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
+
+type R = { int(a: number, b: number): number; nonzero(a: number, b: number): number };
+const randomVec = (rng: R, n: number, range = 5): Vec => Array.from({ length: n }, () => rng.int(-range, range));
+const randomMat = (rng: R, rows: number, columns: number, range = 4): Mat =>
+    Array.from({ length: rows }, () => randomVec(rng, columns, range));
+const fields = (values: readonly number[], labels?: readonly string[]) =>
+    values.map((answer, i) => ({ answer, ...(labels ? { label: labels[i] } : {}) }));
+
+export const LINEAR_ALGEBRA: readonly Level[] = [
+    {
+        id: "vectors",
+        title: L("Vectors", "Vektoren"),
+        summary: L(
+            "Arrows with direction and length: adding, scaling, length.",
+            "Pfeile mit Richtung und Länge: addieren, vervielfachen, Länge.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A **vector** $\\vec{v} = \\binom{3}{2}$ is a shift: 3 right, 2 up. It has no fixed place. Vectors add tip to tail, and a number stretches them.",
+                    "Ein **Vektor** $\\vec{v} = \\binom{3}{2}$ ist eine Verschiebung: 3 nach rechts, 2 nach oben. Er hat keinen festen Ort. Vektoren addiert man Spitze an Fuß, eine Zahl streckt sie.",
+                ),
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-1, 7, -1, 5],
+                    items: [
+                        { kind: "vector", to: [3, 1], tone: "cyan", label: "a" },
+                        { kind: "vector", from: [3, 1], to: [5, 4], tone: "lime", label: "b" },
+                        { kind: "vector", to: [5, 4], tone: "coral", label: "a + b" },
+                    ],
+                },
+            },
+            {
+                type: "math",
+                tex: [
+                    "\\vec{a} + \\vec{b} = \\begin{pmatrix} a_1 + b_1 \\\\ a_2 + b_2 \\end{pmatrix} \\qquad r \\cdot \\vec{a} = \\begin{pmatrix} r a_1 \\\\ r a_2 \\end{pmatrix}",
+                    "|\\vec{a}| = \\sqrt{a_1^2 + a_2^2 + a_3^2}",
+                    "\\overrightarrow{AB} = B - A",
+                ],
+            },
+        ],
+        tasks: [
+            gen("combination", rng => {
+                const a = randomVec(rng, 3);
+                const b = randomVec(rng, 3);
+                const r = rng.nonzero(-3, 3);
+                const s = rng.nonzero(-3, 3);
+                const result = a.map((x, i) => r * x + s * b[i]!);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $${num(r)}${vecTex(a)} ${s < 0 ? "-" : "+"} ${Math.abs(s) === 1 ? "" : num(Math.abs(s))}${vecTex(b)}$.`,
+                        `Berechne $${num(r)}${vecTex(a)} ${s < 0 ? "-" : "+"} ${Math.abs(s) === 1 ? "" : num(Math.abs(s))}${vecTex(b)}$.`,
+                    ),
+                    fields: fields(result),
+                    columns: 1,
+                    explain: L(`Component by component: $${vecTex(result)}$`, `Komponentenweise: $${vecTex(result)}$`),
+                };
+            }),
+            gen("between", rng => {
+                const a = randomVec(rng, 3);
+                const b = randomVec(rng, 3);
+                const ab = b.map((x, i) => x - a[i]!);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$A(${a.join(" \\mid ")})$, $B(${b.join(" \\mid ")})$. Calculate $\\overrightarrow{AB}$.`,
+                        `$A(${a.join(" \\mid ")})$, $B(${b.join(" \\mid ")})$. Berechne $\\overrightarrow{AB}$.`,
+                    ),
+                    fields: fields(ab),
+                    columns: 1,
+                    explain: L(`$B - A = ${vecTex(ab)}$`, `$B - A = ${vecTex(ab)}$`),
+                };
+            }),
+            gen("length", rng => {
+                const v = rng
+                    .pick([
+                        [1, 2, 2],
+                        [2, 3, 6],
+                        [1, 4, 8],
+                        [2, 6, 9],
+                        [4, 4, 7],
+                        [2, 10, 11],
+                        [6, 6, 7],
+                    ])
+                    .map(x => x * (rng.int(0, 1) ? -1 : 1));
+                const length = Math.round(Math.hypot(...v));
+                return {
+                    kind: "number",
+                    prompt: L(`How long is $${vecTex(v)}$?`, `Wie lang ist $${vecTex(v)}$?`),
+                    fields: [{ label: "$|\\vec{v}| =$", answer: length }],
+                    explain: L(
+                        `$\\sqrt{${v.map(x => `${paren(x)}^2`).join(" + ")}} = \\sqrt{${length * length}} = ${length}$`,
+                        `$\\sqrt{${v.map(x => `${paren(x)}^2`).join(" + ")}} = \\sqrt{${length * length}} = ${length}$`,
+                    ),
+                };
+            }),
+            gen("draw-sum", rng => {
+                const a: [number, number] = [rng.int(-3, 3), rng.int(-3, 3)];
+                const b: [number, number] = [rng.int(-3, 3), rng.int(-3, 3)];
+                return {
+                    kind: "points",
+                    prompt: L(
+                        `Starting at the origin, where does the tip of $\\vec{a} + \\vec{b}$ land? Place it.`,
+                        `Vom Ursprung aus: Wo landet die Spitze von $\\vec{a} + \\vec{b}$? Setze sie.`,
+                    ),
+                    view: [-7, 7, -7, 7],
+                    items: [
+                        { kind: "vector", to: a, tone: "cyan", label: "a" },
+                        { kind: "vector", to: b, tone: "lime", label: "b" },
+                    ],
+                    answer: [[a[0] + b[0], a[1] + b[1]]],
+                    explain: L(
+                        `$\\binom{${a[0]}}{${a[1]}} + \\binom{${b[0]}}{${b[1]}} = \\binom{${a[0] + b[0]}}{${a[1] + b[1]}}$`,
+                        `$\\binom{${a[0]}}{${a[1]}} + \\binom{${b[0]}}{${b[1]}} = \\binom{${a[0] + b[0]}}{${a[1] + b[1]}}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "dot-product",
+        title: L("Dot product and angles", "Skalarprodukt und Winkel"),
+        summary: L(
+            "Multiplying vectors to a number: orthogonality and the angle between vectors.",
+            "Vektoren zu einer Zahl multiplizieren: Orthogonalität und der Winkel zwischen Vektoren.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: [
+                    "\\vec{a} \\cdot \\vec{b} = a_1 b_1 + a_2 b_2 + a_3 b_3",
+                    "\\cos\\varphi = \\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{a}| \\cdot |\\vec{b}|}",
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "Two vectors are **orthogonal** (at a right angle) exactly when their dot product is $0$. A positive dot product means an angle under 90°, a negative one over 90°.",
+                    "Zwei Vektoren sind **orthogonal** (stehen senkrecht), genau wenn ihr Skalarprodukt $0$ ist. Ein positives Skalarprodukt heißt Winkel unter 90°, ein negatives über 90°.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("compute", rng => {
+                const a = randomVec(rng, 3);
+                const b = randomVec(rng, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $${vecTex(a)} \\cdot ${vecTex(b)}$.`,
+                        `Berechne $${vecTex(a)} \\cdot ${vecTex(b)}$.`,
+                    ),
+                    fields: [{ answer: dot(a, b), form: "integer" }],
+                    explain: L(
+                        `$${a.map((x, i) => `${paren(x)} \\cdot ${paren(b[i]!)}`).join(" + ")} = ${dot(a, b)}$`,
+                        `$${a.map((x, i) => `${paren(x)} \\cdot ${paren(b[i]!)}`).join(" + ")} = ${dot(a, b)}$`,
+                    ),
+                };
+            }),
+            gen("orthogonal", rng => {
+                const a = [rng.nonzero(-4, 4), rng.nonzero(-4, 4), rng.int(-4, 4)];
+                const b1 = rng.int(-4, 4);
+                const b3 = rng.int(-4, 4);
+                // a·b = 0 with b = (b1, t, b3): t = -(a1 b1 + a3 b3) / a2
+                const numerator = -(a[0]! * b1 + a[2]! * b3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `For which $t$ is $${vecTex(a)}$ orthogonal to $\\begin{pmatrix} ${b1} \\\\ t \\\\ ${b3} \\end{pmatrix}$?`,
+                        `Für welches $t$ ist $${vecTex(a)}$ orthogonal zu $\\begin{pmatrix} ${b1} \\\\ t \\\\ ${b3} \\end{pmatrix}$?`,
+                    ),
+                    fields: [{ label: "$t =$", answer: fracInput(numerator, a[1]!) }],
+                    explain: L(
+                        `$${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$ gives $t = ${fracTex(numerator, a[1]!)}$.`,
+                        `$${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$ ergibt $t = ${fracTex(numerator, a[1]!)}$.`,
+                    ),
+                };
+            }),
+            gen("angle", rng => {
+                let a = randomVec(rng, 2, 5);
+                let b = randomVec(rng, 2, 5);
+                while (dot(a, a) === 0 || dot(b, b) === 0) [a, b] = [randomVec(rng, 2, 5), randomVec(rng, 2, 5)];
+                const angle = (Math.acos(dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b))) * 180) / Math.PI;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `What angle lies between $${vecTex(a)}$ and $${vecTex(b)}$? Round to one decimal.`,
+                        `Welcher Winkel liegt zwischen $${vecTex(a)}$ und $${vecTex(b)}$? Runde auf eine Nachkommastelle.`,
+                    ),
+                    fields: [
+                        { label: "$\\varphi \\approx$", answer: Math.round(angle * 10) / 10, tol: 0.051, unit: "°" },
+                    ],
+                    explain: L(
+                        `$\\cos\\varphi = \\frac{${dot(a, b)}}{\\sqrt{${dot(a, a)}} \\cdot \\sqrt{${dot(b, b)}}}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                        `$\\cos\\varphi = \\frac{${dot(a, b)}}{\\sqrt{${dot(a, a)}} \\cdot \\sqrt{${dot(b, b)}}}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                    ),
+                };
+            }),
+            gen("sign", rng => {
+                const a = randomVec(rng, 3);
+                const b = randomVec(rng, 3);
+                const d = dot(a, b);
+                const options = [
+                    { label: L("less than 90°", "kleiner als 90°"), ok: d > 0 },
+                    { label: L("exactly 90°", "genau 90°"), ok: d === 0 },
+                    { label: L("more than 90°", "größer als 90°"), ok: d < 0 },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `$\\vec{a} \\cdot \\vec{b} = ${d}$ (both not zero). What is the angle between them?`,
+                        `$\\vec{a} \\cdot \\vec{b} = ${d}$ (beide nicht null). Wie groß ist der Winkel zwischen ihnen?`,
+                    ),
+                    options: options.map(o => (o.ok ? { label: o.label, correct: true as const } : { label: o.label })),
+                    explain: L(
+                        "The sign of the dot product is the sign of $\\cos\\varphi$.",
+                        "Das Vorzeichen des Skalarprodukts ist das Vorzeichen von $\\cos\\varphi$.",
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "cross-product",
+        title: L("Cross product", "Kreuzprodukt"),
+        summary: L(
+            "A vector perpendicular to two others, and the area they span.",
+            "Ein Vektor senkrecht zu zwei anderen, und die Fläche, die sie aufspannen.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: "\\vec{a} \\times \\vec{b} = \\begin{pmatrix} a_2 b_3 - a_3 b_2 \\\\ a_3 b_1 - a_1 b_3 \\\\ a_1 b_2 - a_2 b_1 \\end{pmatrix}",
+            },
+            {
+                type: "text",
+                text: L(
+                    "$\\vec{a} \\times \\vec{b}$ is orthogonal to both, follows the right-hand rule, and its length is the area of the parallelogram spanned by $\\vec{a}$ and $\\vec{b}$. The triangle has half that area.",
+                    "$\\vec{a} \\times \\vec{b}$ steht senkrecht auf beiden, folgt der Rechte-Hand-Regel, und seine Länge ist der Flächeninhalt des von $\\vec{a}$ und $\\vec{b}$ aufgespannten Parallelogramms. Das Dreieck hat die Hälfte.",
+                ),
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "Order matters: $\\vec{b} \\times \\vec{a} = -(\\vec{a} \\times \\vec{b})$.",
+                    "Die Reihenfolge zählt: $\\vec{b} \\times \\vec{a} = -(\\vec{a} \\times \\vec{b})$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("compute", rng => {
+                const a = randomVec(rng, 3, 4);
+                const b = randomVec(rng, 3, 4);
+                const c = cross(a, b);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $${vecTex(a)} \\times ${vecTex(b)}$.`,
+                        `Berechne $${vecTex(a)} \\times ${vecTex(b)}$.`,
+                    ),
+                    fields: fields(c),
+                    columns: 1,
+                    explain: L(
+                        `$${vecTex(c)}$; check: the dot product with both is 0.`,
+                        `$${vecTex(c)}$; Probe: Das Skalarprodukt mit beiden ist 0.`,
+                    ),
+                };
+            }),
+            gen("area", rng => {
+                let a = randomVec(rng, 3, 4);
+                let b = randomVec(rng, 3, 4);
+                while (dot(cross(a, b), cross(a, b)) === 0) [a, b] = [randomVec(rng, 3, 4), randomVec(rng, 3, 4)];
+                const c = cross(a, b);
+                const squared = dot(c, c);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `What is the area of the parallelogram spanned by $${vecTex(a)}$ and $${vecTex(b)}$? Exactly (a root is fine).`,
+                        `Wie groß ist der Flächeninhalt des von $${vecTex(a)}$ und $${vecTex(b)}$ aufgespannten Parallelogramms? Exakt (eine Wurzel ist in Ordnung).`,
+                    ),
+                    fields: [{ label: "$A =$", answer: `sqrt(${squared})`, form: "exact" }],
+                    explain: L(
+                        `$\\vec{a} \\times \\vec{b} = ${vecTex(c)}$, $A = \\sqrt{${squared}}${Number.isInteger(Math.sqrt(squared)) ? ` = ${Math.sqrt(squared)}` : ` \\approx ${num(Math.round(Math.sqrt(squared) * 100) / 100)}`}$`,
+                        `$\\vec{a} \\times \\vec{b} = ${vecTex(c)}$, $A = \\sqrt{${squared}}${Number.isInteger(Math.sqrt(squared)) ? ` = ${Math.sqrt(squared)}` : ` \\approx ${num(Math.round(Math.sqrt(squared) * 100) / 100)}`}$`,
+                    ),
+                };
+            }),
+            gen("order", rng => {
+                let c = randomVec(rng, 3, 6);
+                while (c.every(x => x === 0)) c = randomVec(rng, 3, 6);
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `$\\vec{a} \\times \\vec{b} = ${vecTex(c)}$. What is $\\vec{b} \\times \\vec{a}$?`,
+                        `$\\vec{a} \\times \\vec{b} = ${vecTex(c)}$. Was ist $\\vec{b} \\times \\vec{a}$?`,
+                    ),
+                    options: choices(rng, `$${vecTex(c.map(x => -x))}$`, [
+                        `$${vecTex(c)}$`,
+                        `$${vecTex([0, 0, 0])}$`,
+                        `$${vecTex([c[2]!, c[1]!, c[0]!])}$`,
+                    ]),
+                    explain: L(
+                        "Swapping the factors flips the sign.",
+                        "Vertauschen der Faktoren dreht das Vorzeichen um.",
+                    ),
+                };
+            }),
+            gen("unit", rng => {
+                const axes = [
+                    { a: "\\vec{e}_1", b: "\\vec{e}_2", c: [0, 0, 1] },
+                    { a: "\\vec{e}_2", b: "\\vec{e}_3", c: [1, 0, 0] },
+                    { a: "\\vec{e}_3", b: "\\vec{e}_1", c: [0, 1, 0] },
+                    { a: "\\vec{e}_2", b: "\\vec{e}_1", c: [0, 0, -1] },
+                ];
+                const pick = axes[rng.int(0, axes.length - 1)]!;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $${pick.a} \\times ${pick.b}$ (unit vectors along the axes).`,
+                        `Berechne $${pick.a} \\times ${pick.b}$ (Einheitsvektoren entlang der Achsen).`,
+                    ),
+                    fields: fields(pick.c),
+                    columns: 1,
+                    explain: L(
+                        `$${vecTex(pick.c)}$ by the right-hand rule.`,
+                        `$${vecTex(pick.c)}$ nach der Rechte-Hand-Regel.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "lines-planes",
+        title: L("Lines and planes in space", "Geraden und Ebenen im Raum"),
+        summary: L(
+            "Parametric and normal forms, points on lines and planes.",
+            "Parameter- und Normalenform, Punkte auf Geraden und Ebenen.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: [
+                    "g: \\vec{x} = \\vec{p} + t \\cdot \\vec{u}",
+                    "E: \\vec{n} \\cdot (\\vec{x} - \\vec{p}) = 0 \\iff n_1 x_1 + n_2 x_2 + n_3 x_3 = d",
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "A line needs a point and a direction vector. A plane needs a point and a **normal vector** $\\vec{n}$ orthogonal to it; then $d = \\vec{n} \\cdot \\vec{p}$.",
+                    "Eine Gerade braucht einen Punkt und einen Richtungsvektor. Eine Ebene braucht einen Punkt und einen **Normalenvektor** $\\vec{n}$, der senkrecht auf ihr steht; dann ist $d = \\vec{n} \\cdot \\vec{p}$.",
+                ),
+            },
+            {
+                type: "math",
+                tex: "\\text{distance}(Q, E) = \\frac{|\\vec{n} \\cdot \\vec{q} - d|}{|\\vec{n}|}",
+                caption: L(
+                    "Distance of a point from a plane (Hesse normal form).",
+                    "Abstand eines Punktes von einer Ebene (Hesse'sche Normalform).",
+                ),
+            },
+        ],
+        tasks: [
+            gen("point-on-line", rng => {
+                const p = randomVec(rng, 3);
+                const u = randomVec(rng, 3, 3).map((x, i) => (i === 0 && x === 0 ? 1 : x));
+                const t = rng.nonzero(-3, 3);
+                const q = p.map((x, i) => x + t * u[i]!);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$. For which $t$ is the point $Q(${q.join(" \\mid ")})$ reached?`,
+                        `$g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$. Für welches $t$ wird der Punkt $Q(${q.join(" \\mid ")})$ erreicht?`,
+                    ),
+                    fields: [{ label: "$t =$", answer: t, form: "integer" }],
+                    explain: L(
+                        `First component: $${p[0]} + t \\cdot ${paren(u[0]!)} = ${q[0]}$, so $t = ${t}$; the others agree.`,
+                        `Erste Komponente: $${p[0]} + t \\cdot ${paren(u[0]!)} = ${q[0]}$, also $t = ${t}$; die anderen passen.`,
+                    ),
+                };
+            }),
+            gen("plane-d", rng => {
+                const n = randomVec(rng, 3, 4).map((x, i) => (i === 2 && x === 0 ? 1 : x));
+                const p = randomVec(rng, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A plane has normal vector $${vecTex(n)}$ and contains $P(${p.join(" \\mid ")})$. Write it as $${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = d$: what is $d$?`,
+                        `Eine Ebene hat den Normalenvektor $${vecTex(n)}$ und enthält $P(${p.join(" \\mid ")})$. Schreibe sie als $${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = d$: Wie groß ist $d$?`,
+                    ),
+                    fields: [{ label: "$d =$", answer: dot(n, p), form: "integer" }],
+                    explain: L(
+                        `$d = \\vec{n} \\cdot \\vec{p} = ${dot(n, p)}$`,
+                        `$d = \\vec{n} \\cdot \\vec{p} = ${dot(n, p)}$`,
+                    ),
+                };
+            }),
+            gen("intersection", rng => {
+                const n = [rng.nonzero(-3, 3), rng.int(-3, 3), rng.int(-3, 3)];
+                const u = [rng.nonzero(-2, 2), rng.int(-2, 2), rng.int(-2, 2)];
+                while (dot(n, u) === 0) u[0] = u[0]! + 1;
+                const p = randomVec(rng, 3, 4);
+                const t = rng.int(-3, 3);
+                const s = p.map((x, i) => x + t * u[i]!);
+                const d = dot(n, s);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Where does $g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$ meet $E: ${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = ${d}$?`,
+                        `Wo schneidet $g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$ die Ebene $E: ${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = ${d}$?`,
+                    ),
+                    fields: fields(s, ["$x_1 =$", "$x_2 =$", "$x_3 =$"]),
+                    hint: L(
+                        "Put the line into the plane equation and solve for t.",
+                        "Setze die Gerade in die Ebenengleichung ein und löse nach t auf.",
+                    ),
+                    explain: L(
+                        `$t = ${t}$, so $S(${s.join(" \\mid ")})$.`,
+                        `$t = ${t}$, also $S(${s.join(" \\mid ")})$.`,
+                    ),
+                };
+            }),
+            gen("distance", rng => {
+                const n = rng.pick([
+                    [1, 2, 2],
+                    [2, 3, 6],
+                    [2, 1, 2],
+                    [1, 4, 8],
+                    [0, 3, 4],
+                ]);
+                const length = Math.round(Math.hypot(...n));
+                const d = rng.int(-10, 10);
+                const q = randomVec(rng, 3, 4);
+                const value = Math.abs(dot(n, q) - d) / length;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `How far is $Q(${q.join(" \\mid ")})$ from the plane $${n[0]}x_1 + ${n[1]}x_2 + ${n[2]}x_3 = ${d}$?`,
+                        `Wie weit ist $Q(${q.join(" \\mid ")})$ von der Ebene $${n[0]}x_1 + ${n[1]}x_2 + ${n[2]}x_3 = ${d}$ entfernt?`,
+                    ),
+                    fields: [{ answer: fracInput(Math.abs(dot(n, q) - d), length) }],
+                    explain: L(
+                        `$\\frac{|${dot(n, q)} - ${paren(d)}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
+                        `$\\frac{|${dot(n, q)} - ${paren(d)}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "matrices",
+        title: L("Matrices", "Matrizen"),
+        summary: L(
+            "Tables of numbers: adding, multiplying, transposing.",
+            "Zahlentabellen: addieren, multiplizieren, transponieren.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "An $m \\times n$ matrix has $m$ rows and $n$ columns. In the product $AB$, entry $(i, j)$ is row $i$ of $A$ times column $j$ of $B$ (a dot product), so $A$ needs as many columns as $B$ has rows.",
+                    "Eine $m \\times n$-Matrix hat $m$ Zeilen und $n$ Spalten. Im Produkt $AB$ ist der Eintrag $(i, j)$ Zeile $i$ von $A$ mal Spalte $j$ von $B$ (ein Skalarprodukt); $A$ braucht also so viele Spalten, wie $B$ Zeilen hat.",
+                ),
+            },
+            {
+                type: "math",
+                tex: "\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} \\begin{pmatrix} 5 & 6 \\\\ 7 & 8 \\end{pmatrix} = \\begin{pmatrix} 19 & 22 \\\\ 43 & 50 \\end{pmatrix}",
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "Matrix multiplication is not commutative: usually $AB \\ne BA$.",
+                    "Matrizenmultiplikation ist nicht kommutativ: meist ist $AB \\ne BA$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("product", rng => {
+                const a = randomMat(rng, 2, 2);
+                const b = randomMat(rng, 2, 2);
+                const c = matMul(a, b);
+                return {
+                    kind: "number",
+                    prompt: L(`Calculate $${matTex(a)} ${matTex(b)}$.`, `Berechne $${matTex(a)} ${matTex(b)}$.`),
+                    fields: fields(c.flat()),
+                    columns: 2,
+                    explain: L(
+                        `$${matTex(c)}$; top left: $${paren(a[0]![0]!)} \\cdot ${paren(b[0]![0]!)} + ${paren(a[0]![1]!)} \\cdot ${paren(b[1]![0]!)} = ${c[0]![0]}$`,
+                        `$${matTex(c)}$; oben links: $${paren(a[0]![0]!)} \\cdot ${paren(b[0]![0]!)} + ${paren(a[0]![1]!)} \\cdot ${paren(b[1]![0]!)} = ${c[0]![0]}$`,
+                    ),
+                };
+            }),
+            gen("matrix-vector", rng => {
+                const a = randomMat(rng, 3, 3, 3);
+                const v = randomVec(rng, 3, 4);
+                const result = a.map(row => dot(row, v));
+                return {
+                    kind: "number",
+                    prompt: L(`Calculate $${matTex(a)} ${vecTex(v)}$.`, `Berechne $${matTex(a)} ${vecTex(v)}$.`),
+                    fields: fields(result),
+                    columns: 1,
+                    explain: L(
+                        `Each row times the vector: $${vecTex(result)}$`,
+                        `Jede Zeile mal den Vektor: $${vecTex(result)}$`,
+                    ),
+                };
+            }),
+            gen("size", rng => {
+                const m = rng.int(1, 4);
+                const n = rng.int(1, 4);
+                const p = rng.int(1, 4);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$A$ is a $${m} \\times ${n}$ matrix, $B$ a $${n} \\times ${p}$ matrix. $AB$ is an $r \\times s$ matrix: what are $r$ and $s$?`,
+                        `$A$ ist eine $${m} \\times ${n}$-Matrix, $B$ eine $${n} \\times ${p}$-Matrix. $AB$ ist eine $r \\times s$-Matrix: Wie groß sind $r$ und $s$?`,
+                    ),
+                    fields: [
+                        { label: "$r =$", answer: m, form: "integer" },
+                        { label: "$s =$", answer: p, form: "integer" },
+                    ],
+                    explain: L(
+                        `Rows from $A$, columns from $B$: $${m} \\times ${p}$.`,
+                        `Zeilen von $A$, Spalten von $B$: $${m} \\times ${p}$.`,
+                    ),
+                };
+            }),
+            gen("transpose", rng => {
+                const a = randomMat(rng, 2, 3);
+                const t = [0, 1, 2].map(j => a.map(row => row[j]!));
+                return {
+                    kind: "number",
+                    prompt: L(`Write down $A^T$ for $A = ${matTex(a)}$.`, `Gib $A^T$ an für $A = ${matTex(a)}$.`),
+                    fields: fields(t.flat()),
+                    columns: 2,
+                    explain: L(`Rows become columns: $${matTex(t)}$`, `Zeilen werden Spalten: $${matTex(t)}$`),
+                };
+            }),
+        ],
+    },
+    {
+        id: "gauss",
+        title: L("Gaussian elimination", "Gauß-Verfahren"),
+        summary: L(
+            "Solving linear systems step by step with row operations.",
+            "Lineare Gleichungssysteme Schritt für Schritt mit Zeilenumformungen lösen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "Write the system as an augmented matrix. Allowed moves: swap rows, multiply a row by a non-zero number, add a multiple of one row to another. Aim for a staircase (row echelon form), then solve from the bottom up.",
+                    "Schreibe das System als erweiterte Matrix. Erlaubt: Zeilen tauschen, eine Zeile mit einer Zahl ungleich 0 multiplizieren, ein Vielfaches einer Zeile zu einer anderen addieren. Ziel ist eine Treppe (Zeilenstufenform), dann von unten nach oben auflösen.",
+                ),
+            },
+            {
+                type: "math",
+                tex: "\\left(\\begin{array}{ccc|c} 1 & 1 & 1 & 6 \\\\ 0 & 1 & 2 & 8 \\\\ 0 & 0 & 1 & 3 \\end{array}\\right) \\Rightarrow z = 3,\\ y = 2,\\ x = 1",
+            },
+            {
+                type: "note",
+                tone: "tip",
+                text: L(
+                    "A row $0\\ 0\\ 0 \\mid 5$ means no solution; a row of zeros only means a free parameter (infinitely many solutions).",
+                    "Eine Zeile $0\\ 0\\ 0 \\mid 5$ heißt: keine Lösung; eine reine Nullzeile heißt: ein freier Parameter (unendlich viele Lösungen).",
+                ),
+            },
+        ],
+        tasks: [
+            gen("solve-3", rng => {
+                for (;;) {
+                    const m = randomMat(rng, 3, 3, 3);
+                    if (det3(m) === 0) continue;
+                    const x = randomVec(rng, 3, 4);
+                    const b = m.map(row => dot(row, x));
+                    const row = (r: number[], rhs: number) =>
+                        `${r
+                            .map((c, i) => ({ c, v: ["x", "y", "z"][i]! }))
+                            .filter(t => t.c !== 0)
+                            .map(
+                                (t, i) =>
+                                    `${i === 0 ? (t.c < 0 ? "-" : "") : t.c < 0 ? " - " : " + "}${Math.abs(t.c) === 1 ? "" : Math.abs(t.c)}${t.v}`,
+                            )
+                            .join("")} = ${rhs}`;
+                    return {
+                        kind: "number",
+                        prompt: L(
+                            `Solve: $\\begin{cases} ${m.map((r, i) => row(r, b[i]!)).join(" \\\\ ")} \\end{cases}$`,
+                            `Löse: $\\begin{cases} ${m.map((r, i) => row(r, b[i]!)).join(" \\\\ ")} \\end{cases}$`,
+                        ),
+                        fields: fields(x, ["$x =$", "$y =$", "$z =$"]),
+                        explain: L(
+                            `$x = ${x[0]}$, $y = ${x[1]}$, $z = ${x[2]}$. Check by putting them into every equation.`,
+                            `$x = ${x[0]}$, $y = ${x[1]}$, $z = ${x[2]}$. Probe: in jede Gleichung einsetzen.`,
+                        ),
+                    };
+                }
+            }),
+            gen("back-substitution", rng => {
+                const x = randomVec(rng, 3, 5);
+                const a = rng.int(-3, 3);
+                const b = rng.int(-3, 3);
+                const c = rng.int(-3, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Solve from the bottom up: $\\left(\\begin{array}{ccc|c} 1 & ${a} & ${b} & ${x[0]! + a * x[1]! + b * x[2]!} \\\\ 0 & 1 & ${c} & ${x[1]! + c * x[2]!} \\\\ 0 & 0 & 1 & ${x[2]} \\end{array}\\right)$`,
+                        `Löse von unten nach oben: $\\left(\\begin{array}{ccc|c} 1 & ${a} & ${b} & ${x[0]! + a * x[1]! + b * x[2]!} \\\\ 0 & 1 & ${c} & ${x[1]! + c * x[2]!} \\\\ 0 & 0 & 1 & ${x[2]} \\end{array}\\right)$`,
+                    ),
+                    fields: fields(x, ["$x_1 =$", "$x_2 =$", "$x_3 =$"]),
+                    explain: L(
+                        `$x_3 = ${x[2]}$, $x_2 = ${x[1]! + c * x[2]!} - ${paren(c)} \\cdot ${paren(x[2]!)} = ${x[1]}$, $x_1 = ${x[0]}$`,
+                        `$x_3 = ${x[2]}$, $x_2 = ${x[1]! + c * x[2]!} - ${paren(c)} \\cdot ${paren(x[2]!)} = ${x[1]}$, $x_1 = ${x[0]}$`,
+                    ),
+                };
+            }),
+            gen("solutions", rng => {
+                const kind = rng.pick(["none", "one", "many"] as const);
+                const last =
+                    kind === "one"
+                        ? `0 & 0 & ${rng.nonzero(-4, 4)} & ${rng.int(-5, 5)}`
+                        : kind === "none"
+                          ? `0 & 0 & 0 & ${rng.nonzero(-5, 5)}`
+                          : "0 & 0 & 0 & 0";
+                const options = [
+                    { label: L("exactly one", "genau eine"), k: "one" },
+                    { label: L("none", "keine"), k: "none" },
+                    { label: L("infinitely many", "unendlich viele"), k: "many" },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `How many solutions does this system have? $\\left(\\begin{array}{ccc|c} 1 & 2 & -1 & 3 \\\\ 0 & 1 & 4 & 2 \\\\ ${last} \\end{array}\\right)$`,
+                        `Wie viele Lösungen hat dieses System? $\\left(\\begin{array}{ccc|c} 1 & 2 & -1 & 3 \\\\ 0 & 1 & 4 & 2 \\\\ ${last} \\end{array}\\right)$`,
+                    ),
+                    options: options.map(o =>
+                        o.k === kind ? { label: o.label, correct: true as const } : { label: o.label },
+                    ),
+                    explain:
+                        kind === "one"
+                            ? L("Full staircase: exactly one solution.", "Vollständige Treppe: genau eine Lösung.")
+                            : kind === "none"
+                              ? L(
+                                    "The last row says $0 = c \\ne 0$: a contradiction.",
+                                    "Die letzte Zeile sagt $0 = c \\ne 0$: ein Widerspruch.",
+                                )
+                              : L("A zero row: one variable stays free.", "Eine Nullzeile: Eine Variable bleibt frei."),
+                };
+            }),
+            gen("step", rng => {
+                const a = rng.nonzero(-3, 3);
+                const r1 = [1, rng.int(-3, 3), rng.int(-3, 3)];
+                const r2 = [a, rng.int(-5, 5), rng.int(-5, 5)];
+                const factor = -a;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Which multiple of row 1 $(${r1.join(",\\ ")})$ must you add to row 2 $(${r2.join(",\\ ")})$ to make its first entry 0?`,
+                        `Welches Vielfache von Zeile 1 $(${r1.join(",\\ ")})$ musst du zu Zeile 2 $(${r2.join(",\\ ")})$ addieren, damit ihr erster Eintrag 0 wird?`,
+                    ),
+                    fields: [{ answer: factor, form: "integer" }],
+                    explain: L(`$${a} + ${paren(factor)} \\cdot 1 = 0$`, `$${a} + ${paren(factor)} \\cdot 1 = 0$`),
+                };
+            }),
+        ],
+    },
+    {
+        id: "determinants",
+        title: L("Determinants", "Determinanten"),
+        summary: L(
+            "One number per square matrix: invertible or not, and the volume factor.",
+            "Eine Zahl pro quadratischer Matrix: invertierbar oder nicht, und der Volumenfaktor.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: [
+                    "\\det \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} = ad - bc",
+                    "\\det(AB) = \\det A \\cdot \\det B",
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "For $3 \\times 3$ use Sarrus' rule or expand along a row. $|\\det A|$ is the factor by which $A$ scales areas (volumes); $\\det A = 0$ means $A$ squashes space flat and is **not invertible**.",
+                    "Für $3 \\times 3$ nimmst du die Regel von Sarrus oder entwickelst nach einer Zeile. $|\\det A|$ ist der Faktor, um den $A$ Flächen (Volumen) streckt; $\\det A = 0$ heißt, $A$ drückt den Raum platt und ist **nicht invertierbar**.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("two", rng => {
+                const m = randomMat(rng, 2, 2, 9);
+                return {
+                    kind: "number",
+                    prompt: L(`Calculate $\\det ${matTex(m)}$.`, `Berechne $\\det ${matTex(m)}$.`),
+                    fields: [{ answer: det2(m), form: "integer" }],
+                    explain: L(
+                        `$${paren(m[0]![0]!)} \\cdot ${paren(m[1]![1]!)} - ${paren(m[0]![1]!)} \\cdot ${paren(m[1]![0]!)} = ${det2(m)}$`,
+                        `$${paren(m[0]![0]!)} \\cdot ${paren(m[1]![1]!)} - ${paren(m[0]![1]!)} \\cdot ${paren(m[1]![0]!)} = ${det2(m)}$`,
+                    ),
+                };
+            }),
+            gen("three", rng => {
+                const m = randomMat(rng, 3, 3, 3);
+                return {
+                    kind: "number",
+                    prompt: L(`Calculate $\\det ${matTex(m)}$.`, `Berechne $\\det ${matTex(m)}$.`),
+                    fields: [{ answer: det3(m), form: "integer" }],
+                    explain: L(
+                        `Sarrus or expansion along the first row: $${det3(m)}$`,
+                        `Sarrus oder Entwicklung nach der ersten Zeile: $${det3(m)}$`,
+                    ),
+                };
+            }),
+            gen("singular", rng => {
+                const a = rng.nonzero(-5, 5);
+                const b = rng.nonzero(-5, 5);
+                const k = rng.nonzero(-3, 3);
+                // det [[a, b], [k a, t]] = a t - b k a = 0  =>  t = k b
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `For which $t$ is $\\begin{pmatrix} ${a} & ${b} \\\\ ${k * a} & t \\end{pmatrix}$ not invertible?`,
+                        `Für welches $t$ ist $\\begin{pmatrix} ${a} & ${b} \\\\ ${k * a} & t \\end{pmatrix}$ nicht invertierbar?`,
+                    ),
+                    fields: [{ label: "$t =$", answer: k * b, form: "integer" }],
+                    explain: L(
+                        `$\\det = ${a}t - ${paren(b)} \\cdot ${paren(k * a)} = 0$ gives $t = ${k * b}$ (the rows are then multiples).`,
+                        `$\\det = ${a}t - ${paren(b)} \\cdot ${paren(k * a)} = 0$ ergibt $t = ${k * b}$ (dann sind die Zeilen Vielfache).`,
+                    ),
+                };
+            }),
+            gen("product", rng => {
+                const a = rng.nonzero(-6, 6);
+                const b = rng.nonzero(-6, 6);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$\\det A = ${a}$, $\\det B = ${b}$ (both $3 \\times 3$). What is $\\det(2AB)$?`,
+                        `$\\det A = ${a}$, $\\det B = ${b}$ (beide $3 \\times 3$). Was ist $\\det(2AB)$?`,
+                    ),
+                    fields: [{ answer: 8 * a * b, form: "integer" }],
+                    hint: L(
+                        "A factor 2 multiplies each of the three rows.",
+                        "Ein Faktor 2 multipliziert jede der drei Zeilen.",
+                    ),
+                    explain: L(
+                        `$2^3 \\cdot ${a} \\cdot ${paren(b)} = ${8 * a * b}$`,
+                        `$2^3 \\cdot ${a} \\cdot ${paren(b)} = ${8 * a * b}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "inverse",
+        title: L("The inverse matrix", "Die inverse Matrix"),
+        summary: L(
+            "Undoing a matrix, and solving Ax = b with it.",
+            "Eine Matrix rückgängig machen, und damit Ax = b lösen.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: [
+                    "A A^{-1} = A^{-1} A = E",
+                    "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}^{-1} = \\frac{1}{ad - bc} \\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}",
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "$A^{-1}$ exists exactly when $\\det A \\ne 0$. For bigger matrices: Gauss-Jordan on $(A \\mid E)$ until the left side is $E$; the right side is then $A^{-1}$. With it, $A\\vec{x} = \\vec{b}$ has the solution $\\vec{x} = A^{-1}\\vec{b}$.",
+                    "$A^{-1}$ existiert genau dann, wenn $\\det A \\ne 0$. Bei größeren Matrizen: Gauß-Jordan auf $(A \\mid E)$, bis links $E$ steht; rechts steht dann $A^{-1}$. Damit hat $A\\vec{x} = \\vec{b}$ die Lösung $\\vec{x} = A^{-1}\\vec{b}$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("two", rng => {
+                for (;;) {
+                    const m = randomMat(rng, 2, 2, 5);
+                    const d = det2(m);
+                    if (Math.abs(d) !== 1 && Math.abs(d) !== 2) continue;
+                    const inv = [
+                        [m[1]![1]! / d, -m[0]![1]! / d],
+                        [-m[1]![0]! / d, m[0]![0]! / d],
+                    ].map(row => row.map(x => (Object.is(x, -0) ? 0 : x)));
+                    return {
+                        kind: "number",
+                        prompt: L(`Find $A^{-1}$ for $A = ${matTex(m)}$.`, `Bestimme $A^{-1}$ für $A = ${matTex(m)}$.`),
+                        fields: fields(inv.flat()),
+                        columns: 2,
+                        explain: L(
+                            `$\\det A = ${d}$: $A^{-1} = \\frac{1}{${d}}${matTex([
+                                [m[1]![1]!, -m[0]![1]!],
+                                [-m[1]![0]!, m[0]![0]!],
+                            ])} = ${matTex(inv)}$`,
+                            `$\\det A = ${d}$: $A^{-1} = \\frac{1}{${d}}${matTex([
+                                [m[1]![1]!, -m[0]![1]!],
+                                [-m[1]![0]!, m[0]![0]!],
+                            ])} = ${matTex(inv)}$`,
+                        ),
+                    };
+                }
+            }),
+            gen("solve", rng => {
+                const inverse = rng.pick([
+                    {
+                        a: [
+                            [2, 1],
+                            [1, 1],
+                        ],
+                        i: [
+                            [1, -1],
+                            [-1, 2],
+                        ],
+                    },
+                    {
+                        a: [
+                            [3, 2],
+                            [1, 1],
+                        ],
+                        i: [
+                            [1, -2],
+                            [-1, 3],
+                        ],
+                    },
+                    {
+                        a: [
+                            [1, 2],
+                            [0, 1],
+                        ],
+                        i: [
+                            [1, -2],
+                            [0, 1],
+                        ],
+                    },
+                    {
+                        a: [
+                            [2, 3],
+                            [1, 2],
+                        ],
+                        i: [
+                            [2, -3],
+                            [-1, 2],
+                        ],
+                    },
+                ]);
+                const b = randomVec(rng, 2, 6);
+                const x = inverse.i.map(row => dot(row, b));
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$A = ${matTex(inverse.a)}$ has $A^{-1} = ${matTex(inverse.i)}$. Solve $A\\vec{x} = ${vecTex(b)}$.`,
+                        `$A = ${matTex(inverse.a)}$ hat $A^{-1} = ${matTex(inverse.i)}$. Löse $A\\vec{x} = ${vecTex(b)}$.`,
+                    ),
+                    fields: fields(x, ["$x_1 =$", "$x_2 =$"]),
+                    explain: L(
+                        `$\\vec{x} = A^{-1}\\vec{b} = ${vecTex(x)}$`,
+                        `$\\vec{x} = A^{-1}\\vec{b} = ${vecTex(x)}$`,
+                    ),
+                };
+            }),
+            gen("exists", rng => {
+                const singular = rng.bool();
+                const a = rng.nonzero(-4, 4);
+                const b = rng.nonzero(-4, 4);
+                const k = rng.nonzero(-3, 3);
+                const m = singular
+                    ? [
+                          [a, b],
+                          [k * a, k * b],
+                      ]
+                    : [
+                          [a, b],
+                          [k * a, k * b + rng.nonzero(-2, 2)],
+                      ];
+                return {
+                    kind: "choice",
+                    prompt: L(`Is $${matTex(m)}$ invertible?`, `Ist $${matTex(m)}$ invertierbar?`),
+                    options: [
+                        singular ? { label: L("yes", "ja") } : { label: L("yes", "ja"), correct: true as const },
+                        singular ? { label: L("no", "nein"), correct: true as const } : { label: L("no", "nein") },
+                    ],
+                    explain: singular
+                        ? L(
+                              "$\\det = 0$ (the rows are multiples): not invertible.",
+                              "$\\det = 0$ (die Zeilen sind Vielfache): nicht invertierbar.",
+                          )
+                        : L(`$\\det = ${det2(m)} \\ne 0$: invertible.`, `$\\det = ${det2(m)} \\ne 0$: invertierbar.`),
+                };
+            }),
+            gen("product-inverse", rng => {
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        "What is $(AB)^{-1}$ for invertible $A$, $B$?",
+                        "Was ist $(AB)^{-1}$ für invertierbare $A$, $B$?",
+                    ),
+                    options: choices(rng, "$B^{-1}A^{-1}$", [
+                        {
+                            label: "$A^{-1}B^{-1}$",
+                            why: L(
+                                "The order reverses: AB applies B first, so B is undone last.",
+                                "Die Reihenfolge dreht sich um: AB wendet zuerst B an, also wird B zuletzt rückgängig gemacht.",
+                            ),
+                        },
+                        "$\\frac{1}{AB}$",
+                        "$(BA)^{-1}$",
+                    ]),
+                    explain: L(
+                        "$AB \\cdot B^{-1}A^{-1} = A E A^{-1} = E$: the order reverses, like taking off socks and shoes.",
+                        "$AB \\cdot B^{-1}A^{-1} = A E A^{-1} = E$: Die Reihenfolge dreht sich um, wie bei Socken und Schuhen.",
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "linear-maps",
+        title: L("Linear maps", "Lineare Abbildungen"),
+        summary: L(
+            "Matrices as transformations: rotations, reflections, stretches.",
+            "Matrizen als Abbildungen: Drehungen, Spiegelungen, Streckungen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A matrix moves every point: $\\vec{x} \\mapsto A\\vec{x}$. Its **columns** are the images of the unit vectors $\\vec{e}_1$, $\\vec{e}_2$, so you can read the map off the columns.",
+                    "Eine Matrix bewegt jeden Punkt: $\\vec{x} \\mapsto A\\vec{x}$. Ihre **Spalten** sind die Bilder der Einheitsvektoren $\\vec{e}_1$, $\\vec{e}_2$, man kann die Abbildung also an den Spalten ablesen.",
+                ),
+            },
+            {
+                type: "table",
+                head: [L("Map", "Abbildung"), L("Matrix", "Matrix")],
+                rows: [
+                    [
+                        L("rotation by $\\varphi$", "Drehung um $\\varphi$"),
+                        "$\\begin{pmatrix} \\cos\\varphi & -\\sin\\varphi \\\\ \\sin\\varphi & \\cos\\varphi \\end{pmatrix}$",
+                    ],
+                    [
+                        L("reflection in the x-axis", "Spiegelung an der x-Achse"),
+                        "$\\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$",
+                    ],
+                    [L("stretch by $k$", "Streckung um $k$"), "$\\begin{pmatrix} k & 0 \\\\ 0 & k \\end{pmatrix}$"],
+                    [L("shear", "Scherung"), "$\\begin{pmatrix} 1 & s \\\\ 0 & 1 \\end{pmatrix}$"],
+                ],
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-3, 3, -2, 3],
+                    items: [
+                        {
+                            kind: "polygon",
+                            points: [
+                                [0, 0],
+                                [1, 0],
+                                [1, 1],
+                                [0, 1],
+                            ],
+                            tone: "cyan",
+                            fill: true,
+                        },
+                        {
+                            kind: "polygon",
+                            points: [
+                                [0, 0],
+                                [1, 0],
+                                [2, 1],
+                                [1, 1],
+                            ],
+                            tone: "lime",
+                            fill: true,
+                        },
+                    ],
+                },
+                caption: L(
+                    "The unit square and its image under the shear with $s = 1$.",
+                    "Das Einheitsquadrat und sein Bild unter der Scherung mit $s = 1$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("image", rng => {
+                const a = randomMat(rng, 2, 2, 2);
+                const p: [number, number] = [rng.int(-2, 2), rng.int(-2, 2)];
+                const image: [number, number] = [dot(a[0]!, p), dot(a[1]!, p)];
+                return {
+                    kind: "points",
+                    prompt: L(
+                        `Place the image of $P(${p[0]} \\mid ${p[1]})$ under $A = ${matTex(a)}$.`,
+                        `Setze das Bild von $P(${p[0]} \\mid ${p[1]})$ unter $A = ${matTex(a)}$.`,
+                    ),
+                    view: [-8, 8, -8, 8],
+                    items: [{ kind: "point", at: p, label: "P", tone: "ink" }],
+                    answer: [image],
+                    explain: L(`$A ${vecTex(p)} = ${vecTex(image)}$`, `$A ${vecTex(p)} = ${vecTex(image)}$`),
+                };
+            }),
+            gen("rotation", rng => {
+                const angle = rng.pick([90, 180, 270]);
+                const c = Math.round(Math.cos((angle * Math.PI) / 180));
+                const s = Math.round(Math.sin((angle * Math.PI) / 180));
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Write the matrix of the rotation by $${angle}°$ about the origin.`,
+                        `Gib die Matrix der Drehung um $${angle}°$ um den Ursprung an.`,
+                    ),
+                    fields: fields([c, -s, s, c].map(x => (Object.is(x, -0) ? 0 : x))),
+                    columns: 2,
+                    explain: L(
+                        `$\\cos ${angle}° = ${c}$, $\\sin ${angle}° = ${s}$: $${matTex([
+                            [c, -s || 0],
+                            [s, c],
+                        ])}$`,
+                        `$\\cos ${angle}° = ${c}$, $\\sin ${angle}° = ${s}$: $${matTex([
+                            [c, -s || 0],
+                            [s, c],
+                        ])}$`,
+                    ),
+                };
+            }),
+            gen("from-columns", rng => {
+                const e1 = [rng.int(-3, 3), rng.int(-3, 3)];
+                const e2 = [rng.int(-3, 3), rng.int(-3, 3)];
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A linear map sends $\\vec{e}_1$ to $${vecTex(e1)}$ and $\\vec{e}_2$ to $${vecTex(e2)}$. What is its matrix?`,
+                        `Eine lineare Abbildung schickt $\\vec{e}_1$ auf $${vecTex(e1)}$ und $\\vec{e}_2$ auf $${vecTex(e2)}$. Wie lautet ihre Matrix?`,
+                    ),
+                    fields: fields([e1[0]!, e2[0]!, e1[1]!, e2[1]!]),
+                    columns: 2,
+                    explain: L(
+                        `The images are the columns: $${matTex([
+                            [e1[0]!, e2[0]!],
+                            [e1[1]!, e2[1]!],
+                        ])}$`,
+                        `Die Bilder sind die Spalten: $${matTex([
+                            [e1[0]!, e2[0]!],
+                            [e1[1]!, e2[1]!],
+                        ])}$`,
+                    ),
+                };
+            }),
+            gen("area-factor", rng => {
+                const m = randomMat(rng, 2, 2, 4);
+                const d = det2(m);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A shape of area $3$ is mapped by $${matTex(m)}$. What area does the image have?`,
+                        `Eine Figur mit Flächeninhalt $3$ wird mit $${matTex(m)}$ abgebildet. Welchen Flächeninhalt hat das Bild?`,
+                    ),
+                    fields: [{ answer: 3 * Math.abs(d) }],
+                    explain: L(
+                        `$|\\det A| = ${Math.abs(d)}$, so $3 \\cdot ${Math.abs(d)} = ${3 * Math.abs(d)}$.`,
+                        `$|\\det A| = ${Math.abs(d)}$, also $3 \\cdot ${Math.abs(d)} = ${3 * Math.abs(d)}$.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "eigenvalues",
+        title: L("Eigenvalues and eigenvectors", "Eigenwerte und Eigenvektoren"),
+        summary: L("Directions a matrix only stretches: Av = λv.", "Richtungen, die eine Matrix nur streckt: Av = λv."),
+        lesson: [
+            {
+                type: "math",
+                tex: ["A\\vec{v} = \\lambda\\vec{v}, \\quad \\vec{v} \\ne \\vec{0}", "\\det(A - \\lambda E) = 0"],
+            },
+            {
+                type: "text",
+                text: L(
+                    "An **eigenvector** keeps its direction under $A$, it is only stretched by the **eigenvalue** $\\lambda$. The eigenvalues are the zeros of the characteristic polynomial $\\det(A - \\lambda E)$. For a $2 \\times 2$ matrix: $\\lambda^2 - (\\operatorname{tr} A)\\lambda + \\det A = 0$.",
+                    "Ein **Eigenvektor** behält unter $A$ seine Richtung, er wird nur um den **Eigenwert** $\\lambda$ gestreckt. Die Eigenwerte sind die Nullstellen des charakteristischen Polynoms $\\det(A - \\lambda E)$. Für eine $2 \\times 2$-Matrix: $\\lambda^2 - (\\operatorname{Spur} A)\\lambda + \\det A = 0$.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "$A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$",
+                    "$A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$",
+                ),
+                steps: [
+                    L(
+                        "$\\lambda^2 - 4\\lambda + 3 = 0$, so $\\lambda = 1$ and $\\lambda = 3$",
+                        "$\\lambda^2 - 4\\lambda + 3 = 0$, also $\\lambda = 1$ und $\\lambda = 3$",
+                    ),
+                    L(
+                        "$\\lambda = 3$: $\\binom{1}{1}$, $\\lambda = 1$: $\\binom{1}{-1}$",
+                        "$\\lambda = 3$: $\\binom{1}{1}$, $\\lambda = 1$: $\\binom{1}{-1}$",
+                    ),
+                ],
+            },
+        ],
+        tasks: [
+            gen("eigenvalues", rng => {
+                const l1 = rng.int(-4, 5);
+                let l2 = rng.int(-4, 5);
+                while (l2 === l1) l2 = rng.int(-4, 5);
+                // An upper triangular matrix with eigenvalues l1, l2, conjugated by a shear so all entries
+                // are filled and stay whole numbers.
+                const p = rng.nonzero(-2, 2);
+                const a = [
+                    [l1, p * (l2 - l1)],
+                    [0, l2],
+                ];
+                const q = rng.nonzero(-2, 2);
+                const t = [
+                    [1, 0],
+                    [q, 1],
+                ];
+                const ti = [
+                    [1, 0],
+                    [-q, 1],
+                ];
+                const m = matMul(matMul(t, a), ti);
+                return {
+                    kind: "set",
+                    prompt: L(`Find the eigenvalues of $${matTex(m)}$.`, `Bestimme die Eigenwerte von $${matTex(m)}$.`),
+                    answer: [l1, l2],
+                    variable: "\\lambda",
+                    explain: L(
+                        `$\\lambda^2 - ${paren(l1 + l2)}\\lambda + ${paren(l1 * l2)} = 0$: $\\lambda = ${l1}$ and $\\lambda = ${l2}$`,
+                        `$\\lambda^2 - ${paren(l1 + l2)}\\lambda + ${paren(l1 * l2)} = 0$: $\\lambda = ${l1}$ und $\\lambda = ${l2}$`,
+                    ),
+                };
+            }),
+            gen("triangular", rng => {
+                const d = [rng.int(-5, 5), rng.int(-5, 5), rng.int(-5, 5)];
+                const unique = [...new Set(d)];
+                const m = [
+                    [d[0]!, rng.int(-4, 4), rng.int(-4, 4)],
+                    [0, d[1]!, rng.int(-4, 4)],
+                    [0, 0, d[2]!],
+                ];
+                return {
+                    kind: "set",
+                    prompt: L(`What are the eigenvalues of $${matTex(m)}$?`, `Welche Eigenwerte hat $${matTex(m)}$?`),
+                    answer: unique,
+                    variable: "\\lambda",
+                    explain: L(
+                        "Triangular matrix: the eigenvalues are on the diagonal.",
+                        "Dreiecksmatrix: Die Eigenwerte stehen auf der Diagonale.",
+                    ),
+                };
+            }),
+            gen("check-vector", rng => {
+                const a = rng.int(1, 4);
+                const b = rng.int(1, 3);
+                const m = [
+                    [a, b],
+                    [b, a],
+                ];
+                const isEigen = rng.bool();
+                const v = isEigen
+                    ? rng.pick([
+                          [1, 1],
+                          [1, -1],
+                          [2, 2],
+                          [-1, 1],
+                      ])
+                    : rng.pick([
+                          [1, 0],
+                          [0, 1],
+                          [1, 2],
+                          [2, 1],
+                      ]);
+                const image = m.map(row => dot(row, v));
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `Is $${vecTex(v)}$ an eigenvector of $${matTex(m)}$?`,
+                        `Ist $${vecTex(v)}$ ein Eigenvektor von $${matTex(m)}$?`,
+                    ),
+                    options: [
+                        isEigen ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
+                        isEigen ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
+                    ],
+                    explain: isEigen
+                        ? L(
+                              `$A\\vec{v} = ${vecTex(image)} = ${num(image[0]! / v[0]!)}\\vec{v}$: yes, eigenvalue $${num(image[0]! / v[0]!)}$.`,
+                              `$A\\vec{v} = ${vecTex(image)} = ${num(image[0]! / v[0]!)}\\vec{v}$: ja, Eigenwert $${num(image[0]! / v[0]!)}$.`,
+                          )
+                        : L(
+                              `$A\\vec{v} = ${vecTex(image)}$ is not a multiple of $\\vec{v}$.`,
+                              `$A\\vec{v} = ${vecTex(image)}$ ist kein Vielfaches von $\\vec{v}$.`,
+                          ),
+                };
+            }),
+            gen("trace-det", rng => {
+                const l1 = rng.int(-5, 5);
+                const l2 = rng.int(-5, 5);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A $2 \\times 2$ matrix has the eigenvalues $${l1}$ and $${l2}$. What are its trace and determinant?`,
+                        `Eine $2 \\times 2$-Matrix hat die Eigenwerte $${l1}$ und $${l2}$. Wie groß sind Spur und Determinante?`,
+                    ),
+                    fields: [
+                        { label: "$\\operatorname{tr} A =$", answer: l1 + l2, form: "integer" },
+                        { label: "$\\det A =$", answer: l1 * l2, form: "integer" },
+                    ],
+                    explain: L(
+                        "The trace is the sum, the determinant the product of the eigenvalues.",
+                        "Die Spur ist die Summe, die Determinante das Produkt der Eigenwerte.",
+                    ),
+                };
+            }),
+        ],
+    },
+];

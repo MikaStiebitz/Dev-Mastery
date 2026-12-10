@@ -49,11 +49,30 @@ const TIER_OF_COURSE: Readonly<Record<string, Tier>> = {
     battles: "advanced",
 };
 
+/**
+ * Apps whose course ids are topics rather than tiers (Math Mastery's "algebra", "calculus") list
+ * their own table, so a topic name in one app never decides the tier of another app's course.
+ */
+const TIER_OF_APP_COURSE: Readonly<Record<string, Readonly<Record<string, Tier>>>> = {
+    math: {
+        numbers: "beginner",
+        fractions: "beginner",
+        "geometry-basics": "beginner",
+        algebra: "advanced",
+        functions: "advanced",
+        geometry: "advanced",
+        stochastics: "advanced",
+        calculus: "pro",
+        "linear-algebra": "pro",
+        "higher-math": "pro",
+    },
+};
+
 /** Courses without a final exam (Frontend's CSS battles are a practice mode, not a course). */
 const NO_EXAM = new Set(["battles"]);
 
 function tierOf(app: string, course: string): Tier {
-    const tier = TIER_OF_COURSE[course];
+    const tier = TIER_OF_APP_COURSE[app]?.[course] ?? TIER_OF_COURSE[course];
     if (!tier) throw new Error(`catalog: ${app} has a course "${course}" with no tier; add it to TIER_OF_COURSE`);
     return tier;
 }

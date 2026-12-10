@@ -13,6 +13,7 @@
 import { AGENTIC_LEVEL_IDS } from "./catalogs/agentic";
 import { API_LEVEL_IDS } from "./catalogs/api";
 import { FRONTEND_LEVEL_IDS } from "./catalogs/frontend";
+import { MATH_LEVEL_IDS } from "./catalogs/math";
 import { PYTHON_LEVEL_IDS } from "./catalogs/python";
 import { RUST_LEVEL_IDS } from "./catalogs/rust";
 import { SQL_LEVEL_IDS } from "./catalogs/sql";
@@ -46,6 +47,7 @@ const APPS: ReadonlyMap<string, AppDefinition> = new Map([
     ["python", { id: "python", levelIds: new Set(PYTHON_LEVEL_IDS), levels: PYTHON_LEVEL_IDS }],
     ["terminal", { id: "terminal", levelIds: new Set(TERMINAL_LEVEL_IDS), levels: TERMINAL_LEVEL_IDS }],
     ["rust", { id: "rust", levelIds: new Set(RUST_LEVEL_IDS), levels: RUST_LEVEL_IDS }],
+    ["math", { id: "math", levelIds: new Set(MATH_LEVEL_IDS), levels: MATH_LEVEL_IDS }],
 ]);
 
 /** The app with this id, or null for Git and for anything unknown. A Map, so `__proto__` is just unknown. */

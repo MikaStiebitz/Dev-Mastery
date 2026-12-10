@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     applicationName: SITE_NAME,
     keywords:
-        "learn git, learn sql, learn python, learn rust, linux terminal, git game, sql game, interactive tutorial, developer tools, browser game",
+        "learn git, learn sql, learn python, learn rust, learn math, linux terminal, git game, sql game, interactive tutorial, developer tools, browser game",
     alternates: { canonical: "/" },
     // Google wants a favicon that is a multiple of 48 px (favicon.ico carries 16, 32 and 48) or an SVG.
     icons: {

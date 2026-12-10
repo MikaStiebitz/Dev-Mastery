@@ -1,0 +1,1222 @@
+import { choices, fracInput, fracTex, gen, L, num, paren, poly, round, signed } from "./build";
+import type { Level } from "./types";
+
+/** Course 10, first university year: logic, proofs, complex numbers, series, multivariable calculus, ODEs. */
+
+function factorial(n: number): number {
+    let result = 1;
+    for (let i = 2; i <= n; i += 1) result *= i;
+    return result;
+}
+
+const setTex = (values: readonly number[]) =>
+    values.length === 0 ? "\\emptyset" : `\\{${[...values].sort((a, b) => a - b).join(", ")}\\}`;
+
+/** a + bi in LaTeX. */
+function complexTex(re: number, im: number): string {
+    if (im === 0) return num(re);
+    const imaginary = `${Math.abs(im) === 1 ? "" : num(Math.abs(im))}i`;
+    if (re === 0) return `${im < 0 ? "-" : ""}${imaginary}`;
+    return `${num(re)} ${im < 0 ? "-" : "+"} ${imaginary}`;
+}
+
+export const HIGHER_MATH: readonly Level[] = [
+    {
+        id: "logic-sets",
+        title: L("Logic and sets", "Logik und Mengen"),
+        summary: L(
+            "Statements, connectives, quantifiers and set operations.",
+            "Aussagen, Junktoren, Quantoren und Mengenoperationen.",
+        ),
+        lesson: [
+            {
+                type: "table",
+                head: ["$A$", "$B$", "$A \\land B$", "$A \\lor B$", "$A \\Rightarrow B$", "$A \\Leftrightarrow B$"],
+                rows: [
+                    ["w", "w", "w", "w", "w", "w"],
+                    ["w", "f", "f", "w", "f", "f"],
+                    ["f", "w", "f", "w", "w", "f"],
+                    ["f", "f", "f", "f", "w", "w"],
+                ],
+                caption: L(
+                    "Truth table (w = true, f = false). An implication is only false when a true premise leads to a false conclusion.",
+                    "Wahrheitstafel (w = wahr, f = falsch). Eine Implikation ist nur falsch, wenn aus Wahrem Falsches folgt.",
+                ),
+            },
+            {
+                type: "math",
+                tex: [
+                    "A \\cap B = \\{x \\mid x \\in A \\land x \\in B\\} \\qquad A \\cup B = \\{x \\mid x \\in A \\lor x \\in B\\}",
+                    "A \\setminus B = \\{x \\in A \\mid x \\notin B\\} \\qquad \\neg(A \\land B) \\iff \\neg A \\lor \\neg B",
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    'Quantifiers: $\\forall$ "for all", $\\exists$ "there is". Negating swaps them: $\\neg(\\forall x: P(x)) \\iff \\exists x: \\neg P(x)$.',
+                    "Quantoren: $\\forall$ „für alle“, $\\exists$ „es gibt“. Beim Verneinen tauschen sie: $\\neg(\\forall x: P(x)) \\iff \\exists x: \\neg P(x)$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("intersection", rng => {
+                const a = [...new Set(Array.from({ length: 5 }, () => rng.int(1, 12)))];
+                const b = [...new Set(Array.from({ length: 5 }, () => rng.int(1, 12)))];
+                const op = rng.pick(["cap", "setminus"] as const);
+                const result = op === "cap" ? a.filter(x => b.includes(x)) : a.filter(x => !b.includes(x));
+                return {
+                    kind: "set",
+                    prompt: L(
+                        `$A = ${setTex(a)}$, $B = ${setTex(b)}$. List the elements of $A ${op === "cap" ? "\\cap" : "\\setminus"} B$.`,
+                        `$A = ${setTex(a)}$, $B = ${setTex(b)}$. Gib die Elemente von $A ${op === "cap" ? "\\cap" : "\\setminus"} B$ an.`,
+                    ),
+                    answer: result,
+                    variable: "x",
+                    explain: L(
+                        `$A ${op === "cap" ? "\\cap" : "\\setminus"} B = ${setTex(result)}$`,
+                        `$A ${op === "cap" ? "\\cap" : "\\setminus"} B = ${setTex(result)}$`,
+                    ),
+                };
+            }),
+            gen("implication", rng => {
+                const a = rng.bool();
+                const b = rng.bool();
+                const value = !a || b;
+                const word = (x: boolean) => L(x ? "true" : "false", x ? "wahr" : "falsch");
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `$A$ is ${word(a).en}, $B$ is ${word(b).en}. What is $A \\Rightarrow B$?`,
+                        `$A$ ist ${word(a).de}, $B$ ist ${word(b).de}. Was ist $A \\Rightarrow B$?`,
+                    ),
+                    options: [
+                        value ? { label: word(true), correct: true as const } : { label: word(true) },
+                        value ? { label: word(false) } : { label: word(false), correct: true as const },
+                    ],
+                    explain: value
+                        ? L(
+                              "An implication is only false when the premise is true and the conclusion false.",
+                              "Eine Implikation ist nur falsch, wenn die Voraussetzung wahr und die Folgerung falsch ist.",
+                          )
+                        : L(
+                              "True premise, false conclusion: the implication is false.",
+                              "Wahre Voraussetzung, falsche Folgerung: Die Implikation ist falsch.",
+                          ),
+                };
+            }),
+            gen("negation", rng => {
+                const cases = [
+                    {
+                        s: "\\forall x \\in \\mathbb{R}: x^2 \\ge 0",
+                        n: "\\exists x \\in \\mathbb{R}: x^2 < 0",
+                        w: ["\\forall x \\in \\mathbb{R}: x^2 < 0", "\\exists x \\in \\mathbb{R}: x^2 \\ge 0"],
+                    },
+                    {
+                        s: "\\exists n \\in \\mathbb{N}: n > 100",
+                        n: "\\forall n \\in \\mathbb{N}: n \\le 100",
+                        w: ["\\forall n \\in \\mathbb{N}: n < 100", "\\exists n \\in \\mathbb{N}: n \\le 100"],
+                    },
+                    {
+                        s: "\\forall \\varepsilon > 0\\ \\exists N: |a_N| < \\varepsilon",
+                        n: "\\exists \\varepsilon > 0\\ \\forall N: |a_N| \\ge \\varepsilon",
+                        w: [
+                            "\\forall \\varepsilon > 0\\ \\exists N: |a_N| \\ge \\varepsilon",
+                            "\\exists \\varepsilon > 0\\ \\exists N: |a_N| \\ge \\varepsilon",
+                        ],
+                    },
+                ];
+                const c = rng.pick(cases);
+                return {
+                    kind: "choice",
+                    prompt: L(`Which is the negation of $${c.s}$?`, `Welche Aussage ist die Verneinung von $${c.s}$?`),
+                    options: choices(
+                        rng,
+                        `$${c.n}$`,
+                        c.w.map(w => `$${w}$`),
+                    ),
+                    explain: L(
+                        "Swap every quantifier and negate the condition at the end.",
+                        "Jeden Quantor tauschen und die Bedingung am Ende verneinen.",
+                    ),
+                };
+            }),
+            gen("union-count", rng => {
+                const a = rng.int(10, 40);
+                const b = rng.int(10, 40);
+                const both = rng.int(1, Math.min(a, b) - 1);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$|A| = ${a}$, $|B| = ${b}$, $|A \\cap B| = ${both}$. How many elements has $A \\cup B$?`,
+                        `$|A| = ${a}$, $|B| = ${b}$, $|A \\cap B| = ${both}$. Wie viele Elemente hat $A \\cup B$?`,
+                    ),
+                    fields: [{ answer: a + b - both, form: "integer" }],
+                    explain: L(
+                        `Inclusion-exclusion: $${a} + ${b} - ${both} = ${a + b - both}$`,
+                        `Inklusion-Exklusion: $${a} + ${b} - ${both} = ${a + b - both}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "proofs-induction",
+        title: L("Proofs and induction", "Beweise und vollständige Induktion"),
+        summary: L(
+            "Direct proof, contradiction, and induction over the natural numbers.",
+            "Direkter Beweis, Widerspruch und Induktion über die natürlichen Zahlen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "**Induction** proves a statement $A(n)$ for all $n \\ge n_0$ in two steps: the **base case** $A(n_0)$, and the **step** $A(n) \\Rightarrow A(n + 1)$. Like dominoes: the first falls, and each one knocks over the next.",
+                    "Die **vollständige Induktion** beweist eine Aussage $A(n)$ für alle $n \\ge n_0$ in zwei Schritten: den **Induktionsanfang** $A(n_0)$ und den **Induktionsschritt** $A(n) \\Rightarrow A(n + 1)$. Wie Dominosteine: Der erste fällt, und jeder stößt den nächsten um.",
+                ),
+            },
+            {
+                type: "example",
+                title: L("$1 + 2 + \\ldots + n = \\frac{n(n + 1)}{2}$", "$1 + 2 + \\ldots + n = \\frac{n(n + 1)}{2}$"),
+                steps: [
+                    L("Base: $n = 1$: $1 = \\frac{1 \\cdot 2}{2}$ ✓", "Anfang: $n = 1$: $1 = \\frac{1 \\cdot 2}{2}$ ✓"),
+                    L(
+                        "Step: $\\frac{n(n + 1)}{2} + (n + 1) = \\frac{(n + 1)(n + 2)}{2}$ ✓",
+                        "Schritt: $\\frac{n(n + 1)}{2} + (n + 1) = \\frac{(n + 1)(n + 2)}{2}$ ✓",
+                    ),
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "**Proof by contradiction**: assume the opposite and derive something false. Classic: $\\sqrt{2}$ is irrational, there are infinitely many primes.",
+                    "**Widerspruchsbeweis**: das Gegenteil annehmen und etwas Falsches folgern. Klassiker: $\\sqrt{2}$ ist irrational, es gibt unendlich viele Primzahlen.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("gauss-sum", rng => {
+                const n = rng.int(10, 200);
+                return {
+                    kind: "number",
+                    prompt: L(`Calculate $\\sum_{k=1}^{${n}} k$.`, `Berechne $\\sum_{k=1}^{${n}} k$.`),
+                    fields: [{ answer: (n * (n + 1)) / 2, form: "integer" }],
+                    explain: L(
+                        `$\\frac{${n} \\cdot ${n + 1}}{2} = ${(n * (n + 1)) / 2}$`,
+                        `$\\frac{${n} \\cdot ${n + 1}}{2} = ${(n * (n + 1)) / 2}$`,
+                    ),
+                };
+            }),
+            gen("odd-sum", rng => {
+                const n = rng.int(5, 50);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `The sum of the first $n$ odd numbers is $n^2$ (provable by induction). What is $1 + 3 + 5 + \\ldots + ${2 * n - 1}$?`,
+                        `Die Summe der ersten $n$ ungeraden Zahlen ist $n^2$ (per Induktion beweisbar). Was ist $1 + 3 + 5 + \\ldots + ${2 * n - 1}$?`,
+                    ),
+                    fields: [{ answer: n * n, form: "integer" }],
+                    explain: L(
+                        `$${2 * n - 1}$ is the ${n}th odd number: $${n}^2 = ${n * n}$`,
+                        `$${2 * n - 1}$ ist die ${n}. ungerade Zahl: $${n}^2 = ${n * n}$`,
+                    ),
+                };
+            }),
+            gen("step", rng => {
+                const c = rng.pick([
+                    {
+                        claim: "\\sum_{k=1}^{n} 2^{k-1} = 2^n - 1",
+                        right: "2^n - 1 + 2^n = 2^{n+1} - 1",
+                        wrong: [
+                            "2^n - 1 + 2^{n+1} = 2^{n+2} - 1",
+                            "2^n - 1 + 1 = 2^n",
+                            "(2^n - 1) \\cdot 2 = 2^{n+1} - 1",
+                        ],
+                    },
+                    {
+                        claim: "\\sum_{k=1}^{n} k^2 = \\frac{n(n+1)(2n+1)}{6}",
+                        right: "\\frac{n(n+1)(2n+1)}{6} + (n+1)^2 = \\frac{(n+1)(n+2)(2n+3)}{6}",
+                        wrong: [
+                            "\\frac{n(n+1)(2n+1)}{6} + n^2 = \\frac{(n+1)(n+2)(2n+3)}{6}",
+                            "\\frac{n(n+1)(2n+1)}{6} \\cdot (n+1) = \\frac{(n+1)(n+2)(2n+3)}{6}",
+                        ],
+                    },
+                ]);
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `Which line is the induction step for $${c.claim}$?`,
+                        `Welche Zeile ist der Induktionsschritt für $${c.claim}$?`,
+                    ),
+                    options: choices(
+                        rng,
+                        `$${c.right}$`,
+                        c.wrong.map(w => `$${w}$`),
+                    ),
+                    explain: L(
+                        "Take the formula for $n$ and add the next term, the one for $k = n + 1$.",
+                        "Nimm die Formel für $n$ und addiere den nächsten Summanden, den für $k = n + 1$.",
+                    ),
+                };
+            }),
+            gen("method", rng => {
+                const cases = [
+                    { en: "$\\sqrt{2}$ is irrational", de: "$\\sqrt{2}$ ist irrational", m: "c" },
+                    {
+                        en: "$n^3 - n$ is divisible by 3 for every $n \\in \\mathbb{N}$",
+                        de: "$n^3 - n$ ist für jedes $n \\in \\mathbb{N}$ durch 3 teilbar",
+                        m: "i",
+                    },
+                    {
+                        en: "the sum of two even numbers is even",
+                        de: "die Summe zweier gerader Zahlen ist gerade",
+                        m: "d",
+                    },
+                    { en: "there are infinitely many primes", de: "es gibt unendlich viele Primzahlen", m: "c" },
+                ];
+                const c = rng.pick(cases);
+                const methods = [
+                    { label: L("direct proof", "direkter Beweis"), m: "d" },
+                    { label: L("proof by contradiction", "Widerspruchsbeweis"), m: "c" },
+                    { label: L("induction", "vollständige Induktion"), m: "i" },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `Which method is the classic choice to prove: ${c.en}?`,
+                        `Welche Methode nimmt man klassisch, um zu beweisen: ${c.de}?`,
+                    ),
+                    options: methods.map(x =>
+                        x.m === c.m ? { label: x.label, correct: true as const } : { label: x.label },
+                    ),
+                    explain:
+                        c.m === "c"
+                            ? L(
+                                  "Assume the opposite (a fraction p/q, finitely many primes) and reach a contradiction.",
+                                  "Nimm das Gegenteil an (ein Bruch p/q, endlich viele Primzahlen) und führe es zum Widerspruch.",
+                              )
+                            : c.m === "i"
+                              ? L(
+                                    "A statement for all natural n: induction.",
+                                    "Eine Aussage für alle natürlichen n: Induktion.",
+                                )
+                              : L("Write $2a + 2b = 2(a + b)$: done.", "Schreibe $2a + 2b = 2(a + b)$: fertig."),
+                };
+            }),
+        ],
+    },
+    {
+        id: "complex-numbers",
+        title: L("Complex numbers", "Komplexe Zahlen"),
+        summary: L(
+            "i² = −1: arithmetic, the complex plane, polar form.",
+            "i² = −1: Rechnen, die Gaußsche Zahlenebene, Polarform.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "With $i^2 = -1$, every quadratic equation has solutions. A complex number $z = a + bi$ is a point $(a \\mid b)$ in the plane: real part right, imaginary part up.",
+                    "Mit $i^2 = -1$ hat jede quadratische Gleichung Lösungen. Eine komplexe Zahl $z = a + bi$ ist ein Punkt $(a \\mid b)$ in der Ebene: Realteil nach rechts, Imaginärteil nach oben.",
+                ),
+            },
+            {
+                type: "math",
+                tex: [
+                    "(a + bi)(c + di) = (ac - bd) + (ad + bc)i",
+                    "|z| = \\sqrt{a^2 + b^2} \\qquad \\bar{z} = a - bi \\qquad z = r e^{i\\varphi}",
+                ],
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-2, 5, -2, 4],
+                    items: [
+                        { kind: "vector", to: [3, 2], tone: "cyan", label: "3 + 2i" },
+                        { kind: "vector", to: [3, -1], tone: "lime", label: "3 - i" },
+                    ],
+                },
+                caption: L(
+                    "In polar form, multiplying multiplies the lengths and adds the angles.",
+                    "In Polarform werden beim Multiplizieren die Längen multipliziert und die Winkel addiert.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("multiply", rng => {
+                const [a, b, c, d] = [rng.int(-5, 5), rng.nonzero(-5, 5), rng.int(-5, 5), rng.nonzero(-5, 5)];
+                const re = a * c - b * d;
+                const im = a * d + b * c;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $(${complexTex(a, b)})(${complexTex(c, d)})$.`,
+                        `Berechne $(${complexTex(a, b)})(${complexTex(c, d)})$.`,
+                    ),
+                    fields: [
+                        { label: "$\\operatorname{Re} =$", answer: re, form: "integer" },
+                        { label: "$\\operatorname{Im} =$", answer: im, form: "integer" },
+                    ],
+                    explain: L(
+                        `$${a * c} ${signed(a * d)}i ${signed(b * c)}i ${signed(b * d)}i^2 = ${complexTex(re, im)}$`,
+                        `$${a * c} ${signed(a * d)}i ${signed(b * c)}i ${signed(b * d)}i^2 = ${complexTex(re, im)}$`,
+                    ),
+                };
+            }),
+            gen("modulus", rng => {
+                const [a, b] = rng.pick([
+                    [3, 4],
+                    [5, 12],
+                    [6, 8],
+                    [8, 15],
+                    [1, 1],
+                    [2, 3],
+                ]);
+                const sa = rng.pick([1, -1]);
+                const sb = rng.pick([1, -1]);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `What is $|${complexTex(sa * a!, sb * b!)}|$? Exactly.`,
+                        `Was ist $|${complexTex(sa * a!, sb * b!)}|$? Exakt.`,
+                    ),
+                    fields: [{ answer: `sqrt(${a! * a! + b! * b!})`, form: "exact" }],
+                    explain: L(
+                        `$\\sqrt{${a! * a!} + ${b! * b!}} = \\sqrt{${a! * a! + b! * b!}}$`,
+                        `$\\sqrt{${a! * a!} + ${b! * b!}} = \\sqrt{${a! * a! + b! * b!}}$`,
+                    ),
+                };
+            }),
+            gen("divide", rng => {
+                const [c, d] = rng.pick([
+                    [1, 1],
+                    [1, -1],
+                    [2, 1],
+                    [1, 2],
+                    [3, 4],
+                ]);
+                const [x, y] = [rng.int(-4, 4), rng.int(-4, 4)];
+                // (a + bi) = (x + yi)(c + di), so the quotient is x + yi
+                const a = x * c! - y * d!;
+                const b = x * d! + y * c!;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\frac{${complexTex(a, b)}}{${complexTex(c!, d!)}}$.`,
+                        `Berechne $\\frac{${complexTex(a, b)}}{${complexTex(c!, d!)}}$.`,
+                    ),
+                    fields: [
+                        { label: "$\\operatorname{Re} =$", answer: x },
+                        { label: "$\\operatorname{Im} =$", answer: y },
+                    ],
+                    hint: L(
+                        "Multiply top and bottom by the conjugate of the denominator.",
+                        "Erweitere mit dem konjugierten Nenner.",
+                    ),
+                    explain: L(
+                        `$${complexTex(x, y)}$; check: $(${complexTex(x, y)})(${complexTex(c!, d!)}) = ${complexTex(a, b)}$`,
+                        `$${complexTex(x, y)}$; Probe: $(${complexTex(x, y)})(${complexTex(c!, d!)}) = ${complexTex(a, b)}$`,
+                    ),
+                };
+            }),
+            gen("place", rng => {
+                const a = rng.int(-4, 4);
+                const b = rng.nonzero(-4, 4);
+                const conjugate = rng.bool();
+                return {
+                    kind: "points",
+                    prompt: L(
+                        `Place ${conjugate ? `the conjugate $\\bar{z}$ of $z = ${complexTex(a, b)}$` : `$z = ${complexTex(a, b)}$`} in the complex plane.`,
+                        `Setze ${conjugate ? `die Konjugierte $\\bar{z}$ von $z = ${complexTex(a, b)}$` : `$z = ${complexTex(a, b)}$`} in die Gaußsche Zahlenebene.`,
+                    ),
+                    view: [-5, 5, -5, 5],
+                    answer: [[a, conjugate ? -b : b]],
+                    explain: L(
+                        `${conjugate ? `$\\bar{z} = ${complexTex(a, -b)}$: ` : ""}real part $${a}$ right, imaginary part $${conjugate ? -b : b}$ up.`,
+                        `${conjugate ? `$\\bar{z} = ${complexTex(a, -b)}$: ` : ""}Realteil $${a}$ nach rechts, Imaginärteil $${conjugate ? -b : b}$ nach oben.`,
+                    ),
+                };
+            }),
+            gen("quadratic", rng => {
+                const p = rng.int(-4, 4);
+                const q = rng.int(1, 5);
+                // x^2 - 2p x + (p^2 + q^2) = 0 → x = p ± qi
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Solve $${poly([1, -2 * p, p * p + q * q])} = 0$ in $\\mathbb{C}$. Give the solution with positive imaginary part.`,
+                        `Löse $${poly([1, -2 * p, p * p + q * q])} = 0$ in $\\mathbb{C}$. Gib die Lösung mit positivem Imaginärteil an.`,
+                    ),
+                    fields: [
+                        { label: "$\\operatorname{Re} =$", answer: p, form: "integer" },
+                        { label: "$\\operatorname{Im} =$", answer: q, form: "integer" },
+                    ],
+                    explain: L(
+                        `$x = ${p} \\pm \\sqrt{${p * p} - ${p * p + q * q}} = ${p} \\pm ${q}i$`,
+                        `$x = ${p} \\pm \\sqrt{${p * p} - ${p * p + q * q}} = ${p} \\pm ${q}i$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "series",
+        title: L("Infinite series", "Unendliche Reihen"),
+        summary: L(
+            "When an infinite sum has a value: convergence tests.",
+            "Wann eine unendliche Summe einen Wert hat: Konvergenzkriterien.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A series $\\sum a_k$ converges when its partial sums do. Necessary: $a_k \\to 0$. Not sufficient: the harmonic series $\\sum \\frac{1}{k}$ diverges, although $\\frac{1}{k} \\to 0$.",
+                    "Eine Reihe $\\sum a_k$ konvergiert, wenn ihre Partialsummen konvergieren. Notwendig: $a_k \\to 0$. Nicht hinreichend: Die harmonische Reihe $\\sum \\frac{1}{k}$ divergiert, obwohl $\\frac{1}{k} \\to 0$.",
+                ),
+            },
+            {
+                type: "table",
+                head: [L("Test", "Kriterium"), L("Rule", "Regel")],
+                rows: [
+                    [L("geometric", "geometrisch"), "$\\sum q^k$ " + "konv. $\\iff |q| < 1$"],
+                    [L("ratio test", "Quotientenkriterium"), "$\\lim \\left|\\frac{a_{k+1}}{a_k}\\right| < 1$"],
+                    [L("p-series", "p-Reihe"), "$\\sum \\frac{1}{k^p}$ konv. $\\iff p > 1$"],
+                    [
+                        L("Leibniz", "Leibniz"),
+                        L("alternating, $|a_k| \\downarrow 0$", "alternierend, $|a_k| \\downarrow 0$"),
+                    ],
+                ],
+            },
+            {
+                type: "math",
+                tex: "\\sum_{k=1}^{\\infty} \\frac{1}{k(k+1)} = \\sum_{k=1}^{\\infty} \\left(\\frac{1}{k} - \\frac{1}{k+1}\\right) = 1",
+                caption: L(
+                    "A telescoping sum: almost everything cancels.",
+                    "Eine Teleskopsumme: Fast alles hebt sich weg.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("converges", rng => {
+                const cases = [
+                    { tex: "\\sum \\frac{1}{k^2}", ok: true },
+                    { tex: "\\sum \\frac{1}{\\sqrt{k}}", ok: false },
+                    { tex: "\\sum \\frac{(-1)^k}{k}", ok: true },
+                    { tex: "\\sum \\frac{2^k}{k!}", ok: true },
+                    { tex: "\\sum \\frac{k}{k + 1}", ok: false },
+                    { tex: "\\sum \\left(\\frac{4}{3}\\right)^k", ok: false },
+                    { tex: "\\sum \\frac{1}{k}", ok: false },
+                    { tex: "\\sum \\frac{k}{2^k}", ok: true },
+                ];
+                const c = rng.pick(cases);
+                return {
+                    kind: "choice",
+                    prompt: L(`Does $${c.tex}$ converge?`, `Konvergiert $${c.tex}$?`),
+                    options: [
+                        c.ok
+                            ? { label: L("converges", "konvergiert"), correct: true as const }
+                            : { label: L("converges", "konvergiert") },
+                        c.ok
+                            ? { label: L("diverges", "divergiert") }
+                            : { label: L("diverges", "divergiert"), correct: true as const },
+                    ],
+                    explain: c.ok
+                        ? L(
+                              "p-series with p > 1, Leibniz, or the ratio test show convergence.",
+                              "p-Reihe mit p > 1, Leibniz oder das Quotientenkriterium zeigen die Konvergenz.",
+                          )
+                        : L(
+                              "The terms don't go to 0, or it is a p-series with p ≤ 1, or geometric with |q| ≥ 1.",
+                              "Die Glieder gehen nicht gegen 0, oder es ist eine p-Reihe mit p ≤ 1, oder geometrisch mit |q| ≥ 1.",
+                          ),
+                };
+            }),
+            gen("geometric", rng => {
+                const [p, q] = rng.pick([
+                    [1, 2],
+                    [1, 3],
+                    [2, 3],
+                    [1, 4],
+                    [3, 4],
+                    [-1, 2],
+                    [-1, 3],
+                ] as [number, number][]);
+                const start = rng.int(0, 2);
+                const ratio = p / q;
+                const value = ratio ** start / (1 - ratio);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\sum_{k=${start}}^{\\infty} \\left(${fracTex(p, q)}\\right)^k$.`,
+                        `Berechne $\\sum_{k=${start}}^{\\infty} \\left(${fracTex(p, q)}\\right)^k$.`,
+                    ),
+                    fields: [{ answer: fracInput(p ** start * q, q ** start * (q - p)) }],
+                    explain: L(
+                        `First term $\\left(${fracTex(p, q)}\\right)^{${start}}$, divided by $1 - ${fracTex(p, q)}$: $${num(round(value, 6))}$`,
+                        `Erstes Glied $\\left(${fracTex(p, q)}\\right)^{${start}}$, geteilt durch $1 - ${fracTex(p, q)}$: $${num(round(value, 6))}$`,
+                    ),
+                };
+            }),
+            gen("telescoping", rng => {
+                const n = rng.int(5, 99);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate the partial sum $\\sum_{k=1}^{${n}} \\frac{1}{k(k+1)}$.`,
+                        `Berechne die Partialsumme $\\sum_{k=1}^{${n}} \\frac{1}{k(k+1)}$.`,
+                    ),
+                    fields: [{ answer: fracInput(n, n + 1) }],
+                    explain: L(
+                        `Telescoping: $1 - \\frac{1}{${n + 1}} = ${fracTex(n, n + 1)}$`,
+                        `Teleskopsumme: $1 - \\frac{1}{${n + 1}} = ${fracTex(n, n + 1)}$`,
+                    ),
+                };
+            }),
+            gen("ratio", rng => {
+                const c = rng.int(2, 9);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `For $a_k = \\frac{${c}^k}{k!}$, calculate $\\lim_{k \\to \\infty} \\frac{a_{k+1}}{a_k}$.`,
+                        `Berechne für $a_k = \\frac{${c}^k}{k!}$ den Grenzwert $\\lim_{k \\to \\infty} \\frac{a_{k+1}}{a_k}$.`,
+                    ),
+                    fields: [{ answer: 0, form: "integer" }],
+                    explain: L(
+                        `$\\frac{a_{k+1}}{a_k} = \\frac{${c}}{k + 1} \\to 0 < 1$: the series converges (to $e^{${c}}$).`,
+                        `$\\frac{a_{k+1}}{a_k} = \\frac{${c}}{k + 1} \\to 0 < 1$: Die Reihe konvergiert (gegen $e^{${c}}$).`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "taylor",
+        title: L("Taylor polynomials", "Taylorpolynome"),
+        summary: L(
+            "Approximating functions by polynomials built from derivatives.",
+            "Funktionen durch Polynome aus Ableitungen annähern.",
+        ),
+        lesson: [
+            { type: "math", tex: "T_n(x) = \\sum_{k=0}^{n} \\frac{f^{(k)}(a)}{k!}(x - a)^k" },
+            {
+                type: "math",
+                tex: [
+                    "e^x = 1 + x + \\frac{x^2}{2!} + \\frac{x^3}{3!} + \\ldots",
+                    "\\sin x = x - \\frac{x^3}{3!} + \\frac{x^5}{5!} - \\ldots \\qquad \\cos x = 1 - \\frac{x^2}{2!} + \\frac{x^4}{4!} - \\ldots",
+                ],
+            },
+            {
+                type: "explore",
+                expr: "x - x^3/6 + n*x^5/120",
+                sliders: [{ name: "n", min: 0, max: 1, step: 1, value: 0 }],
+                view: [-5, 5, -3, 3],
+                items: [{ kind: "fn", expr: "sin(x)", tone: "lime", dashed: true }],
+                caption: L(
+                    "$\\sin x$ (dashed) and its Taylor polynomial of degree 3; switch n to 1 for degree 5.",
+                    "$\\sin x$ (gestrichelt) und sein Taylorpolynom vom Grad 3; stell n auf 1 für Grad 5.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("exp", rng => {
+                const n = rng.int(2, 4);
+                const k = rng.pick([1, 2, -1]);
+                const terms = Array.from({ length: n + 1 }, (_, i) => `${k ** i}*x^${i}/${factorial(i)}`);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Write the Taylor polynomial of degree ${n} of $e^{${k === 1 ? "" : k === -1 ? "-" : k}x}$ at $a = 0$.`,
+                        `Gib das Taylorpolynom vom Grad ${n} von $e^{${k === 1 ? "" : k === -1 ? "-" : k}x}$ bei $a = 0$ an.`,
+                    ),
+                    answer: terms.join(" + "),
+                    label: `T_${n}(x) =`,
+                    explain: L(
+                        `$f^{(i)}(0) = ${k}^i$: $\\sum_{i=0}^{${n}} \\frac{${paren(k)}^i}{i!}x^i$`,
+                        `$f^{(i)}(0) = ${k}^i$: $\\sum_{i=0}^{${n}} \\frac{${paren(k)}^i}{i!}x^i$`,
+                    ),
+                };
+            }),
+            gen("coefficient", rng => {
+                const fn = rng.pick([
+                    { tex: "\\cos x", k: 4, c: "1/24" },
+                    { tex: "\\sin x", k: 3, c: "-1/6" },
+                    { tex: "e^x", k: 3, c: "1/6" },
+                    { tex: "\\ln(1 + x)", k: 2, c: "-1/2" },
+                    { tex: "\\frac{1}{1 - x}", k: 5, c: "1" },
+                ]);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `What is the coefficient of $x^{${fn.k}}$ in the Taylor series of $${fn.tex}$ at 0?`,
+                        `Wie lautet der Koeffizient von $x^{${fn.k}}$ in der Taylorreihe von $${fn.tex}$ bei 0?`,
+                    ),
+                    fields: [{ answer: fn.c, form: "fraction" }],
+                    explain: L(
+                        `$\\frac{f^{(${fn.k})}(0)}{${fn.k}!} = ${fn.c.includes("/") ? fracTex(Number(fn.c.split("/")[0]), Number(fn.c.split("/")[1])) : fn.c}$`,
+                        `$\\frac{f^{(${fn.k})}(0)}{${fn.k}!} = ${fn.c.includes("/") ? fracTex(Number(fn.c.split("/")[0]), Number(fn.c.split("/")[1])) : fn.c}$`,
+                    ),
+                };
+            }),
+            gen("approximate", rng => {
+                const x = rng.pick([0.1, 0.2, 0.3, 0.5]);
+                const value = 1 + x + (x * x) / 2;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Approximate $e^{${num(x)}}$ with the Taylor polynomial of degree 2 at 0.`,
+                        `Nähere $e^{${num(x)}}$ mit dem Taylorpolynom vom Grad 2 bei 0 an.`,
+                    ),
+                    fields: [{ answer: round(value, 6), tol: 0.00001 }],
+                    explain: L(
+                        `$1 + ${num(x)} + \\frac{${num(x)}^2}{2} = ${num(round(value, 6))}$ (exact: $${num(round(Math.exp(x), 5))}$)`,
+                        `$1 + ${num(x)} + \\frac{${num(x)}^2}{2} = ${num(round(value, 6))}$ (genau: $${num(round(Math.exp(x), 5))}$)`,
+                    ),
+                };
+            }),
+            gen("polynomial", rng => {
+                const a = rng.int(-2, 2);
+                const c = [rng.int(-3, 3), rng.int(-3, 3), rng.nonzero(-3, 3)];
+                // f(x) = c0 + c1 (x - a) + c2 (x - a)^2, given its values f(a), f'(a), f''(a)
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `$f(${a}) = ${c[0]}$, $f'(${a}) = ${c[1]}$, $f''(${a}) = ${2 * c[2]!}$. Write the Taylor polynomial of degree 2 at $a = ${a}$.`,
+                        `$f(${a}) = ${c[0]}$, $f'(${a}) = ${c[1]}$, $f''(${a}) = ${2 * c[2]!}$. Gib das Taylorpolynom vom Grad 2 bei $a = ${a}$ an.`,
+                    ),
+                    answer: `${c[0]} + ${c[1]}*(x - ${a}) + ${c[2]}*(x - ${a})^2`,
+                    label: "T_2(x) =",
+                    explain: L(
+                        `$${c[0]} ${signed(c[1]!)}(x ${signed(-a)}) + \\frac{${2 * c[2]!}}{2}(x ${signed(-a)})^2$`,
+                        `$${c[0]} ${signed(c[1]!)}(x ${signed(-a)}) + \\frac{${2 * c[2]!}}{2}(x ${signed(-a)})^2$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "partial-derivatives",
+        title: L("Partial derivatives and gradients", "Partielle Ableitungen und Gradient"),
+        summary: L(
+            "Functions of several variables: derivative in each direction.",
+            "Funktionen mehrerer Variablen: Ableitung in jede Richtung.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "For $f(x, y)$, the **partial derivative** $f_x$ differentiates by $x$ and treats $y$ as a constant. The **gradient** $\\nabla f = (f_x, f_y)$ points in the direction of steepest ascent.",
+                    "Für $f(x, y)$ leitet die **partielle Ableitung** $f_x$ nach $x$ ab und behandelt $y$ als Konstante. Der **Gradient** $\\nabla f = (f_x, f_y)$ zeigt in Richtung des steilsten Anstiegs.",
+                ),
+            },
+            {
+                type: "example",
+                title: L("$f(x, y) = x^2 y + 3y^2$", "$f(x, y) = x^2 y + 3y^2$"),
+                steps: [L("$f_x = 2xy$", "$f_x = 2xy$"), L("$f_y = x^2 + 6y$", "$f_y = x^2 + 6y$")],
+            },
+            {
+                type: "text",
+                text: L(
+                    "Critical points: $\\nabla f = \\vec{0}$. The Hessian decides: $\\det H > 0$ and $f_{xx} > 0$ minimum, $f_{xx} < 0$ maximum; $\\det H < 0$ saddle.",
+                    "Kritische Punkte: $\\nabla f = \\vec{0}$. Die Hesse-Matrix entscheidet: $\\det H > 0$ und $f_{xx} > 0$ Minimum, $f_{xx} < 0$ Maximum; $\\det H < 0$ Sattelpunkt.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("fx", rng => {
+                const [a, b, c] = [rng.nonzero(-4, 4), rng.nonzero(-4, 4), rng.nonzero(-4, 4)];
+                const n = rng.int(2, 3);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `$f(x, y) = ${num(a)}x^{${n}}y ${signed(b)}xy^2 ${signed(c)}y^3$. Find $f_x$.`,
+                        `$f(x, y) = ${num(a)}x^{${n}}y ${signed(b)}xy^2 ${signed(c)}y^3$. Bestimme $f_x$.`,
+                    ),
+                    answer: `${a * n}*x^${n - 1}*y + ${b}*y^2`,
+                    vars: ["x", "y"],
+                    label: "f_x =",
+                    explain: L(
+                        `$f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${signed(b)}y^2$; the $y^3$ term is a constant in $x$.`,
+                        `$f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${signed(b)}y^2$; der $y^3$-Term ist bezüglich $x$ konstant.`,
+                    ),
+                };
+            }),
+            gen("fy", rng => {
+                const [a, b] = [rng.nonzero(-4, 4), rng.nonzero(-4, 4)];
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `$f(x, y) = ${num(a)}e^{xy} ${signed(b)}x\\sin y$. Find $f_y$.`,
+                        `$f(x, y) = ${num(a)}e^{xy} ${signed(b)}x\\sin y$. Bestimme $f_y$.`,
+                    ),
+                    answer: `${a}*x*e^(x*y) + ${b}*x*cos(y)`,
+                    vars: ["x", "y"],
+                    domain: { x: [-1.5, 1.5], y: [-1.5, 1.5] },
+                    label: "f_y =",
+                    explain: L(
+                        `$f_y = ${num(a)}x e^{xy} ${signed(b)}x\\cos y$`,
+                        `$f_y = ${num(a)}x e^{xy} ${signed(b)}x\\cos y$`,
+                    ),
+                };
+            }),
+            gen("gradient", rng => {
+                const [a, b, c] = [rng.nonzero(-3, 3), rng.nonzero(-3, 3), rng.nonzero(-3, 3)];
+                const [x, y] = [rng.int(-2, 2), rng.int(-2, 2)];
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$f(x, y) = ${num(a)}x^2 ${signed(b)}xy ${signed(c)}y^2$. Calculate $\\nabla f(${x}, ${y})$.`,
+                        `$f(x, y) = ${num(a)}x^2 ${signed(b)}xy ${signed(c)}y^2$. Berechne $\\nabla f(${x}, ${y})$.`,
+                    ),
+                    fields: [
+                        { label: "$f_x =$", answer: 2 * a * x + b * y, form: "integer" },
+                        { label: "$f_y =$", answer: b * x + 2 * c * y, form: "integer" },
+                    ],
+                    explain: L(
+                        `$f_x = ${2 * a}x ${signed(b)}y = ${2 * a * x + b * y}$, $f_y = ${b}x ${signed(2 * c)}y = ${b * x + 2 * c * y}$`,
+                        `$f_x = ${2 * a}x ${signed(b)}y = ${2 * a * x + b * y}$, $f_y = ${b}x ${signed(2 * c)}y = ${b * x + 2 * c * y}$`,
+                    ),
+                };
+            }),
+            gen("critical", rng => {
+                const [p, q] = [rng.int(-3, 3), rng.int(-3, 3)];
+                const kind = rng.pick(["min", "max", "saddle"] as const);
+                const [sx, sy] = kind === "min" ? [1, 1] : kind === "max" ? [-1, -1] : [1, -1];
+                const term = (v: string, c: number) => (c === 0 ? `${v}^2` : `(${v} ${signed(-c)})^2`);
+                const options = [
+                    { label: L("minimum", "Minimum"), k: "min" },
+                    { label: L("maximum", "Maximum"), k: "max" },
+                    { label: L("saddle point", "Sattelpunkt"), k: "saddle" },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `$f(x, y) = ${sx < 0 ? "-" : ""}${term("x", p)} ${sy < 0 ? "-" : "+"} ${term("y", q)}$ has a critical point at $(${p}, ${q})$. What kind?`,
+                        `$f(x, y) = ${sx < 0 ? "-" : ""}${term("x", p)} ${sy < 0 ? "-" : "+"} ${term("y", q)}$ hat bei $(${p}, ${q})$ einen kritischen Punkt. Welcher Art?`,
+                    ),
+                    options: options.map(o =>
+                        o.k === kind ? { label: o.label, correct: true as const } : { label: o.label },
+                    ),
+                    explain: L(
+                        `$H = \\begin{pmatrix} ${2 * sx} & 0 \\\\ 0 & ${2 * sy} \\end{pmatrix}$, $\\det H = ${4 * sx * sy}$${kind === "saddle" ? " < 0: saddle" : `, $f_{xx} = ${2 * sx}$: ${kind === "min" ? "minimum" : "maximum"}`}.`,
+                        `$H = \\begin{pmatrix} ${2 * sx} & 0 \\\\ 0 & ${2 * sy} \\end{pmatrix}$, $\\det H = ${4 * sx * sy}$${kind === "saddle" ? " < 0: Sattelpunkt" : `, $f_{xx} = ${2 * sx}$: ${kind === "min" ? "Minimum" : "Maximum"}`}.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "multiple-integrals",
+        title: L("Double integrals", "Doppelintegrale"),
+        summary: L(
+            "Volumes under surfaces: integrate one variable after the other.",
+            "Volumen unter Flächen: eine Variable nach der anderen integrieren.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: "\\iint_{[a,b] \\times [c,d]} f(x, y)\\,d(x, y) = \\int_c^d \\left( \\int_a^b f(x, y)\\,dx \\right) dy",
+                caption: L(
+                    "Fubini: over a rectangle the order does not matter.",
+                    "Fubini: Über einem Rechteck spielt die Reihenfolge keine Rolle.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Inner integral first, treating the other variable as a constant. For a product $f(x)g(y)$ the double integral is the product of two single integrals. In polar coordinates, $dx\\,dy = r\\,dr\\,d\\varphi$.",
+                    "Zuerst das innere Integral, die andere Variable bleibt konstant. Bei einem Produkt $f(x)g(y)$ ist das Doppelintegral das Produkt zweier einfacher Integrale. In Polarkoordinaten gilt $dx\\,dy = r\\,dr\\,d\\varphi$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("rectangle", rng => {
+                const a = rng.int(1, 3);
+                const b = rng.int(1, 3);
+                const p = rng.int(1, 3);
+                const q = rng.int(0, 2);
+                // ∫0^a ∫0^b (p x + q y) dy dx = p a²b/2 + q a b²/2
+                const value = (p * a * a * b) / 2 + (q * a * b * b) / 2;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\int_0^{${a}} \\int_0^{${b}} (${q === 0 ? `${p === 1 ? "" : p}x` : `${p === 1 ? "" : p}x + ${q === 1 ? "" : q}y`})\\,dy\\,dx$.`,
+                        `Berechne $\\int_0^{${a}} \\int_0^{${b}} (${q === 0 ? `${p === 1 ? "" : p}x` : `${p === 1 ? "" : p}x + ${q === 1 ? "" : q}y`})\\,dy\\,dx$.`,
+                    ),
+                    fields: [{ answer: fracInput(Math.round(value * 2), 2) }],
+                    explain: L(
+                        `Inner: $${p === 1 ? "" : p}x \\cdot ${b}${q === 0 ? "" : ` + ${q === 1 ? "" : q}\\frac{${b * b}}{2}`}$, then over $x$: $${fracTex(Math.round(value * 2), 2)}$`,
+                        `Innen: $${p === 1 ? "" : p}x \\cdot ${b}${q === 0 ? "" : ` + ${q === 1 ? "" : q}\\frac{${b * b}}{2}`}$, dann über $x$: $${fracTex(Math.round(value * 2), 2)}$`,
+                    ),
+                };
+            }),
+            gen("product", rng => {
+                const a = rng.int(1, 3);
+                const b = rng.int(1, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\int_0^{${a}} \\int_0^{${b}} x y^2\\,dy\\,dx$.`,
+                        `Berechne $\\int_0^{${a}} \\int_0^{${b}} x y^2\\,dy\\,dx$.`,
+                    ),
+                    fields: [{ answer: fracInput(a * a * b * b * b, 6) }],
+                    explain: L(
+                        `$\\int_0^{${a}} x\\,dx \\cdot \\int_0^{${b}} y^2\\,dy = ${fracTex(a * a, 2)} \\cdot ${fracTex(b ** 3, 3)} = ${fracTex(a * a * b ** 3, 6)}$`,
+                        `$\\int_0^{${a}} x\\,dx \\cdot \\int_0^{${b}} y^2\\,dy = ${fracTex(a * a, 2)} \\cdot ${fracTex(b ** 3, 3)} = ${fracTex(a * a * b ** 3, 6)}$`,
+                    ),
+                };
+            }),
+            gen("area", rng => {
+                const r = rng.int(1, 6);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate the area of the disc of radius $${r}$ with polar coordinates: $\\int_0^{2\\pi} \\int_0^{${r}} r\\,dr\\,d\\varphi$. Exactly.`,
+                        `Berechne den Flächeninhalt der Kreisscheibe mit Radius $${r}$ in Polarkoordinaten: $\\int_0^{2\\pi} \\int_0^{${r}} r\\,dr\\,d\\varphi$. Exakt.`,
+                    ),
+                    fields: [{ answer: `${r * r}*pi`, form: "exact" }],
+                    explain: L(
+                        `$2\\pi \\cdot \\frac{${r * r}}{2} = ${r * r}\\pi$`,
+                        `$2\\pi \\cdot \\frac{${r * r}}{2} = ${r * r}\\pi$`,
+                    ),
+                };
+            }),
+            gen("triangle", rng => {
+                const a = rng.int(1, 4);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\int_0^{${a}} \\int_0^{x} 1\\,dy\\,dx$ (the area of a triangle).`,
+                        `Berechne $\\int_0^{${a}} \\int_0^{x} 1\\,dy\\,dx$ (der Flächeninhalt eines Dreiecks).`,
+                    ),
+                    fields: [{ answer: fracInput(a * a, 2) }],
+                    explain: L(
+                        `Inner: $x$; outer: $\\int_0^{${a}} x\\,dx = ${fracTex(a * a, 2)}$`,
+                        `Innen: $x$; außen: $\\int_0^{${a}} x\\,dx = ${fracTex(a * a, 2)}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "differential-equations",
+        title: L("Differential equations", "Differentialgleichungen"),
+        summary: L(
+            "Equations for functions: growth, decay, separation of variables.",
+            "Gleichungen für Funktionen: Wachstum, Zerfall, Trennung der Variablen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A differential equation links a function with its derivatives. $y' = k y$ says: the growth is proportional to the size. Its solutions are $y = C e^{kx}$; an **initial value** $y(0) = y_0$ fixes $C = y_0$.",
+                    "Eine Differentialgleichung verknüpft eine Funktion mit ihren Ableitungen. $y' = k y$ heißt: Das Wachstum ist proportional zur Größe. Ihre Lösungen sind $y = C e^{kx}$; ein **Anfangswert** $y(0) = y_0$ legt $C = y_0$ fest.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "**Separation of variables** for $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. The linear equation $y'' + \\omega^2 y = 0$ has the oscillations $y = A\\cos(\\omega x) + B\\sin(\\omega x)$.",
+                    "**Trennung der Variablen** für $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. Die lineare Gleichung $y'' + \\omega^2 y = 0$ hat die Schwingungen $y = A\\cos(\\omega x) + B\\sin(\\omega x)$ als Lösungen.",
+                ),
+            },
+            {
+                type: "explore",
+                expr: "y0*e^(k*x)",
+                sliders: [
+                    { name: "k", min: -2, max: 2, step: 0.25, value: 0.5 },
+                    { name: "y0", min: 0.5, max: 4, step: 0.5, value: 1 },
+                ],
+                view: [-3, 4, -1, 8],
+                caption: L("Solutions of $y' = ky$ with $y(0) = y_0$.", "Lösungen von $y' = ky$ mit $y(0) = y_0$."),
+            },
+        ],
+        tasks: [
+            gen("growth", rng => {
+                const k = rng.nonzero(-3, 3);
+                const y0 = rng.int(1, 9);
+                return {
+                    kind: "expr",
+                    prompt: L(`Solve $y' = ${k}y$ with $y(0) = ${y0}$.`, `Löse $y' = ${k}y$ mit $y(0) = ${y0}$.`),
+                    answer: `${y0}*e^(${k}*x)`,
+                    domain: { x: [-1, 1] },
+                    label: "y(x) =",
+                    explain: L(`$y = Ce^{${k}x}$, $y(0) = C = ${y0}$`, `$y = Ce^{${k}x}$, $y(0) = C = ${y0}$`),
+                };
+            }),
+            gen("check", rng => {
+                const w = rng.int(1, 4);
+                const c = rng.pick([
+                    { tex: `\\sin(${w}x)`, ok: true },
+                    { tex: `${w}\\cos(${w}x)`, ok: true },
+                    { tex: `e^{${w}x}`, ok: false },
+                    { tex: `\\sin(${w + 1}x)`, ok: false },
+                ]);
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `Does $y = ${c.tex}$ solve $y'' + ${w * w}y = 0$?`,
+                        `Löst $y = ${c.tex}$ die Gleichung $y'' + ${w * w}y = 0$?`,
+                    ),
+                    options: [
+                        c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
+                        c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
+                    ],
+                    explain: c.ok
+                        ? L(`$y'' = -${w * w}y$: put in, it gives 0.`, `$y'' = -${w * w}y$: eingesetzt ergibt sich 0.`)
+                        : L(
+                              "Put it in: $y'' + \\omega^2 y$ does not vanish.",
+                              "Eingesetzt: $y'' + \\omega^2 y$ verschwindet nicht.",
+                          ),
+                };
+            }),
+            gen("separation", rng => {
+                const a = rng.int(1, 3);
+                const y0 = rng.int(1, 5);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Solve $y' = ${2 * a}x y$ with $y(0) = ${y0}$ by separating the variables.`,
+                        `Löse $y' = ${2 * a}x y$ mit $y(0) = ${y0}$ durch Trennung der Variablen.`,
+                    ),
+                    answer: `${y0}*e^(${a}*x^2)`,
+                    domain: { x: [-1, 1] },
+                    label: "y(x) =",
+                    explain: L(
+                        `$\\ln|y| = ${a}x^2 + c$, so $y = ${y0}e^{${a}x^2}$.`,
+                        `$\\ln|y| = ${a}x^2 + c$, also $y = ${y0}e^{${a}x^2}$.`,
+                    ),
+                };
+            }),
+            gen("euler", rng => {
+                const h = rng.pick([0.1, 0.2, 0.5]);
+                const y0 = rng.int(1, 4);
+                const k = rng.int(1, 3);
+                const y1 = y0 + h * k * y0;
+                const y2 = y1 + h * k * y1;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Euler's method for $y' = ${k === 1 ? "" : k}y$, $y(0) = ${y0}$, step $h = ${num(h)}$: what is $y_2$ (the estimate for $y(${num(2 * h)})$)?`,
+                        `Euler-Verfahren für $y' = ${k === 1 ? "" : k}y$, $y(0) = ${y0}$, Schrittweite $h = ${num(h)}$: Wie groß ist $y_2$ (der Schätzwert für $y(${num(2 * h)})$)?`,
+                    ),
+                    fields: [{ label: "$y_2 =$", answer: round(y2, 6), tol: 0.0001 }],
+                    explain: L(
+                        `$y_{n+1} = y_n + h \\cdot ${k}y_n$: $y_1 = ${num(round(y1, 6))}$, $y_2 = ${num(round(y2, 6))}$`,
+                        `$y_{n+1} = y_n + h \\cdot ${k}y_n$: $y_1 = ${num(round(y1, 6))}$, $y_2 = ${num(round(y2, 6))}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "distributions",
+        title: L("Continuous distributions", "Stetige Verteilungen"),
+        summary: L(
+            "Density functions, the normal and the exponential distribution.",
+            "Dichtefunktionen, Normal- und Exponentialverteilung.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "A continuous random variable has a **density** $f \\ge 0$ with total area $1$; probabilities are areas: $P(a \\le X \\le b) = \\int_a^b f(x)\\,dx$. Expected value: $E(X) = \\int x f(x)\\,dx$.",
+                    "Eine stetige Zufallsgröße hat eine **Dichte** $f \\ge 0$ mit Gesamtfläche $1$; Wahrscheinlichkeiten sind Flächen: $P(a \\le X \\le b) = \\int_a^b f(x)\\,dx$. Erwartungswert: $E(X) = \\int x f(x)\\,dx$.",
+                ),
+            },
+            {
+                type: "explore",
+                expr: "1/(s*sqrt(2*pi))*e^(-(x - m)^2/(2*s^2))",
+                sliders: [
+                    { name: "m", min: -2, max: 2, step: 0.5, value: 0 },
+                    { name: "s", min: 0.5, max: 2, step: 0.25, value: 1 },
+                ],
+                view: [-5, 5, -0.1, 0.9],
+                caption: L(
+                    "The normal distribution $N(\\mu, \\sigma)$: about 68 % within $\\mu \\pm \\sigma$, 95 % within $\\mu \\pm 2\\sigma$, 99.7 % within $\\mu \\pm 3\\sigma$.",
+                    "Die Normalverteilung $N(\\mu, \\sigma)$: etwa 68 % in $\\mu \\pm \\sigma$, 95 % in $\\mu \\pm 2\\sigma$, 99,7 % in $\\mu \\pm 3\\sigma$.",
+                ),
+            },
+            {
+                type: "math",
+                tex: "\\text{Exponential: } f(x) = \\lambda e^{-\\lambda x},\\quad P(X > t) = e^{-\\lambda t},\\quad E(X) = \\frac{1}{\\lambda}",
+            },
+        ],
+        tasks: [
+            gen("rule", rng => {
+                const mu = rng.int(50, 120);
+                const sigma = rng.int(2, 15);
+                const k = rng.pick([1, 2]);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Heights are normally distributed with $\\mu = ${mu}$ and $\\sigma = ${sigma}$. About what percentage lies between $${mu - k * sigma}$ and $${mu + k * sigma}$?`,
+                        `Messwerte sind normalverteilt mit $\\mu = ${mu}$ und $\\sigma = ${sigma}$. Etwa wie viel Prozent liegen zwischen $${mu - k * sigma}$ und $${mu + k * sigma}$?`,
+                    ),
+                    fields: [{ answer: k === 1 ? 68 : 95, tol: 1, unit: "%" }],
+                    explain: L(
+                        `That is $\\mu \\pm ${k}\\sigma$: about ${k === 1 ? 68 : 95} %.`,
+                        `Das ist $\\mu \\pm ${k}\\sigma$: etwa ${k === 1 ? 68 : 95} %.`,
+                    ),
+                };
+            }),
+            gen("z-score", rng => {
+                const mu = rng.int(50, 120);
+                const sigma = rng.int(2, 15);
+                const z = rng.pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 2.5]);
+                const x = mu + z * sigma;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$\\mu = ${mu}$, $\\sigma = ${sigma}$. What is the z-score of $x = ${num(x)}$?`,
+                        `$\\mu = ${mu}$, $\\sigma = ${sigma}$. Wie lautet der z-Wert von $x = ${num(x)}$?`,
+                    ),
+                    fields: [{ label: "$z =$", answer: z }],
+                    explain: L(
+                        `$z = \\frac{${num(x)} - ${mu}}{${sigma}} = ${num(z)}$`,
+                        `$z = \\frac{${num(x)} - ${mu}}{${sigma}} = ${num(z)}$`,
+                    ),
+                };
+            }),
+            gen("exponential", rng => {
+                const mean = rng.pick([2, 4, 5, 10]);
+                const t = rng.int(1, 10);
+                const value = Math.exp(-t / mean);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A device lasts exponentially distributed with mean $${mean}$ years. Probability that it lasts more than $${t}$ years? Round to four decimals.`,
+                        `Ein Gerät hält exponentialverteilt im Mittel $${mean}$ Jahre. Wahrscheinlichkeit, dass es länger als $${t}$ Jahre hält? Runde auf vier Nachkommastellen.`,
+                    ),
+                    fields: [{ answer: round(value, 4), tol: 0.00006 }],
+                    explain: L(
+                        `$\\lambda = \\frac{1}{${mean}}$, $P(X > ${t}) = e^{-${t}/${mean}} \\approx ${num(round(value, 4))}$`,
+                        `$\\lambda = \\frac{1}{${mean}}$, $P(X > ${t}) = e^{-${t}/${mean}} \\approx ${num(round(value, 4))}$`,
+                    ),
+                };
+            }),
+            gen("density", rng => {
+                const b = rng.int(2, 6);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$f(x) = c \\cdot x$ on $[0, ${b}]$ (and 0 elsewhere) is a density. What is $c$?`,
+                        `$f(x) = c \\cdot x$ auf $[0, ${b}]$ (sonst 0) ist eine Dichte. Wie groß ist $c$?`,
+                    ),
+                    fields: [{ label: "$c =$", answer: fracInput(2, b * b), form: "fraction" }],
+                    explain: L(
+                        `$\\int_0^{${b}} cx\\,dx = c \\cdot \\frac{${b * b}}{2} = 1$, so $c = ${fracTex(2, b * b)}$.`,
+                        `$\\int_0^{${b}} cx\\,dx = c \\cdot \\frac{${b * b}}{2} = 1$, also $c = ${fracTex(2, b * b)}$.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "newton-method",
+        title: L("Numerics: Newton's method", "Numerik: Newton-Verfahren"),
+        summary: L(
+            "Finding zeros by following tangents, and how fast it converges.",
+            "Nullstellen finden, indem man Tangenten folgt, und wie schnell das geht.",
+        ),
+        calculator: true,
+        lesson: [
+            { type: "math", tex: "x_{n+1} = x_n - \\frac{f(x_n)}{f'(x_n)}" },
+            {
+                type: "text",
+                text: L(
+                    "Start near a zero, follow the tangent down to the x-axis, repeat. Close to a simple zero the number of correct digits roughly **doubles** each step. It fails when $f'(x_n) = 0$ or the start is too far away.",
+                    "Starte in der Nähe einer Nullstelle, folge der Tangente bis zur x-Achse, wiederhole. Nahe einer einfachen Nullstelle verdoppelt sich die Zahl der richtigen Stellen pro Schritt ungefähr. Es scheitert, wenn $f'(x_n) = 0$ oder der Start zu weit weg ist.",
+                ),
+            },
+            {
+                type: "explore",
+                expr: "(a^2 - 2) + 2*a*(x - a)",
+                sliders: [{ name: "a", min: 1, max: 3, step: 0.25, value: 2 }],
+                view: [-1, 4, -3, 8],
+                items: [
+                    { kind: "fn", expr: "x^2 - 2", tone: "cyan" },
+                    { kind: "point", at: [1.4142, 0], tone: "coral", label: "√2" },
+                ],
+                caption: L(
+                    "The tangent to $x^2 - 2$ at $x_n = a$ meets the axis at the next estimate.",
+                    "Die Tangente an $x^2 - 2$ bei $x_n = a$ trifft die Achse beim nächsten Schätzwert.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("one-step", rng => {
+                const c = rng.pick([2, 3, 5, 7, 10]);
+                const x0 = rng.int(1, 4);
+                const x1 = x0 - (x0 * x0 - c) / (2 * x0);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `One Newton step for $f(x) = x^2 - ${c}$ from $x_0 = ${x0}$: what is $x_1$?`,
+                        `Ein Newton-Schritt für $f(x) = x^2 - ${c}$ ab $x_0 = ${x0}$: Wie groß ist $x_1$?`,
+                    ),
+                    fields: [{ label: "$x_1 =$", answer: fracInput(x0 * x0 + c, 2 * x0) }],
+                    explain: L(
+                        `$${x0} - \\frac{${x0 * x0 - c}}{${2 * x0}} = ${fracTex(x0 * x0 + c, 2 * x0)} \\approx ${num(round(x1, 4))}$`,
+                        `$${x0} - \\frac{${x0 * x0 - c}}{${2 * x0}} = ${fracTex(x0 * x0 + c, 2 * x0)} \\approx ${num(round(x1, 4))}$`,
+                    ),
+                };
+            }),
+            gen("cubic", rng => {
+                const c = rng.int(2, 9);
+                let x = 2;
+                for (let i = 0; i < 30; i += 1) x -= (x ** 3 - c) / (3 * x * x);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Use Newton's method (or the calculator) to find the zero of $x^3 - ${c}$, to four decimals.`,
+                        `Bestimme mit dem Newton-Verfahren (oder dem Rechner) die Nullstelle von $x^3 - ${c}$ auf vier Nachkommastellen.`,
+                    ),
+                    fields: [{ label: "$x \\approx$", answer: round(x, 4), tol: 0.00006 }],
+                    explain: L(
+                        `$x_{n+1} = x_n - \\frac{x_n^3 - ${c}}{3x_n^2}$ converges to $\\sqrt[3]{${c}} \\approx ${num(round(x, 4))}$.`,
+                        `$x_{n+1} = x_n - \\frac{x_n^3 - ${c}}{3x_n^2}$ konvergiert gegen $\\sqrt[3]{${c}} \\approx ${num(round(x, 4))}$.`,
+                    ),
+                };
+            }),
+            gen("fails", rng => {
+                const a = rng.int(-3, 3);
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `Why does Newton's method fail for $f(x) = (x ${signed(-a)})^2 + 1$ started at $x_0 = ${a}$?`,
+                        `Warum scheitert das Newton-Verfahren für $f(x) = (x ${signed(-a)})^2 + 1$ mit Start $x_0 = ${a}$?`,
+                    ),
+                    options: choices(
+                        rng,
+                        L("$f'(x_0) = 0$: the tangent is horizontal.", "$f'(x_0) = 0$: Die Tangente ist waagrecht."),
+                        [
+                            L("The start is a zero already.", "Der Start ist schon eine Nullstelle."),
+                            L("$f$ is not continuous.", "$f$ ist nicht stetig."),
+                            L("The method needs $f(x_0) < 0$.", "Das Verfahren braucht $f(x_0) < 0$."),
+                        ],
+                    ),
+                    explain: L(
+                        `$f'(${a}) = 0$, so the formula divides by zero (and $f$ has no real zero anyway).`,
+                        `$f'(${a}) = 0$, die Formel teilt also durch null (und $f$ hat ohnehin keine reelle Nullstelle).`,
+                    ),
+                };
+            }),
+            gen("bisection", rng => {
+                const a = rng.int(-4, 2);
+                const b = a + rng.pick([2, 4]);
+                const m = (a + b) / 2;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Bisection: $f(${a})$ and $f(${b})$ have different signs. Where do you evaluate next?`,
+                        `Bisektion: $f(${a})$ und $f(${b})$ haben verschiedene Vorzeichen. Wo wertest du als Nächstes aus?`,
+                    ),
+                    fields: [{ label: "$x =$", answer: m }],
+                    explain: L(
+                        `In the middle: $\\frac{${a} + ${paren(b)}}{2} = ${num(m)}$.`,
+                        `In der Mitte: $\\frac{${a} + ${paren(b)}}{2} = ${num(m)}$.`,
+                    ),
+                };
+            }),
+        ],
+    },
+];

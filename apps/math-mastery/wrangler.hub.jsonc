@@ -1,0 +1,30 @@
+// Math Mastery under the Dev Mastery hub: the same game, built with basePath /math, served as
+// Workers static assets on the route devmastery.org/math/*. There is no Worker script.
+//
+// The hub itself is a separate Worker with the custom domain devmastery.org (apps/hub/wrangler.jsonc);
+// Cloudflare gives this route precedence over that custom domain, so /math/... reaches this Worker.
+// Built, staged (apps/hub/scripts/stage-subpath.mjs puts out/ under hub-dist/math/) and deployed by
+// .github/workflows/deploy-hub.yml, only when this game changed. Setup: apps/hub/DEPLOY.md.
+{
+    "$schema": "../../worker/node_modules/wrangler/config-schema.json",
+    "name": "math-mastery-hub",
+    "account_id": "9e5ad6843121e1ce6d9ea2bb8371be3c",
+    "compatibility_date": "2026-12-01",
+
+    "assets": {
+        "directory": "./hub-dist",
+        // /math/missing gets hub-dist/math/404.html, the game's own 404 page (the nearest one up the path).
+        "not_found_handling": "404-page",
+        // /math redirects to /math/, and /math/x to /math/x/, the trailing-slash form Next exports.
+        "html_handling": "auto-trailing-slash",
+    },
+
+    // Two patterns: "/math/*" does not match the bare "/math".
+    "routes": [
+        { "pattern": "devmastery.org/math", "zone_name": "devmastery.org" },
+        { "pattern": "devmastery.org/math/*", "zone_name": "devmastery.org" },
+    ],
+
+    "workers_dev": false,
+    "preview_urls": false,
+}

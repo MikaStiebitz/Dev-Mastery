@@ -1,0 +1,140 @@
+import { formatNumber, gcd } from "~/lib/check";
+import type { Rng } from "~/lib/math/random";
+
+import type { ChoiceOption, Localized, Task, TaskGenerator, Text } from "./types";
+
+/** A text in both languages: `L("English", "Deutsch")`. */
+export const L = (en: string, de: string): Localized => ({ en, de });
+
+/** The same text in both languages (pure math). */
+export const same = (text: string): Localized => ({ en: text, de: text });
+
+/** A generator: `gen("t1", rng => ({ kind: "number", ... }))`. */
+export function gen(id: string, make: (rng: Rng) => Omit<Task, "id">): TaskGenerator {
+    return { id, gen: make };
+}
+
+/** A number for math text: no float noise. German gets its decimal comma when rendered. */
+export function num(value: number): string {
+    return formatNumber(value);
+}
+
+/** A number with its sign for the middle of a sum: "+ 3", "- 3". */
+export function signed(value: number): string {
+    return value < 0 ? `- ${num(-value)}` : `+ ${num(value)}`;
+}
+
+/** A number in brackets when negative: (-3). */
+export function paren(value: number): string {
+    return value < 0 ? `(${num(value)})` : num(value);
+}
+
+/** p/q reduced, as [p, q] with q > 0. */
+export function reduce(p: number, q: number): [number, number] {
+    const divisor = gcd(p, q) || 1;
+    const sign = q < 0 ? -1 : 1;
+    return [(sign * p) / divisor, (sign * q) / divisor];
+}
+
+/** p/q reduced, typed: "3/4", "-2", "5". */
+export function fracInput(p: number, q: number): string {
+    const [a, b] = reduce(p, q);
+    return b === 1 ? String(a) : `${a}/${b}`;
+}
+
+/** p/q reduced, in LaTeX: \frac{3}{4}, -\frac{1}{2}, 5. */
+export function fracTex(p: number, q: number): string {
+    const [a, b] = reduce(p, q);
+    if (b === 1) return String(a);
+    return `${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{${b}}`;
+}
+
+/**
+ * A polynomial from its coefficients, highest power first: [2, -3, 1] → "2x^2 - 3x + 1". With
+ * `input` it is written the way the parser reads it (2x^2-3x+1), otherwise as LaTeX.
+ */
+export function poly(coefficients: readonly number[], variable = "x", input = false): string {
+    const degree = coefficients.length - 1;
+    const parts: string[] = [];
+    coefficients.forEach((coefficient, index) => {
+        if (coefficient === 0) return;
+        const power = degree - index;
+        const magnitude = Math.abs(coefficient);
+        const body =
+            power === 0
+                ? num(magnitude)
+                : `${magnitude === 1 ? "" : num(magnitude)}${input && magnitude !== 1 ? "*" : ""}${variable}${
+                      power === 1 ? "" : input ? `^${power}` : `^{${power}}`
+                  }`;
+        if (parts.length === 0) parts.push(coefficient < 0 ? `-${body}` : body);
+        else parts.push(coefficient < 0 ? `- ${body}` : `+ ${body}`);
+    });
+    if (parts.length === 0) return "0";
+    return input ? parts.join("").replace(/\s+/g, "") : parts.join(" ");
+}
+
+/** The coefficients of a product of polynomials. */
+export function polyMul(a: readonly number[], b: readonly number[]): number[] {
+    const result = new Array<number>(a.length + b.length - 1).fill(0);
+    a.forEach((x, i) => b.forEach((y, j) => (result[i + j] = (result[i + j] ?? 0) + x * y)));
+    return result;
+}
+
+/** The value of a polynomial (highest power first) at x. */
+export function polyAt(coefficients: readonly number[], x: number): number {
+    return coefficients.reduce((sum, coefficient) => sum * x + coefficient, 0);
+}
+
+/** The derivative's coefficients. */
+export function polyDiff(coefficients: readonly number[]): number[] {
+    const degree = coefficients.length - 1;
+    return coefficients.slice(0, -1).map((coefficient, index) => coefficient * (degree - index));
+}
+
+/**
+ * Multiple-choice options in random order: the right one and distinct wrong ones (duplicates of the
+ * right answer or of each other are dropped, so a generator never shows two equal options).
+ */
+export function choices(
+    rng: Rng,
+    correct: Text,
+    wrong: readonly (Text | { label: Text; why?: Localized })[],
+    max = 4,
+): ChoiceOption[] {
+    const key = (text: Text) => JSON.stringify(text);
+    const seen = new Set([key(correct)]);
+    const options: ChoiceOption[] = [{ label: correct, correct: true }];
+    for (const entry of wrong) {
+        const option = typeof entry === "object" && "label" in entry ? entry : { label: entry as Text };
+        if (seen.has(key(option.label))) continue;
+        seen.add(key(option.label));
+        options.push(option.why ? { label: option.label, why: option.why } : { label: option.label });
+        if (options.length >= max) break;
+    }
+    return rng.shuffle(options);
+}
+
+/** Fixed options in a fixed order (no generator): mark the right one with `correct: true`. */
+export const opt = (label: Text, correct = false, why?: Localized): ChoiceOption =>
+    correct ? { label, correct: true } : why ? { label, why } : { label };
+
+/** Rounds to `digits` decimals. */
+export function round(value: number, digits = 2): number {
+    const factor = 10 ** digits;
+    return Math.round(value * factor) / factor;
+}
+
+/** A few distinct whole numbers near `value`, as distractors. */
+export function near(rng: Rng, value: number, spread = 3, count = 3): number[] {
+    const result = new Set<number>();
+    for (let attempt = 0; result.size < count && attempt < 100; attempt += 1) {
+        const candidate = value + rng.nonzero(-spread, spread);
+        if (candidate !== value) result.add(candidate);
+    }
+    return [...result];
+}
+
+/** Hint and explanation texts often only differ in numbers: write them once for both languages. */
+export function both(make: (de: boolean) => string): Localized {
+    return { en: make(false), de: make(true) };
+}

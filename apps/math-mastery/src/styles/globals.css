@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@mastery/ui/tokens.css";
+@import "./theme.css";
+
+/* The shared primitives live in packages/ui, packages/account and packages/app; Tailwind only scans this app by default. */
+@source "../../../../packages/ui/src";
+@source "../../../../packages/account/src";
+@source "../../../../packages/app/src";
+
+/* Labels inside the coordinate plane (SVG text): the axes, their numbers, named points. */
+@layer components {
+    .plane-axis {
+        fill: var(--color-gm-ink-dim);
+        font:
+            italic 600 15px var(--font-geist-sans),
+            system-ui,
+            sans-serif;
+    }
+    .plane-tick {
+        fill: var(--color-gm-ink-dim);
+        font:
+            500 12px var(--font-geist-sans),
+            system-ui,
+            sans-serif;
+        font-variant-numeric: tabular-nums;
+    }
+    .plane-label {
+        font:
+            700 15px var(--font-geist-sans),
+            system-ui,
+            sans-serif;
+        paint-order: stroke;
+        stroke: var(--color-gm-void);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+    }
+}
+
+/* KaTeX takes the colour of the text around it; display formulas scroll instead of overflowing. */
+.katex {
+    font-size: 1.08em;
+}
+.katex-display {
+    margin: 0.35em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 0.15em;
+}
+
+/* Printing a certificate prints the certificate and nothing else. */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .certificate-print,
+    .certificate-print * {
+        visibility: visible;
+    }
+    .certificate-print {
+        position: fixed;
+        inset: 0;
+        border: 0;
+    }
+    @page {
+        size: A4 landscape;
+        margin: 0;
+    }
+}
