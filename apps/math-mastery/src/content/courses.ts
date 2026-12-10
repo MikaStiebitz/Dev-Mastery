@@ -5,6 +5,7 @@ import { FRACTIONS } from "./fractions";
 import { FUNCTIONS } from "./functions";
 import { GEOMETRY } from "./geometry";
 import { GEOMETRY_BASICS } from "./geometry-basics";
+import { withGuides } from "./guide";
 import { HIGHER_MATH } from "./higher-math";
 import { LINEAR_ALGEBRA } from "./linear-algebra";
 import { NUMBERS } from "./numbers";
@@ -27,7 +28,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 5–6", "Klasse 5–6"),
         calculator: false,
-        levels: NUMBERS,
+        levels: withGuides(NUMBERS),
     },
     {
         id: "fractions",
@@ -39,7 +40,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 6–7", "Klasse 6–7"),
         calculator: false,
-        levels: FRACTIONS,
+        levels: withGuides(FRACTIONS),
     },
     {
         id: "geometry-basics",
@@ -51,7 +52,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 5–7", "Klasse 5–7"),
         calculator: false,
-        levels: GEOMETRY_BASICS,
+        levels: withGuides(GEOMETRY_BASICS),
     },
     {
         id: "algebra",
@@ -63,7 +64,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 7–10", "Klasse 7–10"),
         calculator: true,
-        levels: ALGEBRA,
+        levels: withGuides(ALGEBRA),
     },
     {
         id: "functions",
@@ -75,7 +76,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 8–11", "Klasse 8–11"),
         calculator: true,
-        levels: FUNCTIONS,
+        levels: withGuides(FUNCTIONS),
     },
     {
         id: "geometry",
@@ -87,7 +88,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 8–10", "Klasse 8–10"),
         calculator: true,
-        levels: GEOMETRY,
+        levels: withGuides(GEOMETRY),
     },
     {
         id: "stochastics",
@@ -99,7 +100,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Grade 6–12", "Klasse 6–12"),
         calculator: true,
-        levels: STOCHASTICS,
+        levels: withGuides(STOCHASTICS),
     },
     {
         id: "calculus",
@@ -111,7 +112,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Upper school (grade 11–13)", "Oberstufe (Klasse 11–13)"),
         calculator: true,
-        levels: CALCULUS,
+        levels: withGuides(CALCULUS),
     },
     {
         id: "linear-algebra",
@@ -123,7 +124,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("Upper school and first semester", "Oberstufe und erstes Semester"),
         calculator: true,
-        levels: LINEAR_ALGEBRA,
+        levels: withGuides(LINEAR_ALGEBRA),
     },
     {
         id: "higher-math",
@@ -135,7 +136,7 @@ export const COURSES: readonly Course[] = [
         ),
         stage: L("University, first year", "Studium, erstes Jahr"),
         calculator: true,
-        levels: HIGHER_MATH,
+        levels: withGuides(HIGHER_MATH),
     },
 ];
 

@@ -1,130 +1,21 @@
 "use client";
 
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
-import { ArrowRight, BookOpen, Home, Lock, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Home, Lock, NotebookText, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { mathApp } from "~/app.config";
 import { CalculatorDock } from "~/components/math/Calculator";
-import { ExploreView, FigureView } from "~/components/math/FigureView";
-import { Tex } from "~/components/math/Tex";
+import { LessonView, Recap } from "~/components/lesson/LessonView";
 import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import { calculatorAllowed, findLevelContent, levelPath } from "~/content/courses";
-import type { LessonBlock, Task } from "~/content/types";
+import type { Task } from "~/content/types";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 import { freshSeed, resolveTasks } from "~/lib/tasks";
-
-export function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
-    const { pick } = useI18n();
-    return (
-        <div className="flex flex-col gap-5">
-            {blocks.map((block, index) => {
-                switch (block.type) {
-                    case "text":
-                        return (
-                            <p key={index} className="text-gm-ink-soft text-[1.05rem] leading-relaxed">
-                                <RichText text={pick(block.text)} />
-                            </p>
-                        );
-                    case "math":
-                        return (
-                            <figure
-                                key={index}
-                                className="bg-gm-night/70 border-gm-line flex flex-col gap-1 overflow-x-auto rounded-[0.85rem] border-2 px-4 py-3">
-                                {(typeof block.tex === "string" ? [block.tex] : block.tex).map((line, lineIndex) => (
-                                    <Tex key={lineIndex} tex={line} display className="text-gm-ink" />
-                                ))}
-                                {block.caption && (
-                                    <figcaption className="text-gm-ink-dim text-center text-sm">
-                                        <RichText text={pick(block.caption)} />
-                                    </figcaption>
-                                )}
-                            </figure>
-                        );
-                    case "note":
-                        return (
-                            <p
-                                key={index}
-                                className={`rounded-[0.85rem] border-2 p-3 text-sm leading-relaxed ${
-                                    block.tone === "warn"
-                                        ? "border-gm-coral-edge bg-gm-coral/10"
-                                        : "border-gm-gold-edge bg-gm-gold/10"
-                                } text-gm-ink-soft`}>
-                                <RichText text={pick(block.text)} />
-                            </p>
-                        );
-                    case "example":
-                        return (
-                            <section
-                                key={index}
-                                className="border-gm-grape-edge bg-gm-night/60 rounded-[0.85rem] border-2 p-4">
-                                <h3 className="text-gm-grape-hi mb-2 text-sm font-bold">
-                                    <RichText text={pick(block.title)} />
-                                </h3>
-                                <ol className="text-gm-ink-soft flex list-decimal flex-col gap-1.5 ps-5 text-sm leading-relaxed">
-                                    {block.steps.map((step, stepIndex) => (
-                                        <li key={stepIndex}>
-                                            <RichText text={pick(step)} />
-                                        </li>
-                                    ))}
-                                </ol>
-                            </section>
-                        );
-                    case "figure":
-                        return (
-                            <FigureView
-                                key={index}
-                                figure={block.figure}
-                                caption={block.caption ? pick(block.caption) : undefined}
-                            />
-                        );
-                    case "explore":
-                        return <ExploreView key={index} block={block} />;
-                    case "table":
-                        return (
-                            <figure key={index} className="overflow-x-auto">
-                                <table className="border-gm-line mx-auto border-collapse border-2 text-sm">
-                                    <thead>
-                                        <tr>
-                                            {block.head.map((cell, cellIndex) => (
-                                                <th
-                                                    key={cellIndex}
-                                                    className="bg-gm-deep text-gm-ink border-gm-line border px-3 py-1.5 font-semibold">
-                                                    <RichText text={pick(cell)} />
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {block.rows.map((row, rowIndex) => (
-                                            <tr key={rowIndex}>
-                                                {row.map((cell, cellIndex) => (
-                                                    <td
-                                                        key={cellIndex}
-                                                        className="text-gm-ink-soft border-gm-line border px-3 py-1.5 text-center">
-                                                        <RichText text={pick(cell)} />
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                                {block.caption && (
-                                    <figcaption className="text-gm-ink-dim mt-1 text-center text-sm">
-                                        <RichText text={pick(block.caption)} />
-                                    </figcaption>
-                                )}
-                            </figure>
-                        );
-                }
-            })}
-        </div>
-    );
-}
 
 type Stage = "lesson" | "tasks" | "done";
 
@@ -140,6 +31,7 @@ export function LevelView({ levelId }: { levelId: string }) {
     const [run, setRun] = useState(0);
     const [taskIndex, setTaskIndex] = useState(0);
     const [override, setOverride] = useState(false);
+    const [notes, setNotes] = useState(false);
     const totals = useRef({ mistakes: 0, hinted: false, startedAt: Date.now() });
     const [result, setResult] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
 
@@ -222,10 +114,37 @@ export function LevelView({ levelId }: { levelId: string }) {
                 </div>
             </header>
 
+            <ol className="grid grid-cols-3 gap-2" aria-label={t("level.steps")}>
+                {(["lesson", "tasks", "done"] as const).map((step, index) => {
+                    const order = { lesson: 0, tasks: 1, done: 2 }[stage];
+                    const state = index === order ? "current" : index < order ? "past" : "ahead";
+                    return (
+                        <li
+                            key={step}
+                            aria-current={state === "current" ? "step" : undefined}
+                            className={`flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-xs font-bold sm:text-sm ${
+                                state === "current"
+                                    ? "border-gm-cyan bg-gm-cyan/10 text-gm-ink"
+                                    : state === "past"
+                                      ? "border-gm-lime-edge text-gm-lime"
+                                      : "border-gm-line text-gm-ink-dim"
+                            }`}>
+                            <span className="tabular-nums">{index + 1}</span>
+                            <span className="truncate">
+                                {step === "tasks"
+                                    ? t("level.step.tasks", { n: level.tasks.length })
+                                    : t(`level.step.${step}`)}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+
             {stage === "lesson" && (
                 <>
-                    <Lesson blocks={level.lesson} />
-                    <div>
+                    <LessonView level={level} />
+                    <div className="gm-panel flex flex-col items-start gap-3 rounded-[1rem] p-5">
+                        <p className="text-gm-ink-soft text-sm">{t("level.ready", { n: level.tasks.length })}</p>
                         <button type="button" className="btn-arcade btn-arcade-lime" onClick={start}>
                             {tasks.length > 0
                                 ? t("level.backToTasks")
@@ -233,6 +152,26 @@ export function LevelView({ levelId }: { levelId: string }) {
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
+                    <nav className="flex flex-wrap justify-between gap-3 text-sm" aria-label={t("level.neighbours")}>
+                        {resolved.previous ? (
+                            <Link
+                                href={levelPath(resolved.previous.id)}
+                                className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                {pick(resolved.previous.title)}
+                            </Link>
+                        ) : (
+                            <span />
+                        )}
+                        {next && (
+                            <Link
+                                href={levelPath(next.level.id)}
+                                className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                {pick(next.level.title)}
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        )}
+                    </nav>
                 </>
             )}
 
@@ -256,6 +195,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                         number={taskIndex + 1}
                         count={tasks.length}
                         last={taskIndex === tasks.length - 1}
+                        notes={level.guide?.recap}
                         onDone={({ mistakes, hinted }) => {
                             totals.current.mistakes += mistakes;
                             totals.current.hinted ||= hinted;
@@ -263,13 +203,31 @@ export function LevelView({ levelId }: { levelId: string }) {
                             else setTaskIndex(taskIndex + 1);
                         }}
                     />
-                    <button
-                        type="button"
-                        onClick={() => setStage("lesson")}
-                        className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 self-start rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
-                        <BookOpen className="h-4 w-4" aria-hidden="true" />
-                        {t("level.backToLesson")}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        {level.guide && (
+                            <button
+                                type="button"
+                                aria-expanded={notes}
+                                aria-controls="level-notes"
+                                onClick={() => setNotes(!notes)}
+                                className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                <NotebookText className="h-4 w-4" aria-hidden="true" />
+                                {notes ? t("level.notes.hide") : t("level.notes.show")}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setStage("lesson")}
+                            className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                            <BookOpen className="h-4 w-4" aria-hidden="true" />
+                            {t("level.backToLesson")}
+                        </button>
+                    </div>
+                    {level.guide && notes && (
+                        <div id="level-notes">
+                            <Recap guide={level.guide} />
+                        </div>
+                    )}
                 </>
             )}
 

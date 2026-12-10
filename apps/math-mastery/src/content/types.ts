@@ -72,6 +72,81 @@ export interface Slider {
     value: number;
 }
 
+/** A point of a lab that the learner drags. `axis` keeps it on a horizontal ("x") or vertical ("y") line. */
+export interface LabPoint {
+    name: string;
+    at: Pt;
+    /** The grid it snaps to. Default 1. */
+    snap?: number;
+    axis?: "x" | "y";
+    tone?: Tone;
+    label?: string;
+}
+
+/** A value a lab shows live: a label and its formula or number, as LaTeX. */
+export interface LabReadout {
+    label: Text;
+    tex: string;
+    tone?: Tone;
+}
+
+export interface LabScene {
+    items: readonly FigureItem[];
+    readouts?: readonly LabReadout[];
+    /** One sentence that reacts to the current state ("the lines are parallel: no solution"). */
+    note?: Localized;
+}
+
+/**
+ * A small experiment in the plane: sliders and draggable points, and a `scene` that redraws the
+ * figure and its live values from them. `v` holds the slider values, `p` the points by name.
+ */
+export interface Lab {
+    view: Figure["view"];
+    grid?: number;
+    axes?: boolean;
+    sliders?: readonly (Slider & { label?: Text })[];
+    points?: readonly LabPoint[];
+    scene: (v: Readonly<Record<string, number>>, p: Readonly<Record<string, Pt>>) => LabScene;
+    /** What to try. */
+    caption: Localized;
+}
+
+/** A chance experiment to run again and again: relative frequencies settle near the probabilities. */
+export interface Sim {
+    kind: "coin" | "die" | "two-dice";
+    caption: Localized;
+}
+
+/** A question inside a lesson: answered on the spot, every option says why it is right or wrong. */
+export interface QuickCheck {
+    question: Localized;
+    options: readonly { label: Text; correct?: true; why: Localized }[];
+}
+
+export interface WorkedExample {
+    title: Localized;
+    steps: readonly Localized[];
+}
+
+/**
+ * What every level explains besides its rules: the idea in plain words, a worked example to step
+ * through, something to try, the usual mistakes, questions to check the idea, and what to keep.
+ * `src/content/guide/` holds one per level (a test fails for a level without).
+ */
+export interface Guide {
+    /** The idea before any formula: what this is and why it is worth knowing. */
+    idea: Localized;
+    examples?: readonly WorkedExample[];
+    lab?: Lab;
+    sim?: Sim;
+    /** Typical mistakes, each with what is right instead. */
+    mistakes: readonly Localized[];
+    checks: readonly QuickCheck[];
+    /** The few sentences to remember. */
+    recap: readonly Localized[];
+}
+
 export type LessonBlock =
     /** A paragraph with inline $math$ and **bold**. */
     | { type: "text"; text: Localized }
@@ -81,6 +156,12 @@ export type LessonBlock =
     | { type: "note"; tone: "tip" | "warn"; text: Localized }
     /** A worked example: the problem and its steps. */
     | { type: "example"; title: Localized; steps: readonly Localized[] }
+    /** An experiment with sliders and draggable points. */
+    | { type: "lab"; lab: Lab }
+    /** A chance experiment to repeat. */
+    | { type: "sim"; sim: Sim }
+    /** A question to answer on the spot. */
+    | { type: "check"; check: QuickCheck }
     /** A static drawing in the coordinate plane. */
     | { type: "figure"; figure: Figure; caption?: Localized }
     /** A graph with sliders: `expr` uses x and the slider names. */
@@ -244,6 +325,8 @@ export interface Level {
     /** One line for the course map. */
     summary: Localized;
     lesson: readonly LessonBlock[];
+    /** The explanations around the rules; attached from `src/content/guide/` in courses.ts. */
+    guide?: Guide;
     tasks: readonly TaskSource[];
     /** Overrides the course's calculator setting. */
     calculator?: boolean;

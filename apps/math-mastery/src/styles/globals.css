@@ -66,3 +66,25 @@
         margin: 0;
     }
 }
+
+/* A step of a worked example slides in when it is revealed. */
+@keyframes step-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+.step-in {
+    animation: step-in 220ms ease-out;
+}
+/* A lab's draggable point: the halo shows keyboard focus. */
+.lab-handle:focus-visible .lab-halo {
+    fill-opacity: 0.55;
+    stroke: var(--color-gm-ink);
+    stroke-width: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+    .step-in {
+        animation: none;
+    }
+}

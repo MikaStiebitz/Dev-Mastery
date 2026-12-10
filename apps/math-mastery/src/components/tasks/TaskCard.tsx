@@ -6,7 +6,7 @@ import { useState } from "react";
 import { FigureView } from "~/components/math/FigureView";
 import { RichText } from "~/components/RichText";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
-import type { Task } from "~/content/types";
+import type { Localized, Task } from "~/content/types";
 import { emptyAnswer, gradeTask, isAnswered, solutionOf, type Answer, type Grade } from "~/lib/check";
 
 import { TaskWidget } from "./TaskWidget";
@@ -19,6 +19,8 @@ export interface TaskCardProps {
     /** Called when the learner moves on from a solved task, with the wrong checks it took. */
     onDone: (result: { mistakes: number; hinted: boolean; revealed: boolean }) => void;
     last?: boolean;
+    /** What the level teaches in a few lines: the hint for a task that brings none of its own. */
+    notes?: readonly Localized[];
 }
 
 const KIND_KEY = {
@@ -44,7 +46,7 @@ export const REVEAL_AFTER = 2;
  * read as right, and the worked solution once it is solved. A wrong check counts as a mistake
  * (stars); the same wrong answer checked twice counts once.
  */
-export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
+export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardProps) {
     const { t, pick } = useI18n();
     const [answer, setAnswer] = useState<Answer>(() => emptyAnswer(task));
     const [grade, setGrade] = useState<Grade | null>(null);
@@ -140,6 +142,18 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                         <RichText text={pick(task.hint)} />
                     </p>
                 )}
+                {hint && !task.hint && notes && !solved && (
+                    <div className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
+                        <p className="text-gm-ink font-semibold">{t("task.hint.notes")}</p>
+                        <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5">
+                            {notes.map((line, index) => (
+                                <li key={index}>
+                                    <RichText text={pick(line)} />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -159,7 +173,7 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                         {t("task.check")}
                     </button>
                 )}
-                {!solved && task.hint && !hint && (
+                {!solved && (task.hint || notes) && !hint && (
                     <button
                         type="button"
                         className="btn-arcade btn-arcade-night btn-arcade-sm"
