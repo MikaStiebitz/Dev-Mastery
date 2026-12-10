@@ -24,6 +24,7 @@
 | devmastery.org/python (Cloudflare) | `deploy-hub.yml`, job `python` | `apps/python-mastery`, `packages/{account,app,i18n,python-engine,supporter,ui}`, same root files, plus `apps/hub/scripts/stage-subpath.mjs` |
 | devmastery.org/api-mastery (Cloudflare) | `deploy-hub.yml`, job `api` | `apps/api-mastery`, `packages/{account,app,i18n,ui}`, same root files, plus `apps/hub/scripts/stage-subpath.mjs` |
 | devmastery.org/rust (Cloudflare) | `deploy-hub.yml`, job `rust` | `apps/rust-mastery`, `packages/{account,app,i18n,ui}`, same root files, plus `apps/hub/scripts/stage-subpath.mjs` |
+| devmastery.org/math (Cloudflare) | `deploy-hub.yml`, job `math` | `apps/math-mastery`, `packages/{account,app,i18n,pwa,ui}`, same root files, plus `apps/hub/scripts/stage-subpath.mjs` |
 
 `deploy-hub.yml` decides per job with `dorny/paths-filter`; a manual run deploys all three. Setup:
 `apps/hub/DEPLOY.md`.

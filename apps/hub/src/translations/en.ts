@@ -93,6 +93,9 @@ export const en = {
     "rust.pitch":
         "Think like the compiler. Predict what a program prints, find the line the borrow checker rejects and pick the fix; every wrong answer shows the real rustc message. No download, it works offline.",
     "rust.facts": "Ownership and borrowing puzzles · rustc messages · 3 courses · exam + certificate",
+    "math.pitch":
+        "From fractions to eigenvalues. Drag points and graphs in real coordinate systems, every task comes with fresh numbers and is checked by computing, and the calculator joins in once the math gets serious.",
+    "math.facts": "Grade 5 to university · interactive graphs · calculator · 10 courses · exams + certificates",
     "python.pitch":
         "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
     "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",

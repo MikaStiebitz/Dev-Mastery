@@ -38,6 +38,7 @@ jobs:
             frontend: ${{ steps.areas.outputs.frontend }}
             terminal: ${{ steps.areas.outputs.terminal }}
             rust: ${{ steps.areas.outputs.rust }}
+            math: ${{ steps.areas.outputs.math }}
             packages: ${{ steps.areas.outputs.packages }}
             worker: ${{ steps.areas.outputs.worker }}
             python: ${{ steps.areas.outputs.python }}
@@ -268,6 +269,27 @@ jobs:
         defaults:
             run:
                 working-directory: apps/rust-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Math Mastery: typecheck, the content checks (every generated task solvable and rendered, many seeds) and the export.
+    math-mastery:
+        name: Math Mastery
+        needs: changes
+        if: needs.changes.outputs.math == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/math-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

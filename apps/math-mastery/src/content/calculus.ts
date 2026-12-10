@@ -1,0 +1,1437 @@
+import {
+    choices,
+    fracInput,
+    fracTex,
+    gen,
+    L,
+    num,
+    paren,
+    poly,
+    polyAt,
+    polyDiff,
+    polyMul,
+    round,
+    signed,
+} from "./build";
+import type { Level } from "./types";
+
+/** Course 8, upper school (Oberstufe): limits, derivatives, curve sketching, integrals. */
+
+/** An antiderivative's coefficients (constant 0), highest power first. */
+function polyIntegrate(coefficients: readonly number[]): number[] {
+    const degree = coefficients.length - 1;
+    return [...coefficients.map((c, i) => c / (degree - i + 1)), 0];
+}
+
+/** A random polynomial of a degree, leading coefficient non-zero. */
+function randomPoly(
+    rng: { int(a: number, b: number): number; nonzero(a: number, b: number): number },
+    degree: number,
+    range = 5,
+): number[] {
+    return [rng.nonzero(-range, range), ...Array.from({ length: degree }, () => rng.int(-range, range))];
+}
+
+/** A polynomial for typing, with fractions as a/b (from exact thirds, quarters...). */
+function polyInput(coefficients: readonly number[]): string {
+    const degree = coefficients.length - 1;
+    const parts: string[] = [];
+    coefficients.forEach((c, i) => {
+        if (Math.abs(c) < 1e-12) return;
+        const power = degree - i;
+        const value = Number.isInteger(c) ? String(c) : `(${fractionOf(c)})`;
+        parts.push(`${value}${power === 0 ? "" : power === 1 ? "*x" : `*x^${power}`}`);
+    });
+    return parts.length === 0 ? "0" : parts.join(" + ");
+}
+
+/** A decimal that is a fraction with a small denominator, as "p/q". */
+function fractionOf(value: number): string {
+    for (let q = 1; q <= 24; q += 1) {
+        const p = Math.round(value * q);
+        if (Math.abs(p / q - value) < 1e-9) return fracInput(p, q);
+    }
+    return String(value);
+}
+
+/** LaTeX for a polynomial whose coefficients may be fractions. */
+function polyTex(coefficients: readonly number[], variable = "x"): string {
+    const degree = coefficients.length - 1;
+    const parts: string[] = [];
+    coefficients.forEach((c, i) => {
+        if (Math.abs(c) < 1e-12) return;
+        const power = degree - i;
+        const magnitude = Math.abs(c);
+        const [p, q] = fractionOf(magnitude).split("/").map(Number) as [number, number | undefined];
+        const coefficient = q ? `\\frac{${p}}{${q}}` : magnitude === 1 && power > 0 ? "" : num(magnitude);
+        const body = `${coefficient}${power === 0 ? "" : power === 1 ? variable : `${variable}^{${power}}`}`;
+        parts.push(parts.length === 0 ? (c < 0 ? `-${body}` : body) : c < 0 ? `- ${body}` : `+ ${body}`);
+    });
+    return parts.length === 0 ? "0" : parts.join(" ");
+}
+
+export const CALCULUS: readonly Level[] = [
+    {
+        id: "sequences-limits",
+        title: L("Sequences and limits", "Folgen und Grenzwerte"),
+        summary: L(
+            "Arithmetic and geometric sequences, and where a sequence is heading.",
+            "Arithmetische und geometrische Folgen, und wohin eine Folge strebt.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: ["\\text{arithmetic: } a_n = a_1 + (n - 1)d", "\\text{geometric: } a_n = a_1 \\cdot q^{n-1}"],
+            },
+            {
+                type: "text",
+                text: L(
+                    "A sequence **converges** to the limit $a$ when its terms get arbitrarily close to $a$ and stay there: $\\lim_{n \\to \\infty} \\frac{1}{n} = 0$. A geometric sequence converges to 0 when $|q| < 1$.",
+                    "Eine Folge **konvergiert** gegen den Grenzwert $a$, wenn ihre Glieder $a$ beliebig nahe kommen und dort bleiben: $\\lim_{n \\to \\infty} \\frac{1}{n} = 0$. Eine geometrische Folge konvergiert gegen 0, wenn $|q| < 1$.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "$\\lim_{n \\to \\infty} \\frac{3n^2 + 1}{n^2 - 5}$",
+                    "$\\lim_{n \\to \\infty} \\frac{3n^2 + 1}{n^2 - 5}$",
+                ),
+                steps: [
+                    L(
+                        "Divide by the highest power $n^2$: $\\frac{3 + 1/n^2}{1 - 5/n^2}$",
+                        "Durch die höchste Potenz $n^2$ teilen: $\\frac{3 + 1/n^2}{1 - 5/n^2}$",
+                    ),
+                    L("$\\to \\frac{3}{1} = 3$", "$\\to \\frac{3}{1} = 3$"),
+                ],
+            },
+        ],
+        tasks: [
+            gen("arithmetic", rng => {
+                const a1 = rng.int(-10, 10);
+                const d = rng.nonzero(-6, 6);
+                const n = rng.int(10, 60);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `An arithmetic sequence starts $${a1}, ${a1 + d}, ${a1 + 2 * d}, \\ldots$ What is $a_{${n}}$?`,
+                        `Eine arithmetische Folge beginnt mit $${a1}, ${a1 + d}, ${a1 + 2 * d}, \\ldots$ Wie lautet $a_{${n}}$?`,
+                    ),
+                    fields: [{ label: `$a_{${n}} =$`, answer: a1 + (n - 1) * d, form: "integer" }],
+                    explain: L(
+                        `$d = ${d}$, $a_{${n}} = ${a1} + ${n - 1} \\cdot ${paren(d)} = ${a1 + (n - 1) * d}$`,
+                        `$d = ${d}$, $a_{${n}} = ${a1} + ${n - 1} \\cdot ${paren(d)} = ${a1 + (n - 1) * d}$`,
+                    ),
+                };
+            }),
+            gen("geometric", rng => {
+                const a1 = rng.pick([1, 2, 3, 5, -2]);
+                const q = rng.pick([2, 3, -2, 0.5]);
+                const n = rng.int(5, 9);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A geometric sequence starts $${num(a1)}, ${num(a1 * q)}, ${num(a1 * q * q)}, \\ldots$ What is $a_{${n}}$?`,
+                        `Eine geometrische Folge beginnt mit $${num(a1)}, ${num(a1 * q)}, ${num(a1 * q * q)}, \\ldots$ Wie lautet $a_{${n}}$?`,
+                    ),
+                    fields: [{ label: `$a_{${n}} =$`, answer: a1 * q ** (n - 1) }],
+                    explain: L(
+                        `$q = ${num(q)}$, $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
+                        `$q = ${num(q)}$, $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
+                    ),
+                };
+            }),
+            gen("rational-limit", rng => {
+                const a = rng.nonzero(-6, 6);
+                const b = rng.int(1, 5);
+                const c = rng.int(-9, 9);
+                const d = rng.int(-9, 9);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.`,
+                        `Berechne $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.`,
+                    ),
+                    fields: [{ answer: fracInput(a, b) }],
+                    explain: L(
+                        `Same degree: the ratio of the leading coefficients, $${fracTex(a, b)}$.`,
+                        `Gleicher Grad: das Verhältnis der Leitkoeffizienten, $${fracTex(a, b)}$.`,
+                    ),
+                };
+            }),
+            gen("converges", rng => {
+                const cases = [
+                    { tex: "\\left(\\frac{2}{3}\\right)^n", ok: true },
+                    { tex: "\\left(\\frac{3}{2}\\right)^n", ok: false },
+                    { tex: "\\frac{n + 1}{n}", ok: true },
+                    { tex: "(-1)^n", ok: false },
+                    { tex: "\\frac{(-1)^n}{n}", ok: true },
+                    { tex: "\\sqrt{n}", ok: false },
+                    { tex: "\\left(1 + \\frac{1}{n}\\right)^n", ok: true },
+                ];
+                const c = rng.pick(cases);
+                return {
+                    kind: "choice",
+                    prompt: L(`Does $a_n = ${c.tex}$ converge?`, `Konvergiert $a_n = ${c.tex}$?`),
+                    options: [
+                        c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
+                        c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
+                    ],
+                    explain: c.ok
+                        ? L("Its terms settle down to one value.", "Ihre Glieder pendeln sich auf einen Wert ein.")
+                        : L(
+                              "It grows without bound or keeps jumping between values.",
+                              "Sie wächst über alle Grenzen oder springt dauerhaft zwischen Werten.",
+                          ),
+                };
+            }),
+            gen("geometric-series", rng => {
+                const a = rng.int(1, 9);
+                const q = rng.pick([0.5, 0.25, 0.2, 0.1, -0.5, 0.75]);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.`,
+                        `Berechne $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.`,
+                    ),
+                    fields: [{ answer: fractionOf(a / (1 - q)) }],
+                    explain: L(
+                        `$|q| < 1$: $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = ${num(round(a / (1 - q), 6))}$`,
+                        `$|q| < 1$: $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = ${num(round(a / (1 - q), 6))}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "limits-continuity",
+        title: L("Limits of functions and continuity", "Grenzwerte von Funktionen und Stetigkeit"),
+        summary: L(
+            "What f(x) approaches, gaps, poles and continuous functions.",
+            "Wogegen f(x) strebt, Lücken, Polstellen und stetige Funktionen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "$\\lim_{x \\to a} f(x) = L$ means: $f(x)$ gets close to $L$ when $x$ gets close to $a$, no matter whether $f(a)$ exists. $f$ is **continuous** at $a$ when $\\lim_{x \\to a} f(x) = f(a)$: you can draw the graph without lifting the pen.",
+                    "$\\lim_{x \\to a} f(x) = L$ heißt: $f(x)$ kommt $L$ beliebig nahe, wenn $x$ gegen $a$ geht, egal ob $f(a)$ existiert. $f$ ist **stetig** bei $a$, wenn $\\lim_{x \\to a} f(x) = f(a)$: Man kann den Graphen ohne Absetzen zeichnen.",
+                ),
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-3, 5, -3, 6],
+                    items: [
+                        { kind: "fn", expr: "x + 2", tone: "cyan" },
+                        { kind: "point", at: [2, 4], tone: "cyan", hollow: true },
+                        { kind: "fn", expr: "1/(x - 4)", tone: "coral", domain: [3.05, 5] },
+                        { kind: "vline", x: 4, tone: "coral", dashed: true },
+                    ],
+                },
+                caption: L(
+                    "Blue: $\\frac{x^2 - 4}{x - 2}$ has a removable gap at 2 (limit 4). Red: a pole at 4.",
+                    "Gelb: $\\frac{x^2 - 4}{x - 2}$ hat bei 2 eine hebbare Lücke (Grenzwert 4). Rot: eine Polstelle bei 4.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("removable", rng => {
+                const a = rng.nonzero(-6, 6);
+                const b = rng.int(-6, 6);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\lim_{x \\to ${a}} \\frac{${poly(polyMul([1, -a], [1, b]))}}{${poly([1, -a])}}$.`,
+                        `Berechne $\\lim_{x \\to ${a}} \\frac{${poly(polyMul([1, -a], [1, b]))}}{${poly([1, -a])}}$.`,
+                    ),
+                    fields: [{ answer: a + b, form: "integer" }],
+                    hint: L("Factor the numerator.", "Faktorisiere den Zähler."),
+                    explain: L(
+                        `$\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])} \\to ${a + b}$`,
+                        `$\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])} \\to ${a + b}$`,
+                    ),
+                };
+            }),
+            gen("infinity", rng => {
+                const top = rng.int(1, 3);
+                const bottom = rng.int(1, 3);
+                const a = rng.nonzero(-5, 5);
+                const b = rng.int(1, 6);
+                const result = top < bottom ? "0" : top === bottom ? fracInput(a, b) : null;
+                const options = [
+                    { label: "$0$", k: "0" },
+                    { label: `$${fracTex(a, b)}$`, k: fracInput(a, b) },
+                    { label: "$\\pm\\infty$", k: "inf" },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `What is $\\lim_{x \\to \\infty} \\frac{${num(a)}x^{${top}} + 1}{${b}x^{${bottom}} - 2}$?`,
+                        `Was ist $\\lim_{x \\to \\infty} \\frac{${num(a)}x^{${top}} + 1}{${b}x^{${bottom}} - 2}$?`,
+                    ),
+                    options: options.map(o =>
+                        o.k === (result ?? "inf") ? { label: o.label, correct: true as const } : { label: o.label },
+                    ),
+                    explain: L(
+                        top < bottom
+                            ? "Denominator grows faster: 0."
+                            : top === bottom
+                              ? `Same degree: $${fracTex(a, b)}$.`
+                              : "Numerator grows faster: no finite limit.",
+                        top < bottom
+                            ? "Der Nenner wächst schneller: 0."
+                            : top === bottom
+                              ? `Gleicher Grad: $${fracTex(a, b)}$.`
+                              : "Der Zähler wächst schneller: kein endlicher Grenzwert.",
+                    ),
+                };
+            }),
+            gen("pole", rng => {
+                const p = rng.nonzero(-5, 5);
+                const c = rng.nonzero(-5, 5);
+                return {
+                    kind: "points",
+                    prompt: L(
+                        `Where does $f(x) = \\frac{${c}}{${poly([1, -p])}}$ have its pole? Place a point on the x-axis there.`,
+                        `Wo hat $f(x) = \\frac{${c}}{${poly([1, -p])}}$ ihre Polstelle? Setze dort einen Punkt auf die x-Achse.`,
+                    ),
+                    view: [-6, 6, -6, 6],
+                    items: [{ kind: "fn", expr: `${c}/(x - ${p})`, tone: "cyan" }],
+                    answer: [[p, 0]],
+                    explain: L(
+                        `The denominator is 0 at $x = ${p}$, the numerator is not.`,
+                        `Der Nenner ist bei $x = ${p}$ null, der Zähler nicht.`,
+                    ),
+                };
+            }),
+            gen("continuous", rng => {
+                const a = rng.int(-3, 3);
+                const right = a * a;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$f(x) = x^2$ for $x \\le ${a}$ and $f(x) = x + c$ for $x > ${a}$. Which $c$ makes $f$ continuous?`,
+                        `$f(x) = x^2$ für $x \\le ${a}$ und $f(x) = x + c$ für $x > ${a}$. Welches $c$ macht $f$ stetig?`,
+                    ),
+                    fields: [{ label: "$c =$", answer: right - a, form: "integer" }],
+                    explain: L(
+                        `Both pieces must meet at $x = ${a}$: $${a}^2 = ${a} + c$, so $c = ${right - a}$.`,
+                        `Beide Teile müssen sich bei $x = ${a}$ treffen: $${paren(a)}^2 = ${a} + c$, also $c = ${right - a}$.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "derivative-concept",
+        title: L("The derivative", "Die Ableitung"),
+        summary: L(
+            "From the slope of a secant to the slope of the tangent.",
+            "Von der Sekantensteigung zur Tangentensteigung.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "The **average rate of change** between $x_0$ and $x_0 + h$ is the slope of the secant. Let $h \\to 0$ and you get the slope of the tangent, the **derivative**:",
+                    "Die **mittlere Änderungsrate** zwischen $x_0$ und $x_0 + h$ ist die Steigung der Sekante. Lässt man $h \\to 0$ gehen, erhält man die Steigung der Tangente, die **Ableitung**:",
+                ),
+            },
+            { type: "math", tex: "f'(x_0) = \\lim_{h \\to 0} \\frac{f(x_0 + h) - f(x_0)}{h}" },
+            {
+                type: "explore",
+                expr: "((1 + h)^2 - 1)/h*(x - 1) + 1",
+                sliders: [{ name: "h", min: 0.1, max: 3, step: 0.1, value: 2 }],
+                view: [-2, 5, -2, 10],
+                items: [
+                    { kind: "fn", expr: "x^2", tone: "cyan" },
+                    { kind: "point", at: [1, 1], tone: "coral" },
+                ],
+                caption: L(
+                    "The secant of $x^2$ through $x = 1$ and $x = 1 + h$. Shrink $h$: the slope goes to $f'(1) = 2$.",
+                    "Die Sekante von $x^2$ durch $x = 1$ und $x = 1 + h$. Mach $h$ kleiner: Die Steigung geht gegen $f'(1) = 2$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("secant", rng => {
+                const coefficients = randomPoly(rng, 2, 4);
+                const x0 = rng.int(-3, 2);
+                const x1 = x0 + rng.int(1, 3);
+                const f = (x: number) => polyAt(coefficients, x);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$f(x) = ${poly(coefficients)}$. Calculate the average rate of change between $x = ${x0}$ and $x = ${x1}$.`,
+                        `$f(x) = ${poly(coefficients)}$. Berechne die mittlere Änderungsrate zwischen $x = ${x0}$ und $x = ${x1}$.`,
+                    ),
+                    fields: [{ answer: fracInput(f(x1) - f(x0), x1 - x0) }],
+                    explain: L(
+                        `$\\frac{f(${x1}) - f(${x0})}{${x1} - ${paren(x0)}} = \\frac{${f(x1)} - ${paren(f(x0))}}{${x1 - x0}} = ${fracTex(f(x1) - f(x0), x1 - x0)}$`,
+                        `$\\frac{f(${x1}) - f(${x0})}{${x1} - ${paren(x0)}} = \\frac{${f(x1)} - ${paren(f(x0))}}{${x1 - x0}} = ${fracTex(f(x1) - f(x0), x1 - x0)}$`,
+                    ),
+                };
+            }),
+            gen("read-tangent", rng => {
+                const m = rng.nonzero(-3, 3);
+                const x0 = rng.int(-2, 2);
+                const y0 = rng.int(-2, 2);
+                const curve = `${y0} + ${m}*(x - ${x0}) + 0.5*(x - ${x0})^2`;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `The dashed line is the tangent to $f$ at $x_0 = ${x0}$. Read $f'(${x0})$ off it.`,
+                        `Die gestrichelte Gerade ist die Tangente an $f$ bei $x_0 = ${x0}$. Lies $f'(${x0})$ daran ab.`,
+                    ),
+                    figure: {
+                        view: [-5, 5, -5, 6],
+                        items: [
+                            { kind: "fn", expr: curve, tone: "cyan", label: "f" },
+                            { kind: "fn", expr: `${y0} + ${m}*(x - ${x0})`, tone: "coral", dashed: true },
+                            { kind: "point", at: [x0, y0], tone: "coral" },
+                        ],
+                    },
+                    fields: [{ label: `$f'(${x0}) =$`, answer: m, form: "integer" }],
+                    explain: L(
+                        `The tangent rises by $${m}$ per step to the right: $f'(${x0}) = ${m}$.`,
+                        `Die Tangente steigt pro Schritt nach rechts um $${m}$: $f'(${x0}) = ${m}$.`,
+                    ),
+                };
+            }),
+            gen("limit", rng => {
+                const a = rng.nonzero(-4, 4);
+                const x0 = rng.int(-3, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Use the difference quotient: $f(x) = ${num(a)}x^2$. Calculate $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
+                        `Mit dem Differenzenquotienten: $f(x) = ${num(a)}x^2$. Berechne $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
+                    ),
+                    fields: [{ answer: 2 * a * x0, form: "integer" }],
+                    explain: L(
+                        `$\\frac{${num(a)}(${x0} + h)^2 - ${num(a)} \\cdot ${paren(x0)}^2}{h} = ${2 * a * x0} ${signed(a)}h \\to ${2 * a * x0}$`,
+                        `$\\frac{${num(a)}(${x0} + h)^2 - ${num(a)} \\cdot ${paren(x0)}^2}{h} = ${2 * a * x0} ${signed(a)}h \\to ${2 * a * x0}$`,
+                    ),
+                };
+            }),
+            gen("meaning", rng => {
+                const v = rng.int(2, 30);
+                const t = rng.int(1, 10);
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `$s(t)$ is the distance in metres after $t$ seconds, and $s'(${t}) = ${v}$. What does that mean?`,
+                        `$s(t)$ ist die Strecke in Metern nach $t$ Sekunden, und $s'(${t}) = ${v}$. Was bedeutet das?`,
+                    ),
+                    options: choices(
+                        rng,
+                        L(
+                            `At second ${t} the speed is ${v} m/s.`,
+                            `In Sekunde ${t} beträgt die Geschwindigkeit ${v} m/s.`,
+                        ),
+                        [
+                            L(
+                                `After ${t} seconds, ${v} m were covered.`,
+                                `Nach ${t} Sekunden wurden ${v} m zurückgelegt.`,
+                            ),
+                            L(
+                                `The average speed up to second ${t} is ${v} m/s.`,
+                                `Die Durchschnittsgeschwindigkeit bis Sekunde ${t} beträgt ${v} m/s.`,
+                            ),
+                            L(
+                                `After ${v} seconds, ${t} m were covered.`,
+                                `Nach ${v} Sekunden wurden ${t} m zurückgelegt.`,
+                            ),
+                        ],
+                    ),
+                    explain: L(
+                        "The derivative is the momentary rate of change: here the speed at that instant.",
+                        "Die Ableitung ist die momentane Änderungsrate: hier die Geschwindigkeit in diesem Moment.",
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "derivative-rules",
+        title: L("Derivative rules", "Ableitungsregeln"),
+        summary: L(
+            "Power, factor and sum rule, and the derivatives of sin, cos, e^x, ln x.",
+            "Potenz-, Faktor- und Summenregel, und die Ableitungen von sin, cos, e^x, ln x.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: [
+                    "(x^n)' = n x^{n-1} \\qquad (c \\cdot f)' = c \\cdot f' \\qquad (f + g)' = f' + g'",
+                    "(\\sin x)' = \\cos x \\qquad (\\cos x)' = -\\sin x \\qquad (e^x)' = e^x \\qquad (\\ln x)' = \\frac{1}{x}",
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "The power rule also works for negative and fractional exponents: $\\left(\\frac{1}{x}\\right)' = (x^{-1})' = -x^{-2}$, $(\\sqrt{x})' = (x^{1/2})' = \\frac{1}{2\\sqrt{x}}$.",
+                    "Die Potenzregel gilt auch für negative und gebrochene Exponenten: $\\left(\\frac{1}{x}\\right)' = (x^{-1})' = -x^{-2}$, $(\\sqrt{x})' = (x^{1/2})' = \\frac{1}{2\\sqrt{x}}$.",
+                ),
+            },
+            {
+                type: "note",
+                tone: "tip",
+                text: L(
+                    "Type the derivative as a formula, like `6x^2 - 4` or `cos(x) + 2e^x`. The check compares values, so any correct form counts.",
+                    "Tippe die Ableitung als Formel, etwa `6x^2 - 4` oder `cos(x) + 2e^x`. Die Prüfung vergleicht Werte, jede richtige Form zählt.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("polynomial", rng => {
+                const f = randomPoly(rng, rng.int(2, 4), 6);
+                return {
+                    kind: "expr",
+                    prompt: L(`Differentiate $f(x) = ${poly(f)}$.`, `Leite ab: $f(x) = ${poly(f)}$.`),
+                    answer: poly(polyDiff(f), "x", true),
+                    label: "f'(x) =",
+                    explain: L(`$f'(x) = ${poly(polyDiff(f))}$`, `$f'(x) = ${poly(polyDiff(f))}$`),
+                };
+            }),
+            gen("powers", rng => {
+                const a = rng.nonzero(-5, 5);
+                const n = rng.int(2, 4);
+                const b = rng.nonzero(-4, 4);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Differentiate $f(x) = \\frac{${a}}{x^{${n}}} ${signed(b)}\\sqrt{x}$.`,
+                        `Leite ab: $f(x) = \\frac{${a}}{x^{${n}}} ${signed(b)}\\sqrt{x}$.`,
+                    ),
+                    answer: `${-a * n}*x^(${-n - 1}) + ${b}/(2*sqrt(x))`,
+                    domain: { x: [0.5, 4] },
+                    label: "f'(x) =",
+                    explain: L(
+                        `$${a}x^{-${n}}$ gives $${-a * n}x^{${-n - 1}}$, and $${b}\\sqrt{x}$ gives $\\frac{${b}}{2\\sqrt{x}}$.`,
+                        `$${a}x^{-${n}}$ ergibt $${-a * n}x^{${-n - 1}}$, und $${b}\\sqrt{x}$ ergibt $\\frac{${b}}{2\\sqrt{x}}$.`,
+                    ),
+                };
+            }),
+            gen("transcendental", rng => {
+                const [a, b, c] = [rng.nonzero(-4, 4), rng.nonzero(-4, 4), rng.nonzero(-4, 4)];
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Differentiate $f(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x$.`,
+                        `Leite ab: $f(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x$.`,
+                    ),
+                    answer: `${a}*cos(x) + ${b}*e^x + ${c}/x`,
+                    domain: { x: [0.3, 4] },
+                    label: "f'(x) =",
+                    explain: L(
+                        `$f'(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$`,
+                        `$f'(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$`,
+                    ),
+                };
+            }),
+            gen("value", rng => {
+                const f = randomPoly(rng, 3, 4);
+                const x0 = rng.int(-3, 3);
+                const slope = polyAt(polyDiff(f), x0);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `$f(x) = ${poly(f)}$. Calculate $f'(${x0})$.`,
+                        `$f(x) = ${poly(f)}$. Berechne $f'(${x0})$.`,
+                    ),
+                    fields: [{ label: `$f'(${x0}) =$`, answer: slope, form: "integer" }],
+                    explain: L(
+                        `$f'(x) = ${poly(polyDiff(f))}$, $f'(${x0}) = ${slope}$`,
+                        `$f'(x) = ${poly(polyDiff(f))}$, $f'(${x0}) = ${slope}$`,
+                    ),
+                };
+            }),
+            gen("second", rng => {
+                const f = randomPoly(rng, 4, 4);
+                const second = polyDiff(polyDiff(f));
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find the second derivative of $f(x) = ${poly(f)}$.`,
+                        `Bestimme die zweite Ableitung von $f(x) = ${poly(f)}$.`,
+                    ),
+                    answer: poly(second, "x", true),
+                    label: "f''(x) =",
+                    explain: L(
+                        `$f'(x) = ${poly(polyDiff(f))}$, $f''(x) = ${poly(second)}$`,
+                        `$f'(x) = ${poly(polyDiff(f))}$, $f''(x) = ${poly(second)}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "product-quotient-chain",
+        title: L("Product, quotient and chain rule", "Produkt-, Quotienten- und Kettenregel"),
+        summary: L(
+            "Derivatives of products, fractions and nested functions.",
+            "Ableitungen von Produkten, Brüchen und verketteten Funktionen.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: [
+                    "(u \\cdot v)' = u'v + uv'",
+                    "\\left(\\frac{u}{v}\\right)' = \\frac{u'v - uv'}{v^2}",
+                    "\\big(f(g(x))\\big)' = f'(g(x)) \\cdot g'(x)",
+                ],
+            },
+            {
+                type: "example",
+                title: L("$f(x) = e^{3x^2}$", "$f(x) = e^{3x^2}$"),
+                steps: [
+                    L("outer $e^u$, inner $u = 3x^2$, $u' = 6x$", "außen $e^u$, innen $u = 3x^2$, $u' = 6x$"),
+                    L("$f'(x) = e^{3x^2} \\cdot 6x$", "$f'(x) = e^{3x^2} \\cdot 6x$"),
+                ],
+            },
+            {
+                type: "note",
+                tone: "tip",
+                text: L(
+                    "Chain rule in words: outer derivative (inside left alone) times inner derivative.",
+                    "Kettenregel in Worten: äußere Ableitung (innen unverändert) mal innere Ableitung.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("product", rng => {
+                const n = rng.int(1, 3);
+                const kind = rng.pick(["sin", "e", "ln"] as const);
+                const answers = {
+                    sin: { f: `x^{${n}}\\sin x`, d: `${n}*x^${n - 1}*sin(x) + x^${n}*cos(x)` },
+                    e: { f: `x^{${n}}e^x`, d: `${n}*x^${n - 1}*e^x + x^${n}*e^x` },
+                    ln: { f: `x^{${n}}\\ln x`, d: `${n}*x^${n - 1}*ln(x) + x^${n - 1}` },
+                };
+                return {
+                    kind: "expr",
+                    prompt: L(`Differentiate $f(x) = ${answers[kind].f}$.`, `Leite ab: $f(x) = ${answers[kind].f}$.`),
+                    answer: answers[kind].d,
+                    domain: { x: [0.3, 3] },
+                    label: "f'(x) =",
+                    explain: L(
+                        `Product rule with $u = x^{${n}}$: $u'v + uv'$.`,
+                        `Produktregel mit $u = x^{${n}}$: $u'v + uv'$.`,
+                    ),
+                };
+            }),
+            gen("chain-power", rng => {
+                const a = rng.nonzero(-4, 4);
+                const b = rng.int(-5, 5);
+                const n = rng.int(2, 6);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Differentiate $f(x) = (${poly([a, b])})^{${n}}$.`,
+                        `Leite ab: $f(x) = (${poly([a, b])})^{${n}}$.`,
+                    ),
+                    answer: `${n * a}*(${poly([a, b], "x", true)})^${n - 1}`,
+                    label: "f'(x) =",
+                    explain: L(
+                        `$${n}(${poly([a, b])})^{${n - 1}} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})^{${n - 1}}$`,
+                        `$${n}(${poly([a, b])})^{${n - 1}} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})^{${n - 1}}$`,
+                    ),
+                };
+            }),
+            gen("chain-function", rng => {
+                const k = rng.nonzero(-4, 4);
+                const kind = rng.pick(["exp", "sin", "cos", "ln"] as const);
+                const map = {
+                    exp: { f: `e^{${k}x^2}`, d: `${2 * k}*x*e^(${k}*x^2)` },
+                    sin: { f: `\\sin(${k}x)`, d: `${k}*cos(${k}*x)` },
+                    cos: { f: `\\cos(x^2 ${signed(k)})`, d: `-2*x*sin(x^2 + ${k})` },
+                    ln: { f: `\\ln(x^2 + ${Math.abs(k)})`, d: `2*x/(x^2 + ${Math.abs(k)})` },
+                };
+                return {
+                    kind: "expr",
+                    prompt: L(`Differentiate $f(x) = ${map[kind].f}$.`, `Leite ab: $f(x) = ${map[kind].f}$.`),
+                    answer: map[kind].d,
+                    domain: { x: [-2, 2] },
+                    label: "f'(x) =",
+                    explain: L("Outer derivative times inner derivative.", "Äußere Ableitung mal innere Ableitung."),
+                };
+            }),
+            gen("quotient", rng => {
+                const a = rng.nonzero(-4, 4);
+                const b = rng.int(1, 6);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Differentiate $f(x) = \\frac{${num(a)}x}{x^2 + ${b}}$.`,
+                        `Leite ab: $f(x) = \\frac{${num(a)}x}{x^2 + ${b}}$.`,
+                    ),
+                    answer: `${a}*(${b} - x^2)/(x^2 + ${b})^2`,
+                    label: "f'(x) =",
+                    explain: L(
+                        `$\\frac{${num(a)}(x^2 + ${b}) - ${num(a)}x \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${num(a)}(${b} - x^2)}{(x^2 + ${b})^2}$`,
+                        `$\\frac{${num(a)}(x^2 + ${b}) - ${num(a)}x \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${num(a)}(${b} - x^2)}{(x^2 + ${b})^2}$`,
+                    ),
+                };
+            }),
+            gen("which-rule", rng => {
+                const cases = [
+                    { tex: "\\sin(x^3)", r: "chain" },
+                    { tex: "x^2 \\cos x", r: "product" },
+                    { tex: "\\frac{x + 1}{x - 1}", r: "quotient" },
+                    { tex: "e^{-x}", r: "chain" },
+                    { tex: "x e^x", r: "product" },
+                ];
+                const c = rng.pick(cases);
+                const labels = [
+                    { label: L("chain rule", "Kettenregel"), r: "chain" },
+                    { label: L("product rule", "Produktregel"), r: "product" },
+                    { label: L("quotient rule", "Quotientenregel"), r: "quotient" },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: L(`Which rule do you need for $${c.tex}$?`, `Welche Regel brauchst du für $${c.tex}$?`),
+                    options: labels.map(l =>
+                        l.r === c.r ? { label: l.label, correct: true as const } : { label: l.label },
+                    ),
+                    explain:
+                        c.r === "chain"
+                            ? L("A function inside a function.", "Eine Funktion in einer Funktion.")
+                            : c.r === "product"
+                              ? L("Two functions multiplied.", "Zwei Funktionen multipliziert.")
+                              : L("One function divided by another.", "Eine Funktion durch eine andere geteilt."),
+                };
+            }),
+        ],
+    },
+    {
+        id: "tangent-lines",
+        title: L("Tangents and normals", "Tangenten und Normalen"),
+        summary: L(
+            "The line that touches a graph, and the line perpendicular to it.",
+            "Die Gerade, die den Graphen berührt, und die Senkrechte dazu.",
+        ),
+        lesson: [
+            { type: "math", tex: ["t(x) = f'(x_0)(x - x_0) + f(x_0)", "n(x) = -\\frac{1}{f'(x_0)}(x - x_0) + f(x_0)"] },
+            {
+                type: "explore",
+                expr: "2*a*(x - a) + a^2",
+                sliders: [{ name: "a", min: -3, max: 3, step: 0.5, value: 1 }],
+                view: [-5, 5, -3, 9],
+                items: [{ kind: "fn", expr: "x^2", tone: "cyan" }],
+                caption: L(
+                    "The tangent to $x^2$ at $x_0 = a$: slope $2a$.",
+                    "Die Tangente an $x^2$ bei $x_0 = a$: Steigung $2a$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("tangent", rng => {
+                const f = randomPoly(rng, 2, 3);
+                const x0 = rng.int(-2, 2);
+                const m = polyAt(polyDiff(f), x0);
+                const y0 = polyAt(f, x0);
+                const b = y0 - m * x0;
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find the tangent to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$.`,
+                        `Bestimme die Tangente an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$.`,
+                    ),
+                    answer: `${m}*x + ${b}`,
+                    label: "t(x) =",
+                    explain: L(
+                        `$f(${x0}) = ${y0}$, $f'(${x0}) = ${m}$: $t(x) = ${m}(x ${signed(-x0)}) ${signed(y0)} = ${poly([m, b])}$`,
+                        `$f(${x0}) = ${y0}$, $f'(${x0}) = ${m}$: $t(x) = ${m}(x ${signed(-x0)}) ${signed(y0)} = ${poly([m, b])}$`,
+                    ),
+                };
+            }),
+            gen("normal-slope", rng => {
+                const f = randomPoly(rng, 2, 4);
+                let x0 = rng.int(-2, 2);
+                while (polyAt(polyDiff(f), x0) === 0) x0 += 1;
+                const m = polyAt(polyDiff(f), x0);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `What slope has the normal to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$?`,
+                        `Welche Steigung hat die Normale an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$?`,
+                    ),
+                    fields: [{ label: "$m_n =$", answer: fracInput(-1, m) }],
+                    explain: L(
+                        `$f'(${x0}) = ${m}$, so $m_n = -\\frac{1}{${m}} = ${fracTex(-1, m)}$`,
+                        `$f'(${x0}) = ${m}$, also $m_n = -\\frac{1}{${m}} = ${fracTex(-1, m)}$`,
+                    ),
+                };
+            }),
+            gen("horizontal", rng => {
+                const h = rng.int(-4, 4);
+                const a = rng.nonzero(-3, 3);
+                const f = [a, -2 * a * h, rng.int(-5, 5)];
+                return {
+                    kind: "set",
+                    prompt: L(
+                        `Where does $f(x) = ${poly(f)}$ have a horizontal tangent?`,
+                        `Wo hat $f(x) = ${poly(f)}$ eine waagrechte Tangente?`,
+                    ),
+                    answer: [h],
+                    variable: "x",
+                    explain: L(
+                        `$f'(x) = ${poly(polyDiff(f))} = 0$ at $x = ${h}$.`,
+                        `$f'(x) = ${poly(polyDiff(f))} = 0$ bei $x = ${h}$.`,
+                    ),
+                };
+            }),
+            gen("given-slope", rng => {
+                const a = rng.int(1, 3);
+                const x0 = rng.int(-3, 3);
+                const m = 2 * a * x0 + rng.int(-2, 2);
+                const b = m - 2 * a * x0;
+                return {
+                    kind: "set",
+                    prompt: L(
+                        `At which point does $f(x) = ${poly([a, b, 1])}$ have the slope $${m}$? Enter the x-value.`,
+                        `An welcher Stelle hat $f(x) = ${poly([a, b, 1])}$ die Steigung $${m}$? Gib den x-Wert an.`,
+                    ),
+                    answer: [x0],
+                    variable: "x",
+                    explain: L(
+                        `$f'(x) = ${poly([2 * a, b])} = ${m}$ gives $x = ${x0}$.`,
+                        `$f'(x) = ${poly([2 * a, b])} = ${m}$ ergibt $x = ${x0}$.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "curve-sketching",
+        title: L("Curve sketching", "Kurvendiskussion"),
+        summary: L(
+            "Extrema, inflection points and monotonicity from the derivatives.",
+            "Extrem- und Wendepunkte und Monotonie aus den Ableitungen.",
+        ),
+        lesson: [
+            {
+                type: "table",
+                head: [L("Condition", "Bedingung"), L("Meaning", "Bedeutung")],
+                rows: [
+                    ["$f'(x_0) = 0,\\ f''(x_0) < 0$", L("local maximum", "Hochpunkt")],
+                    ["$f'(x_0) = 0,\\ f''(x_0) > 0$", L("local minimum", "Tiefpunkt")],
+                    ["$f''(x_0) = 0,\\ f'''(x_0) \\ne 0$", L("inflection point", "Wendepunkt")],
+                    ["$f' > 0$", L("increasing", "steigend")],
+                    ["$f'' > 0$", L("curving left (convex)", "linksgekrümmt")],
+                ],
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-3, 4, -4, 5],
+                    items: [
+                        { kind: "fn", expr: "x^3 - 3x", tone: "cyan", label: "f" },
+                        { kind: "fn", expr: "3x^2 - 3", tone: "lime", dashed: true, label: "f'" },
+                        { kind: "point", at: [-1, 2], tone: "coral", label: "H" },
+                        { kind: "point", at: [1, -2], tone: "coral", label: "T" },
+                        { kind: "point", at: [0, 0], tone: "gold", label: "W" },
+                    ],
+                },
+                caption: L(
+                    "$f(x) = x^3 - 3x$: where $f'$ crosses zero, $f$ has its extrema.",
+                    "$f(x) = x^3 - 3x$: Wo $f'$ die Null kreuzt, hat $f$ seine Extrema.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("extrema", rng => {
+                const p = rng.int(-3, 1);
+                const q = p + rng.int(1, 3);
+                const k = rng.pick([1, -1, 2]);
+                const derivative = polyMul([3 * k, -3 * k * p], [1, -q]);
+                const f = [...polyIntegrate(derivative).slice(0, 3), rng.int(-3, 3)];
+                const reach = Math.ceil(Math.max(Math.abs(polyAt(f, p)), Math.abs(polyAt(f, q))) + 2);
+                return {
+                    kind: "points",
+                    prompt: L(
+                        `Place both extreme points of $f(x) = ${polyTex(f)}$.`,
+                        `Setze beide Extrempunkte von $f(x) = ${polyTex(f)}$.`,
+                    ),
+                    view: [-6, 6, -reach, reach],
+                    snap: 0.5,
+                    items: [{ kind: "fn", expr: polyInput(f), tone: "cyan" }],
+                    answer: [
+                        [p, polyAt(f, p)],
+                        [q, polyAt(f, q)],
+                    ],
+                    explain: L(
+                        `$f'(x) = ${poly(derivative)} = 0$ at $x = ${p}$ and $x = ${q}$; $f(${p}) = ${num(polyAt(f, p))}$, $f(${q}) = ${num(polyAt(f, q))}$.`,
+                        `$f'(x) = ${poly(derivative)} = 0$ bei $x = ${p}$ und $x = ${q}$; $f(${p}) = ${num(polyAt(f, p))}$, $f(${q}) = ${num(polyAt(f, q))}$.`,
+                    ),
+                };
+            }),
+            gen("kind", rng => {
+                const h = rng.int(-4, 4);
+                const a = rng.nonzero(-3, 3);
+                const f = [a, -2 * a * h, rng.int(-5, 5)];
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `$f(x) = ${poly(f)}$ has $f'(${h}) = 0$. What is there?`,
+                        `$f(x) = ${poly(f)}$ hat $f'(${h}) = 0$. Was liegt dort vor?`,
+                    ),
+                    options: [
+                        a < 0
+                            ? { label: L("a maximum", "ein Hochpunkt"), correct: true as const }
+                            : { label: L("a maximum", "ein Hochpunkt") },
+                        a > 0
+                            ? { label: L("a minimum", "ein Tiefpunkt"), correct: true as const }
+                            : { label: L("a minimum", "ein Tiefpunkt") },
+                        { label: L("a saddle point", "ein Sattelpunkt") },
+                    ],
+                    explain: L(
+                        `$f''(x) = ${2 * a} ${a < 0 ? "< 0$: maximum" : "> 0$: minimum"}.`,
+                        `$f''(x) = ${2 * a} ${a < 0 ? "< 0$: Hochpunkt" : "> 0$: Tiefpunkt"}.`,
+                    ),
+                };
+            }),
+            gen("inflection", rng => {
+                const w = rng.int(-3, 3);
+                const a = rng.nonzero(-2, 2);
+                const f = [a, -3 * a * w, rng.int(-4, 4), rng.int(-5, 5)];
+                return {
+                    kind: "set",
+                    prompt: L(
+                        `Find the inflection point of $f(x) = ${poly(f)}$ (its x-value).`,
+                        `Bestimme die Wendestelle von $f(x) = ${poly(f)}$.`,
+                    ),
+                    answer: [w],
+                    variable: "x",
+                    explain: L(
+                        `$f''(x) = ${poly(polyDiff(polyDiff(f)))} = 0$ at $x = ${w}$, and $f''' = ${6 * a} \\ne 0$.`,
+                        `$f''(x) = ${poly(polyDiff(polyDiff(f)))} = 0$ bei $x = ${w}$, und $f''' = ${6 * a} \\ne 0$.`,
+                    ),
+                };
+            }),
+            gen("from-derivative", rng => {
+                const r = rng.int(-3, 3);
+                const up = rng.bool();
+                const derivative = up ? `x - ${r}` : `${r} - x`;
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `The graph shows $f'$. What does $f$ have at $x = ${r}$?`,
+                        `Der Graph zeigt $f'$. Was hat $f$ bei $x = ${r}$?`,
+                    ),
+                    figure: {
+                        view: [-5, 5, -4, 4],
+                        items: [{ kind: "fn", expr: derivative, tone: "lime", label: "f'" }],
+                    },
+                    options: [
+                        up
+                            ? { label: L("a minimum", "einen Tiefpunkt"), correct: true as const }
+                            : { label: L("a minimum", "einen Tiefpunkt") },
+                        up
+                            ? { label: L("a maximum", "einen Hochpunkt") }
+                            : { label: L("a maximum", "einen Hochpunkt"), correct: true as const },
+                        { label: L("an inflection point", "einen Wendepunkt") },
+                    ],
+                    explain: up
+                        ? L(
+                              "$f'$ changes from negative to positive: $f$ first falls, then rises.",
+                              "$f'$ wechselt von negativ zu positiv: $f$ fällt erst, dann steigt sie.",
+                          )
+                        : L(
+                              "$f'$ changes from positive to negative: $f$ first rises, then falls.",
+                              "$f'$ wechselt von positiv zu negativ: $f$ steigt erst, dann fällt sie.",
+                          ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "optimization",
+        title: L("Optimisation problems", "Extremwertaufgaben"),
+        summary: L(
+            "The best box, the largest field: a function, its derivative, its zero.",
+            "Die beste Schachtel, das größte Feld: eine Funktion, ihre Ableitung, ihre Nullstelle.",
+        ),
+        calculator: true,
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "Recipe: (1) name what to maximise, (2) write it as a function of **one** variable using the side condition, (3) set the derivative to zero, (4) check the edges of the domain.",
+                    "Rezept: (1) benennen, was maximal werden soll, (2) mit der Nebenbedingung als Funktion **einer** Variablen schreiben, (3) die Ableitung null setzen, (4) die Ränder des Definitionsbereichs prüfen.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "A fence of 40 m around a rectangle: largest area?",
+                    "40 m Zaun um ein Rechteck: größte Fläche?",
+                ),
+                steps: [
+                    L(
+                        "$A = x \\cdot y$, side condition $2x + 2y = 40$, so $y = 20 - x$",
+                        "$A = x \\cdot y$, Nebenbedingung $2x + 2y = 40$, also $y = 20 - x$",
+                    ),
+                    L("$A(x) = 20x - x^2$, $A'(x) = 20 - 2x = 0$", "$A(x) = 20x - x^2$, $A'(x) = 20 - 2x = 0$"),
+                    L("$x = 10$: a square, $A = 100$ m²", "$x = 10$: ein Quadrat, $A = 100$ m²"),
+                ],
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-2, 22, -10, 110],
+                    items: [
+                        { kind: "fn", expr: "x*(20 - x)", tone: "cyan" },
+                        { kind: "point", at: [10, 100], tone: "coral", label: "max" },
+                    ],
+                },
+                caption: L("The area as a function of one side.", "Die Fläche als Funktion einer Seite."),
+            },
+        ],
+        tasks: [
+            gen("fence", rng => {
+                const length = rng.int(10, 60) * 2;
+                const side = length / 4;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `${length} m of fence enclose a rectangle. What is the largest possible area?`,
+                        `${length} m Zaun umschließen ein Rechteck. Wie groß ist die größtmögliche Fläche?`,
+                    ),
+                    fields: [{ answer: side * side, unit: "m²" }],
+                    explain: L(
+                        `A square with side $${num(side)}$: $${num(side * side)}$ m²`,
+                        `Ein Quadrat mit Seite $${num(side)}$: $${num(side * side)}$ m²`,
+                    ),
+                };
+            }),
+            gen("wall", rng => {
+                const length = rng.int(10, 50) * 4;
+                const x = length / 4;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `A rectangular field lies along a wall; ${length} m of fence cover the other three sides. What is the largest area?`,
+                        `Ein rechteckiges Feld liegt an einer Mauer; ${length} m Zaun bilden die anderen drei Seiten. Wie groß ist die größte Fläche?`,
+                    ),
+                    fields: [{ answer: x * (length - 2 * x), unit: "m²" }],
+                    explain: L(
+                        `$A(x) = x(${length} - 2x)$, $A'(x) = ${length} - 4x = 0$, $x = ${x}$: $A = ${x * (length - 2 * x)}$ m²`,
+                        `$A(x) = x(${length} - 2x)$, $A'(x) = ${length} - 4x = 0$, $x = ${x}$: $A = ${x * (length - 2 * x)}$ m²`,
+                    ),
+                };
+            }),
+            gen("box", rng => {
+                const a = rng.int(4, 15) * 2;
+                const x = a / 6;
+                const volume = x * (a - 2 * x) ** 2;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `From a square sheet of side $${a}$ cm, equal squares are cut from the corners and the sides folded up into an open box. What cut length $x$ gives the largest volume? Round to two decimals.`,
+                        `Aus einem quadratischen Blech mit Seite $${a}$ cm werden an den Ecken gleiche Quadrate ausgeschnitten und die Seiten zu einer offenen Schachtel hochgebogen. Bei welcher Schnittlänge $x$ wird das Volumen am größten? Runde auf zwei Nachkommastellen.`,
+                    ),
+                    fields: [{ label: "$x \\approx$", answer: round(x, 2), tol: 0.0051, unit: "cm" }],
+                    explain: L(
+                        `$V(x) = x(${a} - 2x)^2$, $V'(x) = 0$ gives $x = \\frac{${a}}{6} \\approx ${num(round(x, 2))}$ cm ($V \\approx ${num(round(volume, 1))}$ cm³).`,
+                        `$V(x) = x(${a} - 2x)^2$, $V'(x) = 0$ ergibt $x = \\frac{${a}}{6} \\approx ${num(round(x, 2))}$ cm ($V \\approx ${num(round(volume, 1))}$ cm³).`,
+                    ),
+                };
+            }),
+            gen("product", rng => {
+                const sum = rng.int(4, 40) * 2;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Two numbers add up to $${sum}$. How large can their product be at most?`,
+                        `Zwei Zahlen ergeben zusammen $${sum}$. Wie groß kann ihr Produkt höchstens sein?`,
+                    ),
+                    fields: [{ answer: (sum / 2) ** 2, form: "integer" }],
+                    explain: L(
+                        `$P(x) = x(${sum} - x)$, maximal at $x = ${sum / 2}$: $${(sum / 2) ** 2}$`,
+                        `$P(x) = x(${sum} - x)$, maximal bei $x = ${sum / 2}$: $${(sum / 2) ** 2}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "antiderivatives",
+        title: L("Antiderivatives", "Stammfunktionen"),
+        summary: L("Differentiating backwards, and the constant C.", "Rückwärts ableiten, und die Konstante C."),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "$F$ is an **antiderivative** of $f$ when $F' = f$. Antiderivatives differ by a constant: if $F$ is one, so is $F + C$.",
+                    "$F$ ist eine **Stammfunktion** von $f$, wenn $F' = f$. Stammfunktionen unterscheiden sich um eine Konstante: Ist $F$ eine, dann auch $F + C$.",
+                ),
+            },
+            {
+                type: "math",
+                tex: [
+                    "\\int x^n \\, dx = \\frac{x^{n+1}}{n + 1} + C \\quad (n \\ne -1)",
+                    "\\int \\frac{1}{x} \\, dx = \\ln|x| + C \\qquad \\int e^x \\, dx = e^x + C",
+                    "\\int \\sin x \\, dx = -\\cos x + C \\qquad \\int \\cos x \\, dx = \\sin x + C",
+                ],
+            },
+            {
+                type: "note",
+                tone: "tip",
+                text: L(
+                    "You may leave out `+ C` or write it: the check accepts any antiderivative.",
+                    "Du kannst `+ C` weglassen oder schreiben: Die Prüfung nimmt jede Stammfunktion an.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("polynomial", rng => {
+                const f = randomPoly(rng, rng.int(1, 3), 6);
+                const F = polyIntegrate(f);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find an antiderivative of $f(x) = ${poly(f)}$.`,
+                        `Bestimme eine Stammfunktion von $f(x) = ${poly(f)}$.`,
+                    ),
+                    answer: polyInput(F),
+                    upToConstant: true,
+                    label: "F(x) =",
+                    explain: L(`$F(x) = ${polyTex(F)} + C$`, `$F(x) = ${polyTex(F)} + C$`),
+                };
+            }),
+            gen("mixed", rng => {
+                const [a, b, c] = [rng.nonzero(-5, 5), rng.nonzero(-5, 5), rng.nonzero(-5, 5)];
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find an antiderivative of $f(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$ (for $x > 0$).`,
+                        `Bestimme eine Stammfunktion von $f(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$ (für $x > 0$).`,
+                    ),
+                    answer: `${a}*sin(x) + ${b}*e^x + ${c}*ln(x)`,
+                    domain: { x: [0.3, 4] },
+                    upToConstant: true,
+                    label: "F(x) =",
+                    explain: L(
+                        `$F(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x + C$`,
+                        `$F(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x + C$`,
+                    ),
+                };
+            }),
+            gen("through-point", rng => {
+                const a = rng.nonzero(-3, 3);
+                const b = rng.int(-4, 4);
+                const x0 = rng.int(-2, 2);
+                const y0 = rng.int(-5, 5);
+                const c = y0 - (a * x0 * x0 + b * x0);
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find the antiderivative $F$ of $f(x) = ${poly([2 * a, b])}$ whose graph passes through $P(${x0} \\mid ${y0})$.`,
+                        `Bestimme die Stammfunktion $F$ von $f(x) = ${poly([2 * a, b])}$, deren Graph durch $P(${x0} \\mid ${y0})$ geht.`,
+                    ),
+                    answer: poly([a, b, c], "x", true),
+                    label: "F(x) =",
+                    explain: L(
+                        `$F(x) = ${poly([a, b, 0])} + C$; $F(${x0}) = ${y0}$ gives $C = ${c}$.`,
+                        `$F(x) = ${poly([a, b, 0])} + C$; $F(${x0}) = ${y0}$ ergibt $C = ${c}$.`,
+                    ),
+                };
+            }),
+            gen("check", rng => {
+                const n = rng.int(2, 5);
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        `Which is an antiderivative of $f(x) = x^{${n}}$?`,
+                        `Welche ist eine Stammfunktion von $f(x) = x^{${n}}$?`,
+                    ),
+                    options: choices(rng, `$\\frac{x^{${n + 1}}}{${n + 1}} + 7$`, [
+                        {
+                            label: `$${n}x^{${n - 1}}$`,
+                            why: L(
+                                "That is the derivative, not the antiderivative.",
+                                "Das ist die Ableitung, nicht die Stammfunktion.",
+                            ),
+                        },
+                        `$\\frac{x^{${n + 1}}}{${n}}$`,
+                        `$x^{${n + 1}}$`,
+                    ]),
+                    explain: L(
+                        `Differentiate it: $\\left(\\frac{x^{${n + 1}}}{${n + 1}} + 7\\right)' = x^{${n}}$. The constant does not matter.`,
+                        `Ableiten zur Probe: $\\left(\\frac{x^{${n + 1}}}{${n + 1}} + 7\\right)' = x^{${n}}$. Die Konstante spielt keine Rolle.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "definite-integrals",
+        title: L("Definite integrals and areas", "Bestimmte Integrale und Flächen"),
+        summary: L(
+            "The fundamental theorem, signed areas and areas between curves.",
+            "Der Hauptsatz, orientierte Flächen und Flächen zwischen Kurven.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: "\\int_a^b f(x)\\,dx = F(b) - F(a)",
+                caption: L(
+                    "The fundamental theorem of calculus.",
+                    "Der Hauptsatz der Differential- und Integralrechnung.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "The integral counts area above the x-axis positive and below it negative. For the actual area, split at the zeros and add the absolute values. The area between $f$ and $g$ is $\\int_a^b |f(x) - g(x)|\\,dx$.",
+                    "Das Integral zählt Fläche über der x-Achse positiv und darunter negativ. Für den echten Flächeninhalt teilst du an den Nullstellen und addierst die Beträge. Die Fläche zwischen $f$ und $g$ ist $\\int_a^b |f(x) - g(x)|\\,dx$.",
+                ),
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-1, 4, -1, 5],
+                    items: [
+                        { kind: "area", expr: "x^2", from: 0, to: 2, tone: "cyan" },
+                        { kind: "fn", expr: "x^2", tone: "cyan" },
+                    ],
+                },
+                caption: L("$\\int_0^2 x^2\\,dx = \\frac{8}{3}$", "$\\int_0^2 x^2\\,dx = \\frac{8}{3}$"),
+            },
+        ],
+        tasks: [
+            gen("polynomial", rng => {
+                const f = randomPoly(rng, 2, 4);
+                const a = rng.int(-2, 1);
+                const b = a + rng.int(1, 3);
+                const F = polyIntegrate(f);
+                const value = polyAt(F, b) - polyAt(F, a);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.`,
+                        `Berechne $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.`,
+                    ),
+                    fields: [{ answer: fractionOf(value) }],
+                    explain: L(
+                        `$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
+                        `$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
+                    ),
+                };
+            }),
+            gen("area-split", rng => {
+                const r = rng.int(1, 3);
+                const value = (2 * r ** 3) / 3 + (2 * r ** 3) / 3;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `What is the area between $f(x) = x^2 - ${r * r}$ and the x-axis, between its two zeros?`,
+                        `Wie groß ist die Fläche zwischen $f(x) = x^2 - ${r * r}$ und der x-Achse zwischen den beiden Nullstellen?`,
+                    ),
+                    figure: {
+                        view: [-r - 2, r + 2, -r * r - 1, 4],
+                        items: [
+                            { kind: "area", expr: `x^2 - ${r * r}`, from: -r, to: r, tone: "coral" },
+                            { kind: "fn", expr: `x^2 - ${r * r}`, tone: "cyan" },
+                        ],
+                    },
+                    fields: [{ answer: fractionOf(value) }],
+                    explain: L(
+                        `Zeros $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
+                        `Nullstellen $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
+                    ),
+                };
+            }),
+            gen("between", rng => {
+                const a = rng.int(1, 4);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate the area enclosed by $f(x) = ${a}x$ and $g(x) = x^2$.`,
+                        `Berechne die Fläche, die $f(x) = ${a}x$ und $g(x) = x^2$ einschließen.`,
+                    ),
+                    figure: {
+                        view: [-1, a + 1, -1, a * a + 1],
+                        items: [
+                            { kind: "area", expr: `${a}*x`, lower: "x^2", from: 0, to: a, tone: "lime" },
+                            { kind: "fn", expr: `${a}*x`, tone: "cyan" },
+                            { kind: "fn", expr: "x^2", tone: "coral" },
+                        ],
+                    },
+                    fields: [{ answer: fractionOf(a ** 3 / 6) }],
+                    explain: L(
+                        `They meet at $0$ and $${a}$: $\\int_0^{${a}} (${a}x - x^2)\\,dx = ${fracTex(a ** 3, 6)}$`,
+                        `Sie schneiden sich bei $0$ und $${a}$: $\\int_0^{${a}} (${a}x - x^2)\\,dx = ${fracTex(a ** 3, 6)}$`,
+                    ),
+                };
+            }),
+            gen("exp", rng => {
+                const b = rng.int(1, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\int_0^{${b}} e^x\\,dx$ exactly (with e).`,
+                        `Berechne $\\int_0^{${b}} e^x\\,dx$ exakt (mit e).`,
+                    ),
+                    fields: [{ answer: `e^${b} - 1`, form: "exact" }],
+                    explain: L(`$e^{${b}} - e^0 = e^{${b}} - 1$`, `$e^{${b}} - e^0 = e^{${b}} - 1$`),
+                };
+            }),
+            gen("sign", rng => {
+                const a = rng.int(1, 3);
+                return {
+                    kind: "choice",
+                    prompt: L(`What is $\\int_{-${a}}^{${a}} x^3\\,dx$?`, `Was ist $\\int_{-${a}}^{${a}} x^3\\,dx$?`),
+                    options: choices(rng, "$0$", [
+                        `$${fracTex(a ** 4, 2)}$`,
+                        `$${fracTex(a ** 4, 4)}$`,
+                        `$-${fracTex(a ** 4, 2)}$`,
+                    ]),
+                    explain: L(
+                        "$x^3$ is odd: the area below the axis cancels the area above it.",
+                        "$x^3$ ist punktsymmetrisch: Die Fläche unter der Achse hebt die darüber auf.",
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "integration-techniques",
+        title: L("Integration by substitution and by parts", "Substitution und partielle Integration"),
+        summary: L(
+            "The chain rule and the product rule, read backwards.",
+            "Kettenregel und Produktregel, rückwärts gelesen.",
+        ),
+        lesson: [
+            {
+                type: "math",
+                tex: ["\\int f(g(x))\\,g'(x)\\,dx = F(g(x)) + C", "\\int u\\,v'\\,dx = u\\,v - \\int u'\\,v\\,dx"],
+            },
+            {
+                type: "example",
+                title: L("$\\int x e^{x^2}\\,dx$", "$\\int x e^{x^2}\\,dx$"),
+                steps: [
+                    L("$u = x^2$, $du = 2x\\,dx$", "$u = x^2$, $du = 2x\\,dx$"),
+                    L(
+                        "$\\int \\frac{1}{2}e^u\\,du = \\frac{1}{2}e^{x^2} + C$",
+                        "$\\int \\frac{1}{2}e^u\\,du = \\frac{1}{2}e^{x^2} + C$",
+                    ),
+                ],
+            },
+            {
+                type: "example",
+                title: L("$\\int x e^x\\,dx$", "$\\int x e^x\\,dx$"),
+                steps: [
+                    L("$u = x$, $v' = e^x$", "$u = x$, $v' = e^x$"),
+                    L("$x e^x - \\int e^x\\,dx = (x - 1)e^x + C$", "$x e^x - \\int e^x\\,dx = (x - 1)e^x + C$"),
+                ],
+            },
+        ],
+        tasks: [
+            gen("linear-inner", rng => {
+                const a = rng.nonzero(-4, 4);
+                const b = rng.int(-5, 5);
+                const kind = rng.pick(["exp", "cos", "power"] as const);
+                const inner = poly([a, b], "x", true);
+                const map = {
+                    exp: { f: `e^{${poly([a, b])}}`, F: `e^(${inner})/${a}` },
+                    cos: { f: `\\cos(${poly([a, b])})`, F: `sin(${inner})/${a}` },
+                    power: { f: `(${poly([a, b])})^3`, F: `(${inner})^4/(4*${a})` },
+                };
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find an antiderivative of $${map[kind].f}$.`,
+                        `Bestimme eine Stammfunktion von $${map[kind].f}$.`,
+                    ),
+                    answer: map[kind].F,
+                    upToConstant: true,
+                    domain: { x: [-1, 1] },
+                    label: "F(x) =",
+                    explain: L(
+                        `Linear inside: integrate the outside and divide by the inner slope $${a}$.`,
+                        `Lineare innere Funktion: außen integrieren und durch die innere Steigung $${a}$ teilen.`,
+                    ),
+                };
+            }),
+            gen("substitution", rng => {
+                const k = rng.int(1, 4);
+                const kind = rng.pick(["exp", "sin", "log"] as const);
+                const map = {
+                    exp: { f: `x e^{${k}x^2}`, F: `e^(${k}*x^2)/(${2 * k})` },
+                    sin: { f: `x \\sin(${k}x^2)`, F: `-cos(${k}*x^2)/(${2 * k})` },
+                    log: { f: `\\frac{2x}{x^2 + ${k}}`, F: `ln(x^2 + ${k})` },
+                };
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Find an antiderivative of $${map[kind].f}$.`,
+                        `Bestimme eine Stammfunktion von $${map[kind].f}$.`,
+                    ),
+                    answer: map[kind].F,
+                    upToConstant: true,
+                    domain: { x: [-1.5, 1.5] },
+                    label: "F(x) =",
+                    hint: L(
+                        `Substitute $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
+                        `Substituiere $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
+                    ),
+                    explain: L(
+                        "The inner derivative $2x$ is (almost) a factor, so substitute the inside.",
+                        "Die innere Ableitung $2x$ steht (fast) als Faktor da, also das Innere substituieren.",
+                    ),
+                };
+            }),
+            gen("parts", rng => {
+                const kind = rng.pick(["exp", "sin", "cos", "ln"] as const);
+                const map = {
+                    exp: { f: "x e^x", F: "(x - 1)*e^x" },
+                    sin: { f: "x \\sin x", F: "sin(x) - x*cos(x)" },
+                    cos: { f: "x \\cos x", F: "x*sin(x) + cos(x)" },
+                    ln: { f: "\\ln x", F: "x*ln(x) - x" },
+                };
+                return {
+                    kind: "expr",
+                    prompt: L(
+                        `Integrate by parts: find an antiderivative of $${map[kind].f}$.`,
+                        `Partiell integrieren: Bestimme eine Stammfunktion von $${map[kind].f}$.`,
+                    ),
+                    answer: map[kind].F,
+                    upToConstant: true,
+                    domain: { x: [0.3, 3] },
+                    label: "F(x) =",
+                    hint:
+                        kind === "ln"
+                            ? L(
+                                  "Write $\\ln x = 1 \\cdot \\ln x$ with $u = \\ln x$, $v' = 1$.",
+                                  "Schreibe $\\ln x = 1 \\cdot \\ln x$ mit $u = \\ln x$, $v' = 1$.",
+                              )
+                            : L(
+                                  "Choose $u = x$: it gets simpler when differentiated.",
+                                  "Wähle $u = x$: Es wird beim Ableiten einfacher.",
+                              ),
+                    explain: L(
+                        "$u v - \\int u' v\\,dx$; differentiate your answer to check.",
+                        "$u v - \\int u' v\\,dx$; leite deine Antwort zur Probe ab.",
+                    ),
+                };
+            }),
+            gen("definite-sub", rng => {
+                const k = rng.int(1, 3);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        `Calculate $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.`,
+                        `Berechne $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.`,
+                    ),
+                    fields: [{ answer: fractionOf((k * (2 ** (k + 1) - 1)) / (k + 1)) }],
+                    explain: L(
+                        `$u = x^2 + 1$ from 1 to 2: $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
+                        `$u = x^2 + 1$ von 1 bis 2: $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+];
