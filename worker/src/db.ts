@@ -64,6 +64,8 @@ export interface SessionUser {
     eggAwardedAt: number;
     /** Read with the session on every request, so a switch applies to the very next call. */
     role: Role;
+    /** When this session ends, unix seconds. Pushed back while the session is in use (`renewSession`). */
+    expiresAt: number;
 }
 
 interface EventRecord {
@@ -164,7 +166,7 @@ export async function findSessionUser(db: D1Database, tokenHash: string): Promis
     const row = await db
         .prepare(
             `SELECT u.id AS userId, u.username, u.created_at AS createdAt, u.egg_awarded_at AS eggAwardedAt,
-                    u.role
+                    u.role, s.expires_at AS expiresAt
                FROM sessions s JOIN users u ON u.id = s.user_id
               WHERE s.token_hash = ?1 AND s.expires_at > unixepoch()
               LIMIT 1`,
@@ -172,6 +174,19 @@ export async function findSessionUser(db: D1Database, tokenHash: string): Promis
         .bind(tokenHash)
         .first<SessionUser>();
     return row;
+}
+
+/**
+ * Push a session's end back, so someone who keeps using the apps stays signed in instead of being
+ * thrown out a fixed time after signing in. Only a live session: an expired one stays expired.
+ */
+export async function renewSession(db: D1Database, tokenHash: string, expiresAt: number): Promise<void> {
+    await db
+        .prepare(
+            "UPDATE sessions SET expires_at = ?2 WHERE token_hash = ?1 AND expires_at > unixepoch() AND expires_at < ?2",
+        )
+        .bind(tokenHash, expiresAt)
+        .run();
 }
 
 export async function deleteSession(db: D1Database, tokenHash: string): Promise<void> {

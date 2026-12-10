@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createSessionStore, GIT_LINKED_TOKEN_KEY, type Session } from "@mastery/account/session";
 
 import * as api from "~/lib/accountApi";
 import * as classroomApi from "~/lib/classroomApi";
@@ -22,9 +23,36 @@ import { useGameContext } from "~/contexts/GameContext";
  *    signing in on a device that has its own save — takes a copy first and asks before acting.
  */
 
-const TOKEN_KEY = "git-game-token";
-const USERNAME_KEY = "git-game-username";
-const ROLE_KEY = "git-game-role";
+/**
+ * The session is the one shared by everything on this origin (`@mastery/account` session.ts): under
+ * the hub (devmastery.org/git) a sign-in in the hub or in any other app signs Git in too, and a
+ * sign-out anywhere signs it out. On gitmastery.me Git is alone on its origin. The first read takes
+ * over a session stored under Git's older keys (`git-game-token`, ...).
+ */
+const session = createSessionStore("git");
+
+/**
+ * A session Git has not seen before (one made in the hub or another app) still goes through the
+ * merge question; "Not now" there holds for this tab only, so a later visit asks again.
+ */
+const POSTPONED_KEY = "git-game-link-postponed";
+
+function readPostponed(): string | null {
+    try {
+        return sessionStorage.getItem(POSTPONED_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function writePostponed(token: string | null): void {
+    try {
+        if (token === null) sessionStorage.removeItem(POSTPONED_KEY);
+        else sessionStorage.setItem(POSTPONED_KEY, token);
+    } catch {
+        // Without sessionStorage the question simply comes back on the next session change.
+    }
+}
 
 function asRole(value: unknown): api.Role | null {
     return value === "teacher" || value === "student" ? value : null;
@@ -145,8 +173,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const enabled = api.accountsEnabled();
 
     const rememberRole = useCallback((next: api.Role) => {
-        writeStored(ROLE_KEY, next);
+        session.update({ role: next });
         setRoleState(next);
+    }, []);
+
+    /** Take a session as Git's own: stored for every app on this origin, and matched with this save. */
+    const linkSession = useCallback((token: string, name: string, nextRole: api.Role) => {
+        tokenRef.current = token;
+        session.write({ token, username: name, role: nextRole });
+        writeStored(GIT_LINKED_TOKEN_KEY, token);
+        writePostponed(null);
+        setUsername(name);
+        setRoleState(nextRole);
     }, []);
 
     /**
@@ -155,26 +193,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      * a join code waiting for a session. On a shared school computer the next person in this tab
      * must not be steered by someone else's class.
      */
-    const forgetSession = useCallback(() => {
+    const dropLocalSession = useCallback(() => {
         setActiveClass(null);
         forgetPendingJoin();
         tokenRef.current = null;
-        writeStored(TOKEN_KEY, null);
-        writeStored(USERNAME_KEY, null);
-        writeStored(ROLE_KEY, null);
         setUsername(null);
         setRoleState(null);
         setStatus("idle");
     }, []);
 
-    // Restore the session after mount rather than during render: this is a static export, so the
-    // server-rendered HTML has no idea whether anyone is signed in, and reading localStorage while
-    // rendering would produce markup that does not match what hydration expects.
+    /**
+     * Sign out (or drop a dead token). The token is the account's, not Git's, so this ends it in
+     * every app on this origin; unless another app has already replaced it with a newer session,
+     * which a late answer for Git's old token must not throw away.
+     */
+    const forgetSession = useCallback(() => {
+        const mine = tokenRef.current;
+        dropLocalSession();
+        const stored = session.read();
+        if (!stored || mine === null || stored.token === mine) session.clear();
+    }, [dropLocalSession]);
+
     useEffect(() => {
         if (!enabled) return;
-        tokenRef.current = readStored(TOKEN_KEY);
-        setUsername(readStored(USERNAME_KEY));
-        setRoleState(asRole(readStored(ROLE_KEY)));
         setPendingCount(progressManager.getOutbox().length);
     }, [enabled, progressManager]);
 
@@ -359,11 +400,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 (localOnly.length === 0 && localOnlyItems.length === 0 && localOnlyGames.length === 0);
 
             if (nothingToLose) {
-                tokenRef.current = auth.token;
-                writeStored(TOKEN_KEY, auth.token);
-                writeStored(USERNAME_KEY, auth.username);
-                setUsername(auth.username);
-                rememberRole(asRole(auth.role) ?? "student");
+                linkSession(auth.token, auth.username, asRole(auth.role) ?? "student");
                 adopt(auth.state);
                 setStatus("synced");
                 void flush({ force: true });
@@ -382,7 +419,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 localCoins: local.coins,
             });
         },
-        [adopt, flush, progressManager, rememberRole],
+        [adopt, flush, linkSession, progressManager],
     );
 
     const resolveMerge = useCallback(
@@ -391,13 +428,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (!merge) return;
             setPendingMerge(null);
 
-            if (choice === "cancel") return;
+            if (choice === "cancel") {
+                // A session from the hub or another app stays theirs; Git just stays signed out for now.
+                if (session.read()?.token === merge.token) writePostponed(merge.token);
+                return;
+            }
 
-            tokenRef.current = merge.token;
-            writeStored(TOKEN_KEY, merge.token);
-            writeStored(USERNAME_KEY, merge.username);
-            setUsername(merge.username);
-            rememberRole(merge.role);
+            linkSession(merge.token, merge.username, merge.role);
 
             // Either path overwrites local progress, so a copy is kept first. This is the only
             // thing standing between a mis-click and a week of play.
@@ -419,8 +456,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             adopt(merge.serverState);
             await flush({ imported: true, force: true });
         },
-        [adopt, flush, pendingMerge, progressManager, rememberRole],
+        [adopt, flush, linkSession, pendingMerge, progressManager],
     );
+
+    /** The token a check against the account's save is running for, so the storage burst of one sign-in asks once. */
+    const linking = useRef<string | null>(null);
+
+    /**
+     * Take the session stored on this origin. One Git has matched with this save before is simply
+     * restored. A new one (a sign-in in the hub or another app) is checked against the account's save
+     * first, exactly like a sign-in here, so the merge question is never skipped.
+     */
+    const takeSession = useCallback(
+        async (stored: Session, options: { pull: boolean }) => {
+            if (readStored(GIT_LINKED_TOKEN_KEY) === stored.token) {
+                tokenRef.current = stored.token;
+                setUsername(stored.username);
+                setRoleState(stored.role);
+                if (options.pull) void flush({ force: true });
+                return;
+            }
+            // Git's previous session (if any) is over: nothing more goes up with its token.
+            if (tokenRef.current !== null) dropLocalSession();
+            if (readPostponed() === stored.token || linking.current === stored.token) return;
+            linking.current = stored.token;
+            try {
+                const result = await api.fetchState(stored.token);
+                // Signed out, or in again, somewhere else while this was on its way.
+                if (session.read()?.token !== stored.token) return;
+                if (!result.ok) {
+                    if (result.status === 401) session.clear();
+                    return;
+                }
+                accept({
+                    token: stored.token,
+                    expiresAt: "",
+                    username: result.username,
+                    role: result.role ?? stored.role ?? undefined,
+                    state: result.state,
+                });
+            } finally {
+                linking.current = null;
+            }
+        },
+        [accept, dropLocalSession, flush],
+    );
+
+    // Restore the session after mount rather than during render: this is a static export, so the
+    // server-rendered HTML has no idea whether anyone is signed in, and reading localStorage while
+    // rendering would produce markup that does not match what hydration expects. Then follow it: a
+    // sign-in or sign-out in another tab, or in the hub or another app on this origin, applies here.
+    useEffect(() => {
+        if (!enabled) return;
+        const stored = session.read();
+        if (stored) void takeSession(stored, { pull: false });
+
+        const onStorage = (event: StorageEvent) => {
+            const { keys } = session;
+            if (event.key !== null && event.key !== keys.token && event.key !== keys.username && event.key !== keys.role) {
+                return;
+            }
+            const next = session.read();
+            if (!next) {
+                if (tokenRef.current !== null) dropLocalSession();
+                return;
+            }
+            if (next.token === tokenRef.current) {
+                setUsername(next.username);
+                if (next.role) setRoleState(next.role);
+                return;
+            }
+            void takeSession(next, { pull: true });
+        };
+        // A session that could not be checked offline gets its check once the connection is back.
+        const onOnline = () => {
+            const next = session.read();
+            if (next && tokenRef.current === null) void takeSession(next, { pull: false });
+        };
+        window.addEventListener("storage", onStorage);
+        window.addEventListener("online", onOnline);
+        return () => {
+            window.removeEventListener("storage", onStorage);
+            window.removeEventListener("online", onOnline);
+        };
+    }, [dropLocalSession, enabled, takeSession]);
 
     const register = useCallback(
         async (name: string, password: string, chosenRole: api.Role) => {
@@ -456,12 +575,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (result.ok) {
             // The server revoked every session, including this one, so the client signs itself
             // straight back in with the new password rather than dropping the player out.
-            const name = readStored(USERNAME_KEY);
+            const name = session.read()?.username;
             if (name) {
                 const again = await api.login(name, newPassword);
                 if (again.ok) {
                     tokenRef.current = again.token;
-                    writeStored(TOKEN_KEY, again.token);
+                    session.update({ token: again.token });
+                    writeStored(GIT_LINKED_TOKEN_KEY, again.token);
                 }
             }
         }
@@ -474,7 +594,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const result = await api.changeUsername(token, newUsername);
         if (result.ok) {
-            writeStored(USERNAME_KEY, result.username);
+            session.update({ username: result.username });
             setUsername(result.username);
         }
         return result;

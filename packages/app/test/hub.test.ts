@@ -74,31 +74,30 @@ describe("hub progress", () => {
 });
 
 describe("hub session", () => {
-    it("lets the hub pick up a session made in an app on this origin", () => {
+    it("lets the hub pick up a session an older build stored in an app on this origin", () => {
         localStorage.setItem("git-game-token", "gtok");
         localStorage.setItem("git-game-username", "mika");
         const hub = createHubSessionStore();
         expect(resolveHubSession(hub)).toEqual({ token: "gtok", username: "mika", role: null });
         expect(hub.read()?.token).toBe("gtok");
+        expect(localStorage.getItem("git-game-token")).toBeNull();
     });
 
-    it("hands the hub's session to an app once, and respects a later sign-out", () => {
+    it("shares one session between the hub and every app, sign-in and sign-out alike", () => {
         createHubSessionStore().write({ token: "htok", username: "mika", role: "student" });
         const sql = createSessionStore("sql");
-        expect(adoptHubSession("sql", sql)).toBe(true);
+        const math = createSessionStore("math");
         expect(sql.read()).toEqual({ token: "htok", username: "mika", role: "student" });
-        sql.clear();
-        expect(adoptHubSession("sql", sql)).toBe(false);
-        // A new sign-in on the hub is offered again.
-        createHubSessionStore().write({ token: "htok2", username: "mika", role: "student" });
-        expect(adoptHubSession("sql", sql)).toBe(true);
+        expect(math.read()?.token).toBe("htok");
+        math.clear();
+        expect(sql.read()).toBeNull();
+        expect(resolveHubSession()).toBeNull();
     });
 
-    it("never replaces an app's own session", () => {
+    it("keeps the old adopt call harmless", () => {
         createHubSessionStore().write({ token: "htok", username: "mika", role: null });
         const sql = createSessionStore("sql");
-        sql.write({ token: "own", username: "other", role: null });
         expect(adoptHubSession("sql", sql)).toBe(false);
-        expect(sql.read()?.token).toBe("own");
+        expect(sql.read()?.token).toBe("htok");
     });
 });
