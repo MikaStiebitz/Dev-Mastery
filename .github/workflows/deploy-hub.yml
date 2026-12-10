@@ -11,6 +11,7 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   api apps/api-mastery (/api-mastery) -> Worker api-mastery-hub, route devmastery.org/api-mastery/*
 #   terminal apps/terminal-mastery (/terminal) -> Worker terminal-mastery-hub, route devmastery.org/terminal/*
 #   rust apps/rust-mastery (/rust) -> Worker rust-mastery-hub, route devmastery.org/rust/*
+#   network apps/network-mastery (/network) -> Worker network-mastery-hub, route devmastery.org/network/*
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
 # hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this
@@ -33,6 +34,7 @@ on:
             - "apps/api-mastery/**"
             - "apps/terminal-mastery/**"
             - "apps/rust-mastery/**"
+            - "apps/network-mastery/**"
             - "packages/account/**"
             - "packages/app/**"
             - "packages/pwa/**"
@@ -63,6 +65,7 @@ jobs:
             api: ${{ steps.filter.outputs.api }}
             terminal: ${{ steps.filter.outputs.terminal }}
             rust: ${{ steps.filter.outputs.rust }}
+            network: ${{ steps.filter.outputs.network }}
         steps:
             - uses: actions/checkout@v4
             - uses: dorny/paths-filter@v3
@@ -140,6 +143,15 @@ jobs:
                       agentic:
                         - *shared
                         - "apps/agentic-mastery/**"
+                        - "packages/account/**"
+                        - "packages/app/**"
+                        - "packages/pwa/**"
+                        - "packages/i18n/**"
+                        - "packages/ui/**"
+                        - "apps/hub/scripts/stage-subpath.mjs"
+                      network:
+                        - *shared
+                        - "apps/network-mastery/**"
                         - "packages/account/**"
                         - "packages/app/**"
                         - "packages/pwa/**"
@@ -399,6 +411,46 @@ jobs:
               with:
                   apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   workingDirectory: apps/agentic-mastery
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.hub.jsonc
+
+    network:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.network == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-network
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/network/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Build Network Mastery for /network
+              working-directory: apps/network-mastery
+              env:
+                  NETWORK_MASTERY_BASE_PATH: /network
+                  NEXT_PUBLIC_ACCOUNT_API_URL: ${{ vars.ACCOUNT_API_URL }}
+                  NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
+                  NEXT_PUBLIC_HUB_URL: /
+              run: npm run build
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/network-mastery network --indexable
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /network was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: apps/network-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc
 

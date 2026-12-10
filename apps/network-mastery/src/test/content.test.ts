@@ -1,0 +1,254 @@
+import { describe, expect, it } from "vitest";
+
+import { ALL_LEVELS, COURSES, EXAM_QUESTIONS, type Exercise, type LabExercise, type Question } from "~/content";
+import { SANDBOXES, CLI_DEMO } from "~/content/sandboxes";
+import {
+    binaryAnswer,
+    binaryCorrect,
+    binaryRounds,
+    checkVlsm,
+    correctIndexes,
+    fillCorrect,
+    lpmAnswer,
+    matchCorrect,
+    orderCorrect,
+    stpAnswers,
+    subnetAnswer,
+    subnetFieldCorrect,
+    subnetRounds,
+    vlsmPlan,
+} from "~/lib/exercises";
+import { newSession, runTerminal } from "~/lib/net/cli";
+import { inNetwork, parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
+import type { Network } from "~/lib/net/network";
+import { applyHost, buildNetwork } from "~/lib/net/scenario";
+
+const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
+
+/** Every `{ en, de }` pair found anywhere in a value, with where it was found. */
+function localizedTexts(value: unknown, path = "content", seen = new Set<unknown>()): { path: string; en: unknown; de: unknown }[] {
+    if (typeof value !== "object" || value === null || seen.has(value)) return [];
+    seen.add(value);
+    const record = value as Record<string, unknown>;
+    if (("en" in record || "de" in record) && Object.keys(record).every(key => key === "en" || key === "de")) {
+        return [{ path, en: record.en, de: record.de }];
+    }
+    return Object.entries(record).flatMap(([key, inner]) => localizedTexts(inner, `${path}.${key}`, seen));
+}
+
+function checkQuestion(question: Question, where: string) {
+    expect(question.id, where).toMatch(SLUG);
+    expect(question.choices.length, `${where}: 3 to 5 choices`).toBeGreaterThanOrEqual(3);
+    expect(question.choices.length, `${where}: 3 to 5 choices`).toBeLessThanOrEqual(5);
+    const right = correctIndexes(question).length;
+    if (question.multiple) expect(right, `${where}: multiple needs 2+ correct`).toBeGreaterThanOrEqual(2);
+    else expect(right, `${where}: exactly one correct`).toBe(1);
+    expect(right, `${where}: not everything is correct`).toBeLessThan(question.choices.length);
+}
+
+/** Types a lab's reference solution into fresh consoles, like a learner would. Returns every error line. */
+export function replaySolution(exercise: LabExercise, network: Network): string[] {
+    const errors: string[] = [];
+    for (const [device, setup] of Object.entries(exercise.solution.hosts ?? {})) applyHost(network, device, setup);
+    for (const [device, commands] of Object.entries(exercise.solution.commands)) {
+        const session = newSession(network, device);
+        for (const command of commands) {
+            const lines = runTerminal(network, session, command);
+            const bad = lines.find(line => /^% (Invalid|Incomplete|Ambiguous|Unknown|Bad|.*overlaps|.*not|.*No )/.test(line) || /^\s+\^$/.test(line));
+            if (bad) errors.push(`${device}: "${command}" → ${bad}`);
+        }
+    }
+    return errors;
+}
+
+function checkLab(exercise: LabExercise, where: string) {
+    const network = buildNetwork(exercise.network);
+    expect(exercise.goals.length, `${where}: 1 to 7 goals`).toBeGreaterThanOrEqual(1);
+    expect(exercise.goals.length, `${where}: 1 to 7 goals`).toBeLessThanOrEqual(7);
+    expect(new Set(exercise.goals.map(goal => goal.id)).size, `${where}: goal ids differ`).toBe(exercise.goals.length);
+    expect(exercise.hints.length, `${where}: hints`).toBeGreaterThanOrEqual(1);
+    const before = exercise.goals.map(goal => goal.check(network));
+    expect(before.every(Boolean), `${where}: the lab is not solved before you start`).toBe(false);
+    if (exercise.focus) expect(network.has(exercise.focus), `${where}: focus device exists`).toBe(true);
+    const errors = replaySolution(exercise, network);
+    expect(errors, `${where}: the solution types without errors`).toEqual([]);
+    const after = exercise.goals.map(goal => [goal.id, goal.check(network)] as const).filter(([, ok]) => !ok);
+    expect(after.map(([id]) => id), `${where}: every goal passes after the solution`).toEqual([]);
+}
+
+function checkExercise(exercise: Exercise, where: string) {
+    switch (exercise.kind) {
+        case "lab":
+            checkLab(exercise, where);
+            break;
+        case "subnet": {
+            expect(exercise.rounds, where).toBeGreaterThanOrEqual(2);
+            const [low, high] = exercise.prefixes;
+            expect(low <= high && low >= 8 && high <= 30, `${where}: prefixes`).toBe(true);
+            for (const seed of ["a", "b", "c", "d"]) {
+                for (const round of subnetRounds(`${where}:${seed}`, exercise.prefixes, exercise.rounds)) {
+                    expect(round.prefix).toBeGreaterThanOrEqual(low);
+                    expect(round.prefix).toBeLessThanOrEqual(high);
+                    for (const field of exercise.fields) expect(subnetFieldCorrect(field, round, subnetAnswer(field, round)), `${where}: ${field}`).toBe(true);
+                    expect(subnetFieldCorrect("network", round, "1.2.3.4"), where).toBe(false);
+                }
+            }
+            break;
+        }
+        case "binary": {
+            for (const round of binaryRounds(where, exercise.direction, exercise.rounds)) {
+                expect(binaryCorrect(round, binaryAnswer(round)), where).toBe(true);
+                expect(round.value).toBeGreaterThanOrEqual(0);
+                expect(round.value).toBeLessThanOrEqual(255);
+            }
+            break;
+        }
+        case "fill": {
+            expect(new Set(exercise.parts.map(part => part.id)).size, where).toBe(exercise.parts.length);
+            for (const part of exercise.parts) {
+                expect(fillCorrect(part.format, part.answer, part.answer), `${where}.${part.id}: its own answer counts`).toBe(true);
+                expect(fillCorrect(part.format, part.answer, "x"), `${where}.${part.id}`).toBe(false);
+            }
+            break;
+        }
+        case "vlsm": {
+            const plan = vlsmPlan(exercise);
+            expect(checkVlsm(exercise, plan).every(verdict => verdict.ok), `${where}: largest-first plan fits`).toBe(true);
+            const block = parseCidr(exercise.block)!;
+            for (const cidr of Object.values(plan)) {
+                const sub = parseCidr(cidr)!;
+                expect(inNetwork(sub.ip, block.ip, prefixToMask(block.prefix)), `${where}: ${cidr} inside`).toBe(true);
+            }
+            expect(checkVlsm(exercise, {}).some(verdict => !verdict.ok), where).toBe(true);
+            break;
+        }
+        case "lpm": {
+            for (const route of exercise.routes) expect(parseCidr(route.prefix), `${where}: ${route.prefix}`).not.toBeNull();
+            expect(new Set(exercise.routes.map(route => route.prefix)).size, `${where}: prefixes differ`).toBe(exercise.routes.length);
+            for (const destination of exercise.destinations) {
+                expect(parseIp(destination), where).not.toBeNull();
+                lpmAnswer(exercise, destination);
+            }
+            // At least one destination must match a shorter prefix too, or the exercise teaches nothing.
+            const overlapping = exercise.destinations.filter(destination => {
+                const ip = parseIp(destination)!;
+                return exercise.routes.filter(route => {
+                    const cidr = parseCidr(route.prefix)!;
+                    return inNetwork(ip, cidr.ip, prefixToMask(cidr.prefix));
+                }).length > 1;
+            });
+            expect(overlapping.length, `${where}: overlapping matches`).toBeGreaterThan(0);
+            break;
+        }
+        case "stp": {
+            const answers = stpAnswers(buildNetwork(exercise.network), exercise.vlan);
+            expect(answers.root, where).not.toBe("");
+            expect(answers.blocked.length, `${where}: something blocks`).toBeGreaterThanOrEqual(1);
+            break;
+        }
+        case "order": {
+            expect(exercise.items.length, `${where}: 3 to 8 items`).toBeGreaterThanOrEqual(3);
+            expect(exercise.items.length, `${where}: 3 to 8 items`).toBeLessThanOrEqual(8);
+            expect(new Set(exercise.items.map(item => item.id)).size, where).toBe(exercise.items.length);
+            expect(orderCorrect(exercise, exercise.items.map(item => item.id)), where).toBe(true);
+            break;
+        }
+        case "match": {
+            expect(exercise.pairs.length, `${where}: 4 to 6 pairs`).toBeGreaterThanOrEqual(4);
+            expect(exercise.pairs.length, `${where}: 4 to 6 pairs`).toBeLessThanOrEqual(6);
+            expect(new Set(exercise.pairs.map(pair => pair.right.en)).size, `${where}: right sides differ`).toBe(exercise.pairs.length);
+            expect(matchCorrect(exercise, Object.fromEntries(exercise.pairs.map(pair => [pair.id, pair.id]))), where).toBe(true);
+            break;
+        }
+    }
+}
+
+describe.each(COURSES.map(course => [course.id, course] as const))("course %s", (_id, course) => {
+    it("has an id equal to its tier and a sensible size", () => {
+        expect(course.id).toBe(course.tier);
+        expect(course.levels.length).toBeGreaterThanOrEqual(12);
+        expect(course.levels.length).toBeLessThanOrEqual(26);
+    });
+
+    it("has de and en for every string, and no untranslated copies of prose", () => {
+        const texts = localizedTexts(course);
+        expect(texts.length).toBeGreaterThan(100);
+        for (const text of texts) {
+            expect(typeof text.en === "string" && text.en.trim().length > 0, `${text.path}.en`).toBe(true);
+            expect(typeof text.de === "string" && text.de.trim().length > 0, `${text.path}.de`).toBe(true);
+            if (typeof text.en === "string" && text.en.length > 60) {
+                expect(text.de, `${text.path}: German is a copy of the English`).not.toBe(text.en);
+            }
+        }
+    });
+
+    it("has unique, well-formed level ids and a mix of level kinds", () => {
+        const ids = course.levels.map(level => level.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const id of ids) expect(id).toMatch(SLUG);
+        const kinds = new Set(course.levels.map(level => (level.kind === "exercise" ? level.exercise.kind : level.kind)));
+        expect(kinds.has("lesson")).toBe(true);
+        expect(kinds.has("quiz")).toBe(true);
+        expect(kinds.has("lab")).toBe(true);
+        expect(kinds.size).toBeGreaterThanOrEqual(5);
+    });
+
+    it("never has more than two lessons in a row", () => {
+        let run = 0;
+        for (const level of course.levels) {
+            run = level.kind === "lesson" ? run + 1 : 0;
+            expect(run, `${level.id}: three lessons in a row`).toBeLessThanOrEqual(2);
+        }
+    });
+
+    for (const level of course.levels) {
+        it(`level ${level.id} is complete`, () => {
+            const where = level.id;
+            if (level.kind === "lesson") {
+                expect(level.blocks.length, where).toBeGreaterThanOrEqual(4);
+                expect(level.takeaways.length, where).toBeGreaterThanOrEqual(2);
+                expect(level.takeaways.length, where).toBeLessThanOrEqual(5);
+                for (const block of level.blocks) {
+                    if (block.type === "links") for (const link of block.items) expect(link.href, where).toMatch(/^https:\/\//);
+                    if (block.type === "topology") expect(() => buildNetwork(block.network), where).not.toThrow();
+                }
+            } else if (level.kind === "quiz") {
+                expect(level.questions.length, where).toBeGreaterThanOrEqual(5);
+                expect(level.questions.length, where).toBeLessThanOrEqual(8);
+                expect(new Set(level.questions.map(question => question.id)).size, where).toBe(level.questions.length);
+                level.questions.forEach(question => checkQuestion(question, `${where}.${question.id}`));
+            } else {
+                checkExercise(level.exercise, where);
+            }
+        });
+    }
+
+    it("has an exam pool of at least 15 valid questions", () => {
+        expect(course.exam.length).toBeGreaterThanOrEqual(Math.max(15, EXAM_QUESTIONS));
+        expect(new Set(course.exam.map(question => question.id)).size).toBe(course.exam.length);
+        course.exam.forEach(question => checkQuestion(question, `exam.${question.id}`));
+    });
+});
+
+describe("across the app", () => {
+    it("never repeats a level id between courses", () => {
+        const ids = ALL_LEVELS.map(entry => entry.level.id);
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("has the three courses in teaching order", () => {
+        expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro"]);
+    });
+
+    it("embeds every demo in some lesson", () => {
+        const used = new Set(
+            ALL_LEVELS.flatMap(entry => (entry.level.kind === "lesson" ? entry.level.blocks : [])).flatMap(block => (block.type === "demo" ? [block.demo] : [])),
+        );
+        for (const demo of ["subnet-calc", "binary", "osi", "cli"]) expect(used.has(demo as never), demo).toBe(true);
+    });
+
+    it("builds every sandbox network", () => {
+        for (const sandbox of SANDBOXES) expect(() => buildNetwork(sandbox.network), sandbox.id).not.toThrow();
+        expect(() => buildNetwork(CLI_DEMO)).not.toThrow();
+    });
+});

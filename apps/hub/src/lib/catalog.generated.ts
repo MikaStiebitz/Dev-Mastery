@@ -316,4 +316,41 @@ export const CATALOG: Catalog = {
             },
         ],
     },
+    network: {
+        courses: [
+            {
+                id: "beginner",
+                tier: "beginner",
+                exam: true,
+                levels: [
+                    "how-networks-work", "layers", "layer-match", "encapsulation", "binary", "binary-drill",
+                    "ipv4-addresses", "subnet-basics", "ethernet-arp", "ports-protocols", "well-known-ports",
+                    "cli-basics", "first-console", "interface-up", "host-config", "secure-basics",
+                    "secure-and-save", "ping-traceroute", "fix-the-gateway", "beginner-quiz",
+                ],
+            },
+            {
+                id: "advanced",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "vlans", "create-vlans", "trunks", "trunk-link", "inter-vlan", "router-on-a-stick",
+                    "l3-switch-svi", "stp", "stp-read", "stp-tune", "subnetting", "subnet-drill", "vlsm",
+                    "vlsm-plan", "routing-basics", "lpm-table", "static-routes", "default-route", "ospf",
+                    "ospf-single-area", "ipv6", "ipv6-short", "advanced-quiz",
+                ],
+            },
+            {
+                id: "pro",
+                tier: "pro",
+                exam: true,
+                levels: [
+                    "dhcp", "dora", "dhcp-server", "dhcp-relay", "acls", "wildcards", "standard-acl",
+                    "extended-acl", "nat", "nat-terms", "pat-overload", "static-nat", "hardening",
+                    "ssh-access", "port-security", "dns-web", "dns-troubleshoot", "wireless", "wifi-terms",
+                    "automation", "json-read", "capstone", "pro-quiz",
+                ],
+            },
+        ],
+    },
 };

@@ -25,6 +25,7 @@ export type AppIconName =
     | "python"
     | "cog"
     | "bot"
+    | "network"
     | "home";
 
 /**
@@ -187,6 +188,22 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         prompt: "/plan → review → ship",
         progress: { key: "agentic-mastery-progress", format: "levels" },
         accountApp: "agentic",
+    },
+    {
+        id: "network",
+        name: "Network Mastery",
+        status: "live",
+        path: "/network/",
+        domain: null,
+        icon: "network",
+        palette: "palette-network",
+        tagline: {
+            en: "Subnetting, VLANs, routing and ACLs on simulated routers and switches",
+            de: "Subnetting, VLANs, Routing und ACLs auf simulierten Routern und Switches",
+        },
+        prompt: "R1(config-if)# ip address 10.0.0.1 255.255.255.0",
+        progress: { key: "network-mastery-progress", format: "levels" },
+        accountApp: "network",
     },
 ];
 

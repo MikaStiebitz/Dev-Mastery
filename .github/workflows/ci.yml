@@ -43,6 +43,7 @@ jobs:
             python: ${{ steps.areas.outputs.python }}
             agentic: ${{ steps.areas.outputs.agentic }}
             api: ${{ steps.areas.outputs.api }}
+            network: ${{ steps.areas.outputs.network }}
             hub: ${{ steps.areas.outputs.hub }}
         steps:
             # Only the script is needed; the changed files come from the API, not from git history.
@@ -225,6 +226,28 @@ jobs:
         defaults:
             run:
                 working-directory: apps/agentic-mastery
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+              working-directory: .
+            - run: npm run typecheck
+            - run: npm run test:run
+            - run: npm run build
+
+    # Network Mastery: typecheck, the content checks (every lab's reference solution typed into the simulated
+    # consoles, every exercise solved in the UI) and the export.
+    network-mastery:
+        name: Network Mastery
+        needs: changes
+        if: needs.changes.outputs.network == 'true'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: apps/network-mastery
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4

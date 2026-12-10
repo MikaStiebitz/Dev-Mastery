@@ -5,7 +5,7 @@
 const worker = new URL("../../../worker/src/", import.meta.url);
 
 export async function loadSources() {
-    const [catalog, sql, api, python, frontend, agentic, terminal, rust] = await Promise.all([
+    const [catalog, sql, api, python, frontend, agentic, terminal, rust, network] = await Promise.all([
         import(new URL("catalog.ts", worker).href),
         import(new URL("catalogs/sql.ts", worker).href),
         import(new URL("catalogs/api.ts", worker).href),
@@ -14,6 +14,7 @@ export async function loadSources() {
         import(new URL("catalogs/agentic.ts", worker).href),
         import(new URL("catalogs/terminal.ts", worker).href),
         import(new URL("catalogs/rust.ts", worker).href),
+        import(new URL("catalogs/network.ts", worker).href),
     ]);
     return {
         git: { stageLevels: catalog.STAGE_LEVELS, difficultyStages: catalog.DIFFICULTY_STAGES },
@@ -25,6 +26,7 @@ export async function loadSources() {
             python: python.PYTHON_COURSES,
             rust: rust.RUST_COURSES,
             agentic: agentic.AGENTIC_COURSES,
+            network: network.NETWORK_COURSES,
         },
     };
 }
