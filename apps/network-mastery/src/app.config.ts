@@ -1,6 +1,7 @@
 import { defineApp, type AchievementConfig, type LevelConfig, type LevelKind } from "@mastery/app/defineApp";
 
 import { COURSES, EXAM_PASS_PERCENT, type LevelContent } from "~/content";
+import { NETWORK_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * Network Mastery as the framework sees it. The courses and their levels come from the content
@@ -101,6 +102,7 @@ export const networkApp = defineApp({
         levels: course.levels.map(levelConfig),
     })),
     placement: {
+        quiz: NETWORK_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "subnet",

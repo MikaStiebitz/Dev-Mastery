@@ -1,5 +1,8 @@
 "use client";
 
+import type { QuizResult } from "@mastery/app/quiz";
+import { QuizRunner, QuizStartButton, QuizSummary, quizLength } from "@mastery/app/PlacementQuiz";
+import { createAppTranslator } from "@mastery/app/strings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -7,6 +10,7 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { courseLevels, findCourse, levelPath } from "~/content";
+import { SQL_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { openCourseEarly, useHydrated, useProgress } from "~/lib/progress";
 import type { TranslationKey } from "~/translations/en";
 
@@ -14,15 +18,28 @@ import type { TranslationKey } from "~/translations/en";
 export const PLACEMENT_KEY = "sql-mastery-placement";
 
 const CHOICES: readonly {
+    tier: "beginner" | "advanced" | "pro";
     course: string;
     label: TranslationKey;
     hint: TranslationKey;
     /** Courses the choice opens early: claiming a course's skills skips the courses before it. */
     opens: readonly string[];
 }[] = [
-    { course: "beginner", label: "placement.beginner", hint: "placement.beginnerHint", opens: [] },
-    { course: "sql-advanced", label: "placement.advanced", hint: "placement.advancedHint", opens: ["sql-advanced"] },
-    { course: "sql-pro", label: "placement.pro", hint: "placement.proHint", opens: ["sql-advanced", "sql-pro"] },
+    { tier: "beginner", course: "beginner", label: "placement.beginner", hint: "placement.beginnerHint", opens: [] },
+    {
+        tier: "advanced",
+        course: "sql-advanced",
+        label: "placement.advanced",
+        hint: "placement.advancedHint",
+        opens: ["sql-advanced"],
+    },
+    {
+        tier: "pro",
+        course: "sql-pro",
+        label: "placement.pro",
+        hint: "placement.proHint",
+        opens: ["sql-advanced", "sql-pro"],
+    },
 ];
 
 function answered(): boolean {
@@ -45,12 +62,19 @@ function remember(answer: string) {
  * The placement question for a first visit, asked on whatever page a new learner lands on: how much
  * SQL the visitor knows decides which course they start in. It shows only before any progress and
  * until it is answered or hidden. Mounted once in the root layout.
+ *
+ * Next to the three choices sits the shared one-minute quiz (`@mastery/app/PlacementQuiz`): it shows
+ * what the visitor already knows and puts the matching course first.
  */
 export function Placement() {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const hydrated = useHydrated();
     const progress = useProgress();
     const [hidden, setHidden] = useState(true);
+    const [mode, setMode] = useState<"pick" | "quiz">("pick");
+    const [run, setRun] = useState(0);
+    const [quiz, setQuiz] = useState<{ result: QuizResult; timedOut: boolean } | null>(null);
+    const quizT = createAppTranslator(language);
 
     useEffect(() => setHidden(answered()), []);
 
@@ -62,6 +86,47 @@ export function Placement() {
         setHidden(true);
     };
 
+    const choiceList = (
+        <ul className={`grid gap-2.5 ${quiz ? "mt-3" : "mt-5"}`}>
+            {[...CHOICES]
+                // After the quiz, its recommendation comes first and stands out.
+                .sort((a, b) => Number(b.tier === quiz?.result.tier) - Number(a.tier === quiz?.result.tier))
+                .map(choice => {
+                    const course = findCourse(choice.course);
+                    const first = course && courseLevels(course)[0];
+                    if (!course || !first) return null;
+                    return (
+                        <li key={choice.course}>
+                            <Link
+                                href={levelPath(first.level.id)}
+                                onClick={() => {
+                                    remember(choice.course);
+                                    for (const id of choice.opens) openCourseEarly(id);
+                                    setHidden(true);
+                                }}
+                                className={`focus-visible:outline-gm-cyan group bg-gm-deep flex items-center gap-3 rounded-[6px] border-2 px-4 py-3 focus-visible:outline-2 ${
+                                    choice.tier === quiz?.result.tier
+                                        ? "border-gm-lime-edge"
+                                        : "border-gm-line hover:border-gm-cyan"
+                                }`}>
+                                <span className="min-w-0 flex-1">
+                                    <span className="text-gm-ink block font-semibold">{t(choice.label)}</span>
+                                    <span className="text-gm-ink-dim block text-sm">{t(choice.hint)}</span>
+                                </span>
+                                <span className="text-gm-cyan shrink-0 text-sm font-semibold whitespace-nowrap">
+                                    {t("placement.course", { course: pick(course.title) })}
+                                </span>
+                                <ArrowRight
+                                    className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                                    aria-hidden="true"
+                                />
+                            </Link>
+                        </li>
+                    );
+                })}
+        </ul>
+    );
+
     return (
         <Dialog open onOpenChange={next => !next && dismiss()}>
             <DialogContent className="sm:max-w-xl" closeLabel={t("placement.dismiss")}>
@@ -69,37 +134,53 @@ export function Placement() {
                     <DialogTitle>{t("placement.title")}</DialogTitle>
                     <DialogDescription>{t("placement.intro")}</DialogDescription>
                 </DialogHeader>
-                <ul className="mt-5 grid gap-2.5">
-                    {CHOICES.map(choice => {
-                        const course = findCourse(choice.course);
-                        const first = course && courseLevels(course)[0];
-                        if (!course || !first) return null;
-                        return (
-                            <li key={choice.course}>
-                                <Link
-                                    href={levelPath(first.level.id)}
-                                    onClick={() => {
-                                        remember(choice.course);
-                                        for (const id of choice.opens) openCourseEarly(id);
-                                        setHidden(true);
-                                    }}
-                                    className="border-gm-line hover:border-gm-cyan focus-visible:outline-gm-cyan group bg-gm-deep flex items-center gap-3 rounded-[6px] border-2 px-4 py-3 focus-visible:outline-2">
-                                    <span className="min-w-0 flex-1">
-                                        <span className="text-gm-ink block font-semibold">{t(choice.label)}</span>
-                                        <span className="text-gm-ink-dim block text-sm">{t(choice.hint)}</span>
-                                    </span>
-                                    <span className="text-gm-cyan shrink-0 text-sm font-semibold whitespace-nowrap">
-                                        {t("placement.course", { course: pick(course.title) })}
-                                    </span>
-                                    <ArrowRight
-                                        className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                            </li>
-                        );
-                    })}
-                </ul>
+                {mode === "quiz" && !quiz && (
+                    <QuizRunner
+                        key={run}
+                        bank={SQL_PLACEMENT_QUIZ}
+                        language={language}
+                        t={quizT}
+                        onCancel={() => setMode("pick")}
+                        onDone={(result, timedOut) => setQuiz({ result, timedOut })}
+                    />
+                )}
+                {quiz && (
+                    <QuizSummary
+                        result={quiz.result}
+                        language={language}
+                        t={quizT}
+                        timedOut={quiz.timedOut}
+                        action={
+                            <>
+                                <p className="text-gm-lime mt-4 text-sm font-semibold">
+                                    {quizT("placement.result", { tier: quizT(`tier.${quiz.result.tier}`) })}
+                                </p>
+                                {choiceList}
+                            </>
+                        }
+                    />
+                )}
+                {mode === "pick" && !quiz && choiceList}
+                {mode === "pick" && !quiz && (
+                    <div className="mt-4">
+                        <QuizStartButton
+                            count={quizLength(SQL_PLACEMENT_QUIZ)}
+                            t={quizT}
+                            onClick={() => setMode("quiz")}
+                        />
+                    </div>
+                )}
+                {quiz && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setQuiz(null);
+                            setRun(current => current + 1);
+                        }}
+                        className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan mt-2 min-h-11 cursor-pointer self-start text-sm underline underline-offset-4 focus-visible:outline-2">
+                        {quizT("quiz.retake")}
+                    </button>
+                )}
             </DialogContent>
         </Dialog>
     );

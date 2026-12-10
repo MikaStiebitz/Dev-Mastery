@@ -1,6 +1,7 @@
 "use client";
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, CircleCheck, FlaskConical, Monitor, Play, SquareTerminal, Network } from "lucide-react";
@@ -113,6 +114,13 @@ export function Home() {
                             levelHref={levelPath}
                             Link={Link}
                             className="mt-8 max-w-3xl"
+                        />
+                        <QuizDialogButton
+                            store={progressStore}
+                            language={language}
+                            levelHref={levelPath}
+                            Link={Link}
+                            className="mt-4"
                         />
                         <CourseMap />
                     </div>

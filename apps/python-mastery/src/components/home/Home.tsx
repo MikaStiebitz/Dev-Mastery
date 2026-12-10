@@ -2,6 +2,7 @@
 
 import { continueLevel, isCourseUnlocked, isFresh, summarize } from "@mastery/app";
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { ArrowRight, EyeOff, Globe, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 
@@ -102,6 +103,9 @@ export function Home() {
                     />
                 </section>
             )}
+            <div className="container mx-auto px-4 pb-6">
+                <QuizDialogButton store={progressStore} language={language} levelHref={levelPath} Link={Link} />
+            </div>
 
             <section id="courses" className="container mx-auto scroll-mt-24 px-4 py-8" aria-labelledby="courses-title">
                 <h2 id="courses-title" className="font-display text-gm-ink text-2xl sm:text-3xl">

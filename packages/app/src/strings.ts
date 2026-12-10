@@ -43,6 +43,30 @@ export const appStringsEn = {
     "placement.unsure": "Not sure? Answer a few questions",
     "placement.back": "Back",
     "placement.later": "Decide later",
+    "quiz.start": "Quick test, one minute",
+    "quiz.startHint": "{count} short questions. You see what you know and where to start.",
+    "quiz.progress": "Question {index} of {count}",
+    "quiz.timeLeft": "{seconds} s left",
+    "quiz.timeLabel": "Time left",
+    "quiz.skip": "I don't know",
+    "quiz.cancel": "Stop the test",
+    "quiz.timeUp": "Time is up. Questions left open count as not known yet.",
+    "quiz.score": "{correct} of {total} right",
+    "quiz.known": "You already know",
+    "quiz.missed": "You learn here",
+    "quiz.noneKnown": "Nothing yet, and that is fine: the first course starts at zero.",
+    "quiz.allKnown": "Nothing missed. Impressive.",
+    "quiz.review": "See the answers",
+    "quiz.yourAnswer": "Your answer",
+    "quiz.rightAnswer": "Right answer",
+    "quiz.noAnswer": "no answer",
+    "quiz.retake": "Take the test again",
+    "quiz.choose": "Or choose yourself",
+    "quiz.button": "Test your level (1 min)",
+    "quiz.dialogTitle": "Where do you stand?",
+    "quiz.dialogIntro":
+        "A one-minute spot check across the whole app. Your progress stays as it is; the test only opens courses.",
+    "quiz.startCourse": "Start with {course}",
     "cheat.search": "Search the cheat sheet",
     "cheat.empty": "Nothing matches. Try a shorter word.",
     "cheat.copy": "Copy",
@@ -80,7 +104,8 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "placement.dismiss": "Frage ausblenden",
     "placement.question": "Frage {index} von {count}",
     "placement.dialog.title": "Wie fit bist du schon?",
-    "placement.dialog.intro": "Such dir aus, wo du stehst, dann startest du dort. Jeden Kurs kannst du später trotzdem öffnen.",
+    "placement.dialog.intro":
+        "Such dir aus, wo du stehst, dann startest du dort. Jeden Kurs kannst du später trotzdem öffnen.",
     "placement.hint.beginner": "Ich fange gerade an",
     "placement.hint.advanced": "Ich kenne die Grundlagen",
     "placement.hint.pro": "Ich nutze es täglich",
@@ -88,20 +113,44 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "placement.unsure": "Unsicher? Beantworte ein paar Fragen",
     "placement.back": "Zurück",
     "placement.later": "Später entscheiden",
+    "quiz.start": "Schnelltest, eine Minute",
+    "quiz.startHint": "{count} kurze Fragen. Du siehst, was du schon kannst und wo du einsteigst.",
+    "quiz.progress": "Frage {index} von {count}",
+    "quiz.timeLeft": "noch {seconds} s",
+    "quiz.timeLabel": "Restzeit",
+    "quiz.skip": "Weiß ich nicht",
+    "quiz.cancel": "Test abbrechen",
+    "quiz.timeUp": "Die Zeit ist um. Offene Fragen zählen als noch nicht gewusst.",
+    "quiz.score": "{correct} von {total} richtig",
+    "quiz.known": "Das kannst du schon",
+    "quiz.missed": "Das lernst du hier",
+    "quiz.noneKnown": "Noch nichts, und das ist okay: der erste Kurs fängt bei null an.",
+    "quiz.allKnown": "Nichts daneben. Stark.",
+    "quiz.review": "Antworten ansehen",
+    "quiz.yourAnswer": "Deine Antwort",
+    "quiz.rightAnswer": "Richtig",
+    "quiz.noAnswer": "keine Antwort",
+    "quiz.retake": "Test wiederholen",
+    "quiz.choose": "Oder selbst wählen",
+    "quiz.button": "Wissen testen (1 Min.)",
+    "quiz.dialogTitle": "Wo stehst du?",
+    "quiz.dialogIntro":
+        "Eine Minute Stichproben aus der ganzen App. Dein Fortschritt bleibt, der Test öffnet nur Kurse.",
+    "quiz.startCourse": "Mit {course} starten",
     "cheat.search": "Spickzettel durchsuchen",
     "cheat.empty": "Nichts gefunden. Probiere ein kürzeres Wort.",
     "cheat.copy": "Kopieren",
     "cheat.copied": "Kopiert",
 };
 
-const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>> = { en: appStringsEn, de: appStringsDe };
+const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>> = {
+    en: appStringsEn,
+    de: appStringsDe,
+};
 
 export type AppTranslate = (key: AppStringKey, values?: Readonly<Record<string, string | number>>) => string;
 
-export function createAppTranslator(
-    language: string,
-    messages?: Partial<Record<AppStringKey, string>>,
-): AppTranslate {
+export function createAppTranslator(language: string, messages?: Partial<Record<AppStringKey, string>>): AppTranslate {
     const table = BUILT_IN[language] ?? appStringsEn;
     return (key, values) => {
         const text = messages?.[key] ?? table[key] ?? appStringsEn[key];

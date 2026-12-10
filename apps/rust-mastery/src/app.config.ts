@@ -2,6 +2,7 @@ import { defineApp, type AchievementConfig, type PlacementQuestion } from "@mast
 
 import { L } from "~/content/build";
 import { COURSES } from "~/content/courses";
+import { RUST_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 const placement: readonly PlacementQuestion[] = [
     {
@@ -162,7 +163,7 @@ export const rustApp = defineApp({
         description: course.description,
         levels: course.levels.map(level => ({ id: level.id, title: level.title, kind: "challenge" as const })),
     })),
-    placement: { questions: placement },
+    placement: { questions: placement, quiz: RUST_PLACEMENT_QUIZ },
     achievements,
     exams: COURSES.map(course => ({ course: course.id, passPercent: 70 })),
     xpPerLevel: 10,
