@@ -54,6 +54,8 @@ describe("how the games are served under the hub", () => {
         expect(workflow).toContain("stage-subpath.mjs apps/terminal-mastery terminal --indexable");
         expect(workflow).toContain("RUST_MASTERY_BASE_PATH: /rust");
         expect(workflow).toContain("stage-subpath.mjs apps/rust-mastery rust --indexable");
+        expect(workflow).toContain("MATH_MASTERY_BASE_PATH: /math");
+        expect(workflow).toContain("stage-subpath.mjs apps/math-mastery math --indexable");
         expect(workflow).toContain("NETWORK_MASTERY_BASE_PATH: /network");
         expect(workflow).toContain("stage-subpath.mjs apps/network-mastery network --indexable");
     });
@@ -77,8 +79,9 @@ describe("how the games are served under the hub", () => {
             expect.arrayContaining(["apps/hub/public/_headers", "apps/api-mastery/public/_headers"]),
         );
         // The copy of every game staged under devmastery.org/<prefix>/ gets its _headers from hubHeaders.
-        const staged = ["git", "sql", "python", "terminal", "frontend", "agentic", "rust", "network", "api-mastery"].map(
-            prefix => [`hubHeaders(${prefix})`, hubHeaders(prefix, { indexable: prefix === "rust" || prefix === "network" })] as const,
+        const staged = ["git", "sql", "python", "terminal", "frontend", "agentic", "rust", "math", "network", "api-mastery"].map(
+            prefix =>
+                [`hubHeaders(${prefix})`, hubHeaders(prefix, { indexable: ["rust", "math", "network"].includes(prefix) })] as const,
         );
         for (const [name, headers] of [...own, ...staged]) {
             expect(headers, name).not.toMatch(/immutable|max-age=[1-9]/);

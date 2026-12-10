@@ -1,4 +1,4 @@
-import { Bot, Cog, Database, FileCode, GitBranch, House, Network, PanelsTopLeft, Plug, Terminal, type LucideProps } from "lucide-react";
+import { Bot, Cog, Database, FileCode, GitBranch, House, Network, PanelsTopLeft, Plug, Sigma, Terminal, type LucideProps } from "lucide-react";
 
 import type { AppIconName } from "../registry";
 
@@ -11,6 +11,7 @@ const ICONS = {
     python: FileCode,
     cog: Cog,
     bot: Bot,
+    sigma: Sigma,
     network: Network,
     home: House,
 } as const satisfies Record<AppIconName, unknown>;

@@ -1,0 +1,197 @@
+"use client";
+
+import { ArrowRight, Check, Eye, Lightbulb, X } from "lucide-react";
+import { useState } from "react";
+
+import { FigureView } from "~/components/math/FigureView";
+import { RichText } from "~/components/RichText";
+import { useI18n, type Translate } from "~/contexts/LanguageContext";
+import type { Localized, Task } from "~/content/types";
+import { emptyAnswer, gradeTask, isAnswered, solutionOf, type Answer, type Grade } from "~/lib/check";
+
+import { TaskWidget } from "./TaskWidget";
+
+export interface TaskCardProps {
+    task: Task;
+    /** 1-based position and count, for the heading. */
+    number: number;
+    count: number;
+    /** Called when the learner moves on from a solved task, with the wrong checks it took. */
+    onDone: (result: { mistakes: number; hinted: boolean; revealed: boolean }) => void;
+    last?: boolean;
+    /** What the level teaches in a few lines: the hint for a task that brings none of its own. */
+    notes?: readonly Localized[];
+}
+
+const KIND_KEY = {
+    choice: "task.kind.choice",
+    number: "task.kind.number",
+    expr: "task.kind.expr",
+    set: "task.kind.set",
+    points: "task.kind.points",
+    graph: "task.kind.graph",
+} as const;
+
+/** The translated sentence for why an answer was not read as hoped. */
+export function reasonText(t: Translate, grade: Grade): string | null {
+    if (!grade.reason) return null;
+    return t(`reason.${grade.reason}`, { detail: grade.detail ?? "" });
+}
+
+/** After this many wrong checks, the solution can be shown (the level then gets one star at most). */
+export const REVEAL_AFTER = 2;
+
+/**
+ * One task: the question, its figure, the input, "Check", feedback that says why an answer was not
+ * read as right, and the worked solution once it is solved. A wrong check counts as a mistake
+ * (stars); the same wrong answer checked twice counts once.
+ */
+export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardProps) {
+    const { t, pick } = useI18n();
+    const [answer, setAnswer] = useState<Answer>(() => emptyAnswer(task));
+    const [grade, setGrade] = useState<Grade | null>(null);
+    const [solved, setSolved] = useState(false);
+    const [revealed, setRevealed] = useState(false);
+    const [mistakes, setMistakes] = useState(0);
+    const [hint, setHint] = useState(false);
+    const [checked, setChecked] = useState<string | null>(null);
+
+    const key = JSON.stringify(answer);
+    const ready = isAnswered(task, answer);
+
+    const change = (next: Answer) => {
+        setAnswer(next);
+        setGrade(null);
+    };
+
+    const check = () => {
+        if (solved || !isAnswered(task, answer)) return;
+        const result = gradeTask(task, answer);
+        setGrade(result);
+        if (result.correct) {
+            setSolved(true);
+        } else if (checked !== key && !result.reason?.startsWith("parse")) {
+            setMistakes(value => value + 1);
+        }
+        setChecked(key);
+    };
+
+    const reveal = () => {
+        setAnswer(solutionOf(task));
+        setGrade({ correct: true });
+        setRevealed(true);
+        setSolved(true);
+    };
+
+    const reason = grade && !grade.correct ? reasonText(t, grade) : null;
+
+    return (
+        <section aria-labelledby={`task-${task.id}`} className="gm-panel rounded-[1rem] p-4 sm:p-6">
+            <p className="text-gm-ink-dim mb-1 flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase">
+                <span>{t("task.number", { n: number, total: count })}</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-gm-cyan">{t(KIND_KEY[task.kind])}</span>
+            </p>
+            <h2 id={`task-${task.id}`} className="text-gm-ink mb-4 text-lg leading-relaxed font-semibold">
+                <RichText text={pick(task.prompt)} />
+            </h2>
+
+            {task.figure && (
+                <div className="mb-4">
+                    <FigureView figure={task.figure} />
+                </div>
+            )}
+
+            <TaskWidget task={task} answer={answer} onChange={change} locked={solved} grade={grade} onSubmit={check} />
+
+            <div aria-live="polite" className="mt-4 flex flex-col gap-3">
+                {grade && !grade.correct && (
+                    <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-2 rounded-[0.85rem] border-2 p-4">
+                        <p className="text-gm-coral flex items-center gap-2 font-bold">
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            {reason && grade.reason === "parse" ? t("task.unreadable") : t("task.wrong")}
+                        </p>
+                        {reason && <p className="text-gm-ink-soft text-sm">{reason}</p>}
+                        {grade.why && (
+                            <p className="text-gm-ink-soft text-sm">
+                                <RichText text={pick(grade.why)} />
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                {solved && (
+                    <div className="border-gm-lime-edge bg-gm-lime/10 flex flex-col gap-2 rounded-[0.85rem] border-2 p-4">
+                        <p
+                            className={`${revealed ? "text-gm-gold" : "text-gm-lime"} flex items-center gap-2 font-bold`}>
+                            {revealed ? (
+                                <Eye className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                            )}
+                            {revealed ? t("task.revealed") : t("task.right")}
+                        </p>
+                        <div className="text-gm-ink-soft text-sm leading-relaxed">
+                            <RichText text={pick(task.explain)} />
+                        </div>
+                    </div>
+                )}
+
+                {hint && task.hint && !solved && (
+                    <p className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
+                        <RichText text={pick(task.hint)} />
+                    </p>
+                )}
+                {hint && !task.hint && notes && !solved && (
+                    <div className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
+                        <p className="text-gm-ink font-semibold">{t("task.hint.notes")}</p>
+                        <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5">
+                            {notes.map((line, index) => (
+                                <li key={index}>
+                                    <RichText text={pick(line)} />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+                {solved ? (
+                    <button
+                        type="button"
+                        className="btn-arcade btn-arcade-lime"
+                        onClick={() =>
+                            onDone({ mistakes: revealed ? Math.max(mistakes, 3) : mistakes, hinted: hint, revealed })
+                        }>
+                        {last ? t("task.finish") : t("task.next")}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                ) : (
+                    <button type="button" className="btn-arcade btn-arcade-lime" disabled={!ready} onClick={check}>
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        {t("task.check")}
+                    </button>
+                )}
+                {!solved && (task.hint || notes) && !hint && (
+                    <button
+                        type="button"
+                        className="btn-arcade btn-arcade-night btn-arcade-sm"
+                        onClick={() => setHint(true)}>
+                        <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                        {t("task.hint")}
+                    </button>
+                )}
+                {!solved && mistakes >= REVEAL_AFTER && (
+                    <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={reveal}>
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        {t("task.reveal")}
+                    </button>
+                )}
+                {mistakes > 0 && !solved && (
+                    <span className="text-gm-ink-dim text-xs">{t("task.mistakes", { n: mistakes })}</span>
+                )}
+            </div>
+        </section>
+    );
+}

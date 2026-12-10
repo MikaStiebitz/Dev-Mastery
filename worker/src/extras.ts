@@ -123,6 +123,26 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         },
     ],
     [
+        "math",
+        {
+            id: "math",
+            courses: new Set([
+                "numbers",
+                "fractions",
+                "geometry-basics",
+                "algebra",
+                "functions",
+                "geometry",
+                "stochastics",
+                "calculus",
+                "linear-algebra",
+                "higher-math",
+            ]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
         "network",
         {
             id: "network",

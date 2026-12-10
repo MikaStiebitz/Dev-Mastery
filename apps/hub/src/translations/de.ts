@@ -88,6 +88,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "rust.pitch":
         "Denke wie der Compiler. Sage vorher, was ein Programm ausgibt, finde die Zeile, die der Borrow Checker ablehnt, und wähle die Korrektur; jede falsche Antwort zeigt die echte rustc-Meldung. Ohne Download, funktioniert offline.",
     "rust.facts": "Ownership- und Borrowing-Rätsel · rustc-Meldungen · 3 Kurse · Prüfung + Zertifikat",
+    "math.pitch":
+        "Von Brüchen bis zu Eigenwerten. Ziehe Punkte und Graphen in echten Koordinatensystemen, jede Aufgabe kommt mit neuen Zahlen und wird nachgerechnet, und ab der Mittelstufe ist der Taschenrechner dabei.",
+    "math.facts": "Klasse 5 bis Studium · interaktive Graphen · Taschenrechner · 10 Kurse · Prüfungen + Zertifikate",
     "python.pitch":
         "Echtes Python läuft in deinem Browser. Schreibe Programme vom ersten print bis zu Klassen und Generatoren, jede Lösung wird durch Ausführen geprüft.",
     "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",

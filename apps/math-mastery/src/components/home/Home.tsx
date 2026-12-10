@@ -1,0 +1,26 @@
+"use client";
+
+import { PlacementCard } from "@mastery/app/PlacementCard";
+import Link from "next/link";
+
+import { useI18n } from "~/contexts/LanguageContext";
+import { levelPath } from "~/content/courses";
+import { progressStore } from "~/lib/progress";
+
+import { CourseMap } from "./CourseMap";
+import { Features } from "./Features";
+import { Hero } from "./Hero";
+
+export function Home() {
+    const { language } = useI18n();
+    return (
+        <>
+            <Hero />
+            <div className="container mx-auto px-4 pb-12">
+                <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />
+            </div>
+            <CourseMap />
+            <Features />
+        </>
+    );
+}

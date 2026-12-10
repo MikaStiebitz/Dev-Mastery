@@ -191,6 +191,29 @@
     --cabinet-accent: var(--color-gm-cyan);
 }
 
+.palette-math {
+    --color-gm-void: oklch(0.185 0.03 150);
+    --color-gm-night: oklch(0.23 0.036 150);
+    --color-gm-deep: oklch(0.285 0.042 150);
+    --color-gm-line: oklch(0.4 0.045 150);
+    --color-gm-grape: oklch(0.55 0.12 250);
+    --color-gm-grape-hi: oklch(0.78 0.1 240);
+    --color-gm-grape-edge: oklch(0.36 0.09 252);
+    --color-gm-cyan: oklch(0.9 0.14 100);
+    --color-gm-cyan-edge: oklch(0.66 0.12 95);
+    --color-gm-lime: oklch(0.87 0.14 165);
+    --color-gm-lime-edge: oklch(0.62 0.12 168);
+    --color-gm-coral: oklch(0.74 0.16 18);
+    --color-gm-coral-edge: oklch(0.54 0.15 20);
+    --color-gm-gold: oklch(0.82 0.15 68);
+    --color-gm-gold-edge: oklch(0.6 0.13 60);
+    --color-gm-ink: oklch(0.97 0.01 130);
+    --color-gm-ink-soft: oklch(0.88 0.02 135);
+    --color-gm-ink-dim: oklch(0.76 0.03 140);
+    /* The cabinet's sticker: Math Mastery's yellow chalk. */
+    --cabinet-accent: var(--color-gm-cyan);
+}
+
 .palette-network {
     --color-gm-void: oklch(0.155 0.03 330);
     --color-gm-night: oklch(0.2 0.04 330);
