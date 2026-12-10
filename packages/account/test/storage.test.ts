@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { levelsToUpload, mergeEntry, mergeLevels, sameLevels, sanitizeLevels, type LevelEntry } from "../src/levels";
 import { createOutbox } from "../src/outbox";
 import { passwordProblem, usernameProblem } from "../src/rules";
-import { createSessionStore, sessionKeys } from "../src/session";
+import { createSessionStore, GIT_LINKED_TOKEN_KEY, sessionKeys } from "../src/session";
 
 const T1 = "2026-01-01T10:00:00.000Z";
 const T2 = "2026-01-02T10:00:00.000Z";
@@ -135,7 +135,7 @@ describe("outbox", () => {
 });
 
 describe("session", () => {
-    it("uses app-scoped keys", () => {
+    it("keeps the per-app key names of older builds", () => {
         expect(sessionKeys("sql")).toEqual({
             token: "sql-mastery-token",
             username: "sql-mastery-username",
@@ -143,24 +143,67 @@ describe("session", () => {
         });
     });
 
-    it("writes, updates, reads and clears a session", () => {
-        const store = createSessionStore("sql");
-        expect(store.read()).toBeNull();
-        store.write({ token: "t", username: "Mika", role: "teacher" });
-        expect(localStorage.getItem("sql-mastery-token")).toBe("t");
-        store.update({ username: "Mila" });
-        expect(store.read()).toEqual({ token: "t", username: "Mila", role: "teacher" });
-        localStorage.setItem("sql-mastery-role", "admin");
-        expect(store.read()?.role).toBeNull();
-        store.clear();
-        expect(store.read()).toBeNull();
+    it("writes, updates, reads and clears one session shared by every app on the origin", () => {
+        const sql = createSessionStore("sql");
+        const math = createSessionStore("math");
+        expect(sql.read()).toBeNull();
+        sql.write({ token: "t", username: "Mika", role: "teacher" });
+        expect(localStorage.getItem("dev-mastery-token")).toBe("t");
+        expect(math.read()).toEqual({ token: "t", username: "Mika", role: "teacher" });
+        math.update({ username: "Mila" });
+        expect(sql.read()).toEqual({ token: "t", username: "Mila", role: "teacher" });
+        localStorage.setItem("dev-mastery-role", "admin");
+        expect(sql.read()?.role).toBeNull();
+        math.clear();
+        expect(sql.read()).toBeNull();
         expect(localStorage.length).toBe(0);
     });
 
-    it("never touches Git Mastery's keys", () => {
-        localStorage.setItem("git-game-token", "git");
-        createSessionStore("sql").clear();
-        expect(localStorage.getItem("git-game-token")).toBe("git");
+    it("takes over an older per-app session, this app's own first, and removes the rest", () => {
+        localStorage.setItem("math-mastery-token", "mtok");
+        localStorage.setItem("math-mastery-username", "other");
+        localStorage.setItem("sql-mastery-token", "stok");
+        localStorage.setItem("sql-mastery-username", "mika");
+        localStorage.setItem("sql-mastery-role", "student");
+        localStorage.setItem("sql-mastery-hub-adopted", "htok");
+        localStorage.setItem("sql-mastery-progress", "{}");
+
+        expect(createSessionStore("sql").read()).toEqual({ token: "stok", username: "mika", role: "student" });
+        expect(createSessionStore("math").read()?.token).toBe("stok");
+        expect(localStorage.getItem("math-mastery-token")).toBeNull();
+        expect(localStorage.getItem("sql-mastery-token")).toBeNull();
+        expect(localStorage.getItem("sql-mastery-hub-adopted")).toBeNull();
+        // Only sessions: the save stays where it is.
+        expect(localStorage.getItem("sql-mastery-progress")).toBe("{}");
+    });
+
+    it("takes over Git Mastery's old session and marks it as already matched with Git's save", () => {
+        localStorage.setItem("git-game-token", "gtok");
+        localStorage.setItem("git-game-username", "ada");
+        expect(createSessionStore("dev").read()).toEqual({ token: "gtok", username: "ada", role: null });
+        expect(localStorage.getItem("git-game-token")).toBeNull();
+        expect(localStorage.getItem(GIT_LINKED_TOKEN_KEY)).toBe("gtok");
+    });
+
+    it("prefers the hub's session over any older per-app one", () => {
+        localStorage.setItem("dev-mastery-token", "htok");
+        localStorage.setItem("dev-mastery-username", "mika");
+        localStorage.setItem("sql-mastery-token", "stok");
+        localStorage.setItem("sql-mastery-username", "other");
+        expect(createSessionStore("sql").read()?.token).toBe("htok");
+    });
+
+    it("does not let an older per-app copy bring the session back after a sign-out", () => {
+        const store = createSessionStore("sql");
+        store.write({ token: "t", username: "mika", role: null });
+        // An old cached build of another app signed in under its own keys.
+        localStorage.setItem("math-mastery-token", "old");
+        localStorage.setItem("math-mastery-username", "mika");
+        localStorage.setItem("git-game-token", "older");
+        localStorage.setItem("git-game-username", "mika");
+        store.clear();
+        expect(store.read()).toBeNull();
+        expect(localStorage.length).toBe(0);
     });
 });
 

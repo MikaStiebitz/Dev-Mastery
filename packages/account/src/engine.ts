@@ -334,16 +334,20 @@ export function createAccountEngine(options: AccountEngineOptions): AccountEngin
     };
 
     const onStorage = (event: StorageEvent) => {
-        if (event.key !== null && event.key !== session.keys.token && event.key !== session.keys.username) return;
-        // Another tab of this app signed in, out, or renamed the account.
+        const { keys } = session;
+        if (event.key !== null && event.key !== keys.token && event.key !== keys.username && event.key !== keys.role)
+            return;
+        // Another tab signed in, out, renamed the account or switched its role. Under the hub that
+        // tab may be any app on this origin: they all share one session.
         const stored = session.read();
         if (!stored) {
             if (token) forgetSession(false);
         } else if (stored.token !== token) {
             adoptSession(stored);
             schedule();
-        } else if (stored.username !== snapshot.username) {
-            set({ username: stored.username });
+        } else {
+            if (stored.username !== snapshot.username) set({ username: stored.username });
+            if (stored.role !== null && stored.role !== snapshot.role) set({ role: stored.role });
         }
     };
 

@@ -5,7 +5,6 @@ import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { useAccount } from "@mastery/account/AuthProvider";
 import { createAccountClient } from "@mastery/account/client";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
-import { adoptHubSession } from "@mastery/app/hubSession";
 import { useMemo, type ReactNode } from "react";
 
 import { roboticsApp } from "~/app.config";
@@ -13,11 +12,6 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
 import { ROBOTICS_EXTRAS_APP, roboticsExtrasSource } from "~/lib/extrasSync";
 import { progressStore } from "~/lib/progress";
-
-// Under the hub (devmastery.org/robotics), a sign-in made on the hub carries over before the account
-// engine starts; on any other origin there is no hub session and this does nothing.
-if (typeof window !== "undefined" && roboticsApp.accountApp)
-    adoptHubSession(roboticsApp.accountApp, progressStore.session);
 
 /** Keeps the exam results in step with the account while signed in. Renders nothing. */
 function ExtrasSync({ baseUrl }: { baseUrl: string }) {

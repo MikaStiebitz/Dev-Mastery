@@ -170,7 +170,7 @@ describe("syncing SQL Mastery progress", () => {
             fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
         });
         await screen.findByRole("button", { name: "Sign in" });
-        expect(localStorage.getItem("sql-mastery-token")).toBeNull();
+        expect(localStorage.getItem("dev-mastery-token")).toBeNull();
 
         act(() => completeLevel("select-all", 3));
         expect(localStorage.getItem(OUTBOX_KEY)).toBeNull();

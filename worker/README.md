@@ -436,10 +436,13 @@ minute: opening or saving a class, per account).
 One account serves every Mastery app. Identity is shared: registration, sign-in, sign-out, the
 password, the username, the role and deleting the account are the routes above, unchanged, and their
 answers keep carrying Git's `state` for the deployed Git client. Another app ignores that `state`
-and asks for its own progress under `/v1/apps/:app`. Each app runs on its own origin, so it keeps its
-own token (`sql-mastery-token`, `sql-mastery-username`, `sql-mastery-role` in `localStorage`) and the
-player signs in once per app. Like Git, the app shows no account UI at all unless it was built with
-`NEXT_PUBLIC_ACCOUNT_API_URL`.
+and asks for its own progress under `/v1/apps/:app`. Every app on one origin shares one token
+(`dev-mastery-token`, `dev-mastery-username`, `dev-mastery-role` in `localStorage`, see
+`packages/account/src/session.ts`): under devmastery.org one sign-in or sign-out holds for the hub and
+every app. A standalone domain (sqlmastery.app, gitmastery.me) is its own origin and signs in on its
+own. A session's end is pushed back to the full `SESSION_TTL_DAYS` while it is used (at most one
+write a day per session), so an active player is not signed out. Like Git, the app shows no account
+UI at all unless it was built with `NEXT_PUBLIC_ACCOUNT_API_URL`.
 
 | Route                      | Body                                                    | Answer                              |
 | -------------------------- | ------------------------------------------------------- | ----------------------------------- |

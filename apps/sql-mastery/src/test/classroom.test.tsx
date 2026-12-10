@@ -285,7 +285,7 @@ describe("the classroom hub", () => {
         expect(worker.requests.find(request => request.key === "POST /v1/account/role")?.body).toEqual({
             role: "teacher",
         });
-        expect(localStorage.getItem("sql-mastery-role")).toBe("teacher");
+        expect(localStorage.getItem("dev-mastery-role")).toBe("teacher");
     });
 
     it("explains a refused switch in plain words", async () => {

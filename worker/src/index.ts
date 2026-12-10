@@ -83,6 +83,9 @@ function bearerToken(request: Request): string | null {
     return token.length > 0 && token.length <= 256 ? token : null;
 }
 
+/** How long a session goes before its end is pushed back again. */
+const SESSION_RENEW_AFTER_SECONDS = 24 * 60 * 60;
+
 function sessionExpiry(env: Env): number {
     const days = Number.parseInt(env.SESSION_TTL_DAYS, 10);
     return nowSeconds() + (Number.isFinite(days) && days > 0 ? days : 90) * 24 * 60 * 60;
@@ -98,7 +101,15 @@ async function authenticate(request: Request, env: Env): Promise<Authed | null> 
     if (!token) return null;
     const tokenHash = await hashSessionToken(token);
     const session = await db.findSessionUser(env.DB, tokenHash);
-    return session ? { session, tokenHash } : null;
+    if (!session) return null;
+    // A sliding end: a session in use keeps its full lifetime. At most one write a day per session,
+    // so the daily write budget does not notice.
+    const renewed = sessionExpiry(env);
+    if (session.expiresAt < renewed - SESSION_RENEW_AFTER_SECONDS) {
+        await db.renewSession(env.DB, tokenHash, renewed);
+        session.expiresAt = renewed;
+    }
+    return { session, tokenHash };
 }
 
 /** The pepper has no fallback. A deploy that forgot the secret must fail loudly, not silently. */

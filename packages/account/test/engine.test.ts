@@ -86,7 +86,7 @@ describe("signing in", () => {
             status: "synced",
             pendingCount: 0,
         });
-        expect(localStorage.getItem("sql-mastery-token")).toBe("token-1");
+        expect(localStorage.getItem("dev-mastery-token")).toBe("token-1");
         expect(outbox.size()).toBe(0);
     });
 
@@ -104,7 +104,7 @@ describe("signing in", () => {
         setup();
         expect(await engine.signIn("mika", "wrong one")).toMatchObject({ ok: false, code: "invalid_credentials" });
         expect(engine.getSnapshot().username).toBeNull();
-        expect(localStorage.getItem("sql-mastery-token")).toBeNull();
+        expect(localStorage.getItem("dev-mastery-token")).toBeNull();
     });
 
     it("still queues this device's progress when the first pull fails, and retries it", async () => {
@@ -241,7 +241,7 @@ describe("while signed in", () => {
         complete("a", 2, T1);
         await vi.advanceTimersByTimeAsync(1_000);
         expect(engine.getSnapshot()).toMatchObject({ username: null, status: "idle", sessionExpired: true });
-        expect(localStorage.getItem("sql-mastery-token")).toBeNull();
+        expect(localStorage.getItem("dev-mastery-token")).toBeNull();
         expect(outbox.size()).toBe(1);
         expect(progress.read()).toEqual({ a: { stars: 2, at: T1 } });
     });
@@ -259,7 +259,7 @@ describe("while signed in", () => {
     it("signs itself back in after a password change", async () => {
         expect(await engine.changePassword("new password")).toEqual({ ok: true });
         expect(engine.getSnapshot().username).toBe("mika");
-        expect(localStorage.getItem("sql-mastery-token")).toBe("token-2");
+        expect(localStorage.getItem("dev-mastery-token")).toBe("token-2");
         complete("a", 1, T1);
         await vi.advanceTimersByTimeAsync(1_000);
         expect(server.levelsOf("mika")).toEqual({ a: { stars: 1, at: T1 } });
@@ -277,7 +277,7 @@ describe("while signed in", () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect(engine.getSnapshot()).toMatchObject({ username: "mika", sessionExpired: false, status: "synced" });
-        expect(localStorage.getItem("sql-mastery-username")).toBe("mika");
+        expect(localStorage.getItem("dev-mastery-username")).toBe("mika");
         expect(server.levelsOf("mika")).toEqual({ a: { stars: 2, at: T1 } });
         expect(outbox.size()).toBe(0);
     });
@@ -290,13 +290,13 @@ describe("while signed in", () => {
         release();
         await changing;
         expect(engine.getSnapshot().username).toBeNull();
-        expect(localStorage.getItem("sql-mastery-token")).toBeNull();
+        expect(localStorage.getItem("dev-mastery-token")).toBeNull();
     });
 
     it("renames the stored session", async () => {
         expect(await engine.changeUsername("Mila ")).toEqual({ ok: true, username: "Mila" });
         expect(engine.getSnapshot().username).toBe("Mila");
-        expect(localStorage.getItem("sql-mastery-username")).toBe("Mila");
+        expect(localStorage.getItem("dev-mastery-username")).toBe("Mila");
     });
 
     it("resets this app in the account and on this device", async () => {
@@ -351,9 +351,34 @@ describe("while signed in", () => {
     });
 
     it("follows a sign-out in another tab", async () => {
-        localStorage.removeItem("sql-mastery-token");
-        window.dispatchEvent(new StorageEvent("storage", { key: "sql-mastery-token" }));
+        localStorage.removeItem("dev-mastery-token");
+        window.dispatchEvent(new StorageEvent("storage", { key: "dev-mastery-token" }));
         expect(engine.getSnapshot().username).toBeNull();
+    });
+
+    it("follows a sign-out in another app on this origin, through the shared session", async () => {
+        // The hub or /math signing out clears the one session every app reads.
+        createSessionStore("math").clear();
+        window.dispatchEvent(new StorageEvent("storage", { key: "dev-mastery-token" }));
+        expect(engine.getSnapshot().username).toBeNull();
+    });
+
+    it("takes a sign-in made in another app and syncs this app's progress with it", async () => {
+        server.users.set("ada", { password: "pw", levels: { z: { stars: 3, at: T3 } } });
+        server.sessions.set("ada-token", "ada");
+        complete("a", 2, T1);
+        createSessionStore("dev").write({ token: "ada-token", username: "ada", role: "teacher" });
+        window.dispatchEvent(new StorageEvent("storage", { key: "dev-mastery-token" }));
+        expect(engine.getSnapshot()).toMatchObject({ username: "ada", role: "teacher" });
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(progress.read()).toMatchObject({ z: { stars: 3 } });
+        expect(server.levelsOf("ada")).toMatchObject({ a: { stars: 2 } });
+    });
+
+    it("follows a role switched in another app", async () => {
+        createSessionStore("hub").update({ role: "teacher" });
+        window.dispatchEvent(new StorageEvent("storage", { key: "dev-mastery-role" }));
+        expect(engine.getSnapshot().role).toBe("teacher");
     });
 });
 

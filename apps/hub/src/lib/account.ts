@@ -8,10 +8,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 /**
  * The account on the hub: sign in once at devmastery.org and see every app's progress in it.
  *
- * The hub keeps its own session (`dev-mastery-token`), or picks up one made in /git or /sql on this
- * origin (`@mastery/app/hubSession`). SQL Mastery and every app built with the framework adopt the
- * hub's session when they have none, so one sign-in here carries into them. Git Mastery keeps its own
- * sign-in, because it asks how to merge this device's save with the account's.
+ * The hub and every app under it (/git, /sql, /math, ...) share one session on this origin
+ * (`@mastery/account` session.ts): a sign-in or sign-out here holds in every app, and one made in an
+ * app shows up here, in open tabs too. Git Mastery still asks how to merge this device's save with
+ * the account's the first time it sees a session.
  */
 
 /** The Worker's address; empty in a build without accounts, and then the hub shows no account at all. */
@@ -70,15 +70,22 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
     useEffect(() => {
         if (!enabled) return;
         const found = resolveHubSession(store);
+        let current = found?.token ?? null;
         setSession(found);
         void load(found);
+        // A sign-in, sign-out or rename in another tab, the hub's or any app's on this origin.
         const onStorage = (event: StorageEvent) => {
             if (event.key !== null && !event.key.startsWith("dev-mastery-")) return;
             const next = store.read();
             setSession(next);
             if (!next) {
+                current = null;
                 setProgress(null);
                 setSaves(null);
+                setStatus("idle");
+            } else if (next.token !== current) {
+                current = next.token;
+                void load(next);
             }
         };
         window.addEventListener("storage", onStorage);
