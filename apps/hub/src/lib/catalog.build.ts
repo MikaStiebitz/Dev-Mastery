@@ -66,6 +66,9 @@ const TIER_OF_APP_COURSE: Readonly<Record<string, Readonly<Record<string, Tier>>
         "linear-algebra": "pro",
         "higher-math": "pro",
     },
+    agentic: {
+        toolbox: "advanced",
+    },
 };
 
 /** Courses without a final exam (Frontend's CSS battles are a practice mode, not a course). */

@@ -410,6 +410,17 @@ export const CATALOG: Catalog = {
                     "cost-context", "evals", "subagent-brief-rewrite", "pro-final-quiz",
                 ],
             },
+            {
+                id: "toolbox",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "toolbox-agent-landscape", "toolbox-surface-match", "toolbox-mcp-setup",
+                    "toolbox-popular-servers", "toolbox-server-match", "toolbox-skills-in-practice",
+                    "toolbox-plugins", "toolbox-spot-plugin", "toolbox-hooks", "toolbox-vet-order",
+                    "toolbox-headless-ci", "toolbox-rewrite-browser-check", "toolbox-quiz",
+                ],
+            },
         ],
     },
     robotics: {
