@@ -102,6 +102,9 @@ export const en = {
     "agentic.pitch":
         "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
     "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 3 courses · exam + certificate",
+    "robotics.pitch":
+        "The theory behind robots, hands-on: pick resistors for real circuits, drive an H-bridge, rotate coordinate frames, steer a robot arm and solve its inverse kinematics, program a wheeled robot and tune a PID controller on a live simulation. A built-in calculator for the maths.",
+    "robotics.facts": "Electronics to inverse kinematics and PID · live simulations · calculator · 3 courses · exam + certificate",
     "api.pitch":
         "Send real-looking HTTP requests to a practice server that lives in your browser. Read status codes, headers and JSON, log in with tokens, page through lists, handle retries and webhooks and ask for exactly the data you need with GraphQL. Tasks are checked against the server's data, and a hidden second dataset catches copied answers.",
     "api.facts": "Practice server in the browser · request and response side by side · 3 courses · exam + certificate",
