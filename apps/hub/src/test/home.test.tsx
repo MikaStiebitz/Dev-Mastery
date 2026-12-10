@@ -61,6 +61,9 @@ describe("the hub's home page", () => {
         for (const link of screen.getAllByRole("link", { name: /play robotics mastery/i })) {
             expect(link).toHaveAttribute("href", "/robotics/");
         }
+        for (const link of screen.getAllByRole("link", { name: /play network mastery/i })) {
+            expect(link).toHaveAttribute("href", "/network/");
+        }
         expect(screen.getByRole("link", { name: /gitmastery\.me/i })).toHaveAttribute("href", "https://gitmastery.me/");
         expect(screen.getByRole("link", { name: /pick a game/i })).toHaveAttribute("href", "#games");
     });

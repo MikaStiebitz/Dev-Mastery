@@ -105,6 +105,9 @@ export const en = {
     "robotics.pitch":
         "The theory behind robots, hands-on: pick resistors for real circuits, drive an H-bridge, rotate coordinate frames, steer a robot arm and solve its inverse kinematics, program a wheeled robot and tune a PID controller on a live simulation. A built-in calculator for the maths.",
     "robotics.facts": "Electronics to inverse kinematics and PID · live simulations · calculator · 3 courses · exam + certificate",
+    "network.pitch":
+        "Build networks in your browser: type commands into simulated routers and switches, plug in PCs, set up VLANs, trunks, OSPF, DHCP, ACLs and NAT, and watch the topology change. Every lab is checked against the live network, and subnetting drills train the maths until it is quick.",
+    "network.facts": "Simulated router and switch consoles · live topology · subnetting drills · 3 courses · exam + certificate",
     "api.pitch":
         "Send real-looking HTTP requests to a practice server that lives in your browser. Read status codes, headers and JSON, log in with tokens, page through lists, handle retries and webhooks and ask for exactly the data you need with GraphQL. Tasks are checked against the server's data, and a hidden second dataset catches copied answers.",
     "api.facts": "Practice server in the browser · request and response side by side · 3 courses · exam + certificate",

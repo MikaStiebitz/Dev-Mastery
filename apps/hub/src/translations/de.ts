@@ -100,6 +100,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "robotics.pitch":
         "Die Theorie hinter Robotern zum Anfassen: Widerstände für echte Schaltungen wählen, eine H-Brücke schalten, Koordinatensysteme drehen, einen Roboterarm steuern und seine inverse Kinematik lösen, einen Radroboter programmieren und einen PID-Regler an einer Live-Simulation einstellen. Mit eingebautem Taschenrechner für die Mathe.",
     "robotics.facts": "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",
+    "network.pitch":
+        "Baue Netzwerke im Browser: Tippe Befehle in simulierte Router und Switches, schließe PCs an, richte VLANs, Trunks, OSPF, DHCP, ACLs und NAT ein und sieh, wie sich die Topologie ändert. Jedes Lab wird am laufenden Netz geprüft, und Subnetting-Drills üben die Rechnerei, bis sie sitzt.",
+    "network.facts": "Simulierte Router- und Switch-Konsolen · Live-Topologie · Subnetting-Drills · 3 Kurse · Prüfung + Zertifikat",
     "api.pitch":
         "Schicke echt wirkende HTTP-Requests an einen Übungsserver, der in deinem Browser läuft. Lies Statuscodes, Header und JSON, melde dich mit Tokens an, blättere durch Listen, gehe mit Retries und Webhooks um und frage mit GraphQL genau die Daten ab, die du brauchst. Aufgaben werden gegen die Daten des Servers geprüft, ein versteckter zweiter Datensatz entlarvt abgeschriebene Antworten.",
     "api.facts": "Übungsserver im Browser · Request und Antwort nebeneinander · 3 Kurse · Prüfung + Zertifikat",

@@ -15,6 +15,7 @@ The hub and the games under it are three Cloudflare Workers with static assets, 
 | `rust-mastery-hub` | `devmastery.org/rust/*` | `apps/rust-mastery/wrangler.hub.jsonc` (route) | `apps/rust-mastery`, basePath `/rust` |
 | `math-mastery-hub` | `devmastery.org/math/*` | `apps/math-mastery/wrangler.hub.jsonc` (route) | `apps/math-mastery`, basePath `/math` |
 | `robotics-mastery-hub` | `devmastery.org/robotics/*` | `apps/robotics-mastery/wrangler.hub.jsonc` (route) | `apps/robotics-mastery`, basePath `/robotics` |
+| `network-mastery-hub` | `devmastery.org/network/*` | `apps/network-mastery/wrangler.hub.jsonc` (route) | `apps/network-mastery`, basePath `/network` |
 
 A Workers route wins over a custom domain on the same host, so `/git/...` and `/sql/...` reach the
 games and every other path reaches the hub. Each one deploys on its own:

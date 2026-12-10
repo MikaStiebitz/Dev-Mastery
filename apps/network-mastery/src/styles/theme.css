@@ -1,0 +1,47 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Network Mastery's palette: "Glasfaser" (fibre optics).
+
+   Every Mastery app shares the arcade system from @mastery/ui (shapes, buttons, panels, motion) and
+   the meaning of each colour role, but each app has its own tones. The token names are the roles'
+   names from Git Mastery, which came first; this file only changes their values:
+
+     role in tokens.css     meaning                                   Network Mastery tone
+     gm-void/night/deep     page, panels, insets                      rack plum-black
+     gm-line                borders                                   cable-tray plum
+     gm-grape (+hi, edge)   the main line, secondary buttons, hints   OM4 "erika violet" patch cable
+     gm-cyan (+edge)        the app's signature, focus, keywords      OM3 aqua fibre
+     gm-lime (+edge)        go, success, links that are up            link LED green
+     gm-coral (+edge)       errors, links that are down               red
+     gm-gold (+edge)        points and rewards, blocked ports         amber LED
+     gm-ink (soft, dim)     text                                      violet-white
+
+   Distinct from Git (violet and lime), SQL (navy and amber), Agentic (teal and orchid), Terminal
+   (green-black and pink), Robotics (green and yellow) and the hub.
+
+   Contrast (WCAG 2.1): ink on night 16.6:1, ink-dim on night 8.1:1, ink-dim on deep 7.2:1, void on
+   aqua 13.1:1, void on green 14.0:1, ink on violet 6.4:1, coral on night 6.3:1, aqua on night 12.1:1,
+   amber on night 10.3:1. Re-check them when a value changes. Keep app/layout.tsx themeColor,
+   public/icon.svg, lib/share/palette.ts and the hub's `.palette-network`
+   (apps/hub/src/styles/palettes.css) in step with void and aqua.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+    --color-gm-void: oklch(0.155 0.03 330);
+    --color-gm-night: oklch(0.2 0.04 330);
+    --color-gm-deep: oklch(0.25 0.05 330);
+    --color-gm-line: oklch(0.37 0.07 328);
+    --color-gm-grape: oklch(0.48 0.15 320);
+    --color-gm-grape-hi: oklch(0.74 0.14 318);
+    --color-gm-grape-edge: oklch(0.32 0.1 325);
+    --color-gm-cyan: oklch(0.85 0.13 195);
+    --color-gm-cyan-edge: oklch(0.6 0.11 200);
+    --color-gm-lime: oklch(0.87 0.18 140);
+    --color-gm-lime-edge: oklch(0.6 0.14 145);
+    --color-gm-coral: oklch(0.7 0.19 28);
+    --color-gm-coral-edge: oklch(0.5 0.17 28);
+    --color-gm-gold: oklch(0.82 0.14 75);
+    --color-gm-gold-edge: oklch(0.58 0.13 70);
+    --color-gm-ink: oklch(0.97 0.012 330);
+    --color-gm-ink-soft: oklch(0.86 0.03 330);
+    --color-gm-ink-dim: oklch(0.75 0.04 330);
+}
