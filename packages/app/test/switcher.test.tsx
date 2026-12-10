@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { MASTERY_APPS } from "../src/registry";
+import { APP_CATEGORIES, groupAppsByCategory, LIVE_APPS, MASTERY_APPS } from "../src/registry";
 import { AppSwitcher } from "../src/ui/AppSwitcher";
 import { HubLink } from "../src/ui/HubLink";
 
@@ -45,5 +45,34 @@ describe("HubLink", () => {
     it("goes to the public hub from a standalone build", () => {
         render(<HubLink language="en" hubUrl="" />);
         expect(screen.getByRole("link", { name: /All apps/ })).toHaveAttribute("href", "https://devmastery.org/");
+    });
+});
+
+describe("AppSwitcher categories", () => {
+    it("lists the apps under their category headings, every app once", () => {
+        render(<AppSwitcher current="git" language="de" hubUrl="/" />);
+        fireEvent.click(screen.getByRole("button", { name: "App wechseln" }));
+        const groups = screen.getAllByRole("group");
+        expect(groups.map(group => group.getAttribute("aria-label"))).toEqual([
+            "Tools & Infrastruktur",
+            "Programmieren & KI",
+            "Web & Daten",
+            "Wissenschaft & Technik",
+        ]);
+        const names = groups.flatMap(group => within(group).getAllByRole("menuitem").map(item => item.textContent ?? ""));
+        expect(names).toHaveLength(LIVE_APPS.length);
+        for (const app of LIVE_APPS) expect(names.filter(text => text.includes(app.name))).toHaveLength(1);
+        expect(within(groups[0]!).getByRole("menuitem", { name: /Git Mastery/ })).toBeInTheDocument();
+        expect(within(groups[2]!).getByRole("menuitem", { name: /SQL Mastery/ })).toBeInTheDocument();
+    });
+});
+
+describe("registry categories", () => {
+    it("puts every app into a known category and leaves no category empty", () => {
+        const known = new Set(APP_CATEGORIES.map(category => category.id));
+        for (const app of MASTERY_APPS) expect(known.has(app.category)).toBe(true);
+        for (const group of groupAppsByCategory(MASTERY_APPS)) expect(group.apps.length).toBeGreaterThan(0);
+        expect(groupAppsByCategory(MASTERY_APPS).flatMap(group => group.apps)).toHaveLength(MASTERY_APPS.length);
+        for (const category of APP_CATEGORIES) expect(category.label.en && category.label.de).toBeTruthy();
     });
 });

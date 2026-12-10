@@ -3,6 +3,7 @@
 import { AppIcon } from "@mastery/app/AppIcon";
 import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
 import { NavTip } from "@mastery/app/NavTip";
+import { groupAppsByCategory, localize } from "@mastery/app/registry";
 import { REPOSITORY_URL } from "@mastery/app/repoStars";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { ChevronDown, Github, Heart, LayoutGrid, UserRound } from "lucide-react";
@@ -47,31 +48,40 @@ function AppsMenu() {
                 </>
             }>
             <MenuLabel className="col-span-full">{t("nav.appsTitle")}</MenuLabel>
-            {GAMES.map(game => {
-                const played = progress[game.id]?.levels ?? 0;
-                return (
-                    <MenuItem key={game.id} asChild className="items-start py-2.5">
-                        {/* A plain link: every app is its own deploy on this domain, not a page of the hub. */}
-                        <a href={game.path}>
-                            <span
-                                className={`${game.palette} border-gm-line bg-gm-deep text-gm-lime flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] border-2`}>
-                                <AppIcon name={game.icon} className="h-5 w-5" />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <span className="text-gm-ink">{game.name}</span>
-                                <span className="text-gm-ink-dim line-clamp-2 text-xs leading-snug font-medium">
-                                    {game.tagline[lang]}
-                                </span>
-                                {played > 0 && (
-                                    <span className="text-gm-lime text-[0.7rem] font-bold tabular-nums">
-                                        {t("nav.appsPlayed", { count: played })}
+            {groupAppsByCategory(GAMES).map(({ category, apps }) => (
+                <div
+                    key={category.id}
+                    role="group"
+                    aria-label={localize(category.label, lang)}
+                    className="flex flex-col gap-1">
+                    <MenuLabel>{localize(category.label, lang)}</MenuLabel>
+                    {apps.map(game => {
+                        const played = progress[game.id]?.levels ?? 0;
+                        return (
+                            <MenuItem key={game.id} asChild className="items-start py-2.5">
+                                {/* A plain link: every app is its own deploy on this domain, not a page of the hub. */}
+                                <a href={game.path}>
+                                    <span
+                                        className={`${game.palette} border-gm-line bg-gm-deep text-gm-lime flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] border-2`}>
+                                        <AppIcon name={game.icon} className="h-5 w-5" />
                                     </span>
-                                )}
-                            </span>
-                        </a>
-                    </MenuItem>
-                );
-            })}
+                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="text-gm-ink">{game.name}</span>
+                                        <span className="text-gm-ink-dim line-clamp-2 text-xs leading-snug font-medium">
+                                            {game.tagline[lang]}
+                                        </span>
+                                        {played > 0 && (
+                                            <span className="text-gm-lime text-[0.7rem] font-bold tabular-nums">
+                                                {t("nav.appsPlayed", { count: played })}
+                                            </span>
+                                        )}
+                                    </span>
+                                </a>
+                            </MenuItem>
+                        );
+                    })}
+                </div>
+            ))}
             {UPCOMING.length > 0 && (
                 <>
                     <MenuSeparator />

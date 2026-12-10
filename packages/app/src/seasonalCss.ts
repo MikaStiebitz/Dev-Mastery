@@ -90,7 +90,9 @@ export const SEASONAL_STYLE_ID = "mastery-seasonal-css";
 
 export function seasonalCss(): string {
     const rules: string[] = [
-        `.mastery-decor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:calc(var(--z-sticky,30) + 1);}`,
+        // One layer below the sticky navbar: its menus open inside the bar's stacking context, so
+        // snow drawn above the bar would fall over the menu text.
+        `.mastery-decor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:calc(var(--z-sticky,30) - 1);}`,
         // The toggle. Its own look first, then where it sits: hanging from the navbar like an
         // ornament (the usual place), or a round button in the corner when a page has no navbar.
         `.mastery-decor-toggle{display:flex;align-items:center;justify-content:center;padding:0;border-radius:9999px;border:2px solid var(--color-gm-line,#4a3f66);background:var(--color-gm-night,#1d1530);color:#bfe3ff;cursor:pointer;transition:opacity .2s,translate .2s,border-color .15s;}`,
