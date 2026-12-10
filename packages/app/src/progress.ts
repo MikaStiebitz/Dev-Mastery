@@ -1,4 +1,11 @@
-import { isStars, pickStats, type LevelMap, type LevelRecord, type LevelStats, type Stars } from "@mastery/account/levels";
+import {
+    isStars,
+    pickStats,
+    type LevelMap,
+    type LevelRecord,
+    type LevelStats,
+    type Stars,
+} from "@mastery/account/levels";
 
 import type { CourseConfig, MasteryApp, ResolvedLevel, Tier } from "./defineApp";
 
@@ -16,6 +23,8 @@ export interface PlacementRecord {
     /** The tier the learner said they are at, or null when they skipped the question. */
     tier: Tier | null;
     at: string;
+    /** The one-minute quiz's score, when the tier came from it. */
+    quiz?: { correct: number; total: number };
 }
 
 export interface ExamRecord {
@@ -82,6 +91,17 @@ export function parseProgress(raw: string | null): AppProgress {
     const placement = parsed.placement as Partial<PlacementRecord> | undefined;
     if (placement && typeof placement === "object" && isTime(placement.at)) {
         progress.placement = { tier: isTier(placement.tier) ? placement.tier : null, at: placement.at };
+        const quiz = placement.quiz as Partial<{ correct: number; total: number }> | undefined;
+        if (
+            quiz &&
+            Number.isInteger(quiz.correct) &&
+            Number.isInteger(quiz.total) &&
+            quiz.total! > 0 &&
+            quiz.correct! >= 0 &&
+            quiz.correct! <= quiz.total!
+        ) {
+            progress.placement.quiz = { correct: quiz.correct!, total: quiz.total! };
+        }
     }
 
     if (parsed.exams && typeof parsed.exams === "object") {
@@ -121,8 +141,13 @@ export function withCourseOpened(progress: AppProgress, courseId: string): AppPr
     return { ...progress, openedCourses: [...(progress.openedCourses ?? []), courseId] };
 }
 
-export function withPlacement(progress: AppProgress, tier: Tier | null, now: Date): AppProgress {
-    return { ...progress, placement: { tier, at: now.toISOString() } };
+export function withPlacement(
+    progress: AppProgress,
+    tier: Tier | null,
+    now: Date,
+    quiz?: { correct: number; total: number },
+): AppProgress {
+    return { ...progress, placement: { tier, at: now.toISOString(), ...(quiz ? { quiz } : {}) } };
 }
 
 /** Keeps the better exam result. */

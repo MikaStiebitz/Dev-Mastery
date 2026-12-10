@@ -45,7 +45,8 @@ export interface ProgressStore {
 
     complete(levelId: string, stars: Stars, stats?: LevelStats): AppProgress;
     openCourse(courseId: string): AppProgress;
-    setPlacement(tier: Tier | null): AppProgress;
+    /** Records the first-visit answer; `quiz` is the score when it came from the one-minute quiz. */
+    setPlacement(tier: Tier | null, quiz?: { correct: number; total: number }): AppProgress;
     recordExam(courseId: string, percent: number): AppProgress;
     /** Forget everything on this device. The account keeps its copy unless the app resets that too. */
     reset(): void;
@@ -160,7 +161,7 @@ export function createProgressStore(app: MasteryApp, options: ProgressStoreOptio
             return after;
         },
         openCourse: courseId => update(progress => withCourseOpened(progress, courseId)),
-        setPlacement: tier => update(progress => withPlacement(progress, tier, now())),
+        setPlacement: (tier, quiz) => update(progress => withPlacement(progress, tier, now(), quiz)),
         recordExam: (courseId, percent) => update(progress => withExamResult(progress, courseId, percent, now())),
         reset() {
             write(EMPTY_PROGRESS);

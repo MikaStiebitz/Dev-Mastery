@@ -2,6 +2,7 @@ import { defineApp, type CourseConfig } from "@mastery/app/defineApp";
 
 import { COURSE_LEVELS, type CourseId } from "~/content";
 import type { PythonLevel } from "~/content/types";
+import { PYTHON_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * Python Mastery as the platform sees it: three courses (beginner, advanced, pro), the first-visit
@@ -52,6 +53,7 @@ export const pythonApp = defineApp({
         },
     ],
     placement: {
+        quiz: PYTHON_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "slicing",

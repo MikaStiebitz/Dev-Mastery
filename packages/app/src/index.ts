@@ -12,5 +12,6 @@ export * from "./hubProgress";
 export * from "./hubSession";
 export * from "./placement";
 export * from "./progress";
+export * from "./quiz";
 export * from "./registry";
 export * from "./strings";

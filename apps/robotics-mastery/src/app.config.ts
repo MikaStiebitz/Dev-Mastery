@@ -1,6 +1,7 @@
 import { defineApp, type AchievementConfig, type LevelConfig, type LevelKind } from "@mastery/app/defineApp";
 
 import { COURSES, EXAM_PASS_PERCENT, type LevelContent } from "~/content";
+import { ROBOTICS_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * Robotics Mastery as the framework sees it. The courses and their levels come from the content
@@ -101,6 +102,7 @@ export const roboticsApp = defineApp({
         levels: course.levels.map(levelConfig),
     })),
     placement: {
+        quiz: ROBOTICS_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "ohm",

@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Home } from "~/components/home/Home";
 import { Navbar } from "~/components/layout/Navbar";
+import { quizBankProblems } from "@mastery/app/quiz";
+
 import { Placement, PLACEMENT_KEY } from "~/components/home/Placement";
+import { SQL_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { LevelView } from "~/components/LevelView";
 import { Playground, PLAYGROUND_DATASET_KEY } from "~/components/Playground";
 import { courseLevels, coursePath, courseQuery, findCourse, levelPath } from "~/content";
@@ -142,6 +145,8 @@ describe("course switcher", () => {
     });
 });
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 describe("placement question", () => {
     const question = () => screen.queryByRole("dialog", { name: en["placement.title"] });
     const page = () => (
@@ -164,6 +169,35 @@ describe("placement question", () => {
         expect(localStorage.getItem(PLACEMENT_KEY)).toBe("sql-pro");
         expect(question()).toBeNull();
         expect(screen.getByRole("tab", { name: /Pro/ })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("offers the one-minute quiz and puts its recommendation first", () => {
+        inLanguage(page());
+        fireEvent.click(within(question()!).getByRole("button", { name: /Quick test, one minute/ }));
+        // Answer every question right: the text of the right option, looked up in the bank.
+        for (let index = 0; index < 8; index += 1) {
+            const prompt = SQL_PLACEMENT_QUIZ.find(
+                entry =>
+                    within(question()!).queryByText(entry.prompt.en, { selector: "p" }) &&
+                    (!entry.code || within(question()!).queryByText(entry.code.replace(/\s+/g, " "))),
+            )!;
+            fireEvent.click(
+                within(question()!).getByRole("button", {
+                    name: new RegExp(escape(prompt.options[prompt.answer]!.en)),
+                }),
+            );
+        }
+        expect(within(question()!).getByText("8 of 8 right")).toBeInTheDocument();
+        const choices = within(question()!).getAllByRole("link");
+        expectHref(choices[0]!, levelPath(proIds[0]!));
+        act(() => choices[0]!.click());
+        expect(JSON.parse(localStorage.getItem(PROGRESS_KEY)!)).toMatchObject({
+            openedCourses: ["sql-advanced", "sql-pro"],
+        });
+    });
+
+    it("has a valid quiz bank", () => {
+        expect(quizBankProblems(SQL_PLACEMENT_QUIZ)).toEqual([]);
     });
 
     it("asks only once, and never someone who has played already", () => {

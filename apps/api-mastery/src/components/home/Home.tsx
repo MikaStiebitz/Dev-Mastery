@@ -1,6 +1,7 @@
 "use client";
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, isCourseComplete, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, Eye, FlaskConical, Play, ShieldCheck, Webhook } from "lucide-react";
@@ -126,6 +127,7 @@ export function Home() {
                         <h2 className="font-display text-gm-ink max-w-3xl text-[clamp(1.7rem,4.2vw,3.2rem)] leading-[1.04] [text-wrap:balance]">{t("home.pathTitle")}</h2>
                         <p className="text-gm-ink mt-4 max-w-2xl leading-relaxed">{t("home.pathIntro")}</p>
                         <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} className="mt-8 max-w-3xl" />
+                        <QuizDialogButton store={progressStore} language={language} levelHref={levelPath} Link={Link} className="mt-4" />
                         <CourseMap />
                     </div>
                 </section>

@@ -1,5 +1,6 @@
 import { isLevelId } from "@mastery/account/levels";
 
+import { quizBankProblems, type QuizQuestion } from "./quiz";
 import type { AppIconName, Localized } from "./registry";
 
 /**
@@ -97,8 +98,11 @@ export interface AppConfig {
     accountApp?: string | null;
     brand: { icon: AppIconName; palette: string };
     courses: readonly CourseConfig[];
-    /** The first-visit question that picks a starting course. Without it, everyone starts at the first course. */
-    placement?: { questions: readonly PlacementQuestion[] };
+    /**
+     * The first-visit question that picks a starting course. Without it, everyone starts at the first
+     * course. `quiz` is the bank of the optional one-minute test (`quiz.ts`) offered next to it.
+     */
+    placement?: { questions: readonly PlacementQuestion[]; quiz?: readonly QuizQuestion[] };
     achievements?: readonly AchievementConfig[];
     exams?: readonly ExamConfig[];
     /** Points per completed level, for the XP readout. Git and SQL use 10. */
@@ -193,10 +197,15 @@ export function defineApp(config: AppConfig): MasteryApp {
     }
     for (const exam of config.exams ?? []) {
         if (!courseById.has(exam.course)) fail(id, `an exam names an unknown course "${exam.course}"`);
-        if (!(exam.passPercent > 0 && exam.passPercent <= 100)) fail(id, `exam "${exam.course}" needs passPercent in 1..100`);
+        if (!(exam.passPercent > 0 && exam.passPercent <= 100))
+            fail(id, `exam "${exam.course}" needs passPercent in 1..100`);
     }
     for (const question of config.placement?.questions ?? []) {
         if (question.answers.length < 2) fail(id, `placement question "${question.id}" needs at least two answers`);
+    }
+
+    for (const problem of quizBankProblems(config.placement?.quiz ?? [], courseId => courseById.get(courseId)?.tier)) {
+        fail(id, problem);
     }
 
     const accountApp = config.accountApp === undefined ? id : config.accountApp;
