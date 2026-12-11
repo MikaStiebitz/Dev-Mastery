@@ -1,14 +1,5 @@
-import type {
-    Block,
-    Choice,
-    CourseContent,
-    ExerciseLevel,
-    LessonLevel,
-    Localized,
-    Question,
-    QuizLevel,
-    Rule,
-} from "./types";
+import type { Block, Choice, CourseContent, ExerciseLevel, LessonLevel, Localized, Question, QuizLevel } from "./types";
+import { BUG_RULES, SUMMARY_RULES } from "./rubrics";
 
 /* ── Small helpers ─────────────────────────────────────────────────────────────────────────── */
 
@@ -22,12 +13,6 @@ const no = (en: string, de: string, why?: readonly [string, string]): Choice => 
     text: L(en, de),
     ...(why ? { why: L(why[0], why[1]) } : {}),
 });
-
-/** Rubric helpers. Terms are lowercase; accents are folded by the grader. */
-const any = (...terms: string[]): Rule => ({ kind: "any", terms });
-const rx = (pattern: string): Rule => ({ kind: "regex", pattern });
-const all = (...rules: Rule[]): Rule => ({ kind: "and", rules });
-const either = (...rules: Rule[]): Rule => ({ kind: "or", rules });
 
 /* ── 1. What an LLM is ─────────────────────────────────────────────────────────────────────── */
 
@@ -454,131 +439,55 @@ const REWRITE_SUMMARY: ExerciseLevel = {
                 id: "purpose",
                 label: L("States the purpose", "Nennt den Zweck"),
                 hint: L(
-                    "Say what the summary is for, for example the decision it supports.",
-                    "Sag, wofür die Zusammenfassung gebraucht wird, zum Beispiel für welche Entscheidung.",
+                    "Say what the summary is for, for example the decision it supports. The purpose tells the model which facts matter and which it can drop.",
+                    "Sag, wofür die Zusammenfassung gebraucht wird, zum Beispiel für welche Entscheidung. Am Zweck erkennt das Modell, welche Fakten zählen und welche wegfallen können.",
                 ),
-                rule: any(
-                    "so that",
-                    "because",
-                    "purpose",
-                    "goal",
-                    "in order to",
-                    "decide",
-                    "decision",
-                    "damit",
-                    "weil",
-                    "zweck",
-                    "ziel",
-                    "um zu",
-                    "entscheid",
-                ),
+                rule: SUMMARY_RULES.purpose,
             },
             {
                 id: "audience",
                 label: L("Names the reader", "Nennt die Leserin"),
                 hint: L(
-                    "Who reads it? A manager, a customer, the team?",
-                    "Wer liest es? Eine Chefin, ein Kunde, das Team?",
+                    "Who reads it? A manager, a customer, the team? The reader decides the tone and how much background is needed.",
+                    "Wer liest es? Eine Chefin, ein Kunde, das Team? Von der Leserin hängen Ton und nötiges Vorwissen ab.",
                 ),
-                rule: any(
-                    "manager",
-                    "boss",
-                    "team",
-                    "reader",
-                    "audience",
-                    "customer",
-                    "client",
-                    "stakeholder",
-                    "colleague",
-                    "executive",
-                    "leadership",
-                    "management",
-                    "chef",
-                    "vorgesetzt",
-                    "leser",
-                    "zielgruppe",
-                    "kunde",
-                    "kolleg",
-                    "fuhrung",
-                    "geschaftsfuhrung",
-                ),
+                rule: SUMMARY_RULES.audience,
             },
             {
                 id: "input",
                 label: L("Points to the text or includes it", "Verweist auf den Text oder enthält ihn"),
                 hint: L(
-                    "Mark where the report is: 'below', a placeholder like [report], or delimiters.",
-                    "Zeige, wo der Bericht steht: „unten“, ein Platzhalter wie [Bericht] oder Trennzeichen.",
+                    "Mark where the report is: 'below', a placeholder like [report], or delimiters. Then the model knows which text to work on and where your instruction ends.",
+                    "Zeige, wo der Bericht steht: „unten“, ein Platzhalter wie [Bericht] oder Trennzeichen. So weiß das Modell, welchen Text es bearbeiten soll und wo deine Anweisung endet.",
                 ),
-                rule: rx(
-                    '\\b(below|following|attached|pasted|this (report|text|document))\\b|\\b(unten|folgend\\w*|anbei|angeh[aä]ngt|eingef[uü]gt|diese[nmrs]? (bericht|text|dokument))\\b|[\\[<{]|"""|---',
-                ),
+                rule: SUMMARY_RULES.input,
             },
             {
                 id: "format",
                 label: L("Specifies a format", "Gibt ein Format vor"),
                 hint: L(
-                    "Bullet points, a table, a short paragraph? Name the shape.",
-                    "Stichpunkte, Tabelle, kurzer Absatz? Nenne die Form.",
+                    "Bullet points, a table, a short paragraph? Name the shape, or you get whatever the model picks.",
+                    "Stichpunkte, Tabelle, kurzer Absatz? Nenne die Form, sonst wählt das Modell irgendeine.",
                 ),
-                rule: any(
-                    "bullet",
-                    "list",
-                    "table",
-                    "paragraph",
-                    "sentence",
-                    "headline",
-                    "heading",
-                    "format",
-                    "stichpunkt",
-                    "aufzahlung",
-                    "liste",
-                    "tabelle",
-                    "absatz",
-                    "satz",
-                    "uberschrift",
-                ),
+                rule: SUMMARY_RULES.format,
             },
             {
                 id: "length",
                 label: L("Sets a length limit", "Setzt ein Längenlimit"),
                 hint: L(
-                    "Give a number: at most 5 bullets, 100 words, one page.",
-                    "Nenne eine Zahl: höchstens 5 Stichpunkte, 100 Wörter, eine Seite.",
+                    "Give a number: at most 5 bullets, 100 words, one page. 'Short' means something different to everyone, a number does not.",
+                    "Nenne eine Zahl: höchstens 5 Stichpunkte, 100 Wörter, eine Seite. „Kurz“ versteht jeder anders, eine Zahl nicht.",
                 ),
-                rule: either(
-                    rx(
-                        "\\b\\d+\\s*(words?|sentences?|bullets?|points?|lines?|minutes?|paragraphs?|pages?|w[oö]rter|wort|s[aä]tze|stichpunkte?|punkte|zeilen?|minuten|abs[aä]tze|seiten?)",
-                    ),
-                    any(
-                        "max",
-                        "at most",
-                        "no more than",
-                        "under",
-                        "short",
-                        "brief",
-                        "hochstens",
-                        "hoechstens",
-                        "maximal",
-                        "nicht mehr als",
-                        "kurz",
-                        "knapp",
-                    ),
-                ),
+                rule: SUMMARY_RULES.length,
             },
             {
                 id: "grounding",
                 label: L("Keeps it to the source", "Hält sich an die Quelle"),
                 hint: L(
-                    "Tell it to use only the report and to flag gaps instead of guessing.",
-                    "Sag, dass es nur den Bericht nutzen und Lücken benennen soll, statt zu raten.",
+                    "Tell it to use only the report and to flag gaps instead of guessing. Otherwise it may fill holes with inventions that sound plausible.",
+                    "Sag, dass es nur den Bericht nutzen und Lücken benennen soll, statt zu raten. Sonst füllt es Lücken mit Erfindungen, die plausibel klingen.",
                 ),
-                rule: all(
-                    rx(
-                        "\\b(only|don.?t|do not|without|never|avoid)\\b|\\b(nur|nicht\\w*|kein\\w*|ohne|vermeide\\w*|niemals)\\b",
-                    ),
-                    { kind: "minWords", count: 12 },
-                ),
+                rule: SUMMARY_RULES.grounding,
             },
         ],
         model: L(
@@ -1119,82 +1028,55 @@ const REWRITE_BUG: ExerciseLevel = {
                 id: "environment",
                 label: L("Names language or tools", "Nennt Sprache oder Werkzeuge"),
                 hint: L(
-                    "Which language, library or version are you using?",
-                    "Welche Sprache, Bibliothek oder Version nutzt du?",
+                    "Which language, library or version are you using? The same error has different causes in different setups.",
+                    "Welche Sprache, Bibliothek oder Version nutzt du? Derselbe Fehler hat je nach Umgebung andere Ursachen.",
                 ),
-                rule: rx("python|pandas|\\bversion|javascript|typescript|\\bnode|\\bjava\\b|sprache|\\b3\\.\\d+"),
+                rule: BUG_RULES.environment,
             },
             {
                 id: "error",
                 label: L("Includes the actual error", "Enthält den echten Fehler"),
                 hint: L(
-                    "Paste the exact error message or traceback, not a paraphrase.",
-                    "Füge die genaue Fehlermeldung oder den Traceback ein, keine Umschreibung.",
+                    "Paste the exact error message or traceback, not a paraphrase. The exact wording and the line number are the best clue there is.",
+                    "Füge die genaue Fehlermeldung oder den Traceback ein, keine Umschreibung. Wortlaut und Zeilennummer sind der beste Hinweis, den es gibt.",
                 ),
-                rule: any(
-                    "keyerror",
-                    "traceback",
-                    "stack trace",
-                    "stacktrace",
-                    "error message",
-                    "fehlermeldung",
-                    "exception",
-                    "ausnahme",
-                ),
+                rule: BUG_RULES.error,
             },
             {
                 id: "code",
                 label: L("Includes or points to the code", "Enthält den Code oder verweist darauf"),
                 hint: L(
-                    "Paste the relevant code (a minimal piece), marked with ``` or 'below'.",
-                    "Füge den relevanten Code ein (ein kleiner Ausschnitt), markiert mit ``` oder „unten“.",
+                    "Paste the relevant code (a minimal piece), marked with ``` or 'below'. Without the code the model can only guess what yours does.",
+                    "Füge den relevanten Code ein (ein kleiner Ausschnitt), markiert mit ``` oder „unten“. Ohne den Code kann das Modell nur raten, was deiner tut.",
                 ),
-                rule: all(
-                    any("code", "snippet", "function", "funktion", "script", "skript", "datei", "file"),
-                    rx(
-                        "\\b(below|following|attached|pasted)\\b|\\b(unten|folgend\\w*|anbei|eingef[uü]gt)\\b|```|[\\[<{]",
-                    ),
-                ),
+                rule: BUG_RULES.code,
             },
             {
                 id: "expected",
                 label: L("Says what should happen", "Sagt, was passieren soll"),
                 hint: L(
-                    "Describe expected versus actual behavior.",
-                    "Beschreibe erwartetes gegenüber tatsächlichem Verhalten.",
+                    "Describe expected versus actual behavior. Only then is it clear what 'works' means.",
+                    "Beschreibe erwartetes gegenüber tatsächlichem Verhalten. Erst dann ist klar, was „funktioniert“ heißt.",
                 ),
-                rule: rx("expect|should|instead|\\bsoll|erwart|stattdessen|eigentlich"),
+                rule: BUG_RULES.expected,
             },
             {
                 id: "output",
                 label: L("Asks for a specific output", "Fordert eine bestimmte Ausgabe"),
                 hint: L(
-                    "For example: the cause in two sentences, then the fix as a small diff.",
-                    "Zum Beispiel: die Ursache in zwei Sätzen, dann den Fix als kleinen Diff.",
+                    "For example: the cause in two sentences, then the fix as a small diff. That gets you an answer you can check, not a rewritten file.",
+                    "Zum Beispiel: die Ursache in zwei Sätzen, dann den Fix als kleinen Diff. So bekommst du eine Antwort, die du prüfen kannst, und keine umgeschriebene Datei.",
                 ),
-                rule: any(
-                    "diff",
-                    "explain",
-                    "explanation",
-                    "cause",
-                    "why",
-                    "step",
-                    "erklar",
-                    "ursache",
-                    "warum",
-                    "schritt",
-                ),
+                rule: BUG_RULES.output,
             },
             {
                 id: "scope",
                 label: L("Limits the scope", "Begrenzt den Umfang"),
                 hint: L(
-                    "Say what not to touch: no refactoring, no new libraries.",
-                    "Sag, was unangetastet bleibt: kein Refactoring, keine neuen Bibliotheken.",
+                    "Say what not to touch: no refactoring, no new libraries. Otherwise the fix may arrive with changes you did not ask for.",
+                    "Sag, was unangetastet bleibt: kein Refactoring, keine neuen Bibliotheken. Sonst kommt der Fix mit Änderungen, um die du nicht gebeten hast.",
                 ),
-                rule: rx(
-                    "\\b(don.?t|do not|without|never|only)\\b[^.\\n]{0,60}(refactor|rename|librar|dependenc|change|other|add)|\\b(nicht\\w*|nur|ohne|kein\\w*)\\b[^.\\n]{0,60}(refaktor|refactor|umbenenn|bibliothek|abh[aä]ngigkeit|ndern|andere|hinzu)",
-                ),
+                rule: BUG_RULES.scope,
             },
         ],
         model: L(

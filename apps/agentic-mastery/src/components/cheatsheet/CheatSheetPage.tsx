@@ -2,7 +2,7 @@
 
 import { CheatSheet } from "@mastery/app/CheatSheet";
 
-import { CHEAT_GROUPS } from "~/content/cheatsheet";
+import { cheatSheetFor } from "~/content/cheatsheet";
 import { useI18n } from "~/contexts/LanguageContext";
 
 import { PageLayout } from "../layout/PageLayout";
@@ -13,7 +13,7 @@ export function CheatSheetPage() {
     return (
         <PageLayout>
             <CheatSheet
-                groups={CHEAT_GROUPS}
+                groups={cheatSheetFor(language)}
                 language={language}
                 title={t("cheatsheet.title")}
                 intro={t("cheatsheet.intro")}
