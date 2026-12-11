@@ -334,6 +334,15 @@ const common: Record<string, string> = {
     "leaderboard.profile.since": "Jogando desde {date}",
     "leaderboard.profile.achievements": "Conquistas ({count}/{total})",
     "leaderboard.profile.arcade": "Melhores no Arcade",
+    "nav.openMenu": "Abrir menu",
+    "nav.closeMenu": "Fechar menu",
+    "nav.main": "Navegação principal",
+    "footer.madeWith": "Feito com {heart} por {author}",
+    "commit.showEmojis": "Mostrar",
+    "commit.hideEmojis": "Ocultar",
+    "notFound.title": "Página não encontrada",
+    "notFound.text": "Este caminho não está no repositório. O link pode ser antigo ou ter um erro de digitação.",
+    "notFound.home": "Voltar ao início",
 };
 
 export default common;

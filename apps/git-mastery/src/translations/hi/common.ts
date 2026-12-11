@@ -365,6 +365,15 @@ const common = {
     "leaderboard.profile.since": "{date} से खेल रहे हैं",
     "leaderboard.profile.achievements": "उपलब्धियाँ ({count}/{total})",
     "leaderboard.profile.arcade": "आर्केड के सर्वश्रेष्ठ",
+    "nav.openMenu": "मेन्यू खोलें",
+    "nav.closeMenu": "मेन्यू बंद करें",
+    "nav.main": "मुख्य नेविगेशन",
+    "footer.madeWith": "{author} ने {heart} से बनाया",
+    "commit.showEmojis": "दिखाएँ",
+    "commit.hideEmojis": "छिपाएँ",
+    "notFound.title": "पेज नहीं मिला",
+    "notFound.text": "यह पाथ रिपॉज़िटरी में नहीं है। हो सकता है लिंक पुराना हो या उसमें टाइपो हो।",
+    "notFound.home": "होम पेज पर वापस",
 };
 
 export default common;

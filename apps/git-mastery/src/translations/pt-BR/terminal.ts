@@ -93,6 +93,14 @@ const terminal: Record<string, string> = {
     "terminal.status.behind": "commits para fazer pull",
     "terminal.status.clean": "limpo",
     "terminal.status.noRepo": "sem repositório",
+    "terminal.simulationNote": "⚠️ Nota: Esta é uma simulação simplificada do Git para aprender. Alguns comandos podem se comportar de forma diferente do Git real.",
+    "terminal.nextNotInPlayground": "'next' só funciona dentro de um nível. O playground não tem níveis.",
+    "terminal.nextNeedsCompletion": "Ainda não: conclua primeiro os objetivos deste nível, depois 'next' leva você adiante.",
+    "terminal.openingEditor": "Abrindo {file} no editor...",
+    "terminal.commandField": "Comando do terminal",
+    "terminal.runCommand": "Executar comando",
+    "editor.noFiles": "Ainda não há arquivos aqui.",
+    "commit.suggestedEmojis": "Emojis sugeridos:",
 };
 
 export default terminal;

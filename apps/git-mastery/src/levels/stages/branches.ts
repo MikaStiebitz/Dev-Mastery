@@ -232,6 +232,10 @@ const branchesLevel6 = createLevel({
         createRequirement({
             command: "git branch",
             requiresArgs: ["-d", "feature/search-filters"],
+            // What counts is that the branch is gone. However it was deleted (-D, --delete, both
+            // names in one command, the experiment first), the step is done: with the command alone
+            // deciding, any of those left a task that could no longer be completed.
+            checkBranchNotExists: "feature/search-filters",
             description: "branches.level6.requirement1.description",
             successMessage: "branches.level6.requirement1.success",
             id: "branch-delete-merged",
@@ -239,6 +243,7 @@ const branchesLevel6 = createLevel({
         createRequirement({
             command: "git branch",
             requiresArgs: ["-D", "experiment/new-ui"],
+            checkBranchNotExists: "experiment/new-ui",
             description: "branches.level6.requirement2.description",
             successMessage: "branches.level6.requirement2.success",
             id: "branch-force-delete",

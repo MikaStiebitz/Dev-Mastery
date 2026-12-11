@@ -85,6 +85,18 @@ export function createRequirement(params: {
     checkConfigSet?: string;
     checkFileNotContains?: { path: string; text: string };
     checkPathsIgnored?: string[];
+    checkBranchNotExists?: string;
+    checkHeadContains?: string | string[];
+    checkStashNotEmpty?: boolean;
+    checkCommitCountAtMost?: number;
+    checkRemoteBranchExists?: string;
+    checkCommitMessageAbsent?: string;
+    checkLinearHistory?: boolean;
+    checkPushed?: boolean;
+    checkTagPushed?: boolean;
+    checkNotStaged?: string;
+    checkNotModified?: string;
+    optional?: boolean;
 }): LevelRequirement {
     return {
         command: params.command,
@@ -108,6 +120,18 @@ export function createRequirement(params: {
         checkConfigSet: params.checkConfigSet,
         checkFileNotContains: params.checkFileNotContains,
         checkPathsIgnored: params.checkPathsIgnored,
+        checkBranchNotExists: params.checkBranchNotExists,
+        checkHeadContains: params.checkHeadContains,
+        checkStashNotEmpty: params.checkStashNotEmpty,
+        checkCommitCountAtMost: params.checkCommitCountAtMost,
+        checkRemoteBranchExists: params.checkRemoteBranchExists,
+        checkCommitMessageAbsent: params.checkCommitMessageAbsent,
+        checkLinearHistory: params.checkLinearHistory,
+        checkPushed: params.checkPushed,
+        checkTagPushed: params.checkTagPushed,
+        checkNotStaged: params.checkNotStaged,
+        checkNotModified: params.checkNotModified,
+        optional: params.optional,
     };
 }
 
@@ -159,6 +183,8 @@ export function createGitState(params: {
     lostCommits?: number;
     /** Stash entries to start with, oldest first (see GitState.stashes). */
     stashes?: GitState["stashes"];
+    /** Git settings to start with (see GitState.config). */
+    config?: GitState["config"];
 }): GitState {
     return {
         initialized: params.initialized,
@@ -172,6 +198,7 @@ export function createGitState(params: {
         inProgress: params.inProgress,
         lostCommits: params.lostCommits,
         stashes: params.stashes,
+        config: params.config,
     };
 }
 

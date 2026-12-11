@@ -62,7 +62,34 @@ export function StoryDialog({
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
             {/* The story is the dialog's whole body, so there is no separate description to point
                 at; saying so explicitly keeps Radix from warning about a missing one. */}
-            <DialogContent className="sm:max-w-3xl" aria-describedby={undefined} closeLabel={t("minigame.close")}>
+            <DialogContent
+                className="focus-visible:outline-none sm:max-w-3xl"
+                aria-describedby={undefined}
+                closeLabel={t("minigame.close")}
+                // Focus starts on the dialog itself, not on its first button. That button is the
+                // advanced-mode switch, so a learner who pressed Enter to get going used to turn
+                // every later story off instead. From here Enter starts the level and Tab reaches
+                // the controls.
+                onOpenAutoFocus={event => {
+                    event.preventDefault();
+                    (event.currentTarget as HTMLElement | null)?.focus();
+                }}
+                onKeyDown={event => {
+                    if (event.key === "Enter" && event.target === event.currentTarget) {
+                        event.preventDefault();
+                        handleOpenChange(false);
+                    }
+                }}
+                // Closing hands the keyboard to the terminal, where the level is played. Only with a
+                // real keyboard: on a phone, focusing the field would open the on-screen keyboard
+                // over the task the player is about to read.
+                onCloseAutoFocus={event => {
+                    if (!window.matchMedia("(pointer: fine)").matches) return;
+                    const field = document.querySelector<HTMLElement>("[data-terminal-input]");
+                    if (!field) return;
+                    event.preventDefault();
+                    field.focus({ preventScroll: true });
+                }}>
                 <DialogHeader>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <DialogTitle className="flex min-w-0 items-center gap-2 text-lg sm:text-xl">

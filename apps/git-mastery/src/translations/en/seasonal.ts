@@ -11,7 +11,7 @@ const seasonal: Record<string, string> = {
         "Git turns {age}! Its very first commit landed on {born}, so every coin you earn pays double until {end}.",
     "season.open-source-october.name": "Open Source October",
     "season.open-source-october.pitch":
-        "October belongs to open source. Every coin you earn here pays double until {end} — and somewhere out there, a repository is waiting for a pull request from you.",
+        "October belongs to open source. Every coin you earn here pays double until {end}, and somewhere out there, a repository is waiting for a pull request from you.",
 
     "season.timeLeft": "{time} left",
     "season.doubleCoins": "Double coins",

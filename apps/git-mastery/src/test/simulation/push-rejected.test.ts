@@ -65,11 +65,22 @@ describe("case: push rejected (Malik)", () => {
         expect(session.goals().map(goal => goal.done)).toEqual([false, false, false]);
     });
 
-    it("accepts plain pull and push twice, but the merge commits cost the bonus", () => {
+    it("stops a plain pull on the diverged main and asks for merge or rebase, like Git 2.27+", () => {
         const session = sit(pushRejected);
-        expect(said(play(session, "git pull"))).toContain("sim.pushRejected.r.mergeCommit");
+        const before = session.gitRepository.getBranchTip("main");
+        const output = session.run("git pull").output.join("\n");
+        expect(output).toContain("fatal: Need to specify how to reconcile divergent branches.");
+        expect(output).toContain("git config pull.rebase true");
+        expect(session.gitRepository.getBranchTip("main")).toBe(before);
+        expect(session.run("git pull --ff-only").output).toContain("fatal: Not possible to fast-forward, aborting.");
+        expect(session.gitRepository.getBranchTip("main")).toBe(before);
+    });
+
+    it("accepts pull --no-rebase and push twice, but the merge commits cost the bonus", () => {
+        const session = sit(pushRejected);
+        expect(said(play(session, "git pull --no-rebase"))).toContain("sim.pushRejected.r.mergeCommit");
         expect(said(play(session, "git push"))).toContain("sim.pushRejected.r.rejectedAgain");
-        expect(said(play(session, "git pull"))).toContain("sim.pushRejected.r.fetchedAgain");
+        expect(said(play(session, "git pull --no-rebase"))).toContain("sim.pushRejected.r.fetchedAgain");
         play(session, "git push");
         expect(session.status).toBe("solved");
         expect(session.stars()).toMatchObject({ bonus: false, total: 2 });
@@ -102,7 +113,7 @@ describe("case: push rejected (Malik)", () => {
 
     it("keeps the bonus when the unpushed merge commit is redone as a rebase", () => {
         const session = sit(pushRejected);
-        expect(said(play(session, "git pull"))).toContain("sim.pushRejected.r.mergeCommit");
+        expect(said(play(session, "git pull --no-rebase"))).toContain("sim.pushRejected.r.mergeCommit");
         play(session, "git rebase origin/main", "git push", "git pull --rebase", "git push");
         expect(session.status).toBe("solved");
         expect(session.stars()).toMatchObject({ bonus: true });

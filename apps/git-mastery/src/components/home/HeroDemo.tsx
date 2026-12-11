@@ -204,6 +204,7 @@ export function HeroDemo({ title, label }: { title: string; label: string }) {
         <figure
             ref={rootRef}
             aria-label={label}
+            dir="ltr"
             className="border-gm-line bg-gm-night relative m-0 w-full overflow-hidden rounded-[1.4rem] border-2 text-left shadow-[10px_10px_0_0_var(--color-gm-grape)]">
             {/* Title bar */}
             <div

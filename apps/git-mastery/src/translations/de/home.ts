@@ -27,16 +27,19 @@ const home = {
         "Lerne durch praktische Anwendung mit echten Git-Befehlen in einer sicheren Sandbox-Umgebung. Übe ohne Angst, etwas zu beschädigen.",
     "home.feature2.title": "Mini-Spiele",
     "home.feature2.description":
-        "Übe Git-Fähigkeiten mit lustigen Herausforderungen und verdiene Punkte, um Belohnungen freizuschalten. Mache das Lernen süchtig und angenehm.",
+        "Übe Git in kurzen, kniffligen Herausforderungen und verdiene Münzen für Belohnungen. So bleibt Lernen spannend.",
     "home.feature3.title": "Anpassung",
     "home.feature3.description":
-        "Personalisieren Sie Ihre Erfahrung mit Themes, Sounds und anderen freischaltbaren Elementen. Machen Sie es zu Ihrer eigenen Lernreise.",
+        "Gestalte das Spiel nach deinem Geschmack: Themes, Sounds und mehr zum Freischalten. So wird es deine eigene Lernreise.",
     "home.continue": "Weiterspielen",
     "home.demoLabel":
         "Live-Demo: ein Commit auf einem Feature-Branch, ein Commit auf main, dann ein Merge. Der Commit-Graph wächst mit jedem Befehl.",
     "home.featured.title": "Creator haben es selbst entdeckt",
-    "home.featured.note": "Niemand wurde dafür bezahlt — sie mochten das Spiel einfach.",
+    "home.featured.note": "Niemand wurde dafür bezahlt. Sie mochten das Spiel einfach.",
     "home.featured.watch": "Reel auf Instagram ansehen",
+    "home.mastered.title": "Kurs geschafft!",
+    "home.mastered.text": "Du hast jedes Level im Kurs {course} gelöst. Bereit für den nächsten?",
+    "home.mastered.next": "Weiter mit {course}",
 };
 
 export default home;

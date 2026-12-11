@@ -118,7 +118,9 @@ export function CodeField({ value, onValueChange, fileName, onKeyDown, autoFocus
     };
 
     return (
-        <div className="gm-inset gm-scroll focus-within:outline-gm-cyan min-h-0 flex-1 overflow-auto focus-within:outline-3 focus-within:-outline-offset-1">
+        <div
+            dir="ltr"
+            className="gm-inset gm-scroll focus-within:outline-gm-cyan min-h-0 flex-1 overflow-auto focus-within:outline-3 focus-within:-outline-offset-1">
             <Editor
                 value={value}
                 onValueChange={onValueChange}

@@ -103,7 +103,7 @@ const common = {
     "minigame.graphPuzzle.tapHint": "Tap commands below to add them in order",
     "minigame.graphPuzzle.check": "Check order",
     "minigame.graphPuzzle.correct": "Correct! Nicely sequenced.",
-    "minigame.graphPuzzle.wrong": "Not quite — check the order and try again.",
+    "minigame.graphPuzzle.wrong": "Not quite. Check the order and try again.",
     "minigame.finalScore": "Final Score",
     "minigame.claimReward": "Claim Reward",
     "minigame.claimCoins": "Claim +{coins} coins",
@@ -172,7 +172,7 @@ const common = {
     "sponsor.openSource": "Keeps every line open source on GitHub",
     "sponsor.github": "Sponsor on GitHub",
     "sponsor.coffee": "Buy me a coffee",
-    "sponsor.note": "Entirely optional — playing stays free either way.",
+    "sponsor.note": "Entirely optional. Playing stays free either way.",
     "sponsor.landingLine": "Free, open source, and kept alive by its sponsors.",
     "sponsor.landingCta": "Support the project",
 
@@ -181,7 +181,7 @@ const common = {
     "account.account": "Account",
     "account.title": "Save your progress",
     "account.description":
-        "An account is optional. Everything you have played is already saved on this device — an account just lets you pick it up on another one.",
+        "An account is optional. Everything you have played is already saved on this device. An account just lets you pick it up on another one.",
     "account.tab.signIn": "Sign in",
     "account.tab.register": "Create account",
     "account.username": "Username",
@@ -189,7 +189,7 @@ const common = {
     "account.password": "Password",
     "account.passwordHint": "At least 8 characters.",
     "account.noRecoveryWarning":
-        "There is no email and no password reset. If you forget your password, the account cannot be recovered — so pick something you will remember, or write it down.",
+        "There is no email and no password reset. If you forget your password, the account cannot be recovered, so pick something you will remember, or write it down.",
     "account.signInAction": "Sign in",
     "account.registerAction": "Create account",
     "account.continueWithout": "Keep playing without an account",
@@ -227,7 +227,7 @@ const common = {
     "account.status.idle": "Not syncing",
     "account.status.syncing": "Saving…",
     "account.status.synced": "Saved",
-    "account.status.offline": "Offline — will save later",
+    "account.status.offline": "Offline, will save later",
     "account.status.paused": "Saving paused, try again later",
     "account.status.pending": "{count} waiting",
 
@@ -277,7 +277,7 @@ const common = {
 
     // Stars: how cleanly a level was solved.
     "stars.label": "Stars",
-    "stars.perfect": "Flawless — no failed commands!",
+    "stars.perfect": "Flawless: no failed commands!",
     "stars.tryAgain": "Replay without failed commands for 3 stars.",
     "stars.improved": "New best!",
     "stars.legend": "★★★ no failed commands · ★★ up to 2 · ★ cleared",
@@ -286,7 +286,7 @@ const common = {
     // Achievements: milestones derived from the save.
     "achievements.title": "Achievements",
     "achievements.subtitle":
-        "Milestones taken straight from your save. They unlock on their own and pay nothing — just bragging rights.",
+        "Milestones taken straight from your save. They unlock on their own and pay nothing, just bragging rights.",
     "achievements.unlocked": "{count} of {total} unlocked",
     "achievements.state.unlocked": "unlocked",
     "achievements.state.locked": "locked",
@@ -368,6 +368,15 @@ const common = {
     "leaderboard.profile.since": "Playing since {date}",
     "leaderboard.profile.achievements": "Achievements ({count}/{total})",
     "leaderboard.profile.arcade": "Arcade bests",
+    "nav.openMenu": "Open menu",
+    "nav.closeMenu": "Close menu",
+    "nav.main": "Main navigation",
+    "footer.madeWith": "Made with {heart} by {author}",
+    "commit.showEmojis": "Show",
+    "commit.hideEmojis": "Hide",
+    "notFound.title": "Page not found",
+    "notFound.text": "This path is not in the repository. The link may be old, or there is a typo in it.",
+    "notFound.home": "Back to the start page",
 };
 
 export default common;

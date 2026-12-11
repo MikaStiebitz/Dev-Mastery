@@ -46,6 +46,7 @@ import { getAvailableStagesForDifficulty } from "~/config/difficulties";
 import { SeasonBanner } from "~/components/seasonal/SeasonBanner";
 import { CoinMultiplierMark } from "~/components/seasonal/CoinMultiplierMark";
 import { useCoinMultiplier } from "~/hooks/useSeasonalEvent";
+import { toStageKey } from "~/lib/stageIds";
 import type { DifficultyLevel } from "~/types";
 
 // Public files carry the basePath (the copy under the hub at devmastery.org/git is served from /git).
@@ -368,7 +369,9 @@ export default function Home() {
 
     // Navigation function to use correct URL structure for [level] dynamic route
     const navigateToLevel = (stageId: string, levelId: number) => {
-        router.push(`/${stageId.toLowerCase()}?stage=${stageId}&level=${levelId}`);
+        // The save can hold a lowercase stage id from an old link; the URL always carries the key.
+        const stageKey = toStageKey(stageId);
+        router.push(`/${stageKey.toLowerCase()}?stage=${stageKey}&level=${levelId}`);
     };
 
     const getStageIcon = (stageId: string) => {
@@ -734,16 +737,18 @@ export default function Home() {
                                 ].map((stat, i) => (
                                     <div
                                         key={stat.label}
-                                        className={`border-gm-line flex min-w-0 items-center gap-3 px-5 py-5 ${i % 2 === 1 ? "border-s-2" : ""} ${i > 1 ? "border-t-2 md:border-t-0" : ""} ${i === 2 ? "md:border-s-2" : ""}`}>
+                                        className={`border-gm-line flex min-w-0 items-center gap-3 px-4 py-5 sm:px-5 ${i % 2 === 1 ? "border-s-2" : ""} ${i > 1 ? "border-t-2 md:border-t-0" : ""} ${i === 2 ? "md:border-s-2" : ""}`}>
+                                        {/* Two stats share a phone's width: the icon tile steps aside
+                                            there, or "Abgeschlossen" and the stage name are cut off. */}
                                         <span
-                                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}
+                                            className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl min-[26rem]:flex ${stat.tone}`}
                                             aria-hidden="true">
                                             {stat.icon}
                                         </span>
                                         <div className="min-w-0">
-                                            <dt className="text-gm-ink-dim text-sm">{stat.label}</dt>
+                                            <dt className="text-gm-ink-dim truncate text-sm">{stat.label}</dt>
                                             <dd
-                                                className="font-display text-gm-ink truncate text-2xl tabular-nums"
+                                                className="font-display text-gm-ink truncate text-xl tabular-nums sm:text-2xl"
                                                 {...(stat.counter ? { "data-counter": stat.value } : {})}>
                                                 {stat.value}
                                             </dd>
@@ -776,16 +781,17 @@ export default function Home() {
                     <section className="container mx-auto px-4 pb-20" data-reveal>
                         <div className="border-gm-lime-edge bg-gm-night mx-auto flex max-w-3xl flex-col items-center gap-5 rounded-[1.4rem] border-2 p-8 text-center shadow-[10px_10px_0_0_var(--color-gm-lime)] sm:p-10">
                             <Award className="text-gm-gold h-12 w-12" aria-hidden="true" />
-                            <h2 className="font-display text-gm-ink text-2xl sm:text-3xl">Difficulty Mastered!</h2>
+                            <h2 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere] sm:text-3xl sm:[overflow-wrap:normal]">
+                                {t("home.mastered.title")}
+                            </h2>
                             <p className="text-gm-ink-soft max-w-prose">
-                                Congratulations! You&apos;ve completed all levels in {currentDifficulty} difficulty.
-                                Ready for the next challenge?
+                                {t("home.mastered.text").replace("{course}", t(`difficulty.${currentDifficulty}`))}
                             </p>
                             <button
                                 type="button"
                                 onClick={() => setCurrentDifficulty(nextDifficulty)}
                                 className="btn-arcade btn-arcade-lime">
-                                Advance to {nextDifficulty} Difficulty
+                                {t("home.mastered.next").replace("{course}", t(`difficulty.${nextDifficulty}`))}
                                 <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </button>
                         </div>
@@ -1082,10 +1088,7 @@ export default function Home() {
                 </section>
             </div>
 
-            <DifficultySelector
-                isOpen={showDifficultySelector}
-                onClose={() => setShowDifficultySelector(false)}
-            />
+            <DifficultySelector isOpen={showDifficultySelector} onClose={() => setShowDifficultySelector(false)} />
 
             <Minigames isOpen={showMinigames} onClose={() => setShowMinigames(false)} />
         </PageLayout>

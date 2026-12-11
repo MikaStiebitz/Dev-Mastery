@@ -25,6 +25,8 @@ const resetLevel1 = createLevel({
     requirements: [
         {
             id: "reset-soft-last-commit",
+            // The level starts with 5 commits: `git reset --soft HEAD` three times moved nowhere and still passed.
+            checkCommitCountAtMost: 4,
             command: "git reset",
             requiresArgs: ["--soft"],
             description: "reset.level1.requirement1.description",
@@ -39,6 +41,7 @@ const resetLevel1 = createLevel({
         },
         {
             id: "reset-soft-head-tilde",
+            checkCommitCountAtMost: 3,
             command: "git reset",
             requiresArgs: ["--soft"],
             description: "reset.level1.requirement3.description",
@@ -117,6 +120,8 @@ const resetLevel2 = createLevel({
     requirements: [
         {
             id: "reset-hard-last-commit",
+            // 6 commits at the start: the first step has to drop at least one, the last at least one more.
+            checkCommitCountAtMost: 5,
             command: "git reset",
             requiresArgs: ["--hard"],
             description: "reset.level2.requirement1.description",
@@ -131,6 +136,7 @@ const resetLevel2 = createLevel({
         },
         {
             id: "reset-hard-head-tilde",
+            checkCommitCountAtMost: 4,
             command: "git reset",
             requiresArgs: ["--hard"],
             description: "reset.level2.requirement3.description",
@@ -304,7 +310,12 @@ const resetLevel4 = createLevel({
         }),
         createRequirement({
             command: "git revert",
-            requiresArgs: ["HEAD"],
+            // Judged by the result, so `git revert @`, the commit's hash or `git revert -n HEAD`
+            // followed by a commit all count: a new commit exists and the bad file is gone again.
+            // Reverting the wrong commit, or resetting instead, does not.
+            requiresArgs: ["any"],
+            checkCommitCountAtLeast: 3,
+            checkFileNotContains: { path: "/src/hotfix.js", text: "patch" },
             description: "reset.level4.requirement2.description",
             successMessage: "reset.level4.requirement2.success",
             id: "revert-head",

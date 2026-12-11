@@ -73,7 +73,9 @@ export class StashCommand implements Command {
                 if (repo.getStashEntries().length === 0) return ["No stash entries found."];
                 const dropped = repo.dropStash(n);
                 if (!dropped) return [`error: stash@{${n}} is not a valid reference`];
-                return quiet ? [] : [`Dropped stash@{${n}} (${this.shortId(dropped.base, dropped.message)})`];
+                return quiet
+                    ? []
+                    : [`Dropped ${this.refAsGitEchoesIt(rest[0], n)} (${this.shortId(dropped.base, dropped.message)})`];
             }
             case "clear":
                 repo.clearStash();
@@ -178,6 +180,11 @@ export class StashCommand implements Command {
         return diffStatLines(repo.treeStat(baseTree, after));
     }
 
+    /** Git echoes `stash@{1}` the way it was typed; with no ref (or a bare number) it prints the full ref. */
+    private refAsGitEchoesIt(ref: string | undefined, n: number): string {
+        return ref?.startsWith("stash@{") ? ref : `refs/stash@{${n}}`;
+    }
+
     private apply(
         context: CommandContext,
         mode: "pop" | "apply",
@@ -207,7 +214,9 @@ export class StashCommand implements Command {
         if (!quiet) lines.push(...longStatus(context));
         if (mode === "pop") {
             repo.dropStash(n);
-            if (!quiet) lines.push(`Dropped refs/stash@{${n}} (${this.shortId(entry.base, entry.message)})`);
+            if (!quiet) {
+                lines.push(`Dropped ${this.refAsGitEchoesIt(ref, n)} (${this.shortId(entry.base, entry.message)})`);
+            }
         }
         return lines;
     }

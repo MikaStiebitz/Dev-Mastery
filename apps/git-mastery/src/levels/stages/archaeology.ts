@@ -170,8 +170,8 @@ const archaeologyLevel1 = createLevel({
             id: "git-log",
         }),
         createRequirement({
+            // A bare `git show` shows the last commit.
             command: "git show",
-            requiresArgs: ["any"],
             description: "archaeology.level1.requirement3.description",
             successMessage: "archaeology.level1.requirement3.success",
             id: "git-show",
@@ -369,6 +369,8 @@ const archaeologyLevel3 = createLevel({
         createRequirement({
             command: "git branch",
             requiresArgs: ["any"],
+            // Done as soon as there is a new branch, however it was created (`git switch -c` too).
+            checkBranchExists: "*",
             description: "archaeology.level3.requirement3.description",
             successMessage: "archaeology.level3.requirement3.success",
             id: "git-branch",
@@ -427,16 +429,20 @@ const archaeologyLevel4 = createLevel({
     requirements: [
         createRequirement({
             command: "git restore",
-            alternativeCommands: ["git reset *"],
+            // `git reset` (with or without a path) is the classic way to unstage.
+            alternativeCommands: ["git reset"],
             requiresArgs: ["--staged"],
+            checkNotStaged: "/config.js",
             description: "archaeology.level4.requirement1.description",
             successMessage: "archaeology.level4.requirement1.success",
             id: "unstage-config",
         }),
         createRequirement({
             command: "git restore",
-            alternativeCommands: ["git checkout --"],
+            alternativeCommands: ["git checkout"],
             requiresArgs: ["any"],
+            // The garbled notes have to be gone, whichever command threw them away.
+            checkNotModified: "/notes.md",
             description: "archaeology.level4.requirement2.description",
             successMessage: "archaeology.level4.requirement2.success",
             id: "restore-notes",

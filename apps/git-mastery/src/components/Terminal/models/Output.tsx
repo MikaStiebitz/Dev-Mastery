@@ -18,13 +18,15 @@ export function TerminalOutput({
                 ref={scrollAreaRef}>
                 <div ref={outputContainerRef} className="pb-4">
                     {terminalOutput.map((line, i) => (
-                        <div key={i} className="break-words whitespace-pre-wrap">
+                        <div key={i} className="[unicode-bidi:plaintext] break-words whitespace-pre-wrap">
                             {renderTerminalOutput(line)}
                         </div>
                     ))}
 
                     {isLevelCompleted && !isPlaygroundMode && (
-                        <div className="mt-3 rounded-[0.85rem] border-2 border-[var(--term-success)] bg-[var(--term-success)] px-3 py-2 text-center font-sans text-sm font-semibold text-[var(--term-bg)]">
+                        <div
+                            dir="auto"
+                            className="mt-3 rounded-[0.85rem] border-2 border-[var(--term-success)] bg-[var(--term-success)] px-3 py-2 text-center font-sans text-sm font-semibold text-[var(--term-bg)]">
                             {completedLabel ?? t("terminal.levelCompleted")}
                         </div>
                     )}

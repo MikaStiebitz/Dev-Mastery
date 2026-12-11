@@ -296,7 +296,7 @@ function CertificateCard({
                 <div>
                     <h3 className="font-display text-gm-ink text-lg leading-tight">{certificate.title}</h3>
                     <p className="text-gm-ink-dim text-sm">
-                        {certificate.level} ·{" "}
+                        {t(`difficulty.${certificate.difficultyId}`)} ·{" "}
                         {fill(t("exam.certificates.levels"), {
                             done: certificate.levelsDone,
                             total: certificate.levelsTotal,

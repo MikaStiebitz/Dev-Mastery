@@ -253,10 +253,10 @@ describe("playing levels with cards", () => {
 
     it("Merge 1: drop `git merge` on the other branch in the graph", () => {
         const game = startLevel("Merge", 1);
-        const other = Object.keys(game.gitRepository.getBranchHeads()).find(
-            b => b !== game.gitRepository.getCurrentBranch(),
-        )!;
-        game.play("merge", other);
+        // Dropping it on main merges nothing ("Already up to date."), so that does not count.
+        game.play("merge", "main");
+        expect(game.isCompleted()).toBe(false);
+        game.play("merge", "feature/user-auth");
         expect(game.isCompleted()).toBe(true);
     });
 
