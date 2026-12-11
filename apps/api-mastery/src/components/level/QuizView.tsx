@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { RichText } from "~/components/RichText";
 import type { QuizLevel } from "~/content/types";
@@ -16,6 +16,20 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
     const [picked, setPicked] = useState<number | null>(null);
     const [mistakes, setMistakes] = useState(0);
     const [done, setDone] = useState(false);
+
+    const heading = useRef<HTMLHeadingElement>(null);
+    const summary = useRef<HTMLDivElement>(null);
+    const mounted = useRef(false);
+
+    // The button that was just pressed is gone on the next screen. Put the focus on what replaced it,
+    // so a keyboard or screen reader user continues from the new question (or the result).
+    useEffect(() => {
+        if (!mounted.current) {
+            mounted.current = true;
+            return;
+        }
+        (done ? summary.current : heading.current)?.focus();
+    }, [index, done]);
 
     const question = level.questions[index]!;
     const last = index === level.questions.length - 1;
@@ -49,11 +63,11 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
         <div className="grid gap-5">
             <Lesson paragraphs={level.lesson} />
             {done ? (
-                <div className="gm-panel p-6 text-center" role="status">
+                <div ref={summary} tabIndex={-1} className="gm-panel p-6 text-center outline-none" role="status">
                     <p className="font-display text-gm-ink text-2xl">
                         {t("quiz.result", { right: level.questions.length - Math.min(mistakes, level.questions.length), count: level.questions.length })}
                     </p>
-                    <p className="text-gm-ink-soft mt-2">{mistakes === 0 ? t("quiz.perfect") : t("quiz.mistakes", { count: mistakes })}</p>
+                    <p className="text-gm-ink-soft mt-2">{mistakes === 0 ? t("quiz.perfect") : mistakes === 1 ? t("quiz.mistakesOne") : t("quiz.mistakes", { count: mistakes })}</p>
                     {mistakes > 0 && (
                         <button type="button" onClick={restart} className="btn-arcade btn-arcade-night btn-arcade-sm mt-5">
                             {t("quiz.retry")}
@@ -65,7 +79,7 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
                     <p className="text-gm-ink-dim mb-3 text-sm font-semibold tabular-nums">
                         {t("quiz.question", { index: index + 1, count: level.questions.length })}
                     </p>
-                    <h2 className="text-gm-ink text-lg font-bold">
+                    <h2 ref={heading} tabIndex={-1} className="text-gm-ink text-lg font-bold outline-none">
                         <RichText text={pick(question.prompt)} />
                     </h2>
                     <ul className="mt-4 grid gap-2" role="radiogroup" aria-label={pick(question.prompt)}>
@@ -79,14 +93,15 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
                                         type="button"
                                         role="radio"
                                         aria-checked={isPicked}
-                                        disabled={checked}
+                                        // Not `disabled`: that would drop the keyboard focus from the answer just given.
+                                        aria-disabled={checked}
                                         onClick={() => choose(position)}
-                                        className={`focus-visible:outline-gm-cyan flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-2 text-start transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-default ${
+                                        className={`focus-visible:outline-gm-cyan flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-2 text-start transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 aria-disabled:cursor-default ${
                                             showRight
                                                 ? "border-gm-lime-edge bg-gm-deep"
                                                 : showWrong
                                                   ? "border-gm-coral-edge bg-gm-deep"
-                                                  : "border-gm-line bg-gm-night hover:border-gm-grape-hi"
+                                                  : `border-gm-line bg-gm-night ${checked ? "" : "hover:border-gm-grape-hi"}`
                                         }`}>
                                         <span
                                             aria-hidden="true"

@@ -85,7 +85,13 @@ export function statusClass(status: number, networkError?: string): StatusClass 
 
 /** `content-type` → `Content-Type`; `x-api-key` → `X-API-Key` for the few names that are usually shouted. */
 export function canonicalHeader(name: string): string {
-    const shouted: Record<string, string> = { "x-api-key": "X-API-Key", etag: "ETag", www: "WWW" };
+    const shouted: Record<string, string> = {
+        "x-api-key": "X-API-Key",
+        etag: "ETag",
+        www: "WWW",
+        "x-ratelimit-limit": "X-RateLimit-Limit",
+        "x-ratelimit-remaining": "X-RateLimit-Remaining",
+    };
     const lower = name.toLowerCase();
     if (shouted[lower]) return shouted[lower]!;
     return lower

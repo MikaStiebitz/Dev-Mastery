@@ -53,9 +53,12 @@ function PairRows({
             )}
             {rows.length === 0 && <p className="text-gm-ink-dim text-sm">{emptyText}</p>}
             {rows.map(([name, value], index) => (
-                <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+                <div
+                    key={index}
+                    // On a phone the name sits above its value, so neither is cut off; side by side from `sm` up.
+                    className="border-gm-line grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b-2 pb-2 last-of-type:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0">
                     <input
-                        className={fieldClass}
+                        className={`${fieldClass} col-start-1`}
                         value={name}
                         list={suggestions ? list : undefined}
                         aria-label={`${nameLabel} ${index + 1}`}
@@ -66,7 +69,7 @@ function PairRows({
                         onChange={event => edit(index, 0, event.target.value)}
                     />
                     <input
-                        className={fieldClass}
+                        className={`${fieldClass} col-start-1 row-start-2 sm:col-start-2 sm:row-start-1`}
                         value={value}
                         aria-label={`${valueLabel} ${index + 1}`}
                         placeholder={valueLabel}
@@ -79,7 +82,7 @@ function PairRows({
                         type="button"
                         onClick={() => onChange(rows.filter((_, other) => other !== index))}
                         aria-label={`${removeLabel} ${index + 1}`}
-                        className="text-gm-ink-dim hover:text-gm-coral focus-visible:outline-gm-cyan grid h-10 w-10 cursor-pointer place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2">
+                        className="text-gm-ink-dim hover:text-gm-coral focus-visible:outline-gm-cyan col-start-2 row-span-2 row-start-1 grid h-10 w-10 cursor-pointer place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 sm:col-start-3 sm:row-span-1">
                         <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                 </div>
@@ -264,7 +267,7 @@ export function RequestEditor({
 
             {onReset && (
                 <div className="border-gm-line mt-3 flex justify-end border-t-2 pt-3">
-                    <button type="button" onClick={onReset} className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-lg px-2 text-xs font-bold focus-visible:outline-3 focus-visible:outline-offset-2">
+                    <button type="button" onClick={onReset} className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-lg px-2 text-xs font-bold focus-visible:outline-3 focus-visible:outline-offset-2">
                         {t("editor.reset")}
                     </button>
                 </div>

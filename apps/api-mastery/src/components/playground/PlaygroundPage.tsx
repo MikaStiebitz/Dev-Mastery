@@ -58,7 +58,7 @@ export function PlaygroundPage() {
                                     type="checkbox"
                                     checked={options[key]}
                                     onChange={event => setOptions({ ...options, [key]: event.target.checked })}
-                                    className="accent-gm-cyan h-4 w-4"
+                                    className="accent-gm-cyan h-4 w-4 shrink-0"
                                 />
                                 {label}
                             </label>

@@ -106,7 +106,7 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 aria-label={t("certificate.heading")}>
                                 <div className="rounded-[0.9rem] border-2 border-[#5a3927] px-5 py-10 text-center sm:px-12 sm:py-14">
                                     <p className="text-sm font-bold tracking-[0.2em] text-[#f0834e] uppercase">API Mastery</p>
-                                    <h2 className="font-display mt-3 text-[clamp(1.6rem,4.5vw,2.6rem)] leading-tight [text-wrap:balance]">
+                                    <h2 className="font-display mt-3 text-[clamp(1.35rem,4.5vw,2.6rem)] leading-tight hyphens-auto [overflow-wrap:anywhere] [text-wrap:balance]">
                                         {t("certificate.heading")}
                                     </h2>
                                     <p className="mt-8 text-sm text-[#e0d1c4]">{t("certificate.awardedTo")}</p>

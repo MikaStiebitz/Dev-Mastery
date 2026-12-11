@@ -84,7 +84,7 @@ export const examDe: Record<keyof typeof examEn, string> = {
     "exam.unknown": "Diese Prüfung gibt es nicht.",
 
     "certificate.title": "Zertifikat",
-    "certificate.heading": "Teilnahmezertifikat",
+    "certificate.heading": "Abschlusszertifikat",
     "certificate.awardedTo": "Hiermit wird bestätigt, dass",
     "certificate.nameLabel": "Name auf dem Zertifikat",
     "certificate.namePlaceholder": "Dein Name",

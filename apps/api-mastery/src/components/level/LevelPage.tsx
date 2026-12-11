@@ -16,7 +16,9 @@ import { starsFor } from "~/lib/grade";
 import { estimateMinutes, KIND_ICONS, kindKey } from "~/lib/levels";
 import { progressStore, useHydrated } from "~/lib/progress";
 
-import { ChallengeView } from "./ChallengeView";
+import { clearSavedSession } from "~/lib/useWorkbench";
+
+import { ChallengeView, sessionKey } from "./ChallengeView";
 import { QuizView } from "./QuizView";
 
 export function LevelPage({ id }: { id: string }) {
@@ -60,6 +62,15 @@ export function LevelPage({ id }: { id: string }) {
     const following = all[position + 1];
     const lastOfCourse = resolved.index === course.levels.length - 1;
     const next = nextOpenLevel(apiApp, progress, resolved.course);
+    const onward = lastOfCourse
+        ? { href: examPath(course.id), label: t("level.toExam") }
+        : following
+          ? { href: levelPath(following.level.id), label: t("level.next") }
+          : null;
+    const replay = () => {
+        clearSavedSession(sessionKey(id));
+        setRun(value => value + 1);
+    };
 
     return (
         <PageLayout>
@@ -110,7 +121,7 @@ export function LevelPage({ id }: { id: string }) {
                         </div>
                     ) : (
                         <div key={run}>
-                            {level.kind === "challenge" && <ChallengeView level={level} onSolved={solved} />}
+                            {level.kind === "challenge" && <ChallengeView level={level} onSolved={solved} next={onward} />}
                             {level.kind === "quiz" && <QuizView level={level} onSolved={solved} />}
                         </div>
                     )}
@@ -147,7 +158,7 @@ export function LevelPage({ id }: { id: string }) {
                             )}
                             <span className="flex flex-wrap items-center gap-3">
                                 {record && (
-                                    <button type="button" onClick={() => setRun(value => value + 1)} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                                    <button type="button" onClick={replay} className="btn-arcade btn-arcade-night btn-arcade-sm">
                                         {t("level.replay")}
                                     </button>
                                 )}

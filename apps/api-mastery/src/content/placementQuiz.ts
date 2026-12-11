@@ -165,7 +165,7 @@ export const API_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Preflight", "Preflight"),
         prompt: L(
             "Before a cross-origin DELETE, which request does the browser send first?",
-            "Welche Anfrage schickt der Browser vor einem Cross-Origin-DELETE zuerst?",
+            "Welchen Request schickt der Browser vor einem Cross-Origin-DELETE zuerst?",
         ),
         options: [same("OPTIONS"), same("HEAD"), same("GET"), same("TRACE")],
         answer: 0,

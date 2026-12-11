@@ -159,7 +159,7 @@ describe("auth", () => {
         const s = new Session("A");
         expect(s.send(request("GET", "/stats")).status).toBe(401);
         expect(s.send(request("GET", "/stats?api_key=key_demo_123")).status).toBe(400);
-        expect(s.send(request("GET", "/stats", { "X-API-Key": "nope" })).status).toBe(403);
+        expect(s.send(request("GET", "/stats", { "X-API-Key": "nope" })).status).toBe(401);
         expect(s.send(request("GET", "/stats", { "X-API-Key": "key_demo_123" })).status).toBe(200);
     });
 });

@@ -1,0 +1,277 @@
+import { describe, expect, it } from "vitest";
+
+import { ALL_LEVELS, EXAMS } from "~/content";
+import type { TaskBase } from "~/content/types";
+import { grade, startTask, type Grade } from "~/lib/grade";
+import { request } from "~/sim/http";
+import { negotiate } from "~/sim/server";
+import { Session } from "~/sim/session";
+
+/**
+ * The content tests prove that every task is solved by its reference solution. These go one step
+ * further: other correct ways to send the same thing must pass too, and sloppy shortcuts must not.
+ */
+
+function task(id: string): TaskBase {
+    const level = ALL_LEVELS.find(entry => entry.level.id === id)?.level;
+    if (level && level.kind === "challenge") return level;
+    for (const exam of Object.values(EXAMS)) {
+        const found = exam.pool.find(entry => entry.id === id);
+        if (found) return found;
+    }
+    throw new Error(`No task "${id}"`);
+}
+
+type Step = [method: string, url: string, headers?: Record<string, string>, body?: string] | number;
+
+/** Plays requests (and waits, as plain numbers) on a task. A function step reads earlier answers. */
+function play(id: string, steps: (Step | ((session: Session) => Step))[]): Grade {
+    const target = task(id);
+    const session = startTask(target);
+    for (const raw of steps) {
+        const step = typeof raw === "function" ? raw(session) : raw;
+        if (typeof step === "number") session.wait(step);
+        else session.send(request(step[0], step[1], step[2] ?? {}, step[3] ?? ""));
+    }
+    return grade(target, session);
+}
+
+const JSON_TYPE = { "Content-Type": "application/json" };
+const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
+const last = (session: Session) => session.exchanges[session.exchanges.length - 1]!;
+const field = (session: Session, name: string, index = -1) => {
+    const entry = index < 0 ? last(session) : session.exchanges[index]!;
+    return String((entry.json as Record<string, unknown>)[name]);
+};
+
+describe("other correct requests pass", () => {
+    it("takes a full URL, a lower-case method and a trailing slash", () => {
+        expect(play("first-request", [["get", "https://api.shelf.test/books/"]]).complete).toBe(true);
+    });
+
+    it("takes query parameters in any order", () => {
+        expect(play("combine-filters", [["GET", "/books?min_rating=4.4&min_year=1980&genre=fantasy"]]).solved).toBe(
+            true,
+        );
+    });
+
+    it("takes the token of a second login and a lower-case scheme", () => {
+        const login: Step = ["POST", "/auth/login", JSON_TYPE, '{"email":"ada@example.com","password":"pages-1"}'];
+        const result = play("login-token", [
+            login,
+            login,
+            session => ["GET", "/me", { authorization: `bearer ${field(session, "access_token")}` }],
+        ]);
+        expect(result.complete).toBe(true);
+    });
+
+    it("follows a redirect that carries a query", () => {
+        expect(
+            play("follow-redirect", [
+                ["GET", "/v1/books/2"],
+                ["GET", "/books/2?expand=author"],
+            ]).done[1],
+        ).toBe(true);
+    });
+
+    it("does not punish one request with another page size in a feed", () => {
+        const pages = (limit: number): (Step | ((session: Session) => Step))[] => [
+            ["GET", `/events?limit=${limit}`],
+            ...Array.from({ length: 6 }, () => (session: Session): Step => {
+                const cursor = (last(session).json as Record<string, unknown>).next_cursor;
+                return typeof cursor === "string"
+                    ? ["GET", `/events?limit=${limit}&after=${encodeURIComponent(cursor)}`]
+                    : ["GET", `/events?limit=${limit}`];
+            }),
+        ];
+        expect(play("cursor-feed", [["GET", "/events"], ...pages(4)]).complete).toBe(true);
+        expect(play("a2-feed", [["GET", "/events"], ...pages(5)]).complete).toBe(true);
+        // Reading it all in one go is still not the task.
+        expect(play("cursor-feed", [["GET", "/events?limit=50"]]).complete).toBe(false);
+    });
+
+    it("lets a careful client stay under the rate limit without ever seeing a 429", () => {
+        const read = (id: number): Step => ["GET", `/books/${id}`];
+        expect(
+            play("rate-limit", [read(1), read(2), read(3), read(4), read(5), 10, read(6), read(7), read(8)]).complete,
+        ).toBe(true);
+    });
+});
+
+describe("sloppy answers fail", () => {
+    it("wants the token to have expired, not just any 401", () => {
+        const result = play("refresh-token", [
+            ["POST", "/oauth/token", FORM, "grant_type=password&username=ada%40example.com&password=pages-1"],
+            ["GET", "/me"],
+            session => [
+                "POST",
+                "/oauth/token",
+                FORM,
+                `grant_type=refresh_token&refresh_token=${field(session, "refresh_token", 0)}`,
+            ],
+            session => ["GET", "/me", { Authorization: `Bearer ${field(session, "access_token")}` }],
+        ]);
+        expect(result.done[0]).toBe(false);
+        expect(result.complete).toBe(false);
+    });
+
+    it("wants the full Retry-After after a 503, and says when the run is lost", () => {
+        const short = play("retry-503", [["GET", "/flaky"], 1, ["GET", "/flaky"], 2, ["GET", "/flaky"]]);
+        expect(short.done).toEqual([true, false]);
+        expect(short.lost).toEqual([1]);
+        const patient = play("retry-503", [["GET", "/flaky"], 1, 1, ["GET", "/flaky"], 2, ["GET", "/flaky"]]);
+        expect(patient.complete).toBe(true);
+        expect(patient.lost).toEqual([]);
+        // A 503 alone ticks nothing: the wait has to happen first.
+        expect(play("retry-503", [["GET", "/flaky"]]).done).toEqual([false, false]);
+        expect(play("retry-503", [["GET", "/flaky"], 2]).done).toEqual([false, true]);
+        // Nothing is ticked before anything was sent.
+        expect(play("retry-503", []).done).toEqual([false, false]);
+        expect(play("rate-limit", []).done).toEqual([false, false]);
+    });
+
+    it("marks a rate-limit run as lost after hammering on", () => {
+        const read = (id: number): Step => ["GET", `/books/${id}`];
+        const result = play("rate-limit", [read(1), read(2), read(3), read(4), read(5), read(6), read(6)]);
+        expect(result.lost).toEqual([1]);
+    });
+
+    it("catches the genre shortcut for the two oldest books on the hidden dataset", () => {
+        const result = play("b2-two-oldest", [["GET", "/books?genre=classic"]]);
+        expect(result.solved).toBe(true);
+        expect(result.onlyHere).toBe(true);
+    });
+
+    it("wants a real preflight from the foreign origin", () => {
+        expect(play("cors-denied", [["OPTIONS", "/books/1", { Origin: "https://evil.example" }]]).done[0]).toBe(false);
+        expect(
+            play("cors-denied", [
+                ["OPTIONS", "/books/1", { Origin: "https://evil.example", "Access-Control-Request-Method": "POST" }],
+            ]).done[0],
+        ).toBe(true);
+    });
+
+    it("does not count looking at an empty delivery list", () => {
+        const result = play("webhook-create", [["GET", "/webhooks/deliveries"]]);
+        expect(result.done[2]).toBe(false);
+    });
+
+    it("does not count a replayed refusal as a safe retry", () => {
+        const login: Step = ["POST", "/auth/login", JSON_TYPE, '{"email":"ada@example.com","password":"pages-1"}'];
+        const borrow =
+            (key?: string) =>
+            (session: Session): Step => [
+                "POST",
+                "/loans",
+                {
+                    ...JSON_TYPE,
+                    Authorization: `Bearer ${field(session, "access_token", 0)}`,
+                    ...(key ? { "Idempotency-Key": key } : {}),
+                },
+                '{"book_id":5}',
+            ];
+        // The loan came from a POST without a key; the keyed pair only ever got 409 and its replay.
+        const result = play("idempotency", [login, borrow(), borrow("k"), borrow("k")]);
+        expect(result.done).toEqual([true, false, true]);
+        expect(play("idempotency", [login, borrow("k"), borrow("k")]).complete).toBe(true);
+    });
+
+    it("notices a PATCH that changes more than it should", () => {
+        expect(play("patch-book", [["PATCH", "/books/4", JSON_TYPE, '{"year":1935,"copies":9}']]).done).toEqual([
+            true,
+            true,
+            false,
+        ]);
+        expect(play("patch-book", [["PATCH", "/books/4", JSON_TYPE, '{"year":1935}']]).complete).toBe(true);
+    });
+});
+
+describe("the simulator keeps to HTTP", () => {
+    it("negotiates the content type by specificity and weight", () => {
+        const offered = ["application/json", "text/csv"];
+        expect(negotiate(undefined, offered)).toBe("application/json");
+        expect(negotiate("*/*", offered)).toBe("application/json");
+        expect(negotiate("text/*", offered)).toBe("text/csv");
+        expect(negotiate("text/csv, application/json;q=0.5", offered)).toBe("text/csv");
+        expect(negotiate("application/json;q=0.2, text/csv;q=0.8", offered)).toBe("text/csv");
+        expect(negotiate("text/csv;q=0, */*", offered)).toBe("application/json");
+        expect(negotiate("TEXT/CSV; charset=utf-8", offered)).toBe("text/csv");
+        expect(negotiate("image/png", offered)).toBeNull();
+        expect(negotiate("application/json;q=0", ["application/json"])).toBeNull();
+    });
+
+    it("answers a list by the Accept header and says so in Vary", () => {
+        const session = new Session("A");
+        const csv = session.send(request("GET", "/books", { Accept: "text/*" }));
+        expect(csv.status).toBe(200);
+        expect(csv.response.headers["content-type"]).toContain("text/csv");
+        expect(csv.response.headers["vary"]).toBe("Accept");
+        expect(session.send(request("GET", "/books", { Accept: "image/png" })).status).toBe(406);
+    });
+
+    it("lists in Allow the methods each URL really takes when asked with OPTIONS", () => {
+        const session = new Session("A");
+        const allow = (path: string) => session.send(request("OPTIONS", path)).response.headers["allow"];
+        expect(allow("/auth/login")).toBe("POST, OPTIONS");
+        expect(allow("/oauth/token")).toBe("POST, OPTIONS");
+        expect(allow("/webhooks")).toBe("GET, POST, OPTIONS");
+        expect(allow("/webhooks/1")).toBe("GET, PATCH, DELETE, OPTIONS");
+        expect(allow("/loans/1")).toBe("GET, PATCH, OPTIONS");
+        expect(allow("/graphql/schema")).toBe("GET, OPTIONS");
+        // The 405 for a method the URL does not take names the same list.
+        const refused = session.send(request("GET", "/auth/login"));
+        expect(refused.status).toBe(405);
+        expect(refused.response.headers["allow"]).toBe("POST, OPTIONS");
+    });
+
+    it("answers 401, not 403, for an API key it does not know", () => {
+        const answer = new Session("A").send(request("GET", "/stats", { "X-API-Key": "nope" }));
+        expect(answer.status).toBe(401);
+        expect(answer.response.headers["www-authenticate"]).toBe("ApiKey");
+    });
+
+    it("treats the same JSON with other spacing as the same idempotent request", () => {
+        const session = new Session("A");
+        session.send(request("POST", "/auth/login", JSON_TYPE, '{"email":"ada@example.com","password":"pages-1"}'));
+        const auth = {
+            ...JSON_TYPE,
+            Authorization: `Bearer ${field(session, "access_token")}`,
+            "Idempotency-Key": "k-1",
+        };
+        expect(session.send(request("POST", "/loans", auth, '{"book_id":5}')).status).toBe(201);
+        const again = session.send(request("POST", "/loans", auth, '{ "book_id": 5 }'));
+        expect(again.status).toBe(201);
+        expect(again.response.headers["idempotent-replayed"]).toBe("true");
+        expect(session.send(request("POST", "/loans", auth, '{"book_id":2}')).status).toBe(422);
+    });
+
+    it("replays a refusal under the same key instead of deciding again", () => {
+        const session = new Session("A");
+        session.send(request("POST", "/auth/login", JSON_TYPE, '{"email":"ada@example.com","password":"pages-1"}'));
+        const auth = { ...JSON_TYPE, Authorization: `Bearer ${field(session, "access_token")}` };
+        expect(session.send(request("POST", "/loans", auth, '{"book_id":5}')).status).toBe(201);
+        const keyed = { ...auth, "Idempotency-Key": "k-2" };
+        expect(session.send(request("POST", "/loans", keyed, '{"book_id":5}')).status).toBe(409);
+        const again = session.send(request("POST", "/loans", keyed, '{"book_id":5}'));
+        expect(again.status).toBe(409);
+        expect(again.response.headers["idempotent-replayed"]).toBe("true");
+    });
+
+    it("rejects a GraphQL variable that was never declared or has the wrong type", () => {
+        const session = new Session("A");
+        const ask = (query: string) =>
+            session.send(
+                request("POST", "/graphql", JSON_TYPE, JSON.stringify({ query, variables: { genre: "MYSTERY" } })),
+            ).json as { data?: unknown; errors?: { message: string }[] };
+        expect(ask("{ books(genre: $genre) { title } }").errors?.[0]?.message).toBe(
+            'Variable "$genre" is not defined.',
+        );
+        expect(ask("query Q($genre: String!) { books(genre: $genre) { title } }").errors?.[0]?.message).toBe(
+            'Variable "$genre" of type "String!" used in position expecting type "Genre".',
+        );
+        expect(ask("query Q($genre: Genre) { books(genre: $genre) { title } }").errors).toBeUndefined();
+        expect(ask("query Q($id: ID) { book(id: $id) { title } }").errors?.[0]?.message).toBe(
+            'Variable "$id" of type "ID" used in position expecting type "ID!".',
+        );
+    });
+});
