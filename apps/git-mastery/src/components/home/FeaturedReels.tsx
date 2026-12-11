@@ -47,7 +47,7 @@ export function FeaturedReels() {
                         href={reel.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`${t("home.featured.watch")} — @${reel.handle}`}
+                        aria-label={`${t("home.featured.watch")}: @${reel.handle}`}
                         className="group border-gm-line bg-gm-night focus-visible:outline-gm-cyan hover:border-gm-grape-hi flex h-full flex-col overflow-hidden rounded-[1.4rem] border-2 shadow-[0_5px_0_var(--color-gm-line)] transition-[transform,box-shadow,border-color] duration-150 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:shadow-[0_9px_0_var(--color-gm-line)] focus-visible:outline-3 focus-visible:outline-offset-4 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                         <figure className="m-0 flex h-full flex-col">
                             <div className="bg-gm-void relative flex flex-1 flex-col justify-between gap-5 [background-image:radial-gradient(var(--color-gm-line)_1.5px,transparent_1.6px)] [background-size:18px_18px] p-5">

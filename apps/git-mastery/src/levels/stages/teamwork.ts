@@ -165,6 +165,8 @@ const teamworkLevel2 = createLevel({
         },
         {
             id: "resolve-conflict-markers",
+            // The conflict only counts as resolved once the markers are out of the file.
+            checkFileNotContains: { path: "/src/auth/login.js", text: "<<<<<<<" },
             objectiveId: 3, // Objective 3: Resolve merge conflict markers
             command: "", // State-based check
             checkFileChanged: "/src/auth/login.js",
@@ -173,6 +175,7 @@ const teamworkLevel2 = createLevel({
         },
         {
             id: "stage-resolved-conflict",
+            checkFileNotContains: { path: "/src/auth/login.js", text: "<<<<<<<" },
             objectiveId: 4, // Objective 4: Stage and commit the merged solution
             command: "git add",
             description: "teamwork.level2.requirement5.description",
@@ -180,6 +183,7 @@ const teamworkLevel2 = createLevel({
         },
         {
             id: "commit-merge-resolution",
+            checkFileNotContains: { path: "/src/auth/login.js", text: "<<<<<<<" },
             objectiveId: 4, // Objective 4: Stage and commit the merged solution (both add AND commit needed)
             command: "git commit",
             description: "teamwork.level2.requirement5.description",
@@ -214,6 +218,9 @@ const teamworkLevel2 = createLevel({
                     files: ["/src/auth/login.js", "/src/auth/signup.js"],
                 },
             ],
+            // The team's repository is set up to merge on pull. Without a setting like this, Git refuses
+            // a plain `git pull` once both sides have new commits and asks how to combine them.
+            config: { "pull.rebase": "false" },
             // Sarah's changes waiting on remote
             remoteCommits: [
                 {
@@ -434,6 +441,8 @@ const teamworkLevel5 = createLevel({
             requiresArgs: ["--rebase"],
             // The teammate's commit has to be in your history afterwards.
             checkCommitMessageContains: "Update changelog for 2.3",
+            // ...and it has to get there without a merge commit: that is the point of the level.
+            checkLinearHistory: true,
             description: "teamwork.level5.requirement2.description",
             successMessage: "teamwork.level5.requirement2.success",
         }),

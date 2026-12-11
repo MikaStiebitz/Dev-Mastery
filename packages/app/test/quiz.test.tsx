@@ -207,7 +207,7 @@ describe("the quiz in the first-visit dialog", () => {
             answerShown(index < 6);
         }
         expect(screen.getByText("6 of 8 right")).toBeInTheDocument();
-        expect(screen.getByText("We suggest the Pro course.")).toBeInTheDocument();
+        expect(screen.getByText("Our suggestion: Pro.")).toBeInTheDocument();
         const known = screen.getByRole("heading", { name: "You already know" }).parentElement!;
         expect(within(known).getAllByRole("listitem")).toHaveLength(6);
 
@@ -230,9 +230,64 @@ describe("the quiz in the first-visit dialog", () => {
         });
         expect(screen.getByText("1 von 8 richtig")).toBeInTheDocument();
         expect(screen.getByText(/Die Zeit ist um/)).toBeInTheDocument();
-        expect(screen.getByText("Wir empfehlen dir den Kurs Einsteiger.")).toBeInTheDocument();
+        expect(screen.getByText("Unser Vorschlag: Einsteiger.")).toBeInTheDocument();
         // Nothing saved until the learner follows the link.
         expect(store.read().placement).toBeUndefined();
+    });
+
+    it("ignores the second click of a double click and a held key, which would answer an unread question", () => {
+        const store = createProgressStore(demoApp);
+        render(<PlacementDialog store={store} language="en" levelHref={id => `/levels/${id}/`} />);
+        fireEvent.click(screen.getByRole("button", { name: /Quick test, one minute/ }));
+
+        const first = screen.getAllByRole("button").find(button => / right$/.test(button.textContent ?? ""))!;
+        fireEvent.click(first, { detail: 1 });
+        expect(screen.getByText("Question 2 of 8", { selector: "span" })).toBeInTheDocument();
+        // The next question's options are under the pointer already when the second click lands.
+        const second = screen.getAllByRole("button").find(button => / right$/.test(button.textContent ?? ""))!;
+        fireEvent.click(second, { detail: 2 });
+        expect(screen.getByText("Question 2 of 8", { selector: "span" })).toBeInTheDocument();
+
+        fireEvent.keyDown(second, { key: "1", repeat: true });
+        fireEvent.keyDown(second, { key: "1", ctrlKey: true });
+        expect(screen.getByText("Question 2 of 8", { selector: "span" })).toBeInTheDocument();
+        fireEvent.keyDown(second, { key: "1" });
+        expect(screen.getByText("Question 3 of 8", { selector: "span" })).toBeInTheDocument();
+    });
+
+    it("puts the focus on each question, the first too, and on the score at the end", () => {
+        const store = createProgressStore(demoApp);
+        render(<PlacementDialog store={store} language="en" levelHref={id => `/levels/${id}/`} />);
+        fireEvent.click(screen.getByRole("button", { name: /Quick test, one minute/ }));
+        expect(document.activeElement).toHaveTextContent(/^b\d\?$/);
+        // So the keys work at once, without a click into the question first.
+        fireEvent.keyDown(document.activeElement!, { key: "2" });
+        expect(screen.getByText("Question 2 of 8", { selector: "span" })).toBeInTheDocument();
+        expect(document.activeElement).toHaveTextContent(/^b\d\?$/);
+
+        for (let index = 1; index < 8; index += 1) answerShown(true);
+        expect(document.activeElement).toHaveTextContent(/of 8 right$/);
+    });
+
+    it("tells a screen reader the time at 30 and at 10 seconds, not every second", () => {
+        vi.useFakeTimers();
+        const store = createProgressStore(demoApp);
+        render(<PlacementDialog store={store} language="en" levelHref={id => `/levels/${id}/`} />);
+        fireEvent.click(screen.getByRole("button", { name: /Quick test, one minute/ }));
+        const call = () => screen.getByRole("status").textContent;
+        expect(call()).toBe("");
+        act(() => {
+            vi.advanceTimersByTime(31_000);
+        });
+        expect(call()).toBe("30 seconds left");
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+        expect(call()).toBe("30 seconds left");
+        act(() => {
+            vi.advanceTimersByTime(10_000);
+        });
+        expect(call()).toBe("10 seconds left");
     });
 
     it("goes back to the tier choice when the test is stopped", () => {

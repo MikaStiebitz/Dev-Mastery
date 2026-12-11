@@ -4,7 +4,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ExerciseSwitch } from "~/components/level/LevelPage";
 import { QuizView } from "~/components/level/QuizView";
-import { ALL_LEVELS, type Exercise, type ExerciseLevel, type Localized, type Question, type QuizLevel } from "~/content";
+import {
+    ALL_LEVELS,
+    type Exercise,
+    type ExerciseLevel,
+    type Localized,
+    type Question,
+    type QuizLevel,
+} from "~/content";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { correctIndexes } from "~/lib/exercises";
 import { E12_VALUES, transformPoint, type Bridge } from "~/lib/robotics";
@@ -45,7 +52,8 @@ function byText(selector: string, text: string): HTMLElement {
 const ranges = () => [...document.querySelectorAll<HTMLInputElement>('input[type="range"]')];
 /** The answer fields (NumberField), in order; the calculator's own input is not one of them. */
 const fields = () => [...document.querySelectorAll<HTMLInputElement>('input[aria-describedby$="-hint"]')];
-const setValue = (input: HTMLInputElement, value: number | string) => fireEvent.change(input, { target: { value: String(value) } });
+const setValue = (input: HTMLInputElement, value: number | string) =>
+    fireEvent.change(input, { target: { value: String(value) } });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 const BRIDGE: Record<string, Bridge> = {
@@ -85,7 +93,8 @@ function solve(level: ExerciseLevel, onSolved: (mistakes: number) => void) {
                 const want = BRIDGE[goal]!;
                 const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
                 (["hl", "hr", "ll", "lr"] as const).forEach((key, index) => {
-                    if ((buttons[index]!.getAttribute("aria-pressed") === "true") !== want[key]) fireEvent.click(buttons[index]!);
+                    if ((buttons[index]!.getAttribute("aria-pressed") === "true") !== want[key])
+                        fireEvent.click(buttons[index]!);
                 });
                 click("Check");
             }
@@ -156,7 +165,8 @@ function solve(level: ExerciseLevel, onSolved: (mistakes: number) => void) {
                 fireEvent.click(byText("button[aria-pressed]", plain(pair.left.en)));
                 const rights = [...document.querySelectorAll<HTMLButtonElement>("button:not([aria-pressed])")];
                 const right = rights.find(
-                    button => !button.disabled && button.textContent?.replace(/\s+/g, " ").includes(plain(pair.right.en)),
+                    button =>
+                        !button.disabled && button.textContent?.replace(/\s+/g, " ").includes(plain(pair.right.en)),
                 );
                 if (!right) throw new Error(`No free partner "${pair.right.en}"`);
                 fireEvent.click(right);
@@ -221,7 +231,9 @@ describe("quizzes", () => {
 
 describe("a wrong attempt is not a solution", () => {
     const first = <K extends Exercise["kind"]>(kind: K) =>
-        exerciseLevels.find(level => level.exercise.kind === kind)! as ExerciseLevel & { exercise: Extract<Exercise, { kind: K }> };
+        exerciseLevels.find(level => level.exercise.kind === kind)! as ExerciseLevel & {
+            exercise: Extract<Exercise, { kind: K }>;
+        };
 
     it("wrong numbers are marked, counted and not accepted", () => {
         const level = first("numeric");
@@ -252,6 +264,79 @@ describe("a wrong attempt is not a solution", () => {
         click("Check");
         expect(onSolved).not.toHaveBeenCalled();
         expect(screen.getByRole("status").textContent).toMatch(/short/i);
+    });
+});
+
+describe("number fields", () => {
+    const numeric = exerciseLevels.find(level => level.exercise.kind === "numeric")! as ExerciseLevel & {
+        exercise: Extract<Exercise, { kind: "numeric" }>;
+    };
+
+    it("Enter checks, and the unit may be typed along", () => {
+        const onSolved = vi.fn();
+        render(wrap(<ExerciseSwitch level={numeric} onSolved={onSolved} />));
+        const inputs = fields();
+        numeric.exercise.parts.forEach((part, index) =>
+            setValue(inputs[index]!, part.unit ? `${String(part.answer).replace(".", ",")} ${part.unit}` : part.answer),
+        );
+        fireEvent.keyDown(inputs.at(-1)!, { key: "Enter" });
+        expect(onSolved).toHaveBeenCalledWith(0);
+        // The check button is gone: the focus lands on the verdict, not on the page's top.
+        expect(document.activeElement?.textContent).toContain("Solved");
+    });
+
+    it("an entry that is not a number is pointed out and costs no attempt", () => {
+        const onSolved = vi.fn();
+        render(wrap(<ExerciseSwitch level={numeric} onSolved={onSolved} />));
+        const inputs = fields();
+        numeric.exercise.parts.forEach((part, index) => setValue(inputs[index]!, index === 0 ? "abc" : part.answer));
+        click("Check");
+        expect(onSolved).not.toHaveBeenCalled();
+        expect(screen.getByRole("status").textContent).toMatch(/cannot be read as a number/);
+        expect(inputs[0]!.getAttribute("aria-invalid")).toBe("true");
+        expect(screen.queryByText(/^Attempts/)).toBeNull();
+    });
+
+    it("a calculator field says what it stumbles over", () => {
+        const level = exerciseLevels.find(
+            entry => entry.exercise.kind === "numeric" && entry.exercise.calculator,
+        )! as ExerciseLevel & { exercise: Extract<Exercise, { kind: "numeric" }> };
+        render(wrap(<ExerciseSwitch level={level} onSolved={vi.fn()} />));
+        setValue(fields()[0]!, "sin 30");
+        expect(screen.getByText("Put the value in brackets, e.g. sin(30)")).toBeTruthy();
+        setValue(fields()[0]!, "hypot(3,4)");
+        expect(screen.getByText(/Separate them with a semicolon/)).toBeTruthy();
+    });
+
+    it("an empty field is asked for, not called wrong", () => {
+        render(wrap(<ExerciseSwitch level={numeric} onSolved={vi.fn()} />));
+        click("Check");
+        expect(screen.getByRole("status").textContent).toBe("Fill in every field first.");
+        expect(screen.queryByText(/^Attempts/)).toBeNull();
+    });
+});
+
+describe("keyboard focus in a quiz", () => {
+    it("moves to the next question, and to the result at the end", () => {
+        const level = ALL_LEVELS.flatMap(entry => (entry.level.kind === "quiz" ? [entry.level] : []))[0]!;
+        render(wrap(<QuizView level={level} onSolved={vi.fn()} />));
+        // The first question does not pull the focus away from wherever the reader is on the page.
+        expect(document.activeElement).toBe(document.body);
+        level.questions.forEach((question, index) => {
+            for (const choice of correctIndexes(question)) {
+                fireEvent.click(byText("label", plain(question.choices[choice]!.text.en)).querySelector("input")!);
+            }
+            click("Check");
+            const last = index === level.questions.length - 1;
+            click(last ? "See result" : "Next question");
+            if (!last) {
+                expect(document.activeElement?.tagName).toBe("LEGEND");
+                expect(document.activeElement?.textContent).toContain(
+                    plain(level.questions[index + 1]!.prompt.en).slice(0, 20),
+                );
+            }
+        });
+        expect(document.activeElement).toBe(screen.getByRole("status"));
     });
 });
 

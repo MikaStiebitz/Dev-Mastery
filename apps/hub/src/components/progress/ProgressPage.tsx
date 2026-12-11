@@ -3,11 +3,12 @@
 import { AppIcon } from "@mastery/app/AppIcon";
 import { ArrowLeft, ArrowRight, Award, Check, CircleDashed } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
+import { useAccountDialog } from "~/components/account/AccountDialog";
 import { useAccount } from "~/components/account/HubAccountProvider";
 import { useI18n } from "~/contexts/LanguageContext";
-import { formatAgo } from "~/lib/format";
+import { formatAgo, percentLabel } from "~/lib/format";
 import { GAMES } from "~/lib/games";
 import type { AppOverview, TierOverview } from "~/lib/overview";
 import { useOverview } from "~/lib/useOverview";
@@ -47,7 +48,7 @@ function TierStatus({ tier }: { tier: TierOverview }) {
 }
 
 function AppCard({ app, now }: { app: AppOverview; now: number }) {
-    const { t, language } = useI18n();
+    const { t, tn, language } = useI18n();
     const game = GAMES.find(entry => entry.id === app.id);
     if (!game) return null;
 
@@ -66,11 +67,15 @@ function AppCard({ app, now }: { app: AppOverview; now: number }) {
                     </p>
                 </div>
                 <p className={`font-display text-2xl tabular-nums ${app.started ? "text-gm-lime" : "text-gm-ink-dim"}`}>
-                    {t("progress.percent", { percent: app.percent })}
+                    {t("progress.percent", { percent: percentLabel(app.done, app.percent) })}
                 </p>
             </div>
 
-            <Meter percent={app.percent} label={t("progress.levelsOf", { done: app.done, total: app.total })} />
+            <Meter
+                percent={app.percent}
+                started={app.started}
+                label={t("progress.levelsOf", { done: app.done, total: app.total })}
+            />
 
             <ul className="grid gap-3.5">
                 {app.tiers.map(tier => (
@@ -96,16 +101,19 @@ function AppCard({ app, now }: { app: AppOverview; now: number }) {
             </ul>
 
             <div className="border-gm-line mt-auto grid gap-3 border-t-2 pt-4">
-                <p className="text-gm-ink-soft flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    {app.id === "git" ? (
-                        <span>{t("progress.coins", { coins: app.coins })}</span>
-                    ) : (
-                        <span>{t("progress.stars", { stars: app.stars, max: app.done * 3 })}</span>
-                    )}
-                    {app.lastAt > 0 ? (
-                        <span>{t("progress.last", { when: formatAgo(app.lastAt, now, language) })}</span>
-                    ) : null}
-                </p>
+                {/* Nothing to count before the first level: no "0 of 0 stars". */}
+                {app.started ? (
+                    <p className="text-gm-ink-soft flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        {app.id === "git" ? (
+                            <span>{tn("games.coins", app.coins)}</span>
+                        ) : (
+                            <span>{t("progress.stars", { stars: app.stars, max: app.done * 3 })}</span>
+                        )}
+                        {app.lastAt > 0 ? (
+                            <span>{t("progress.last", { when: formatAgo(app.lastAt, now, language) })}</span>
+                        ) : null}
+                    </p>
+                ) : null}
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <SourceNote source={app.source} />
                     <a href={game.path} className="btn-arcade btn-arcade-sm btn-arcade-night">
@@ -124,13 +132,10 @@ function AppCard({ app, now }: { app: AppOverview; now: number }) {
  * already see (this origin's saves and the account), so it is a static page like the rest of the hub.
  */
 export function ProgressPage() {
-    const { t, language } = useI18n();
+    const { t, tn, language } = useI18n();
     const account = useAccount();
+    const accountDialog = useAccountDialog();
     const overview = useOverview();
-
-    useEffect(() => {
-        document.title = `${t("progress.page.meta")} · Dev Mastery`;
-    }, [t]);
 
     // The apps played most recently first; the ones not started keep the cabinet's order after them.
     const ordered = useMemo(
@@ -179,19 +184,20 @@ export function ProgressPage() {
                     <Meter
                         size="lg"
                         percent={overview.percent}
+                        started={overview.done > 0}
                         label={t("progress.levelsOf", { done: overview.done, total: overview.total })}
                         className="mt-5"
                     />
                     <p className="font-display text-gm-lime mt-3 text-2xl tabular-nums">
-                        {t("progress.percent", { percent: overview.percent })}
+                        {t("progress.percent", { percent: percentLabel(overview.done, overview.percent) })}
                     </p>
                     <p className="text-gm-ink-soft mt-4 text-sm leading-relaxed">
                         {t("progress.overall.levels", {
                             apps: overview.appsStarted,
                             allApps: overview.apps.length,
                         })}
-                        {overview.stars > 0 ? ` · ${t("progress.overall.stars", { stars: overview.stars })}` : ""}
-                        {overview.coins > 0 ? ` · ${t("progress.overall.coins", { coins: overview.coins })}` : ""}
+                        {overview.stars > 0 ? ` · ${tn("progress.overall.stars", overview.stars)}` : ""}
+                        {overview.coins > 0 ? ` · ${tn("progress.overall.coins", overview.coins)}` : ""}
                     </p>
                     <div className="mt-4">
                         <OverviewFacts overview={overview} />
@@ -208,12 +214,10 @@ export function ProgressPage() {
                     <ActivityCalendar activity={overview.activity} now={overview.now} />
                     <p className="text-gm-ink-soft mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
                         <span>
-                            {activeDays > 0
-                                ? t("progress.activity.days", { count: activeDays })
-                                : t("progress.activity.none")}
+                            {activeDays > 0 ? tn("progress.activity.days", activeDays) : t("progress.activity.none")}
                         </span>
                         {overview.streak.best > 0 ? (
-                            <span>{t("progress.activity.best", { count: overview.streak.best })}</span>
+                            <span>{tn("progress.activity.best", overview.streak.best)}</span>
                         ) : null}
                     </p>
                     {overview.apps.some(app => app.id === "git" && app.started) ? (
@@ -225,9 +229,20 @@ export function ProgressPage() {
             {account.enabled && !account.session ? (
                 <p className="text-gm-ink-soft mt-4 text-sm">
                     {t("progress.signInHint")}{" "}
-                    <Link href="/#progress" className="text-gm-lime font-semibold underline underline-offset-4">
-                        {t("progress.signInLink")}
-                    </Link>
+                    {accountDialog ? (
+                        // Right here, in the dialog: no detour over the home page.
+                        <button
+                            type="button"
+                            onClick={accountDialog.openAccount}
+                            aria-haspopup="dialog"
+                            className="text-gm-lime focus-visible:outline-gm-cyan cursor-pointer rounded font-semibold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
+                            {t("progress.signInLink")}
+                        </button>
+                    ) : (
+                        <Link href="/#progress" className="text-gm-lime font-semibold underline underline-offset-4">
+                            {t("progress.signInLink")}
+                        </Link>
+                    )}
                 </p>
             ) : null}
             {account.session && account.status === "offline" ? (

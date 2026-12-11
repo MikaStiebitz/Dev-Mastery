@@ -1,0 +1,260 @@
+import type { Rule } from "./types";
+
+/**
+ * The rules behind the four prompt-rewrite rubrics.
+ *
+ * They are written against the grader's folded text (`lib/rubric.ts`: lowercase, ä→a, ß→ss), in
+ * English and German, and they look for a statement, not for a single word: "only" alone says nothing,
+ * "only facts from the report" does. Word boundaries keep "explain" from counting as "plan" and
+ * "Seite" from counting as "seit". `src/test/rubric.attack.test.ts` holds answers that must pass and
+ * answers that must not.
+ */
+
+const rx = (...alternatives: string[]): Rule => ({ kind: "regex", pattern: alternatives.join("|") });
+const all = (...rules: Rule[]): Rule => ({ kind: "and", rules });
+const either = (...rules: Rule[]): Rule => ({ kind: "or", rules });
+const words = (count: number): Rule => ({ kind: "minWords", count });
+
+/** Up to `n` characters inside one sentence or line. */
+const near = (n: number) => `[^.\\n]{0,${n}}`;
+
+/** A count, as digits or as a word. */
+const NUMBER =
+    "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|fifty|hundred|single|half an?|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|zwolf|funfzehn|zwanzig|funfzig|hundert|halbe\\w*)";
+
+/** "Leave it as it is", in both languages. */
+const LEAVE_EN = `\\b(?:leave|keep)\\w*\\b${near(60)}\\b(?:alone|untouched|unchanged|as (?:it )?is|as they are|intact|the same|stable|compatible)\\b`;
+const LEAVE_DE = `\\b(?:lass\\w*|lasst|belass\\w*|bleib\\w*|behalt\\w*)\\b${near(60)}\\b(?:gleich|unverandert|unangetastet|unberuhrt|in ruhe|wie (?:er|sie|es) (?:ist|sind)|stabil|kompatibel|erhalten|bestehen)\\b`;
+
+/* ── Beginner: the vague summary ───────────────────────────────────────────────────────────── */
+
+export const SUMMARY_RULES = {
+    purpose: rx(
+        "\\b(?:so that|in order to|because|purpose|goal|decid\\w*|decision\\w*|choose|choice|whether)\\b",
+        "\\b(?:needs?|has|have|must|wants?) to (?:know|judge|approve|sign off|prepare)\\b",
+        "\\bso (?:she|he|they|we|i|you|(?:my|our|the) \\w+) (?:can|could|will|knows?)\\b|\\bin order for\\b",
+        "\\b(?:pick|select|prioriti[sz]e|approve|sign[- ]off|go/no-go|green[- ]?light)\\b",
+        "\\b(?:damit|weil|zweck|ziel|wofur|entscheid\\w*)\\b",
+        `\\bum\\b${near(60)}\\bzu\\b`,
+        `\\b(?:muss|soll|will|mochte)\\b${near(60)}\\b(?:wissen|beurteilen|freigeben|abwagen|vorbereiten)\\b`,
+    ),
+    audience: rx(
+        "\\b(?:managers?|boss|team\\w*|readers?|audience|customers?|clients?|stakeholders?|colleagues?|executives?|leadership|management|ceo|cto|cfo|director|supervisor|board|sponsor|investors?|founders?|owners?|vp|vice president|product owner|head of \\w+|(?:team|tech|my|our) lead)\\b",
+        "\\b(?:chef\\w*|vorgesetzt\\w*|leser\\w*|zielgruppe|kund\\w+|kolleg\\w+|fuhrung\\w*|geschaftsfuhr\\w*|geschaftsleitung|leitung|\\w*leiter(?:in)?|vorstand|auftraggeber\\w*|investor\\w*|grunder\\w*|inhaber\\w*)\\b",
+    ),
+    input: rx(
+        "\\b(?:below|above|following|attached|pasted|enclosed|here is|here's|this (?:report|text|document|file))\\b",
+        "\\b(?:unten\\w*|oben\\w*|folgend\\w*|anbei|anhang|angehang\\w*|eingefug\\w*|beigefug\\w*|hier ist|hier kommt|diese[nmrs]? (?:\\w*bericht|text|dokument|datei))\\b",
+        '[\\[<{]|"""|---|```',
+        "(?:^|\\n)\\s*(?:report|bericht|text|\\w*bericht)\\s*:",
+    ),
+    format: rx(
+        "\\b(?:bullets?|bulleted|list|table|paragraphs?|sentences?|headlines?|headings?|format\\w*|numbered|markdown|lines?)\\b",
+        "\\b(?:stichpunkt\\w*|stichwort\\w*|aufzahlung\\w*|spiegelstrich\\w*|liste|tabell\\w+|absatz\\w*|satz|satze\\w*|uberschrift\\w*|zeilen?|nummeriert\\w*|gliederung)\\b",
+    ),
+    length: rx(
+        `\\b${NUMBER}[\\s-]+(?:[\\w.,]+[\\s-]+){0,2}(?:words?|sentences?|bullets?|points?|lines?|minutes?|paragraphs?|pages?|items?|characters?|worter\\w*|wort|satz|satze\\w*|stichpunkt\\w*|punkt\\w*|zeilen?|minuten?|absatz\\w*|seiten?|zeichen)\\b`,
+        "\\b(?:a|an|one|eine?[nmrs]?) (?:single |short |brief |kurze[nmrs]? |knappe[nmrs]? |einzige[nmrs]? )?(?:sentence|paragraph|page|line|satz|absatz|seite|zeile)\\b",
+        "\\bone[- ]liner\\b|\\beinzeiler\\b",
+    ),
+    grounding: rx(
+        `\\b(?:only|solely|just|exclusively|strictly)\\b${near(50)}\\b(?:report|facts?|source|text|document|information|content|given|provided|stated)\\b`,
+        "\\b(?:only|solely|just|exclusively|strictly) (?:\\w+ ){0,2}what\\b",
+        `\\b(?:stick|keep|stay|limit yourself|restrict yourself)\\b${near(30)}\\b(?:to|with|within)\\b${near(40)}\\b(?:report|facts?|source|text|document|what)\\b`,
+        `\\b(?:don.?t|do not|never|no|not|without|avoid|rather than|instead of)\\b${near(40)}\\b(?:invent\\w*|mak\\w+ (?:it |things |anything |something |stuff )?up|guess\\w*|assum\\w*|speculat\\w*|fabricat\\w*|hallucinat\\w*|add\\w* (?:any\\w*|facts|information|details|things|your own)|outside|external|embellish\\w*|extrapolat\\w*)`,
+        `\\b(?:flag|mark|say|tell me|point out|note|mention|call out|highlight)\\b${near(60)}\\b(?:missing|unclear|gaps?|open|unknown|uncertain|not (?:in|covered|mentioned|stated))\\b`,
+        `\\b(?:nothing|anything)\\b${near(40)}\\b(?:does ?n.?t|does not|is ?n.?t|is not|not)\\b${near(20)}\\b(?:say|state|mention|contain|in)\\w*`,
+        "\\bnot (?:in|from|stated in|mentioned in|covered by) the (?:report|text|source|document)\\b",
+        `\\b(?:if|where|wherever|when|whenever)\\b${near(60)}\\b(?:missing|unclear|open|silent|no answer|not (?:in|covered|mentioned|stated)|doesn.?t say|does not say)\\b`,
+        `\\b(?:base|based|rely|draw)\\b${near(30)}\\bon\\b${near(30)}\\b(?:report|facts?|source|text|document)\\b`,
+        `\\b(?:nur|ausschliesslich|lediglich|allein)\\b${near(50)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*|was|informationen|inhalt\\w*|angaben|aussagen|daten)\\b`,
+        `\\b(?:bleib\\w*|halt\\w* dich|beschrank\\w* dich|stutz\\w* dich)\\b${near(40)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*|was)\\b`,
+        `\\b(?:nicht\\w*|kein\\w*|ohne|nie|niemals|vermeide\\w*|statt|anstatt)\\b${near(40)}\\b(?:erfind\\w*|erfunden\\w*|rate\\w*|spekul\\w*|vermut\\w*|annahm\\w*|annehm\\w*|hinzu\\w*|dazu\\w*|ausdenk\\w*|ausgedacht\\w*|erganz\\w*|halluzin\\w*|ausserhalb)`,
+        "\\bnicht (?:im|in dem|aus dem) (?:\\w*bericht|text|dokument|quelle)\\b",
+        `\\b(?:erfinde|erganze|rate|spekuliere|vermute)\\b${near(20)}\\b(?:nichts|nicht|keine\\w*)\\b`,
+        `\\b(?:kennzeichne\\w*|markier\\w*|nenn\\w*|benenn\\w*|sag\\w*|weis\\w*|zeig\\w*)\\b${near(60)}\\b(?:luck\\w*|fehl\\w*|unklar\\w*|offen\\w*|unsicher\\w*)\\b`,
+        `\\b(?:wenn|falls|wo)\\b${near(60)}\\b(?:fehl\\w*|unklar\\w*|offen\\w*|nichts (?:sagt|steht|hergibt)|nicht (?:im|in dem|enthalten|erwahnt|steht|hervorgeht))\\b`,
+        `\\b(?:stutz\\w*|basier\\w*|bezieh\\w*)\\b${near(40)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*)\\b`,
+    ),
+} satisfies Record<string, Rule>;
+
+/* ── Beginner: the bug request ─────────────────────────────────────────────────────────────── */
+
+export const BUG_RULES = {
+    environment: rx(
+        "python|pandas|numpy|\\bversion|javascript|typescript|\\bnode|\\bjava\\b|\\bsprache|\\bbibliothek|\\blibrary|\\b3\\.\\d+",
+    ),
+    error: rx(
+        "keyerror|traceback|stack ?trace|error message|fehlermeldung|exception|ausnahme|\\b\\w*(?:error|exception)\\s*:|\\bfehler\\s*:",
+    ),
+    code: all(
+        rx("\\b(?:code\\w*|snippet|function|funktion|script|skript|datei|file)\\b|\\bdef \\w+\\s*\\("),
+        rx(
+            "\\b(?:below|above|following|attached|pasted|here is|here's|this (?:function|code|script|snippet))\\b",
+            "\\b(?:unten\\w*|oben\\w*|folgend\\w*|anbei|eingefug\\w*|hier ist|hier|diese[rs]? (?:funktion|code|skript))\\b",
+            "```|[\\[<{]|\\bdef \\w+\\s*\\(|\\bimport \\w+|pd\\.read_csv",
+        ),
+    ),
+    expected: rx(
+        "\\b(?:expect\\w*|should|instead|supposed to|meant to|want it to|ought to)\\b",
+        "\\b(?:soll\\w*|erwart\\w*|stattdessen|eigentlich)\\b",
+    ),
+    output: rx(
+        `\\b(?:diff|patch|explain\\w*|explanation|causes?|why|steps?|first\\b${near(60)}\\bthen|(?:smallest|minimal) (?:change|fix|diff)|corrected (?:function|code|version)|tell me|show me|give me|walk me through)\\b`,
+        `\\b(?:erklar\\w*|ursache\\w*|warum|wieso|weshalb|schritt\\w*|begrund\\w*|zuerst\\b${near(60)}\\bdann|(?:kleinste\\w*|minimal\\w*) (?:anderung|fix|diff|korrektur)|korrigierte\\w* (?:funktion|code|version)|nenn\\w* mir|zeig\\w* mir|gib mir)\\b`,
+    ),
+    scope: rx(
+        `\\b(?:don.?t|do not|without|never|only|no|not|avoid|nothing)\\b${near(60)}\\b(?:refactor\\w*|renam\\w*|librar\\w*|dependenc\\w*|packages?|modules?|chang\\w*|other|else|add\\w*|touch\\w*|rewrit\\w*|restructur\\w*|install\\w*|need(?:ed)?|necessary|rest|reformat\\w*|unrelated)\\b`,
+        LEAVE_EN,
+        `\\b(?:smallest|minimal|minimum)\\b${near(20)}\\b(?:change|fix|diff|edit|patch)\\b`,
+        `\\b(?:nicht\\w*|nur|ohne|kein\\w*|nie|niemals|vermeide\\w*)\\b${near(60)}\\b(?:refaktor\\w*|refactor\\w*|umbenenn\\w*|umbau\\w*|umschreib\\w*|umstrukturier\\w*|bibliothek\\w*|abhangigkeit\\w*|paket\\w*|modul\\w*|ander\\w*|verander\\w*|hinzu\\w*|anfass\\w*|anruhr\\w*|installier\\w*|notig\\w*|notwendig\\w*|rest|sonst\\w*|weiter\\w*)\\b`,
+        LEAVE_DE,
+        `\\b(?:bau\\w*|ander\\w*|fass\\w*)\\b${near(30)}\\b(?:nichts|nicht|kein\\w*)\\b`,
+        `\\b(?:kleinste\\w*|minimal\\w*)\\b${near(20)}\\b(?:anderung\\w*|fix|diff|korrektur\\w*|eingriff\\w*)\\b`,
+    ),
+} satisfies Record<string, Rule>;
+
+/* ── Advanced: a plan-ready task ───────────────────────────────────────────────────────────── */
+
+export const PLAN_RULES = {
+    goal: rx(
+        "\\d\\s?(?:ms|msec|millisec\\w*|millisek\\w*|sek(?:unden?)?|sec(?:onds?|s)?|s|%|percent|prozent)\\b",
+        "\\b(?:one|two|three|half a|ein\\w*|zwei|drei|halbe\\w*)\\s+(?:milli)?(?:seconds?|sekunden?)\\b",
+        "\\b(?:p50|p90|p95|p99|lcp|ttfb|core web vitals|twice as fast|doppelt so schnell|halbier\\w*|halve)\\b",
+    ),
+    scope: rx(
+        "[\\w./-]{1,80}\\.(?:ts|tsx|js|jsx|py|rb|go|java|php|sql)\\b|\\b(?:src|app|lib|server|api|pages)/",
+        "\\b(?:endpoints?|endpunkt\\w*|handler|route|modules?|modul\\w*|controller|komponente|component)\\b",
+    ),
+    constraints: rx(
+        `\\b(?:do not|don.?t|must not|may not|never|off[- ]limits|out of scope|hands off|without (?:changing|touching|modifying|breaking|adding))\\b`,
+        LEAVE_EN,
+        `\\b(?:stays?|remains?|must stay|must remain)\\b${near(20)}\\b(?:unchanged|the same|untouched|as (?:it )?is)\\b`,
+        "\\bno (?:new|additional|extra|other) (?:dependenc\\w*|librar\\w*|packages?|files?)\\b",
+        `\\b(?:nicht|nichts|kein\\w*)\\b${near(40)}\\b(?:ander\\w*|verander\\w*|anfass\\w*|anpass\\w*|beruhr\\w*|anruhr\\w*|losch\\w*|entfern\\w*|angefasst|angeruhrt|erlaubt)\\b`,
+        `\\b(?:ander\\w*|fass\\w*|ruhr\\w*)\\b${near(30)}\\b(?:nicht|nichts|kein\\w*)\\b`,
+        LEAVE_DE,
+        `\\bfinger weg\\b|\\btabu\\b|\\b(?:darf|darfst|durfen)\\b${near(40)}\\b(?:nicht|nichts|kein\\w*)\\b`,
+        "\\bkeine?\\s+(?:neue\\w*|weitere\\w*|zusatzliche\\w*|andere\\w*)\\b",
+        `\\bohne\\b${near(40)}\\b(?:zu andern|zu verandern|anzufassen|anzupassen|zu brechen)\\b`,
+    ),
+    verify: all(
+        rx(
+            "\\b(?:measur\\w*|benchmark\\w*|profil\\w*|lighthouse|before and after|before/after|timings?|compare\\w*)\\b",
+            "\\b(?:vorher|nachher|mess\\w*|gemessen|miss|vergleich\\w*|zeitmessung)\\b",
+        ),
+        rx(
+            "\\b(?:tests?|test ?suite|pass\\w*|green|acceptance|done when|verify|verified)\\b",
+            "\\b(?:test\\w*|grun|bestehen|besteht|akzeptanz\\w*|fertig|pruf\\w*|durchlaufen)\\b",
+        ),
+    ),
+    "plan-first": rx(
+        "\\b(?:plan\\w*|propos\\w*|approv\\w*|ask me|check with me|wait for|sign[- ]off|go[- ]ahead)\\b",
+        "\\bbefore (?:you )?(?:edit|chang|touch|writ|mak|start|implement)\\w*",
+        "\\bmy (?:ok|okay|go|confirmation)\\b|\\buntil i (?:say|confirm|agree|approve|ok)\\b",
+        "\\b(?:vorschlag\\w*|vorschlagen|bevor du|frag\\w* mich|ruckfrage\\w*|freigabe|freigegeben|freigeb\\w*|zeig\\w* mir|abstimm\\w*|absprache)\\b",
+        "\\bschlag\\w*\\b[^.\\n]{0,40}\\bvor\\b|\\bwart\\w* auf\\b|\\bmein\\w* (?:ok|okay|go|zustimmung|bestatigung)\\b|\\berst,? wenn ich\\b",
+    ),
+    "small-steps": rx(
+        `\\b(?:one|a single|each|every)\\b${near(40)}\\b(?:at a time|commit\\w*|separately|individually|on its own)\\b`,
+        "\\b(?:one by one|step by step|incremental\\w*|individually|separate commits?|atomic commits?|per commit)\\b",
+        "\\bsmall(?:er)? (?:steps?|commits?|changes?|increments?|chunks?|pieces?)\\b",
+        "\\b(?:stop after|after) (?:each|every)\\b",
+        `\\bcommit\\w*\\b${near(30)}\\b(?:each|every|separately|individually)\\b`,
+        "\\b(?:nach der anderen|nach dem anderen|einzeln\\w*|schritt fur schritt|schrittweise|nacheinander|inkrementell\\w*)\\b",
+        "\\bkleine\\w* (?:schritt\\w*|commits?|anderung\\w*)\\b|\\b(?:eigene\\w*|separat\\w*|getrennt\\w*) commits?\\b",
+        `\\b(?:jede\\w*|pro)\\b${near(40)}\\b(?:commit\\w*|fur sich|einzeln\\w*|separat\\w*)\\b`,
+        `\\bcommitte\\w*\\b${near(30)}\\b(?:jede\\w*|einzeln\\w*|separat\\w*|fur sich)\\b`,
+    ),
+    detail: words(40),
+} satisfies Record<string, Rule>;
+
+/* ── Pro: a brief for a subagent ───────────────────────────────────────────────────────────── */
+
+const NOT_EN =
+    "(?:no|not|never|don.?t|doesn.?t|without|must not|may not|cannot|can.?t|nor|neither|forbidden|off[- ]limits|instead of|rather than)";
+const NOT_DE = "(?:nicht|nichts|nie|niemals|kein\\w*|ohne|verboten|tabu|statt|anstatt|weder)";
+const SHORTCUT_EN =
+    "(?:delet\\w*|remov\\w*|skip\\w*|disabl\\w*|weaken\\w*|loosen\\w*|relax\\w*|soften\\w*|comment\\w* out|water\\w* down|hard-?cod\\w*)";
+const SHORTCUT_DE =
+    "(?:losch\\w*|loesch\\w*|geloscht|entfern\\w*|uberspring\\w*|ueberspring\\w*|ubersprungen|deaktivier\\w*|abschwach\\w*|abschwaech\\w*|abgeschwacht|auskommentier\\w*|entscharf\\w*|entschaerf\\w*|locker\\w*|gelockert|aufweich\\w*|aufgeweicht)";
+
+export const BRIEF_RULES = {
+    goal: rx(
+        "[\\w.-]{1,60}/|\\.test\\.|\\.spec\\.",
+        "\\b(?:folders?|director(?:y|ies)|modules?|ordner\\w*|verzeichnis\\w*|modul\\w*)\\b",
+    ),
+    context: rx(
+        "\\b(?:because|after|since|migrat\\w*|upgrad\\w*|switch\\w*|moved|moving|replac\\w*|ported|refactor\\w*|broke|broken|started failing|caused)\\b",
+        "\\b(?:moment|date-fns)\\b",
+        "\\b(?:weil|nachdem|seit|seitdem|umgestellt|umstellung|umstieg|migriert\\w*|migration|gewechselt|wechsel|ersetzt|ausgetauscht|upgrade|aktualisier\\w*|wegen)\\b",
+        "\\bnach (?:der|dem|unserer|unserem|einer|einem)\\b",
+    ),
+    scope: all(
+        rx(
+            "\\b(?:only|solely|exclusively|off[- ]limits|out of (?:scope|bounds)|hands off|read[- ]only)\\b",
+            `\\b(?:do not|don.?t|must not|never|may not)\\b${near(40)}\\b(?:touch|edit|chang|modif|alter)\\w*`,
+            `\\b(?:stay|keep|remain)\\w*\\b${near(20)}\\b(?:inside|within|in|to)\\b`,
+            "\\b(?:nothing|everything|anything) (?:else|outside|beyond)\\b",
+            LEAVE_EN,
+            "\\b(?:nur|ausschliesslich|lediglich|tabu|finger weg|alles andere|nichts anderes|nichts ausserhalb)\\b",
+            `\\b(?:nicht|nichts|kein\\w*)\\b${near(40)}\\b(?:anfass\\w*|ander\\w*|verander\\w*|anruhr\\w*|beruhr\\w*|bearbeit\\w*|angefasst)\\b`,
+            `\\b(?:fass\\w*|ruhr\\w*|ander\\w*)\\b${near(40)}\\b(?:nicht|nichts|kein\\w*)\\b`,
+            `\\bbleib\\w*\\b${near(20)}\\b(?:in|im|innerhalb|bei)\\b`,
+            LEAVE_DE,
+        ),
+        rx(
+            "[\\w.-]{1,60}/",
+            "\\b(?:files?|folders?|director(?:y|ies)|modules?|lockfile|\\w*datei\\w*|ordner\\w*|verzeichnis\\w*|modul\\w*)\\b",
+        ),
+    ),
+    constraints: rx(
+        `\\b${NOT_EN}\\b${near(80)}\\b${SHORTCUT_EN}\\b`,
+        `\\b${SHORTCUT_EN}\\b${near(80)}\\b${NOT_EN}\\b`,
+        `\\b${NOT_DE}\\b${near(80)}\\b${SHORTCUT_DE}\\b`,
+        `\\b${SHORTCUT_DE}\\b${near(80)}\\b${NOT_DE}\\b`,
+    ),
+    report: all(
+        words(40),
+        rx(
+            "\\b(?:report\\w*|summar\\w*|reply|respond|return\\w*|send (?:me|back)|come back|give me|tell me|hand back|write up|answer with|back to me)\\b",
+            `\\b(?:need|want|expect)\\b${near(20)}\\bback\\b`,
+            "\\b(?:bericht\\w*|zusammenfass\\w*|meld\\w*|ruckmeld\\w*|antwort\\w*|schick\\w* (?:du )?mir|gib mir|liefer\\w*|nenn\\w* mir|sag\\w* mir|zuruck\\w*)\\b",
+        ),
+        {
+            kind: "count",
+            min: 2,
+            terms: [
+                "root cause",
+                "the cause",
+                "what caused",
+                "files",
+                "output",
+                "diff",
+                "changed",
+                "lines",
+                "sentences",
+                "bullet",
+                "ursache",
+                "dateien",
+                "ausgabe",
+                "testlauf",
+                "geandert",
+                "zeilen",
+                "satze",
+                "stichpunkt",
+            ],
+        },
+    ),
+    done: all(
+        rx(
+            "\\b(?:done|finished|complete|completed|success\\w*|succeed\\w*|green|pass|passes|passing|passed|exit code|exits? with|no failures)\\b",
+            "\\b(?:fertig|erledigt|abgeschlossen|grun|gruen|bestanden|besteh\\w*|durchlauf\\w*|durchlaeuf\\w*|durchgelaufen|erfolgreich\\w*|exit-?code|fehlerfrei|ohne fehler)\\b",
+        ),
+        rx(
+            "\\b(?:npm|pnpm|yarn|npx|bun)\\s+(?:run\\s+)?[a-z]",
+            "\\b(?:vitest|pytest|jest|mocha|phpunit|rspec|cargo test|go test|make test|make check)\\b",
+            "\\b(?:command|befehl|kommando|test run|testlauf|test ?suite)\\b",
+        ),
+    ),
+} satisfies Record<string, Rule>;

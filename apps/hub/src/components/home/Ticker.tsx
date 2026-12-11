@@ -1,18 +1,25 @@
 /**
- * The command ticker under the hero: what you type in every game, scrolling past like the strip on
+ * The command ticker under the hero: what you type in the games, scrolling past like the strip on
  * a cabinet. Decorative (aria-hidden); with reduced motion it stands still.
+ *
+ * Each line wears its app's colour (palettes.css) and the prompt you see there: a shell's "$",
+ * SQL's "sql>", Python's ">>>", a router's "R1#"; plain code is named by its language.
  */
-const COMMANDS: readonly { app: "git" | "sql"; text: string }[] = [
-    { app: "git", text: "git switch -c feature" },
-    { app: "sql", text: "SELECT * FROM orders" },
-    { app: "git", text: "git rebase -i HEAD~3" },
-    { app: "sql", text: "JOIN customers USING (id)" },
-    { app: "git", text: "git reflog" },
-    { app: "sql", text: "GROUP BY country" },
-    { app: "git", text: "git stash pop" },
-    { app: "sql", text: "UPDATE stock SET qty = qty - 1" },
-    { app: "git", text: "git bisect good" },
-    { app: "sql", text: "CREATE INDEX idx_email ON users(email)" },
+const COMMANDS: readonly { app: string; mark: string; text: string }[] = [
+    { app: "git", mark: "$", text: "git switch -c feature" },
+    { app: "sql", mark: "sql>", text: "SELECT * FROM orders" },
+    { app: "terminal", mark: "$", text: 'grep -rn "TODO" src/' },
+    { app: "python", mark: ">>>", text: "print(sum(range(10)))" },
+    { app: "git", mark: "$", text: "git rebase -i HEAD~3" },
+    { app: "api", mark: "$", text: "curl -X POST /v1/orders" },
+    { app: "sql", mark: "sql>", text: "JOIN customers USING (id)" },
+    { app: "rust", mark: "rust", text: "let total: u32 = prices.iter().sum();" },
+    { app: "network", mark: "R1#", text: "show ip route" },
+    { app: "git", mark: "$", text: "git reflog" },
+    { app: "frontend", mark: "css", text: "grid-template-columns: 1fr 2fr;" },
+    { app: "sql", mark: "sql>", text: "GROUP BY country" },
+    { app: "terminal", mark: "$", text: "chmod u+x deploy.sh" },
+    { app: "git", mark: "$", text: "git stash pop" },
 ];
 
 function Run() {
@@ -20,8 +27,10 @@ function Run() {
         <span className="flex shrink-0 items-center">
             {COMMANDS.map((command, index) => (
                 <span key={index} className="font-code flex items-center gap-3 px-6 text-sm whitespace-nowrap">
-                    <span className={command.app === "git" ? "palette-git text-gm-lime" : "palette-sql text-gm-cyan"}>
-                        {command.app === "git" ? "$" : "sql>"}
+                    {/* SQL keeps its amber signature; every other app shows its "go" colour. */}
+                    <span
+                        className={`palette-${command.app} ${command.app === "sql" ? "text-gm-cyan" : "text-gm-lime"}`}>
+                        {command.mark}
                     </span>
                     <span className="text-gm-ink-soft">{command.text}</span>
                     <span className="text-gm-line ps-3">/</span>

@@ -100,6 +100,8 @@ export class Vfs {
     /** The simulated clock, in ms. Commands that change a file stamp it, then it moves on a minute. */
     now = EPOCH;
     identity: Identity = LEARNER;
+    /** The permission bits new files and folders do not get (`umask`). */
+    umask = 0o022;
 
     constructor(root?: DirNode) {
         this.root = root ?? { type: "dir", mode: 0o755, owner: "root", group: "root", mtime: EPOCH, children: {} };
@@ -109,6 +111,7 @@ export class Vfs {
         const copy = new Vfs(structuredClone(this.root));
         copy.now = this.now;
         copy.identity = this.identity;
+        copy.umask = this.umask;
         return copy;
     }
 
@@ -246,7 +249,7 @@ export class Vfs {
         const name = basename(path);
         parent.children[name] = {
             type: "file",
-            mode: 0o644,
+            mode: 0o666 & ~this.umask,
             owner: this.identity.name,
             group: this.identity.group,
             mtime: this.tick(),
@@ -287,7 +290,7 @@ export class Vfs {
         const parent = this.parentForWrite(absolute);
         parent.children[basename(absolute)] = {
             type: "dir",
-            mode: 0o755,
+            mode: 0o777 & ~this.umask,
             owner: this.identity.name,
             group: this.identity.group,
             mtime: this.tick(),
@@ -547,7 +550,7 @@ export function buildVfs(spec: FsSpec = {}): Vfs {
 export const EXTERNAL_COMMANDS: readonly string[] = [
     "awk", "basename", "bash", "cat", "chgrp", "chmod", "chown", "cp", "cut", "date", "df", "diff", "dirname",
     "du", "egrep", "env", "expr", "fgrep", "file", "find", "free", "gawk", "grep", "groups", "head",
-    "hostname", "id", "kill", "killall", "ln", "ls", "man", "mawk", "mkdir", "mktemp", "mv", "nano", "nl",
+    "hostname", "id", "kill", "killall", "less", "ln", "ls", "man", "mawk", "mkdir", "mktemp", "more", "mv", "nano", "nl",
     "pgrep", "pkill", "printenv", "printf", "ps", "readlink", "realpath", "rev", "rm", "rmdir", "sed", "seq",
     "sh", "sleep", "sort", "stat", "tac", "tail", "tee", "test", "top", "touch", "tr", "tree", "uname",
     "uniq", "uptime", "vi", "vim", "wc", "which", "whoami", "xargs", "yes",

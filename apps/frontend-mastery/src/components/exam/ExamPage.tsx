@@ -11,6 +11,7 @@ import { frontendApp } from "~/app.config";
 import { Workspace, type Tab } from "~/components/editor/Workspace";
 import type { PreviewHandle } from "~/components/editor/Preview";
 import { LessonBlocks } from "~/components/level/LessonBlocks";
+import { CheckSummary } from "~/components/level/CheckSummary";
 import { TaskList } from "~/components/level/TaskList";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findCourseContent, type LevelContent } from "~/content";
@@ -19,6 +20,7 @@ import { drawExam, examPercent, isExamCourse, taskCount, type ExamCourse } from 
 import { passPercent } from "~/lib/extrasSync";
 import { gradeTasks, type TaskResult } from "~/lib/grade";
 import { progressStore, useHydrated } from "~/lib/progress";
+import { revealFirst } from "~/lib/reveal";
 
 import { PageLayout } from "../layout/PageLayout";
 import { CertificatePanel } from "./CertificatePanel";
@@ -125,6 +127,9 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
     const [results, setResults] = useState<Record<string, Record<string, TaskResult>>>({});
     const preview = useRef<PreviewHandle>(null);
     const [checking, setChecking] = useState(false);
+    /** Counts the checks, so the answer to each one can be scrolled into view. */
+    const [checks, setChecks] = useState(0);
+    const runner = useRef<HTMLDivElement>(null);
     const item = items[index]!;
     const engine = item.engine ?? "css";
     const editable: readonly Tab[] = item.editable ?? (engine === "tailwind" ? ["html"] : ["css"]);
@@ -136,6 +141,30 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
     useEffect(() => {
         window.scrollTo({ top: 0 });
     }, [index]);
+
+    useEffect(() => {
+        if (checks === 0) return;
+        const find = (selector: string) => runner.current?.querySelector(selector);
+        revealFirst(find("[data-check-summary]"), find('[data-task="open"]'));
+    }, [checks]);
+
+    // A paper lives in this page only: warn before a reload or a closed tab throws the work away.
+    const started = finished === null && (done > 0 || Object.keys(drafts).length > 0);
+    useEffect(() => {
+        if (!started) return;
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = "";
+        };
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [started]);
+
+    const finish = () => {
+        const open = total - done;
+        if (open > 0 && !window.confirm(t("exam.finishConfirm", { open, total }))) return;
+        onFinish(examPercent(items, passed));
+    };
 
     const check = async () => {
         if (checking || finished !== null) return;
@@ -153,6 +182,7 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
                 for (const result of graded) if (result.passed) next.add(`${item.id}/${result.id}`);
                 return next;
             });
+            setChecks(count => count + 1);
         } finally {
             setChecking(false);
         }
@@ -179,7 +209,7 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
     }
 
     return (
-        <div className="grid gap-5">
+        <div ref={runner} className="grid gap-5">
             <nav aria-label={t("exam.items")} className="flex flex-wrap items-center gap-2">
                 {items.map((candidate, position) => {
                     const mine = candidate.tasks.filter(task => passed.has(`${candidate.id}/${task.id}`)).length;
@@ -256,12 +286,13 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
                         </button>
                         <button
                             type="button"
-                            onClick={() => onFinish(examPercent(items, passed))}
+                            onClick={finish}
                             className="btn-arcade btn-arcade-sm btn-arcade-gold ms-auto">
                             <Flag className="h-4 w-4" aria-hidden="true" />
                             {t("exam.finish")}
                         </button>
                     </div>
+                    <CheckSummary tasks={item.tasks} results={results[item.id] ?? {}} showDone countKey="exam.score" />
                     <p className="text-gm-ink-dim flex items-center gap-2 text-xs">
                         <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {t("exam.finishNote")}

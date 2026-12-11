@@ -84,7 +84,9 @@ export function MathInput({
                 <input
                     ref={inputRef}
                     type="text"
-                    inputMode={preview ? "text" : "decimal"}
+                    // Not "decimal": the iPhone's decimal pad has no minus and no slash, so -7 or 3/4
+                    // could not be typed at all. The text keyboard has both one tap away.
+                    inputMode="text"
                     autoComplete="off"
                     autoCapitalize="off"
                     autoCorrect="off"

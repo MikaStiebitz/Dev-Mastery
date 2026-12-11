@@ -612,24 +612,27 @@ Let's practice these three techniques! 🚀`,
     "reset.level2.name": "Hard Reset - Discard Everything",
     "reset.level2.description": "Go back to a previous commit and discard all changes",
     "reset.level2.objective1": "Completely discard the last buggy commit",
-    "reset.level2.objective2": "Reset to HEAD to understand it does nothing",
+    "reset.level2.objective2": "Reset to HEAD and see what it really throws away",
     "reset.level2.objective3": "Jump back multiple commits and discard everything",
     "reset.level2.hint1": "⚠️  WARNING: --hard is DESTRUCTIVE! Uncommitted changes are lost for good!",
     "reset.level2.hint2": "Check what you'll lose first: git log --oneline",
     "reset.level2.hint3": "git reset --hard HEAD~1 removes last commit AND all changes",
-    "reset.level2.hint4": "git reset --hard HEAD does nothing (already at HEAD)",
+    "reset.level2.hint4":
+        "git reset --hard HEAD keeps your commits but wipes every uncommitted change. Your work here is all committed, so nothing visible happens",
     "reset.level2.hint5": 'git reset --hard HEAD~2 goes back 2 commits, to "Add user dashboard"',
     "reset.level2.hint6": "Use this when you want to throw away bad code completely",
     "reset.level2.hint7": "💡 In real life: Only use --hard on code you haven't pushed!",
     "reset.level2.requirement1.description": "Discard the last commit using --hard",
-    "reset.level2.requirement1.success": "💥 Commit and all changes destroyed! No going back!",
-    "reset.level2.requirement2.description": "Reset to HEAD (educational - does nothing)",
-    "reset.level2.requirement2.success": "✅ Nothing changed - you're already at HEAD!",
+    "reset.level2.requirement1.success":
+        "💥 Commit gone from the branch, its changes wiped from your files! Only `git reflog` still knows it.",
+    "reset.level2.requirement2.description": "Reset to HEAD (wipes uncommitted changes, keeps commits)",
+    "reset.level2.requirement2.success":
+        "✅ Your commits stayed. --hard HEAD only throws away uncommitted changes, and there were none.",
     "reset.level2.requirement3.description": "Discard multiple commits using --hard",
-    "reset.level2.requirement3.success": "💥 Multiple commits destroyed! Workspace is clean again!",
+    "reset.level2.requirement3.success": "💥 Several commits gone from the branch! Workspace is clean again!",
     "reset.level2.story.title": "Understanding git reset --hard - THE NUCLEAR OPTION",
     "reset.level2.story.narrative":
-        '⚠️  **Understanding git reset --hard - THE NUCLEAR OPTION**\n\n**The Situation:**\nIt\'s Friday evening. You\'ve been experimenting with a new feature all day:\n- Commit 6: "Try experimental algorithm v3" - Completely broken! 💀\n- Commit 5: "Try experimental algorithm v2" - Still broken! 🐛\n- Commit 4: "Try experimental algorithm v1" - Nope! ❌\n- Commit 3: "Add user dashboard" - This was working! ✅\n- Commit 2: "Add user authentication" - Good ✅\n- Commit 1: "Initial project" - Good ✅\n\nYou realize: These experiments are garbage. You want them GONE. Forever. 💣\n\n**What is git reset --hard?**\nRemember the boxes metaphor? 📦📦📦\n\n`git reset --soft` removed boxes but kept the items on the staging table.\n\n`git reset --hard` removes boxes AND throws all items in the trash! 🗑️\n\n**⚠️  CRITICAL: This is DESTRUCTIVE!**\n- Commits disappear from your branch (only the reflog remembers them for a while)\n- ALL file changes are deleted\n- Working directory is cleaned\n- Staging area is cleared\n- **Uncommitted changes are lost for good: Git never saved them!**\n\n**Three Ways to Use git reset --hard:**\n\n**1. Destroy the last commit (most common):**\n`git reset --hard HEAD~1`\n- Removes the last commit\n- Deletes all changes in that commit\n- Working directory looks like the previous commit\n- ⚠️  Uncommitted changes are GONE FOREVER!\n\n**2. Reset to HEAD (educational - does nothing):**\n`git reset --hard HEAD`\n- Means "make my workspace look like HEAD"\n- Since you\'re already at HEAD, nothing changes\n- Good for understanding: HEAD = current position\n\n**3. Destroy multiple commits:**\n`git reset --hard HEAD~4`\n- Goes back 4 commits\n- All 4 commits are DELETED from history\n- All changes in those commits are DELETED\n- It\'s like they never existed! 👻\n\n**When to Use --hard:**\n- ✅ Experiment failed, throw it away\n- ✅ Broke everything, need to start over\n- ✅ Committed secrets/passwords by accident\n- ❌ NOT on commits you\'ve already pushed!\n- ❌ NOT if you might need the changes later!\n\n**Your Mission:**\n\n**Step 1:** Destroy the last broken commit\n`git reset --hard HEAD~1`\nCheck with `git status` - workspace is clean! 🧹\n\n**Step 2:** Try resetting to HEAD (safe practice)\n`git reset --hard HEAD`\nNothing happens - you\'re already there!\n\n**Step 3:** Destroy multiple failed experiments\n`git reset --hard HEAD~2`\nThe last two experiments are gone, and you are back at "Add user dashboard". It\'s like Friday never happened! 😅\n\n**Remember:**\n- 💥 This is the NUCLEAR OPTION\n- 🗑️  Everything is deleted - commits AND changes\n- ⏪ Commits can still be rescued with `git reflog`, uncommitted work cannot\n- 🎯 Only use when you\'re 100% sure\n- ⚠️  NEVER use on pushed commits!\n\n**Fun Fact:** Professional developers say "I\'m going hard reset on this" when they want to start over completely! 🔥\n\nReady to practice safe destruction? Let\'s go! 💪',
+        '⚠️  **Understanding git reset --hard - THE NUCLEAR OPTION**\n\n**The Situation:**\nIt\'s Friday evening. You\'ve been experimenting with a new feature all day:\n- Commit 6: "Try experimental algorithm v3" - Completely broken! 💀\n- Commit 5: "Try experimental algorithm v2" - Still broken! 🐛\n- Commit 4: "Try experimental algorithm v1" - Nope! ❌\n- Commit 3: "Add user dashboard" - This was working! ✅\n- Commit 2: "Add user authentication" - Good ✅\n- Commit 1: "Initial project" - Good ✅\n\nYou realize: These experiments are garbage. You want them GONE. Forever. 💣\n\n**What is git reset --hard?**\nRemember the boxes metaphor? 📦📦📦\n\n`git reset --soft` removed boxes but kept the items on the staging table.\n\n`git reset --hard` removes boxes AND throws all items in the trash! 🗑️\n\n**⚠️  CRITICAL: This is DESTRUCTIVE!**\n- Commits disappear from your branch (only the reflog remembers them for a while)\n- ALL file changes are deleted\n- Working directory is cleaned\n- Staging area is cleared\n- **Uncommitted changes are lost for good: Git never saved them!**\n\n**Three Ways to Use git reset --hard:**\n\n**1. Destroy the last commit (most common):**\n`git reset --hard HEAD~1`\n- Removes the last commit\n- Deletes all changes in that commit\n- Working directory looks like the previous commit\n- ⚠️  Uncommitted changes are GONE FOREVER!\n\n**2. Reset to HEAD (keeps commits, wipes uncommitted work):**\n`git reset --hard HEAD`\n- Means "make my workspace look like HEAD"\n- No commit is removed, but every uncommitted change is thrown away for good\n- Good for understanding: HEAD = current position\n\n**3. Destroy multiple commits:**\n`git reset --hard HEAD~4`\n- Goes back 4 commits\n- All 4 commits are DELETED from history\n- All changes in those commits are DELETED\n- It\'s like they never existed! 👻\n\n**When to Use --hard:**\n- ✅ Experiment failed, throw it away\n- ✅ Broke everything, need to start over\n- ✅ Committed secrets/passwords by accident\n- ❌ NOT on commits you\'ve already pushed!\n- ❌ NOT if you might need the changes later!\n\n**Your Mission:**\n\n**Step 1:** Destroy the last broken commit\n`git reset --hard HEAD~1`\nCheck with `git status` - workspace is clean! 🧹\n\n**Step 2:** Try resetting to HEAD (safe practice)\n`git reset --hard HEAD`\nYour work is all committed, so nothing visible happens. Unsaved edits would be gone now!\n\n**Step 3:** Destroy multiple failed experiments\n`git reset --hard HEAD~2`\nThe last two experiments are gone, and you are back at "Add user dashboard". It\'s like Friday never happened! 😅\n\n**Remember:**\n- 💥 This is the NUCLEAR OPTION\n- 🗑️  Everything is deleted - commits AND changes\n- ⏪ Commits can still be rescued with `git reflog`, uncommitted work cannot\n- 🎯 Only use when you\'re 100% sure\n- ⚠️  NEVER use on pushed commits!\n\n**Fun Fact:** Professional developers say "I\'m going hard reset on this" when they want to start over completely! 🔥\n\nReady to practice safe destruction? Let\'s go! 💪',
     "reset.level2.story.realWorldContext":
         "--hard reset is a powerful but dangerous tool. It's used when you really need a clean slate. In teams, be careful with reset on pushed commits - it can confuse others.",
     "reset.level2.story.taskIntroduction":
@@ -950,10 +953,14 @@ In this level, we're simulating the workflow by having you push and merge direct
     "workflow.level2.objective2": "Stage and commit the fix",
     "workflow.level2.objective3": "Switch back to main",
     "workflow.level2.objective4": "Merge the hotfix branch",
-    "workflow.level2.hint1": "Hotfixes branch directly from main/master",
-    "workflow.level2.hint2": "Use descriptive hotfix names like 'hotfix/critical-security-patch'",
-    "workflow.level2.hint3": "Hotfixes should be merged back to both main and develop branches",
-    "workflow.level2.hint4": "Always tag hotfix releases for tracking",
+    "workflow.level2.hint1":
+        "Create the branch from main and switch to it in one go: `git switch -c hotfix/security-patch`",
+    "workflow.level2.hint2":
+        "Fix the bug first: open src/payment.js (click it, or `nano src/payment.js`), change it and save. Then `git add .`",
+    "workflow.level2.hint3":
+        'Commit the fix with `git commit -m "Validate payment input"`, then go back with `git switch main`',
+    "workflow.level2.hint4":
+        "Finish with `git merge hotfix/security-patch`. In a real team you would also merge it into develop and tag the release",
     "workflow.level2.requirement1.description": "Create a hotfix branch for the security issue",
     "workflow.level2.requirement1.success": "Hotfix branch created!",
     "workflow.level2.requirement2.description": "Stage your security fixes",
@@ -1107,7 +1114,7 @@ This is real-world team development. Let's make your first contribution!`,
     "teamwork.level2.objective4": "Stage and commit the merged solution",
     "teamwork.level2.hint1": "Use 'cat /src/auth/login.js' to see your current uncommitted changes",
     "teamwork.level2.hint2": "Use 'git status' to confirm the file is modified",
-    "teamwork.level2.hint3": "Commit with 'git add /src/auth/login.js' then 'git commit -m \"message\"'",
+    "teamwork.level2.hint3": "Commit with 'git add src/auth/login.js' then 'git commit -m \"message\"'",
     "teamwork.level2.hint4": "Pull with 'git pull origin main' - this will trigger the conflict!",
     "teamwork.level2.hint5": "Look for conflict markers: <<<<<<<, =======, >>>>>>>",
     "teamwork.level2.hint6": "Edit login.js to combine both your and Sarah's improvements",
@@ -1136,7 +1143,7 @@ But while you were coding, your teammate Sarah also pushed changes to the SAME F
 **1. Check your local changes:** Run \`cat /src/auth/login.js\` to see YOUR improvements (already done, but not committed yet!)
 
 **2. Commit YOUR changes first:**
-\` git add /src/auth/login.js
+\` git add src/auth/login.js
 git commit -m "Improve password validation requirements"
 \`
 
@@ -1243,10 +1250,13 @@ Let's get your code ready for the team! 🚀`,
     "mastery.level1.objective2": "Resolve complex merge conflicts",
     "mastery.level1.objective3": "Stage the resolved conflicts",
     "mastery.level1.objective4": "Complete the multi-way merge",
-    "mastery.level1.hint1": "Use git merge to merge multiple branches at once",
-    "mastery.level1.hint2": "Analyze each conflict carefully - they may interact",
-    "mastery.level1.hint3": "The best solution often combines elements from all branches",
-    "mastery.level1.hint4": "Test your merged code before committing",
+    "mastery.level1.hint1":
+        "Name all three branches in one command: `git merge feature/auth feature/payments feature/ui`",
+    "mastery.level1.hint2":
+        "Git stops at a conflict in src/utils/shared.js: payments and ui both changed formatDate. `git status` shows it",
+    "mastery.level1.hint3":
+        "Open src/utils/shared.js, keep one formatDate that works for both teams and delete the <<<<<<<, ======= and >>>>>>> lines",
+    "mastery.level1.hint4": 'Then `git add src/utils/shared.js` and `git commit -m "Merge auth, payments and ui"`',
     "mastery.level1.requirement1.description": "Merge all feature branches into main",
     "mastery.level1.requirement1.success": "Complex merge initiated! Now resolve the conflicts.",
     "mastery.level1.requirement2.description": "Stage all resolved files",
@@ -1291,10 +1301,13 @@ Let's get your code ready for the team! 🚀`,
     "mastery.level3.objective2": "Handle emergency rollbacks and recovery",
     "mastery.level3.objective3": "Coordinate with multiple teams simultaneously",
     "mastery.level3.objective4": "Demonstrate mastery of all techniques",
-    "mastery.level3.hint1": "This challenge combines everything you've learned",
-    "mastery.level3.hint2": "Think strategically about branch management",
-    "mastery.level3.hint3": "Communication is as important as technical skills",
-    "mastery.level3.hint4": "Document your decisions for the team",
+    "mastery.level3.hint1":
+        '`git log --oneline` shows the last good commit, "Working Black Friday preparation (GOOD)", two below HEAD',
+    "mastery.level3.hint2": "Start a clean branch right there: `git switch -c emergency-fix HEAD~2`",
+    "mastery.level3.hint3":
+        "Take only the checkout team's fix: `git cherry-pick hotfix/checkout` (or its hash from `git log --oneline hotfix/checkout`)",
+    "mastery.level3.hint4":
+        'Tag it with `git tag -a v2.1.1 -m "Emergency hotfix"`, then publish the tag with `git push --tags`',
     "mastery.level3.requirement1.description": "Create an emergency rollback branch",
     "mastery.level3.requirement1.success": "Emergency procedures initiated!",
     "mastery.level3.requirement2.description": "Cherry-pick critical fixes",

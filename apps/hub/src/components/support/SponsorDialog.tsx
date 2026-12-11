@@ -135,6 +135,8 @@ function RedeemForm() {
             <div className="flex gap-2">
                 <input
                     id={inputId}
+                    // The form replaces the button that opened it: the focus follows into the field.
+                    autoFocus
                     value={code}
                     onChange={event => setCode(event.target.value)}
                     autoComplete="off"
@@ -217,7 +219,17 @@ export function SponsorDialog({ open, onOpenChange }: { open: boolean; onOpenCha
     const { t } = useI18n();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-w-md flex-col" closeLabel={t("support.dialog.close")}>
+            <DialogContent
+                className="flex max-w-md flex-col"
+                closeLabel={t("support.dialog.close")}
+                onOpenAutoFocus={event => {
+                    // Radix skips links when it picks the first control, which landed on "I already
+                    // support" at the bottom. Start on the first way to give instead (GitHub Sponsors).
+                    const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("a[href]");
+                    if (!first) return;
+                    event.preventDefault();
+                    first.focus();
+                }}>
                 <SponsorContent />
             </DialogContent>
         </Dialog>

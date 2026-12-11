@@ -96,7 +96,59 @@ export function parseOpts(name: string, args: readonly string[], spec: OptSpec):
 }
 
 /** Reports a bad option the way GNU tools do; returns the exit status to use. */
+/**
+ * Options the real GNU tools have (short letters, and the long names most often typed). When one of
+ * these is not simulated, the learner hears that, not a misleading "invalid option".
+ */
+const REAL_OPTIONS: Readonly<Record<string, { short: string; long?: readonly string[] }>> = {
+    ls: { short: "aAbBcCdDfFgGhHiIklLmnNopqQrRsStTuUvwxXZ1", long: ["sort", "time-style", "group-directories-first", "full-time", "block-size", "ignore", "quoting-style", "indicator-style", "format", "time"] },
+    cat: { short: "AbeEnstTuv" },
+    head: { short: "cnqvz" },
+    tail: { short: "cfFnqsvz", long: ["follow", "retry", "pid", "sleep-interval"] },
+    cp: { short: "abdfHilLnPpRrsStTuvxZ", long: ["archive", "backup", "preserve", "parents", "update", "interactive", "no-clobber", "symbolic-link", "link"] },
+    mv: { short: "bfinStTuvZ", long: ["backup", "update", "interactive", "target-directory", "no-target-directory"] },
+    rm: { short: "dfiIrRv", long: ["interactive", "one-file-system", "preserve-root"] },
+    mkdir: { short: "mpvZ", long: ["mode"] },
+    rmdir: { short: "pv", long: ["ignore-fail-on-non-empty"] },
+    touch: { short: "acdfhmrt", long: ["date", "reference", "no-create"] },
+    tee: { short: "aip" },
+    ln: { short: "bdfFinLPrsStTv", long: ["relative", "no-dereference", "target-directory"] },
+    chmod: { short: "cfvR", long: ["reference", "changes", "silent", "quiet"] },
+    du: { short: "0abBcdDhHkLlmPsStxX", long: ["max-depth", "apparent-size", "exclude", "threshold", "time", "all", "total", "bytes"] },
+    df: { short: "aBhHiklPtTx", long: ["type", "output", "total", "print-type", "inodes"] },
+    stat: { short: "cfLt", long: ["terse", "printf", "file-system"] },
+    tree: { short: "adfgilnopqrstuxACDFJLPQRSX", long: ["dirsfirst", "noreport", "prune", "du"] },
+    diff: { short: "abBcCdDeEfFHiIlLnNpPqrsStTuUvwWxXyZ", long: ["color", "side-by-side", "context", "recursive", "exclude", "ignore-all-space", "suppress-common-lines", "width"] },
+    grep: { short: "ABCDEFGHIJLPRTUVZabcdefhilmnoqrsuvwxyz", long: ["color", "colour", "null", "byte-offset", "initial-tab", "label", "line-buffered", "binary-files", "devices", "directories", "null-data", "max-count", "only-matching"] },
+    wc: { short: "clLmw", long: ["files0-from", "total"] },
+    sort: { short: "bcCdfghiMmnoRrsStTuVz", long: ["random-sort", "parallel", "buffer-size", "temporary-directory", "zero-terminated", "dictionary-order", "general-numeric-sort", "merge", "debug"] },
+    uniq: { short: "cdDfisuwz", long: ["skip-fields", "skip-chars", "check-chars", "all-repeated", "group", "zero-terminated"] },
+    cut: { short: "bcdfnsz", long: ["complement", "zero-terminated"] },
+    tr: { short: "cCdst", long: ["truncate-set1"] },
+    seq: { short: "fsw", long: ["format", "separator", "equal-width"] },
+    xargs: { short: "0aEdeIiLlnoPprstx", long: ["arg-file", "interactive", "max-procs", "open-tty", "show-limits", "exit"] },
+    sed: { short: "bEefilnrsuz", long: ["debug", "follow-symlinks", "line-length", "posix", "sandbox", "separate", "unbuffered", "null-data", "zero-terminated"] },
+    nl: { short: "bdfhilnpsvw" },
+    tac: { short: "brs" },
+    pgrep: { short: "acdfFghilLnoOPrsStuUvwx" },
+    pkill: { short: "cefFghinoOPstuUvx" },
+    free: { short: "bghklmstvw" },
+    id: { short: "aGgnruzZ" },
+};
+
+/** A real option this practice shell does not have: say so plainly. It costs the learner nothing. */
+export function notSimulated(ctx: Ctx, option: string): number {
+    ctx.shell.world.notSimulated = true;
+    ctx.io.err(`${ctx.name}: the real ${ctx.name} has ${option}, but this practice shell does not. '${ctx.name} --help' lists what works here.\n`);
+    return 2;
+}
+
 export function optionError(ctx: Ctx, parsed: Parsed): number {
+    const real = REAL_OPTIONS[ctx.name];
+    const short = /invalid option -- '(.)'/.exec(parsed.error ?? "")?.[1];
+    const long = /unrecognized option '--([^'=]+)/.exec(parsed.error ?? "")?.[1];
+    if (real && short !== undefined && short !== " " && real.short.includes(short)) return notSimulated(ctx, `-${short}`);
+    if (real && long !== undefined && real.long?.includes(long)) return notSimulated(ctx, `--${long}`);
     ctx.io.err(`${parsed.error}\nTry '${ctx.name} --help' for more information.\n`);
     return 2;
 }
@@ -127,6 +179,8 @@ export function readInputs(
     ctx: Ctx,
     names: readonly string[],
     command = ctx.name,
+    /** How this program words a file it cannot read (GNU tools differ here); default `name: message`. */
+    describe: (name: string, message: string) => string = (name, message) => `${name}: ${message}`,
 ): { name: string; text: string }[] | null {
     if (names.length === 0) return [{ name: "-", text: ctx.io.stdin }];
     const out: { name: string; text: string }[] = [];
@@ -140,7 +194,7 @@ export function readInputs(
             out.push({ name, text: ctx.shell.vfs.readFile(ctx.shell.resolve(name)) });
         } catch (error) {
             if (error instanceof FsError) {
-                ctx.io.err(`${command}: ${name}: ${error.message}\n`);
+                ctx.io.err(`${command}: ${describe(name, error.message)}\n`);
                 failed = true;
             } else throw error;
         }
@@ -214,7 +268,7 @@ export function toRegExp(
                 if (pattern[j] === "]") {
                     source += `[${body}]`;
                     i = j;
-                } else source += "\\[";
+                } else throw new RegexError(pattern, "Unmatched [, [^, [:, [., or [=");
             } else if (special.includes(c)) {
                 source += c;
             } else if ("(){}|+?".includes(c)) {
@@ -231,13 +285,18 @@ export function toRegExp(
     const flags = `${options.ignoreCase ? "i" : ""}${options.global ? "g" : ""}s`;
     try {
         return new RegExp(source, flags);
-    } catch {
-        throw new RegexError(pattern);
+    } catch (error) {
+        const text = error instanceof Error ? error.message : "";
+        throw new RegexError(pattern, /Unterminated group/.test(text) ? "Unmatched ( or \\(" : /Unmatched '\)'/.test(text) ? "Unmatched ) or \\)" : /Nothing to repeat/.test(text) ? "Invalid preceding regular expression" : /out of order/.test(text) ? "Invalid range end" : "Invalid regular expression");
     }
 }
 
 export class RegexError extends Error {
-    constructor(readonly pattern: string) {
+    constructor(
+        readonly pattern: string,
+        /** The complaint, worded like GNU grep's. */
+        readonly reason = "Invalid regular expression",
+    ) {
         super(`Invalid regular expression: ${pattern}`);
     }
 }

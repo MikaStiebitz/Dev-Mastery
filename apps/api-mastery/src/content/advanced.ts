@@ -1,4 +1,4 @@
-import { asRecord, got, header, L, loginAs, nextLink, objective, responseHeader, seenIds, tokenOf } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, tokenOf } from "./dsl";
 import type { CourseDef } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 
@@ -60,11 +60,8 @@ export const advanced: CourseDef = {
                 objective(
                     "me",
                     L("/me answered 200 for Ada, with her token", "/me antwortete mit 200 für Ada, mit ihrem Token"),
-                    c => {
-                        const login = got(c, "POST", "/auth/login", 200)[0];
-                        const token = login ? tokenOf(login) : undefined;
-                        return Boolean(token) && got(c, "GET", "/me", 200).some(entry => header(entry, "authorization") === `Bearer ${token}` && asRecord(entry.json)?.email === "ada@example.com");
-                    },
+                    // The server answers 200 with Ada's account only for a valid token of hers, whichever login it came from.
+                    c => got(c, "GET", "/me", 200).some(entry => Boolean(bearerOf(entry)) && asRecord(entry.json)?.email === "ada@example.com"),
                 ),
             ],
             solve: api => {
@@ -181,7 +178,7 @@ export const advanced: CourseDef = {
                 objective(
                     "created",
                     L("The POST with a token answered 201", "Der POST mit Token antwortete mit 201"),
-                    c => got(c, "POST", "/books", 201).some(entry => (header(entry, "authorization") ?? "").startsWith("Bearer ")),
+                    c => got(c, "POST", "/books", 201).some(entry => Boolean(bearerOf(entry))),
                 ),
                 objective("exists", L("\"Hyperion\" is in the catalogue", "\"Hyperion\" steht im Katalog"), c => c.world.books.some(book => book.title === "Hyperion" && book.year === 1989)),
             ],
@@ -228,7 +225,7 @@ export const advanced: CourseDef = {
             },
             expected: [401, 400],
             objectives: [
-                objective("expired", L("/me answered 401 after the token ran out", "/me antwortete mit 401, nachdem das Token abgelaufen war"), c => got(c, "GET", "/me", 401).length > 0),
+                objective("expired", L("/me answered 401 after the token ran out", "/me antwortete mit 401, nachdem das Token abgelaufen war"), c => got(c, "GET", "/me", 401).some(entry => errorCode(entry) === "token_expired")),
                 objective(
                     "refreshed",
                     L("A refresh token was swapped for a new token (200)", "Ein Refresh-Token wurde gegen ein neues Token getauscht (200)"),
@@ -240,7 +237,7 @@ export const advanced: CourseDef = {
                     c => {
                         const refresh = got(c, "POST", "/oauth/token", 200).find(entry => entry.request.body.includes("grant_type=refresh_token"));
                         const token = refresh ? tokenOf(refresh) : undefined;
-                        return Boolean(token) && got(c, "GET", "/me", 200).some(entry => header(entry, "authorization") === `Bearer ${token}` && entry.id > refresh!.id);
+                        return Boolean(token) && got(c, "GET", "/me", 200).some(entry => bearerOf(entry) === token && entry.id > refresh!.id);
                     },
                 ),
             ],
@@ -334,7 +331,14 @@ export const advanced: CourseDef = {
                         return c.world.events.every(event => seen.has(event.id));
                     },
                 ),
-                objective("small", L("Each request asked for 4", "Jeder Request verlangte 4"), c => got(c, "GET", "/events").every(entry => entry.query.limit === "4") && got(c, "GET", "/events").length >= 3),
+                objective(
+                    "small",
+                    L("Every event came from a request with limit=4", "Jedes Ereignis kam aus einem Request mit limit=4"),
+                    c => {
+                        const seen = eventsSeen(c, "4");
+                        return c.world.events.every(event => seen.has(event.id));
+                    },
+                ),
             ],
             solve: api => {
                 let page = api.send("GET", "/events?limit=4");
@@ -512,7 +516,7 @@ export const advanced: CourseDef = {
                         return posts.length >= 2 && new Set(posts.map(entry => header(entry, "idempotency-key"))).size === 1;
                     },
                 ),
-                objective("replayed", L("The server answered the repeat with the first answer", "Der Server beantwortete die Wiederholung mit der ersten Antwort"), c => c.exchanges.some(entry => responseHeader(entry, "idempotent-replayed") === "true")),
+                objective("replayed", L("The server answered the repeat with the first answer", "Der Server beantwortete die Wiederholung mit der ersten Antwort"), c => c.exchanges.some(entry => entry.status === 201 && responseHeader(entry, "idempotent-replayed") === "true")),
                 objective(
                     "once",
                     L("Ada has exactly one active loan for book 5", "Ada hat genau eine aktive Ausleihe von Buch 5"),
@@ -556,7 +560,13 @@ export const advanced: CourseDef = {
             expected: [429],
             objectives: [
                 objective("all", L("Books 1 to 8 were each read (200)", "Die Bücher 1 bis 8 wurden je gelesen (200)"), c => [1, 2, 3, 4, 5, 6, 7, 8].every(id => got(c, "GET", `/books/${id}`, 200).length > 0)),
-                objective("polite", L("After a 429 you waited before the next request", "Nach einer 429 hast du vor dem nächsten Request gewartet"), c => c.history.every((entry, index) => !(entry.kind === "request" && entry.status === 429 && c.history[index + 1]?.kind === "request"))),
+                objective(
+                    "polite",
+                    L("After every 429 you waited before the next request", "Nach jeder 429 hast du vor dem nächsten Request gewartet"),
+                    // Ticks once a 429 was met politely, or when all eight were read without ever running into the limit.
+                    c => patientAfter(c, 429, "any") || (!c.exchanges.some(entry => entry.status === 429) && [1, 2, 3, 4, 5, 6, 7, 8].every(id => got(c, "GET", `/books/${id}`, 200).length > 0)),
+                    c => rushedAfter(c, 429, "any"),
+                ),
             ],
             solve: api => {
                 for (let id = 1; id <= 8; id += 1) {
@@ -598,7 +608,12 @@ export const advanced: CourseDef = {
             expected: [503],
             objectives: [
                 objective("ok", L("/flaky answered 200", "/flaky antwortete mit 200"), c => got(c, "GET", "/flaky", 200).length > 0),
-                objective("waited", L("You waited after every 503", "Du hast nach jeder 503 gewartet"), c => c.history.every((entry, index) => !(entry.kind === "request" && entry.status === 503 && c.history[index + 1]?.kind === "request"))),
+                objective(
+                    "waited",
+                    L("After every 503 you waited at least as long as Retry-After says", "Nach jeder 503 hast du mindestens so lange gewartet, wie Retry-After sagt"),
+                    c => patientAfter(c, 503),
+                    c => rushedAfter(c, 503),
+                ),
             ],
             solve: api => {
                 for (let tries = 0; tries < 5; tries += 1) {

@@ -179,7 +179,11 @@ describe("the rubric", () => {
         const some = gradeRewrite(exercise, "example");
         expect(some.met).toBe(2);
         expect(some.passed).toBe(false);
-        expect(gradeRewrite({ ...exercise, passAt: 2 }, "example").passed).toBe(true);
+        expect(gradeRewrite({ ...exercise, passAt: 2 }, "an example for you and me").passed).toBe(true);
+        // Enough checks, but no sentence around the keyword: that is a keyword list, not a prompt.
+        const bare = gradeRewrite({ ...exercise, passAt: 2 }, "example");
+        expect(bare.keywordList).toBe(true);
+        expect(bare.passed).toBe(false);
     });
 });
 

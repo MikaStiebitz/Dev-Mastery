@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     title: en["meta.title"],
     description: en["meta.description"],
     keywords:
-        "networking, subnetting, vlan, ospf, routing, switching, ccna practice, network lab, router cli, netzwerktechnik, subnetting üben",
+        "networking, subnetting, vlan, ospf, routing, switching, network lab, router cli, netzwerktechnik, subnetting üben",
     icons: [
         { rel: "icon", url: `${BASE_PATH}/icon.svg`, type: "image/svg+xml" },
         { rel: "apple-touch-icon", url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180" },

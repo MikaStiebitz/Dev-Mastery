@@ -56,6 +56,7 @@ import { SEASONAL_COIN_MULTIPLIER } from "~/lib/seasonalEvents";
 import { env } from "~/env";
 import { OfflineNotice } from "~/components/pwa/OfflineNotice";
 import { HUB_URL, SQL_MASTERY_URL } from "~/lib/site";
+import { toStageKey } from "~/lib/stageIds";
 
 interface NavbarProps {
     showLevelInfo?: boolean;
@@ -123,9 +124,9 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
         const read = () => {
             const progress = progressManager.getProgress();
             setPurse({ score: progress.score, coins: progressManager.getCoins() });
-            setLearnHref(
-                `/${progress.currentStage.toLowerCase()}?stage=${progress.currentStage}&level=${progress.currentLevel}`,
-            );
+            // The save can hold a lowercase stage id from an old link; the URL always carries the key.
+            const stageKey = toStageKey(progress.currentStage);
+            setLearnHref(`/${stageKey.toLowerCase()}?stage=${stageKey}&level=${progress.currentLevel}`);
         };
         read();
         window.addEventListener(ProgressManager.CHANGE_EVENT, read);
@@ -334,7 +335,11 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
             trigger={
                 <>
                     <Ellipsis className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t("nav.more")}</span>
+                    {/* Between lg and xl the bar is 1024px wide however wide the window is (the
+                        container steps), and an account build's bar does not fit its labels there:
+                        measured up to 128px too wide, with "Start learning" pushed off screen. The
+                        label returns at xl; the menu keeps its name for screen readers throughout. */}
+                    <span className={cn(auth.enabled && "hidden xl:inline")}>{t("nav.more")}</span>
                     <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                 </>
             }>
@@ -412,11 +417,12 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                             className={cn("h-4 w-4 shrink-0", auth.signedIn ? "text-gm-lime" : "text-gm-ink-dim")}
                             aria-hidden="true"
                         />
-                        {/* The name steps aside from xl to 2xl, where the destinations take their labels
-                        and the bar has no width left for it (measured: up to 56px too wide in Turkish
-                        at 1280px). The lime icon still says you're signed in. */}
+                        {/* The name only joins the bar at 2xl. Below that the destinations' labels take
+                        the width (measured: up to 56px too wide in Turkish at 1280px, and more than
+                        100px between 1024px and 1279px). The lime icon still says you're signed in,
+                        and the name is on its tooltip. */}
                         {auth.signedIn && (
-                            <span className="text-gm-ink-soft hidden max-w-[10ch] truncate text-xs font-semibold lg:block xl:hidden 2xl:block">
+                            <span className="text-gm-ink-soft hidden max-w-[10ch] truncate text-xs font-semibold 2xl:block">
                                 {auth.username}
                             </span>
                         )}
@@ -433,7 +439,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                 <button
                     type="button"
                     onClick={openShop}
-                    aria-label={`${t("shop.title")} — ${purse.coins} ${t("shop.coins")}${seasonMarker ? ` — ${seasonMarker}` : ""}`}
+                    aria-label={`${t("shop.title")}: ${purse.coins} ${t("shop.coins")}${seasonMarker ? `, ${seasonMarker}` : ""}`}
                     className={cn(
                         "border-gm-gold-edge bg-gm-night hover:border-gm-gold hover:bg-gm-deep focus-visible:outline-gm-gold relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 px-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2",
                         className,
@@ -485,7 +491,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
 
     return (
         <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
-            <nav className="container mx-auto flex min-h-16 items-center gap-3 px-4" aria-label={t("nav.home")}>
+            <nav className="container mx-auto flex min-h-16 items-center gap-3 px-4" aria-label={t("nav.main")}>
                 {/* The way home to devmastery.org, read as "Dev Mastery › Git Mastery". A phone reaches
                     the hub through the Apps chip and the drawer instead. */}
                 <HubButton language={language} hubUrl={HUB_URL} className="-me-1 max-sm:hidden" />
@@ -593,7 +599,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                         onClick={toggleMobileMenu}
                         aria-expanded={mobileMenuOpen}
                         aria-controls="mobile-nav"
-                        aria-label={t("nav.language") && mobileMenuOpen ? "Close menu" : "Menu"}>
+                        aria-label={mobileMenuOpen ? t("nav.closeMenu") : t("nav.openMenu")}>
                         {mobileMenuOpen ? (
                             <X className="h-5 w-5" aria-hidden="true" />
                         ) : (

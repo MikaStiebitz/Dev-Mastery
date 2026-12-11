@@ -614,24 +614,27 @@ const levels = {
     "reset.level2.name": "ریست سخت - دور انداختن همه‌چیز",
     "reset.level2.description": "به یک کامیت قبلی برگردید و تمام تغییرات را دور بریزید",
     "reset.level2.objective1": "آخرین کامیت دارای باگ را کاملاً دور بریزید",
-    "reset.level2.objective2": "به HEAD ریست کنید تا بفهمید هیچ کاری انجام نمی‌دهد",
+    "reset.level2.objective2": "به HEAD ریست کنید و ببینید واقعاً چه چیزی دور ریخته می‌شود",
     "reset.level2.objective3": "چند کامیت به عقب بپرید و همه‌چیز را دور بریزید",
     "reset.level2.hint1": "⚠️  هشدار: --hard مخرب است! تغییرات کامیت‌نشده برای همیشه از بین می‌روند!",
     "reset.level2.hint2": "ابتدا ببینید چه چیزی را از دست می‌دهید: git log --oneline",
     "reset.level2.hint3": "git reset --hard HEAD~1 آخرین کامیت و تمام تغییرات را حذف می‌کند",
-    "reset.level2.hint4": "git reset --hard HEAD هیچ کاری انجام نمی‌دهد (از قبل در HEAD هستید)",
+    "reset.level2.hint4":
+        "git reset --hard HEAD کامیت‌های شما را نگه می‌دارد، اما هر تغییر کامیت‌نشده را پاک می‌کند. اینجا همه‌چیز کامیت شده است، پس تغییری نمی‌بینید",
     "reset.level2.hint5": 'git reset --hard HEAD~2 دو کامیت به عقب می‌رود، تا "Add user dashboard"',
     "reset.level2.hint6": "زمانی از این استفاده کنید که می‌خواهید کد بد را کاملاً دور بریزید",
     "reset.level2.hint7": "💡 در دنیای واقعی: فقط روی کدی که هنوز پوش نکرده‌اید از --hard استفاده کنید!",
     "reset.level2.requirement1.description": "آخرین کامیت را با استفاده از --hard دور بریزید",
-    "reset.level2.requirement1.success": "💥 کامیت و تمام تغییرات نابود شدند! راه بازگشتی نیست!",
-    "reset.level2.requirement2.description": "به HEAD ریست کنید (آموزشی - هیچ کاری انجام نمی‌دهد)",
-    "reset.level2.requirement2.success": "✅ هیچ چیز تغییر نکرد - شما از قبل در HEAD هستید!",
+    "reset.level2.requirement1.success":
+        "💥 کامیت از برنچ حذف شد و تغییراتش از فایل‌ها پاک شد! فقط `git reflog` هنوز آن را می‌شناسد.",
+    "reset.level2.requirement2.description": "به HEAD ریست کنید (تغییرات کامیت‌نشده را پاک می‌کند، کامیت‌ها می‌مانند)",
+    "reset.level2.requirement2.success":
+        "✅ کامیت‌های شما سر جایشان هستند. --hard HEAD فقط تغییرات کامیت‌نشده را دور می‌ریزد، و چنین تغییری نبود.",
     "reset.level2.requirement3.description": "چند کامیت را با استفاده از --hard دور بریزید",
-    "reset.level2.requirement3.success": "💥 چند کامیت نابود شدند! فضای کاری دوباره تمیز است!",
+    "reset.level2.requirement3.success": "💥 چند کامیت از برنچ حذف شدند! فضای کاری دوباره تمیز است!",
     "reset.level2.story.title": "درک git reset --hard - گزینه هسته‌ای",
     "reset.level2.story.narrative":
-        '⚠️  **درک git reset --hard - گزینه هسته‌ای**\n\n**وضعیت:**\nجمعه عصر است. شما تمام روز را با یک ویژگی جدید آزمایش می‌کرده‌اید:\n- کامیت 6: "Try experimental algorithm v3" - کاملاً خراب! 💀\n- کامیت 5: "Try experimental algorithm v2" - هنوز خراب! 🐛\n- کامیت 4: "Try experimental algorithm v1" - نه! ❌\n- کامیت 3: "Add user dashboard" - این یکی کار می‌کرد! ✅\n- کامیت 2: "Add user authentication" - خوب ✅\n- کامیت 1: "Initial project" - خوب ✅\n\nمتوجه می‌شوید: این آزمایش‌ها آشغال‌اند. می‌خواهید برای همیشه از بین بروند. 💣\n\n**git reset --hard چیست؟**\nاستعاره جعبه‌ها را یادتان هست؟ 📦📦📦\n\n`git reset --soft` جعبه‌ها را برمی‌داشت اما اقلام را روی میز استیجینگ نگه می‌داشت.\n\n`git reset --hard` جعبه‌ها را برمی‌دارد و تمام اقلام را در سطل زباله می‌ریزد! 🗑️\n\n**⚠️  بسیار مهم: این کار مخرب است!**\n- کامیت‌ها از شاخه شما ناپدید می‌شوند (فقط reflog تا مدتی آن‌ها را به یاد دارد)\n- تمام تغییرات فایل حذف می‌شوند\n- دایرکتوری کاری پاک می‌شود\n- ناحیه استیجینگ خالی می‌شود\n- **تغییرات کامیت‌نشده برای همیشه از بین می‌روند: Git هرگز آن‌ها را ذخیره نکرده بود!**\n\n**سه روش استفاده از git reset --hard:**\n\n**1. نابود کردن آخرین کامیت (رایج‌ترین حالت):**\n`git reset --hard HEAD~1`\n- آخرین کامیت را حذف می‌کند\n- تمام تغییرات آن کامیت را پاک می‌کند\n- دایرکتوری کاری شبیه کامیت قبلی می‌شود\n- ⚠️  تغییرات کامیت‌نشده برای همیشه از بین می‌روند!\n\n**2. ریست به HEAD (آموزشی - هیچ کاری نمی‌کند):**\n`git reset --hard HEAD`\n- یعنی "فضای کاری‌ام را شبیه HEAD کن"\n- چون از قبل در HEAD هستید، هیچ چیز تغییر نمی‌کند\n- برای درک این مفهوم مفید است: HEAD = موقعیت فعلی\n\n**3. نابود کردن چند کامیت:**\n`git reset --hard HEAD~4`\n- 4 کامیت به عقب می‌رود\n- هر 4 کامیت از تاریخچه حذف می‌شوند\n- تمام تغییرات آن کامیت‌ها حذف می‌شوند\n- انگار هیچ‌وقت وجود نداشته‌اند! 👻\n\n**چه زمانی از --hard استفاده کنیم:**\n- ✅ آزمایش شکست خورد، دورش بریزید\n- ✅ همه‌چیز خراب شد، باید از نو شروع کنید\n- ✅ اطلاعات محرمانه/رمز عبور را تصادفاً کامیت کرده‌اید\n- ❌ روی کامیت‌هایی که قبلاً پوش کرده‌اید نه!\n- ❌ اگر ممکن است بعداً به تغییرات نیاز داشته باشید نه!\n\n**مأموریت شما:**\n\n**قدم 1:** آخرین کامیت خراب را نابود کنید\n`git reset --hard HEAD~1`\nبا `git status` بررسی کنید - فضای کاری تمیز است! 🧹\n\n**قدم 2:** ریست به HEAD را امتحان کنید (تمرین امن)\n`git reset --hard HEAD`\nهیچ اتفاقی نمی‌افتد - شما از قبل همان‌جا هستید!\n\n**قدم 3:** چند آزمایش شکست‌خورده را نابود کنید\n`git reset --hard HEAD~2`\nدو آزمایش آخر از بین رفتند و دوباره روی "Add user dashboard" هستید. انگار آن جمعه هیچ‌وقت اتفاق نیفتاده! 😅\n\n**به یاد داشته باشید:**\n- 💥 این گزینه هسته‌ای است\n- 🗑️  همه‌چیز حذف می‌شود - هم کامیت‌ها و هم تغییرات\n- ⏪ کامیت‌ها هنوز با `git reflog` نجات پیدا می‌کنند؛ کار کامیت‌نشده نه\n- 🎯 فقط زمانی استفاده کنید که 100% مطمئن هستید\n- ⚠️  هرگز روی کامیت‌های پوش‌شده استفاده نکنید!\n\n**نکته جالب:** توسعه‌دهندگان حرفه‌ای وقتی می‌خواهند کاملاً از نو شروع کنند می‌گویند «دارم روی این هارد ریست می‌زنم»! 🔥\n\nآماده‌اید تمرین نابودی امن را انجام دهید؟ بزنیم بریم! 💪',
+        '⚠️  **درک git reset --hard - گزینه هسته‌ای**\n\n**وضعیت:**\nجمعه عصر است. شما تمام روز را با یک ویژگی جدید آزمایش می‌کرده‌اید:\n- کامیت 6: "Try experimental algorithm v3" - کاملاً خراب! 💀\n- کامیت 5: "Try experimental algorithm v2" - هنوز خراب! 🐛\n- کامیت 4: "Try experimental algorithm v1" - نه! ❌\n- کامیت 3: "Add user dashboard" - این یکی کار می‌کرد! ✅\n- کامیت 2: "Add user authentication" - خوب ✅\n- کامیت 1: "Initial project" - خوب ✅\n\nمتوجه می‌شوید: این آزمایش‌ها آشغال‌اند. می‌خواهید برای همیشه از بین بروند. 💣\n\n**git reset --hard چیست؟**\nاستعاره جعبه‌ها را یادتان هست؟ 📦📦📦\n\n`git reset --soft` جعبه‌ها را برمی‌داشت اما اقلام را روی میز استیجینگ نگه می‌داشت.\n\n`git reset --hard` جعبه‌ها را برمی‌دارد و تمام اقلام را در سطل زباله می‌ریزد! 🗑️\n\n**⚠️  بسیار مهم: این کار مخرب است!**\n- کامیت‌ها از شاخه شما ناپدید می‌شوند (فقط reflog تا مدتی آن‌ها را به یاد دارد)\n- تمام تغییرات فایل حذف می‌شوند\n- دایرکتوری کاری پاک می‌شود\n- ناحیه استیجینگ خالی می‌شود\n- **تغییرات کامیت‌نشده برای همیشه از بین می‌روند: Git هرگز آن‌ها را ذخیره نکرده بود!**\n\n**سه روش استفاده از git reset --hard:**\n\n**1. نابود کردن آخرین کامیت (رایج‌ترین حالت):**\n`git reset --hard HEAD~1`\n- آخرین کامیت را حذف می‌کند\n- تمام تغییرات آن کامیت را پاک می‌کند\n- دایرکتوری کاری شبیه کامیت قبلی می‌شود\n- ⚠️  تغییرات کامیت‌نشده برای همیشه از بین می‌روند!\n\n**2. ریست به HEAD (کامیت‌ها می‌مانند، کار کامیت‌نشده پاک می‌شود):**\n`git reset --hard HEAD`\n- یعنی "فضای کاری‌ام را شبیه HEAD کن"\n- هیچ کامیتی حذف نمی‌شود، اما هر تغییر کامیت‌نشده برای همیشه دور ریخته می‌شود\n- برای درک این مفهوم مفید است: HEAD = موقعیت فعلی\n\n**3. نابود کردن چند کامیت:**\n`git reset --hard HEAD~4`\n- 4 کامیت به عقب می‌رود\n- هر 4 کامیت از تاریخچه حذف می‌شوند\n- تمام تغییرات آن کامیت‌ها حذف می‌شوند\n- انگار هیچ‌وقت وجود نداشته‌اند! 👻\n\n**چه زمانی از --hard استفاده کنیم:**\n- ✅ آزمایش شکست خورد، دورش بریزید\n- ✅ همه‌چیز خراب شد، باید از نو شروع کنید\n- ✅ اطلاعات محرمانه/رمز عبور را تصادفاً کامیت کرده‌اید\n- ❌ روی کامیت‌هایی که قبلاً پوش کرده‌اید نه!\n- ❌ اگر ممکن است بعداً به تغییرات نیاز داشته باشید نه!\n\n**مأموریت شما:**\n\n**قدم 1:** آخرین کامیت خراب را نابود کنید\n`git reset --hard HEAD~1`\nبا `git status` بررسی کنید - فضای کاری تمیز است! 🧹\n\n**قدم 2:** ریست به HEAD را امتحان کنید (تمرین امن)\n`git reset --hard HEAD`\nهمه‌چیز کامیت شده است، پس تغییری نمی‌بینید. تغییرات ذخیره‌نشده حالا از بین رفته بودند!\n\n**قدم 3:** چند آزمایش شکست‌خورده را نابود کنید\n`git reset --hard HEAD~2`\nدو آزمایش آخر از بین رفتند و دوباره روی "Add user dashboard" هستید. انگار آن جمعه هیچ‌وقت اتفاق نیفتاده! 😅\n\n**به یاد داشته باشید:**\n- 💥 این گزینه هسته‌ای است\n- 🗑️  همه‌چیز حذف می‌شود - هم کامیت‌ها و هم تغییرات\n- ⏪ کامیت‌ها هنوز با `git reflog` نجات پیدا می‌کنند؛ کار کامیت‌نشده نه\n- 🎯 فقط زمانی استفاده کنید که 100% مطمئن هستید\n- ⚠️  هرگز روی کامیت‌های پوش‌شده استفاده نکنید!\n\n**نکته جالب:** توسعه‌دهندگان حرفه‌ای وقتی می‌خواهند کاملاً از نو شروع کنند می‌گویند «دارم روی این هارد ریست می‌زنم»! 🔥\n\nآماده‌اید تمرین نابودی امن را انجام دهید؟ بزنیم بریم! 💪',
     "reset.level2.story.realWorldContext":
         "ریست --hard ابزاری قدرتمند اما خطرناک است. زمانی استفاده می‌شود که واقعاً به یک شروع تازه نیاز دارید. در تیم‌ها، در استفاده از reset روی کامیت‌های پوش‌شده مراقب باشید - می‌تواند دیگران را گیج کند.",
     "reset.level2.story.taskIntroduction":
@@ -957,10 +960,13 @@ deploy.sh --commit=9a2b3c4
     "workflow.level2.objective2": "رفع مشکل را استیج و کامیت کنید",
     "workflow.level2.objective3": "به main بازگردید",
     "workflow.level2.objective4": "شاخه hotfix را ادغام کنید",
-    "workflow.level2.hint1": "Hotfixها مستقیماً از main/master شاخه می‌گیرند",
-    "workflow.level2.hint2": "از نام‌های توصیفی hotfix مانند 'hotfix/critical-security-patch' استفاده کنید",
-    "workflow.level2.hint3": "Hotfixها باید به هر دو شاخه main و develop ادغام شوند",
-    "workflow.level2.hint4": "همیشه انتشارهای hotfix را برای پیگیری تگ بزنید",
+    "workflow.level2.hint1": "برنچ را از main بسازید و در یک قدم به آن بروید: `git switch -c hotfix/security-patch`",
+    "workflow.level2.hint2":
+        "اول باگ را درست کنید: src/payment.js را باز کنید (روی آن کلیک کنید یا `nano src/payment.js`)، تغییرش دهید و ذخیره کنید. بعد `git add .`",
+    "workflow.level2.hint3":
+        'اصلاح را با `git commit -m "Validate payment input"` کامیت کنید، بعد با `git switch main` برگردید',
+    "workflow.level2.hint4":
+        "در پایان `git merge hotfix/security-patch`. در یک تیم واقعی آن را در develop هم ادغام می‌کنید و برای انتشار تگ می‌زنید",
     "workflow.level2.requirement1.description": "یک شاخه hotfix برای مشکل امنیتی ایجاد کنید",
     "workflow.level2.requirement1.success": "شاخه hotfix ایجاد شد!",
     "workflow.level2.requirement2.description": "رفع مشکلات امنیتی خود را استیج کنید",
@@ -1113,7 +1119,7 @@ deploy.sh --commit=9a2b3c4
     "teamwork.level2.objective4": "راه‌حل ادغام‌شده را استیج و کامیت کنید",
     "teamwork.level2.hint1": "از 'cat /src/auth/login.js' برای دیدن تغییرات کامیت‌نشده فعلی خود استفاده کنید",
     "teamwork.level2.hint2": "از 'git status' برای تأیید تغییر فایل استفاده کنید",
-    "teamwork.level2.hint3": "کامیت کنید با 'git add /src/auth/login.js' سپس 'git commit -m \"message\"'",
+    "teamwork.level2.hint3": "کامیت کنید با 'git add src/auth/login.js' سپس 'git commit -m \"message\"'",
     "teamwork.level2.hint4": "پول کنید با 'git pull origin main' - این کار تعارض را ایجاد می‌کند!",
     "teamwork.level2.hint5": "به دنبال نشانگرهای تعارض بگردید: <<<<<<<، =======، >>>>>>>",
     "teamwork.level2.hint6": "login.js را ویرایش کنید تا بهبودهای شما و Sarah را ترکیب کنید",
@@ -1143,7 +1149,7 @@ deploy.sh --commit=9a2b3c4
 **1. تغییرات محلی خود را بررسی کنید:** \`cat /src/auth/login.js\` را اجرا کنید تا بهبودهای خودتان را ببینید (قبلاً انجام شده، اما هنوز کامیت نشده!)
 
 **2. ابتدا تغییرات خودتان را کامیت کنید:**
-\` git add /src/auth/login.js
+\` git add src/auth/login.js
 git commit -m "Improve password validation requirements"
 \`
 
@@ -1249,10 +1255,12 @@ git commit -m "Merge Sarah's email validation with my password improvements"\`
     "mastery.level1.objective2": "تعارض‌های پیچیده ادغام را حل کنید",
     "mastery.level1.objective3": "تعارض‌های حل‌شده را استیج کنید",
     "mastery.level1.objective4": "ادغام چندجانبه را کامل کنید",
-    "mastery.level1.hint1": "از git merge برای ادغام چند شاخه به‌طور هم‌زمان استفاده کنید",
-    "mastery.level1.hint2": "هر تعارض را با دقت بررسی کنید - ممکن است با هم تعامل داشته باشند",
-    "mastery.level1.hint3": "بهترین راه‌حل اغلب عناصری از تمام شاخه‌ها را ترکیب می‌کند",
-    "mastery.level1.hint4": "کد ادغام‌شده خود را پیش از کامیت تست کنید",
+    "mastery.level1.hint1": "هر سه برنچ را در یک دستور بیاورید: `git merge feature/auth feature/payments feature/ui`",
+    "mastery.level1.hint2":
+        "Git در src/utils/shared.js به تداخل می‌خورد: payments و ui هر دو formatDate را تغییر داده‌اند. `git status` آن را نشان می‌دهد",
+    "mastery.level1.hint3":
+        "src/utils/shared.js را باز کنید، یک formatDate نگه دارید که برای هر دو تیم کار کند و خط‌های <<<<<<< و ======= و >>>>>>> را پاک کنید",
+    "mastery.level1.hint4": 'بعد `git add src/utils/shared.js` و `git commit -m "Merge auth, payments and ui"`',
     "mastery.level1.requirement1.description": "تمام شاخه‌های ویژگی را در main ادغام کنید",
     "mastery.level1.requirement1.success": "ادغام پیچیده آغاز شد! حالا تعارض‌ها را حل کنید.",
     "mastery.level1.requirement2.description": "تمام فایل‌های حل‌شده را استیج کنید",
@@ -1300,10 +1308,13 @@ git commit -m "Merge Sarah's email validation with my password improvements"\`
     "mastery.level3.objective2": "بازگشت‌های اضطراری و بازیابی را مدیریت کنید",
     "mastery.level3.objective3": "به‌طور هم‌زمان با چند تیم هماهنگ شوید",
     "mastery.level3.objective4": "تسلط بر تمام تکنیک‌ها را نشان دهید",
-    "mastery.level3.hint1": "این چالش تمام آنچه یاد گرفته‌اید را ترکیب می‌کند",
-    "mastery.level3.hint2": "درباره مدیریت شاخه‌ها استراتژیک فکر کنید",
-    "mastery.level3.hint3": "ارتباطات به‌اندازه مهارت‌های فنی مهم است",
-    "mastery.level3.hint4": "تصمیمات خود را برای تیم مستند کنید",
+    "mastery.level3.hint1":
+        '`git log --oneline` آخرین کامیت سالم را نشان می‌دهد، "Working Black Friday preparation (GOOD)"، دو کامیت زیر HEAD',
+    "mastery.level3.hint2": "همان‌جا یک برنچ تمیز بسازید: `git switch -c emergency-fix HEAD~2`",
+    "mastery.level3.hint3":
+        "فقط اصلاح تیم checkout را بیاورید: `git cherry-pick hotfix/checkout` (یا هش آن از `git log --oneline hotfix/checkout`)",
+    "mastery.level3.hint4":
+        'با `git tag -a v2.1.1 -m "Emergency hotfix"` تگ بزنید و تگ را با `git push --tags` منتشر کنید',
     "mastery.level3.requirement1.description": "یک شاخه بازگشت اضطراری ایجاد کنید",
     "mastery.level3.requirement1.success": "رویه‌های اضطراری آغاز شدند!",
     "mastery.level3.requirement2.description": "رفع‌های حیاتی را cherry-pick کنید",

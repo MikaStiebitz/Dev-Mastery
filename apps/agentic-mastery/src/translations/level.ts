@@ -41,7 +41,7 @@ export const levelEn = {
     "quiz.result": "{right} of {count} correct",
     "quiz.retry": "Try again",
     "quiz.perfect": "No mistakes. Three stars.",
-    "quiz.mistakes": "{count} mistakes. Fewer mistakes earn more stars.",
+    "quiz.mistakes": "Mistakes: {count}. Fewer mistakes earn more stars.",
 
     "exercise.check": "Check",
     "exercise.retry": "Try again",
@@ -60,6 +60,9 @@ export const levelEn = {
     "rewrite.met": "{met} of {total} checks met, {needed} needed",
     "rewrite.passed": "The rubric is met. Now check yourself.",
     "rewrite.failed": "Not yet. Add what is missing and check again.",
+    "rewrite.keywordList":
+        "The words are there, but this reads like a list of keywords. Write sentences, the way you would brief a colleague.",
+    "rewrite.restored": "Your draft from last time is back.",
     "rewrite.selfCheck": "Self-check",
     "rewrite.selfCheckHint": "A checklist cannot judge these. You can.",
     "rewrite.model": "Show a model answer",
@@ -99,12 +102,16 @@ export const levelEn = {
     "order.down": "Move down",
     "order.position": "Step {index} of {count}",
     "order.placed": "{count} of {total} in the right place",
+    "order.right": "Right place",
 
-    "match.instruction": "Pick an item on the left, then its partner on the right.",
+    "match.instruction": "Pick a concept, then the match that belongs to it.",
     "match.left": "Concept",
     "match.right": "Match",
     "match.chosen": "Chosen",
     "match.pairs": "{count} of {total} matched",
+    "match.checked": "{right} of {total} pairs are right and stay. The others are open again.",
+    "match.wasWrong": "Was wrong",
+    "match.locked": "Right",
     "match.unmatch": "Undo this pair",
 } as const;
 
@@ -149,7 +156,7 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "quiz.result": "{right} von {count} richtig",
     "quiz.retry": "Nochmal versuchen",
     "quiz.perfect": "Kein Fehler. Drei Sterne.",
-    "quiz.mistakes": "{count} Fehler. Weniger Fehler bringen mehr Sterne.",
+    "quiz.mistakes": "Fehler: {count}. Weniger Fehler bringen mehr Sterne.",
 
     "exercise.check": "Prüfen",
     "exercise.retry": "Nochmal versuchen",
@@ -168,6 +175,9 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "rewrite.met": "{met} von {total} Punkten erfüllt, {needed} nötig",
     "rewrite.passed": "Das Raster ist erfüllt. Jetzt prüfe dich selbst.",
     "rewrite.failed": "Noch nicht. Ergänze, was fehlt, und prüfe erneut.",
+    "rewrite.keywordList":
+        "Die Wörter sind da, aber das liest sich wie eine Stichwortliste. Schreib ganze Sätze, so wie du eine Kollegin einweisen würdest.",
+    "rewrite.restored": "Dein Entwurf vom letzten Mal ist wieder da.",
     "rewrite.selfCheck": "Selbstcheck",
     "rewrite.selfCheckHint": "Das kann eine Checkliste nicht beurteilen. Du schon.",
     "rewrite.model": "Musterlösung zeigen",
@@ -207,11 +217,15 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "order.down": "Nach unten",
     "order.position": "Schritt {index} von {count}",
     "order.placed": "{count} von {total} an der richtigen Stelle",
+    "order.right": "Richtige Stelle",
 
-    "match.instruction": "Wähle links einen Begriff, dann rechts den passenden Partner.",
+    "match.instruction": "Wähle einen Begriff, dann den passenden Partner.",
     "match.left": "Begriff",
     "match.right": "Passend dazu",
     "match.chosen": "Ausgewählt",
     "match.pairs": "{count} von {total} zugeordnet",
+    "match.checked": "{right} von {total} Paaren stimmen und bleiben. Die anderen sind wieder offen.",
+    "match.wasWrong": "War falsch",
+    "match.locked": "Richtig",
     "match.unmatch": "Diese Zuordnung lösen",
 };

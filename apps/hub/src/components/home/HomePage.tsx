@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
+import { useAccount } from "~/components/account/HubAccountProvider";
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
-import { useSavedProgress } from "~/lib/progress";
+import { combineProgress, useSavedProgress } from "~/lib/progress";
 
 import { Cabinet } from "./Cabinet";
 import { GitDemo } from "./GitDemo";
@@ -18,18 +19,29 @@ import { Ticker } from "./Ticker";
 /** Each game's attract-mode screen. A new app without one shows its command prompt instead. */
 const SCREENS: Readonly<Record<string, ReactNode>> = { git: <GitDemo />, sql: <SqlDemo /> };
 
-function PromptScreen({ prompt }: { prompt: string }) {
+/**
+ * What stands in front of an app's sample line. A shell prompt only where a shell is what you type
+ * into; code, a formula and the router's own "R1(config-if)#" stand as they are.
+ */
+const PROMPT_MARKS: Readonly<Record<string, string>> = { terminal: "$", api: "$", python: ">>>", agentic: ">" };
+
+function PromptScreen({ prompt, mark }: { prompt: string; mark?: string }) {
     return (
-        <div aria-hidden="true" className="gm-inset font-code text-gm-ink-soft flex min-h-40 items-center p-5 text-sm">
-            <span className="text-gm-lime me-2">$</span>
-            {prompt}
+        <div
+            aria-hidden="true"
+            className="gm-inset font-code text-gm-ink-soft flex min-h-28 items-center p-5 text-sm sm:min-h-40">
+            {mark ? <span className="text-gm-lime me-2 shrink-0">{mark}</span> : null}
+            <span className="min-w-0 [overflow-wrap:anywhere]">{prompt}</span>
         </div>
     );
 }
 
 export function HomePage() {
     const { t } = useI18n();
-    const progress = useSavedProgress();
+    const account = useAccount();
+    const device = useSavedProgress();
+    // Signed in on a new device, the account knows what this browser does not: count that too.
+    const progress = useMemo(() => combineProgress(device, account.progress), [device, account.progress]);
 
     return (
         <>
@@ -53,7 +65,9 @@ export function HomePage() {
                             game={game}
                             index={index}
                             progress={progress[game.id] ?? null}
-                            screen={SCREENS[game.id] ?? <PromptScreen prompt={game.prompt} />}
+                            screen={
+                                SCREENS[game.id] ?? <PromptScreen prompt={game.prompt} mark={PROMPT_MARKS[game.id]} />
+                            }
                         />
                     ))}
                 </div>

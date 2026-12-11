@@ -4,7 +4,7 @@ import { isCourseComplete, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowLeft, Award, Lock, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { roboticsApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
@@ -86,7 +86,7 @@ export function ExamPage({ courseId }: { courseId: string }) {
                         <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         {pick(course.title)}
                     </Link>
-                    <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.6rem)] leading-[1.05] [text-wrap:balance]">
+                    <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.6rem)] leading-[1.05] [text-wrap:balance] [overflow-wrap:anywhere] hyphens-auto">
                         {t("exam.title", { course: pick(course.title) })}
                     </h1>
 
@@ -149,6 +149,7 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                 seed={phase.seed}
                                 picked={answers[index] ?? []}
                                 onChange={answer}
+                                focusOnMount
                             />
                             <div className="mt-6 flex items-center justify-end gap-3">
                                 {(answers[index] ?? []).length === 0 && (
@@ -194,10 +195,17 @@ function ExamResult({
     const { t, pick } = useI18n();
     const score = scoreExam(questions, answers);
     const passed = score.percent >= EXAM_PASS_PERCENT;
+    // The submit button is gone now: put the keyboard focus on the verdict.
+    const verdict = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        verdict.current?.focus();
+    }, []);
     return (
         <div className="mt-6 grid gap-6">
             <div
-                className={`gm-panel p-6 text-center ${passed ? "border-gm-lime-edge" : "border-gm-coral-edge"}`}
+                ref={verdict}
+                tabIndex={-1}
+                className={`gm-panel p-6 text-center outline-none ${passed ? "border-gm-lime-edge" : "border-gm-coral-edge"}`}
                 role="status">
                 <p className={`font-display text-3xl ${passed ? "text-gm-lime" : "text-gm-coral"}`}>
                     {passed ? t("exam.result.passed") : t("exam.result.failed")}

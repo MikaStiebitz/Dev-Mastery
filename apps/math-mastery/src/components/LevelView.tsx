@@ -3,7 +3,7 @@
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
 import { ArrowLeft, ArrowRight, BookOpen, Home, Lock, NotebookText, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { mathApp } from "~/app.config";
 import { CalculatorDock } from "~/components/math/Calculator";
@@ -19,6 +19,37 @@ import { freshSeed, resolveTasks } from "~/lib/tasks";
 
 type Stage = "lesson" | "tasks" | "done";
 
+/** The run in progress, kept for this tab so that a reload does not throw away the tasks done so far. */
+interface SavedRun {
+    seed: number;
+    index: number;
+    mistakes: number;
+    hinted: boolean;
+    startedAt: number;
+    override: boolean;
+    stage: "lesson" | "tasks";
+}
+
+const runKey = (levelId: string) => `math-mastery-run-${levelId}`;
+
+function readRun(levelId: string): SavedRun | null {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(runKey(levelId)) ?? "null") as SavedRun | null;
+        return saved && Number.isFinite(saved.seed) && Number.isInteger(saved.index) ? saved : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeRun(levelId: string, run: SavedRun | null) {
+    try {
+        if (run) sessionStorage.setItem(runKey(levelId), JSON.stringify(run));
+        else sessionStorage.removeItem(runKey(levelId));
+    } catch {
+        // Private mode or a full storage: the run just does not survive a reload.
+    }
+}
+
 /** One level: its lesson, then its tasks one by one (fresh numbers each run), then the result. */
 export function LevelView({ levelId }: { levelId: string }) {
     const { t, pick } = useI18n();
@@ -33,7 +64,43 @@ export function LevelView({ levelId }: { levelId: string }) {
     const [override, setOverride] = useState(false);
     const [notes, setNotes] = useState(false);
     const totals = useRef({ mistakes: 0, hinted: false, startedAt: Date.now() });
+    const seed = useRef(0);
+    const [restored, setRestored] = useState(false);
     const [result, setResult] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
+    const entryForRun = findLevelContent(levelId);
+
+    // After a reload, pick the run up where it was: same numbers, same task.
+    useEffect(() => {
+        const saved = readRun(levelId);
+        const sources = entryForRun?.level.tasks;
+        if (saved?.override) setOverride(true);
+        if (saved && sources && saved.seed !== 0) {
+            const again = resolveTasks(sources, saved.seed, levelId);
+            if (saved.index < again.length) {
+                seed.current = saved.seed;
+                totals.current = { mistakes: saved.mistakes, hinted: saved.hinted, startedAt: saved.startedAt };
+                setTasks(again);
+                setTaskIndex(saved.index);
+                setStage(saved.stage);
+                setRun(1);
+            }
+        }
+        setRestored(true);
+        // Only once, on arrival: the run is written below whenever it moves on.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (!restored) return;
+        if (stage === "done" || (tasks.length === 0 && !override)) return writeRun(levelId, null);
+        writeRun(levelId, {
+            seed: seed.current,
+            index: taskIndex,
+            ...totals.current,
+            override,
+            stage: tasks.length === 0 ? "lesson" : stage,
+        });
+    }, [restored, stage, taskIndex, tasks, override, levelId]);
 
     if (!entry || !resolved) return null;
     const { level, course } = entry;
@@ -69,7 +136,8 @@ export function LevelView({ levelId }: { levelId: string }) {
 
     const start = () => {
         if (tasks.length === 0 || stage === "done") {
-            setTasks(resolveTasks(level.tasks, freshSeed(), level.id));
+            seed.current = freshSeed();
+            setTasks(resolveTasks(level.tasks, seed.current, level.id));
             setTaskIndex(0);
             totals.current = { mistakes: 0, hinted: false, startedAt: Date.now() };
             setRun(value => value + 1);

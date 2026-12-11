@@ -100,6 +100,14 @@ const terminal = {
     "terminal.status.behind": "کامیت برای pull",
     "terminal.status.clean": "تمیز",
     "terminal.status.noRepo": "بدون مخزن",
+    "terminal.simulationNote": "⚠️ توجه: این یک شبیه‌سازی ساده‌شدهٔ Git برای یادگیری است. بعضی دستورها ممکن است با Git واقعی فرق داشته باشند.",
+    "terminal.nextNotInPlayground": "'next' فقط داخل یک سطح کار می‌کند. محوطه بازی سطح ندارد.",
+    "terminal.nextNeedsCompletion": "هنوز نه: ابتدا اهداف این سطح را کامل کنید، سپس 'next' شما را به سطح بعدی می‌برد.",
+    "terminal.openingEditor": "در حال باز کردن {file} در ویرایشگر...",
+    "terminal.commandField": "دستور ترمینال",
+    "terminal.runCommand": "اجرای دستور",
+    "editor.noFiles": "هنوز فایلی اینجا نیست.",
+    "commit.suggestedEmojis": "ایموجی‌های پیشنهادی:",
 };
 
 export default terminal;

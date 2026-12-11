@@ -29,7 +29,7 @@ export const appStringsEn = {
 
     "placement.title": "Where do you want to start?",
     "placement.intro": "A few quick questions, so you do not have to sit through what you already know.",
-    "placement.result": "We suggest the {tier} course.",
+    "placement.result": "Our suggestion: {tier}.",
     "placement.start": "Start {course}",
     "placement.skip": "Start from the beginning",
     "placement.dismiss": "Hide the question",
@@ -48,6 +48,7 @@ export const appStringsEn = {
     "quiz.progress": "Question {index} of {count}",
     "quiz.timeLeft": "{seconds} s left",
     "quiz.timeLabel": "Time left",
+    "quiz.timeCall": "{seconds} seconds left",
     "quiz.skip": "I don't know",
     "quiz.cancel": "Stop the test",
     "quiz.timeUp": "Time is up. Questions left open count as not known yet.",
@@ -98,7 +99,7 @@ export const appStringsDe: Record<AppStringKey, string> = {
 
     "placement.title": "Wo möchtest du einsteigen?",
     "placement.intro": "Ein paar kurze Fragen, damit du nicht durcharbeiten musst, was du schon kannst.",
-    "placement.result": "Wir empfehlen dir den Kurs {tier}.",
+    "placement.result": "Unser Vorschlag: {tier}.",
     "placement.start": "{course} starten",
     "placement.skip": "Von vorn beginnen",
     "placement.dismiss": "Frage ausblenden",
@@ -118,6 +119,7 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "quiz.progress": "Frage {index} von {count}",
     "quiz.timeLeft": "noch {seconds} s",
     "quiz.timeLabel": "Restzeit",
+    "quiz.timeCall": "Noch {seconds} Sekunden",
     "quiz.skip": "Weiß ich nicht",
     "quiz.cancel": "Test abbrechen",
     "quiz.timeUp": "Die Zeit ist um. Offene Fragen zählen als noch nicht gewusst.",

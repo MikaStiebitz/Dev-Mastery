@@ -45,6 +45,7 @@
         // Per IP, and a school lab shares one: a class of 30 signs in or signs up together at the
         // start of a lesson. Sized so that takes a minute or two, not a quarter of an hour.
         { "name": "RL_LOGIN_IP", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+        // Also asked by "is this name free?", with a counter of its own (`check:ip:`).
         { "name": "RL_REGISTER_IP", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } },
         { "name": "RL_SYNC_USER", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } },
         { "name": "RL_LEADERBOARD_IP", "namespace_id": "1005", "simple": { "limit": 30, "period": 60 } },
@@ -66,7 +67,8 @@
         // refreshes every 3 minutes; 12 a minute leaves room for clicking around and saving.
         { "name": "RL_CLASS_READ", "namespace_id": "1009", "simple": { "limit": 12, "period": 60 } },
         // A teacher's writes and role switches, per account. Far above what a person clicking
-        // through the settings does, far below what would dent the daily write quota.
+        // through the settings does, far below what would dent the daily write quota. Changes to
+        // the account itself (password, name, reset, delete) use it too, with a counter of their own.
         { "name": "RL_CLASS_WRITE", "namespace_id": "1007", "simple": { "limit": 30, "period": 60 } },
     ],
 

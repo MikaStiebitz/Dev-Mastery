@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { useI18n } from "~/contexts/LanguageContext";
 import type { Workbench as WorkbenchState } from "~/lib/useWorkbench";
 import type { Exchange } from "~/sim/session";
@@ -29,6 +31,16 @@ export function WorkbenchView({
     clock?: boolean;
 }) {
     const { t } = useI18n();
+    const answer = useRef<HTMLDivElement>(null);
+    // The answer is the point of sending: bring it into view when the editor has pushed it off screen.
+    const send = () => {
+        const exchange = wb.send();
+        window.requestAnimationFrame(() => {
+            const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            answer.current?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+        });
+        return exchange;
+    };
     const follow = (location: string) => wb.setDraft({ ...wb.draft, method: "GET", url: location, body: "" });
     const reuse = ({ request }: Exchange) =>
         wb.setDraft({ method: request.method, url: request.url, headers: Object.entries(request.headers), body: request.body });
@@ -36,8 +48,10 @@ export function WorkbenchView({
     return (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
             <div className="grid min-w-0 gap-4">
-                <RequestEditor draft={wb.draft} onChange={wb.setDraft} onSend={wb.send} onReset={wb.reset} />
-                <ResponsePanel exchange={wb.shown} onFollow={follow} />
+                <RequestEditor draft={wb.draft} onChange={wb.setDraft} onSend={send} onReset={wb.reset} />
+                <div ref={answer} className="min-w-0 scroll-mt-20 scroll-mb-24">
+                    <ResponsePanel exchange={wb.shown} onFollow={follow} />
+                </div>
                 <ExchangeDiagram exchange={wb.shown} />
             </div>
             <div className="grid min-w-0 gap-4">

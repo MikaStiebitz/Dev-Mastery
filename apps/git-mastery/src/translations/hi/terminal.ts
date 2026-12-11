@@ -100,6 +100,14 @@ const terminal = {
     "terminal.status.behind": "पुल करने वाले commit",
     "terminal.status.clean": "साफ़",
     "terminal.status.noRepo": "कोई रिपॉज़िटरी नहीं",
+    "terminal.simulationNote": "⚠️ ध्यान दें: यह सीखने के लिए Git का एक सरल सिमुलेशन है। कुछ कमांड असली Git से अलग व्यवहार कर सकते हैं।",
+    "terminal.nextNotInPlayground": "'next' सिर्फ़ किसी स्तर के अंदर काम करता है। प्लेग्राउंड में कोई स्तर नहीं है।",
+    "terminal.nextNeedsCompletion": "अभी नहीं: पहले इस स्तर के लक्ष्य पूरे करें, फिर 'next' आपको आगे ले जाएगा।",
+    "terminal.openingEditor": "{file} एडिटर में खुल रही है...",
+    "terminal.commandField": "टर्मिनल कमांड",
+    "terminal.runCommand": "कमांड चलाएँ",
+    "editor.noFiles": "यहाँ अभी कोई फ़ाइल नहीं है।",
+    "commit.suggestedEmojis": "सुझाए गए इमोजी:",
 };
 
 export default terminal;

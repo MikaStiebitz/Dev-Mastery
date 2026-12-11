@@ -1,6 +1,6 @@
 import { canonicalInterface, type DeviceConfig } from "~/lib/net/model";
 import type { Network } from "~/lib/net/network";
-import { parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
+import { formatIp, parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
 import { analyze, canConnect, canPing, sshReady } from "~/lib/net/sim";
 
 import type { Goal, Localized } from "./types";
@@ -16,6 +16,14 @@ const iface = (name: string) => canonicalInterface(name) ?? name;
 
 export function pings(id: string, text: Localized, from: string, to: string): Goal {
     return g(id, text, network => canPing(network, from, to));
+}
+
+/** The host's own gateway setting points to an address that answers. */
+export function reachesGateway(id: string, text: Localized, host: string): Goal {
+    return g(id, text, network => {
+        const gateway = analyze(network).hostAddresses.get(host)?.gateway;
+        return gateway !== undefined && canPing(network, host, formatIp(gateway));
+    });
 }
 
 export function noPing(id: string, text: Localized, from: string, to: string): Goal {

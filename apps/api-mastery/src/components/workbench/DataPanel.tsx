@@ -45,7 +45,7 @@ export function DataPanel({ world, version }: { world: World; version: number })
     const tabs = (["books", "authors", "loans", "users", "webhooks", "deliveries"] as const).map(id => ({ id, label: t(`data.${id}`) }));
     return (
         <details className="gm-panel group p-4" data-version={version}>
-            <summary className="text-gm-ink-dim focus-visible:outline-gm-cyan min-h-9 cursor-pointer text-xs font-bold tracking-wide uppercase focus-visible:outline-3 focus-visible:outline-offset-2">
+            <summary className="text-gm-ink-dim focus-visible:outline-gm-cyan min-h-10 cursor-pointer text-xs font-bold tracking-wide uppercase focus-visible:outline-3 focus-visible:outline-offset-2">
                 {t("data.title")}
             </summary>
             <p className="text-gm-ink-dim mt-2 text-xs">{t("data.hint")}</p>

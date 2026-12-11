@@ -98,6 +98,14 @@ const terminal = {
     "terminal.status.behind": "commits to pull",
     "terminal.status.clean": "clean",
     "terminal.status.noRepo": "no repository",
+    "terminal.simulationNote": "⚠️ Note: This is a simplified Git simulation for learning. Some commands may behave differently than in real Git.",
+    "terminal.nextNotInPlayground": "'next' only works inside a level. The playground has no levels.",
+    "terminal.nextNeedsCompletion": "Not yet: finish this level's objectives first, then 'next' takes you on.",
+    "terminal.openingEditor": "Opening {file} in the editor...",
+    "terminal.commandField": "Terminal command",
+    "terminal.runCommand": "Run command",
+    "editor.noFiles": "No files here yet.",
+    "commit.suggestedEmojis": "Suggested emojis:",
 };
 
 export default terminal;

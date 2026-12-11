@@ -10,8 +10,8 @@ import { cn } from "./cn";
  * bar and the app switcher. Every entry has a visible label, so an icon never has to explain itself.
  *
  * Keyboard: Enter, Space or ArrowDown open it and focus the first entry; ArrowUp/ArrowDown, Home and
- * End move; Escape closes and returns focus to the button; Tab closes and moves on. A click outside
- * or on an entry closes it.
+ * End move, a letter jumps to the next entry that starts with it; Escape closes and returns focus to
+ * the button, wherever the focus is; Tab closes and moves on. A click outside or on an entry closes it.
  */
 
 interface MenuContextValue {
@@ -40,7 +40,16 @@ function items(panel: HTMLElement | null): HTMLElement[] {
     return [...panel.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')];
 }
 
-export function Menu({ trigger, label, title, className, triggerClassName, panelClassName, align = "end", children }: MenuProps) {
+export function Menu({
+    trigger,
+    label,
+    title,
+    className,
+    triggerClassName,
+    panelClassName,
+    align = "end",
+    children,
+}: MenuProps) {
     const [open, setOpen] = React.useState(false);
     const rootRef = React.useRef<HTMLDivElement>(null);
     const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -64,9 +73,24 @@ export function Menu({ trigger, label, title, className, triggerClassName, panel
         const onPointer = (event: PointerEvent) => {
             if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
         };
+        // Escape also has to work when the focus is not on an entry: after a click on a heading in
+        // the panel it sits on the page, and on the button itself the panel's handler never hears it.
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            if (panelRef.current?.contains(event.target as Node)) return;
+            const active = document.activeElement;
+            const ours = !active || active === document.body || rootRef.current?.contains(active);
+            if (!ours) return;
+            event.preventDefault();
+            close(true);
+        };
         document.addEventListener("pointerdown", onPointer);
-        return () => document.removeEventListener("pointerdown", onPointer);
-    }, [open]);
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("pointerdown", onPointer);
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [open, close]);
 
     const onButtonKey = (event: React.KeyboardEvent) => {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -94,6 +118,12 @@ export function Menu({ trigger, label, title, className, triggerClassName, panel
         } else if (event.key === "Tab") {
             setOpen(false);
             return;
+        } else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            // A letter: the next entry whose name starts with it, from the one after the focus on.
+            const letter = event.key.toLocaleLowerCase();
+            const ordered = [...list.slice(index + 1), ...list.slice(0, index + 1)];
+            next = ordered.find(entry => (entry.textContent ?? "").trim().toLocaleLowerCase().startsWith(letter));
+            if (!next) return;
         }
         if (next) {
             event.preventDefault();
@@ -153,7 +183,14 @@ export interface MenuItemProps extends React.HTMLAttributes<HTMLElement> {
 export const menuItemClass =
     "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[0.7rem] px-3 py-2 text-start text-sm font-semibold text-gm-ink-soft transition-colors duration-150 outline-none hover:bg-gm-deep hover:text-gm-ink focus-visible:bg-gm-deep focus-visible:text-gm-ink focus-visible:outline-2 focus-visible:outline-gm-cyan aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-transparent aria-[current=page]:bg-gm-deep aria-[current=page]:text-gm-ink";
 
-export function MenuItem({ asChild = false, disabled = false, current = false, className, onClick, ...props }: MenuItemProps) {
+export function MenuItem({
+    asChild = false,
+    disabled = false,
+    current = false,
+    className,
+    onClick,
+    ...props
+}: MenuItemProps) {
     const context = React.useContext(MenuContext);
     const Component = asChild ? Slot : "button";
     return (
@@ -170,7 +207,9 @@ export function MenuItem({ asChild = false, disabled = false, current = false, c
                     return;
                 }
                 onClick?.(event);
-                context?.close();
+                // Back to the button, as after Escape: an entry that opens a dialog then has
+                // something to return the focus to, and a link that stays on the page keeps a place.
+                context?.close(true);
             }}
             {...props}
         />

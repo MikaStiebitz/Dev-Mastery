@@ -40,6 +40,15 @@ function carriedChanges(repo: GitRepository): string[] {
         .map(e => `${e.worktree !== " " ? e.worktree : e.index}\t${e.path}`);
 }
 
+/**
+ * `git checkout` with nothing to switch to (no argument, or plain `HEAD`): HEAD stays where it is,
+ * and Git only reports the local changes and, on a branch, how it stands against its upstream.
+ */
+export function stayOnHead(repo: GitRepository): string[] {
+    const branch = repo.getBranchName();
+    return [...carriedChanges(repo), ...(branch ? trackingSummary(repo, branch) : [])];
+}
+
 /** Before leaving a detached HEAD: warn about commits that no branch will reach any more. */
 function leavingDetached(repo: GitRepository, targetId: string | null): string[] {
     const headId = repo.getHeadCommitId();
@@ -85,7 +94,7 @@ export function switchToBranch(context: CommandContext, branch: string, options:
     if (repo.getBranchName() === branch) {
         repo.noteCheckoutOfCurrentBranch();
         repo.endOperationsOnSwitch();
-        return [`Already on '${branch}'`, ...trackingSummary(repo, branch)];
+        return [...carriedChanges(repo), `Already on '${branch}'`, ...trackingSummary(repo, branch)];
     }
     const blocked = !options.force ? blockedByConflicts(repo) : null;
     if (blocked) return blocked;
@@ -145,7 +154,8 @@ export function createAndSwitch(
         repo.setUpstream(name, remote!, rest.join("/"));
         lines.push(`branch '${name}' set up to track '${options.trackFrom}'.`);
     }
-    lines.push(...carriedChanges(repo));
+    // A branch created right where you are moves nothing, so Git lists no local changes for it.
+    if (startId !== null) lines.push(...carriedChanges(repo));
     lines.push(
         existed && options.reset ? `Switched to and reset branch '${name}'` : `Switched to a new branch '${name}'`,
     );

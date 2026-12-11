@@ -42,6 +42,7 @@ export const coreEn = {
     "home.titleAccent": "Read every answer.",
     "home.subtitle":
         "Three courses from your first GET to webhooks and GraphQL. You send real-looking requests to a practice server that lives in your browser. No sign-up, no network.",
+    "home.demoNote": "Nothing leaves your browser.",
     "home.start": "Send your first request",
     "home.continue": "Continue",
     "home.upNext": "Up next: {level}",
@@ -135,6 +136,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "home.titleAccent": "Lies jede Antwort.",
     "home.subtitle":
         "Drei Kurse vom ersten GET bis zu Webhooks und GraphQL. Du schickst Requests an einen Übungsserver, der in deinem Browser läuft. Keine Anmeldung, kein Netzwerk.",
+    "home.demoNote": "Nichts verlässt deinen Browser.",
     "home.start": "Ersten Request senden",
     "home.continue": "Weitermachen",
     "home.upNext": "Als Nächstes: {level}",

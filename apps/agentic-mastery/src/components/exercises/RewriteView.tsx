@@ -1,11 +1,12 @@
 "use client";
 
 import { Check, Eye, EyeOff, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { RichText } from "~/components/RichText";
 import type { RewriteExercise } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
+import { clearDraft, readDraft, writeDraft } from "~/lib/draft";
 import { gradeRewrite, type Grade } from "~/lib/rubric";
 
 import { ExerciseFrame } from "./ExerciseFrame";
@@ -14,12 +15,17 @@ import { ExerciseFrame } from "./ExerciseFrame";
  * Rewrite a weak prompt. The rubric (lib/rubric.ts) is deterministic: no model is called, so the same
  * text always gets the same verdict, offline. Passing it unlocks the self-check, the part a checklist
  * cannot judge; every box ticked finishes the level.
+ *
+ * With a `draftId` (the level id) the text is kept on the device while the level is open, so a reload
+ * does not cost the learner a paragraph of typing.
  */
 export function RewriteView({
     exercise,
+    draftId,
     onSolved,
 }: {
     exercise: RewriteExercise;
+    draftId?: string;
     onSolved: (mistakes: number) => void;
 }) {
     const { t, pick, language } = useI18n();
@@ -31,6 +37,22 @@ export function RewriteView({
     const [showModel, setShowModel] = useState(false);
     const [empty, setEmpty] = useState(false);
     const [solved, setSolved] = useState(false);
+    const [restored, setRestored] = useState(false);
+
+    // The draft is only on the device, so it arrives after the first render (the static HTML has none).
+    useEffect(() => {
+        if (!draftId) return;
+        const draft = readDraft(draftId);
+        if (draft.length === 0) return;
+        setText(current => (current.length === 0 ? draft : current));
+        setRestored(true);
+    }, [draftId]);
+
+    const edit = (next: string) => {
+        setText(next);
+        setRestored(false);
+        if (draftId) writeDraft(draftId, next);
+    };
 
     const check = () => {
         if (text.trim().length === 0) {
@@ -46,6 +68,7 @@ export function RewriteView({
     const allTicked = ticked.every(Boolean);
     const finish = () => {
         setSolved(true);
+        if (draftId) clearDraft(draftId);
         onSolved(failed);
     };
 
@@ -71,7 +94,7 @@ export function RewriteView({
                     </label>
                     <button
                         type="button"
-                        onClick={() => setText(exercise.weak[language])}
+                        onClick={() => edit(exercise.weak[language])}
                         disabled={solved}
                         className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-md px-1 text-sm underline underline-offset-4 focus-visible:outline-2">
                         {t("rewrite.useWeak")}
@@ -80,13 +103,18 @@ export function RewriteView({
                 <textarea
                     id={`${id}-text`}
                     value={text}
-                    onChange={event => setText(event.target.value)}
+                    onChange={event => edit(event.target.value)}
                     rows={9}
                     disabled={solved}
                     placeholder={t("rewrite.placeholder")}
                     className="gm-field min-h-44 resize-y leading-relaxed"
                     aria-describedby={empty ? `${id}-empty` : undefined}
                 />
+                {restored && !solved && (
+                    <p role="status" className="text-gm-ink-dim mt-1 text-sm">
+                        {t("rewrite.restored")}
+                    </p>
+                )}
                 {empty && (
                     <p id={`${id}-empty`} role="alert" className="text-gm-coral mt-1 text-sm">
                         {t("rewrite.needText")}
@@ -137,7 +165,11 @@ export function RewriteView({
                     <p className={`mt-1 font-bold ${grade.passed ? "text-gm-lime" : "text-gm-coral"}`}>
                         {t("rewrite.met", { met: grade.met, total: exercise.checks.length, needed: grade.needed })}
                         {" · "}
-                        {grade.passed ? t("rewrite.passed") : t("rewrite.failed")}
+                        {grade.passed
+                            ? t("rewrite.passed")
+                            : grade.keywordList
+                              ? t("rewrite.keywordList")
+                              : t("rewrite.failed")}
                     </p>
                     <ul className="mt-3 grid gap-2">
                         {grade.results.map(({ check, met }) => (

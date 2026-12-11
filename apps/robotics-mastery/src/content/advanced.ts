@@ -236,7 +236,7 @@ export const ADVANCED: CourseContent = {
                         "Hänge eine 1 als dritte Koordinate an, und beide Schritte werden eine Matrix. Diese **homogene Transformation** T ist die Art, wie Roboter Posen speichern, weil das Verketten von Frames zur einfachen Multiplikation wird.",
                     ),
                 },
-                { type: "formula", tex: "T = | cos θ  −sin θ  tx |      | x' |       | x |\n    | sin θ   cos θ  ty |      | y' | = T · | y |\n    |   0       0     1 |      | 1  |       | 1 |" },
+                { type: "formula", tex: "T = | cos θ  −sin θ  tx |\n    | sin θ   cos θ  ty |\n    |   0       0     1 |\n\n| x' |       | x |\n| y' | = T · | y |\n| 1  |       | 1 |" },
                 { type: "demo", demo: "frame", caption: l("The point p is fixed in the tool frame T at (1.5, 0.5). Move and turn T and watch where p lands in the world W.", "Der Punkt p ist im Werkzeug-Frame T bei (1,5; 0,5) fest. Verschiebe und drehe T und beobachte, wo p in der Welt W landet.") },
                 {
                     type: "callout",
@@ -423,16 +423,16 @@ export const ADVANCED: CourseContent = {
             exercise: {
                 kind: "arm",
                 scenario: l(
-                    "Drive the arm (L1 = 2, L2 = 1.5) with the joint sliders until the gripper sits on each target. The second target must be reached with the elbow up.",
-                    "Fahre den Arm (L1 = 2, L2 = 1,5) mit den Gelenkreglern, bis der Greifer auf jedem Ziel sitzt. Das zweite Ziel soll mit dem Ellbogen oben erreicht werden.",
+                    "Drive the arm (L1 = 2, L2 = 1.5) with the joint sliders until the gripper sits on each target. The second target must be reached with the elbow up: the arm bends clockwise at the elbow, so θ2 is negative.",
+                    "Fahre den Arm (L1 = 2, L2 = 1,5) mit den Gelenkreglern, bis der Greifer auf jedem Ziel sitzt. Das zweite Ziel soll mit dem Ellbogen oben erreicht werden: Der Arm knickt am Ellbogen im Uhrzeigersinn, θ2 ist also negativ.",
                 ),
                 links: [2, 1.5],
-                targets: [{ point: [2.5, 1.5] }, { point: [-1, 2], elbow: "up" }],
+                targets: [{ point: [2.5, 1.5] }, { point: [1, 2.5], elbow: "up" }],
                 input: "sliders",
                 tolerance: 0.1,
                 explain: l(
-                    "You probably moved θ1 to aim and θ2 to adjust the distance. That is exactly the split the IK formula uses: θ2 depends only on the distance to the target, θ1 then aims. For (−1, 2) elbow up, θ1 ≈ 158° and θ2 ≈ −102°.",
-                    "Wahrscheinlich hast du θ1 zum Zielen und θ2 für den Abstand benutzt. Genau diese Aufteilung nutzt die IK-Formel: θ2 hängt nur vom Abstand zum Ziel ab, θ1 zielt danach. Für (−1; 2) mit Ellbogen oben sind θ1 ≈ 158° und θ2 ≈ −102°.",
+                    "You probably moved θ1 to aim and θ2 to adjust the distance. That is exactly the split the IK formula uses: θ2 depends only on the distance to the target, θ1 then aims. For (1, 2.5) elbow up, θ1 ≈ 102° and θ2 ≈ −80°.",
+                    "Wahrscheinlich hast du θ1 zum Zielen und θ2 für den Abstand benutzt. Genau diese Aufteilung nutzt die IK-Formel: θ2 hängt nur vom Abstand zum Ziel ab, θ1 zielt danach. Für (1; 2,5) mit Ellbogen oben sind θ1 ≈ 102° und θ2 ≈ −80°.",
                 ),
             },
         },
@@ -502,6 +502,13 @@ export const ADVANCED: CourseContent = {
                     ],
                 },
                 {
+                    type: "p",
+                    text: l(
+                        "The names come from a target to the right of the base: there the solution with θ2 < 0 carries the elbow high. For a target on the left the picture flips, so go by the sign of θ2, not by the look.",
+                        "Die Namen stammen von einem Ziel rechts der Basis: Dort trägt die Lösung mit θ2 < 0 den Ellbogen hoch. Bei einem Ziel links kehrt sich das Bild um. Richte dich deshalb nach dem Vorzeichen von θ2, nicht nach dem Aussehen.",
+                    ),
+                },
+                {
                     type: "code",
                     label: "Python",
                     code: "import math\n\ndef ik(x, y, l1, l2, elbow_up=False):\n    c2 = (x*x + y*y - l1*l1 - l2*l2) / (2*l1*l2)\n    if abs(c2) > 1:\n        return None                    # out of reach\n    t2 = math.acos(c2)\n    if elbow_up:\n        t2 = -t2\n    t1 = math.atan2(y, x) - math.atan2(l2*math.sin(t2), l1 + l2*math.cos(t2))\n    return math.degrees(t1), math.degrees(t2)",
@@ -567,8 +574,8 @@ export const ADVANCED: CourseContent = {
                 ],
                 calculator: true,
                 explain: l(
-                    "For (2.5, 1) elbow down needs θ1 = −11.5°, below the limit, so elbow up it is: θ1 = 55.1°, θ2 = −80.4°. For (−1, 2) elbow up needs θ1 = 157.6°, above 150°, so elbow down: θ1 = 75.6°, θ2 = 102.0°. Compute both, then filter: that is how IK solvers work.",
-                    "Für (2,5; 1) bräuchte Ellbogen unten θ1 = −11,5°, unter der Grenze, also Ellbogen oben: θ1 = 55,1°, θ2 = −80,4°. Für (−1; 2) bräuchte Ellbogen oben θ1 = 157,6°, über 150°, also Ellbogen unten: θ1 = 75,6°, θ2 = 102,0°. Beide berechnen, dann filtern: So arbeiten IK-Löser.",
+                    "For (2.5, 1) the solution with θ2 > 0 needs θ1 = −11.5°, below the limit, so it is the one with θ2 < 0: θ1 = 55.1°, θ2 = −80.4°. For (−1, 2) the solution with θ2 < 0 needs θ1 = 157.6°, above 150°, so it is the other one: θ1 = 75.6°, θ2 = 102.0°. Compute both, then filter: that is how IK solvers work.",
+                    "Für (2,5; 1) bräuchte die Lösung mit θ2 > 0 den Winkel θ1 = −11,5°, unter der Grenze, also gilt die mit θ2 < 0: θ1 = 55,1°, θ2 = −80,4°. Für (−1; 2) bräuchte die Lösung mit θ2 < 0 den Winkel θ1 = 157,6°, über 150°, also gilt die andere: θ1 = 75,6°, θ2 = 102,0°. Beide berechnen, dann filtern: So arbeiten IK-Löser.",
                 ),
             },
         },
@@ -629,7 +636,7 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "list",
                     items: [
-                        l("Turning in place by an angle Δθ: vR = −vL = v_wheel, time = Δθ · b / (2·v_wheel).", "Auf der Stelle um Δθ drehen: vR = −vL = v_Rad, Zeit = Δθ · b / (2·v_Rad)."),
+                        l("Turning in place by an angle Δθ (in radians): vR = −vL = v_wheel, time = Δθ · b / (2·v_wheel).", "Auf der Stelle um Δθ drehen (im Bogenmaß): vR = −vL = v_Rad, Zeit = Δθ · b / (2·v_Rad)."),
                         l("A quarter circle of radius R at speed v: ω = v / R, time = (π/2) / ω.", "Ein Viertelkreis mit Radius R bei Geschwindigkeit v: ω = v / R, Zeit = (π/2) / ω."),
                     ],
                 },
@@ -672,8 +679,8 @@ export const ADVANCED: CourseContent = {
             exercise: {
                 kind: "diffdrive",
                 scenario: l(
-                    "Same robot, but now a box blocks the straight path, and you get only one segment. Drive a quarter circle of radius 1 m from (0, 0) to (1, 1), arriving facing 90°. Choose a centre speed v, then work out ω, the two wheel speeds and the time.",
-                    "Derselbe Roboter, aber eine Kiste blockiert den geraden Weg, und du hast nur einen Abschnitt. Fahre einen Viertelkreis mit Radius 1 m von (0; 0) nach (1; 1) und komme mit Blick 90° an. Wähle eine Mittengeschwindigkeit v, dann berechne ω, beide Radgeschwindigkeiten und die Zeit.",
+                    "Same robot, but now a box stands where the straight plan would turn, and you get only one segment. Drive a quarter circle of radius 1 m from (0, 0) to (1, 1), arriving facing 90°. Choose a centre speed v, then work out ω, the two wheel speeds and the time.",
+                    "Derselbe Roboter, aber dort, wo der gerade Plan abbiegen würde, steht jetzt eine Kiste, und du hast nur einen Abschnitt. Fahre einen Viertelkreis mit Radius 1 m von (0; 0) nach (1; 1) und komme mit Blick 90° an. Wähle eine Mittengeschwindigkeit v, dann berechne ω, beide Radgeschwindigkeiten und die Zeit.",
                 ),
                 wheelBase: 0.3,
                 start: { x: 0, y: 0, theta: 0 },
@@ -681,7 +688,7 @@ export const ADVANCED: CourseContent = {
                 tolerance: { position: 0.05, heading: 5 },
                 maxSegments: 1,
                 maxSpeed: 0.3,
-                obstacles: [[0.35, -0.2, 0.3, 0.25]],
+                obstacles: [[0.85, -0.2, 0.3, 0.25]],
                 calculator: true,
                 explain: l(
                     "With v = 0.2 m/s and R = 1 m: ω = 0.2 rad/s. vR − vL = ω·b = 0.06, vR + vL = 0.4, so vL = 0.17 and vR = 0.23 m/s. A quarter turn is π/2 rad, so t = (π/2) / 0.2 = 7.854 s. Any v works as long as the wheels stay below 0.3 m/s.",

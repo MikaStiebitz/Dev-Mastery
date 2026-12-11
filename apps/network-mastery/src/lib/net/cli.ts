@@ -29,8 +29,10 @@ import {
     showAccessLists,
     showArp,
     showCdpNeighbors,
+    showLldpNeighbors,
     showDhcpBinding,
     showInterface,
+    showInterfaceSwitchport,
     showInterfacesStatus,
     showInterfacesTrunk,
     showIpInterfaceBrief,
@@ -38,7 +40,9 @@ import {
     showIpRoute,
     showIpSsh,
     showMacTable,
+    showNatStatistics,
     showNatTranslations,
+    showOspfInterface,
     showOspfInterfaceBrief,
     showOspfNeighbors,
     showPortSecurity,
@@ -166,6 +170,18 @@ interface Ctx {
     kind: DeviceKind;
     v: Values;
     out: string[];
+    /** The words as typed, and where each parameter began in the line (for the `^` marker). */
+    tokens: Token[];
+    at: Record<string, number>;
+    /** The screen column of the line's first character (prompt and leading blanks). */
+    column: number;
+}
+
+const INVALID = "% Invalid input detected at '^' marker.";
+
+/** Rejects the line the usual way: a `^` under the word that is wrong, then the message. */
+function invalid(c: Ctx, position: number | undefined) {
+    c.out.push(`${" ".repeat(c.column + (position ?? 0))}^`, INVALID);
 }
 
 interface Def {
@@ -229,8 +245,8 @@ function tokenize(line: string): Token[] {
 }
 
 type MatchResult =
-    | { kind: "ok"; def: Def; values: Values }
-    | { kind: "invalid"; at: number }
+    | { kind: "ok"; def: Def; values: Values; at: Record<string, number> }
+    | { kind: "invalid"; at: number; offset: number }
     | { kind: "ambiguous" }
     | { kind: "incomplete" };
 
@@ -275,9 +291,23 @@ function paramConsume(param: Param, tokens: Token[], index: number, line: string
     }
 }
 
+/** How many leading characters of `text` still fit some keyword: the `^` goes under the first that does not. */
+function keywordOverlap(node: TNode, text: string): number {
+    let best = 0;
+    for (const child of node.children) {
+        if (!child.kw) continue;
+        const keyword = child.kw.toLowerCase();
+        let length = 0;
+        while (length < text.length && length < keyword.length && keyword[length] === text[length]) length += 1;
+        best = Math.max(best, length);
+    }
+    return best < text.length ? best : 0;
+}
+
 function match(root: TNode, tokens: Token[], line: string): MatchResult {
     let node = root;
     const values: Values = {};
+    const at: Record<string, number> = {};
     let index = 0;
     while (index < tokens.length) {
         const text = tokens[index]!.text.toLowerCase();
@@ -299,15 +329,16 @@ function match(root: TNode, tokens: Token[], line: string): MatchResult {
             const consumed = paramConsume(child.param, tokens, index, line);
             if (!consumed) continue;
             values[child.param.name] = consumed.value;
+            at[child.param.name] = tokens[index]!.start;
             node = child;
             index += consumed.used;
             moved = true;
             break;
         }
-        if (!moved) return { kind: "invalid", at: index };
+        if (!moved) return { kind: "invalid", at: index, offset: keywordOverlap(node, text) };
     }
     if (!node.def) return { kind: "incomplete" };
-    return { kind: "ok", def: node.def, values };
+    return { kind: "ok", def: node.def, values, at };
 }
 
 /* ── Command definitions ──────────────────────────────────────────────────────────────────── */
@@ -334,6 +365,8 @@ def(["user"], "enable", c => {
     }
     s.mode = "priv";
 });
+// Already privileged: nothing happens, as on a real device.
+def(["priv"], "enable", () => {});
 def(["priv"], "disable", c => {
     c.s.mode = "user";
 });
@@ -413,7 +446,10 @@ show(
     c => {
         const lines = runningConfig(c.net, c.id);
         const start = lines.indexOf(`interface ${c.v.if}`);
-        if (start < 0) return ["% Invalid input detected."];
+        if (start < 0) {
+            invalid(c, c.at.if);
+            return [];
+        }
         const end = lines.indexOf("!", start);
         return ["Building configuration...", "", ...lines.slice(start, end), "end"];
     },
@@ -430,23 +466,40 @@ show(
     true,
 );
 show("ip interface brief", c => showIpInterfaceBrief(c.net, c.id));
-show("interfaces", c => sortInterfaces(Object.keys(c.cfg.interfaces)).flatMap(name => showInterface(c.net, c.id, name)));
-show("interfaces <iface:if>", c => showInterface(c.net, c.id, String(c.v.if)));
+show("interfaces", c =>
+    sortInterfaces(Object.keys(c.cfg.interfaces)).flatMap(name => showInterface(c.net, c.id, name)),
+);
+/** An interface the device does not have gets the usual marker under its name. */
+const known = (c: Ctx, render: () => string[]): string[] => {
+    if (c.cfg.interfaces[String(c.v.if)]) return render();
+    invalid(c, c.at.if);
+    return [];
+};
+show("interfaces <iface:if>", c => known(c, () => showInterface(c.net, c.id, String(c.v.if))));
+show(
+    "interfaces <iface:if> switchport",
+    c => known(c, () => showInterfaceSwitchport(c.net, c.id, String(c.v.if))),
+    SWITCHES,
+);
 show("interfaces status", c => showInterfacesStatus(c.net, c.id), SWITCHES);
 show("interfaces trunk", c => showInterfacesTrunk(c.net, c.id), SWITCHES);
 show("vlan brief", c => showVlanBrief(c.net, c.id), SWITCHES);
 show("vlan", c => showVlanBrief(c.net, c.id), SWITCHES);
+show("vlan id <num:vlan:1-4094>", c => showVlanBrief(c.net, c.id, Number(c.v.vlan)), SWITCHES);
 show("ip route", c => showIpRoute(c.net, c.id));
 show("ip route connected", c => showIpRoute(c.net, c.id, "connected"), ROUTING);
 show("ip route static", c => showIpRoute(c.net, c.id, "static"), ROUTING);
 show("ip route ospf", c => showIpRoute(c.net, c.id, "ospf"), ROUTING);
 show("ip ospf neighbor", c => showOspfNeighbors(c.net, c.id), ROUTING);
 show("ip ospf interface brief", c => showOspfInterfaceBrief(c.net, c.id), ROUTING);
+show("ip ospf interface", c => showOspfInterface(c.net, c.id), ROUTING);
+show("ip ospf interface <iface:if>", c => known(c, () => showOspfInterface(c.net, c.id, String(c.v.if))), ROUTING);
 show("ip protocols", c => showIpProtocols(c.net, c.id), ROUTING);
 show("access-lists", c => showAccessLists(c.net, c.id));
 show("access-lists <word:name>", c => showAccessLists(c.net, c.id, String(c.v.name)));
 show("ip access-lists", c => showAccessLists(c.net, c.id));
 show("ip nat translations", c => showNatTranslations(c.net, c.id), ROUTING);
+show("ip nat statistics", c => showNatStatistics(c.net, c.id), ROUTING);
 show("ip dhcp binding", c => showDhcpBinding(c.net, c.id));
 show("spanning-tree", c => showSpanningTree(c.net, c.id), SWITCHES);
 show("spanning-tree vlan <num:vlan:1-4094>", c => showSpanningTree(c.net, c.id, Number(c.v.vlan)), SWITCHES);
@@ -454,9 +507,14 @@ show("mac address-table", c => showMacTable(c.net, c.id), SWITCHES);
 show("arp", c => showArp(c.net, c.id));
 show("ip arp", c => showArp(c.net, c.id));
 show("cdp neighbors", c => showCdpNeighbors(c.net, c.id));
+show("lldp neighbors", c => showLldpNeighbors(c.net, c.id));
 show("version", c => showVersion(c.net, c.id));
 show("port-security", c => showPortSecurity(c.net, c.id), SWITCHES);
-show("port-security interface <iface:if>", c => showPortSecurity(c.net, c.id, String(c.v.if)), SWITCHES);
+show(
+    "port-security interface <iface:if>",
+    c => known(c, () => showPortSecurity(c.net, c.id, String(c.v.if))),
+    SWITCHES,
+);
 show("ip ssh", c => showIpSsh(c.net, c.id));
 show("history", c => (c.net.history.get(c.id) ?? []).slice(-10).map(line => `  ${line}`));
 show("clock", () => ["*10:42:17.123 UTC Thu Dec 10 2026"]);
@@ -475,7 +533,7 @@ def(CONFIG_MODES, "exit", c => {
 def(CONFIG_MODES, "do <rest:command>", c => {
     const saved = c.s.mode;
     c.s.mode = "priv";
-    const lines = execute(c.net, c.s, String(c.v.command));
+    const lines = execute(c.net, c.s, String(c.v.command), c.column + (c.at.command ?? 0));
     c.s.mode = c.s.mode === "priv" ? saved : c.s.mode;
     c.out.push(...lines);
 });
@@ -489,6 +547,10 @@ def(["config"], "hostname <word:name>", c => {
         return;
     }
     c.cfg.hostname = name;
+    touch(c);
+});
+def(["config"], "no hostname", c => {
+    c.cfg.hostname = c.id;
     touch(c);
 });
 def(["config"], "enable secret <rest:pw>", c => {
@@ -539,10 +601,17 @@ for (const pattern of ["ip domain-name <word:name>", "ip domain name <word:name>
         touch(c);
     });
 }
-def(["config"], "no ip domain-name", c => {
-    c.cfg.domainName = undefined;
-    touch(c);
-});
+for (const pattern of [
+    "no ip domain-name",
+    "no ip domain-name <word:name>",
+    "no ip domain name",
+    "no ip domain name <word:name>",
+]) {
+    def(["config"], pattern, c => {
+        c.cfg.domainName = undefined;
+        touch(c);
+    });
+}
 def(["config"], "no ip domain-lookup", c => {
     c.cfg.noDomainLookup = true;
     touch(c);
@@ -583,6 +652,10 @@ def(["config"], "ip ssh version <num:v:1-2>", c => {
         return;
     }
     c.cfg.sshVersion = Number(c.v.v) as 1 | 2;
+    touch(c);
+});
+def(["config"], "no ip ssh version", c => {
+    c.cfg.sshVersion = null;
     touch(c);
 });
 const addUser = (c: Ctx, privilege: number) => {
@@ -704,15 +777,17 @@ def(
     },
     SWITCHES,
 );
-def(
-    ["config"],
-    "no ip default-gateway",
-    c => {
-        c.cfg.defaultGateway = undefined;
-        touch(c);
-    },
-    SWITCHES,
-);
+for (const pattern of ["no ip default-gateway", "no ip default-gateway <ip:gw>"]) {
+    def(
+        ["config"],
+        pattern,
+        c => {
+            c.cfg.defaultGateway = undefined;
+            touch(c);
+        },
+        SWITCHES,
+    );
+}
 
 def(["config"], "ip route <ip:net> <mask:mask> <rest:via>", c => staticRoute(c, false), ROUTING);
 def(["config"], "no ip route <ip:net> <mask:mask> <rest:via>", c => staticRoute(c, true), ROUTING);
@@ -807,6 +882,10 @@ def(["router"], "no default-information originate", c => {
     c.cfg.ospf!.defaultOriginate = false;
     touch(c);
 });
+def(["router"], "no auto-cost reference-bandwidth", c => {
+    c.cfg.ospf!.referenceBandwidth = 100;
+    touch(c);
+});
 def(["router"], "auto-cost reference-bandwidth <num:bw:1-4294967>", c => {
     c.cfg.ospf!.referenceBandwidth = Number(c.v.bw);
     c.out.push("% OSPF: Reference bandwidth is changed.", "        Please ensure reference bandwidth is consistent across all routers.");
@@ -829,7 +908,7 @@ def(["config"], "access-list <num:n:1-2699> <rest:entry>", c => {
     const parsed = parseAclEntry(String(c.v.entry), acl.type);
     if (typeof parsed === "string") {
         if (acl.entries.length === 0 && acl.remarks.length === 0) delete c.cfg.acls[name];
-        c.out.push(parsed);
+        aclError(c, String(c.v.entry), parsed);
         return;
     }
     parsed.seq = (acl.entries.at(-1)?.seq ?? 0) + 10;
@@ -998,6 +1077,19 @@ def(["dhcp"], "domain-name <word:name>", c => {
     touch(c);
 });
 def(["dhcp"], "lease <rest:time>", () => {});
+for (const [pattern, clear] of [
+    ["no network", (pool: DeviceConfig["dhcpPools"][string]) => void (pool.network = undefined)],
+    ["no default-router", (pool: DeviceConfig["dhcpPools"][string]) => void (pool.defaultRouter = undefined)],
+    ["no dns-server", (pool: DeviceConfig["dhcpPools"][string]) => void (pool.dns = undefined)],
+    ["no domain-name", (pool: DeviceConfig["dhcpPools"][string]) => void (pool.domain = undefined)],
+] as const) {
+    for (const full of [pattern, `${pattern} <rest:value>`]) {
+        def(["dhcp"], full, c => {
+            clear(c.cfg.dhcpPools[c.s.pool!]!);
+            touch(c);
+        });
+    }
+}
 
 /* Spanning tree */
 
@@ -1072,8 +1164,26 @@ def(
     },
     SWITCHES,
 );
+for (const pattern of [
+    "no spanning-tree vlan <list:list> root",
+    "no spanning-tree vlan <list:list> root primary",
+    "no spanning-tree vlan <list:list> root secondary",
+    "no spanning-tree vlan <list:list> priority <num:p:0-61440>",
+]) {
+    def(
+        ["config"],
+        pattern,
+        c => {
+            for (const vlan of parseVlanList(String(c.v.list)) ?? []) delete c.cfg.stpPriority[vlan];
+            touch(c);
+        },
+        SWITCHES,
+    );
+}
 def(["config"], "cdp run", () => {});
 def(["config"], "no cdp run", () => {});
+def(["config"], "lldp run", () => {});
+def(["config"], "no lldp run", () => {});
 
 /* Interface configuration (applies to every interface of a range) */
 
@@ -1096,6 +1206,7 @@ def(IFACE_MODES, "shutdown", c => eachIface(c, i => void (i.shutdown = true)));
 def(IFACE_MODES, "no shutdown", c => eachIface(c, i => void (i.shutdown = false)));
 def(IFACE_MODES, "ip address <ip:ip> <mask:mask>", c => setAddress(c));
 def(IFACE_MODES, "no ip address", c => eachIface(c, i => void (i.ip = undefined)));
+def(IFACE_MODES, "no ip address <ip:ip> <mask:mask>", c => eachIface(c, i => void (i.ip = undefined)));
 def(IFACE_MODES, "duplex <word:d>", () => {});
 def(IFACE_MODES, "speed <word:s>", () => {});
 
@@ -1117,6 +1228,7 @@ def(
         }),
     SWITCHES,
 );
+def(["if", "if-range"], "no switchport mode", c => l2(c, i => void (i.mode = "dynamic-auto")), SWITCHES);
 def(["if", "if-range"], "switchport mode dynamic auto", c => l2(c, i => void (i.mode = "dynamic-auto")), SWITCHES);
 def(["if", "if-range"], "switchport mode dynamic desirable", c => l2(c, i => void (i.mode = "dynamic-desirable")), SWITCHES);
 def(["if", "if-range"], "switchport trunk encapsulation dot1q", c => l2(c, i => void (i.trunkEncapsulation = true)), ["l3switch"]);
@@ -1201,6 +1313,38 @@ for (const violation of ["shutdown", "restrict", "protect"] as const) {
 def(["if", "if-range"], "switchport port-security mac-address sticky", c => security(c, i => void (i.portSecurity.sticky = true)), SWITCHES);
 def(
     ["if", "if-range"],
+    "no switchport port-security maximum",
+    c => l2(c, i => void (i.portSecurity.maximum = 1)),
+    SWITCHES,
+);
+def(
+    ["if", "if-range"],
+    "no switchport port-security violation",
+    c => l2(c, i => void (i.portSecurity.violation = "shutdown")),
+    SWITCHES,
+);
+def(
+    ["if", "if-range"],
+    "no switchport port-security mac-address sticky",
+    c =>
+        l2(c, i => {
+            i.portSecurity.sticky = false;
+            i.portSecurity.macs = [];
+        }),
+    SWITCHES,
+);
+def(
+    ["if", "if-range"],
+    "no switchport port-security mac-address <word:mac>",
+    c => {
+        const mac = normaliseMac(String(c.v.mac));
+        if (!mac) return void c.out.push("% Invalid MAC address.");
+        l2(c, i => void (i.portSecurity.macs = i.portSecurity.macs.filter(known => known !== mac)));
+    },
+    SWITCHES,
+);
+def(
+    ["if", "if-range"],
     "switchport port-security mac-address <word:mac>",
     c => {
         const mac = normaliseMac(String(c.v.mac));
@@ -1230,6 +1374,7 @@ def(["if", "if-range"], "no spanning-tree cost", c => l2(c, i => void (i.stpCost
 def(["subif"], "encapsulation dot1Q <num:vlan:1-4094>", c => eachIface(c, i => void (i.dot1q = { vlan: Number(c.v.vlan), native: false })));
 def(["subif"], "encapsulation dot1Q <num:vlan:1-4094> native", c => eachIface(c, i => void (i.dot1q = { vlan: Number(c.v.vlan), native: true })));
 def(["subif"], "no encapsulation dot1Q", c => eachIface(c, i => void (i.dot1q = undefined)));
+def(["subif"], "no encapsulation dot1Q <num:vlan:1-4094>", c => eachIface(c, i => void (i.dot1q = undefined)));
 
 for (const side of ["inside", "outside"] as const) {
     def(IFACE_MODES, `ip nat ${side}`, c => eachIface(c, i => void (i.nat = side)), ["router"]);
@@ -1240,16 +1385,40 @@ for (const direction of ["in", "out"] as const) {
     def(IFACE_MODES, `no ip access-group <word:acl> ${direction}`, c => eachIface(c, i => void (i.accessGroup[direction] = undefined)), ROUTING);
     def(IFACE_MODES, `no ip access-group ${direction}`, c => eachIface(c, i => void (i.accessGroup[direction] = undefined)), ROUTING);
 }
-def(IFACE_MODES, "ip helper-address <ip:ip>", c => eachIface(c, i => {
-    if (!i.helpers.includes(Number(c.v.ip))) i.helpers.push(Number(c.v.ip));
-}), ROUTING);
-def(IFACE_MODES, "no ip helper-address <ip:ip>", c => eachIface(c, i => void (i.helpers = i.helpers.filter(h => h !== Number(c.v.ip)))), ROUTING);
-def(IFACE_MODES, "ip ospf cost <num:cost:1-65535>", c => eachIface(c, i => void (i.ospfCost = Number(c.v.cost))), ROUTING);
+def(
+    IFACE_MODES,
+    "ip helper-address <ip:ip>",
+    c =>
+        eachIface(c, i => {
+            if (!i.helpers.includes(Number(c.v.ip))) i.helpers.push(Number(c.v.ip));
+        }),
+    ROUTING,
+);
+def(
+    IFACE_MODES,
+    "no ip helper-address <ip:ip>",
+    c => eachIface(c, i => void (i.helpers = i.helpers.filter(h => h !== Number(c.v.ip)))),
+    ROUTING,
+);
+def(IFACE_MODES, "no ip helper-address", c => eachIface(c, i => void (i.helpers = [])), ROUTING);
+def(
+    IFACE_MODES,
+    "ip ospf cost <num:cost:1-65535>",
+    c => eachIface(c, i => void (i.ospfCost = Number(c.v.cost))),
+    ROUTING,
+);
 def(IFACE_MODES, "no ip ospf cost", c => eachIface(c, i => void (i.ospfCost = undefined)), ROUTING);
 def(IFACE_MODES, "ip ospf <num:pid:1-65535> area <num:area:0-4294967295>", c => {
     eachIface(c, i => void (i.ospfArea = { pid: Number(c.v.pid), area: Number(c.v.area) }));
     c.cfg.ospf ??= { pid: Number(c.v.pid), networks: [], passive: [], passiveDefault: false, activeExceptions: [], defaultOriginate: false, referenceBandwidth: 100 };
 }, ROUTING);
+
+def(
+    IFACE_MODES,
+    "no ip ospf <num:pid:1-65535> area <num:area:0-4294967295>",
+    c => eachIface(c, i => void (i.ospfArea = undefined)),
+    ROUTING,
+);
 
 /* Lines */
 
@@ -1276,9 +1445,18 @@ def(["line"], "no login", c => {
     lineConfig(c).login = "none";
     touch(c);
 });
+def(["line"], "no login local", c => {
+    lineConfig(c).login = "line";
+    touch(c);
+});
+def(["line"], "no transport input", c => {
+    if (c.s.line === "con") return invalid(c, c.tokens[1]?.start);
+    c.cfg.vty.transport = "all";
+    touch(c);
+});
 for (const transport of ["ssh", "telnet", "all", "none"] as const) {
     def(["line"], `transport input ${transport}`, c => {
-        if (c.s.line === "con") return void c.out.push("% Invalid input: transport input is a vty setting.");
+        if (c.s.line === "con") return invalid(c, c.tokens[0]?.start);
         c.cfg.vty.transport = transport;
         touch(c);
     });
@@ -1324,26 +1502,20 @@ function enterInterface(c: Ctx, name: string) {
     if (!cfg.interfaces[name]) {
         const parent = parentInterface(name);
         if (isSubinterface(name)) {
-            if (!cfg.interfaces[parent] || kind !== "router") {
-                c.out.push("% Invalid input detected at '^' marker.");
-                return;
-            }
+            if (!cfg.interfaces[parent] || kind !== "router") return invalid(c, c.at.if);
             cfg.interfaces[name] = { ...defaultInterface(name, kind), shutdown: false };
         } else if (name.startsWith("Loopback")) {
             cfg.interfaces[name] = defaultInterface(name, kind);
-            c.out.push(`%LINK-5-CHANGED: Interface ${name}, changed state to up`, `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${name}, changed state to up`);
+            c.out.push(
+                `%LINK-3-UPDOWN: Interface ${name}, changed state to up`,
+                `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${name}, changed state to up`,
+            );
         } else if (name.startsWith("Vlan") && isSwitchKind(kind)) {
             const vlan = Number(name.slice(4));
-            if (!(vlan >= 1 && vlan <= 4094)) {
-                c.out.push("% Invalid input detected at '^' marker.");
-                return;
-            }
+            if (!(vlan >= 1 && vlan <= 4094)) return invalid(c, c.at.if);
             cfg.interfaces[name] = { ...defaultInterface(name, kind), shutdown: false };
-            c.out.push(`%LINK-5-CHANGED: Interface ${name}, changed state to up`);
-        } else {
-            c.out.push("% Invalid input detected at '^' marker.");
-            return;
-        }
+            c.out.push(`%LINK-3-UPDOWN: Interface ${name}, changed state to up`);
+        } else return invalid(c, c.at.if);
         touch(c);
     }
     c.s.mode = isSubinterface(name) ? "subif" : "if";
@@ -1366,7 +1538,7 @@ function setAddress(c: Ctx) {
     const iface = c.cfg.interfaces[name]!;
     if (iface.switchport) {
         if (c.kind === "l3switch") c.out.push("% IP addresses may not be configured on L2 links.");
-        else c.out.push("% Invalid input detected at '^' marker.");
+        else invalid(c, c.tokens[1]?.start);
         return;
     }
     if (isSubinterface(name) && !iface.dot1q) {
@@ -1399,7 +1571,15 @@ function staticRoute(c: Ctx, remove: boolean) {
     const mask = Number(c.v.mask);
     if (maskToPrefix(mask) === null) return void c.out.push("%Inconsistent address and mask");
     if ((network & ~mask) >>> 0 !== 0) return void c.out.push("%Inconsistent address and mask");
-    const words = String(c.v.via).split(/\s+/);
+    const via = String(c.v.via);
+    const words = via.split(/\s+/);
+    /** Rejects the line with the marker under word `n` of the "via" part. */
+    const bad = (n: number) => {
+        let offset = 0;
+        for (let k = 0; k < n && k < words.length; k += 1)
+            offset = via.indexOf(words[k + 1] ?? "", offset + words[k]!.length);
+        invalid(c, (c.at.via ?? 0) + Math.max(0, offset));
+    };
     let nextHop: Ip | undefined;
     let exitInterface: string | undefined;
     let distance = 1;
@@ -1415,7 +1595,7 @@ function staticRoute(c: Ctx, remove: boolean) {
             name = canonicalInterface(`${first}${words[1]}`);
             if (name) index += 1;
         }
-        if (!name || !c.cfg.interfaces[name]) return void c.out.push("% Invalid input detected at '^' marker.");
+        if (!name || !c.cfg.interfaces[name]) return bad(0);
         exitInterface = name;
         index += 1;
         const hop = words[index] ? parseIp(words[index]!) : null;
@@ -1425,12 +1605,11 @@ function staticRoute(c: Ctx, remove: boolean) {
         }
     }
     if (words[index]) {
-        if (!/^\d+$/.test(words[index]!) || Number(words[index]) < 1 || Number(words[index]) > 255)
-            return void c.out.push("% Invalid input detected at '^' marker.");
+        if (!/^\d+$/.test(words[index]!) || Number(words[index]) < 1 || Number(words[index]) > 255) return bad(index);
         distance = Number(words[index]);
         index += 1;
     }
-    if (words[index]) return void c.out.push("% Invalid input detected at '^' marker.");
+    if (words[index]) return bad(index);
     const same = (r: (typeof c.cfg.staticRoutes)[number]) =>
         r.network === network && r.mask === mask && r.nextHop === nextHop && r.exitInterface === exitInterface;
     c.cfg.staticRoutes = c.cfg.staticRoutes.filter(r => !same(r));
@@ -1457,12 +1636,26 @@ function ensureAcl(c: Ctx, name: string, named: boolean): Acl | null {
 function namedEntry(c: Ctx, text: string, seq: number | undefined) {
     const acl = c.cfg.acls[c.s.acl!]!;
     const parsed = parseAclEntry(text, acl.type);
-    if (typeof parsed === "string") return void c.out.push(parsed);
-    if (seq !== undefined && acl.entries.some(e => e.seq === seq)) return void c.out.push("% Duplicate sequence number");
+    if (typeof parsed === "string") return aclError(c, text, parsed);
+    if (seq !== undefined && acl.entries.some(e => e.seq === seq))
+        return void c.out.push("% Duplicate sequence number");
     parsed.seq = seq ?? (acl.entries.at(-1)?.seq ?? 0) + 10;
     acl.entries.push(parsed);
     acl.entries.sort((a, b) => a.seq - b.seq);
     touch(c);
+}
+
+/** Where the last rejected ACL line went wrong (its word number), for the `^` marker. */
+let aclErrorWord = 0;
+
+function aclError(c: Ctx, text: string, message: string) {
+    if (message !== INVALID) return void c.out.push(message);
+    // The entry is the tail of the typed line: find the wrong word there.
+    const words = [...text.trim().matchAll(/\S+/g)];
+    const tail = c.tokens.slice(-words.length);
+    const token = tail[Math.min(aclErrorWord, tail.length - 1)] ?? c.tokens[c.tokens.length - 1];
+    if (aclErrorWord >= words.length && token) return invalid(c, token.start + token.text.length + 1);
+    invalid(c, token?.start);
 }
 
 const PORTS: Record<string, number> = {
@@ -1488,9 +1681,14 @@ const PORTS: Record<string, number> = {
 export function parseAclEntry(text: string, type: "standard" | "extended"): AclEntry | string {
     const words = text.trim().split(/\s+/).map(w => w.toLowerCase());
     let i = 0;
-    const invalid = "% Invalid input detected at '^' marker.";
+    aclErrorWord = 0;
+    /** Fails at word `n` (by default the word the parser stands on). */
+    const fail = (n = i): string => {
+        aclErrorWord = n;
+        return INVALID;
+    };
     const action = words[i++];
-    if (action !== "permit" && action !== "deny") return invalid;
+    if (action !== "permit" && action !== "deny") return fail(0);
 
     const address = (standard: boolean): AclAddress | null => {
         const word = words[i];
@@ -1540,27 +1738,27 @@ export function parseAclEntry(text: string, type: "standard" | "extended"): AclE
 
     if (type === "standard") {
         const source = address(true);
-        if (!source) return invalid;
+        if (!source) return fail();
         if (words[i] === "log") i += 1;
-        if (i < words.length) return invalid;
+        if (i < words.length) return fail();
         return { seq: 0, action, protocol: "ip", source, destination: { kind: "any" }, matches: 0 };
     }
     const protocol = words[i++];
-    if (protocol !== "ip" && protocol !== "icmp" && protocol !== "tcp" && protocol !== "udp") return invalid;
+    if (protocol !== "ip" && protocol !== "icmp" && protocol !== "tcp" && protocol !== "udp") return fail(1);
     const source = address(false);
-    if (!source) return invalid;
+    if (!source) return fail();
     let sourcePort: AclPort | undefined;
     if (protocol === "tcp" || protocol === "udp") {
         const p = port();
-        if (p === null) return invalid;
+        if (p === null) return fail();
         sourcePort = p;
     }
     const destination = address(false);
-    if (!destination) return invalid;
+    if (!destination) return fail();
     let destinationPort: AclPort | undefined;
     if (protocol === "tcp" || protocol === "udp") {
         const p = port();
-        if (p === null) return invalid;
+        if (p === null) return fail();
         destinationPort = p;
     }
     let established = false;
@@ -1570,8 +1768,18 @@ export function parseAclEntry(text: string, type: "standard" | "extended"): AclE
     }
     if (protocol === "icmp" && (words[i] === "echo" || words[i] === "echo-reply")) i += 1;
     if (words[i] === "log") i += 1;
-    if (i < words.length) return invalid;
-    return { seq: 0, action, protocol, source, sourcePort, destination, destinationPort, established: established || undefined, matches: 0 };
+    if (i < words.length) return fail();
+    return {
+        seq: 0,
+        action,
+        protocol,
+        source,
+        sourcePort,
+        destination,
+        destinationPort,
+        established: established || undefined,
+        matches: 0,
+    };
 }
 
 function range(from: number, to: number): number[] {
@@ -1660,25 +1868,48 @@ function traceroute(c: Ctx, target: string) {
         c.out.push("% Unrecognized host or address, or protocol not running.");
         return;
     }
-    c.out.push("Type escape sequence to abort.", `Tracing the route to ${formatIp(dst)}`, "VRF info: (vrf in name/id, vrf out name/id)");
-    traceLines(roundTrip(c.net, c.id, dst, "icmp", undefined, { dry: false }), (n, ip) =>
-        c.out.push(`  ${n} ${ip} 0 msec 0 msec 1 msec`),
-    ).forEach(line => c.out.push(line));
+    c.out.push(
+        "Type escape sequence to abort.",
+        `Tracing the route to ${formatIp(dst)}`,
+        "VRF info: (vrf in name/id, vrf out name/id)",
+    );
+    for (const hop of traceHops(roundTrip(c.net, c.id, dst, "icmp", undefined, { dry: false }))) {
+        if (hop.ip === undefined) c.out.push(`  ${hop.n}  *  *  *`);
+        else if (hop.unreachable) c.out.push(`  ${hop.n} ${formatIp(hop.ip)} !H  *  !H`);
+        else c.out.push(`  ${hop.n} ${formatIp(hop.ip)} 0 msec 0 msec 1 msec`);
+    }
 }
 
-/** The hop lines shared by router traceroute and PC tracert; `ok` lines through `hop`, failures as stars. */
-export function traceLines(trip: RoundTrip, hop: (n: number, ip: string) => void, style: "ios" | "windows" = "ios"): string[] {
-    const extra: string[] = [];
-    const hops = trip.there.hops.slice(1);
-    hops.forEach((h, index) => {
-        if (h.ip !== undefined) hop(index + 1, formatIp(h.ip));
+/** One line of a trace: a station that answers, silence (no `ip`), or a router that reports "unreachable". */
+export interface TraceHop {
+    n: number;
+    ip?: Ip;
+    unreachable?: boolean;
+}
+
+/** What a trace sees hop by hop. Shared by the router's traceroute and the PC's tracert. */
+export function traceHops(trip: RoundTrip): TraceHop[] {
+    const there = trip.there;
+    const stations = there.hops.slice(1);
+    // The way there works but the answer gets lost: no device the reply passed before it died can reach the sender.
+    const silent = new Set<string>();
+    if (there.ok && !trip.ok) for (const hop of trip.back?.hops ?? []) silent.add(hop.device);
+    const hops: TraceHop[] = [];
+    stations.forEach((station, index) => {
+        const n = index + 1;
+        const dropped = !there.ok && index === stations.length - 1;
+        if (dropped && there.reason === "no-route" && there.unreachableFrom !== undefined)
+            hops.push({ n, ip: there.unreachableFrom, unreachable: true });
+        else if ((dropped && (there.reason === "acl" || there.reason === "ttl")) || silent.has(station.device))
+            hops.push({ n });
+        else hops.push({ n, ip: station.ip });
     });
-    if (!trip.ok) {
-        const n = hops.length + 1;
-        if (trip.there.unreachableFrom !== undefined && style === "ios") extra.push(`  ${n} ${formatIp(trip.there.unreachableFrom)} !H  !H  !H`);
-        else for (let k = 0; k < 3; k += 1) extra.push(style === "ios" ? `  ${n + k}  *  *  *` : `  ${n + k}     *        *        *     Request timed out.`);
+    if (!trip.ok && !hops.some(hop => hop.unreachable)) {
+        let stars = 0;
+        while (stars < hops.length && hops[hops.length - 1 - stars]!.ip === undefined) stars += 1;
+        for (; stars < 3; stars += 1) hops.push({ n: hops.length + 1 });
     }
-    return extra;
+    return hops;
 }
 
 /* ── Trees per mode and device kind ───────────────────────────────────────────────────────── */
@@ -1723,7 +1954,12 @@ function statusMessages(network: Network, device: string, before: Map<string, st
         if (old === undefined || old === value) continue;
         const [status, protocol] = value.split("|") as [string, string];
         const [oldStatus, oldProtocol] = old.split("|") as [string, string];
-        if (status !== oldStatus) lines.push(`%LINK-${status === "administratively down" ? "5" : "3"}-CHANGED: Interface ${name}, changed state to ${status}`);
+        if (status !== oldStatus)
+            lines.push(
+                status === "administratively down"
+                    ? `%LINK-5-CHANGED: Interface ${name}, changed state to administratively down`
+                    : `%LINK-3-UPDOWN: Interface ${name}, changed state to ${status}`,
+            );
         if (protocol.startsWith("up") !== oldProtocol.startsWith("up"))
             lines.push(`%LINEPROTO-5-UPDOWN: Line protocol on Interface ${name}, changed state to ${protocol.startsWith("up") ? "up" : "down"}`);
     }
@@ -1790,7 +2026,7 @@ function applyPipe(lines: string[], pipe: string): string[] | string {
 }
 
 /** Runs one line on a router or switch session and returns what the console prints. */
-export function execute(network: Network, session: Session, input: string): string[] {
+export function execute(network: Network, session: Session, input: string, columnBase?: number): string[] {
     const id = session.device;
     const config = network.config(id);
     const kind = network.spec(id).kind;
@@ -1811,7 +2047,8 @@ export function execute(network: Network, session: Session, input: string): stri
     }
 
     const tokens = tokenize(line);
-    const promptLength = promptOf(network, session).length;
+    // The `^` marker counts from the left edge of the screen: prompt, then any blanks typed first.
+    const promptLength = (columnBase ?? promptOf(network, session).length) + (input.length - input.trimStart().length);
     const before = CONFIG_MODES.includes(session.mode) || session.mode === "priv" ? statusSnapshot(network, id) : null;
 
     const attempt = (mode: Mode): MatchResult => match(treeFor(mode, kind), tokens, line);
@@ -1835,13 +2072,24 @@ export function execute(network: Network, session: Session, input: string): stri
                 "% Unknown command or computer name, or unable to find computer address",
             ];
         }
-        const column = promptLength + (tokens[result.at]?.start ?? line.length);
-        return [`${" ".repeat(column)}^`, "% Invalid input detected at '^' marker."];
+        const column = promptLength + (tokens[result.at] ? tokens[result.at]!.start + result.offset : line.length);
+        return [`${" ".repeat(column)}^`, INVALID];
     }
     if (result.kind === "ambiguous") return [`% Ambiguous command:  "${line}"`];
     if (result.kind === "incomplete") return ["% Incomplete command."];
 
-    const ctx: Ctx = { net: network, s: session, id, cfg: config, kind, v: result.values, out };
+    const ctx: Ctx = {
+        net: network,
+        s: session,
+        id,
+        cfg: config,
+        kind,
+        v: result.values,
+        out,
+        tokens,
+        at: result.at,
+        column: promptLength,
+    };
     result.def.run(ctx);
     learnSticky(network);
     let lines = out;
@@ -1921,38 +2169,56 @@ function childLabel(child: TNode): string {
     return PARAM_HELP[p.type];
 }
 
-/** What `?` prints for the text typed so far. */
-export function helpFor(network: Network, session: Session, input: string): string[] {
-    if (isHostKind(network.spec(session.device).kind) && !session.remote) return hostCommand(network, session, "help").lines;
+/** The words that may come next after the text typed so far, or null when the text is no command here. */
+function nextWords(network: Network, session: Session, input: string): { labels: string[]; complete: boolean } | null {
     const active = session.remote ?? session;
     const kind = network.spec(active.device).kind;
-    const root = treeFor(active.mode, kind);
-    const endsWithSpace = /\s$/.test(input) || input === "";
-    const tokens = tokenize(input);
+    let mode = active.mode;
+    let text = input;
+    // `do` runs an EXEC command from configuration mode: help and Tab follow it there.
+    const viaDo = mode !== "user" && mode !== "priv" ? text.match(/^\s*do\s+/i) : null;
+    if (viaDo) {
+        mode = "priv";
+        text = text.slice(viaDo[0].length);
+    }
+    const endsWithSpace = /\s$/.test(text) || text === "";
+    const tokens = tokenize(text);
     const partial = endsWithSpace ? "" : (tokens.pop()?.text ?? "");
-    let node = root;
+    let node = treeFor(mode, kind);
     let index = 0;
     while (index < tokens.length) {
-        const text = tokens[index]!.text.toLowerCase();
-        const keywords = node.children.filter(c => c.kw && c.kw.toLowerCase().startsWith(text));
-        const exact = keywords.find(c => c.kw!.toLowerCase() === text);
+        const word = tokens[index]!.text.toLowerCase();
+        const keywords = node.children.filter(c => c.kw && c.kw.toLowerCase().startsWith(word));
+        const exact = keywords.find(c => c.kw!.toLowerCase() === word);
         if (exact || keywords.length === 1) {
             node = exact ?? keywords[0]!;
             index += 1;
             continue;
         }
-        const param = node.children.find(c => c.param && paramConsume(c.param, tokens, index, input));
-        if (!param) return ["% Unrecognized command"];
-        const used = paramConsume(param.param!, tokens, index, input)!.used;
+        const param = node.children.find(c => c.param && paramConsume(c.param, tokens, index, text));
+        if (!param) return null;
+        const used = paramConsume(param.param!, tokens, index, text)!.used;
         node = param;
         index += used;
         if (param.param!.type === "rest") break;
     }
     const lower = partial.toLowerCase();
     const options = node.children.filter(child => !partial || (child.kw && child.kw.toLowerCase().startsWith(lower)));
-    const labels = [...new Set(options.map(childLabel))].sort((a, b) => (a.startsWith("<") || a === a.toUpperCase() ? 1 : 0) - (b.startsWith("<") || b === b.toUpperCase() ? 1 : 0) || a.localeCompare(b));
-    const lines = labels.map(label => `  ${label}`);
-    if (!partial && node.def) lines.push("  <cr>");
+    const isValue = (label: string) => label.startsWith("<") || label === label.toUpperCase();
+    const labels = [...new Set(options.map(childLabel))].sort(
+        (a, b) => (isValue(a) ? 1 : 0) - (isValue(b) ? 1 : 0) || a.localeCompare(b),
+    );
+    return { labels, complete: !partial && Boolean(node.def) };
+}
+
+/** What `?` prints for the text typed so far. */
+export function helpFor(network: Network, session: Session, input: string): string[] {
+    if (isHostKind(network.spec(session.device).kind) && !session.remote)
+        return hostCommand(network, session, "help").lines;
+    const next = nextWords(network, session, input);
+    if (!next) return ["% Unrecognized command"];
+    const lines = next.labels.map(label => `  ${label}`);
+    if (next.complete) lines.push("  <cr>");
     if (lines.length === 0) return ["% Unrecognized command"];
     return lines;
 }
@@ -1962,9 +2228,9 @@ export function completeLine(network: Network, session: Session, input: string):
     if (/\s$/.test(input) || input === "") return input;
     const active = session.remote ?? session;
     if (isHostKind(network.spec(active.device).kind)) return input;
-    const options = helpFor(network, session, input)
-        .map(line => line.trim())
-        .filter(label => !label.startsWith("<") && label !== label.toUpperCase());
+    const options = (nextWords(network, session, input)?.labels ?? []).filter(
+        label => !label.startsWith("<") && label !== label.toUpperCase(),
+    );
     if (options.length !== 1) return input;
     const tokens = tokenize(input);
     const last = tokens[tokens.length - 1]!;

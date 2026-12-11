@@ -3,24 +3,41 @@
 import { courseCertificate } from "@mastery/app";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { rustApp } from "~/app.config";
+import { Diagnostic } from "~/components/code/Diagnostic";
 import { CertificatePanel } from "~/components/exam/CertificatePanel";
 import { RichText } from "~/components/RichText";
 import { TaskWidget } from "~/components/tasks/TaskWidget";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findCourseContent } from "~/content/courses";
-import { emptyAnswer, isAnswered, type Answer } from "~/lib/check";
-import { drawExam, EXAM_SIZE, gradeExam, type ExamGrade, type ExamTask } from "~/lib/exam";
+import { textIn } from "~/content/types";
+import { emptyAnswer, isAttempted, solutionAnswer, type Answer } from "~/lib/check";
+import { drawExam, EXAM_SIZE, gradeExam, readExamRun, writeExamRun, type ExamGrade, type ExamTask } from "~/lib/exam";
 import { recordExamOutcome, useExamResults } from "~/lib/examResults";
 import { progressStore, useProgress } from "~/lib/progress";
 
 type Phase = "briefing" | "run" | "results";
 
+const NO_CHANGE = () => {};
+
+/** What the learner had answered, in a line of text for the review. Null where a line cannot say it. */
+function answerText(entry: ExamTask, answer: Answer | undefined, language: string): string | null {
+    const { task } = entry;
+    if (!answer || answer.kind !== task.kind) return null;
+    if (task.kind === "choice" && answer.kind === "choice") {
+        const option = task.options[answer.index];
+        return option ? textIn(option.label, language) : null;
+    }
+    if (task.kind === "fix" && answer.kind === "fix") return task.options[answer.index]?.code.trim() ?? null;
+    if (answer.kind === "blank") return answer.values.join("  ·  ");
+    return null;
+}
+
 /** The final exam of one course: briefing, the sheet (no feedback until the end), results with a review. */
 export function ExamRunner({ courseId }: { courseId: string }) {
-    const { t, pick } = useI18n();
+    const { t, plural, list, pick, language } = useI18n();
     const course = findCourseContent(courseId);
     const config = rustApp.findCourse(courseId);
     const exam = rustApp.exams?.find(entry => entry.course === courseId);
@@ -31,7 +48,33 @@ export function ExamRunner({ courseId }: { courseId: string }) {
     const [answers, setAnswers] = useState<Record<string, Answer>>({});
     const [index, setIndex] = useState(0);
     const [grade, setGrade] = useState<ExamGrade | null>(null);
+    const [resumed, setResumed] = useState(false);
     const startedAt = useMemo(() => ({ at: 0 }), []);
+    const heading = useRef<HTMLHeadingElement>(null);
+    /** True once the learner pressed something: only then does a new screen take the keyboard focus. */
+    const moved = useRef(false);
+
+    // After a reload in the middle of an exam: the same sheet, the same answers, the same task.
+    useEffect(() => {
+        if (!course) return;
+        const saved = readExamRun(course);
+        if (!saved) return;
+        startedAt.at = saved.startedAt;
+        setTasks(saved.tasks);
+        setAnswers(saved.answers);
+        setIndex(saved.index);
+        setResumed(true);
+        setPhase("run");
+    }, [course, startedAt]);
+
+    useEffect(() => {
+        if (phase !== "run" || tasks.length === 0) return;
+        writeExamRun({ course: courseId, tasks, answers, index, startedAt: startedAt.at });
+    }, [phase, courseId, tasks, answers, index, startedAt]);
+
+    useEffect(() => {
+        if (moved.current) heading.current?.focus();
+    }, [phase, index]);
 
     if (!course || !config || !exam) return null;
     const record = results[courseId];
@@ -39,16 +82,19 @@ export function ExamRunner({ courseId }: { courseId: string }) {
     const levelsLeft = rustApp.courseLevels(config).filter(entry => !progress.levels[entry.level.id]).length;
 
     const start = () => {
+        moved.current = true;
         const sheet = drawExam(course, Date.now(), record?.lastTaskIds ?? []);
         setTasks(sheet);
         setAnswers(Object.fromEntries(sheet.map(entry => [entry.id, emptyAnswer(entry.task)])));
         setIndex(0);
         setGrade(null);
+        setResumed(false);
         startedAt.at = Date.now();
         setPhase("run");
     };
 
     const finish = () => {
+        moved.current = true;
         const result = gradeExam(tasks, answers, exam.passPercent);
         recordExamOutcome({
             course: courseId,
@@ -59,8 +105,15 @@ export function ExamRunner({ courseId }: { courseId: string }) {
             finishedAt: Date.now(),
         });
         progressStore.recordExam(courseId, result.percent);
+        writeExamRun(null);
         setGrade(result);
         setPhase("results");
+    };
+
+    const go = (next: number) => {
+        moved.current = true;
+        setResumed(false);
+        setIndex(next);
     };
 
     const title = pick(course.title);
@@ -81,12 +134,12 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                 </ul>
                 {levelsLeft > 0 && (
                     <p className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
-                        {t("exam.levelsLeft", { n: levelsLeft })}
+                        {plural("exam.levelsLeft", levelsLeft)}
                     </p>
                 )}
                 {record && (
                     <p className="text-gm-ink-dim text-sm">
-                        {t("exam.best", { solved: record.bestSolved, total: record.total, attempts: record.attempts })}
+                        {plural("exam.best", record.attempts, { solved: record.bestSolved, total: record.total })}
                         {record.passed ? ` · ${t("exam.passedBefore")}` : ""}
                     </p>
                 )}
@@ -106,7 +159,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
 
     if (phase === "run") {
         const current = tasks[index]!;
-        const answered = tasks.filter(entry => isAnswered(entry.task, answers[entry.id]!)).length;
+        const answered = tasks.filter(entry => isAttempted(entry.task, answers[entry.id]!)).length;
         const lastTask = index === tasks.length - 1;
         return (
             <div className="mx-auto flex max-w-3xl flex-col gap-5">
@@ -116,15 +169,22 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                         {t("exam.progress", { n: index + 1, total: tasks.length, answered })}
                     </p>
                 </header>
+                {resumed && (
+                    <p
+                        role="status"
+                        className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
+                        {t("exam.resumed")}
+                    </p>
+                )}
                 <section className="gm-panel flex flex-col gap-4 rounded-[1rem] p-4 sm:p-6" aria-labelledby="exam-task">
-                    <h2 id="exam-task" className="text-gm-ink text-lg leading-snug font-semibold">
+                    <h2
+                        id="exam-task"
+                        ref={heading}
+                        tabIndex={-1}
+                        className="text-gm-ink text-lg leading-snug font-semibold outline-none">
                         <RichText text={pick(current.task.prompt)} />
                     </h2>
-                    {current.task.kind === "fix" && current.task.error && (
-                        <pre className="rs-diagnostic bg-gm-void text-gm-coral overflow-x-auto rounded-lg p-3">
-                            {current.task.error}
-                        </pre>
-                    )}
+                    {current.task.kind === "fix" && <Diagnostic message={current.task.error} />}
                     <TaskWidget
                         key={current.id}
                         task={current.task}
@@ -132,6 +192,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                         onChange={answer => setAnswers(previous => ({ ...previous, [current.id]: answer }))}
                         locked={false}
                         grade={null}
+                        labelledBy="exam-task"
                     />
                 </section>
                 <div className="flex flex-wrap items-center gap-3">
@@ -139,7 +200,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                         type="button"
                         className="btn-arcade btn-arcade-night"
                         disabled={index === 0}
-                        onClick={() => setIndex(index - 1)}>
+                        onClick={() => go(index - 1)}>
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                         {t("exam.previous")}
                     </button>
@@ -151,10 +212,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                 : t("exam.finish")}
                         </button>
                     ) : (
-                        <button
-                            type="button"
-                            className="btn-arcade btn-arcade-lime"
-                            onClick={() => setIndex(index + 1)}>
+                        <button type="button" className="btn-arcade btn-arcade-lime" onClick={() => go(index + 1)}>
                             {t("exam.next")}
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -171,12 +229,11 @@ export function ExamRunner({ courseId }: { courseId: string }) {
 
     return (
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
-            <section
-                className={`gm-panel flex flex-col items-center gap-3 rounded-[1rem] p-8 text-center ${
-                    grade?.passed ? "" : ""
-                }`}
-                aria-live="polite">
-                <h1 className={`font-display text-3xl ${grade?.passed ? "text-gm-lime" : "text-gm-coral"}`}>
+            <section className="gm-panel flex flex-col items-center gap-3 rounded-[1rem] p-8 text-center">
+                <h1
+                    ref={heading}
+                    tabIndex={-1}
+                    className={`font-display text-3xl outline-none ${grade?.passed ? "text-gm-lime" : "text-gm-coral"}`}>
                     {grade?.passed ? t("exam.result.passed") : t("exam.result.failed")}
                 </h1>
                 <p className="text-gm-ink text-5xl font-bold tabular-nums">{grade?.percent}%</p>
@@ -200,7 +257,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
 
             {grade?.passed && levelsLeft > 0 && (
                 <p className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
-                    {t("exam.certificateNeedsLevels", { n: levelsLeft })}
+                    {plural("exam.certificateNeedsLevels", levelsLeft)}
                 </p>
             )}
             {certificate && <CertificatePanel certificate={certificate} courseTitle={title} />}
@@ -211,11 +268,16 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                 </h2>
                 <ol className="flex flex-col gap-3">
                     {tasks.map((entry, position) => {
-                        const ok = grade?.correct[position];
+                        const ok = grade?.correct[position] === true;
+                        const given = answers[entry.id];
+                        const attempted = given ? isAttempted(entry.task, given) : false;
+                        const yours = attempted ? answerText(entry, given, language) : null;
+                        const pickedLines =
+                            attempted && given?.kind === "lines" ? [...given.lines].sort((a, b) => a - b) : [];
                         return (
                             <li
                                 key={entry.id}
-                                className={`rounded-[0.85rem] border-2 p-4 ${
+                                className={`flex flex-col gap-3 rounded-[0.85rem] border-2 p-4 ${
                                     ok ? "border-gm-lime-edge bg-gm-lime/5" : "border-gm-coral-edge bg-gm-coral/5"
                                 }`}>
                                 <p className="flex items-start gap-2 font-semibold">
@@ -230,17 +292,47 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                             aria-label={t("exam.review.wrong")}
                                         />
                                     )}
-                                    <span>
+                                    <span id={`review-${position}`}>
                                         <RichText text={pick(entry.task.prompt)} />
                                     </span>
                                 </p>
                                 {!ok && (
-                                    <p className="text-gm-ink-soft mt-2 ps-6 text-sm leading-relaxed">
-                                        <RichText text={pick(entry.task.explain)} />
+                                    <p className="text-gm-ink-soft text-sm">
+                                        <span className="text-gm-coral font-semibold">{t("exam.review.yours")}: </span>
+                                        {!attempted ? (
+                                            t("exam.review.none")
+                                        ) : pickedLines.length > 0 ? (
+                                            plural("exam.review.lines", pickedLines.length, {
+                                                lines: list(pickedLines),
+                                            })
+                                        ) : yours ? (
+                                            <code className="rs-code whitespace-pre-wrap">{yours}</code>
+                                        ) : (
+                                            t("exam.review.order")
+                                        )}
                                     </p>
                                 )}
+                                <details open={!ok} className="group">
+                                    <summary className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+                                        {ok ? t("exam.review.show") : t("exam.review.solution")}
+                                    </summary>
+                                    <div className="mt-3 flex flex-col gap-3">
+                                        {entry.task.kind === "fix" && <Diagnostic message={entry.task.error} />}
+                                        <TaskWidget
+                                            task={entry.task}
+                                            answer={solutionAnswer(entry.task)}
+                                            onChange={NO_CHANGE}
+                                            locked
+                                            grade={{ correct: true }}
+                                            labelledBy={`review-${position}`}
+                                        />
+                                    </div>
+                                </details>
+                                <p className="text-gm-ink-soft text-sm leading-relaxed">
+                                    <RichText text={pick(entry.task.explain)} />
+                                </p>
                                 {!ok && (
-                                    <p className="mt-2 ps-6 text-xs">
+                                    <p className="text-xs">
                                         <Link
                                             href={`/levels/${entry.levelId}/`}
                                             className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan rounded font-semibold focus-visible:outline-2">

@@ -59,6 +59,7 @@ fn main() {
                         why: L("That is the end of the range, not a sum.", "Das ist das Ende der Spanne, keine Summe."),
                     },
                 ],
+                hint: L("`1..4` stops before 4.", "`1..4` endet vor der 4."),
                 explain: L(
                     "`1..4` yields 1, 2 and 3, and 1 + 2 + 3 = 6. Write `1..=4` to include the end.",
                     "`1..4` liefert 1, 2 und 3, und 1 + 2 + 3 = 6. Mit `1..=4` ist das Ende eingeschlossen.",
@@ -82,6 +83,16 @@ error[E0308]: mismatched types
   |
 3 |     if n {
   |        ^ expected §bool§, found integer`),
+                wrong: {
+                    2: L(
+                        "Declaring a number is fine. The trouble is how it is used.",
+                        "Eine Zahl zu deklarieren ist in Ordnung. Das Problem ist, wie sie benutzt wird.",
+                    ),
+                },
+                hint: L(
+                    "What type does `if` expect as its condition? A number is never true or false by itself in Rust.",
+                    "Welchen Typ erwartet `if` als Bedingung? Eine Zahl ist in Rust nie von selbst wahr oder falsch.",
+                ),
                 explain: L(
                     "Conditions must be `bool`. Rust has no truthiness: write `if n != 0`.",
                     "Bedingungen müssen `bool` sein. Rust kennt keine „Wahrheit“ von Zahlen: Schreibe `if n != 0`.",
@@ -125,6 +136,10 @@ fn main() {
                         why: L("`n` passes 10 after four rounds.", "`n` überschreitet 10 nach vier Runden."),
                     },
                 ],
+                hint: L(
+                    "Follow `n` step by step: 3, 6, 9, ... `break` hands a value back out of the loop.",
+                    "Verfolge `n` Schritt für Schritt: 3, 6, 9, ... `break` gibt einen Wert aus der Schleife zurück.",
+                ),
                 explain: L(
                     "`n` becomes 3, 6, 9, 12; at 12 the condition holds and `break n * 2` makes the whole `loop` evaluate to 24.",
                     "`n` wird 3, 6, 9, 12; bei 12 gilt die Bedingung, und `break n * 2` lässt die ganze `loop` zu 24 auswerten.",
@@ -171,10 +186,17 @@ error[E0317]: §if§ may be missing an §else§ clause
  --> src/main.rs:3:17
   |
 3 |     let label = if big { "large" };
-  |                 ^^^^^^^^^^^^^^^^^^ expected §&str§, found §()§`),
+  |                 ^^^^^^^^^-------^^
+  |                 |        |
+  |                 |        found here
+  |                 expected §&str§, found §()§`),
                     },
                     { code: `    let label = if big { "large" } else { "small" };`, ok: true },
                 ],
+                hint: L(
+                    "Both branches of an `if` expression must have the same type.",
+                    "Beide Zweige eines `if`-Ausdrucks müssen denselben Typ haben.",
+                ),
                 explain: L(
                     "Both branches of an `if` used as a value must have the same type, and without `else` the missing branch is `()`.",
                     "Beide Zweige eines `if`, das als Wert dient, müssen denselben Typ haben, und ohne `else` ist der fehlende Zweig `()`.",
@@ -194,6 +216,17 @@ fn main() {
     }
 }`),
                 blanks: [{ accept: ["1..=3", "1..4"], choices: ["1..3", "1..=3", "1..4", "0..3"] }],
+                wrong: {
+                    "1..3": L(
+                        "`1..3` stops before 3: it prints 1 and 2.",
+                        "`1..3` endet vor der 3: Es gibt 1 und 2 aus.",
+                    ),
+                    "0..3": L("`0..3` prints 0, 1 and 2.", "`0..3` gibt 0, 1 und 2 aus."),
+                },
+                hint: L(
+                    "`a..b` leaves `b` out, `a..=b` includes it.",
+                    "`a..b` lässt `b` aus, `a..=b` schließt es ein.",
+                ),
                 explain: L(
                     "`1..=3` and `1..4` both give 1, 2, 3. `1..3` stops at 2, and `0..3` starts at 0.",
                     "`1..=3` und `1..4` ergeben beide 1, 2, 3. `1..3` hört bei 2 auf, und `0..3` beginnt bei 0.",
@@ -230,14 +263,14 @@ fn main() {
                 type: "error",
                 message: code(r`
 error[E0382]: borrow of moved value: §s§
- --> src/main.rs:4:15
+ --> src/main.rs:4:16
   |
 2 |     let s = String::from("hi");
   |         - move occurs because §s§ has type §String§, which does not implement the §Copy§ trait
 3 |     let t = s;
   |             - value moved here
 4 |     println!("{s}");
-  |               ^^^ value borrowed here after move`),
+  |                ^ value borrowed here after move`),
                 caption: L(
                     "The message for uncommenting the `println!`: it names where the value moved.",
                     "Die Meldung, wenn du das `println!` einkommentierst: Sie nennt die Stelle des Moves.",
@@ -258,14 +291,24 @@ fn main() {
                 answer: [4],
                 error: code(r`
 error[E0382]: borrow of moved value: §s§
- --> src/main.rs:4:15
+ --> src/main.rs:4:16
   |
 2 |     let s = String::from("hi");
   |         - move occurs because §s§ has type §String§, which does not implement the §Copy§ trait
 3 |     let t = s;
   |             - value moved here
 4 |     println!("{s}");
-  |               ^^^ value borrowed here after move`),
+  |                ^ value borrowed here after move`),
+                wrong: {
+                    3: L(
+                        "The move in line 3 is allowed. The error is where the old name is used afterwards.",
+                        "Der Move in Zeile 3 ist erlaubt. Der Fehler liegt dort, wo der alte Name danach benutzt wird.",
+                    ),
+                },
+                hint: L(
+                    "A `String` has exactly one owner. Who owns the text after line 3?",
+                    "Ein `String` hat genau einen Eigentümer. Wem gehört der Text nach Zeile 3?",
+                ),
                 explain: L(
                     "Line 3 moved the `String` into `t`. Line 4 then uses `s`, which no longer owns anything. The error points at the use, and the notes tell you where the move happened.",
                     "Zeile 3 hat den `String` nach `t` verschoben. Zeile 4 nutzt dann `s`, das nichts mehr besitzt. Der Fehler zeigt auf die Verwendung, die Hinweise sagen, wo der Move passierte.",
@@ -301,6 +344,10 @@ fn main() {
                         why: L("A copy has the same value.", "Eine Kopie hat denselben Wert."),
                     },
                 ],
+                hint: L(
+                    "Is an `i32` moved or copied on assignment?",
+                    "Wird ein `i32` bei der Zuweisung verschoben oder kopiert?",
+                ),
                 explain: L(
                     "`i32` implements `Copy`, so `let b = a;` copies the value and both names stay usable. A `String` is not `Copy`, which is why the same code with a `String` fails.",
                     "`i32` implementiert `Copy`, also kopiert `let b = a;` den Wert, und beide Namen bleiben nutzbar. Ein `String` ist nicht `Copy`, darum scheitert derselbe Code mit einem `String`.",
@@ -325,16 +372,22 @@ fn main() {
 }`),
                 error: code(r`
 error[E0382]: borrow of moved value: §name§
- --> src/main.rs:8:15
+ --> src/main.rs:8:16
   |
 6 |     let name = String::from("Ferris");
   |         ---- move occurs because §name§ has type §String§, which does not implement the §Copy§ trait
 7 |     consume(name);
   |             ---- value moved here
 8 |     println!("{name}");
-  |               ^^^^^^ value borrowed here after move
+  |                ^^^^ value borrowed here after move
   |
-note: consider changing this parameter type in function §consume§ to borrow instead if owning the value isn't necessary`),
+note: consider changing this parameter type in function §consume§ to borrow instead if owning the value isn't necessary
+ --> src/main.rs:1:15
+  |
+1 | fn consume(s: String) {
+  |    -------    ^^^^^^ this parameter takes ownership of the value
+  |    |
+  |    in this function`),
                 target: [7, 7],
                 options: [
                     {
@@ -356,7 +409,7 @@ error[E0308]: mismatched types
  --> src/main.rs:7:13
   |
 7 |     consume(name.as_str());
-  |     ------- ^^^^^^^^^^^^^^ expected §String§, found §&str§
+  |     ------- ^^^^^^^^^^^^^ expected §String§, found §&str§
   |     |
   |     arguments to this function are incorrect`),
                     },
@@ -367,9 +420,13 @@ error[E0061]: this function takes 1 argument but 2 arguments were supplied
  --> src/main.rs:7:5
   |
 7 |     consume(name, name);
-  |     ^^^^^^^        ---- unexpected argument #2`),
+  |     ^^^^^^^       ---- unexpected argument #2 of type §String§`),
                     },
                 ],
+                hint: L(
+                    "`consume` wants a `String` of its own. How do you hand it one and still keep yours?",
+                    "`consume` will einen eigenen `String`. Wie gibst du ihm einen und behältst trotzdem deinen?",
+                ),
                 explain: L(
                     "`consume` takes ownership, so `name` is gone afterwards. Handing over a `clone()` keeps the original. (The better design is often to borrow instead, which is the next level.)",
                     "`consume` übernimmt das Eigentum, danach ist `name` weg. Ein `clone()` zu übergeben behält das Original. (Oft ist Borgen das bessere Design, das kommt im nächsten Level.)",
@@ -406,6 +463,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`clone` makes an independent copy. Changing one does not touch the other.",
+                    "`clone` erzeugt eine unabhängige Kopie. Eine Änderung an der einen berührt die andere nicht.",
+                ),
                 explain: L(
                     "`clone` copies the heap data, so `a` and `b` are two separate strings. Only `b` gets the `!`.",
                     "`clone` kopiert die Heap-Daten, also sind `a` und `b` zwei getrennte Strings. Nur `b` bekommt das `!`.",
@@ -432,6 +493,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Which of these types owns memory on the heap and is therefore not `Copy`?",
+                    "Welcher dieser Typen besitzt Speicher auf dem Heap und ist deshalb nicht `Copy`?",
+                ),
                 explain: L(
                     "`String` owns heap memory and is not `Copy`, so assignment moves it. Plain numbers, `bool`, `char` and tuples of them are copied.",
                     "`String` besitzt Heap-Speicher und ist nicht `Copy`, also verschiebt die Zuweisung ihn. Einfache Zahlen, `bool`, `char` und Tupel daraus werden kopiert.",
@@ -502,7 +567,21 @@ error[E0502]: cannot borrow §v§ as mutable because it is also borrowed as immu
 4 |     v.push(4);
   |     ^^^^^^^^^ mutable borrow occurs here
 5 |     println!("{first}");
-  |               ------- immutable borrow later used here`),
+  |                ----- immutable borrow later used here`),
+                wrong: {
+                    3: L(
+                        "A shared borrow is always allowed by itself. The clash comes when `v` is changed while the borrow is alive.",
+                        "Ein geteilter Borrow ist für sich immer erlaubt. Der Konflikt entsteht, wenn `v` geändert wird, solange der Borrow lebt.",
+                    ),
+                    5: L(
+                        "Line 5 only reads `first`. It is the reason the borrow is still alive, but the compiler reports the change in between.",
+                        "Zeile 5 liest `first` nur. Sie ist der Grund, warum der Borrow noch lebt, aber der Compiler meldet die Änderung dazwischen.",
+                    ),
+                },
+                hint: L(
+                    "`first` borrows from `v` and is still used in line 5. What does `push` need from `v`?",
+                    "`first` borgt von `v` und wird in Zeile 5 noch benutzt. Was braucht `push` von `v`?",
+                ),
                 explain: L(
                     "`first` borrows into the vector. `push` may reallocate and move all elements, which would leave `first` dangling, so a `&mut` is not allowed while `first` is still used on line 5.",
                     "`first` borgt in den Vektor hinein. `push` kann neu allozieren und alle Elemente verschieben, wodurch `first` ins Leere zeigen würde; daher ist ein `&mut` nicht erlaubt, solange `first` in Zeile 5 noch benutzt wird.",
@@ -526,6 +605,10 @@ error[E0502]: cannot borrow §v§ as mutable because it is also borrowed as immu
                 start: [0, 4, 2, 1, 3, 5],
                 accept: [[0, 1, 4, 2, 3, 5]],
                 output: "1",
+                hint: L(
+                    "A borrow ends after its last use. When `push` runs, `first` must either be done with or not exist yet.",
+                    "Ein Borrow endet nach seiner letzten Verwendung. Wenn `push` läuft, darf `first` nicht mehr gebraucht werden oder noch gar nicht existieren.",
+                ),
                 explain: L(
                     "The borrow `first` must end before `v.push(4)`: use it first, then push. Pushing before borrowing also works, because then nothing is borrowed during the push.",
                     "Der Borrow `first` muss vor `v.push(4)` enden: erst benutzen, dann pushen. Auch erst pushen und dann borgen geht, denn dann ist während des `push` nichts geborgt.",
@@ -569,6 +652,7 @@ fn main() {
                         why: L("`r` is never reassigned.", "`r` wird nie neu zugewiesen."),
                     },
                 ],
+                hint: L("Where is `r` used for the last time?", "Wo wird `r` zum letzten Mal benutzt?"),
                 explain: L(
                     "A borrow lasts until its last use. `r` is last used on line 4, so line 5 may mutate `s`.",
                     "Ein Borrow dauert bis zur letzten Verwendung. `r` wird zuletzt in Zeile 4 benutzt, also darf Zeile 5 `s` ändern.",
@@ -596,7 +680,7 @@ error[E0596]: cannot borrow §*s§ as mutable, as it is behind a §&§ reference
  --> src/main.rs:2:5
   |
 2 |     s.push('!');
-  |     ^ §s§ is a §&§ reference, so the data it refers to cannot be borrowed as mutable
+  |     ^ §s§ is a §&§ reference, so it cannot be borrowed as mutable
   |
 help: consider changing this to be a mutable reference
   |
@@ -623,7 +707,7 @@ error[E0596]: cannot borrow §*s§ as mutable, as it is behind a §&§ reference
  --> src/main.rs:2:5
   |
 2 |     s.push('!');
-  |     ^ §s§ is a §&§ reference, so the data it refers to cannot be borrowed as mutable`),
+  |     ^ §s§ is a §&§ reference, so it cannot be borrowed as mutable`),
                     },
                     {
                         code: "fn add_exclaim(s: &str) {",
@@ -635,6 +719,10 @@ error[E0599]: no method named §push§ found for reference §&str§ in the curre
   |       ^^^^ method not found in §&str§`),
                     },
                 ],
+                hint: L(
+                    "The caller already passes `&mut text`. The parameter type has to match that.",
+                    "Der Aufrufer übergibt schon `&mut text`. Der Parametertyp muss dazu passen.",
+                ),
                 explain: L(
                     "Changing data through a reference needs a `&mut` reference. A `mut` on the parameter name only lets you re-point the reference itself.",
                     "Daten über eine Referenz zu ändern braucht eine `&mut`-Referenz. Ein `mut` am Parametername erlaubt nur, die Referenz selbst umzubiegen.",
@@ -681,6 +769,10 @@ error[E0599]: no method named §push§ found for reference §&str§ in the curre
                         ),
                     },
                 ],
+                hint: L(
+                    "The rule is: many readers or one writer, never both.",
+                    "Die Regel lautet: viele Leser oder ein Schreiber, nie beides.",
+                ),
                 explain: L(
                     "Either many readers or one writer. That one rule rules out data races and iterator invalidation at compile time.",
                     "Entweder viele Leser oder ein Schreiber. Diese eine Regel schließt Data Races und ungültige Iteratoren schon zur Compilezeit aus.",
@@ -690,7 +782,7 @@ error[E0599]: no method named §push§ found for reference §&str§ in the curre
     },
     {
         id: "structs-enums",
-        title: L("Structs, enums and `match`", "Structs, Enums und `match`"),
+        title: L("Structs, enums and match", "Structs, Enums und match"),
         summary: L(
             "Your own types, methods and exhaustive matching",
             "Eigene Typen, Methoden und vollständiges Matchen",
@@ -723,10 +815,12 @@ impl Shape {
 }
 
 fn main() {
-    let s = Shape::Rect { w: 2.0, h: 3.0 };
-    println!("{:?} has area {}", s, s.area());
+    let shapes = [Shape::Circle(1.0), Shape::Rect { w: 2.0, h: 3.0 }];
+    for s in &shapes {
+        println!("{:?} has area {}", s, s.area());
+    }
 }`),
-                output: "Rect { w: 2.0, h: 3.0 } has area 6",
+                output: "Circle(1.0) has area 3.14\nRect { w: 2.0, h: 3.0 } has area 6",
             },
             {
                 type: "text",
@@ -783,6 +877,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`&self` only reads the fields. The method adds them.",
+                    "`&self` liest die Felder nur. Die Methode addiert sie.",
+                ),
                 explain: L(
                     "`&self` borrows the point read-only, so `p` stays usable and needs no `mut`. The method adds the fields: 3 + 4.",
                     "`&self` borgt den Punkt nur lesend, also bleibt `p` nutzbar und braucht kein `mut`. Die Methode addiert die Felder: 3 + 4.",
@@ -810,12 +908,33 @@ fn main() {
                 answer: [9],
                 error: code(r`
 error[E0004]: non-exhaustive patterns: §Direction::East§ not covered
- --> src/main.rs:9:22
-  |
-9 |     let name = match d {
-  |                      ^ pattern §Direction::East§ not covered
-  |
-note: §Direction§ defined here`),
+  --> src/main.rs:9:22
+   |
+ 9 |     let name = match d {
+   |                      ^ pattern §Direction::East§ not covered
+   |
+note: §Direction§ defined here
+  --> src/main.rs:1:6
+   |
+ 1 | enum Direction {
+   |      ^^^^^^^^^
+...
+ 4 |     East,
+   |     ---- not covered`),
+                wrong: {
+                    8: L(
+                        "`Direction::East` is a valid value. The problem is that nothing handles it later.",
+                        "`Direction::East` ist ein gültiger Wert. Das Problem ist, dass ihn später niemand behandelt.",
+                    ),
+                    11: L(
+                        "This arm is fine. An arm is missing, and the compiler reports that at the `match` itself.",
+                        "Dieser Zweig ist in Ordnung. Es fehlt ein Zweig, und das meldet der Compiler am `match` selbst.",
+                    ),
+                },
+                hint: L(
+                    "Count the variants of `Direction`, then the arms of the `match`.",
+                    "Zähle die Varianten von `Direction` und dann die Zweige des `match`.",
+                ),
                 explain: L(
                     '`match` must handle every variant. Add `Direction::East => "e"` or a catch-all `_ => …`. Prefer the explicit arm: when you add a variant later, the compiler shows every `match` that needs updating.',
                     '`match` muss jede Variante behandeln. Ergänze `Direction::East => "e"` oder einen Auffangarm `_ => …`. Der explizite Arm ist besser: Kommt später eine Variante hinzu, zeigt der Compiler jedes `match`, das angepasst werden muss.',
@@ -850,27 +969,34 @@ error[E0063]: missing field §active§ in initializer of §User§
                         code: `    let u = User { name: "ana", active: true };`,
                         message: code(r`
 error[E0308]: mismatched types
- --> src/main.rs:7:25
+ --> src/main.rs:7:26
   |
 7 |     let u = User { name: "ana", active: true };
-  |                          ^^^^^- help: try using a conversion method: §.to_string()§
-  |                          |
-  |                          expected §String§, found §&str§`),
+  |                          ^^^^^ expected §String§, found §&str§
+  |
+help: try using a conversion method
+  |
+7 |     let u = User { name: "ana".to_string(), active: true };
+  |                               ++++++++++++`),
                     },
                     { code: `    let u = User { name: String::from("ana"), active: true };`, ok: true },
                     {
                         code: `    let u = User::new("ana");`,
                         message: code(r`
-error[E0599]: no function or associated item named §new§ found for struct §User§ in the current scope
+error[E0599]: no associated function or constant named §new§ found for struct §User§ in the current scope
  --> src/main.rs:7:19
   |
 1 | struct User {
-  | ----------- function or associated item §new§ not found for this struct
+  | ----------- associated function or constant §new§ not found for this struct
 ...
 7 |     let u = User::new("ana");
-  |                   ^^^ function or associated item not found in §User§`),
+  |                   ^^^ associated function or constant not found in §User§`),
                     },
                 ],
+                hint: L(
+                    "Every field of a struct needs a value when you build it.",
+                    "Jedes Feld eines Structs braucht beim Erzeugen einen Wert.",
+                ),
                 explain: L(
                     "A struct literal must set every field, and `name` is a `String`, not a `&str`.",
                     "Ein Struct-Literal muss jedes Feld setzen, und `name` ist ein `String`, kein `&str`.",
@@ -892,6 +1018,25 @@ fn main() {
                     { accept: ["Some"], choices: ["Some", "Ok", "None", "Err"] },
                     { accept: ["None"], choices: ["Some", "Ok", "None", "Err"] },
                 ],
+                wrong: {
+                    Ok: L(
+                        "`Ok` is a variant of `Result`, not of `Option`.",
+                        "`Ok` ist eine Variante von `Result`, nicht von `Option`.",
+                    ),
+                    Err: L(
+                        "`Err` is a variant of `Result`, not of `Option`.",
+                        "`Err` ist eine Variante von `Result`, nicht von `Option`.",
+                    ),
+                    None: L(
+                        "`None` carries no value, so it cannot bind `n`.",
+                        "`None` trägt keinen Wert und kann deshalb kein `n` binden.",
+                    ),
+                    Some: L("`Some` always carries a value: `Some(n)`.", "`Some` trägt immer einen Wert: `Some(n)`."),
+                },
+                hint: L(
+                    "An `Option` is either `Some(value)` or `None`. `Ok` and `Err` belong to `Result`.",
+                    "Ein `Option` ist entweder `Some(wert)` oder `None`. `Ok` und `Err` gehören zu `Result`.",
+                ),
                 explain: L(
                     "`Option` has exactly two variants: `Some(value)` and `None`. `Ok` and `Err` belong to `Result`.",
                     "`Option` hat genau zwei Varianten: `Some(wert)` und `None`. `Ok` und `Err` gehören zu `Result`.",
@@ -943,6 +1088,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "The program uses 3.0 for pi. Work out each `match` arm with the given numbers.",
+                    "Das Programm rechnet mit 3.0 für Pi. Rechne jeden `match`-Zweig mit den Zahlen durch.",
+                ),
                 explain: L(
                     "`Circle(2.0)`: 3 × 2 × 2 = 12. `Rect(2.0, 5.0)`: 2 × 5 = 10. Display for `f64` omits a trailing `.0`.",
                     "`Circle(2.0)`: 3 × 2 × 2 = 12. `Rect(2.0, 5.0)`: 2 × 5 = 10. Display für `f64` lässt ein `.0` am Ende weg.",

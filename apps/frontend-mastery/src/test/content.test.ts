@@ -61,7 +61,18 @@ function expectLevelShape(level: LevelContent) {
     for (const task of level.tasks) {
         expectText(task.prompt, `${level.id}/${task.id} prompt`);
         expect(task.checks.length, `${level.id}/${task.id} checks`).toBeGreaterThanOrEqual(1);
-        for (const check of task.checks) for (const sel of checkSelectors(check)) expect(sel.length).toBeGreaterThan(0);
+        for (const check of task.checks) {
+            for (const sel of checkSelectors(check)) expect(sel.length).toBeGreaterThan(0);
+            if (check.kind === "style" || check.kind === "state") {
+                const where = `${level.id}/${task.id} ${check.sel} ${check.prop}`;
+                expect(
+                    check.is !== undefined || check.match !== undefined || check.not !== undefined,
+                    `${where}: needs is, match or not`,
+                ).toBe(true);
+                // A learner must never be shown a regular expression as "what is wanted".
+                if (check.match !== undefined) expect(check.want, `${where}: a match needs a want`).toBeTruthy();
+            }
+        }
     }
     expect(level.hints.length, `${level.id} hints`).toBeGreaterThanOrEqual(2);
     level.hints.forEach((hint, index) => expectText(hint, `${level.id} hint ${index + 1}`));

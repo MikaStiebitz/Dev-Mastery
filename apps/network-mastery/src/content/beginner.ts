@@ -1,4 +1,4 @@
-import { addressed, hostAddress, hostnameIs, pings, portUp, ran, saved, secured } from "./goals";
+import { addressed, hostAddress, hostnameIs, pings, portUp, ran, reachesGateway, saved, secured } from "./goals";
 import { l, q, same } from "./l";
 import type { CourseContent } from "./types";
 import { link, pc, router, server, switch2 } from "~/lib/net/scenario";
@@ -740,14 +740,14 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "code",
                     label: "PC1",
-                    code: "C:\\> tracert 10.0.0.80\n\nTracing route to 10.0.0.80 over a maximum of 30 hops:\n\n  1    <1 ms    <1 ms    <1 ms  192.168.1.1\n  2    <1 ms    <1 ms    <1 ms  10.0.0.80\n\nTrace complete.",
+                    code: "C:\\> tracert 10.0.0.80\n\nTracing route to 10.0.0.80 over a maximum of 30 hops\n\n  1    <1 ms    <1 ms    <1 ms  192.168.1.1\n  2    <1 ms    <1 ms    <1 ms  10.0.0.80\n\nTrace complete.",
                 },
                 {
                     type: "table",
                     head: [l("You see", "Du siehst"), l("It usually means", "Das heißt meistens")],
                     rows: [
                         [same("Request timed out."), l("The packet or the reply got lost: a route missing on the way back, a filter, a down link.", "Paket oder Antwort ging verloren: fehlende Route auf dem Rückweg, ein Filter, ein toter Link.")],
-                        [same("Destination host unreachable."), l("A router (or your PC) has no way there: missing gateway or route.", "Ein Router (oder dein PC) kennt keinen Weg: Gateway oder Route fehlt.")],
+                        [same("Destination host unreachable."), l("A router has no route there. If the reply comes from your own address, nothing in your LAN answered the ARP request: the target or the gateway is off or does not exist.", "Ein Router kennt keinen Weg dorthin. Kommt die Antwort von deiner eigenen Adresse, hat im LAN niemand auf ARP geantwortet: Ziel oder Gateway ist aus oder gibt es nicht.")],
                         [same("169.254.x.x"), l("The PC wanted DHCP and got no answer.", "Der PC wollte DHCP und bekam keine Antwort.")],
                         [same("Media disconnected"), l("Layer 1: no link on the PC's port.", "Schicht 1: kein Link am Port des PCs.")],
                     ],
@@ -795,7 +795,7 @@ export const BEGINNER: CourseContent = {
                     hosts: { ...TWO_LANS.hosts, PC1: { ip: "192.168.1.10/24", gateway: "192.168.1.254" } },
                 },
                 goals: [
-                    pings("gateway", l("PC1 reaches its gateway.", "PC1 erreicht sein Gateway."), "PC1", "192.168.1.1"),
+                    reachesGateway("gateway", l("PC1 reaches its gateway.", "PC1 erreicht sein Gateway."), "PC1"),
                     portUp("port", l("The router's port to the server network is up.", "Der Router-Port zum Servernetz ist aktiv."), "R1", "g0/1"),
                     pings("server", l("PC1 reaches the server `10.0.0.80`.", "PC1 erreicht den Server `10.0.0.80`."), "PC1", "10.0.0.80"),
                     ran("trace", l("Confirm the path with `tracert` on PC1.", "Bestätige den Weg mit `tracert` auf PC1."), "PC1", /^tracert\s+/i),

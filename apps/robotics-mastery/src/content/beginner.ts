@@ -188,7 +188,7 @@ export const BEGINNER: CourseContent = {
                         "In **Reihe** fließt durch jedes Bauteil derselbe Strom, die Spannungen addieren sich. **Parallel** liegt an jedem Bauteil dieselbe Spannung, die Ströme addieren sich.",
                     ),
                 },
-                { type: "formula", tex: "Series: R = R1 + R2\nParallel: R = (R1 · R2) / (R1 + R2)", note: l("Two equal resistors in parallel give half the value. The parallel result is always smaller than the smallest resistor.", "Zwei gleiche Widerstände parallel ergeben den halben Wert. Das Ergebnis ist immer kleiner als der kleinste Einzelwiderstand.") },
+                { type: "formula", tex: l("Series: R = R1 + R2\nParallel: R = (R1 · R2) / (R1 + R2)", "Reihe: R = R1 + R2\nParallel: R = (R1 · R2) / (R1 + R2)"), note: l("Two equal resistors in parallel give half the value. The parallel result is always smaller than the smallest resistor.", "Zwei gleiche Widerstände parallel ergeben den halben Wert. Das Ergebnis ist immer kleiner als der kleinste Einzelwiderstand.") },
                 { type: "h", text: l("The voltage divider", "Der Spannungsteiler") },
                 {
                     type: "p",
@@ -271,7 +271,7 @@ export const BEGINNER: CourseContent = {
                         "Eine LED verhält sich fast wie ein geschlossener Schalter, sobald ihre Durchlassspannung erreicht ist: Ein kleines bisschen mehr Spannung bedeutet viel mehr Strom. Deshalb schließt du sie nie direkt an eine Versorgung an. Ein **Vorwiderstand** nimmt den Rest der Spannung auf und legt den Strom fest.",
                     ),
                 },
-                { type: "formula", tex: "R = (U_supply − Uf) / I_LED", note: l("Then round to the next E12 value that keeps the current in range, and check P = I² · R.", "Dann auf den nächsten E12-Wert runden, der den Strom im Bereich hält, und P = I² · R prüfen.") },
+                { type: "formula", tex: l("R = (U_supply − Uf) / I_LED", "R = (U_Versorgung − Uf) / I_LED"), note: l("If the result is not an E12 value, round up to the next one: a larger resistor means less current, so the LED stays below its limit. Then check P = I² · R.", "Ist das Ergebnis kein E12-Wert, runde auf den nächsten auf: Ein größerer Widerstand bedeutet weniger Strom, so bleibt die LED unter ihrer Grenze. Dann P = I² · R prüfen.") },
                 { type: "demo", demo: "led", caption: l("5 V supply, red LED with Uf = 2 V. Small resistors make it glow brighter until it is overloaded.", "5-V-Versorgung, rote LED mit Uf = 2 V. Kleine Widerstände lassen sie heller leuchten, bis sie überlastet ist.") },
                 { type: "h", text: l("Diodes in robots", "Dioden im Roboter") },
                 {
@@ -327,7 +327,7 @@ export const BEGINNER: CourseContent = {
                     head: [l("Logic family", "Logikfamilie"), l("HIGH", "HIGH"), l("Careful with", "Vorsicht bei")],
                     rows: [
                         [l("5 V (Arduino Uno)", "5 V (Arduino Uno)"), l("above about 3 V", "über etwa 3 V"), l("feeding 5 V into a 3.3 V board", "5 V in eine 3,3-V-Platine geben")],
-                        [l("3.3 V (ESP32, RP2040, Raspberry Pi)", "3,3 V (ESP32, RP2040, Raspberry Pi)"), l("above about 2 V", "über etwa 2 V"), l("pins are not 5 V tolerant: use a divider or level shifter", "Pins sind nicht 5-V-fest: Teiler oder Pegelwandler nutzen")],
+                        [l("3.3 V (ESP32, RP2040, Raspberry Pi)", "3,3 V (ESP32, RP2040, Raspberry Pi)"), l("above about 2 to 2.5 V", "über etwa 2 bis 2,5 V"), l("pins are not 5 V tolerant: use a divider or level shifter", "Pins sind nicht 5-V-fest: Teiler oder Pegelwandler nutzen")],
                     ],
                 },
                 { type: "h", text: l("The floating input", "Der schwebende Eingang") },
@@ -399,7 +399,7 @@ export const BEGINNER: CourseContent = {
                         "Ein n-Bit-ADC teilt den Bereich von 0 V bis zu seiner Referenzspannung in 2ⁿ Stufen. Ein 10-Bit-ADC an 3,3 V hat 1024 Stufen zu je 3,3 / 1024 ≈ 3,2 mV.",
                     ),
                 },
-                { type: "formula", tex: "value = ⌊ U / Uref · 2ⁿ ⌋        U ≈ value · Uref / 2ⁿ" },
+                { type: "formula", tex: l("value = ⌊ U / Uref · 2ⁿ ⌋        U ≈ value · Uref / 2ⁿ", "Wert = ⌊ U / Uref · 2ⁿ ⌋        U ≈ Wert · Uref / 2ⁿ") },
                 { type: "demo", demo: "adc", caption: l("More bits mean finer steps. The value is always a whole number.", "Mehr Bits bedeuten feinere Stufen. Der Wert ist immer eine ganze Zahl.") },
                 {
                     type: "code",
@@ -457,8 +457,8 @@ export const BEGINNER: CourseContent = {
                     },
                 ],
                 explain: l(
-                    "3.3 V / 1024 = 3.22 mV per step. 1.65 V is exactly half the range: 512. 300 · 3.3 / 1024 = 0.967 V. Notice that the ADC never tells you better than ±1 step: 0.967 V might really be anything from 0.966 to 0.970 V.",
-                    "3,3 V / 1024 = 3,22 mV pro Stufe. 1,65 V ist genau der halbe Bereich: 512. 300 · 3,3 / 1024 = 0,967 V. Beachte: Genauer als ±1 Stufe sagt der ADC nie etwas. 0,967 V kann in Wahrheit irgendwo zwischen 0,966 und 0,970 V liegen.",
+                    "3.3 V / 1024 = 3.22 mV per step. 1.65 V is exactly half the range: 512. 300 · 3.3 / 1024 = 0.967 V. Notice that the ADC never tells you better than ±1 step: 0.967 V might really be anything from 0.967 to just under 0.970 V.",
+                    "3,3 V / 1024 = 3,22 mV pro Stufe. 1,65 V ist genau der halbe Bereich: 512. 300 · 3,3 / 1024 = 0,967 V. Beachte: Genauer als ±1 Stufe sagt der ADC nie etwas. 0,967 V kann in Wahrheit irgendwo zwischen 0,967 und knapp 0,970 V liegen.",
                 ),
             },
         },
@@ -475,7 +475,7 @@ export const BEGINNER: CourseContent = {
                         "Ein Pin kann nur an oder aus. **Pulsweitenmodulation** schaltet ihn sehr schnell an und aus, tausende Male pro Sekunde. Ein Motor oder eine LED ist zu träge, um zu folgen, und spürt nur den Mittelwert. Der Anteil jeder Periode, in dem der Pin an ist, ist der **Tastgrad** (Duty Cycle).",
                     ),
                 },
-                { type: "formula", tex: "U_avg = duty · U_supply", note: l("At 25 % duty a 12 V supply averages 3 V. analogWrite(pin, 64) on an 8-bit Arduino PWM is 64/255 ≈ 25 %.", "Bei 25 % Tastgrad ergibt eine 12-V-Versorgung im Mittel 3 V. analogWrite(pin, 64) bei 8-Bit-PWM auf dem Arduino sind 64/255 ≈ 25 %.") },
+                { type: "formula", tex: l("U_avg = duty · U_supply", "U_avg = Tastgrad · U_Versorgung"), note: l("At 25 % duty a 12 V supply averages 3 V. analogWrite(pin, 64) on an 8-bit Arduino PWM is 64/255 ≈ 25 %.", "Bei 25 % Tastgrad ergibt eine 12-V-Versorgung im Mittel 3 V. analogWrite(pin, 64) bei 8-Bit-PWM auf dem Arduino sind 64/255 ≈ 25 %.") },
                 { type: "demo", demo: "pwm", caption: l("Slide the duty cycle and watch the average line.", "Verschiebe den Tastgrad und beobachte die Mittelwertlinie.") },
                 {
                     type: "table",
@@ -555,9 +555,9 @@ export const BEGINNER: CourseContent = {
                         "Ein Ultraschallsensor sendet einen Piep und misst die Zeit bis zum Echo. Der Schall läuft zum Objekt **und zurück**, der Abstand ist also der halbe Weg.",
                     ),
                 },
-                { type: "formula", tex: "d = v_sound · t / 2      (v_sound ≈ 343 m/s at 20 °C)" },
+                { type: "formula", tex: l("d = v_sound · t / 2      (v_sound ≈ 343 m/s at 20 °C)", "d = v_Schall · t / 2      (v_Schall ≈ 343 m/s bei 20 °C)") },
                 { type: "h", text: l("Encoders and wheels", "Encoder und Räder") },
-                { type: "formula", tex: "distance = ticks / ticks_per_rev · π · d_wheel", note: l("One wheel revolution moves the robot by the wheel's circumference π · d.", "Eine Radumdrehung bewegt den Roboter um den Radumfang π · d.") },
+                { type: "formula", tex: l("distance = ticks / ticks_per_rev · π · d_wheel", "Strecke = Ticks / Ticks_pro_Umdrehung · π · d_Rad"), note: l("One wheel revolution moves the robot by the wheel's circumference π · d.", "Eine Radumdrehung bewegt den Roboter um den Radumfang π · d.") },
                 {
                     type: "callout",
                     tone: "tip",
@@ -707,7 +707,7 @@ export const BEGINNER: CourseContent = {
                         "Die meisten mobilen Roboter laufen mit **Lithium-Polymer- (LiPo)** oder Lithium-Ionen-Zellen: 3,7 V nominal, 4,2 V voll, nie unter etwa 3,0 V. Zellen in Reihe addieren ihre Spannungen: Ein \"3S\"-Pack hat 11,1 V nominal und 12,6 V voll.",
                     ),
                 },
-                { type: "formula", tex: "runtime [h] ≈ capacity [Ah] · usable share / current [A]", note: l("A 2200 mAh pack at 1.1 A lasts about 2 hours in theory. Plan with 80 % usable capacity to spare the cells.", "Ein 2200-mAh-Pack hält bei 1,1 A theoretisch etwa 2 Stunden. Plane mit 80 % nutzbarer Kapazität, um die Zellen zu schonen.") },
+                { type: "formula", tex: l("runtime [h] ≈ capacity [Ah] · usable share / current [A]", "Laufzeit [h] ≈ Kapazität [Ah] · nutzbarer Anteil / Strom [A]"), note: l("A 2200 mAh pack at 1.1 A lasts about 2 hours in theory. Plan with 80 % usable capacity to spare the cells.", "Ein 2200-mAh-Pack hält bei 1,1 A theoretisch etwa 2 Stunden. Plane mit 80 % nutzbarer Kapazität, um die Zellen zu schonen.") },
                 {
                     type: "table",
                     head: [l("Part", "Bauteil"), l("Does", "Macht"), l("Note", "Hinweis")],
@@ -926,7 +926,7 @@ export const BEGINNER: CourseContent = {
         {
             id: "ex-led-resistor",
             prompt: l("A blue LED (Uf = 3.0 V) at 15 mA from 5 V. Which resistor value is closest?", "Eine blaue LED (Uf = 3,0 V) mit 15 mA an 5 V. Welcher Widerstand passt am besten?"),
-            choices: [{ text: l("130 Ω, so 120 or 150 Ω", "130 Ω, also 120 oder 150 Ω"), correct: true }, { text: l("330 Ω", "330 Ω") }, { text: l("20 Ω", "20 Ω") }],
+            choices: [{ text: l("About 133 Ω, so 120 or 150 Ω", "Etwa 133 Ω, also 120 oder 150 Ω"), correct: true }, { text: l("330 Ω", "330 Ω") }, { text: l("20 Ω", "20 Ω") }],
             explain: l("(5 − 3) / 0.015 = 133 Ω.", "(5 − 3) / 0,015 = 133 Ω."),
         },
         {

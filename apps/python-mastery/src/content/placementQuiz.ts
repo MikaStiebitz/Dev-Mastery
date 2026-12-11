@@ -137,7 +137,7 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "decorator",
         tier: "pro",
-        topic: L("Decorators", "Dekoratoren"),
+        topic: L("Decorators", "Decorators"),
         prompt: L(
             "Writing @timer above def f(): … is the same as…",
             "@timer über def f(): … zu schreiben ist dasselbe wie …",

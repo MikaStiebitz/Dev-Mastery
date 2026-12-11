@@ -6,12 +6,12 @@ const L = (en: string, de: string) => ({ en, de });
 export const CHEAT_GROUPS: readonly CheatGroup[] = [
     {
         id: "requests",
-        title: L("Requests", "Anfragen"),
+        title: L("Requests", "Requests"),
         entries: [
             {
                 id: "request-anatomy",
-                name: L("Request", "Anfrage"),
-                summary: L("Method, path, headers, optional body: that is all a request is.", "Methode, Pfad, Header, optional ein Body: mehr ist eine Anfrage nicht."),
+                name: L("Request", "Request"),
+                summary: L("Method, path, headers, optional body: that is all a request is.", "Methode, Pfad, Header, optional ein Body: mehr ist ein Request nicht."),
                 syntax: "POST /orders HTTP/1.1\nHost: api.example.com\nContent-Type: application/json\nAuthorization: Bearer <token>\n\n{\"sku\": \"A1\", \"qty\": 2}",
                 parts: [
                     ["Method", L("What you want to do", "Was du tun willst")],
@@ -93,13 +93,13 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "4xx",
                 summary: L("The client did something wrong. Do not retry unchanged.", "Der Client hat etwas falsch gemacht. Nicht unverändert wiederholen."),
                 parts: [
-                    ["400", L("Malformed request", "Fehlerhafte Anfrage")],
+                    ["400", L("Malformed request", "Fehlerhafter Request")],
                     ["401", L("Not signed in (really: unauthenticated)", "Nicht angemeldet (eigentlich: nicht authentifiziert)")],
                     ["403", L("Signed in, but not allowed", "Angemeldet, aber nicht erlaubt")],
                     ["404", L("No such thing", "Gibt es nicht")],
                     ["409", L("Conflicts with the current state", "Steht im Konflikt mit dem aktuellen Zustand")],
                     ["422", L("Well-formed, but the values are invalid", "Wohlgeformt, aber die Werte sind ungültig")],
-                    ["429", L("Too many requests: slow down", "Zu viele Anfragen: langsamer")],
+                    ["429", L("Too many requests: slow down", "Zu viele Requests: langsamer")],
                 ],
                 examples: [["429 Too Many Requests\nRetry-After: 30", L("Wait 30 seconds, then try again", "30 Sekunden warten, dann erneut versuchen")]],
             },
@@ -159,7 +159,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["/v2/orders", L("Version in the path: simple and visible", "Version im Pfad: einfach und sichtbar")],
                     ["Sunset: <date>", L("Header that announces the end of an old version", "Header, der das Ende einer alten Version ankündigt")],
                 ],
-                examples: [["Deprecation: true\nSunset: Wed, 01 Jul 2026 00:00:00 GMT", L("Warn clients before you switch it off", "Clients warnen, bevor du abschaltest")]],
+                examples: [["Sunset: Thu, 01 Jul 2027 00:00:00 GMT", L("Warn clients before you switch it off", "Clients warnen, bevor du abschaltest")]],
             },
             {
                 id: "idempotency",
@@ -177,7 +177,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "auth-schemes",
                 name: "Authorization",
-                summary: L("Prove who you are on every request. Always over HTTPS.", "Weise bei jeder Anfrage nach, wer du bist. Immer über HTTPS."),
+                summary: L("Prove who you are on every request. Always over HTTPS.", "Weise bei jedem Request nach, wer du bist. Immer über HTTPS."),
                 parts: [
                     ["Bearer <token>", L("A token (often a JWT or an opaque key)", "Ein Token (oft ein JWT oder ein undurchsichtiger Schlüssel)")],
                     ["Basic <base64>", L("user:password, only for simple cases", "Nutzer:Passwort, nur für einfache Fälle")],
@@ -190,11 +190,11 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "CORS",
                 summary: L("The browser blocks cross-origin calls unless the server allows them.", "Der Browser blockt Aufrufe zwischen Ursprüngen, außer der Server erlaubt sie."),
                 parts: [
-                    ["Access-Control-Allow-Origin", L("Which origin may read the answer", "Welcher Ursprung die Antwort lesen darf")],
+                    ["Access-Control-Allow-Origin", L("Which origin may read the answer", "Welche Origin die Antwort lesen darf")],
                     ["Access-Control-Allow-Methods / -Headers", L("What a preflight may ask for", "Was ein Preflight anfragen darf")],
-                    ["OPTIONS", L("The preflight request the browser sends first", "Die Preflight-Anfrage, die der Browser zuerst sendet")],
+                    ["OPTIONS", L("The preflight request the browser sends first", "Der Preflight-Request, den der Browser zuerst sendet")],
                 ],
-                examples: [["Access-Control-Allow-Origin: https://app.example.com", L("Name the origin, avoid * with credentials", "Den Ursprung nennen, * mit Zugangsdaten vermeiden")]],
+                examples: [["Access-Control-Allow-Origin: https://app.example.com", L("Name the origin, avoid * with credentials", "Die Origin nennen, * mit Zugangsdaten vermeiden")]],
             },
             {
                 id: "etag",
@@ -225,9 +225,9 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Protect the server. Tell clients where they stand.", "Den Server schützen. Clients sagen, wo sie stehen."),
                 parts: [
                     ["429 + Retry-After", L("Over the limit: wait this many seconds", "Über dem Limit: so viele Sekunden warten")],
-                    ["RateLimit-Remaining", L("Calls left in this window", "Verbleibende Aufrufe in diesem Zeitfenster")],
+                    ["X-RateLimit-Remaining", L("Calls left in this window", "Verbleibende Aufrufe in diesem Zeitfenster")],
                 ],
-                examples: [["RateLimit-Limit: 100\nRateLimit-Remaining: 12", L("Show the budget on every response", "Das Budget in jeder Antwort zeigen")]],
+                examples: [["X-RateLimit-Limit: 100\nX-RateLimit-Remaining: 12", L("Show the budget on every response", "Das Budget in jeder Antwort zeigen")]],
             },
         ],
     },
@@ -256,7 +256,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["mutation", L("Change", "Ändern")],
                     ["errors[]", L("Errors come with status 200 in the body", "Fehler kommen mit Status 200 im Body")],
                 ],
-                examples: [["POST /graphql  {\"query\": \"{ me { name } }\"}", L("Always a POST to the one endpoint", "Immer ein POST an den einen Endpunkt")]],
+                examples: [["POST /graphql  {\"query\": \"{ me { name } }\"}", L("A POST to the one endpoint", "Ein POST an den einen Endpunkt")]],
             },
             {
                 id: "sse-websocket",

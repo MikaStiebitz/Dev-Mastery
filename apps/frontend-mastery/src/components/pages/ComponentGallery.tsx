@@ -43,7 +43,7 @@ function ComponentCard({ entry }: { entry: ComponentEntry }) {
             className="gm-panel grid scroll-mt-24 gap-4 p-4 sm:p-5"
             aria-labelledby={`${entry.id}-title`}>
             <header className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_18rem]">
                     <h2 id={`${entry.id}-title`} className="font-display text-gm-ink text-xl">
                         {title}
                     </h2>

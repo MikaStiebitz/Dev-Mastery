@@ -21,6 +21,8 @@ export interface Translation {
     outsideGlobal: Ip;
     localPort: number;
     globalPort: number;
+    /** The outside host's port (TCP/UDP: the destination port; ICMP: the echo identifier). */
+    outsidePort: number;
     static: boolean;
 }
 

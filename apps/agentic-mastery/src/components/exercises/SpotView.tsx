@@ -90,9 +90,16 @@ export function SpotView({ exercise, onSolved }: { exercise: SpotExercise; onSol
                                 }`}>
                                 <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${who.tone}`} aria-hidden="true" />
                                 <span className="min-w-0 flex-1">
-                                    <span className={`block text-xs font-bold tracking-wide uppercase ${who.tone}`}>
-                                        <span className="sr-only">{index + 1}. </span>
-                                        {t(`spot.who.${step.who}`)}
+                                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                        <span className={`text-xs font-bold tracking-wide uppercase ${who.tone}`}>
+                                            <span className="sr-only">{index + 1}. </span>
+                                            {t(`spot.who.${step.who}`)}
+                                        </span>
+                                        {(marked || revealedRisk) && (
+                                            <span className="border-gm-coral-edge bg-gm-coral text-gm-void rounded-full border-2 px-2 py-0.5 text-xs font-bold">
+                                                {t("spot.picked")}
+                                            </span>
+                                        )}
                                     </span>
                                     <StepBody step={step} />
                                     {wrong && (
@@ -101,11 +108,6 @@ export function SpotView({ exercise, onSolved }: { exercise: SpotExercise; onSol
                                         </span>
                                     )}
                                 </span>
-                                {(marked || revealedRisk) && (
-                                    <span className="border-gm-coral-edge bg-gm-coral text-gm-void shrink-0 rounded-full border-2 px-2 py-0.5 text-xs font-bold">
-                                        {t("spot.picked")}
-                                    </span>
-                                )}
                             </button>
                             {revealedRisk && risk && (
                                 <div className="border-gm-line ms-4 mt-1 border-s-2 ps-4 text-sm">

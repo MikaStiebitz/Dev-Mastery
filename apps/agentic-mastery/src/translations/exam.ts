@@ -10,7 +10,7 @@ export const examEn = {
     "exam.retake": "Retake the exam",
     "exam.best": "Best result: {percent}%",
     "exam.locked.title": "The exam is still locked",
-    "exam.locked.body": "Finish every level of this course first. {left} levels to go.",
+    "exam.locked.body": "Finish every level of this course first. Levels left: {left}.",
     "exam.locked.go": "Back to the course",
     "exam.progress": "Question {index} of {count}",
     "exam.next": "Next",
@@ -139,7 +139,7 @@ export const examDe: Record<keyof typeof examEn, string> = {
     "exam.unknown": "Diese Prüfung gibt es nicht.",
 
     "certificate.title": "Zertifikat",
-    "certificate.heading": "Teilnahmezertifikat",
+    "certificate.heading": "Abschlusszertifikat",
     "certificate.awardedTo": "Hiermit wird bestätigt, dass",
     "certificate.nameLabel": "Name auf dem Zertifikat",
     "certificate.namePlaceholder": "Dein Name",

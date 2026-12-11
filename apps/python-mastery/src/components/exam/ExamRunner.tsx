@@ -6,14 +6,15 @@ import { localize } from "@mastery/app/registry";
 import type { GradeOutcome } from "@mastery/python-engine";
 import { Check, Lock, Play, RotateCcw, Send } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { pythonApp } from "~/app.config";
 import { useI18n } from "~/contexts/LanguageContext";
 import { inputLines, useDraft } from "~/lib/drafts";
-import { usePythonLoading, warmUpPython } from "~/lib/engine";
+import { usePython, warmUpPython } from "~/lib/engine";
 import { examFor, examPercent, passPercent, taskScore } from "~/lib/exam";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
+import { showResults } from "~/lib/scroll";
 import { useGrading } from "~/lib/useGrading";
 
 import { Console } from "../Console";
@@ -43,8 +44,18 @@ export function ExamRunner({ courseId }: { courseId: string }) {
     const [grades, setGrades] = useState<Record<string, GradeOutcome | undefined>>({});
     const [percent, setPercent] = useState(0);
     const [earned, setEarned] = useState<readonly string[]>([]);
+    const [confirming, setConfirming] = useState(false);
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const shownPhase = useRef<Phase>("briefing");
 
     useEffect(() => warmUpPython(), []);
+
+    // The button that changed the screen is gone: put keyboard and screen reader users at its top.
+    useEffect(() => {
+        if (shownPhase.current === phase) return;
+        shownPhase.current = phase;
+        headingRef.current?.focus();
+    }, [phase]);
 
     if (!course || tasks.length === 0) return null;
     const title = localize(course.title, language);
@@ -68,10 +79,18 @@ export function ExamRunner({ courseId }: { courseId: string }) {
     const start = () => {
         setGrades({});
         setIndex(0);
+        setConfirming(false);
         setPhase("running");
     };
 
+    /** The numbers of the tasks nobody submitted yet: finishing now gives them no points. */
+    const unanswered = tasks.flatMap((entry, position) => (grades[entry.id] ? [] : [position + 1]));
+
     const finish = () => {
+        if (unanswered.length > 0 && !confirming) {
+            setConfirming(true);
+            return;
+        }
         const result = examPercent(tasks, grades);
         const before = progressStore.read();
         const after = progressStore.recordExam(courseId, result);
@@ -84,7 +103,12 @@ export function ExamRunner({ courseId }: { courseId: string }) {
         return (
             <PageLayout>
                 <section className="container mx-auto max-w-2xl px-4 py-10">
-                    <h1 className="font-display text-gm-ink text-2xl sm:text-3xl">{t("exam.heading", { course: title })}</h1>
+                    <h1
+                        ref={headingRef}
+                        tabIndex={-1}
+                        className="font-display text-gm-ink scroll-mt-24 text-2xl outline-none sm:text-3xl">
+                        {t("exam.heading", { course: title })}
+                    </h1>
                     <ul className="text-gm-ink-soft mt-4 grid list-disc gap-2 ps-5 text-sm leading-relaxed">
                         <li>{t("exam.rule.tasks", { count: tasks.length })}</li>
                         <li>{t("exam.rule.pass", { needed })}</li>
@@ -109,15 +133,24 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                     <div
                         role="status"
                         className={`rounded-[1rem] border-2 p-5 ${
-                            passed ? "border-gm-lime-edge bg-gm-lime text-gm-void" : "border-gm-coral-edge bg-gm-night text-gm-ink"
+                            passed
+                                ? "border-gm-lime-edge bg-gm-lime text-gm-void"
+                                : "border-gm-coral-edge bg-gm-night text-gm-ink"
                         }`}>
-                        <h1 className="font-display text-2xl sm:text-3xl">{passed ? t("exam.passed") : t("exam.failed")}</h1>
+                        <h1
+                            ref={headingRef}
+                            tabIndex={-1}
+                            className="font-display scroll-mt-24 text-2xl outline-none sm:text-3xl">
+                            {passed ? t("exam.passed") : t("exam.failed")}
+                        </h1>
                         <p className="mt-1 text-lg font-bold tabular-nums">{t("exam.score", { percent, needed })}</p>
                         {earned.length > 0 && (
                             <ul className="mt-2 text-sm font-semibold">
                                 {earned.map(id => {
                                     const achievement = pythonApp.achievements?.find(entry => entry.id === id);
-                                    return achievement ? <li key={id}>{t("level.achievement", { title: pick(achievement.title) })}</li> : null;
+                                    return achievement ? (
+                                        <li key={id}>{t("level.achievement", { title: pick(achievement.title) })}</li>
+                                    ) : null;
                                 })}
                             </ul>
                         )}
@@ -165,7 +198,12 @@ export function ExamRunner({ courseId }: { courseId: string }) {
         <PageLayout>
             <section className="container mx-auto px-4 py-6 sm:py-8">
                 <header className="mb-4 flex flex-wrap items-center gap-3">
-                    <h1 className="font-display text-gm-ink text-xl sm:text-2xl">{t("exam.heading", { course: title })}</h1>
+                    <h1
+                        ref={headingRef}
+                        tabIndex={-1}
+                        className="font-display text-gm-ink scroll-mt-24 text-xl outline-none sm:text-2xl">
+                        {t("exam.heading", { course: title })}
+                    </h1>
                     <p className="text-gm-ink-dim ms-auto text-sm tabular-nums">
                         {t("exam.current", { percent: examPercent(tasks, grades), needed })}
                     </p>
@@ -174,11 +212,18 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                     {tasks.map((entry, position) => {
                         const grade = grades[entry.id];
                         const full = grade?.passed;
+                        const score = Math.round(taskScore(entry, grade));
                         return (
                             <button
                                 key={entry.id}
                                 type="button"
                                 aria-current={position === index ? "step" : undefined}
+                                aria-label={t(grade ? "exam.taskNavScored" : "exam.taskNavOpen", {
+                                    number: position + 1,
+                                    title: pick(entry.title),
+                                    score,
+                                    points: entry.points,
+                                })}
                                 onClick={() => setIndex(position)}
                                 className={`focus-visible:outline-gm-cyan inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${
                                     position === index
@@ -187,7 +232,11 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                 }`}>
                                 {full && <Check className="text-gm-lime h-4 w-4" strokeWidth={3} aria-hidden="true" />}
                                 {position + 1}
-                                <span className="text-gm-ink-dim text-xs">{entry.points}</span>
+                                <span className="text-gm-ink-dim text-xs tabular-nums">
+                                    {grade
+                                        ? t("exam.navScore", { score, points: entry.points })
+                                        : t("exam.navPoints", { points: entry.points })}
+                                </span>
                             </button>
                         );
                     })}
@@ -196,19 +245,27 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                     key={task.id}
                     task={task}
                     grade={grades[task.id]}
-                    onGrade={grade =>
+                    onGrade={grade => {
+                        setConfirming(false);
                         setGrades(current => {
                             const previous = current[task.id];
                             const better =
                                 !previous || taskScore(task, grade) >= taskScore(task, previous) ? grade : previous;
                             return { ...current, [task.id]: better };
-                        })
-                    }
+                        });
+                    }}
                 />
-                <div className="mt-5 flex justify-end">
+                <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+                    {confirming && unanswered.length > 0 && (
+                        <p role="alert" className="text-gm-gold text-sm font-semibold">
+                            {unanswered.length === 1
+                                ? t("exam.unanswered.one", { number: unanswered[0]! })
+                                : t("exam.unanswered.other", { numbers: unanswered.join(", ") })}
+                        </p>
+                    )}
                     <button type="button" onClick={finish} className="btn-arcade btn-arcade-lime btn-arcade-sm">
                         <Send className="h-4 w-4" aria-hidden="true" />
-                        {t("exam.finish")}
+                        {confirming && unanswered.length > 0 ? t("exam.finishAnyway") : t("exam.finish")}
                     </button>
                 </div>
             </section>
@@ -227,17 +284,21 @@ function ExamTaskPanel({
 }) {
     const { t, pick } = useI18n();
     const grading = useGrading();
-    const loading = usePythonLoading();
+    const python = usePython();
     const editorHelp = useId();
     const { code, setCode, reset } = useDraft(`exam:${task.id}`, task.starter);
     const firstVisible = task.tests.find(test => !test.hidden);
     const [stdin, setStdin] = useState(firstVisible?.stdin?.join("\n") ?? "");
+    const resultsRef = useRef<HTMLDivElement>(null);
 
     const run = () =>
         void grading.execute({ code, stdin: inputLines(stdin), setup: firstVisible?.setup, call: firstVisible?.call });
     const submit = async () => {
         const result = await grading.check(task, code);
-        if (result) onGrade(result);
+        if (!result) return;
+        onGrade(result);
+        // On a phone the tests sit above the editor: bring the answer into view.
+        requestAnimationFrame(() => showResults(resultsRef.current));
     };
 
     const shown = grading.grade ?? best ?? null;
@@ -248,23 +309,38 @@ function ExamTaskPanel({
                 <h2 className="font-display text-gm-cyan text-lg">{pick(task.title)}</h2>
                 <p className="text-gm-ink-dim mt-0.5 text-xs">{t("exam.worth", { points: task.points })}</p>
                 <RichText text={pick(task.task)} className="text-gm-ink mt-3 text-sm leading-relaxed" />
-                <div className="mt-4">
+                <div ref={resultsRef} className="mt-4 scroll-mt-20">
                     <TestResults tests={task.tests} grade={shown} checking={grading.checking} />
                 </div>
             </section>
             <div className="grid content-start gap-3">
                 <div className="border-gm-line bg-gm-void h-72 overflow-hidden rounded-[0.8rem] border-2 sm:h-80">
-                    <Editor value={code} onChange={setCode} onRun={run} label={t("editor.label")} describedBy={editorHelp} />
+                    <Editor
+                        value={code}
+                        onChange={setCode}
+                        onRun={run}
+                        label={t("editor.label")}
+                        describedBy={editorHelp}
+                    />
                 </div>
                 <p id={editorHelp} className="text-gm-ink-dim -mt-1 text-xs">
-                    {t("editor.keys")}
+                    <span className="pointer-coarse:hidden">{t("editor.keys")}</span>
+                    <span className="pointer-fine:hidden">{t("editor.keysTouch")}</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" onClick={run} disabled={grading.busy} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                    <button
+                        type="button"
+                        onClick={run}
+                        disabled={grading.busy}
+                        className="btn-arcade btn-arcade-night btn-arcade-sm">
                         <Play className="h-4 w-4" aria-hidden="true" />
                         {t("editor.run")}
                     </button>
-                    <button type="button" onClick={() => void submit()} disabled={grading.busy} className="btn-arcade btn-arcade-lime btn-arcade-sm">
+                    <button
+                        type="button"
+                        onClick={() => void submit()}
+                        disabled={grading.busy}
+                        className="btn-arcade btn-arcade-lime btn-arcade-sm">
                         <Check className="h-4 w-4" aria-hidden="true" />
                         {t("exam.submit")}
                     </button>
@@ -287,10 +363,10 @@ function ExamTaskPanel({
                         className="border-gm-line bg-gm-void text-gm-ink focus-visible:outline-gm-cyan rounded-[0.5rem] border-2 p-2 [font-family:var(--font-code)] text-xs focus-visible:outline-2"
                     />
                 </label>
-                <Console outcome={grading.outcome} running={grading.running} loading={loading} />
-                {grading.failure && (
+                <Console outcome={grading.outcome} running={grading.running} python={python} />
+                {grading.failure?.kind === "engine" && (
                     <p role="alert" className="text-gm-coral text-sm">
-                        {t("level.engineFailure", { message: grading.failure })}
+                        {t("level.engineFailure", { message: grading.failure.message })}
                     </p>
                 )}
             </div>

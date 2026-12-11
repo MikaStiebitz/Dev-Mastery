@@ -19,6 +19,14 @@ export function formatAgo(at: number, now: number, language: string): string {
     return formatter.format(-Math.floor(elapsed / (365 * DAY)), "year");
 }
 
+/**
+ * The number in front of the percent sign. The share is rounded down (so that 100 means everything),
+ * which makes a first level out of hundreds "0": that reads as "nothing counted", so it says "<1".
+ */
+export function percentLabel(done: number, percent: number): string | number {
+    return done > 0 && percent === 0 ? "<1" : percent;
+}
+
 /** "Dec 8" / "8. Dez.", for a day key like "2026-12-08". */
 export function formatDay(key: string, language: string): string {
     const [year, month, day] = key.split("-").map(Number) as [number, number, number];

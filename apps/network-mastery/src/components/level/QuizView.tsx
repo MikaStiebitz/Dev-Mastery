@@ -56,7 +56,11 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
                     })}
                 </p>
                 <p className="text-gm-ink-soft mt-2">
-                    {mistakes === 0 ? t("quiz.perfect") : t("quiz.mistakes", { count: mistakes })}
+                    {mistakes === 0
+                        ? t("quiz.perfect")
+                        : mistakes === 1
+                          ? t("quiz.mistake")
+                          : t("quiz.mistakes", { count: mistakes })}
                 </p>
                 {mistakes > 0 && (
                     <button type="button" onClick={restart} className="btn-arcade btn-arcade-night btn-arcade-sm mt-5">

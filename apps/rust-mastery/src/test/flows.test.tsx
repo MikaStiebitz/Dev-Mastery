@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { rustApp } from "~/app.config";
@@ -19,6 +19,7 @@ function renderWithLanguage(node: React.ReactNode) {
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     progressStore.reset();
 });
 afterEach(cleanup);
@@ -63,6 +64,88 @@ describe("a task card", () => {
     });
 });
 
+describe("feedback and help on a task", () => {
+    const tasks = ALL_LEVELS.flatMap(entry => entry.level.tasks);
+
+    it("offers a hint on every kind of task and moves the focus to it", () => {
+        for (const task of firstOfEachKind) {
+            renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+            fireEvent.click(screen.getByRole("button", { name: "Hint" }));
+            expect(screen.queryByRole("button", { name: "Hint" })).not.toBeInTheDocument();
+            expect(document.activeElement?.textContent).toContain("Hint:");
+            cleanup();
+        }
+    });
+
+    it("names the wrong line and says why it is fine", () => {
+        const task = tasks.find(candidate => candidate.kind === "lines" && candidate.wrong)!;
+        if (task.kind !== "lines") throw new Error("expected a lines task");
+        const line = Number(Object.keys(task.wrong!)[0]);
+        renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        fireEvent.click(screen.getByRole("button", { name: `Line ${line}` }));
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        expect(screen.getByText(`Line ${line} is not it.`)).toBeInTheDocument();
+        expect(screen.getByText("Not quite.").parentElement?.parentElement?.textContent).toContain(
+            task.wrong![line]!.en.replace(/`/g, ""),
+        );
+    });
+
+    it("says why a word of the word bank does not fit", () => {
+        const task = tasks.find(
+            candidate => candidate.kind === "blank" && candidate.blanks.length === 1 && candidate.wrong,
+        )!;
+        if (task.kind !== "blank") throw new Error("expected a blank task");
+        const word = Object.keys(task.wrong!)[0]!;
+        renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        fireEvent.change(screen.getByLabelText("Gap 1"), { target: { value: word } });
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        expect(screen.getByText("That does not fit the gap.")).toBeInTheDocument();
+        expect(screen.getByText("Not quite.").parentElement?.parentElement?.textContent).toContain(
+            task.wrong![word]!.en.replace(/`/g, ""),
+        );
+    });
+
+    it("says how far a wrong order already holds", () => {
+        const task = tasks.find(candidate => candidate.kind === "arrange")!;
+        renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        expect(screen.getByText(/The first line is in place|The first \d+ lines are in place/)).toBeInTheDocument();
+    });
+
+    it("keeps the focus on a line moved to the top, where its Up button does nothing", () => {
+        const task = tasks.find(candidate => candidate.kind === "arrange")!;
+        if (task.kind !== "arrange") throw new Error("expected an arrange task");
+        renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        const up = screen.getByRole("button", { name: "Move line 2 up" });
+        up.focus();
+        fireEvent.click(up);
+        expect(up).toHaveAccessibleName("Move line 1 up");
+        expect(up).toHaveAttribute("aria-disabled", "true");
+        expect(up).not.toBeDisabled();
+        const order = () => screen.getAllByRole("listitem").map(item => item.textContent);
+        const before = order();
+        fireEvent.click(up);
+        expect(order()).toEqual(before);
+    });
+
+    it("moves through the options with the arrow keys, like radio buttons", () => {
+        const task = tasks.find(candidate => candidate.kind === "choice")!;
+        renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        const group = screen.getByRole("radiogroup");
+        expect(group).toHaveAccessibleName();
+        const radios = within(group).getAllByRole("radio");
+        expect(radios.map(radio => radio.tabIndex)).toEqual([0, ...radios.slice(1).map(() => -1)]);
+        fireEvent.keyDown(group, { key: "ArrowDown" });
+        expect(radios[0]).toHaveAttribute("aria-checked", "true");
+        fireEvent.keyDown(group, { key: "ArrowDown" });
+        expect(radios[1]).toHaveAttribute("aria-checked", "true");
+        expect(document.activeElement).toBe(radios[1]);
+        expect(radios[1]!.tabIndex).toBe(0);
+        fireEvent.keyDown(group, { key: "End" });
+        expect(radios.at(-1)).toHaveAttribute("aria-checked", "true");
+    });
+});
+
 describe("a level", () => {
     it("plays from the lesson to the result, saves three stars and unlocks the next level", () => {
         const entry = ALL_LEVELS[0]!;
@@ -81,6 +164,46 @@ describe("a level", () => {
             "href",
             expect.stringMatching(new RegExp(`/levels/${ALL_LEVELS[1]!.level.id}/?$`)),
         );
+    });
+
+    it("comes back to the same task after a reload, with the mistakes made so far", () => {
+        const entry = ALL_LEVELS[0]!;
+        const first = entry.level.tasks[0]!;
+        if (first.kind !== "choice") throw new Error("expected a choice task first");
+        const view = renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        fireEvent.click(screen.getByRole("button", { name: /Start the \d+ tasks/ }));
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+        fireEvent.click(screen.getAllByRole("radio")[first.options.findIndex(option => !option.correct)]!);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        solveInUi(first);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        fireEvent.click(screen.getByRole("button", { name: "Next task" }));
+        expect(screen.getByText("Task 2 of 5")).toBeInTheDocument();
+        view.unmount();
+
+        renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        expect(screen.getByText("Task 2 of 5")).toBeInTheDocument();
+        for (const task of entry.level.tasks.slice(1)) {
+            solveInUi(task);
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            fireEvent.click(screen.getByRole("button", { name: /Next task|Finish level/ }));
+        }
+        expect(screen.getByText("One wrong answer on the way. Replay for three stars.")).toBeInTheDocument();
+        expect(progressStore.read().levels[entry.level.id]?.stars).toBe(2);
+        expect(sessionStorage.getItem("rust-mastery-level-run")).toBeNull();
+    });
+
+    it("keeps the task as it is while the lesson is read again", () => {
+        const entry = ALL_LEVELS[0]!;
+        const first = entry.level.tasks[0]!;
+        if (first.kind !== "choice") throw new Error("expected a choice task first");
+        renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        fireEvent.click(screen.getByRole("button", { name: /Start the \d+ tasks/ }));
+        fireEvent.click(screen.getAllByRole("radio")[first.options.findIndex(option => !option.correct)]!);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        fireEvent.click(screen.getByRole("button", { name: "Read the lesson again" }));
+        fireEvent.click(screen.getByRole("button", { name: "Back to task 1" }));
+        expect(screen.getByText("1 wrong so far")).toBeInTheDocument();
     });
 
     it("shows a lock for a level whose predecessor is not done, and opens it on request", () => {
@@ -117,6 +240,54 @@ describe("an exam", () => {
         // Passed, but the levels are not done: the certificate waits for them.
         expect(screen.getByText(/Finish the remaining \d+ levels/)).toBeInTheDocument();
         expect(screen.queryByText("Your certificate")).not.toBeInTheDocument();
+        vi.restoreAllMocks();
+    });
+
+    it("survives a reload: the same sheet, the answers so far and the open task come back", () => {
+        const course = COURSES[0]!;
+        vi.spyOn(Date, "now").mockReturnValue(77);
+        const sheet = drawExam(course, 77);
+        const view = renderWithLanguage(<ExamRunner courseId={course.id} />);
+        fireEvent.click(screen.getByRole("button", { name: "Start the exam" }));
+        solveInUi(sheet[0]!.task);
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        expect(screen.getByText(`Task 2 of ${EXAM_SIZE} · 1 answered`)).toBeInTheDocument();
+        view.unmount();
+
+        renderWithLanguage(<ExamRunner courseId={course.id} />);
+        expect(screen.getByText(`Task 2 of ${EXAM_SIZE} · 1 answered`)).toBeInTheDocument();
+        expect(screen.getByRole("status")).toHaveTextContent("Your answers are still here.");
+        sheet.slice(1).forEach((entry, step) => {
+            solveInUi(entry.task);
+            fireEvent.click(screen.getByRole("button", { name: step === sheet.length - 2 ? /Finish/ : "Next" }));
+        });
+        expect(screen.getByText("100%")).toBeInTheDocument();
+        expect(sessionStorage.getItem("rust-mastery-exam-run")).toBeNull();
+        vi.restoreAllMocks();
+    });
+
+    it("reviews a wrong task with the given answer, the right answer and the explanation", () => {
+        const course = COURSES[0]!;
+        vi.spyOn(Date, "now").mockReturnValue(5);
+        const sheet = drawExam(course, 5);
+        renderWithLanguage(<ExamRunner courseId={course.id} />);
+        fireEvent.click(screen.getByRole("button", { name: "Start the exam" }));
+        for (let step = 0; step < sheet.length - 1; step += 1)
+            fireEvent.click(screen.getByRole("button", { name: "Next" }));
+        fireEvent.click(screen.getByRole("button", { name: /Finish with \d+ unanswered/ }));
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Not passed yet");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+        expect(screen.getAllByText("Not answered")).toHaveLength(
+            sheet.filter(entry => entry.task.kind !== "arrange").length,
+        );
+        expect(screen.getAllByText("The right answer")).toHaveLength(sheet.length);
+        const choice = sheet.findIndex(entry => entry.task.kind === "choice");
+        const review = screen.getAllByRole("listitem").filter(item => item.querySelector("details"))[choice]!;
+        const checked = within(review).getByRole("radio", { checked: true });
+        const task = sheet[choice]!.task;
+        if (task.kind !== "choice") throw new Error("expected a choice task");
+        const right = task.options.find(option => option.correct)!.label;
+        expect(checked).toHaveTextContent(typeof right === "string" ? right.split("\n")[0]! : right.en);
         vi.restoreAllMocks();
     });
 

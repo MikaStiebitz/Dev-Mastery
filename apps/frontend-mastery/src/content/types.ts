@@ -68,14 +68,25 @@ interface Scoped {
     nth?: number;
 }
 
+/** What a computed style must be: one of `is`, a `match`, and/or none of `not`. */
+interface Expected {
+    is?: string | readonly string[];
+    match?: string;
+    not?: string | readonly string[];
+    /** The wanted value in the learner's notation, for the message of a failed `match`. */
+    want?: string;
+}
+
 export type Check =
     /** How many elements match: at least `min` (default 1) and at most `max`. */
     | { kind: "exists"; sel: string; min?: number; max?: number }
     /**
      * A computed style equals one of the values (colours are normalised first, so `red`, `#f00` and
-     * `rgb(255 0 0)` are the same) or matches the regular expression `match`.
+     * `rgb(255 0 0)` are the same), matches the regular expression `match`, or is anything but `not`
+     * ("some shadow": `not: "none"`). `want` is what the learner reads when a `match` fails: write the
+     * value the way they would type it (`0 8px 24px rgb(0 0 0 / …)`), never leave them with a pattern.
      */
-    | ({ kind: "style"; sel: string; prop: string; is?: string | readonly string[]; match?: string } & Scoped)
+    | ({ kind: "style"; sel: string; prop: string } & Expected & Scoped)
     /** A computed length or number, read as a plain number (`16px` is 16). */
     | ({ kind: "num"; sel: string; prop: string; value: Num } & Scoped)
     /** The element's box in the page, in px from the top left of the preview. Only what is given is checked. */
@@ -83,16 +94,16 @@ export type Check =
     /** How two elements sit to each other. */
     | ({ kind: "rel"; a: string; b: string; rel: Relation; value?: Num } & Scoped)
     /** A computed style of an element in a pseudo state (`:hover`, `:focus`, ...). */
-    | ({
-          kind: "state";
-          state: PseudoState;
+    | ({ kind: "state"; state: PseudoState; sel: string; prop: string } & Expected & Scoped)
+    /** Tailwind: the element's class list has all of `has`, at least one of `anyOf`, and none of `lacks`. */
+    | {
+          kind: "class";
           sel: string;
-          prop: string;
-          is?: string | readonly string[];
-          match?: string;
-      } & Scoped)
-    /** Tailwind: the element's class list has (and does not have) these classes. */
-    | { kind: "class"; sel: string; has?: readonly string[]; lacks?: readonly string[]; nth?: number }
+          has?: readonly string[];
+          anyOf?: readonly string[];
+          lacks?: readonly string[];
+          nth?: number;
+      }
     /** An attribute of an element, exactly one of the values, or present when `is` is left out. */
     | { kind: "attr"; sel: string; attr: string; is?: string | readonly string[]; nth?: number }
     /** The element's text contains this (case-insensitive). */

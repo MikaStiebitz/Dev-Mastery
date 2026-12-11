@@ -38,7 +38,7 @@ export const levelEn = {
     "quiz.result": "{right} of {count} correct",
     "quiz.retry": "Try again",
     "quiz.perfect": "No mistakes. Three stars.",
-    "quiz.mistakes": "{count} mistakes. Fewer mistakes earn more stars.",
+    "quiz.mistakes": "Mistakes: {count}. Fewer mistakes earn more stars.",
 
     "exercise.check": "Check",
     "exercise.retry": "Try again",

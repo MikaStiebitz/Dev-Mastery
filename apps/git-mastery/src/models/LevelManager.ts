@@ -181,6 +181,9 @@ export class LevelManager {
             if ("origin" in gitRepository.getRemotes()) {
                 gitRepository.setUpstream("main", "origin", "main");
             }
+            for (const [key, value] of Object.entries(gitState.config ?? {})) {
+                gitRepository.setConfig("local", key, value);
+            }
 
             // A conflict the level wants to start in: each side's commits carry that side's version
             // of the file, so the merge (or rebase) below conflicts for real.
@@ -506,7 +509,47 @@ export class LevelManager {
             if (!found) return false;
         }
 
+        // The branch must be gone
+        if (requirement.checkBranchNotExists !== undefined) {
+            if (gitRepository.getBranches().includes(requirement.checkBranchNotExists)) return false;
+        }
+
         return true;
+    }
+
+    /**
+     * The branches a level starts with, read from its definition (so it also holds after a reload):
+     * the listed ones, the one checked out, and any branch a setup commit names.
+     */
+    private initialBranches(level: LevelType): Set<string> {
+        const git = level.initialState?.git;
+        const names = new Set<string>(["main", "master"]);
+        for (const name of git?.branches ?? []) names.add(name);
+        if (git?.currentBranch) names.add(git.currentBranch);
+        for (const commit of git?.commits ?? []) if (commit.branch) names.add(commit.branch);
+        return names;
+    }
+
+    /** True when HEAD is on a branch the player created in this level. */
+    private isOnNewBranch(level: LevelType, gitRepository: GitRepository): boolean {
+        const branch = gitRepository.getBranchName();
+        return branch !== null && !this.initialBranches(level).has(branch);
+    }
+
+    /** Record a requirement as done, and its objective once every requirement of it is. */
+    private markRequirementCompleted(level: LevelType, requirement: LevelRequirement): void {
+        level.completedRequirements ??= [];
+        level.completedObjectives ??= [];
+        if (requirement.id && !level.completedRequirements.includes(requirement.id)) {
+            level.completedRequirements.push(requirement.id);
+        }
+        if (requirement.objectiveId === undefined) return;
+        const done = level.requirements
+            .filter(req => req.objectiveId === requirement.objectiveId)
+            .every(req => !req.id || level.completedRequirements?.includes(req.id));
+        if (done && !level.completedObjectives.includes(requirement.objectiveId)) {
+            level.completedObjectives.push(requirement.objectiveId);
+        }
     }
 
     /**
@@ -519,7 +562,91 @@ export class LevelManager {
      *
      * Returns true when the requirement declares no result guards, so existing levels are unaffected.
      */
-    private passesResultGuards(requirement: LevelRequirement, gitRepository: GitRepository): boolean {
+    private passesResultGuards(
+        requirement: LevelRequirement,
+        gitRepository: GitRepository,
+        level?: LevelType,
+    ): boolean {
+        if (requirement.checkHeadContains !== undefined) {
+            const head = gitRepository.getHeadCommitId();
+            const current = gitRepository.getBranchName();
+            const initial = level ? this.initialBranches(level) : new Set<string>();
+            const wanted = requirement.checkHeadContains;
+            const isIn = (name: string) => {
+                const tip = gitRepository.getBranchTip(name);
+                return name !== current && tip !== null && head !== null && gitRepository.isAncestor(tip, head);
+            };
+            const contained =
+                wanted === "*"
+                    ? gitRepository
+                          .getBornBranches()
+                          .filter(name => !initial.has(name))
+                          .some(isIn)
+                    : (Array.isArray(wanted) ? wanted : [wanted]).every(isIn);
+            if (!contained) return false;
+        }
+
+        if (requirement.checkPushed) {
+            const branch = gitRepository.getBranchName();
+            const head = gitRepository.getHeadCommitId();
+            if (branch === null || head === null) return false;
+            const upstream = gitRepository.getUpstream(branch);
+            const onRemote = Object.keys(gitRepository.getRemotes()).some(remote => {
+                const branches = gitRepository.getRemoteBranches(remote);
+                const name = upstream?.remote === remote ? upstream.branch : branch;
+                return branches[name] === head || branches[branch] === head;
+            });
+            if (!onRemote) return false;
+        }
+
+        if (requirement.checkTagPushed) {
+            const anyTag = Object.keys(gitRepository.getRemotes()).some(
+                remote => Object.keys(gitRepository.getRemoteTags(remote)).length > 0,
+            );
+            if (!anyTag) return false;
+        }
+
+        if (requirement.checkNotStaged !== undefined || requirement.checkNotModified !== undefined) {
+            const entries = gitRepository.statusEntries();
+            const entryFor = (path: string) => entries.find(entry => entry.path === path.replace(/^\/+/, ""));
+            if (requirement.checkNotStaged !== undefined) {
+                const entry = entryFor(requirement.checkNotStaged);
+                if (entry && entry.index !== " ") return false;
+            }
+            if (requirement.checkNotModified !== undefined) {
+                const entry = entryFor(requirement.checkNotModified);
+                if (entry && entry.worktree !== " " && entry.worktree !== "?") return false;
+            }
+        }
+
+        if (requirement.checkStashNotEmpty) {
+            if (gitRepository.getStashEntries().length === 0) return false;
+        }
+
+        if (requirement.checkCommitCountAtMost !== undefined) {
+            if (gitRepository.getCommitHistory().length > requirement.checkCommitCountAtMost) return false;
+        }
+
+        if (requirement.checkRemoteBranchExists !== undefined) {
+            const wanted = requirement.checkRemoteBranchExists;
+            const onSomeRemote = Object.keys(gitRepository.getRemotes()).some(
+                remote => wanted in gitRepository.getRemoteBranches(remote),
+            );
+            if (!onSomeRemote) return false;
+        }
+
+        if (requirement.checkCommitMessageAbsent !== undefined || requirement.checkLinearHistory) {
+            const commits = gitRepository.getCommits();
+            const history = gitRepository.getCommitHistory();
+            const needle = requirement.checkCommitMessageAbsent?.toLowerCase();
+            if (needle !== undefined && history.some(id => commits[id]?.message.toLowerCase().includes(needle))) {
+                return false;
+            }
+            if (requirement.checkLinearHistory && history.some(id => (commits[id]?.parents?.length ?? 0) > 1)) {
+                return false;
+            }
+        }
+
         if (requirement.checkRemoteExists !== undefined) {
             const remotes = Object.keys(gitRepository.getRemotes());
             if (requirement.checkRemoteExists === "*") {
@@ -534,7 +661,9 @@ export class LevelManager {
         }
 
         if (requirement.checkCurrentBranchNot !== undefined) {
-            if (gitRepository.getCurrentBranch() === requirement.checkCurrentBranchNot) return false;
+            // Moving off a branch means being on another one: a detached HEAD is on no branch at all.
+            const current = gitRepository.getBranchName();
+            if (current === null || current === requirement.checkCurrentBranchNot) return false;
         }
 
         if (requirement.checkAllFilesStaged) {
@@ -575,7 +704,8 @@ export class LevelManager {
             requirement.checkTagExists !== undefined ||
             requirement.checkMergeExists !== undefined ||
             requirement.checkCommitCountAtLeast !== undefined ||
-            requirement.checkCommitMessageContains !== undefined
+            requirement.checkCommitMessageContains !== undefined ||
+            requirement.checkBranchNotExists !== undefined
         );
     }
 
@@ -630,20 +760,13 @@ export class LevelManager {
 
         let anyRequirementCompleted = false;
 
-        // For 'all' logic (sequential), only check the NEXT uncompleted requirement
-        let requirementsToCheck;
-        if (level.requirementLogic === "all") {
-            const nextRequirementIndex = level.requirements.findIndex(
-                req => !req.id || !(level.completedRequirements || []).includes(req.id),
-            );
-            requirementsToCheck = nextRequirementIndex >= 0 ? [level.requirements[nextRequirementIndex]] : [];
-        } else {
-            requirementsToCheck = level.requirements.filter(
-                req => !req.id || !(level.completedRequirements || []).includes(req.id),
-            );
-        }
+        // For 'all' logic (sequential), only the NEXT uncompleted requirement can complete — but once
+        // it has, the one after it is looked at too, so two state-based steps that one command
+        // satisfied together (`git branch -D a b`) do not need a second command to be noticed.
+        const sequential = level.requirementLogic === "all";
+        const open = level.requirements.filter(req => !req.id || !(level.completedRequirements || []).includes(req.id));
 
-        for (const requirement of requirementsToCheck) {
+        for (const requirement of open) {
             if (!requirement) continue;
 
             let stateCheckPassed = false;
@@ -680,36 +803,50 @@ export class LevelManager {
             // Check if branch exists
             if (requirement.checkBranchExists) {
                 const branches = gitRepository.getBranches();
-                if (branches.includes(requirement.checkBranchExists)) {
+                const initial = this.initialBranches(level);
+                // "*": any branch this level did not start with.
+                if (
+                    requirement.checkBranchExists === "*"
+                        ? branches.some(name => !initial.has(name))
+                        : branches.includes(requirement.checkBranchExists)
+                ) {
                     stateCheckPassed = true;
                 }
             }
 
-            // Repository-state guards (tags, merges, commit counts, commit messages)
-            if (this.hasStateGuards(requirement) && this.passesStateGuards(requirement, gitRepository)) {
+            // A file that "has been edited" only counts in the shape the step asks for: with the
+            // conflict markers still in it, the conflict is not resolved.
+            if (stateCheckPassed && !this.passesResultGuards(requirement, gitRepository, level)) {
+                stateCheckPassed = false;
+            }
+
+            // Repository-state guards (tags, merges, commit counts, commit messages, deleted
+            // branches). The result guards are part of the same picture of the repository — the
+            // commit has to be there *and* you have to be on the right branch — so they must hold too.
+            if (
+                this.hasStateGuards(requirement) &&
+                this.passesStateGuards(requirement, gitRepository) &&
+                this.passesResultGuards(requirement, gitRepository, level)
+            ) {
                 stateCheckPassed = true;
             }
 
             // If any state check passed, mark requirement as completed
             if (stateCheckPassed && requirement.id && !level.completedRequirements.includes(requirement.id)) {
-                level.completedRequirements.push(requirement.id);
-                anyRequirementCompleted = true;
-
-                // Check if this completes an objective
-                if (requirement.objectiveId !== undefined) {
-                    const objectiveRequirements = level.requirements.filter(
-                        req => req.objectiveId === requirement.objectiveId,
-                    );
-                    const allObjectiveRequirementsCompleted = objectiveRequirements.every(
-                        req => !req.id || level.completedRequirements?.includes(req.id),
-                    );
-                    if (
-                        allObjectiveRequirementsCompleted &&
-                        !level.completedObjectives?.includes(requirement.objectiveId)
-                    ) {
-                        level.completedObjectives?.push(requirement.objectiveId);
+                // Optional steps the player skipped on the way here are done with.
+                if (sequential) {
+                    for (const earlier of open.slice(0, open.indexOf(requirement))) {
+                        this.markRequirementCompleted(level, earlier);
                     }
                 }
+                this.markRequirementCompleted(level, requirement);
+                anyRequirementCompleted = true;
+            } else if (sequential && requirement.optional) {
+                // Not needed to get on: look at the step behind it as well.
+                continue;
+            } else if (sequential) {
+                // In a sequence, nothing after the first step that is still open can be checked.
+                break;
             }
         }
 
@@ -853,19 +990,35 @@ export class LevelManager {
 
             console.log(`Git command: ${gitCommand}, Git args:`, gitArgs);
 
-            // For 'all' logic (sequential), only check the NEXT uncompleted requirement
-            let requirementsToCheck;
+            // For 'all' logic (sequential), only check the NEXT uncompleted requirement, plus the one
+            // behind it when that next step is optional (it may be skipped).
+            const openRequirements = level.requirements.filter(
+                req => !req.id || !(level.completedRequirements || []).includes(req.id),
+            );
+            let requirementsToCheck: LevelRequirement[];
             if (level.requirementLogic === "all") {
-                // Find the first uncompleted requirement (sequential mode)
-                const nextRequirementIndex = level.requirements.findIndex(
-                    req => !req.id || !(level.completedRequirements || []).includes(req.id),
-                );
-                requirementsToCheck = nextRequirementIndex >= 0 ? [level.requirements[nextRequirementIndex]] : [];
+                const firstRequired = openRequirements.findIndex(req => !req.optional);
+                requirementsToCheck =
+                    firstRequired === -1 ? openRequirements : openRequirements.slice(0, firstRequired + 1);
             } else {
                 // For 'any' logic, check all uncompleted requirements
-                requirementsToCheck = level.requirements.filter(
-                    req => !req.id || !(level.completedRequirements || []).includes(req.id),
-                );
+                requirementsToCheck = openRequirements;
+            }
+
+            // `git commit -a` (or `git commit <file>`) stages and commits in one step. When the level
+            // is waiting for `git add` and the commit comes right after it, that one command did both:
+            // without this, the player is stuck on "stage your changes" with nothing left to stage.
+            const pending = requirementsToCheck[requirementsToCheck.length - 1];
+            if (level.requirementLogic === "all" && gitCommand === "commit" && pending) {
+                const following = level.requirements[level.requirements.indexOf(pending) + 1];
+                if (
+                    pending.command === "git add" &&
+                    following?.command === "git commit" &&
+                    this.passesResultGuards({ ...pending, checkAllFilesStaged: undefined }, gitRepository, level)
+                ) {
+                    for (const skipped of requirementsToCheck) this.markRequirementCompleted(level, skipped);
+                    requirementsToCheck = [following];
+                }
             }
 
             for (const requirement of requirementsToCheck) {
@@ -878,7 +1031,7 @@ export class LevelManager {
                 }
 
                 // Result guards verify what the command actually did to the repository.
-                if (!this.passesResultGuards(requirement, gitRepository)) {
+                if (!this.passesResultGuards(requirement, gitRepository, level)) {
                     continue;
                 }
 
@@ -930,13 +1083,77 @@ export class LevelManager {
                                 return gitArgs.length > 0;
                             }
 
-                            // Special case: -c and -b are equivalent for branch creation
-                            // git switch -c === git checkout -b
-                            if (reqArg === "-c" && gitCommand === "checkout") {
-                                return gitArgs.includes("-b");
+                            // "Create a branch and switch to it": `git switch -c` and
+                            // `git checkout -b` are the same thing, in every spelling Git accepts
+                            // (--create, -C, -B). So is creating the branch first and switching
+                            // to it afterwards, which leaves you on a branch this level did not
+                            // start with.
+                            if (
+                                (reqArg === "-c" || reqArg === "-b") &&
+                                (gitCommand === "switch" || gitCommand === "checkout")
+                            ) {
+                                const spellings =
+                                    gitCommand === "switch" ? ["-c", "-C", "--create", "--force-create"] : ["-b", "-B"];
+                                return (
+                                    gitArgs.some(arg => spellings.some(f => arg === f || arg.startsWith(f + "="))) ||
+                                    this.isOnNewBranch(level, gitRepository)
+                                );
                             }
-                            if (reqArg === "-b" && gitCommand === "switch") {
-                                return gitArgs.includes("-c");
+
+                            // `git branch -D` is short for `--delete --force`.
+                            if (reqArg === "-D" && gitCommand === "branch") {
+                                const has = (short: string, long: string) =>
+                                    gitArgs.some(arg => arg === short || arg === long || clusterHasFlag(arg, short));
+                                return gitArgs.includes("-D") || (has("-d", "--delete") && has("-f", "--force"));
+                            }
+
+                            // An annotated tag: `-a`, or anything that implies it (`-m`, `-F`, `-s`).
+                            if (reqArg === "-a" && gitCommand === "tag") {
+                                return gitArgs.some(
+                                    arg =>
+                                        ["-a", "--annotate", "-s", "--sign", "-m", "-F", "--file"].includes(arg) ||
+                                        arg.startsWith("--message") ||
+                                        /^-[A-Za-z]*[am]/.test(arg),
+                                );
+                            }
+
+                            // Where a setting is stored is not what makes it take effect: the
+                            // requirement's own guard checks that the value is there.
+                            if (reqArg === "--global" && gitCommand === "config") {
+                                return true;
+                            }
+
+                            // Pushing a tag by name publishes it just like `--tags` does; the
+                            // requirement's guard checks that a tag reached the remote.
+                            if (reqArg === "--tags" && gitCommand === "push") {
+                                const tags = gitRepository.getTags();
+                                if (
+                                    gitArgs.some(
+                                        arg =>
+                                            arg === "--follow-tags" ||
+                                            arg === "tag" ||
+                                            tags.has(arg) ||
+                                            tags.has(arg.replace(/^refs\/tags\//, "")),
+                                    )
+                                ) {
+                                    return true;
+                                }
+                            }
+
+                            // `git reset` unstages by itself: it has no `--staged` to ask for.
+                            if (reqArg === "--staged" && gitCommand === "reset") {
+                                return true;
+                            }
+
+                            // `git restore -S` is `git restore --staged`.
+                            if (reqArg === "--staged" && gitCommand === "restore") {
+                                if (gitArgs.some(arg => arg === "-S" || /^-[A-Za-z]*S[A-Za-z]*$/.test(arg)))
+                                    return true;
+                            }
+
+                            // `@` is Git's own shorthand for HEAD.
+                            if (reqArg === "HEAD" && gitArgs.includes("@")) {
+                                return true;
                             }
 
                             // Special placeholder: require a commit hash (prevents HEAD~n shortcuts)
@@ -981,31 +1198,13 @@ export class LevelManager {
                         if (!allArgsMatch) continue;
                     }
 
-                    // Mark this requirement as completed
-                    if (requirement.id) {
-                        level.completedRequirements.push(requirement.id);
-                    }
-
-                    // Check if this completes an objective
-                    if (requirement.objectiveId !== undefined) {
-                        // Get all requirements with the same objectiveId
-                        const objectiveRequirements = level.requirements.filter(
-                            req => req.objectiveId === requirement.objectiveId,
-                        );
-
-                        // Check if all requirements for this objective are completed
-                        const allObjectiveRequirementsCompleted = objectiveRequirements.every(
-                            req => !req.id || level.completedRequirements?.includes(req.id),
-                        );
-
-                        // If all requirements for this objective are completed, mark objective as complete
-                        if (
-                            allObjectiveRequirementsCompleted &&
-                            !level.completedObjectives?.includes(requirement.objectiveId)
-                        ) {
-                            level.completedObjectives?.push(requirement.objectiveId);
+                    // Optional steps in front of this one were skipped: they are done with.
+                    if (level.requirementLogic === "all") {
+                        for (const skipped of requirementsToCheck.slice(0, requirementsToCheck.indexOf(requirement))) {
+                            this.markRequirementCompleted(level, skipped);
                         }
                     }
+                    this.markRequirementCompleted(level, requirement);
 
                     requirementSatisfied = true;
                     break; // Only one requirement per command
@@ -1041,7 +1240,7 @@ export class LevelManager {
                 }
 
                 // Result guards verify what the command actually did to the repository.
-                if (!this.passesResultGuards(requirement, gitRepository)) {
+                if (!this.passesResultGuards(requirement, gitRepository, level)) {
                     continue;
                 }
 

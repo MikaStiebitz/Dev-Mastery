@@ -61,6 +61,7 @@ const FUNCTIONS: Record<string, { name: string; arity: number }> = {
     lg: { name: "lg", arity: 1 },
     ld: { name: "log2", arity: 1 },
     log2: { name: "log2", arity: 1 },
+    log10: { name: "lg", arity: 1 },
     log: { name: "log", arity: -1 },
     exp: { name: "exp", arity: 1 },
     abs: { name: "abs", arity: 1 },
@@ -79,6 +80,11 @@ const FUNCTIONS: Record<string, { name: string; arity: number }> = {
 
 const CONSTANTS: Record<string, "pi" | "e"> = { pi: "pi", e: "e" };
 
+/** sin^-1 means arcsin. */
+const INVERSES: Record<string, string> = { sin: "asin", cos: "acos", tan: "atan" };
+
+const ROOTS = new Set(["sqrt", "cbrt"]);
+
 /** Every name the tokenizer can split a word into, longest first so "sinh" wins over "sin". */
 const NAMES = [...Object.keys(FUNCTIONS), ...Object.keys(CONSTANTS)].sort((a, b) => b.length - a.length);
 
@@ -92,20 +98,62 @@ type Token =
     | { k: "|"; v: "|" }
     | { k: ";"; v: ";" };
 
+const SUPERSCRIPTS: Record<string, string> = {
+    "⁺": "+",
+    "⁻": "-",
+    "⁰": "0",
+    "¹": "1",
+    "²": "2",
+    "³": "3",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
+};
+
+/** "½", "¾": fractions as one character, as some keyboards offer them. */
+export const VULGAR_FRACTIONS: Readonly<Record<string, string>> = {
+    "½": "1/2",
+    "⅓": "1/3",
+    "⅔": "2/3",
+    "¼": "1/4",
+    "¾": "3/4",
+    "⅕": "1/5",
+    "⅖": "2/5",
+    "⅗": "3/5",
+    "⅘": "4/5",
+    "⅙": "1/6",
+    "⅚": "5/6",
+    "⅛": "1/8",
+    "⅜": "3/8",
+    "⅝": "5/8",
+    "⅞": "7/8",
+};
+
+const VULGAR = new RegExp(`(\\d*)([${Object.keys(VULGAR_FRACTIONS).join("")}])`, "g");
+
 /** What a learner may type that the parser does not read directly. */
 export function normalizeInput(input: string): string {
-    return input
-        .replace(/[−–—]/g, "-")
-        .replace(/[·×⋅∙]/g, "*")
-        .replace(/[÷:]/g, "/")
-        .replace(/²/g, "^2")
-        .replace(/³/g, "^3")
-        .replace(/π/g, "pi")
-        .replace(/√/g, "sqrt")
-        .replace(/∛/g, "cbrt")
-        .replace(/\*\*/g, "^")
-        .replace(/[[{]/g, "(")
-        .replace(/[\]}]/g, ")");
+    return (
+        input
+            .replace(VULGAR, (_, whole: string, char: string) =>
+                whole ? `(${whole}+${VULGAR_FRACTIONS[char]})` : `(${VULGAR_FRACTIONS[char]})`,
+            )
+            // "log_2(8)" and "log_{10}(x)", written as in the lesson, are log(2; 8) and log(10; x).
+            .replace(/\blog_\{?(\d+(?:[.,]\d+)?)\}?\s*\(/gi, "log($1;")
+            .replace(/[−–—]/g, "-")
+            .replace(/[·×⋅∙]/g, "*")
+            .replace(/[÷:]/g, "/")
+            .replace(/[⁺⁻⁰¹²³⁴-⁹]+/g, superscript => `^(${[...superscript].map(char => SUPERSCRIPTS[char]).join("")})`)
+            .replace(/π/g, "pi")
+            .replace(/√/g, "sqrt")
+            .replace(/∛/g, "cbrt")
+            .replace(/\*\*/g, "^")
+            .replace(/[[{]/g, "(")
+            .replace(/[\]}]/g, ")")
+    );
 }
 
 function tokenize(source: string): Token[] {
@@ -154,11 +202,17 @@ function tokenize(source: string): Token[] {
         }
         if (/[a-zA-Z]/.test(char)) {
             let word = "";
-            while (index < text.length && /[a-zA-Z0-9]/.test(text[index]!)) {
-                // "x2" is x·2 only after a letter run; a digit right after a function name like log2 is part of it.
-                if (/[0-9]/.test(text[index]!) && !/^log$/i.test(word)) break;
+            while (index < text.length && /[a-zA-Z]/.test(text[index]!)) {
                 word += text[index]!;
                 index += 1;
+            }
+            // "x2" is x·2; only the bases of log2 and log10 belong to the name ("log100" is lg(100)).
+            if (/log$/i.test(word)) {
+                const base = /^(10|2)(?![0-9.,])/.exec(text.slice(index));
+                if (base) {
+                    word += base[1]!;
+                    index += base[1]!.length;
+                }
             }
             splitWord(word, tokens);
             continue;
@@ -250,6 +304,10 @@ class Parser {
                 this.take();
                 node = { t: "bin", op: token.v, a: node, b: this.unary() };
             } else if (this.startsPrimary(token, this.absDepth > 0)) {
+                // "2 3" or "1.5.2" is a slip, not a product: two numbers never multiply silently.
+                if (token?.k === "num" && this.tokens[this.position - 1]?.k === "num") {
+                    throw new ParseError(`Unexpected "${token.raw}"`, "unexpected", token.raw);
+                }
                 node = { t: "bin", op: "*", a: node, b: this.power(), implicit: true };
             } else return node;
         }
@@ -317,9 +375,25 @@ class Parser {
 
     private call(word: string): Node {
         const spec = FUNCTIONS[word]!;
+        // "sin^2(x)" is (sin x)^2, and "sin^-1(x)" the inverse function, as in print.
+        const caret = this.peek();
+        if (caret?.k === "op" && caret.v === "^" && spec.arity === 1) {
+            this.take();
+            const negative = this.peek()?.k === "op" && this.peek()?.v === "-";
+            if (negative) this.take();
+            const exponent = this.postfix();
+            const inverse = INVERSES[spec.name];
+            if (negative && inverse && exponent.t === "num" && exponent.v === 1) return this.call(inverse);
+            const inner = this.call(word);
+            return { t: "bin", op: "^", a: inner, b: negative ? { t: "neg", a: exponent } : exponent };
+        }
         // "sin x", "√2": a function without brackets takes the next factor (with its power).
         if (this.peek()?.k !== "(") {
-            const arg = this.power();
+            let arg = this.power();
+            // "sin 2x" is sin(2x), as on paper; a root only takes what stands right behind it (√2 x).
+            if (arg.t === "num" && !ROOTS.has(spec.name)) {
+                while (this.peek()?.k === "name") arg = { t: "bin", op: "*", a: arg, b: this.power(), implicit: true };
+            }
             return this.checkArity(spec, [arg], word);
         }
         this.take();

@@ -326,8 +326,8 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "The square with side $a + b$ consists of four parts. The two green rectangles are the $2ab$. The red value shows how much is missing if you forget them.",
-                "Das Quadrat mit der Seite $a + b$ besteht aus vier Teilen. Die zwei grünen Rechtecke sind das $2ab$. Der rote Wert zeigt, wie viel fehlt, wenn du sie vergisst.",
+                "The square with side $a + b$ consists of four parts. The two green rectangles are the $2ab$. The red value is what you get if you forget them.",
+                "Das Quadrat mit der Seite $a + b$ besteht aus vier Teilen. Die zwei grünen Rechtecke sind das $2ab$. Der rote Wert ist das, was herauskommt, wenn du sie vergisst.",
             ),
         },
         mistakes: [

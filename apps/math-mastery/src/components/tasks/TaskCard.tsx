@@ -41,6 +41,24 @@ export function reasonText(t: Translate, grade: Grade): string | null {
 /** After this many wrong checks, the solution can be shown (the level then gets one star at most). */
 export const REVEAL_AFTER = 2;
 
+/** After this many checks that could not be read at all, the solution can be shown too. */
+export const REVEAL_AFTER_UNREADABLE = 3;
+
+/**
+ * Reasons that are about how the answer was typed, not about the maths: the learner is told what to
+ * change, and the check does not count as a mistake.
+ */
+const FORMAT_REASONS: ReadonlySet<string> = new Set([
+    "parse",
+    "parse-at",
+    "not-literal",
+    "not-integer",
+    "not-fraction",
+    "not-exact",
+    "unit",
+    "unknown-var",
+]);
+
 /**
  * One task: the question, its figure, the input, "Check", feedback that says why an answer was not
  * read as right, and the worked solution once it is solved. A wrong check counts as a mistake
@@ -55,6 +73,7 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
     const [mistakes, setMistakes] = useState(0);
     const [hint, setHint] = useState(false);
     const [checked, setChecked] = useState<string | null>(null);
+    const [unread, setUnread] = useState(0);
 
     const key = JSON.stringify(answer);
     const ready = isAnswered(task, answer);
@@ -70,8 +89,9 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
         setGrade(result);
         if (result.correct) {
             setSolved(true);
-        } else if (checked !== key && !result.reason?.startsWith("parse")) {
-            setMistakes(value => value + 1);
+        } else if (checked !== key) {
+            if (result.reason && FORMAT_REASONS.has(result.reason)) setUnread(value => value + 1);
+            else setMistakes(value => value + 1);
         }
         setChecked(key);
     };
@@ -109,7 +129,11 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
                     <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-2 rounded-[0.85rem] border-2 p-4">
                         <p className="text-gm-coral flex items-center gap-2 font-bold">
                             <X className="h-4 w-4" aria-hidden="true" />
-                            {reason && grade.reason === "parse" ? t("task.unreadable") : t("task.wrong")}
+                            {grade.reason === "parse" || grade.reason === "parse-at"
+                                ? t("task.unreadable")
+                                : grade.reason && FORMAT_REASONS.has(grade.reason)
+                                  ? t("task.format")
+                                  : t("task.wrong")}
                         </p>
                         {reason && <p className="text-gm-ink-soft text-sm">{reason}</p>}
                         {grade.why && (
@@ -182,7 +206,7 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
                         {t("task.hint")}
                     </button>
                 )}
-                {!solved && mistakes >= REVEAL_AFTER && (
+                {!solved && (mistakes >= REVEAL_AFTER || unread >= REVEAL_AFTER_UNREADABLE) && (
                     <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={reveal}>
                         <Eye className="h-4 w-4" aria-hidden="true" />
                         {t("task.reveal")}

@@ -610,6 +610,54 @@ describe("Pyodide", () => {
         expect(await again.text()).toBe("wasm bytes");
     });
 
+    it("keeps the files Python loaded before the worker was in control, when the page asks", async () => {
+        const files = {
+            ...PYODIDE_FILES,
+            "/pyodide/pyodide.asm.js": "asm",
+            "/pyodide/python_stdlib.zip": "zip",
+            "/pyodide/pyodide-lock.json": "{}",
+        };
+        const network = createNetwork(files);
+        const caches = new FakeCacheStorage();
+        const worker = startWorker({ urls: URLS, network, caches, pyodideVersion: "0.29.5" });
+        await worker.lifecycle("install");
+        await worker.lifecycle("activate");
+        // One file did pass through the worker already: it is not fetched a second time.
+        await answer(worker.fetchEvent("/pyodide/pyodide.mjs"));
+        const before = network.requests.length;
+
+        await worker.message({ type: "KEEP_PYODIDE" });
+        expect(caches.stores.get("pythonmastery-pyodide:/:0.29.5")?.urls().sort()).toEqual([
+            "/pyodide/pyodide-lock.json",
+            "/pyodide/pyodide.asm.js",
+            "/pyodide/pyodide.asm.wasm",
+            "/pyodide/pyodide.mjs",
+            "/pyodide/python_stdlib.zip",
+        ]);
+        expect(network.requests.length - before).toBe(4);
+
+        network.mode = "offline";
+        const offline = await answer(worker.fetchEvent("/pyodide/python_stdlib.zip"));
+        expect(await offline.text()).toBe("zip");
+    });
+
+    it("keeps what it can when the connection is gone again, and fails nothing", async () => {
+        const { network, worker, caches } = pyodideWorker();
+        await worker.lifecycle("install");
+        await worker.lifecycle("activate");
+        network.mode = "offline";
+        await expect(worker.message({ type: "KEEP_PYODIDE" })).resolves.toBeDefined();
+        expect(caches.stores.get("pythonmastery-pyodide:/:0.29.5")?.urls() ?? []).toEqual([]);
+    });
+
+    it("lists the same files the build copies", async () => {
+        const copy = readFileSync(resolve(ROOT, "scripts/copy-pyodide.mjs"), "utf8");
+        const listed = /PYODIDE_FILES = (\[[^\]]+\])/.exec(copy)?.[1];
+        const kept = /const PYODIDE_FILES = (\[[^\]]+\])/.exec(TEMPLATE)?.[1];
+        expect(listed).toBeDefined();
+        expect(JSON.parse(kept ?? "[]")).toEqual(JSON.parse(listed ?? "[]"));
+    });
+
     it("survives a new deploy, and an older Pyodide's cache is cleaned up", async () => {
         const caches = new FakeCacheStorage();
         const old = await caches.open("pythonmastery-pyodide:/:0.29.5");

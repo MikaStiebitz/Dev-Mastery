@@ -284,8 +284,8 @@ export const NUMBERS: readonly Level[] = [
                         {
                             label: `$${a - (b - c)}$`,
                             why: L(
-                                "That calculates $b - c$ first. Same rank goes left to right.",
-                                "Da wurde $b - c$ zuerst gerechnet. Gleichrangiges geht von links nach rechts.",
+                                `That calculates $${b} - ${c}$ first. Operations of the same rank go left to right.`,
+                                `Da wurde $${b} - ${c}$ zuerst gerechnet. Gleichrangiges geht von links nach rechts.`,
                             ),
                         },
                         `$${a - b + c}$`,
@@ -484,6 +484,9 @@ export const NUMBERS: readonly Level[] = [
                 const b = rng.int(0, 3);
                 const c = rng.int(0, 2);
                 const n = 2 ** a * 3 ** b * 5 ** c;
+                // 60 = 2 · 2 · 3 · 5: the prime factors one by one, then counted.
+                const factors = [...Array<number>(a).fill(2), ...Array<number>(b).fill(3), ...Array<number>(c).fill(5)];
+                const missing = [b === 0 ? "$3$" : "", c === 0 ? "$5$" : ""].filter(Boolean);
                 return {
                     kind: "number",
                     prompt: L(
@@ -500,8 +503,8 @@ export const NUMBERS: readonly Level[] = [
                         "Teile so lange durch 2 wie möglich, dann durch 3, dann durch 5.",
                     ),
                     explain: L(
-                        `$${n} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$`,
-                        `$${n} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$`,
+                        `$${n} = ${factors.join(" \\cdot ")} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$${missing.length > 0 ? `. ${missing.join(" and ")} ${missing.length > 1 ? "do" : "does"} not occur, so the exponent is $0$: any number to the power $0$ is $1$.` : ""}`,
+                        `$${n} = ${factors.join(" \\cdot ")} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$${missing.length > 0 ? `. ${missing.join(" und ")} ${missing.length > 1 ? "kommen" : "kommt"} nicht vor, also ist der Exponent $0$: Jede Zahl hoch $0$ ist $1$.` : ""}`,
                     ),
                 };
             }),
@@ -606,15 +609,22 @@ export const NUMBERS: readonly Level[] = [
                 const a = rng.int(3, 15);
                 let b = rng.int(3, 15);
                 while (b === a) b = rng.int(3, 15);
-                const l = (a * b) / gcd(a, b);
+                const g = gcd(a, b);
+                const l = (a * b) / g;
                 return {
                     kind: "number",
                     prompt: L(`Find $\\operatorname{lcm}(${a}, ${b})$.`, `Bestimme $\\operatorname{kgV}(${a}, ${b})$.`),
                     fields: [{ answer: l, form: "integer" }],
-                    explain: L(
-                        `$\\operatorname{lcm}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\gcd(${a}, ${b})} = \\frac{${a * b}}{${gcd(a, b)}} = ${l}$`,
-                        `$\\operatorname{kgV}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\operatorname{ggT}(${a}, ${b})} = \\frac{${a * b}}{${gcd(a, b)}} = ${l}$`,
-                    ),
+                    explain:
+                        g === 1
+                            ? L(
+                                  `$${a}$ and $${b}$ share no factor, so the lcm is their product: $${a} \\cdot ${b} = ${l}$.`,
+                                  `$${a}$ und $${b}$ haben keinen gemeinsamen Teiler, also ist das kgV ihr Produkt: $${a} \\cdot ${b} = ${l}$.`,
+                              )
+                            : L(
+                                  `$\\operatorname{lcm}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\gcd(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
+                                  `$\\operatorname{kgV}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\operatorname{ggT}(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
+                              ),
                 };
             }),
             gen("buses", rng => {
@@ -707,8 +717,10 @@ export const NUMBERS: readonly Level[] = [
         ],
         tasks: [
             gen("add", rng => {
-                const a = rng.nonzero(-20, 20);
+                // At least one of the two is negative: that is what this level practises.
+                let a = rng.nonzero(-20, 20);
                 const b = rng.nonzero(-20, 20);
+                if (a > 0 && b > 0) a = -a;
                 return {
                     kind: "number",
                     prompt: L(`Calculate $${a} + ${paren(b)}$.`, `Berechne $${a} + ${paren(b)}$.`),
@@ -897,7 +909,7 @@ export const NUMBERS: readonly Level[] = [
             },
             {
                 type: "math",
-                tex: ["10^3 = 1\\,000, \\quad 10^6 = 1\\,000\\,000", "4{,}2 \\cdot 10^5 = 420\\,000"],
+                tex: ["10^3 = 1\\,000, \\quad 10^6 = 1\\,000\\,000", "4.2 \\cdot 10^5 = 420\\,000"],
                 caption: L(
                     "Powers of ten write big numbers compactly.",
                     "Zehnerpotenzen schreiben große Zahlen kompakt.",
@@ -955,8 +967,8 @@ export const NUMBERS: readonly Level[] = [
                         "Mal 10 verschiebt das Komma um eine Stelle nach rechts.",
                     ),
                     explain: L(
-                        `Move the decimal point ${exponent} places right: $${value}$.`,
-                        `Komma um ${exponent} Stellen nach rechts: $${value}$.`,
+                        `Move the decimal point ${exponent} places right: $${grouped(value)}$.`,
+                        `Komma um ${exponent} Stellen nach rechts: $${grouped(value)}$.`,
                     ),
                 };
             }),
@@ -990,13 +1002,19 @@ export const NUMBERS: readonly Level[] = [
             }),
             gen("square-minus", rng => {
                 const a = rng.int(2, 9);
+                const b = rng.int(2, 9);
+                const result = b * b - a * a;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $-${a}^2 + (-${a})^2$.`, `Berechne $-${a}^2 + (-${a})^2$.`),
-                    fields: [{ answer: 0, form: "integer" }],
+                    prompt: L(`Calculate $-${a}^2 + (-${b})^2$.`, `Berechne $-${a}^2 + (-${b})^2$.`),
+                    fields: [{ answer: result, form: "integer" }],
+                    hint: L(
+                        "Without brackets the minus is not squared: $-3^2 = -(3^2)$.",
+                        "Ohne Klammer wird das Minus nicht mitquadriert: $-3^2 = -(3^2)$.",
+                    ),
                     explain: L(
-                        `$-${a}^2 = -${a * a}$ (power first), $(-${a})^2 = ${a * a}$, together $0$.`,
-                        `$-${a}^2 = -${a * a}$ (Potenz zuerst), $(-${a})^2 = ${a * a}$, zusammen $0$.`,
+                        `$-${a}^2 = -${a * a}$ (the power comes first), $(-${b})^2 = ${b * b}$, together $-${a * a} + ${b * b} = ${result}$.`,
+                        `$-${a}^2 = -${a * a}$ (die Potenz kommt zuerst), $(-${b})^2 = ${b * b}$, zusammen $-${a * a} + ${b * b} = ${result}$.`,
                     ),
                 };
             }),

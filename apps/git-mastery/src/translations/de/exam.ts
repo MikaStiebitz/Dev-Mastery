@@ -51,7 +51,7 @@ const exam = {
     "exam.task.keepsState":
         "Jede Aufgabe hat ihr eigenes Repository. Es bleibt erhalten, wenn du wechselst oder die Seite neu lädst.",
     "exam.reset.title": "Diese Aufgabe neu starten?",
-    "exam.reset.body": "Ihr Repository geht zurück auf den Anfang. Die Uhr läuft weiter.",
+    "exam.reset.body": "Dein Repository geht zurück auf den Anfang. Die Uhr läuft weiter.",
     "exam.reset.confirm": "Neu starten",
     "exam.keepWorking": "Weiterarbeiten",
     "exam.submitDialog.title": "Jetzt abgeben?",

@@ -18,7 +18,8 @@ export const de: Record<TranslationKey, string> = {
     "nav.achievements": "Erfolge",
     "nav.cheatsheet": "Spickzettel",
     "cheatsheet.title": "Python-Spickzettel",
-    "cheatsheet.intro": "Syntax, Sammlungen, Funktionen, Klassen und die Profi-Werkzeuge an einem Ort. Suchen, dann ein Beispiel in die Spielwiese kopieren.",
+    "cheatsheet.intro":
+        "Syntax, Sammlungen, Funktionen, Klassen und die Profi-Werkzeuge an einem Ort. Suchen, dann ein Beispiel in die Spielwiese kopieren.",
     "nav.language": "Sprache",
     "nav.xp": "{xp} XP",
     "nav.xpHint": "Erfahrungspunkte: 10 pro Level",
@@ -40,7 +41,7 @@ export const de: Record<TranslationKey, string> = {
     "home.eyebrow": "Python von null bis Profi",
     "home.title": "Lerne Python, indem du es schreibst",
     "home.lead":
-        "Kurze Level, echtes Python in deinem Browser und Tests, die dein Programm prüfen statt nur eine Antwort. Drei Kurse führen dich vom ersten print() bis zu Dekoratoren und Generatoren.",
+        "Kurze Level, echtes Python in deinem Browser und Tests, die dein Programm prüfen statt nur eine Antwort. Drei Kurse führen dich vom ersten print() bis zu Decorators und Generatoren.",
     "home.start": "Jetzt lernen",
     "home.continue": "Weitermachen",
     "home.allDone": "Alle Kurse geschafft: zu deinen Erfolgen",
@@ -76,7 +77,8 @@ export const de: Record<TranslationKey, string> = {
     "level.goToOpen": "Weiter mit: {title}",
     "level.solved": "Level geschafft!",
     "level.xp": "+{xp} XP",
-    "level.mistakes": "{count} Prüfungen vorher fehlgeschlagen",
+    "level.mistakes.one": "1 Fehlversuch davor",
+    "level.mistakes.other": "{count} Fehlversuche davor",
     "level.achievement": "Erfolg freigeschaltet: {title}",
     "level.next": "Nächstes Level",
     "level.toExam": "Zur Prüfung",
@@ -87,9 +89,12 @@ export const de: Record<TranslationKey, string> = {
     "editor.label": "Python-Code",
     "editor.keys":
         "Strg oder Cmd + Enter führt deinen Code aus. Tab rückt ein; mit Esc und dann Tab verlässt du den Editor.",
+    "editor.keysTouch":
+        "Eine neue Zeile behält ihre Einrückung und geht nach einem Doppelpunkt eine Stufe tiefer. Die Löschtaste nimmt eine Stufe zurück.",
     "editor.run": "Ausführen",
     "editor.check": "Prüfen",
     "editor.reset": "Zurücksetzen",
+    "editor.runGiven": "Ausführen startet mit den Werten aus Test 1. Prüfen probiert alle Tests.",
     "editor.tryIt": "Mit eigener Eingabe ausprobieren",
     "editor.stdin": "Eingabe für input()",
     "editor.stdinHelp": "Eine Zeile pro input()-Aufruf.",
@@ -99,9 +104,18 @@ export const de: Record<TranslationKey, string> = {
     "console.label": "Ausgabe",
     "console.empty": "Drücke Ausführen, um zu sehen, was dein Programm ausgibt.",
     "console.loading": "Python wird geladen (etwa 12 MB, nur beim ersten Mal) ...",
+    "console.restarting": "Python wird neu gestartet ...",
+    "console.unavailable":
+        "Python konnte nicht geladen werden. Prüfe deine Internetverbindung und versuche es noch einmal.",
+    "console.retry": "Erneut versuchen",
     "console.running": "Läuft ...",
     "console.result": "Wert:",
     "console.line": "Zeile {line}",
+    "console.trace": "So kam das Programm dorthin:",
+    "console.traceIn": "in {name}()",
+    "console.traceSkipped": "... {count} weitere Schritte ...",
+    "console.eofHint":
+        "input() hat nichts mehr zu lesen gefunden. Trage im Feld „Eingabe für input()“ eine Zeile pro input()-Aufruf ein.",
     "console.noOutput": "Das Programm lief und hat nichts ausgegeben.",
     "console.timedOut": "Das Programm hat zu lange gebraucht und wurde gestoppt. Gibt es eine Schleife ohne Ende?",
     "console.truncated": "Das Programm hat zu viel ausgegeben und wurde gestoppt.",
@@ -109,12 +123,17 @@ export const de: Record<TranslationKey, string> = {
     "tests.title": "Tests",
     "tests.visible": "Test {number}",
     "tests.hidden": "Versteckter Test",
-    "tests.hiddenNote": "Versteckte Tests nutzen Eingaben, die du nicht siehst. Sie sagen nur bestanden oder nicht bestanden.",
+    "tests.hiddenNote":
+        "Versteckte Tests nutzen Eingaben, die du nicht siehst. Sie sagen nur bestanden oder nicht bestanden.",
     "tests.hiddenFailed": "Dein Programm hat für diese Eingabe ein anderes Ergebnis geliefert.",
     "tests.passed": "bestanden",
     "tests.failed": "fehlgeschlagen",
     "tests.running": "läuft",
     "tests.input": "Eingabe",
+    "tests.given": "Gegeben",
+    "tests.givenCode": "Code, der vorher läuft ({lines} Zeilen)",
+    "tests.skipped": "Nicht gelaufen, weil ein Test davor gestoppt wurde.",
+    "tests.eofHint": "Dein Programm ruft input() öfter auf, als dieser Test Eingabezeilen hat.",
     "tests.call": "Aufruf",
     "tests.expected": "Erwartet",
     "tests.actual": "Du hast",
@@ -122,7 +141,8 @@ export const de: Record<TranslationKey, string> = {
     "tests.summary": "{passed} von {total} Tests bestanden",
 
     "playground.title": "Spielwiese",
-    "playground.lead": "Ein freier Sandkasten für jedes Python, das du ausprobieren willst. Hier zählt nichts für deinen Fortschritt.",
+    "playground.lead":
+        "Ein freier Sandkasten für jedes Python, das du ausprobieren willst. Hier zählt nichts für deinen Fortschritt.",
 
     "exam.title": "Prüfungen und Zertifikate",
     "exam.lead":
@@ -137,7 +157,8 @@ export const de: Record<TranslationKey, string> = {
     "exam.rule.pass": "Du bestehst mit {needed}% der Punkte.",
     "exam.rule.hidden":
         "Jede Aufgabe wird auch mit versteckten Tests geprüft. Für bestandene Tests bekommst du einen Teil der Punkte.",
-    "exam.rule.noHints": "Es gibt keine Hinweise und keine Lektion. Du kannst jede Aufgabe beliebig oft ausführen und abgeben.",
+    "exam.rule.noHints":
+        "Es gibt keine Hinweise und keine Lektion. Du kannst jede Aufgabe beliebig oft ausführen und abgeben.",
     "exam.rule.retry": "Beende die Prüfung, wenn du bereit bist. Das beste Ergebnis aller Versuche bleibt erhalten.",
     "exam.begin": "Prüfung beginnen",
     "exam.tasks": "Prüfungsaufgaben",
@@ -147,6 +168,13 @@ export const de: Record<TranslationKey, string> = {
     "exam.current": "Aktuell {percent}% (Bestehensgrenze {needed}%)",
     "exam.submit": "Antwort abgeben",
     "exam.finish": "Prüfung beenden",
+    "exam.finishAnyway": "Trotzdem beenden",
+    "exam.unanswered.one": "Aufgabe {number} hat noch keine abgegebene Antwort. Sie zählt dann 0 Punkte.",
+    "exam.unanswered.other": "Die Aufgaben {numbers} haben noch keine abgegebene Antwort. Sie zählen dann 0 Punkte.",
+    "exam.taskNavOpen": "Aufgabe {number}: {title}. {points} Punkte, noch keine Antwort abgegeben.",
+    "exam.taskNavScored": "Aufgabe {number}: {title}. {score} von {points} Punkten.",
+    "exam.navPoints": "{points} P.",
+    "exam.navScore": "{score}/{points}",
     "exam.passed": "Prüfung bestanden!",
     "exam.failed": "Noch nicht bestanden",
     "exam.score": "{percent}% (Bestehensgrenze {needed}%)",

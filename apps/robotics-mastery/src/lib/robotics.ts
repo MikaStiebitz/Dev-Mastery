@@ -152,7 +152,10 @@ export function distance(a: Vec2, b: Vec2): number {
  * Forward kinematics of a planar serial arm: every joint angle is relative to the link before it
  * (degrees). Returns the joints' positions from the base (0, 0) to the tip, and the tip's heading.
  */
-export function forwardKinematics(links: readonly number[], angles: readonly number[]): { points: Vec2[]; heading: number } {
+export function forwardKinematics(
+    links: readonly number[],
+    angles: readonly number[],
+): { points: Vec2[]; heading: number } {
     const points: Vec2[] = [[0, 0]];
     let x = 0;
     let y = 0;
@@ -183,9 +186,9 @@ export interface IkResult {
     solutions: IkSolution[];
 }
 
-/** Elbow configuration of an angle set: the sign of θ2. */
+/** Elbow configuration of an angle set: the sign of θ2, read in −180°…180° (so 292° counts as −68°). */
 export function elbowOf(angles: readonly number[]): Elbow {
-    return (angles[1] ?? 0) < -1e-9 ? "up" : "down";
+    return normalizeAngle(angles[1] ?? 0) < -1e-9 ? "up" : "down";
 }
 
 /**
@@ -234,7 +237,11 @@ export function reach(links: readonly number[]): { min: number; max: number } {
 }
 
 /** The 2×2 Jacobian of a two-link arm (∂x/∂θ in units per radian), row by row. */
-export function jacobian2(l1: number, l2: number, angles: readonly [number, number]): [[number, number], [number, number]] {
+export function jacobian2(
+    l1: number,
+    l2: number,
+    angles: readonly [number, number],
+): [[number, number], [number, number]] {
     const t1 = angles[0] * DEG;
     const t12 = (angles[0] + angles[1]) * DEG;
     return [
@@ -257,7 +264,12 @@ export interface DriveSegment {
  * Drives a differential-drive robot through the segments, integrating the exact arc of each one:
  * v = (vR + vL)/2, ω = (vR − vL)/b. Returns the poses along the way for drawing, the last is the end.
  */
-export function simulateDrive(start: Pose2, wheelBase: number, segments: readonly DriveSegment[], samplesPerSegment = 24): Pose2[] {
+export function simulateDrive(
+    start: Pose2,
+    wheelBase: number,
+    segments: readonly DriveSegment[],
+    samplesPerSegment = 24,
+): Pose2[] {
     const path: Pose2[] = [start];
     let { x, y } = start;
     let theta = start.theta * DEG;

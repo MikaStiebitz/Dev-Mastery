@@ -39,7 +39,10 @@ export interface Env {
     RL_CLASS_PREVIEW?: RateLimit;
     /** Opening a class (the teacher's dashboard reads every member's progress), per account. */
     RL_CLASS_READ?: RateLimit;
-    /** A teacher's writes: create, update, new code, delete, remove a member; and role switches. */
+    /**
+     * A teacher's writes: create, update, new code, delete, remove a member; and role switches.
+     * Changes to the account itself (password, name, reset, delete) are counted on it separately.
+     */
     RL_CLASS_WRITE?: RateLimit;
 }
 

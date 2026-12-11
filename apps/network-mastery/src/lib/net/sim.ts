@@ -77,6 +77,11 @@ export interface OspfInterface {
     passive: boolean;
     ip: Ip;
     mask: Ip;
+    /** This router's own role on the segment (a router alone on a segment elects itself DR). */
+    role: "DR" | "BDR" | "DROTHER" | "LOOP";
+    /** The elected designated and backup designated router of the segment. */
+    dr?: { routerId: Ip; address: Ip };
+    bdr?: { routerId: Ip; address: Ip };
 }
 
 export interface Lease {
@@ -684,6 +689,7 @@ function computeOspf(network: Network, l3: L3Interface[], routers: string[]): Os
                 passive: isPassive(config, entry.name) || entry.name.startsWith("Loopback"),
                 ip: entry.ip,
                 mask: entry.mask,
+                role: entry.name.startsWith("Loopback") ? "LOOP" : "DR",
             });
         }
         // Router id: configured, else the highest loopback, else the highest active address.
@@ -729,16 +735,40 @@ function computeOspf(network: Network, l3: L3Interface[], routers: string[]): Os
             bySegment.set(segment, members);
         }
     }
-    const roleOf = (device: string, iface: string): OspfNeighbor["role"] => {
+    /** The routers that see each other on this interface's segment, highest router id first. */
+    const rankedOn = (device: string, iface: string) => {
         const segment = segmentOf(device, iface);
         const members = (bySegment.get(segment) ?? []).filter(member =>
-            adjacencies.some(adj => (adj.from === member.device && adj.iface === member.iface) || adj.to === member.device),
+            adjacencies.some(adj => adj.from === member.device && adj.iface === member.iface),
         );
-        const ranked = [...members].sort((x, y) => state.routerIds.get(y.device)! - state.routerIds.get(x.device)!);
+        return [...members].sort((x, y) => state.routerIds.get(y.device)! - state.routerIds.get(x.device)!);
+    };
+    const roleOf = (device: string, iface: string): OspfNeighbor["role"] => {
+        const ranked = rankedOn(device, iface);
         if (ranked[0]?.device === device) return "DR";
         if (ranked[1]?.device === device) return "BDR";
         return "DROTHER";
     };
+    for (const [device, list] of state.interfaces) {
+        for (const entry of list) {
+            if (entry.role === "LOOP") continue;
+            const self = { routerId: state.routerIds.get(device)!, address: entry.ip };
+            const ranked = entry.passive ? [] : rankedOn(device, entry.name);
+            if (ranked.length === 0) {
+                // Nobody else speaks OSPF here: after the wait time the router elects itself.
+                entry.dr = self;
+                continue;
+            }
+            const describe = (member: { device: string; iface: string } | undefined) => {
+                if (!member) return undefined;
+                const theirs = state.interfaces.get(member.device)!.find(item => item.name === member.iface)!;
+                return { routerId: state.routerIds.get(member.device)!, address: theirs.ip };
+            };
+            entry.role = roleOf(device, entry.name);
+            entry.dr = describe(ranked[0]);
+            entry.bdr = describe(ranked[1]);
+        }
+    }
     for (const adj of adjacencies) {
         const peerIface = state.interfaces.get(adj.to)!.find(entry => entry.ip === adj.peerIp)!;
         const myRole = roleOf(adj.from, adj.iface);
@@ -1078,8 +1108,8 @@ function portMatches(rule: AclPort | undefined, port: number | undefined): boole
 
 /** The first matching entry (and whether it permits); no match is the implicit deny. */
 export function evaluateAcl(acl: Acl | undefined, packet: Packet): { permit: boolean; entry?: number } {
-    // An access-group naming a list that does not exist filters nothing on IOS.
-    if (!acl) return { permit: true };
+    // An access-group naming a list that does not exist (or has no lines yet) filters nothing.
+    if (!acl || acl.entries.length === 0) return { permit: true };
     for (let index = 0; index < acl.entries.length; index += 1) {
         const entry = acl.entries[index]!;
         if (acl.type === "standard") {
@@ -1275,7 +1305,8 @@ export function deliver(
                 else {
                     for (const rule of config.nat.dynamic) {
                         const acl = config.acls[rule.acl];
-                        if (!acl || !evaluateAcl(acl, { ...p, dst: p.dst }).permit) continue;
+                        if (!acl || acl.entries.length === 0 || !evaluateAcl(acl, { ...p, dst: p.dst }).permit)
+                            continue;
                         let global: Ip | undefined;
                         if (rule.interface) global = analysis.l3.find(e => e.device === current && e.name === rule.interface && e.up)?.ip;
                         else if (rule.pool) global = config.nat.pools.find(pool => pool.name === rule.pool)?.start;
@@ -1296,6 +1327,7 @@ export function deliver(
                                 outsideGlobal: p.dst,
                                 localPort: p.sourcePort ?? port,
                                 globalPort: port,
+                                outsidePort: p.protocol === "icmp" ? port : (p.port ?? 0),
                                 static: false,
                             };
                             list.push(entry);
@@ -1309,8 +1341,8 @@ export function deliver(
             }
         }
 
-        // Outbound ACL.
-        if (isRouter && !options.ignoreAcl) {
+        // Outbound ACL. It filters what the router forwards, never the packets the router sends itself.
+        if (isRouter && arrivedOn && !options.ignoreAcl) {
             const name = network.config(current).interfaces[egress.name]?.accessGroup.out;
             if (name) {
                 const verdict = evaluateAcl(network.config(current).acls[name], p);

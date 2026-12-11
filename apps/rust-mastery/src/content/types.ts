@@ -48,7 +48,8 @@ interface TaskBase {
     prompt: Localized;
     /** The program the question is about. A full program (with `fn main`) can be opened in the Playground. */
     code?: string;
-    hint?: Localized;
+    /** A nudge the learner can ask for: where to look, never the answer itself. */
+    hint: Localized;
     /** Shown once the task is solved, and in an exam's review. */
     explain: Localized;
 }
@@ -85,6 +86,8 @@ export interface LinesTask extends TaskBase {
     /** 1-based line numbers of `code`; the learner has to select exactly these. */
     answer: readonly number[];
     error: string;
+    /** Why a tempting line is not the answer, by 1-based line number; shown when that line was picked. */
+    wrong?: Readonly<Record<number, Localized>>;
 }
 
 export interface FixOption {
@@ -132,6 +135,8 @@ export interface BlankTask extends TaskBase {
     kind: "blank";
     code: string;
     blanks: readonly Blank[];
+    /** Why a word of the word bank does not fit, by that word; shown when it was chosen. */
+    wrong?: Readonly<Record<string, Localized>>;
 }
 
 export type Task = ChoiceTask | LinesTask | FixTask | ArrangeTask | BlankTask;

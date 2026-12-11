@@ -14,6 +14,7 @@ export const en = {
         "Browser games that teach real developer tools: type real Git commands, write real SQL against SQLite. Free, no install, no account needed.",
 
     "nav.label": "Main",
+    "nav.skip": "Skip to content",
     "nav.games": "Games",
     "nav.source": "Source code",
     "nav.language": "Language",
@@ -69,13 +70,16 @@ export const en = {
     "hero.allGames": "All games",
 
     "games.title": "Pick your game",
-    "games.intro": "Every game runs on its own, here and on its own domain. Your account works in all of them.",
+    "games.intro": "Every game runs on its own, right here on devmastery.org. Your account works in all of them.",
     "games.play": "Play {game}",
     "games.continue": "Continue {game}",
     "games.ownDomain": "Also at {domain}",
-    "games.progressGit": "{count} levels cleared · {coins} coins",
-    "games.progressSql": "{count} levels cleared · {stars} stars",
-    "games.progressOne": "1 level cleared",
+    "games.levels.one": "1 level cleared",
+    "games.levels.other": "{count} levels cleared",
+    "games.coins.one": "1 coin",
+    "games.coins.other": "{count} coins",
+    "games.stars.one": "1 star",
+    "games.stars.other": "{count} stars",
     "games.fresh": "Not started yet",
 
     "git.pitch":
@@ -124,12 +128,12 @@ export const en = {
     "progress.fromAccount": "in your account",
     "account.title": "Your account",
     "account.intro":
-        "Optional, and one for every Mastery app. Sign in here once: SQL Mastery and the apps to come pick it up on this site.",
-    "account.sharedNote": "Already have an account from Git Mastery or SQL Mastery? Sign in with it here.",
+        "Optional, and one for every Mastery app. Sign in here once and you are signed in to every app on this site.",
+    "account.sharedNote": "Already have an account from one of the apps? Sign in with it here.",
     "account.signedInAs": "Signed in as {name}",
-    "account.adoptNote": "SQL Mastery and the apps to come use this sign-in on devmastery.org automatically.",
+    "account.adoptNote": "Every app on devmastery.org uses this sign-in automatically.",
     "account.gitNote":
-        "Git Mastery asks you to sign in there once more, so it can merge this device's progress with your account.",
+        "If this device has Git Mastery progress that is not in your account yet, Git Mastery asks once how to combine them.",
     "account.refresh": "Refresh",
     "account.loading": "Loading your progress…",
     "account.offline": "Could not reach the server. Showing the progress on this device.",
@@ -157,6 +161,7 @@ export const en = {
     "update.reload": "Reload",
     "update.dismiss": "Later",
 
+    "notFound.meta": "Page not found",
     "notFound.title": "Game over",
     "notFound.body": "This page does not exist. Maybe it is a game that is not in the cabinet yet.",
     "notFound.home": "Back to the arcade",

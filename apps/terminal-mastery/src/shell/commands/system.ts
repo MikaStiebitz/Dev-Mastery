@@ -3,10 +3,22 @@
 import { findInPath } from "../builtins";
 import { COMMAND_DOCS, findDoc } from "../../content/commandDocs";
 import type { NativeCommand } from "../types";
-import { optionError, parseOpts } from "./util";
+import { optionError, parseOpts, readInputs } from "./util";
 
 const ps: NativeCommand = ctx => {
-    const raw = ctx.args.map(arg => arg.replace(/^-/, ""));
+    // `--sort=-%cpu` (also `--sort -%mem`, `k -pcpu`): the busiest process first.
+    let sortKey: string | undefined;
+    const plain: string[] = [];
+    for (let index = 0; index < ctx.args.length; index += 1) {
+        const arg = ctx.args[index]!;
+        if (arg.startsWith("--sort=")) sortKey = arg.slice(7);
+        else if (arg === "--sort" || arg === "k") sortKey = ctx.args[++index];
+        else if (arg.startsWith("--")) {
+            ctx.io.err(`ps: unknown option '${arg}' in this practice shell. Try \`ps aux\` and sort with \`sort\`.\n`);
+            return 1;
+        } else plain.push(arg);
+    }
+    const raw = plain.map(arg => arg.replace(/^-/, ""));
     const joined = raw.join("");
     const wide = joined.includes("aux") || joined.includes("ef") || joined.includes("e") || joined.includes("A") || joined.includes("ax");
     const full = joined.includes("aux") || joined.includes("u");
@@ -21,6 +33,16 @@ const ps: NativeCommand = ctx => {
     const userIndex = ctx.args.findIndex(arg => arg === "-u" || arg === "-U");
     if (userIndex >= 0) list = list.filter(proc => proc.user === ctx.args[userIndex + 1]);
     list.sort((a, b) => a.pid - b.pid);
+    if (sortKey !== undefined) {
+        const descending = sortKey.startsWith("-");
+        const field = sortKey.replace(/^[-+]/, "").replace(/^%/, "p");
+        const value = (proc: (typeof list)[number]) => (field === "pcpu" || field === "cpu" ? proc.cpu : field === "pmem" || field === "mem" || field === "rss" || field === "vsz" ? proc.mem : field === "pid" ? proc.pid : null);
+        if (value(mine) === null) {
+            ctx.io.err(`ps: unknown sort specifier '${sortKey}'. Known here: %cpu, %mem, pid (a leading - sorts largest first).\n`);
+            return 1;
+        }
+        list.sort((a, b) => (descending ? value(b)! - value(a)! : value(a)! - value(b)!));
+    }
     const fmtTime = (text: string) => text.padStart(7, "0").replace(/^0*(\d+):(\d\d)$/, "$1:$2");
     if (full && joined.includes("u") && (joined.includes("aux") || joined.includes("au"))) {
         ctx.io.out("USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\n");
@@ -63,7 +85,7 @@ function matchProcs(ctx: Parameters<NativeCommand>[0], pattern: string, full: bo
 }
 
 const pgrep: NativeCommand = ctx => {
-    const parsed = parseOpts("pgrep", ctx.args, { flags: "flxi", values: "u" });
+    const parsed = parseOpts("pgrep", ctx.args, { flags: "flxia", values: "u", long: { full: "f", "list-name": "l", "list-full": "a", exact: "x", "ignore-case": "i", euid: "u" } });
     if (parsed.error) return optionError(ctx, parsed);
     const [pattern] = parsed.operands;
     if (!pattern) {
@@ -74,7 +96,7 @@ const pgrep: NativeCommand = ctx => {
         proc => proc.pid !== 1001 && (!parsed.values.u || proc.user === parsed.values.u),
     );
     for (const proc of found) {
-        ctx.io.out(`${proc.pid}${parsed.flags.has("l") ? ` ${proc.cmd.split(" ")[0]!.split("/").pop()}` : ""}\n`);
+        ctx.io.out(`${proc.pid}${parsed.flags.has("a") ? ` ${proc.cmd}` : parsed.flags.has("l") ? ` ${proc.cmd.split(" ")[0]!.split("/").pop()}` : ""}\n`);
     }
     return found.length > 0 ? 0 : 1;
 };
@@ -89,7 +111,7 @@ function killMatching(command: "pkill" | "killall"): NativeCommand {
             else if (/^-(\d+|[A-Z][A-Z0-9]*)$/.test(arg)) signal = arg;
             else rest.push(arg);
         }
-        const parsed = parseOpts(command, rest, { flags: "fxiqe", values: "u" });
+        const parsed = parseOpts(command, rest, { flags: "fxiqe", values: "u", long: { full: "f", exact: "x", "ignore-case": "i", euid: "u", echo: "e" } });
         if (parsed.error) return optionError(ctx, parsed);
         const pattern = parsed.operands[0];
         if (!pattern) {
@@ -202,18 +224,34 @@ const printenv: NativeCommand = ctx => {
 const bash: NativeCommand = ctx => {
     const args = [...ctx.args];
     let command: string | undefined;
-    while (args[0]?.startsWith("-")) {
+    const options: { errexit?: boolean; nounset?: boolean; xtrace?: boolean } = {};
+    while (args[0]?.startsWith("-") && args[0] !== "-") {
         const flag = args.shift()!;
-        if (flag === "-c") {
-            command = args.shift();
-            if (command === undefined) {
-                ctx.io.err("bash: -c: option requires an argument\n");
-                return 2;
+        if (flag === "--") break;
+        if (flag === "--version") {
+            ctx.io.out("GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)\n");
+            return 0;
+        }
+        if (flag.startsWith("--")) continue;
+        // Bundled like the real thing: `bash -ex script.sh`, `bash -xc '...'`.
+        for (const letter of flag.slice(1)) {
+            if (letter === "e") options.errexit = true;
+            else if (letter === "u") options.nounset = true;
+            else if (letter === "x") options.xtrace = true;
+            else if (letter === "c") {
+                command = args.shift();
+                if (command === undefined) {
+                    ctx.io.err("bash: -c: option requires an argument\n");
+                    return 2;
+                }
             }
         }
     }
     if (command !== undefined) {
-        const child = ctx.shell.fork();
+        // A new program: it sees exported variables only, like a script does.
+        const child = ctx.shell.spawn();
+        child.options = { ...child.options, ...options };
+        child.interactive = false;
         const [name, ...rest] = args;
         child.positional = rest;
         if (name) child.scriptName = name;
@@ -224,7 +262,7 @@ const bash: NativeCommand = ctx => {
         ctx.io.err("bash: starting another interactive shell is not supported here. Use `bash script.sh` or `bash -c '...'`.\n");
         return 1;
     }
-    return ctx.shell.runFile(file, rest, ctx.io);
+    return ctx.shell.runFile(file, rest, ctx.io, options);
 };
 
 const man: NativeCommand = ctx => {
@@ -265,6 +303,22 @@ export function helpFor(name: string): string | null {
     return text;
 }
 
+/** `less` and `more` page through a file on a real terminal; here the text is printed in full. */
+const pager: NativeCommand = ctx => {
+    const names = ctx.args.filter(arg => arg === "-" || !arg.startsWith("-"));
+    if (names.length === 0 && ctx.io.stdin === "") {
+        ctx.io.err(`Missing filename ("${ctx.name} --help" for help)\n`);
+        return 1;
+    }
+    let failed = false;
+    const inputs = readInputs(ctx, names, ctx.name, (name, message) => {
+        failed = true;
+        return `${name}: ${message}`;
+    });
+    for (const input of inputs ?? []) ctx.io.out(input.text);
+    return failed ? 1 : 0;
+};
+
 const top: NativeCommand = ctx => {
     const procs = [...ctx.shell.world.procs].sort((a, b) => b.cpu - a.cpu || a.pid - b.pid);
     ctx.io.out(
@@ -288,9 +342,23 @@ export const SYSTEM_COMMANDS: Record<string, NativeCommand> = {
     bash,
     sh: bash,
     man,
+    less: pager,
+    more: pager,
     top,
     whoami: ctx => (ctx.io.out("user\n"), 0),
-    id: ctx => (ctx.io.out("uid=1000(user) gid=1000(user) groups=1000(user),27(sudo)\n"), 0),
+    id: ctx => {
+        const parsed = parseOpts("id", ctx.args, { flags: "ugGnr", long: { user: "u", group: "g", groups: "G", name: "n", real: "r" } });
+        if (parsed.error) return optionError(ctx, parsed);
+        const named = parsed.flags.has("n");
+        if (parsed.flags.has("u")) ctx.io.out(named ? "user\n" : "1000\n");
+        else if (parsed.flags.has("g")) ctx.io.out(named ? "user\n" : "1000\n");
+        else if (parsed.flags.has("G")) ctx.io.out(named ? "user sudo\n" : "1000 27\n");
+        else if (named) {
+            ctx.io.err("id: cannot print only names or real IDs in default format\n");
+            return 1;
+        } else ctx.io.out("uid=1000(user) gid=1000(user) groups=1000(user),27(sudo)\n");
+        return 0;
+    },
     groups: ctx => (ctx.io.out("user sudo\n"), 0),
     hostname: ctx => (ctx.io.out("mastery\n"), 0),
     uname: ctx => {
@@ -306,9 +374,35 @@ export const SYSTEM_COMMANDS: Record<string, NativeCommand> = {
         return 0;
     },
     free: ctx => {
-        ctx.io.out(
-            "               total        used        free      shared  buff/cache   available\nMem:         8127488     1233408     5243136        1024     1650944     6576128\nSwap:        2097148           0     2097148\n",
-        );
+        const parsed = parseOpts("free", ctx.args, { flags: "hmgkbtw", long: { human: "h", mebi: "m", gibi: "g", kibi: "k", bytes: "b" } });
+        if (parsed.error) return optionError(ctx, parsed);
+        const kib = [
+            ["Mem:", 8127488, 1233408, 5243136, 1024, 1650944, 6576128],
+            ["Swap:", 2097148, 0, 2097148],
+        ] as const;
+        const human = (value: number) => {
+            if (value === 0) return "0B";
+            const units = ["Ki", "Mi", "Gi"];
+            let amount = value;
+            let unit = 0;
+            while (amount >= 1024 && unit < units.length - 1) {
+                amount /= 1024;
+                unit += 1;
+            }
+            return `${amount >= 100 || Number.isInteger(amount) ? Math.round(amount) : amount.toFixed(1)}${units[unit]}`;
+        };
+        const show = (value: number) =>
+            parsed.flags.has("h")
+                ? human(value)
+                : parsed.flags.has("g")
+                  ? String(Math.floor(value / 1048576))
+                  : parsed.flags.has("m")
+                    ? String(Math.floor(value / 1024))
+                    : parsed.flags.has("b")
+                      ? String(value * 1024)
+                      : String(value);
+        ctx.io.out("               total        used        free      shared  buff/cache   available\n");
+        for (const [label, ...values] of kib) ctx.io.out(`${label.padEnd(7)}${values.map(value => show(value).padStart(12)).join("")}\n`);
         return 0;
     },
     sleep: ctx => {
@@ -317,7 +411,7 @@ export const SYSTEM_COMMANDS: Record<string, NativeCommand> = {
             return 1;
         }
         if (ctx.args.some(arg => Number.isNaN(Number(arg.replace(/[smhd]$/, ""))))) {
-            ctx.io.err(`sleep: invalid time interval '${ctx.args[0]}'\nTry 'sleep --help' for more information.\n`);
+            ctx.io.err(`sleep: invalid time interval ‘${ctx.args.find(arg => Number.isNaN(Number(arg.replace(/[smhd]$/, ""))))}’\nTry 'sleep --help' for more information.\n`);
             return 1;
         }
         // Waiting is skipped: the simulated clock moves instead.

@@ -70,4 +70,32 @@ describe("the account in the hub's bar", () => {
         // The chip in the bar (behind the open dialog) now carries the name instead of "Sign in".
         expect(screen.getByRole("button", { name: "Your account: mika", hidden: true })).toBeInTheDocument();
     });
+
+    it("says that the account was deleted, on the sign-in form it returns to", async () => {
+        localStorage.setItem("dev-mastery-token", "tok");
+        localStorage.setItem("dev-mastery-username", "mika");
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string, init?: RequestInit) => {
+                if (url.endsWith("/v1/account") && init?.method === "DELETE") {
+                    expect(JSON.parse(String(init.body))).toEqual({ password: "geheim123" });
+                    return new Response(JSON.stringify({}));
+                }
+                return new Response(JSON.stringify({ levels: {} }));
+            }),
+        );
+        await renderBar("https://api.example");
+        fireEvent.click(screen.getByRole("button", { name: "Your account: mika" }));
+        await screen.findByRole("dialog", { name: "Your account" });
+
+        fireEvent.change(screen.getByLabelText("Enter your password to confirm"), { target: { value: "geheim123" } });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+        });
+
+        // Signed out everywhere, and told so: not a silent jump back to the sign-in form.
+        expect(await screen.findByText("Account deleted.")).toBeInTheDocument();
+        expect(screen.getByLabelText("Username")).toBeInTheDocument();
+        expect(localStorage.getItem("dev-mastery-token")).toBeNull();
+    });
 });

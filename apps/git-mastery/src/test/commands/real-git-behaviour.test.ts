@@ -156,6 +156,10 @@ describe("real Git behaviour", () => {
         });
     });
 
+    it("takes HEAD for a file name before the first commit (`git checkout HEAD` in a new repository)", () => {
+        expect(run("git checkout HEAD")).toEqual(["error: pathspec 'HEAD' did not match any file(s) known to git"]);
+    });
+
     describe("branches, switching and detached HEAD", () => {
         beforeEach(() => {
             commitFile("/a.txt", "a", "First");
@@ -164,8 +168,24 @@ describe("real Git behaviour", () => {
 
         it("carries uncommitted changes to the new branch", () => {
             write("/a.txt", "changed");
-            expect(run("git switch -c feature")).toEqual(["M\ta.txt", "Switched to a new branch 'feature'"]);
+            // Git 2.43 lists no local changes for a branch created where HEAD already is: nothing moves.
+            expect(run("git switch -c feature")).toEqual(["Switched to a new branch 'feature'"]);
             expect(fs.getFileContents("/a.txt")).toBe("changed");
+        });
+
+        it("stays on the branch for `git checkout HEAD` and a bare `git checkout` (only --detach detaches)", () => {
+            write("/a.txt", "changed");
+            expect(run("git checkout HEAD")).toEqual(["M\ta.txt"]);
+            expect(run("git checkout")).toEqual(["M\ta.txt"]);
+            expect(git.getBranchName()).toBe("main");
+            expect(run("git checkout --detach").at(-1)).toMatch(/^HEAD is now at [0-9a-f]{7} Second$/);
+            expect(git.getBranchName()).toBeNull();
+        });
+
+        it("switches branches for `git checkout <branch> --`, the -- only says it is no file", () => {
+            run("git branch feature");
+            expect(run("git checkout feature --")).toEqual(["Switched to branch 'feature'"]);
+            expect(git.getBranchName()).toBe("feature");
         });
 
         it("refuses a switch that would overwrite local changes", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { shortInterface, type DeviceKind, type DeviceSpec } from "~/lib/net/model";
@@ -15,10 +15,17 @@ export type PortMark = "picked" | "right" | "wrong";
 
 const SCALE = 10;
 
+/** Screen pixels per diagram unit: never so small that port names turn unreadable, never blown up. */
+const MIN_ZOOM = 0.62;
+const MAX_ZOOM = 0.9;
+
 /**
  * The network as a diagram: devices with their names, cables with port names at both ends and a
  * status LED per port (green up, red down, amber blocked by spanning tree). Devices can be clicked
  * to open their console. Purely derived from the network, so it follows every command.
+ *
+ * A wide network on a narrow screen scrolls sideways instead of shrinking to nothing, and a small
+ * one keeps its natural size. Screen readers get the cabling as a list.
  */
 export function TopologyDiagram({
     network,
@@ -50,11 +57,17 @@ export function TopologyDiagram({
     const analysis = analyze(network);
     const devices = network.topology.devices;
 
-    const xs = devices.map(device => device.x * SCALE);
+    const sides = new Map(devices.map(device => [device.id, labelSide(network, device.id)]));
+    // A name beside its device needs room there: the drawing grows by the width of the text.
+    const reach = (device: DeviceSpec, side: "left" | "right") => {
+        if (sides.get(device.id) !== side) return 0;
+        const info = bridgeInfo?.[device.id] ?? device.label ?? "";
+        return Math.max(0, 50 + Math.max(network.name(device.id).length * 10.5, info.length * 7.5) - 82);
+    };
     const ys = devices.map(device => device.y * SCALE);
     const pad = 70;
-    const minX = Math.min(...xs) - pad - 20;
-    const maxX = Math.max(...xs) + pad + 20;
+    const minX = Math.min(...devices.map(device => device.x * SCALE - reach(device, "left"))) - pad - 20;
+    const maxX = Math.max(...devices.map(device => device.x * SCALE + reach(device, "right"))) + pad + 20;
     const minY = Math.min(...ys) - pad - (bridgeInfo ? 24 : 0);
     const maxY = Math.max(...ys) + pad + (bridgeInfo ? 34 : 18);
 
@@ -75,72 +88,133 @@ export function TopologyDiagram({
     };
 
     const byId = new Map(devices.map(device => [device.id, device]));
+    const width = maxX - minX;
+    const interactive = Boolean(onSelect ?? onPort);
+    const label = t("topo.label", { devices: devices.map(device => network.name(device.id)).join(", ") });
+
+    // On a narrow screen the diagram is wider than its frame: start in the middle, not at the left edge.
+    const frame = useRef<HTMLDivElement>(null);
+    const [wide, setWide] = useState(false);
+    const focusX = selected && byId.has(selected) ? byId.get(selected)!.x * SCALE : (minX + maxX) / 2;
+    useEffect(() => {
+        const element = frame.current;
+        if (!element) return;
+        const fit = () => setWide(element.scrollWidth > element.clientWidth + 1);
+        fit();
+        // Bring the chosen device (or the middle) into view instead of starting at the left edge.
+        const room = element.scrollWidth - element.clientWidth;
+        if (room > 0)
+            element.scrollLeft = Math.max(
+                0,
+                Math.min(room, ((focusX - minX) / width) * element.scrollWidth - element.clientWidth / 2),
+            );
+        window.addEventListener("resize", fit);
+        return () => window.removeEventListener("resize", fit);
+    }, [network, focusX, minX, width]);
 
     return (
-        <svg
-            viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`}
-            role="img"
-            aria-labelledby={titleId}
-            className={`block h-auto w-full select-none ${className}`}>
-            <title id={titleId}>
-                {t("topo.label", {
-                    devices: devices.map(device => network.name(device.id)).join(", "),
-                })}
-            </title>
-            {network.topology.links.map(link => {
-                const a = byId.get(link.a[0])!;
-                const b = byId.get(link.b[0])!;
-                const ax = a.x * SCALE;
-                const ay = a.y * SCALE;
-                const bx = b.x * SCALE;
-                const by = b.y * SCALE;
-                const ledA = ledOf(link.a[0], link.a[1]);
-                const ledB = ledOf(link.b[0], link.b[1]);
-                const down = ledA === "down" || ledB === "down";
-                return (
-                    <g key={`${link.a.join("|")}-${link.b.join("|")}`}>
-                        <line
-                            x1={ax}
-                            y1={ay}
-                            x2={bx}
-                            y2={by}
-                            strokeWidth={4}
-                            strokeDasharray={down ? "10 9" : undefined}
-                            className={down ? "stroke-gm-line" : "stroke-gm-ink-dim"}
+        <div className={className}>
+            {/* contain-inline-size: the frame takes the width it is given, however wide the drawing inside wants to be. */}
+            <div
+                ref={frame}
+                role={wide ? "group" : undefined}
+                aria-label={wide ? t("topo.pan") : undefined}
+                tabIndex={wide ? 0 : undefined}
+                className="gm-scroll focus-visible:outline-gm-cyan overflow-x-auto rounded-lg contain-inline-size focus-visible:outline-2">
+                {/* An image with buttons inside hides the buttons from screen readers: a clickable diagram is a group. */}
+                <svg
+                    viewBox={`${minX} ${minY} ${width} ${maxY - minY}`}
+                    role={interactive ? "group" : "img"}
+                    aria-label={interactive ? label : undefined}
+                    aria-labelledby={interactive ? undefined : titleId}
+                    aria-describedby={`${titleId}-cables`}
+                    style={{
+                        minWidth: `${Math.round(width * MIN_ZOOM)}px`,
+                        maxWidth: `${Math.round(width * MAX_ZOOM)}px`,
+                    }}
+                    className="mx-auto block h-auto w-full select-none">
+                    {!interactive && <title id={titleId}>{label}</title>}
+                    {network.topology.links.map(link => {
+                        const a = byId.get(link.a[0])!;
+                        const b = byId.get(link.b[0])!;
+                        const ax = a.x * SCALE;
+                        const ay = a.y * SCALE;
+                        const bx = b.x * SCALE;
+                        const by = b.y * SCALE;
+                        const ledA = ledOf(link.a[0], link.a[1]);
+                        const ledB = ledOf(link.b[0], link.b[1]);
+                        const down = ledA === "down" || ledB === "down";
+                        return (
+                            <g key={`${link.a.join("|")}-${link.b.join("|")}`}>
+                                <line
+                                    x1={ax}
+                                    y1={ay}
+                                    x2={bx}
+                                    y2={by}
+                                    strokeWidth={4}
+                                    strokeDasharray={down ? "10 9" : undefined}
+                                    className={down ? "stroke-gm-line" : "stroke-gm-ink-dim"}
+                                />
+                                <PortEnd
+                                    device={link.a[0]}
+                                    port={link.a[1]}
+                                    from={[ax, ay]}
+                                    to={[bx, by]}
+                                    led={ledA}
+                                    mark={portMarks?.[`${link.a[0]}|${link.a[1]}`]}
+                                    onPort={onPort}
+                                />
+                                <PortEnd
+                                    device={link.b[0]}
+                                    port={link.b[1]}
+                                    from={[bx, by]}
+                                    to={[ax, ay]}
+                                    led={ledB}
+                                    mark={portMarks?.[`${link.b[0]}|${link.b[1]}`]}
+                                    onPort={onPort}
+                                />
+                            </g>
+                        );
+                    })}
+                    {devices.map(device => (
+                        <DeviceNode
+                            key={device.id}
+                            spec={device}
+                            name={network.name(device.id)}
+                            info={bridgeInfo?.[device.id]}
+                            infoAbove={cablesBelow(network, device.id)}
+                            side={sides.get(device.id) ?? "below"}
+                            selected={selected === device.id}
+                            onSelect={onSelect && device.kind !== "cloud" ? () => onSelect(device.id) : undefined}
                         />
-                        <PortEnd
-                            device={link.a[0]}
-                            port={link.a[1]}
-                            from={[ax, ay]}
-                            to={[bx, by]}
-                            led={ledA}
-                            mark={portMarks?.[`${link.a[0]}|${link.a[1]}`]}
-                            onPort={onPort}
-                        />
-                        <PortEnd
-                            device={link.b[0]}
-                            port={link.b[1]}
-                            from={[bx, by]}
-                            to={[ax, ay]}
-                            led={ledB}
-                            mark={portMarks?.[`${link.b[0]}|${link.b[1]}`]}
-                            onPort={onPort}
-                        />
-                    </g>
-                );
-            })}
-            {devices.map(device => (
-                <DeviceNode
-                    key={device.id}
-                    spec={device}
-                    name={network.name(device.id)}
-                    info={bridgeInfo?.[device.id]}
-                    infoAbove={cablesBelow(network, device.id)}
-                    selected={selected === device.id}
-                    onSelect={onSelect && device.kind !== "cloud" ? () => onSelect(device.id) : undefined}
-                />
-            ))}
-        </svg>
+                    ))}
+                </svg>
+                <ul id={`${titleId}-cables`} className="sr-only">
+                    {network.topology.links.map(link => {
+                        const ledA = ledOf(link.a[0], link.a[1]);
+                        const ledB = ledOf(link.b[0], link.b[1]);
+                        const state =
+                            ledA === "down" || ledB === "down"
+                                ? "down"
+                                : ledA === "blocked" || ledB === "blocked"
+                                  ? "blocked"
+                                  : "up";
+                        return (
+                            <li key={`${link.a.join("|")}-${link.b.join("|")}`}>
+                                {t("topo.cable", {
+                                    a: network.name(link.a[0]),
+                                    portA: shortInterface(link.a[1]),
+                                    b: network.name(link.b[0]),
+                                    portB: shortInterface(link.b[1]),
+                                    state: t(`topo.state.${state}`),
+                                })}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+            {wide && <p className="text-gm-ink-dim px-2 pt-1 text-xs">{t("topo.pan")}</p>}
+        </div>
     );
 }
 
@@ -181,7 +255,13 @@ function PortEnd({
     const width = text.length * 8.6 + 10;
     const ledClass = led === "up" ? "fill-gm-lime" : led === "blocked" ? "fill-gm-gold" : "fill-gm-coral";
     const markClass =
-        mark === "right" ? "stroke-gm-lime" : mark === "wrong" ? "stroke-gm-coral" : mark === "picked" ? "stroke-gm-cyan" : "";
+        mark === "right"
+            ? "stroke-gm-lime"
+            : mark === "wrong"
+              ? "stroke-gm-coral"
+              : mark === "picked"
+                ? "stroke-gm-cyan"
+                : "";
     const label = (
         <>
             <rect
@@ -241,11 +321,30 @@ function cablesBelow(network: Network, device: string): boolean {
     });
 }
 
+/**
+ * Where a device's name goes. Below is the rule; a cable that leaves straight down runs through
+ * that spot, so the name then moves beside the device, to the side without a cable.
+ */
+function labelSide(network: Network, device: string): "below" | "left" | "right" {
+    const here = network.spec(device);
+    const cables = network.topology.links.flatMap(link => {
+        const other = link.a[0] === device ? link.b[0] : link.b[0] === device ? link.a[0] : null;
+        if (!other) return [];
+        const there = network.spec(other);
+        return [[there.x - here.x, there.y - here.y] as const];
+    });
+    if (!cables.some(([dx, dy]) => dy > 0 && Math.abs(dx) < dy * 0.6)) return "below";
+    if (!cables.some(([dx, dy]) => dx > 0 && Math.abs(dy) < dx * 0.6)) return "right";
+    if (!cables.some(([dx, dy]) => dx < 0 && Math.abs(dy) < -dx * 0.6)) return "left";
+    return "below";
+}
+
 function DeviceNode({
     spec,
     name,
     info,
     infoAbove,
+    side,
     selected,
     onSelect,
 }: {
@@ -254,12 +353,17 @@ function DeviceNode({
     info?: string;
     /** Cables leave downwards, where their port labels sit: put the info line above the device. */
     infoAbove?: boolean;
+    side: "below" | "left" | "right";
     selected: boolean;
     onSelect?: () => void;
 }) {
     const { t } = useI18n();
     const x = spec.x * SCALE;
     const y = spec.y * SCALE;
+    const beside = side !== "below";
+    const second = info ?? spec.label;
+    const textX = side === "right" ? x + 50 : side === "left" ? x - 50 : x;
+    const anchor = side === "right" ? "start" : side === "left" ? "end" : "middle";
     const body = (
         <>
             <circle
@@ -273,15 +377,19 @@ function DeviceNode({
                 <DeviceGlyph kind={spec.kind} />
             </g>
             <text
-                x={x}
-                y={y + 60}
-                textAnchor="middle"
+                x={textX}
+                y={beside ? y + (second ? -3 : 6) : y + 60}
+                textAnchor={anchor}
                 className="fill-gm-ink font-[family-name:var(--font-code)] text-[17px] font-bold">
                 {name}
             </text>
-            {(info ?? spec.label) && (
-                <text x={x} y={info && infoAbove ? y - 52 : y + 80} textAnchor="middle" className="fill-gm-ink-dim text-[13px] font-semibold">
-                    {info ?? spec.label}
+            {second && (
+                <text
+                    x={textX}
+                    y={beside ? y + 16 : info && infoAbove ? y - 52 : y + 80}
+                    textAnchor={anchor}
+                    className="fill-gm-ink-dim text-[13px] font-semibold">
+                    {second}
                 </text>
             )}
         </>
@@ -293,7 +401,7 @@ function DeviceNode({
             tabIndex={0}
             aria-pressed={selected}
             aria-label={t("topo.open", { device: name })}
-            className="focus-visible:[&>circle]:stroke-gm-cyan cursor-pointer outline-none hover:[&>circle]:stroke-gm-grape-hi"
+            className="focus-visible:[&>circle]:stroke-gm-cyan hover:[&>circle]:stroke-gm-grape-hi cursor-pointer outline-none"
             onClick={onSelect}
             onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -324,7 +432,13 @@ function kindColor(kind: DeviceKind): string {
 
 /** A 24-unit glyph per device kind, drawn in currentColor. */
 export function DeviceGlyph({ kind }: { kind: DeviceKind }) {
-    const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+    const stroke = {
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+    } as const;
     switch (kind) {
         case "router":
             return (

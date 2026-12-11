@@ -28,7 +28,7 @@ export function RankChip({ score, className }: RankChipProps) {
 
     return (
         <span
-            title={`${t("rank.label")}: ${name} — ${hint}`}
+            title={`${t("rank.label")}: ${name}. ${hint}`}
             className={cn(
                 "border-gm-line bg-gm-night text-gm-ink inline-flex h-10 shrink-0 flex-col justify-center gap-1 rounded-full border-2 px-3",
                 className,

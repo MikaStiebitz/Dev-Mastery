@@ -371,6 +371,15 @@ const common = {
     "leaderboard.profile.since": "{date} tarihinden beri oynuyor",
     "leaderboard.profile.achievements": "Başarımlar ({count}/{total})",
     "leaderboard.profile.arcade": "Salon rekorları",
+    "nav.openMenu": "Menüyü aç",
+    "nav.closeMenu": "Menüyü kapat",
+    "nav.main": "Ana gezinme",
+    "footer.madeWith": "{author} tarafından {heart} ile yapıldı",
+    "commit.showEmojis": "Göster",
+    "commit.hideEmojis": "Gizle",
+    "notFound.title": "Sayfa bulunamadı",
+    "notFound.text": "Bu yol depoda yok. Bağlantı eski olabilir ya da içinde bir yazım hatası vardır.",
+    "notFound.home": "Ana sayfaya dön",
 };
 
 export default common;

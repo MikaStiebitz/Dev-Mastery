@@ -37,6 +37,9 @@ const home = {
     "home.featured.title": "سازندگان محتوا خودشان پیدایش کردند",
     "home.featured.note": "به کسی پولی پرداخت نشده — آن‌ها فقط از بازی خوششان آمد.",
     "home.featured.watch": "تماشای ریل در اینستاگرام",
+    "home.mastered.title": "دوره تمام شد!",
+    "home.mastered.text": "شما همهٔ سطح‌های دورهٔ {course} را حل کرده‌اید. برای دورهٔ بعدی آماده‌اید؟",
+    "home.mastered.next": "ادامه با {course}",
 };
 
 export default home;

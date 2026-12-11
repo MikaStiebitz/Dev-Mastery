@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
 import { ProgressPage } from "~/components/progress/ProgressPage";
+import { en } from "~/translations/en";
 
 // A personal page, built from this browser's saves: nothing for a search engine to index.
+// The title is the English one; the page translates it in the browser (lib/pageTitle.ts).
 export const metadata: Metadata = {
-    title: "Your progress",
+    title: en["progress.page.meta"],
     robots: { index: false, follow: true },
     alternates: { canonical: "/progress/" },
 };

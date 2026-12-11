@@ -67,22 +67,63 @@ function stringsIn(value: unknown, out: string[] = []): string[] {
     return out;
 }
 
-export function validateMcpJson(text: string): Validation {
+/** A header or variable whose name says it carries a credential. */
+const CREDENTIAL_NAME =
+    /token|secret|passw|pwd|api[_-]?key|apikey|(?:^|[_-])key$|auth|credential|cookie|session|bearer|private|signature|(?:^|[_-])pat$/i;
+
+/**
+ * Why `JSON.parse` refused the text, for the three slips people make when they write JSON by hand:
+ * a comment, a trailing comma, single quotes. Each names the line. Anything else gets the general hint.
+ */
+export function jsonProblem(text: string): Issue {
+    let inString = false;
+    let line = 1;
+    for (let index = 0; index < text.length; index += 1) {
+        const char = text[index]!;
+        if (char === "\n") line += 1;
+        if (inString) {
+            if (char === "\\") index += 1;
+            else if (char === '"') inString = false;
+            continue;
+        }
+        if (char === '"') {
+            inString = true;
+        } else if (char === "/" && (text[index + 1] === "/" || text[index + 1] === "*")) {
+            return issue(
+                "json-syntax",
+                `Line ${line} has a comment. JSON has no comments: remove it.`,
+                `Zeile ${line} enthält einen Kommentar. JSON kennt keine Kommentare: Entferne ihn.`,
+            );
+        } else if (char === "," && /^\s*[}\]]/.test(text.slice(index + 1))) {
+            return issue(
+                "json-syntax",
+                `Line ${line} ends a list or object with a comma. JSON allows no comma after the last entry.`,
+                `Zeile ${line} beendet eine Liste oder ein Objekt mit einem Komma. JSON erlaubt kein Komma nach dem letzten Eintrag.`,
+            );
+        } else if (char === "'") {
+            return issue(
+                "json-syntax",
+                `Line ${line} uses single quotes. JSON strings and keys need double quotes.`,
+                `Zeile ${line} nutzt einfache Anführungszeichen. Strings und Schlüssel brauchen in JSON doppelte.`,
+            );
+        }
+    }
+    return issue(
+        "json-syntax",
+        "This is not valid JSON (check commas, quotes and brackets).",
+        "Das ist kein gültiges JSON (prüfe Kommas, Anführungszeichen und Klammern).",
+    );
+}
+
+export function validateMcpJson(source: string): Validation {
     const issues: Issue[] = [];
+    // An editor may save a byte order mark in front; `JSON.parse` would call the whole file broken.
+    const text = source.replace(/^\uFEFF/, "");
     let root: unknown;
     try {
         root = JSON.parse(text);
     } catch {
-        return {
-            ok: false,
-            issues: [
-                issue(
-                    "json-syntax",
-                    "This is not valid JSON (check commas, quotes and brackets).",
-                    "Das ist kein gültiges JSON (prüfe Kommas, Anführungszeichen und Klammern).",
-                ),
-            ],
-        };
+        return { ok: false, issues: [jsonProblem(text)] };
     }
     const servers = isRecord(root) ? root.mcpServers : undefined;
     if (!isRecord(servers) || Object.keys(servers).length === 0) {
@@ -105,8 +146,8 @@ export function validateMcpJson(text: string): Validation {
             );
             continue;
         }
-        const hasCommand = typeof raw.command === "string";
-        const hasUrl = typeof raw.url === "string";
+        const hasCommand = typeof raw.command === "string" && raw.command.trim().length > 0;
+        const hasUrl = typeof raw.url === "string" && raw.url.trim().length > 0;
         if (hasCommand === hasUrl) {
             issues.push(
                 issue(
@@ -166,7 +207,7 @@ export function validateMcpJson(text: string): Validation {
                     issue(
                         "url-secret",
                         `The URL of "${name}" carries a credential in its query string. The MCP authorization spec forbids access tokens in the URI query; use the \`Authorization\` header with an environment reference.`,
-                        `Die URL von „${name}“ enthält ein Zugangsdatum in der Query. Die MCP-Autorisierungsspezifikation verbietet Access-Tokens in der URI-Query; nutze den \`Authorization\`-Header mit einer Umgebungsreferenz.`,
+                        `Die URL von „${name}“ enthält Zugangsdaten in der Query. Die MCP-Autorisierungsspezifikation verbietet Access-Tokens in der URI-Query; nutze den \`Authorization\`-Header mit einer Umgebungsreferenz.`,
                     ),
                 );
             }
@@ -194,7 +235,19 @@ export function validateMcpJson(text: string): Validation {
                 continue;
             }
             for (const [key, value] of Object.entries(values)) {
-                if (typeof value !== "string" || (value !== "" && !ENV_REFERENCE.test(value))) {
+                if (typeof value !== "string") {
+                    issues.push(
+                        issue(
+                            "section-shape",
+                            `\`${key}\` in \`${section}\` of "${name}" must be a string.`,
+                            `\`${key}\` in \`${section}\` von „${name}“ muss ein String sein.`,
+                        ),
+                    );
+                    continue;
+                }
+                // `"LOG_LEVEL": "debug"` is configuration, not a secret: only credentials must be references.
+                const credential = CREDENTIAL_NAME.test(key) || SECRET_SHAPES.some(shape => shape.test(value));
+                if (credential && value !== "" && !ENV_REFERENCE.test(value)) {
                     issues.push(
                         issue(
                             "secret-literal",
@@ -228,23 +281,43 @@ export interface Frontmatter {
     body: string;
 }
 
-/** Reads `---` fenced `key: value` lines. Returns null when the file does not start with a fence. */
+/**
+ * Reads the `---` fenced frontmatter: `key: value` lines, quoted values, `>` and `|` block scalars,
+ * values continued on indented lines (a YAML list under `allowed-tools`), `#` comments. Returns null
+ * when the file does not start with a fence or the fence is never closed.
+ */
 export function parseFrontmatter(text: string): Frontmatter | null {
     const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
-    if (!normalized.startsWith("---\n")) return null;
-    const end = normalized.indexOf("\n---", 4);
-    if (end === -1) return null;
+    const open = /^---[ \t]*\n/.exec(normalized);
+    if (!open) return null;
+    const rest = normalized.slice(open[0].length);
+    const close = /(?:^|\n)---[ \t]*(?:\n|$)/.exec(rest);
+    if (!close) return null;
     const fields: Record<string, string> = {};
-    for (const line of normalized.slice(4, end).split("\n")) {
-        const match = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/.exec(line);
-        if (!match) continue;
-        let value = match[2]!.trim();
-        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-            value = value.slice(1, -1);
+    let key: string | null = null;
+    let block = false;
+    for (const line of rest.slice(0, close.index).split("\n")) {
+        const match = /^([A-Za-z][A-Za-z0-9_-]*):(?:\s+(.*))?$/.exec(line);
+        if (match) {
+            key = match[1]!;
+            let value = (match[2] ?? "").trim();
+            block = /^[>|][+-]?$/.test(value);
+            if (block) value = "";
+            else if (/^(".*"|'.*')$/.test(value)) value = value.slice(1, -1);
+            else value = value.replace(/(?:^|\s+)#.*$/, "");
+            fields[key] = value;
+        } else if (key && /^\s+\S/.test(line) && (block || !/^\s+#/.test(line))) {
+            // An indented line belongs to the key above it: a block scalar, a list, a wrapped value.
+            fields[key] = `${fields[key]} ${line.trim()}`.trim();
         }
-        fields[match[1]!] = value;
     }
-    return { fields, body: normalized.slice(end + 4).replace(/^\n/, "") };
+    return { fields, body: rest.slice(close.index + close[0].length).replace(/^\n/, "") };
+}
+
+/** The file path a skill has to live at: the folder is the skill's `name`. */
+export function skillPath(text: string, fallback: string): string {
+    const name = parseFrontmatter(text)?.fields.name;
+    return name && !name.includes("⟨") ? `${name}/SKILL.md` : fallback;
 }
 
 export function validateSkillMd(text: string): Validation {
@@ -312,7 +385,7 @@ export function validateSkillMd(text: string): Validation {
                 ),
             );
         }
-        if (/^\s*(?:i|you|we|my)\b/i.test(description)) {
+        if (/^\s*(?:i|you|we|my|ich|du|wir|mein\w*)\b/i.test(description)) {
             issues.push(
                 issue(
                     "description-person",
@@ -322,7 +395,9 @@ export function validateSkillMd(text: string): Validation {
             );
         }
         if (
-            !/\b(use (this )?(skill )?(when|for)|when (the )?(user|you|asked)|wenn|verwende|nutze)\b/i.test(description)
+            !/\buse[ds]?\b[^.]{0,30}\b(?:when|whenever|for|if)\b|\b(?:when|whenever|if) (?:the |a |an )?(?:user|someone|you|asked|\w+ing)\b|\btriggers?\b|\b(?:wenn|sobald|falls|verwende\w*|nutze\w*)\b/i.test(
+                description,
+            )
         ) {
             issues.push(
                 issue(
@@ -342,7 +417,8 @@ export function validateSkillMd(text: string): Validation {
             ),
         );
     }
-    if (/(?:^|\s)Bash(?:\(\*\))?(?=\s|$)/.test(parsed.fields["allowed-tools"] ?? "")) {
+    // Space-separated, comma-separated or a YAML list: a bare `Bash` (or `Bash(*)`) anywhere is the whole shell.
+    if (/(?:^|[\s,\[])Bash(?:\(\*\))?(?=[\s,\]]|$)/.test(parsed.fields["allowed-tools"] ?? "")) {
         issues.push(
             issue(
                 "tools-broad",

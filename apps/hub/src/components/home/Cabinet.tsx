@@ -26,18 +26,20 @@ export function Cabinet({
     screen: ReactNode;
     index?: number;
 }) {
-    const { t, language } = useI18n();
+    const { t, tn, language } = useI18n();
     const own = domainUrl(game);
     const headingId = `cabinet-${game.id}`;
 
+    // "1 level cleared · 3 stars": each part counted on its own, and no "0 coins" on a first Git level.
     const progressText = progress
-        ? progress.levels === 1 && progress.points === 0
-            ? t("games.progressOne")
-            : t(progress.pointsKind === "coins" ? "games.progressGit" : "games.progressSql", {
-                  count: progress.levels,
-                  coins: progress.points,
-                  stars: progress.points,
-              })
+        ? [
+              tn("games.levels", progress.levels),
+              progress.points > 0
+                  ? tn(progress.pointsKind === "coins" ? "games.coins" : "games.stars", progress.points)
+                  : null,
+          ]
+              .filter(part => part !== null)
+              .join(" · ")
         : null;
 
     return (
@@ -51,10 +53,10 @@ export function Cabinet({
                 </span>
                 <h3
                     id={headingId}
-                    className="font-display text-gm-ink text-[clamp(1.3rem,4.2vw,1.75rem)] leading-tight">
+                    className="font-display text-gm-ink min-w-0 text-[clamp(1.3rem,4.2vw,1.75rem)] leading-tight">
                     {game.name}
                 </h3>
-                <span className="font-code border-gm-line text-gm-ink-soft ms-auto rounded-full border-2 px-2.5 py-0.5 text-xs">
+                <span className="font-code border-gm-line text-gm-ink-soft ms-auto shrink-0 rounded-full border-2 px-2.5 py-0.5 text-xs whitespace-nowrap">
                     {game.path.replace(/\/$/, "")}
                 </span>
             </header>
@@ -65,9 +67,11 @@ export function Cabinet({
                 <p className="text-gm-ink-soft leading-relaxed text-pretty">
                     {game.pitch ? t(game.pitch) : localize(game.tagline, language)}
                 </p>
-                {game.facts ? <p className="font-code text-gm-ink-dim text-xs leading-relaxed">{t(game.facts)}</p> : null}
+                {game.facts ? (
+                    <p className="font-code text-gm-ink-dim text-xs leading-relaxed">{t(game.facts)}</p>
+                ) : null}
 
-                <p className="flex items-center gap-2 text-sm font-semibold" aria-live="polite">
+                <p className="flex items-center gap-2 text-sm font-semibold">
                     {progressText ? (
                         <>
                             <CheckCircle2 className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" />

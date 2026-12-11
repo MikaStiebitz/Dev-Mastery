@@ -304,10 +304,11 @@ export const PRO: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Aspect", "Aspekt"), l("Standard (1–99)", "Standard (1–99)"), l("Extended (100–199 or named)", "Extended (100–199 oder benannt)")],
+                    head: [l("Aspect", "Aspekt"), l("Standard (1–99)", "Standard (1–99)"), l("Extended (100–199)", "Extended (100–199)")],
                     rows: [
                         [l("Matches", "Prüft"), l("Source address only", "Nur die Quelladresse"), l("Protocol, source, destination, ports", "Protokoll, Quelle, Ziel, Ports")],
                         [l("Place it", "Platzieren"), l("Close to the destination", "Nahe am Ziel"), l("Close to the source", "Nahe an der Quelle")],
+                        [l("With a name", "Mit Namen"), same("`ip access-list standard NAME`"), same("`ip access-list extended NAME`")],
                     ],
                 },
                 {
@@ -1115,7 +1116,7 @@ export const PRO: CourseContent = {
         q("e-errdisable", l("A port is err-disabled after a security violation. How do you bring it back (after removing the cause)?", "Ein Port ist nach einer Sicherheitsverletzung err-disabled. Wie holst du ihn zurück (nachdem die Ursache weg ist)?"), l("`shutdown`, then `no shutdown` on the interface", "`shutdown`, dann `no shutdown` auf dem Interface"), [same("reload"), same("clear mac address-table"), same("no switchport port-security")], l("Bouncing the interface resets the err-disabled state.", "Das Interface aus- und wieder einzuschalten setzt den err-disabled-Zustand zurück.")),
         q("e-mx", l("Which DNS record names a domain's mail servers?", "Welcher DNS-Eintrag nennt die Mailserver einer Domain?"), same("MX"), [same("A"), same("CNAME"), same("PTR")], l("MX = mail exchanger.", "MX = Mail Exchanger.")),
         q("e-dns-port", l("Which port do DNS queries normally use?", "Welchen Port nutzen DNS-Anfragen normalerweise?"), l("UDP 53", "UDP 53"), [l("TCP 80", "TCP 80"), l("UDP 67", "UDP 67"), l("TCP 22", "TCP 22")], l("UDP 53, with TCP 53 for large answers and zone transfers.", "UDP 53, mit TCP 53 für große Antworten und Zonentransfers.")),
-        q("e-24ghz", l("Which 2.4 GHz channels do not overlap?", "Welche 2,4-GHz-Kanäle überlappen nicht?"), same("1, 6, 11"), [same("1, 2, 3"), same("1, 5, 9, 13"), same("36, 40, 44")], l("Channels are 5 MHz apart but 20 MHz wide; 36+ are 5 GHz.", "Kanäle liegen 5 MHz auseinander, sind aber 20 MHz breit; 36+ sind 5 GHz.")),
+        q("e-24ghz", l("Which 2.4 GHz channels do not overlap?", "Welche 2,4-GHz-Kanäle überlappen nicht?"), same("1, 6, 11"), [same("1, 2, 3"), same("1, 4, 8"), same("36, 40, 44")], l("Channels are 5 MHz apart but 20 MHz wide; 36+ are 5 GHz.", "Kanäle liegen 5 MHz auseinander, sind aber 20 MHz breit; 36+ sind 5 GHz.")),
         q("e-wpa", l("Which Wi-Fi security should a new network use?", "Welche WLAN-Sicherheit sollte ein neues Netz nutzen?"), same("WPA3"), [same("WEP"), l("WPA with TKIP", "WPA mit TKIP"), l("Open with a hidden SSID", "Offen mit versteckter SSID")], l("WEP and TKIP are broken; a hidden SSID is no protection.", "WEP und TKIP sind gebrochen; eine versteckte SSID ist kein Schutz.")),
         q("e-rest", l("Which HTTP method reads data from a REST API?", "Welche HTTP-Methode liest Daten aus einer REST-API?"), same("GET"), [same("POST"), same("PUT"), same("DELETE")], l("GET reads; POST creates; PUT replaces; DELETE removes.", "GET liest; POST legt an; PUT ersetzt; DELETE löscht.")),
         q("e-yang", l("What does a YANG model describe?", "Was beschreibt ein YANG-Modell?"), l("The structure of a device's configuration and state data", "Die Struktur der Konfigurations- und Zustandsdaten eines Geräts"), [l("A wireless channel plan", "Einen WLAN-Kanalplan"), l("The spanning tree topology", "Die Spanning-Tree-Topologie"), l("A DHCP lease", "Eine DHCP-Leihe")], l("NETCONF and RESTCONF read and write data shaped by YANG models.", "NETCONF und RESTCONF lesen und schreiben Daten in der Form von YANG-Modellen.")),

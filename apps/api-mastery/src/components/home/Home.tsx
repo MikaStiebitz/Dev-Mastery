@@ -16,7 +16,7 @@ import { progressStore, useHydrated } from "~/lib/progress";
 import { CourseMap } from "./CourseMap";
 
 /** A static request and its answer in the hero: what the course is about, in one glance. */
-function ExchangePanel() {
+function ExchangePanel({ note }: { note: string }) {
     return (
         <div className="gm-panel overflow-hidden" aria-hidden="true">
             <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2.5">
@@ -28,7 +28,7 @@ function ExchangePanel() {
             <div className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
                 <p className="border-gm-line bg-gm-void rounded-lg border-2 px-3 py-2">
                     <span className="text-gm-lime font-bold">GET</span>
-                    <span className="text-gm-ink"> /books?genre=scifi&amp;limit=2</span>
+                    <span className="text-gm-ink"> /books?genre=scifi&amp;per_page=1</span>
                     <span className="text-gm-ink-dim block">Accept: application/json</span>
                 </p>
                 <p className="text-gm-ink-dim flex items-center gap-2">
@@ -38,11 +38,11 @@ function ExchangePanel() {
                 </p>
                 <p className="border-gm-lime-edge bg-gm-void rounded-lg border-2 px-3 py-2">
                     <span className="text-gm-lime font-bold">200 OK</span>
-                    <span className="text-gm-ink-dim"> · application/json · 214 B</span>
-                    <span className="text-gm-ink-soft mt-1 block whitespace-pre">{`{ "data": [\n    { "id": 4, "title": "Dune" },\n    { "id": 9, "title": "Hyperion" }\n  ], "next": "?page=2" }`}</span>
+                    <span className="text-gm-ink-dim"> · application/json · 168 B</span>
+                    <span className="text-gm-ink-soft mt-1 block whitespace-pre">{`{ "data": [\n    { "id": 1, "title": "Dune" }\n  ], "meta": { "total": 4 } }`}</span>
                 </p>
                 <p className="text-gm-ink-dim">
-                    <span className="text-gm-cyan">▌</span> Nothing leaves your browser.
+                    <span className="text-gm-cyan">▌</span> {note}
                 </p>
             </div>
         </div>
@@ -112,7 +112,7 @@ export function Home() {
                                 ))}
                             </dl>
                         </div>
-                        <ExchangePanel />
+                        <ExchangePanel note={t("home.demoNote")} />
                     </div>
                 </section>
 

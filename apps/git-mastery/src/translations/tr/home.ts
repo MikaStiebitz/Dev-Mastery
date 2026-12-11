@@ -37,6 +37,9 @@ const home = {
     "home.featured.title": "İçerik üreticileri kendileri keşfetti",
     "home.featured.note": "Kimseye ödeme yapılmadı — oyunu sevdiler, o kadar.",
     "home.featured.watch": "Reel'i Instagram'da izle",
+    "home.mastered.title": "Kurs tamamlandı!",
+    "home.mastered.text": "{course} kursundaki her seviyeyi çözdün. Sıradakine hazır mısın?",
+    "home.mastered.next": "{course} ile devam et",
 };
 
 export default home;

@@ -2,7 +2,7 @@
 
 import { createAccountTranslator, describeAccountError, type ApiResult } from "@mastery/account";
 import { PasswordInput } from "@mastery/account/PasswordInput";
-import { LogOut, RefreshCw, UserRound } from "lucide-react";
+import { LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -77,7 +77,9 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
         return (
             <div className={frame} id={embedded ? undefined : "account"}>
                 {heading}
-                <p className={`text-gm-ink-soft text-sm leading-relaxed ${embedded ? "" : "mt-2"}`}>{t("account.intro")}</p>
+                <p className={`text-gm-ink-soft text-sm leading-relaxed ${embedded ? "" : "mt-2"}`}>
+                    {t("account.intro")}
+                </p>
 
                 <div role="group" aria-label={ta("tabsLabel")} className="gm-inset mt-4 grid grid-cols-2 gap-1 p-1">
                     {(["signIn", "register"] as const).map(option => (
@@ -88,6 +90,7 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                             onClick={() => {
                                 setMode(option);
                                 setError(null);
+                                setNotice(null);
                             }}
                             className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-[0.7rem] text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 ${
                                 mode === option ? "bg-gm-grape text-gm-ink" : "text-gm-ink-dim hover:text-gm-ink"
@@ -108,7 +111,9 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                             onChange={event => setUsername(event.target.value)}
                             required
                         />
-                        {mode === "register" ? <span className="text-gm-ink-dim text-xs">{ta("usernameHint")}</span> : null}
+                        {mode === "register" ? (
+                            <span className="text-gm-ink-dim text-xs">{ta("usernameHint")}</span>
+                        ) : null}
                     </label>
                     <label className="flex flex-col gap-1.5" htmlFor={`${ids}-password`}>
                         <span className={label}>{ta("password")}</span>
@@ -120,20 +125,36 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                             labels={passwordLabels}
                             required
                         />
-                        {mode === "register" ? <span className="text-gm-ink-dim text-xs">{ta("passwordHint")}</span> : null}
+                        {mode === "register" ? (
+                            <span className="text-gm-ink-dim text-xs">{ta("passwordHint")}</span>
+                        ) : null}
                     </label>
                     {mode === "register" ? (
                         <p className="text-gm-gold text-xs leading-relaxed">{ta("noRecoveryWarning")}</p>
                     ) : (
                         <p className="text-gm-ink-dim text-xs leading-relaxed">{t("account.sharedNote")}</p>
                     )}
+                    {/* What just happened to the account that was signed in here: "Account deleted." */}
+                    {notice ? (
+                        <p role="status" className="text-gm-lime text-sm">
+                            {notice}
+                        </p>
+                    ) : null}
                     {error ? (
                         <p role="alert" className="text-gm-coral text-sm">
                             {error}
                         </p>
                     ) : null}
-                    <button type="submit" disabled={busy} className="btn-arcade btn-arcade-sm btn-arcade-lime self-start">
-                        <UserRound className="h-4 w-4" aria-hidden="true" />
+                    <button
+                        type="submit"
+                        disabled={busy}
+                        aria-busy={busy}
+                        className="btn-arcade btn-arcade-sm btn-arcade-lime self-start">
+                        {busy ? (
+                            <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                        ) : (
+                            <UserRound className="h-4 w-4" aria-hidden="true" />
+                        )}
                         {ta(mode === "signIn" ? "signInAction" : "registerAction")}
                     </button>
                 </form>
@@ -183,7 +204,9 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
             ) : null}
 
             <details className="gm-inset mt-4 p-3">
-                <summary className="text-gm-ink-soft min-h-9 cursor-pointer text-sm font-semibold">{ta("changePassword")}</summary>
+                <summary className="text-gm-ink-soft cursor-pointer text-sm leading-9 font-semibold">
+                    {ta("changePassword")}
+                </summary>
                 <form
                     className="mt-3 flex flex-col gap-2"
                     onSubmit={event => {
@@ -202,14 +225,19 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                         />
                     </label>
                     <p className="text-gm-ink-dim text-xs">{ta("passwordChangeHint")}</p>
-                    <button type="submit" disabled={busy} className="btn-arcade btn-arcade-sm btn-arcade-night self-start">
+                    <button
+                        type="submit"
+                        disabled={busy}
+                        className="btn-arcade btn-arcade-sm btn-arcade-night self-start">
                         {ta("save")}
                     </button>
                 </form>
             </details>
 
             <details className="gm-inset mt-3 p-3">
-                <summary className="text-gm-coral min-h-9 cursor-pointer text-sm font-semibold">{ta("deleteAccount")}</summary>
+                <summary className="text-gm-coral cursor-pointer text-sm leading-9 font-semibold">
+                    {ta("deleteAccount")}
+                </summary>
                 <form
                     className="mt-3 flex flex-col gap-2"
                     onSubmit={event => {
@@ -229,7 +257,10 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                             required
                         />
                     </label>
-                    <button type="submit" disabled={busy} className="btn-arcade btn-arcade-sm btn-arcade-coral self-start">
+                    <button
+                        type="submit"
+                        disabled={busy}
+                        className="btn-arcade btn-arcade-sm btn-arcade-coral self-start">
                         {ta("deleteForever")}
                     </button>
                 </form>

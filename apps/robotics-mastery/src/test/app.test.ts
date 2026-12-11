@@ -8,15 +8,18 @@ import { describe, expect, it } from "vitest";
 
 import { roboticsApp } from "~/app.config";
 import { drawExam, scoreExam } from "~/components/exam/ExamPage";
+import { formulaParts } from "~/components/level/LessonView";
+import { niceTicks } from "~/components/widgets/Chart";
 import { ALL_LEVELS, COURSES, EXAM_PASS_PERCENT, EXAM_QUESTIONS } from "~/content";
 import { evaluate, formatNumber } from "~/lib/calc";
-import { readNumber, shuffled } from "~/lib/exercises";
+import { driveResult, readNumber, shuffled } from "~/lib/exercises";
 import {
     DEFAULT_IMU,
     bridgeState,
     complementaryFilter,
     divider,
     E12_VALUES,
+    elbowOf,
     filterMetrics,
     forwardKinematics,
     imuSignals,
@@ -203,6 +206,30 @@ describe("the calculator", () => {
         expect(evaluate("alert(1)").ok).toBe(false);
     });
 
+    it("does not guess a product from two numbers side by side", () => {
+        // "1 000" used to be 1 · 0 = 0 and "3 4" was 12: both graded a slip of the finger as a wrong answer.
+        expect(evaluate("1 000")).toEqual({ ok: false, error: "syntax" });
+        expect(evaluate("3 4")).toEqual({ ok: false, error: "syntax" });
+        expect(value("2 pi", "rad")).toBeCloseTo(2 * Math.PI, 12);
+        expect(value("3(4 + 1)")).toBe(15);
+    });
+
+    it("asks for two arguments where one decimal comma would swallow them", () => {
+        // hypot(3,4) reads as hypot(3.4): an error that says how to separate beats a silent 3.4.
+        expect(evaluate("hypot(3,4)")).toMatchObject({ ok: false, error: "args" });
+        expect(evaluate("max(3,4)")).toMatchObject({ ok: false, error: "args" });
+        expect(evaluate("atan2(3,4)")).toMatchObject({ ok: false, error: "args" });
+        expect(value("hypot(3, 4)")).toBe(5);
+        expect(value("min(3; 4; 1)")).toBe(1);
+    });
+
+    it("says that brackets are missing when a function is written as on paper", () => {
+        expect(evaluate("sin 30")).toEqual({ ok: false, error: "paren", detail: "sin" });
+        expect(evaluate("2,5 · cos 40")).toMatchObject({ ok: false, error: "paren" });
+        expect(evaluate("foo")).toMatchObject({ ok: false, error: "unknown" });
+        expect(value("2,5 · cos(40)")).toBeCloseTo(2.5 * Math.cos((40 * Math.PI) / 180), 12);
+    });
+
     it("formats numbers per language", () => {
         expect(formatNumber(1.5, "de")).toBe("1,5");
         expect(formatNumber(1.5, "en")).toBe("1.5");
@@ -213,10 +240,115 @@ describe("the calculator", () => {
         expect(readNumber("2*3", false).ok).toBe(false);
         expect(readNumber("2*3", true)).toEqual({ ok: true, value: 6 });
         expect(readNumber("", true)).toEqual({ ok: false, reason: "empty" });
+        expect(readNumber(" 50 ", false)).toEqual({ ok: true, value: 50 });
+        expect(readNumber("−2,5", false)).toEqual({ ok: true, value: -2.5 });
+        expect(readNumber("1e-3", false)).toEqual({ ok: true, value: 0.001 });
+        expect(readNumber("abc", false)).toEqual({ ok: false, reason: "invalid" });
+        expect(readNumber("1e400", false)).toEqual({ ok: false, reason: "invalid" });
+    });
+
+    it("answer fields take the unit along, also with another prefix", () => {
+        const read = (text: string, unit: string, expressions = false) => {
+            const result = readNumber(text, expressions, "deg", unit);
+            if (!result.ok) throw new Error(`${text}: ${result.reason}`);
+            return result.value;
+        };
+        expect(read("50 mA", "mA")).toBe(50);
+        expect(read("50mA", "mA")).toBe(50);
+        expect(read("0,05 A", "mA")).toBeCloseTo(50, 9);
+        expect(read("0.05 a", "mA")).toBeCloseTo(50, 9);
+        expect(read("3,22 mV", "mV")).toBeCloseTo(3.22, 9);
+        expect(read("99,5 cm", "m")).toBeCloseTo(0.995, 9);
+        expect(read("0.88 h", "min")).toBeCloseTo(52.8, 9);
+        expect(read("45°", "°")).toBe(45);
+        expect(read("93.75 U/min", "rpm")).toBe(93.75);
+        expect(read("2.551 Nm", "N·m")).toBe(2.551);
+        expect(read("4,7 kΩ", "Ω")).toBeCloseTo(4700, 9);
+        expect(read("4k7", "Ω")).toBeCloseTo(4700, 9);
+        expect(read("4.7k", "Ω")).toBeCloseTo(4700, 9);
+        expect(read("4700 Ohm", "Ω")).toBe(4700);
+        expect(read("4k7Ω", "Ω")).toBeCloseTo(4700, 9);
+        expect(read("1 MΩ", "Ω")).toBe(1e6);
+        expect(read("5/0,02 V", "V", true)).toBeCloseTo(250, 9);
+        expect(read("2pi", "m", true)).toBeCloseTo(2 * Math.PI, 12);
+    });
+
+    it("answer fields name a unit of the wrong kind instead of grading it", () => {
+        expect(readNumber("50 V", false, "deg", "mA")).toEqual({ ok: false, reason: "unit" });
+        expect(readNumber("3 s", true, "deg", "m")).toEqual({ ok: false, reason: "unit" });
+        // No unit expected, or nothing readable in front of it.
+        expect(readNumber("64 V", false)).toEqual({ ok: false, reason: "invalid" });
+        expect(readNumber("mA", false, "deg", "mA")).toEqual({ ok: false, reason: "invalid" });
+        expect(readNumber("x mA", false, "deg", "mA")).toEqual({ ok: false, reason: "invalid" });
+    });
+});
+
+describe("the lesson formulas and chart axes", () => {
+    it("keeps the spacing of a matrix and lets side-by-side formulas wrap", () => {
+        const matrix = "R(θ) = | cos θ  −sin θ |\n       | sin θ   cos θ |";
+        expect(formulaParts(`${matrix}\n\nx' = x·cos θ − y·sin θ`)).toEqual([
+            { aligned: true, text: matrix },
+            { aligned: false, lines: [["x' = x·cos θ − y·sin θ"]] },
+        ]);
+        expect(formulaParts("U = R · I      I = U / R      R = U / I")).toEqual([
+            { aligned: false, lines: [["U = R · I", "I = U / R", "R = U / I"]] },
+        ]);
+        expect(formulaParts("| x' |       | x |\n| y' | = T · | y |")[0]).toMatchObject({ aligned: true });
+        // Absolute-value bars are not a matrix.
+        expect(formulaParts("|v| = √(vx² + vy²)        a · b = |a|·|b|·cos φ")[0]).toMatchObject({ aligned: false });
+    });
+
+    it("every aligned formula block in the courses stays narrow enough for a phone or scrolls as one piece", () => {
+        for (const course of COURSES)
+            for (const level of course.levels) {
+                if (level.kind !== "lesson") continue;
+                for (const block of level.blocks) {
+                    if (block.type !== "formula") continue;
+                    for (const tex of typeof block.tex === "string" ? [block.tex] : [block.tex.en, block.tex.de]) {
+                        for (const part of formulaParts(tex)) {
+                            if (part.aligned) continue;
+                            // A wrapped line never needs its run of spaces: each chunk is a formula of its own.
+                            for (const chunk of part.lines.flat()) expect(chunk, level.id).not.toMatch(/\s{3,}/);
+                        }
+                    }
+                }
+            }
+    });
+
+    it("puts round numbers on a chart axis", () => {
+        expect(niceTicks(0, 1.6)).toEqual([0, 0.5, 1, 1.5]);
+        expect(niceTicks(0, 1.93)).toEqual([0, 0.5, 1, 1.5]);
+        expect(niceTicks(-60, 60)).toEqual([-50, 0, 50]);
+        expect(niceTicks(-22, 22)).toEqual([-20, 0, 20]);
+        expect(niceTicks(0, 5.5)).toEqual([0, 2, 4]);
     });
 });
 
 describe("the robotics models", () => {
+    it("the elbow configuration goes by the sign of θ2, however the angle is written", () => {
+        expect(elbowOf([10, -68])).toBe("up");
+        expect(elbowOf([10, 292])).toBe("up");
+        expect(elbowOf([10, 68])).toBe("down");
+        expect(elbowOf([10, -292])).toBe("down");
+    });
+
+    it("an obstacle is hit by the robot's body, not only by its centre", () => {
+        const level = ALL_LEVELS.find(entry => entry.level.id === "drive-an-arc")!.level;
+        if (level.kind !== "exercise" || level.exercise.kind !== "diffdrive")
+            throw new Error("drive-an-arc is a drive level");
+        const exercise = { ...level.exercise, obstacles: [[0.5, 0.2, 0.3, 0.3]] as const };
+        const obstacles = (left: number, right: number, time: number) =>
+            driveResult(exercise, [{ left, right, time }]).checks.find(check => check.id === "obstacles")!.ok;
+        // Straight along y = 0: the centre passes 0.2 m below the box, the 0.36 m wide body 0.02 m.
+        expect(obstacles(0.2, 0.2, 5)).toBe(true);
+        // 0.05 m closer and the chassis clips the corner, though the centre still misses the box.
+        const closer = { ...exercise, obstacles: [[0.5, 0.15, 0.3, 0.3]] as const };
+        expect(
+            driveResult(closer, [{ left: 0.2, right: 0.2, time: 5 }]).checks.find(check => check.id === "obstacles")!
+                .ok,
+        ).toBe(false);
+    });
+
     it("E12 values run from 10 Ω to 1 MΩ without repeats", () => {
         expect(E12_VALUES[0]).toBe(10);
         expect(E12_VALUES.at(-1)).toBe(1_000_000);

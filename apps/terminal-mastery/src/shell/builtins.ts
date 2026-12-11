@@ -39,13 +39,20 @@ function setAssignment(shell: Shell, arg: string, exportIt: boolean, local = fal
 
 // ── test ────────────────────────────────────────────────────────────────────
 
-function evaluateTest(shell: Shell, args: string[], patterns: string[] | undefined, io: IO): boolean | null {
+function evaluateTest(shell: Shell, args: string[], patterns: string[] | undefined, io: IO, name = "["): boolean | null {
     let pos = 0;
     const peek = () => args[pos];
     const take = () => args[pos++];
     const fail = (message: string): never => {
-        io.err(`bash: ${message}\n`);
+        io.err(`bash: ${name}: ${message}\n`);
         throw new TestError();
+    };
+    const mtime = (operand: string): number | null => {
+        try {
+            return shell.vfs.lookup(shell.resolve(operand))?.mtime ?? null;
+        } catch {
+            return null;
+        }
     };
 
     const unary = (op: string, operand: string | undefined): boolean => {
@@ -127,12 +134,22 @@ function evaluateTest(shell: Shell, args: string[], patterns: string[] | undefin
                 return numeric((a, b) => a > b);
             case "-ge":
                 return numeric((a, b) => a >= b);
+            case "-nt": {
+                const a = mtime(left);
+                const b = mtime(right);
+                return a !== null && (b === null || a > b);
+            }
+            case "-ot": {
+                const a = mtime(left);
+                const b = mtime(right);
+                return b !== null && (a === null || a < b);
+            }
             default:
                 return fail(`${op}: binary operator expected`);
         }
     };
 
-    const BINARY = new Set(["=", "==", "!=", "=~", "<", ">", "-eq", "-ne", "-lt", "-le", "-gt", "-ge"]);
+    const BINARY = new Set(["=", "==", "!=", "=~", "<", ">", "-eq", "-ne", "-lt", "-le", "-gt", "-ge", "-nt", "-ot"]);
 
     const primary = (): boolean => {
         const word = peek();
@@ -159,6 +176,8 @@ function evaluateTest(shell: Shell, args: string[], patterns: string[] | undefin
             take();
             return unary(word, take());
         }
+        // `[ $empty = x ]`: the unquoted empty variable vanished and left `= x` behind.
+        if (BINARY.has(word) && args[pos + 1] !== undefined && args.length === 2) return fail(`${word}: unary operator expected`);
         take();
         return word !== "";
     };
@@ -183,7 +202,7 @@ function evaluateTest(shell: Shell, args: string[], patterns: string[] | undefin
 
     try {
         const result = or();
-        if (pos < args.length) fail(`${args[pos]}: binary operator expected`);
+        if (pos < args.length) fail(args.length > 3 && pos > 0 ? "too many arguments" : `${args[pos]}: binary operator expected`);
         return result;
     } catch (error) {
         if (error instanceof TestError) return null;
@@ -247,8 +266,7 @@ function killBuiltin({ shell, args, io }: BuiltinCtx): number {
     for (const target of rest) {
         let pid: number;
         if (target.startsWith("%")) {
-            const id = Number(target.slice(1) || world.jobs[world.jobs.length - 1]?.id);
-            const job = world.jobs.find(entry => entry.id === id);
+            const job = pickJob(shell, target);
             if (!job) {
                 io.err(`bash: kill: ${target}: no such job\n`);
                 status = 1;
@@ -367,16 +385,24 @@ export const BUILTINS: Record<string, Builtin> = {
         return 0;
     },
 
-    printf({ args, io }) {
+    printf({ shell, args: given, io }) {
+        // `printf -- '- %s\n'`: the two dashes end the options, so a format may start with a dash.
+        const args = given[0] === "--" ? given.slice(1) : given;
         if (args.length === 0) {
             io.err("printf: usage: printf [-v var] format [arguments]\n");
             return 2;
+        }
+        if (args[0] === "-v" && args[1] !== undefined && isName(args[1]) && args[2] !== undefined) {
+            shell.setVar(args[1], formatPrintf(args[2], args.slice(3), true));
+            return 0;
         }
         try {
             io.out(formatPrintf(args[0]!, args.slice(1)));
             return 0;
         } catch (error) {
+            // Like bash: say what was wrong, print the number as 0 and carry on.
             io.err(`bash: printf: ${(error as Error).message}\n`);
+            io.out(formatPrintf(args[0]!, args.slice(1), true));
             return 1;
         }
     },
@@ -448,8 +474,31 @@ export const BUILTINS: Record<string, Builtin> = {
             for (const [name, value] of [...shell.vars].sort(([a], [b]) => a.localeCompare(b))) io.out(`${name}=${value}\n`);
             return 0;
         }
-        const dashes = args.indexOf("--");
-        if (dashes >= 0) shell.positional = args.slice(dashes + 1);
+        const names: Record<string, keyof Shell["options"]> = { e: "errexit", u: "nounset", x: "xtrace", errexit: "errexit", nounset: "nounset", xtrace: "xtrace", pipefail: "pipefail" };
+        for (let i = 0; i < args.length; i += 1) {
+            const arg = args[i]!;
+            if (arg === "--") {
+                shell.positional = args.slice(i + 1);
+                break;
+            }
+            if (!/^[-+][A-Za-z]+$/.test(arg)) {
+                // `set a b c` sets the positional parameters too.
+                shell.positional = args.slice(i);
+                break;
+            }
+            const on = arg.startsWith("-");
+            for (const letter of arg.slice(1)) {
+                if (letter === "o") {
+                    const option = names[args[i + 1] ?? ""];
+                    if (option === undefined) {
+                        io.err(`bash: set: ${args[i + 1] ?? ""}: invalid option name\n`);
+                        return 2;
+                    }
+                    shell.options[option] = on;
+                    i += 1;
+                } else if (names[letter]) shell.options[names[letter]] = on;
+            }
+        }
         return 0;
     },
 
@@ -479,7 +528,9 @@ export const BUILTINS: Record<string, Builtin> = {
         const newline = io.stdin.indexOf("\n");
         const line = newline < 0 ? io.stdin : io.stdin.slice(0, newline);
         io.stdin = newline < 0 ? "" : io.stdin.slice(newline + 1);
-        const words = line.split(/\s+/).filter(word => word !== "");
+        const ifs = shell.vars.get("IFS");
+        const separators = ifs === undefined || ifs === "" ? /\s+/ : new RegExp(`[${ifs.replace(/[\]\\^-]/g, "\\$&")}]+`);
+        const words = line.split(separators).filter(word => word !== "");
         names.forEach((name, index) => {
             const last = index === names.length - 1;
             shell.setVar(name, last ? words.slice(index).join(" ") : (words[index] ?? ""));
@@ -561,7 +612,19 @@ export const BUILTINS: Record<string, Builtin> = {
 
     type({ shell, args, io }) {
         let status = 0;
+        const brief = args.includes("-t");
+        const KEYWORDS = ["if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "function", "in", "time", "[[", "]]", "{", "}", "!"];
         for (const name of args.filter(arg => !arg.startsWith("-"))) {
+            if (brief) {
+                const kind = shell.aliases.has(name) ? "alias" : KEYWORDS.includes(name) ? "keyword" : shell.funcs.has(name) ? "function" : BUILTINS[name] ? "builtin" : findInPath(shell, name) ? "file" : null;
+                if (kind) io.out(`${kind}\n`);
+                else status = 1;
+                continue;
+            }
+            if (KEYWORDS.includes(name)) {
+                io.out(`${name} is a shell keyword\n`);
+                continue;
+            }
             const alias = shell.aliases.get(name);
             if (alias !== undefined) io.out(`${name} is aliased to \`${alias}'\n`);
             else if (shell.funcs.has(name)) io.out(`${name} is a function\n`);
@@ -596,7 +659,7 @@ export const BUILTINS: Record<string, Builtin> = {
     },
 
     test({ shell, args, io }) {
-        const result = evaluateTest(shell, args, undefined, io);
+        const result = evaluateTest(shell, args, undefined, io, "test");
         return result === null ? 2 : result ? 0 : 1;
     },
     "["({ shell, args, io }) {
@@ -608,7 +671,7 @@ export const BUILTINS: Record<string, Builtin> = {
         return result === null ? 2 : result ? 0 : 1;
     },
     "[["({ shell, args, io, patterns }) {
-        const result = evaluateTest(shell, args, patterns?.map(unescapeKeep), io);
+        const result = evaluateTest(shell, args, patterns?.map(unescapeKeep), io, "[[");
         return result === null ? 2 : result ? 0 : 1;
     },
 
@@ -680,9 +743,28 @@ export const BUILTINS: Record<string, Builtin> = {
         io.err("sudo: not available in this practice shell. You are the normal user, which is what the lessons are about.\n");
         return 1;
     },
-    umask({ io }) {
-        io.out("0022\n");
+    umask({ shell, args, io }) {
+        const value = args.find(arg => !arg.startsWith("-"));
+        if (value === undefined) {
+            io.out(`${shell.vfs.umask.toString(8).padStart(4, "0")}\n`);
+            return 0;
+        }
+        if (!/^[0-7]{1,4}$/.test(value)) {
+            io.err(`bash: umask: ${value}: octal number out of range\n`);
+            return 1;
+        }
+        shell.vfs.umask = parseInt(value, 8) & 0o777;
         return 0;
+    },
+    /** `time command`: runs it and reports how long it took (nothing takes long in here). */
+    time({ shell, args, io }) {
+        const status = args.length === 0 ? 0 : shell.dispatch(args, io);
+        io.err("\nreal\t0m0.003s\nuser\t0m0.001s\nsys\t0m0.001s\n");
+        return status;
+    },
+    shopt({ args, io }) {
+        if (args.length > 0) io.err("shopt: the optional shell behaviours (globstar, nullglob, ...) are not simulated here\n");
+        return args.length > 0 ? 1 : 0;
     },
     trap: () => 0,
     hash: () => 0,
@@ -704,11 +786,15 @@ function unescapeKeep(text: string): string {
     return text;
 }
 
+/** A job spec as bash reads it: `%1`, `%%` or `%+` (the current job), `%-` (the one before), `%sleep`, `%?500`. */
 function pickJob(shell: Shell, spec: string | undefined) {
     const jobs = shell.world.jobs;
-    if (!spec) return jobs[jobs.length - 1];
-    const id = Number(spec.replace(/^%/, ""));
-    return jobs.find(job => job.id === id);
+    const text = (spec ?? "").replace(/^%/, "");
+    if (text === "" || text === "%" || text === "+") return jobs[jobs.length - 1];
+    if (text === "-") return jobs[jobs.length - 2] ?? jobs[jobs.length - 1];
+    if (/^[0-9]+$/.test(text)) return jobs.find(job => job.id === Number(text));
+    if (text.startsWith("?")) return jobs.find(job => job.cmd.includes(text.slice(1)));
+    return jobs.find(job => job.cmd.startsWith(text));
 }
 
 export function findInPath(shell: Shell, name: string): string | null {

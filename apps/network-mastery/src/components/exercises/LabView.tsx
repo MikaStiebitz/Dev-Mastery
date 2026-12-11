@@ -106,6 +106,7 @@ export function LabView({ exercise, onSolved }: { exercise: LabExercise; onSolve
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
                         {t("lab.reset")}
                     </button>
+                    {!solved && <p className="text-gm-ink-dim text-xs leading-snug">{t("lab.volatile")}</p>}
                 </aside>
             </div>
         </ExerciseFrame>

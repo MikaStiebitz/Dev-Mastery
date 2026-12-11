@@ -100,6 +100,14 @@ const terminal = {
     "terminal.status.behind": "alınacak commit",
     "terminal.status.clean": "temiz",
     "terminal.status.noRepo": "depo yok",
+    "terminal.simulationNote": "⚠️ Not: Bu, öğrenmek için basitleştirilmiş bir Git simülasyonudur. Bazı komutlar gerçek Git'ten farklı davranabilir.",
+    "terminal.nextNotInPlayground": "'next' yalnızca bir seviyenin içinde çalışır. Playground'da seviye yok.",
+    "terminal.nextNeedsCompletion": "Henüz değil: Önce bu seviyenin hedeflerini tamamla, sonra 'next' seni ileri götürür.",
+    "terminal.openingEditor": "{file} düzenleyicide açılıyor...",
+    "terminal.commandField": "Terminal komutu",
+    "terminal.runCommand": "Komutu çalıştır",
+    "editor.noFiles": "Burada henüz dosya yok.",
+    "commit.suggestedEmojis": "Önerilen emojiler:",
 };
 
 export default terminal;

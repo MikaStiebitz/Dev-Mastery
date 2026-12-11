@@ -22,12 +22,12 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
     };
     return (
         <figure className="gm-inset overflow-hidden">
-            <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 px-3 py-1.5">
+            <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 py-0.5 ps-3 pe-1.5">
                 <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label ?? "code"}</span>
                 <button
                     type="button"
                     onClick={copy}
-                    className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold focus-visible:outline-2">
+                    className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-semibold focus-visible:outline-2">
                     {copied ? (
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
@@ -39,6 +39,61 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
             <pre className="gm-scroll overflow-x-auto p-3.5 font-[family-name:var(--font-code)] text-[0.82rem] leading-relaxed">
                 <code>{code}</code>
             </pre>
+        </figure>
+    );
+}
+
+export type FormulaPart = { aligned: true; text: string } | { aligned: false; lines: string[][] };
+
+/**
+ * A formula's paragraphs (split at blank lines). A matrix or a diagram is drawn with spaces, so it
+ * keeps every one of them (`aligned`); in an ordinary line, a wide gap separates formulas that
+ * stand side by side, and those may wrap below each other on a narrow screen.
+ */
+export function formulaParts(tex: string): FormulaPart[] {
+    return tex.split(/\n[ \t]*\n/).map(paragraph => {
+        const lines = paragraph.split("\n");
+        const aligned =
+            lines.length > 1 &&
+            (lines.some(line => /^\s+\S/.test(line)) || lines.every(line => /^\|.*\|$/.test(line.trim())));
+        if (aligned) return { aligned: true, text: paragraph };
+        return { aligned: false, lines: lines.map(line => line.trim().split(/\s{3,}/)) };
+    });
+}
+
+function Formula({ tex, note }: { tex: string; note?: string }) {
+    return (
+        <figure className="bg-gm-deep border-gm-grape-edge grid gap-1.5 rounded-[0.9rem] border-2 px-4 py-3.5 text-center">
+            <div className="text-gm-cyan grid min-w-0 gap-3 font-[family-name:var(--font-code)] text-[1.15rem] leading-relaxed font-bold">
+                {formulaParts(tex).map((part, index) =>
+                    part.aligned ? (
+                        // Focusable, so a matrix wider than a phone can be scrolled with the keyboard too.
+                        <pre
+                            key={index}
+                            tabIndex={0}
+                            className="gm-scroll focus-visible:outline-gm-cyan mx-auto max-w-full overflow-x-auto rounded-sm py-1 text-start font-[family-name:var(--font-code)] text-[clamp(0.8rem,2.9vw,1.15rem)] leading-snug focus-visible:outline-2 focus-visible:outline-offset-2">
+                            {part.text}
+                        </pre>
+                    ) : (
+                        <div key={index} className="grid gap-0.5">
+                            {part.lines.map((chunks, line) => (
+                                <p key={line} className="flex flex-wrap justify-center gap-x-8">
+                                    {chunks.map((chunk, at) => (
+                                        <span key={at} className="[overflow-wrap:anywhere]">
+                                            {chunk}
+                                        </span>
+                                    ))}
+                                </p>
+                            ))}
+                        </div>
+                    ),
+                )}
+            </div>
+            {note && (
+                <figcaption className="text-gm-ink-soft text-sm leading-relaxed">
+                    <RichText text={note} />
+                </figcaption>
+            )}
         </figure>
     );
 }
@@ -81,16 +136,10 @@ function BlockView({ block }: { block: Block }) {
             return <CodeBlock code={block.code} label={block.label} />;
         case "formula":
             return (
-                <figure className="bg-gm-deep border-gm-grape-edge grid gap-1.5 rounded-[0.9rem] border-2 px-4 py-3.5 text-center">
-                    <p className="text-gm-cyan font-[family-name:var(--font-code)] text-[1.15rem] leading-relaxed font-bold [overflow-wrap:anywhere] whitespace-pre-line">
-                        {block.tex}
-                    </p>
-                    {block.note && (
-                        <figcaption className="text-gm-ink-soft text-sm leading-relaxed">
-                            <RichText text={pick(block.note)} />
-                        </figcaption>
-                    )}
-                </figure>
+                <Formula
+                    tex={typeof block.tex === "string" ? block.tex : pick(block.tex)}
+                    note={block.note ? pick(block.note) : undefined}
+                />
             );
         case "demo":
             return <Demo demo={block.demo} caption={block.caption} />;

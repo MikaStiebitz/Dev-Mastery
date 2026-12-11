@@ -54,7 +54,7 @@ export function TabBar<T extends string>({
                         aria-selected={selected}
                         tabIndex={selected ? 0 : -1}
                         onClick={() => onChange(tab.id)}
-                        className={`focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-full px-3 text-xs font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 ${
+                        className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-full px-3 text-xs font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 ${
                             selected ? "bg-gm-grape text-gm-ink" : "text-gm-ink-dim hover:bg-gm-deep hover:text-gm-ink"
                         }`}>
                         {tab.label}

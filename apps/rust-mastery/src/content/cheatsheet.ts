@@ -17,7 +17,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["const MAX: u32 = 10;", L("A compile-time constant, always typed", "Eine Konstante zur Compile-Zeit, immer mit Typ")],
                     ["let x = x + 1;", L("Shadowing: a new x hides the old one", "Shadowing: ein neues x verdeckt das alte")],
                 ],
-                examples: [["let n: u8 = 255;\nlet m = n.checked_add(1); // None", L("Overflow is explicit, not silent", "Überlauf ist ausdrücklich, nicht still")]],
+                examples: [["let n: u8 = 255;\nlet m = n.checked_add(1); // None", L("Overflow at run time: + panics (debug) or wraps (release)", "Überlauf zur Laufzeit: + panickt (Debug) oder läuft über (Release)")]],
             },
             {
                 id: "types",
@@ -71,11 +71,11 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
     },
     {
         id: "ownership",
-        title: L("Ownership", "Besitz"),
+        title: L("Ownership", "Ownership"),
         entries: [
             {
                 id: "ownership-rules",
-                name: L("Ownership", "Besitz"),
+                name: L("Ownership", "Ownership"),
                 summary: L("Each value has one owner. When the owner goes out of scope, the value is dropped.", "Jeder Wert hat einen Besitzer. Verlässt der Besitzer den Gültigkeitsbereich, wird der Wert freigegeben."),
                 parts: [
                     ["let b = a;", L("Move: a can no longer be used (for types without Copy)", "Verschieben: a ist nicht mehr nutzbar (bei Typen ohne Copy)")],

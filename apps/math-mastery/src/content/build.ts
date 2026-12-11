@@ -49,6 +49,13 @@ export function fracTex(p: number, q: number): string {
     return `${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{${b}}`;
 }
 
+/** p/q as it stands and, when that is not the same, reduced: "\frac{4}{6} = \frac{2}{3}", or just "\frac{3}{4}". */
+export function fracSteps(p: number, q: number): string {
+    const raw = `${p < 0 !== q < 0 && p !== 0 ? "-" : ""}\\frac{${Math.abs(p)}}{${Math.abs(q)}}`;
+    const reduced = fracTex(p, q);
+    return raw === reduced ? raw : `${raw} = ${reduced}`;
+}
+
 /**
  * A polynomial from its coefficients, highest power first: [2, -3, 1] → "2x^2 - 3x + 1". With
  * `input` it is written the way the parser reads it (2x^2-3x+1), otherwise as LaTeX.

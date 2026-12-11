@@ -4,6 +4,7 @@ import { RequirementChecklist } from "@mastery/ui/RequirementChecklist";
 import { useEffect, useMemo } from "react";
 
 import { RichText } from "~/components/RichText";
+import { TaskStatusBar } from "~/components/level/TaskStatusBar";
 import { WorkbenchView } from "~/components/workbench/Workbench";
 import type { ExamTask } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
@@ -37,6 +38,7 @@ export function ExamTaskView({ task, onResult }: { task: ExamTask; onResult: (id
                 {result.solved && result.onlyHere && <p className="text-gm-gold text-sm">{t("task.onlyHere")}</p>}
             </section>
             <WorkbenchView wb={wb} docIds={task.docs} clock={task.clock} />
+            <TaskStatusBar result={result} labels={items.map(item => item.label)} onReset={wb.reset} />
         </div>
     );
 }

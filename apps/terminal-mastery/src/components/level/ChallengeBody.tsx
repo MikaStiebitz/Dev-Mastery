@@ -9,7 +9,7 @@ import { ScriptEditor } from "~/components/terminal/ScriptEditor";
 import { TerminalView, type TerminalHandle } from "~/components/terminal/TerminalView";
 import { useI18n } from "~/contexts/LanguageContext";
 import type { Level } from "~/content";
-import { check, newSession, type Verdict } from "~/engine/grade";
+import { check, countsAsMistake, newSession, noteFor, type Verdict } from "~/engine/grade";
 import type { RunResult } from "~/shell/session";
 
 const EMPTY_RESULT: RunResult = { line: "", chunks: [], stdout: "", stderr: "", status: 0, mistake: false, editor: null, clear: false };
@@ -50,15 +50,27 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
             else if (verdict.reason === "hidden") setMessage(t("level.verdict.hidden"));
             else if (verdict.reason === "script") {
                 const ran = scriptFile !== null && result.line.includes(scriptFile.replace(/^.*\//, ""));
-                setMessage(explicit || ran ? (verdict.detail === "missing" ? t("level.verdict.scriptMissing") : t("level.verdict.script")) : null);
-            } else setMessage(null);
+                const text =
+                    verdict.detail === "missing"
+                        ? t("level.verdict.scriptMissing")
+                        : verdict.detail === "mode"
+                          ? t("level.verdict.scriptMode", { file: scriptFile ?? "" })
+                          : verdict.detail === "status"
+                            ? t("level.verdict.scriptStatus", { call: verdict.call ?? "", status: verdict.status ?? 0 })
+                            : t("level.verdict.script", { call: verdict.call ?? "" });
+                setMessage(explicit || ran ? text : null);
+            } else {
+                // Not right yet: say so only where the level knows this near miss.
+                const note = explicit ? undefined : noteFor(level, session, result);
+                setMessage(note ? pick(note.say) : null);
+            }
         },
-        [level, session, solved, onSolved, mistakes, solutionShown, scriptFile, t],
+        [level, session, solved, onSolved, mistakes, solutionShown, scriptFile, t, pick],
     );
 
     function onRun(result: RunResult) {
         setVersion(v => v + 1);
-        if (result.mistake) setMistakes(count => count + 1);
+        if (countsAsMistake(level, result)) setMistakes(count => count + 1);
         evaluate(result, false);
     }
 

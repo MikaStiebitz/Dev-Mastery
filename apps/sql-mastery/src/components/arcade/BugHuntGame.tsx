@@ -61,7 +61,7 @@ function BugRoundView({ round, revealed, resolve }: RoundProps<BugPuzzle>) {
                                 disabled={revealed || wrongTap}
                                 aria-label={t("arcade.bug.word", { index: index + 1, word: word.text })}
                                 data-testid={word.bug ? "bug-word" : "word"}
-                                className={`focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-md border-2 px-1 py-0.5 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-1 disabled:cursor-default motion-reduce:transition-none ${tone}`}>
+                                className={`focus-visible:outline-gm-cyan min-h-11 min-w-8 cursor-pointer rounded-md border-2 px-1.5 py-0.5 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-1 disabled:cursor-default motion-reduce:transition-none ${tone}`}>
                                 {word.text}
                             </button>
                         );

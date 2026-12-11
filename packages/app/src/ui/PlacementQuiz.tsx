@@ -5,10 +5,12 @@ import { ArrowRight, Check, Gauge, Timer, X } from "lucide-react";
 import {
     useCallback,
     useEffect,
+    useId,
     useRef,
     useState,
     type ComponentType,
     type KeyboardEvent,
+    type MouseEvent,
     type ReactNode,
 } from "react";
 
@@ -39,6 +41,9 @@ const DefaultLink: LinkLike = ({ href, className, onClick, children }) => (
 
 const LETTERS = ["A", "B", "C", "D"];
 
+/** Seconds left at which a screen reader is told the time, so the clock is heard without reading every tick. */
+const TIME_CALLS = [30, 10];
+
 /** How many questions one run asks from this bank. */
 export function quizLength(bank: readonly QuizQuestion[]): number {
     return (Object.keys(QUIZ_PER_TIER) as Tier[]).reduce(
@@ -63,6 +68,9 @@ export interface QuizRunnerProps {
  * One run of the quiz: sampled questions, one at a time, against a one-minute clock. A click answers
  * and moves on (no feedback in between, the clock is short); "I don't know" skips. When the time is up
  * the rest counts as not known. Keys 1 to 4 pick an option.
+ *
+ * The next question appears under the pointer the moment one is answered, so the second click of a
+ * double click and a held-down key are ignored: they would answer a question nobody has read yet.
  */
 export function QuizRunner({ bank, language, t, onDone, onCancel, random, seconds = QUIZ_SECONDS }: QuizRunnerProps) {
     // Sampled once per mount: a new run is a new mount.
@@ -92,6 +100,12 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
         if (next.length >= items.length) finish(next, false);
     };
 
+    /** A click answers; the later clicks of a double or triple click (`detail` counts them) do not. */
+    const answerOnClick = (picked: number | null) => (event: MouseEvent) => {
+        if (event.detail > 1) return;
+        answer(picked);
+    };
+
     useEffect(() => {
         const tick = () => {
             const remaining = Math.max(0, deadline - Date.now());
@@ -102,9 +116,10 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
         return () => window.clearInterval(timer);
     }, [deadline, answers, finish]);
 
-    // Each new question takes the focus, so a screen reader reads it and the keys 1 to 4 work at once.
+    // Each question takes the focus, the first one too (the button that started the run is gone by
+    // then), so a screen reader reads it and the keys 1 to 4 work at once.
     useEffect(() => {
-        if (index > 0) promptRef.current?.focus();
+        promptRef.current?.focus({ preventScroll: index === 0 });
     }, [index]);
 
     if (!item) return null;
@@ -112,8 +127,12 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
     const secondsLeft = Math.ceil(left / 1000);
     const share = left / (seconds * 1000);
     const urgent = secondsLeft <= 10;
+    // The latest mark the clock has passed, said once each (the text only changes at a mark).
+    const timeCall = TIME_CALLS.filter(mark => mark < seconds && secondsLeft <= mark).pop();
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        // A held key repeats, and Ctrl+1 or Alt+1 belong to the browser.
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
         const position = Number(event.key) - 1;
         if (!Number.isInteger(position) || position < 0 || position >= order.length) return;
         if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) return;
@@ -131,6 +150,11 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
                     className={`inline-flex items-center gap-1 tabular-nums ${urgent ? "text-gm-coral" : "text-gm-ink-soft"}`}>
                     <Timer className="h-3.5 w-3.5" aria-hidden="true" />
                     {t("quiz.timeLeft", { seconds: secondsLeft })}
+                </span>
+                {/* A timer is silent by default (a tick a second would drown the question); these two
+                    calls are not. */}
+                <span role="status" className="sr-only">
+                    {timeCall === undefined ? "" : t("quiz.timeCall", { seconds: timeCall })}
                 </span>
             </div>
             <div className="bg-gm-void border-gm-line mt-2 h-2 overflow-hidden rounded-full border" aria-hidden="true">
@@ -159,7 +183,7 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
                         <button
                             key={optionIndex}
                             type="button"
-                            onClick={() => answer(optionIndex)}
+                            onClick={answerOnClick(optionIndex)}
                             className="group border-gm-line bg-gm-deep text-gm-ink hover:border-gm-cyan focus-visible:outline-gm-cyan flex min-h-11 cursor-pointer items-center gap-3 rounded-[0.85rem] border-2 px-3 py-2 text-start text-sm transition-colors duration-150 focus-visible:outline-2">
                             <span
                                 className="border-gm-line text-gm-ink-dim group-hover:text-gm-cyan inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs font-bold"
@@ -177,7 +201,7 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
             <div className="mt-3 flex flex-wrap items-center gap-x-5">
                 <button
                     type="button"
-                    onClick={() => answer(null)}
+                    onClick={answerOnClick(null)}
                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer text-sm underline underline-offset-4 focus-visible:outline-2">
                     {t("quiz.skip")}
                 </button>
@@ -239,13 +263,35 @@ function TopicList({
 /** What a run showed: the score, the topics known and still to learn, and every answer to look up. */
 export function QuizSummary({ result, language, t, timedOut = false, action }: QuizSummaryProps) {
     const { known, missed } = quizTopics(result);
+    const scoreRef = useRef<HTMLParagraphElement>(null);
+    const timeUpId = useId();
+
+    // The question that had the focus is gone. Where nothing else took it (it fell back to the page
+    // or to the dialog around this), the score takes it, so a screen reader reads the result and Tab
+    // goes on to the start link. A live region that arrives together with its text is often not read.
+    useEffect(() => {
+        const score = scoreRef.current;
+        const active = document.activeElement;
+        if (score && (!active || active === document.body || active.contains(score))) {
+            score.focus({ preventScroll: true });
+        }
+    }, []);
+
     return (
-        <div className="mt-4" aria-live="polite">
-            <p className="text-gm-ink flex items-center gap-2 text-lg font-bold">
+        <div className="mt-4">
+            <p
+                ref={scoreRef}
+                tabIndex={-1}
+                aria-describedby={timedOut ? timeUpId : undefined}
+                className="text-gm-ink flex items-center gap-2 text-lg font-bold outline-none">
                 <Gauge className="text-gm-cyan h-5 w-5" aria-hidden="true" />
                 {t("quiz.score", { correct: result.correct, total: result.total })}
             </p>
-            {timedOut && <p className="text-gm-ink-dim mt-1 text-sm">{t("quiz.timeUp")}</p>}
+            {timedOut && (
+                <p id={timeUpId} className="text-gm-ink-dim mt-1 text-sm">
+                    {t("quiz.timeUp")}
+                </p>
+            )}
 
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -269,7 +315,7 @@ export function QuizSummary({ result, language, t, timedOut = false, action }: Q
             {action}
 
             <details className="group mt-3">
-                <summary className="text-gm-cyan hover:text-gm-ink min-h-11 cursor-pointer py-2 text-sm underline underline-offset-4">
+                <summary className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan min-h-11 cursor-pointer rounded py-2 text-sm underline underline-offset-4 focus-visible:outline-2">
                     {t("quiz.review")}
                 </summary>
                 <ol className="mt-1 grid gap-2.5">

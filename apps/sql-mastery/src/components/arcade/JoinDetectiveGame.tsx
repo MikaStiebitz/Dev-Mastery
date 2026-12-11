@@ -40,7 +40,7 @@ function JoinRoundView({ round, revealed, resolve }: RoundProps<JoinRound>) {
                 <TableView table={pair.left} />
                 <TableView table={pair.right} />
             </div>
-            <SqlBlock code={query} className="data-frame" />
+            <SqlBlock code={query} className="data-frame [overflow-wrap:anywhere] whitespace-pre-wrap" />
             {showRows && (
                 <MiniTableView
                     name={t("arcade.join.rows")}

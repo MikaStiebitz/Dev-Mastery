@@ -70,6 +70,8 @@ export function TerminalInput({
                         className={`relative h-11 w-full border-0 bg-transparent px-0 shadow-none focus-visible:outline-0 ${INPUT_TYPE}`}
                         style={{ color: theme.text, caretColor: theme.prompt }}
                         placeholder={t("terminal.enterCommand")}
+                        aria-label={t("terminal.commandField")}
+                        data-terminal-input=""
                         autoComplete="off"
                         spellCheck="false"
                         inputMode="text"
@@ -101,7 +103,7 @@ export function TerminalInput({
                     variant="ghost"
                     className="flex-shrink-0 hover:bg-black/20"
                     style={{ color: theme.prompt }}
-                    aria-label={t("terminal.enterCommand")}>
+                    aria-label={t("terminal.runCommand")}>
                     <Send className="h-4 w-4" aria-hidden="true" />
                 </Button>
             </form>

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExprTask, GraphTask, NumberTask, PointsTask, SetTask } from "~/content/types";
-import { gradeTask, readNumber, solutionOf, splitSet } from "~/lib/check";
+import { gradeTask, prettyInput, readNumber, solutionOf, splitSet } from "~/lib/check";
 import { parse } from "~/lib/math/expr";
 import { isCollected, isExpanded, isFactored } from "~/lib/check";
 
@@ -56,9 +56,135 @@ describe("number answers", () => {
         expect(typed(task, "1", "3")).toMatchObject({ correct: false, wrongFields: [1] });
     });
 
-    it("reads integers strictly", () => {
+    it("reads a mixed number as a whole plus a fraction, never as one long numerator", () => {
+        expect(typed(numberTask(1.5), "1 1/2").correct).toBe(true);
+        expect(typed(numberTask(5.5), "1 1/2").correct).toBe(false);
+        expect(typed(numberTask(-1.5), "-1 1/2").correct).toBe(true);
+        expect(typed(numberTask("7/4", "fraction"), "1 3/4").correct).toBe(true);
+        expect(typed(numberTask("7/4", "fraction"), "1 6/8")).toMatchObject({ correct: false, reason: "not-reduced" });
+        const improper: NumberTask = { ...numberTask(1), fields: [{ answer: "7/4", form: "fraction", noMixed: true }] };
+        expect(typed(improper, "1 3/4")).toMatchObject({ correct: false, reason: "not-fraction" });
+        expect(typed(improper, "7/4").correct).toBe(true);
+        expect(typed(numberTask("7/2", "exact"), "3 1/2").correct).toBe(true);
+    });
+
+    it("reads one-character fractions, whole numbers with zero decimals and signs anywhere in a fraction", () => {
+        expect(typed(numberTask("3/4", "fraction"), "¾").correct).toBe(true);
+        expect(typed(numberTask(0.5), "½").correct).toBe(true);
+        expect(typed(numberTask(2.5), "2½").correct).toBe(true);
+        expect(typed(numberTask(5, "integer"), "5.0").correct).toBe(true);
+        expect(typed(numberTask(5, "integer"), "5,00").correct).toBe(true);
+        expect(typed(numberTask(5, "integer"), "5,5").correct).toBe(false);
+        for (const input of ["-3/4", "-(3/4)", "(-3)/4", "3/-4", "3/(-4)"])
+            expect(typed(numberTask("-3/4", "fraction"), input).correct, input).toBe(true);
+        expect(typed(numberTask("-3/4", "fraction"), "-3/-4").correct).toBe(false);
+    });
+
+    it("names the form only when the value itself is right", () => {
+        expect(typed(numberTask("3/4", "fraction"), "0.75")).toMatchObject({ correct: false, reason: "not-fraction" });
+        expect(typed(numberTask("2/3", "fraction"), "0,75")).toEqual({ correct: false, wrongFields: [0] });
+        expect(typed(numberTask(3, "integer"), "2.5").reason).toBeUndefined();
+        expect(typed(numberTask(6), "3+4").reason).toBeUndefined();
+        expect(typed(numberTask(7), "3+4")).toMatchObject({ reason: "not-literal" });
+    });
+
+    it("reads scientific notation as a number, as the lesson says", () => {
+        for (const input of ["4.2e-4", "4,2E-4", "4.2*10^-4", "4,2*10^(-4)", "4.2·10⁻⁴"])
+            expect(typed(numberTask(0.00042), input).correct, input).toBe(true);
+        expect(typed(numberTask(1000), "1e3").correct).toBe(true);
+        expect(typed(numberTask(0.00042), "4.2e-5").correct).toBe(false);
+        expect(typed(numberTask(7), "3+4")).toMatchObject({ correct: false, reason: "not-literal" });
+    });
+
+    it("takes every dash as a minus and brackets around a negative number", () => {
+        for (const form of ["integer", "literal", "fraction"] as const) {
+            expect(typed(numberTask(-7, form), "–7").correct, form).toBe(true);
+            expect(typed(numberTask(-7, form), "−7").correct, form).toBe(true);
+            expect(typed(numberTask(-7, form), "(-7)").correct, form).toBe(true);
+        }
+        expect(typed(numberTask(-7), "= -7").correct).toBe(true);
+        expect(typed(numberTask(2), "x₁ = 2").correct).toBe(true);
+    });
+
+    it("reads a percent sign as hundredths, unless the field itself counts in percent", () => {
+        expect(typed(numberTask(0.25), "25 %").correct).toBe(true);
+        expect(typed(numberTask(0.25), "0,25 %").correct).toBe(false);
+        expect(typed(numberTask("1/4", "exact"), "25%").correct).toBe(true);
+        const percent: NumberTask = { ...numberTask(25), fields: [{ answer: 25, unit: "%" }] };
+        expect(typed(percent, "25 %").correct).toBe(true);
+        expect(typed(percent, "25").correct).toBe(true);
+        expect(typed(percent, "25 Prozent").correct).toBe(true);
+        expect(typed(percent, "0.25").correct).toBe(false);
+    });
+
+    it("accepts the usual spellings of a unit and names a wrong one", () => {
+        const area: NumberTask = { ...numberTask(12), fields: [{ answer: 12, unit: "cm²" }] };
+        for (const input of ["12 cm²", "12cm^2", "12 cm2", "12"]) expect(typed(area, input).correct, input).toBe(true);
+        expect(typed(area, "12 m")).toMatchObject({ correct: false, reason: "unit" });
+        const money: NumberTask = { ...numberTask(12.5), fields: [{ answer: 12.5, unit: "€" }] };
+        for (const input of ["12,50 €", "12.5 Euro", "12,50 EUR"])
+            expect(typed(money, input).correct, input).toBe(true);
+        const litres: NumberTask = { ...numberTask(30), fields: [{ answer: 30, unit: "ℓ" }] };
+        expect(typed(litres, "30 l").correct).toBe(true);
+    });
+
+    it("reads thousands separators when that reading is the answer", () => {
+        expect(typed(numberTask(12500, "integer"), "12.500").correct).toBe(true);
+        expect(typed(numberTask(12500, "integer"), "12,500").correct).toBe(true);
+        expect(typed(numberTask(12500), "12 500").correct).toBe(true);
+        expect(typed(numberTask(12500), "12'500").correct).toBe(true);
+        expect(typed(numberTask(1250000), "1.250.000").correct).toBe(true);
+        // … and a decimal stays a decimal.
+        expect(typed(numberTask(12.5), "12.500").correct).toBe(true);
+        expect(typed(numberTask(12.5), "12,500").correct).toBe(true);
+        expect(typed(numberTask(12, "integer"), "12.500")).toMatchObject({ correct: false, reason: undefined });
+    });
+
+    it("says so when an exact value was rounded", () => {
+        expect(typed(numberTask("sqrt(2)", "exact"), "1.41")).toMatchObject({ correct: false, reason: "not-exact" });
+        expect(typed(numberTask("sqrt(2)", "exact"), "1,4142")).toMatchObject({ correct: false, reason: "not-exact" });
+        expect(typed(numberTask("pi/4", "exact"), "0.785")).toMatchObject({ correct: false, reason: "not-exact" });
+        // A sign error or an off-by-one in rounding is simply wrong.
+        expect(typed(numberTask("sqrt(2)", "exact"), "-1.41").reason).toBeUndefined();
+        expect(typed(numberTask("sqrt(2)", "exact"), "1.42").reason).toBeUndefined();
+        expect(typed(numberTask("sqrt(2)", "exact"), "1.5").reason).toBeUndefined();
+    });
+
+    it("rejects near misses of a rounded answer", () => {
+        const task = numberTask(Math.SQRT2, "literal", 0.005);
+        expect(typed(task, "1.41").correct).toBe(true);
+        expect(typed(task, "1,41").correct).toBe(true);
+        expect(typed(task, "1.4").correct).toBe(false);
+        expect(typed(task, "1.42").correct).toBe(false);
+        expect(typed(task, "-1.41").correct).toBe(false);
+    });
+
+    it("names the letter that does not belong in a number", () => {
+        expect(typed(numberTask("2*pi", "exact"), "2a")).toMatchObject({ correct: false, reason: "unit" });
+        expect(typed(numberTask("2*pi", "exact"), "a+b")).toMatchObject({ reason: "unknown-var", detail: "a" });
+    });
+
+    it("shows a solution a person would type", () => {
+        const shown = (task: NumberTask) => {
+            const solution = solutionOf(task);
+            return solution.kind === "number" ? solution.values[0] : undefined;
+        };
+        expect(shown(numberTask(1 / 3))).toBe("1/3");
+        expect(shown(numberTask(Math.PI * 4, "literal", 0.01))).toBe("12.57");
+        expect(shown(numberTask(0.875, "literal", 0.00006))).toBe("0.875");
+        expect(shown(numberTask(0.25))).toBe("0.25");
+        expect(prettyInput("6*a + -1*b", ["a", "b"])).toBe("6a - b");
+        expect(prettyInput("1*x + 6")).toBe("x + 6");
+        expect(prettyInput("-1*x^3 + -1")).toBe("-x^3 - 1");
+        expect(prettyInput("(x + 2)*(x - 3)")).toBe("(x + 2)(x - 3)");
+        expect(prettyInput("3*sqrt(7)")).toBe("3sqrt(7)");
+    });
+
+    it("reads integers strictly, but a zero after the point does not make a decimal", () => {
         expect(readNumber("3", "integer").value).toBe(3);
-        expect(readNumber("3.0", "integer").reason).toBe("not-integer");
+        expect(readNumber("3.0", "integer").value).toBe(3);
+        expect(readNumber("3.5", "integer").reason).toBe("not-integer");
+        expect(readNumber("3.01", "integer").reason).toBe("not-integer");
     });
 });
 
@@ -78,6 +204,44 @@ describe("expression answers", () => {
         expect(typedExpr(task("2x+2"), "f'(x) = 2 + 2x").correct).toBe(true);
         expect(typedExpr(task("2x+2"), "2x+3").correct).toBe(false);
         expect(typedExpr(task("x^2-1"), "(x+1)(x-1)").correct).toBe(true);
+        expect(typedExpr(task("x/2"), "½x").correct).toBe(true);
+        expect(typedExpr(task("x^3/3", { upToConstant: true }), "⅓x³ + C").correct).toBe(true);
+        expect(typedExpr(task("2.5*x"), "2½x").correct).toBe(true);
+    });
+
+    it("reads the name in front, whatever prime or subscript it carries", () => {
+        for (const input of [
+            "f´(x) = 2x+2",
+            "f′(x)=2x+2",
+            "f'(x)=2x+2",
+            "= 2x+2",
+            "y=2x+2",
+            "f_x = 2x+2",
+            "T_2(x) = 2x+2",
+        ]) {
+            expect(typedExpr(task("2x+2"), input).correct, input).toBe(true);
+        }
+        expect(typedExpr(task("2x+2"), "2x+2=0")).toMatchObject({ correct: false, reason: "parse-at", detail: "=" });
+    });
+
+    it("takes a letter in the other case when only one of the two belongs here", () => {
+        expect(typedExpr(task("x^2"), "X^2").correct).toBe(true);
+        expect(typedExpr(task("x^3/3", { upToConstant: true }), "x^3/3 + c").correct).toBe(true);
+        expect(typedExpr(task("2*A/h", { vars: ["A", "h"] }), "2a/h").correct).toBe(true);
+        // … but not when both cases are variables of the task.
+        expect(typedExpr(task("a/A", { vars: ["a", "A"] }), "A/a").correct).toBe(false);
+        expect(typedExpr(task("x^2"), "y^2")).toMatchObject({ correct: false, reason: "unknown-var", detail: "y" });
+    });
+
+    it("reads functions the way they are written on paper", () => {
+        expect(typedExpr(task("sin(2x)"), "sin 2x").correct).toBe(true);
+        expect(typedExpr(task("sin(2x)"), "sin2x").correct).toBe(true);
+        expect(typedExpr(task("sin(x)^2"), "sin^2(x)").correct).toBe(true);
+        expect(typedExpr(task("sin(x)^2"), "sin²(x)").correct).toBe(true);
+        expect(typedExpr(task("1/cos(x)^2", { domain: { x: [-1, 1] } }), "1/cos^2 x").correct).toBe(true);
+        expect(typedExpr(task("asin(x)", { domain: { x: [-0.9, 0.9] } }), "sin^-1(x)").correct).toBe(true);
+        expect(typedExpr(task("sqrt(2)*x"), "√2x").correct).toBe(true);
+        expect(typedExpr(task("1/x", { domain: { x: [0.5, 3] } }), "x⁻¹").correct).toBe(true);
     });
 
     it("rejects unknown variables with a reason", () => {
@@ -142,6 +306,59 @@ describe("solution sets", () => {
         expect(gradeTask(task(["sqrt(2)", "-sqrt(2)"]), { kind: "set", value: "√2; -√2", none: false }).correct).toBe(
             true,
         );
+    });
+});
+
+describe("solution sets as they are written at school", () => {
+    const task = (answer: (number | string)[], extra: Partial<SetTask> = {}): SetTask => ({
+        id: "t",
+        kind: "set",
+        prompt: L,
+        explain: L,
+        answer,
+        ...extra,
+    });
+    const typedSet = (t: SetTask, value: string) => gradeTask(t, { kind: "set", value, none: false });
+
+    it("reads L = {…}, subscripts, 'or' signs and ±", () => {
+        for (const input of [
+            "L = {2; -3}",
+            "L={-3;2}",
+            "𝕃 = {2; -3}",
+            "x ∈ {2; -3}",
+            "x₁ = 2; x₂ = −3",
+            "x_1=2, x_2=-3",
+            "x=2 ∨ x=-3",
+            "x1 = 2 oder x2 = –3",
+        ]) {
+            expect(typedSet(task([2, -3]), input).correct, input).toBe(true);
+        }
+        expect(typedSet(task([3, -3]), "±3").correct).toBe(true);
+        expect(typedSet(task([3, -3]), "x = ±3").correct).toBe(true);
+        expect(typedSet(task(["sqrt(2)", "-sqrt(2)"]), "±√2").correct).toBe(true);
+        expect(typedSet(task([3, -3]), "±2").correct).toBe(false);
+        expect(typedSet(task([3]), "±3").correct).toBe(false);
+    });
+
+    it("takes a typed empty set like the ticked box", () => {
+        for (const input of ["{}", "∅", "L = {}", "keine Lösung", "no solution", "keine"]) {
+            expect(typedSet(task([]), input).correct, input).toBe(true);
+            expect(typedSet(task([1]), input).correct, input).toBe(false);
+        }
+    });
+
+    it("says so when exact solutions were rounded", () => {
+        const roots = task(["(1+sqrt(5))/2", "(1-sqrt(5))/2"]);
+        expect(typedSet(roots, "1.618; -0.618")).toMatchObject({ correct: false, reason: "not-exact" });
+        expect(typedSet(roots, "1.618; 0.618").reason).toBeUndefined();
+        expect(typedSet(roots, "(1+√5)/2; (1-√5)/2").correct).toBe(true);
+        expect(typedSet(task(["sqrt(2)", "-sqrt(2)"], { tol: 0.01 }), "1.41; -1.41").correct).toBe(true);
+    });
+
+    it("splits solutions written one after the other, and reads nothing as nothing", () => {
+        expect(typedSet(task([2, -3]), "x1=2 x2=-3").correct).toBe(true);
+        expect(typedSet(task([2, -3]), "x = 2 x = -3").correct).toBe(true);
+        expect(typedSet(task([]), ";")).toMatchObject({ correct: false, reason: "parse" });
     });
 });
 

@@ -30,6 +30,7 @@ const masteryLevel1 = createLevel({
         createRequirement({
             command: "git add",
             requiresArgs: ["any"],
+            checkFileNotContains: { path: "/src/utils/shared.js", text: "<<<<<<<" },
             description: "mastery.level1.requirement2.description",
             successMessage: "mastery.level1.requirement2.success",
             id: "git-add-all",
@@ -37,8 +38,11 @@ const masteryLevel1 = createLevel({
         createRequirement({
             command: "git commit",
             requiresArgs: ["-m"],
-            // The commit has to conclude the merge, not just record something.
+            // The commit has to conclude the merge, not just record something: all three branches
+            // are in, and the conflict between two of them is resolved.
             checkMergeExists: true,
+            checkHeadContains: ["feature/auth", "feature/payments", "feature/ui"],
+            checkFileNotContains: { path: "/src/utils/shared.js", text: "<<<<<<<" },
             description: "mastery.level1.requirement3.description",
             successMessage: "mastery.level1.requirement3.success",
             id: "git-commit-message",
@@ -230,6 +234,8 @@ const masteryLevel3 = createLevel({
         createRequirement({
             command: "git cherry-pick",
             requiresArgs: ["any"],
+            // The checkout team's fix has to be on your branch afterwards.
+            checkCommitMessageContains: "Fix cart total rounding",
             description: "mastery.level3.requirement2.description",
             successMessage: "mastery.level3.requirement2.success",
             id: "git-cherry-pick",
@@ -244,6 +250,8 @@ const masteryLevel3 = createLevel({
         createRequirement({
             command: "git push",
             requiresArgs: ["--tags"],
+            // `git push origin <tag>` publishes the tag as well.
+            checkTagPushed: true,
             description: "mastery.level3.requirement4.description",
             successMessage: "mastery.level3.requirement4.success",
             id: "git-push",

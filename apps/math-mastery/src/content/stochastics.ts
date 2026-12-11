@@ -223,8 +223,8 @@ export const STOCHASTICS: readonly Level[] = [
                     ),
                     fields: [{ label: "$s \\approx$", answer: round(Math.sqrt(variance), 2), tol: 0.0051 }],
                     explain: L(
-                        `$\\bar{x} = ${mean}$, $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} = ${num(variance)}$, $s \\approx ${num(round(Math.sqrt(variance), 2))}$`,
-                        `$\\bar{x} = ${mean}$, $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} = ${num(variance)}$, $s \\approx ${num(round(Math.sqrt(variance), 2))}$`,
+                        `Mean $\\bar{x} = ${mean}$. Square each distance from it and average: $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} ${Number.isInteger(variance * 100) ? "=" : "\\approx"} ${num(round(variance, 2))}$. The root of that: $s ${Number.isInteger(Math.sqrt(variance) * 100) ? "=" : "\\approx"} ${num(round(Math.sqrt(variance), 2))}$`,
+                        `Mittelwert $\\bar{x} = ${mean}$. Jeden Abstand davon quadrieren und mitteln: $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} ${Number.isInteger(variance * 100) ? "=" : "\\approx"} ${num(round(variance, 2))}$. Die Wurzel daraus: $s ${Number.isInteger(Math.sqrt(variance) * 100) ? "=" : "\\approx"} ${num(round(Math.sqrt(variance), 2))}$`,
                     ),
                 };
             }),
@@ -743,10 +743,14 @@ export const STOCHASTICS: readonly Level[] = [
                 };
             }),
             gen("independent", rng => {
-                const pa = rng.int(1, 9) / 10;
-                const pb = rng.int(1, 9) / 10;
+                const pa = rng.int(2, 8) / 10;
+                const pb = rng.int(2, 8) / 10;
                 const independent = rng.bool();
-                const pab = independent ? round(pa * pb, 2) : round(pa * pb + rng.pick([-0.01, 0.02, 0.05]), 2);
+                // A dependent pair still needs a possible P(A ∩ B): at most the smaller of the two, at least P(A) + P(B) - 1.
+                const possible = [-0.05, -0.02, 0.02, 0.05]
+                    .map(shift => round(pa * pb + shift, 2))
+                    .filter(value => value > 0 && value <= Math.min(pa, pb) && value >= pa + pb - 1);
+                const pab = independent ? round(pa * pb, 2) : rng.pick(possible);
                 return {
                     kind: "choice",
                     prompt: L(
@@ -758,8 +762,8 @@ export const STOCHASTICS: readonly Level[] = [
                         independent ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
                     explain: L(
-                        `$P(A) \\cdot P(B) = ${num(round(pa * pb, 4))}$ ${independent ? "=" : "\\ne"} $${num(pab)}$.`,
-                        `$P(A) \\cdot P(B) = ${num(round(pa * pb, 4))}$ ${independent ? "=" : "\\ne"} $${num(pab)}$.`,
+                        `Independent means $P(A \\cap B) = P(A) \\cdot P(B)$. Here $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))}${independent ? `$, exactly $P(A \\cap B)$: independent.` : ` \\ne ${num(pab)}$: not independent.`}`,
+                        `Unabhängig heißt $P(A \\cap B) = P(A) \\cdot P(B)$. Hier ist $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))}${independent ? `$, genau $P(A \\cap B)$: unabhängig.` : ` \\ne ${num(pab)}$: nicht unabhängig.`}`,
                     ),
                 };
             }),
@@ -813,9 +817,13 @@ export const STOCHASTICS: readonly Level[] = [
         tasks: [
             gen("exactly", rng => {
                 const n = rng.int(4, 12);
-                const k = rng.int(0, n);
                 const p = rng.pick([0.1, 0.2, 0.25, 0.3, 0.5, 0.6, 0.8]);
-                const value = nCr(n, k) * p ** k * (1 - p) ** (n - k);
+                const chance = (hits: number) => nCr(n, hits) * p ** hits * (1 - p) ** (n - hits);
+                // Only outcomes that are not vanishingly rare: 0.0002 teaches nothing about rounding.
+                const k = rng.pick(
+                    Array.from({ length: n + 1 }, (_, hits) => hits).filter(hits => chance(hits) >= 0.01),
+                );
+                const value = chance(k);
                 return {
                     kind: "number",
                     prompt: L(
@@ -824,8 +832,8 @@ export const STOCHASTICS: readonly Level[] = [
                     ),
                     fields: [{ answer: round(value, 4), tol: 0.00006 }],
                     explain: L(
-                        `$\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(1 - p)}^{${n - k}} \\approx ${num(round(value, 4))}$`,
-                        `$\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(1 - p)}^{${n - k}} \\approx ${num(round(value, 4))}$`,
+                        `$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$: $\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} = ${nCr(n, k)} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} \\approx ${num(round(value, 4))}$`,
+                        `$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$: $\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} = ${nCr(n, k)} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} \\approx ${num(round(value, 4))}$`,
                     ),
                 };
             }),
@@ -875,12 +883,20 @@ export const STOCHASTICS: readonly Level[] = [
                         en: "drawing 5 cards from a deck without putting back and counting aces",
                         de: "5 Karten ohne Zurücklegen ziehen und die Asse zählen",
                         ok: false,
+                        why: L(
+                            "Without putting back, the chance of an ace changes with every card drawn: p is not the same each time, so not binomial.",
+                            "Ohne Zurücklegen ändert sich die Chance auf ein Ass mit jeder gezogenen Karte: p ist nicht jedes Mal gleich, also nicht binomialverteilt.",
+                        ),
                     },
                     { en: "20 coin flips, counting heads", de: "20 Münzwürfe, Kopf zählen", ok: true },
                     {
                         en: "rolling a die until the first six and counting the rolls",
                         de: "würfeln bis zur ersten Sechs und die Würfe zählen",
                         ok: false,
+                        why: L(
+                            "The number of rolls is not fixed in advance; it is what you count. A binomial distribution needs a fixed n.",
+                            "Die Anzahl der Würfe steht nicht vorher fest; sie ist das, was gezählt wird. Eine Binomialverteilung braucht ein festes n.",
+                        ),
                     },
                 ];
                 const c = rng.pick(cases);
@@ -896,10 +912,11 @@ export const STOCHASTICS: readonly Level[] = [
                               "Fixed number of independent trials, same p each time: binomial.",
                               "Feste Anzahl unabhängiger Versuche, jedes Mal gleiches p: binomialverteilt.",
                           )
-                        : L(
+                        : (c.why ??
+                          L(
                               "Either p changes from trial to trial or the number of trials is not fixed: not binomial.",
                               "Entweder ändert sich p von Versuch zu Versuch, oder die Anzahl der Versuche steht nicht fest: nicht binomialverteilt.",
-                          ),
+                          )),
                 };
             }),
         ],

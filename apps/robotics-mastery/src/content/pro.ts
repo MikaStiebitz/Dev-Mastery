@@ -36,7 +36,7 @@ export const PRO: CourseContent = {
                         "**Regelung** (geschlossener Kreis) misst, wo der Roboter wirklich ist, vergleicht das mit dem Soll und korrigiert. Die Differenz ist der **Fehler** e = Sollwert − Messwert. Der Regler macht aus dem Fehler einen Motorbefehl, viele Male pro Sekunde.",
                     ),
                 },
-                { type: "formula", tex: "setpoint → (−) → controller → motor → robot → sensor ┐\n             ↑__________________________________________┘", note: l("The loop: the sensor's value is subtracted from the setpoint.", "Der Kreis: Der Sensorwert wird vom Sollwert abgezogen.") },
+                { type: "formula", tex: l("setpoint → (−) → controller → motor → robot → sensor ┐\n            ↑________________________________________┘", "Sollwert → (−) → Regler → Motor → Roboter → Sensor ┐\n            ↑______________________________________┘"), note: l("The loop: the sensor's value is subtracted from the setpoint.", "Der Kreis: Der Sensorwert wird vom Sollwert abgezogen.") },
                 {
                     type: "table",
                     head: [l("Term", "Begriff"), l("Meaning", "Bedeutung")],
@@ -171,8 +171,8 @@ export const PRO: CourseContent = {
                 criteria: { overshoot: 5, settling: 1.5, steadyError: 0.01 },
                 reference: { kp: 25, ki: 15, kd: 8 },
                 explain: l(
-                    "Without I the error stays at 5 N / Kp = 0.25 m. A moderate Ki (about 10 to 20) builds up exactly the 5 N the motor needs. Too much Ki and it overshoots slowly and badly: the integral keeps pushing after the target is reached. This simulation stops integrating while the motor is at its limit (anti-windup), as good controllers do.",
-                    "Ohne I bleibt der Fehler bei 5 N / Kp = 0,25 m. Ein mäßiges Ki (etwa 10 bis 20) baut genau die 5 N auf, die der Motor braucht. Zu viel Ki und es schießt langsam und kräftig über: Das Integral drückt weiter, auch wenn das Ziel erreicht ist. Diese Simulation hört auf zu integrieren, solange der Motor am Limit ist (Anti-Windup), wie es gute Regler tun.",
+                    "Without I the error stays at 5 N / Kp = 0.25 m. A moderate Ki (about 10 to 14 with Kp = 20 and Kd = 6, a bit more with stronger P and D) builds up exactly the 5 N the motor needs. Too much Ki and it overshoots slowly and badly: the integral keeps pushing after the target is reached. This simulation stops integrating while the motor is at its limit (anti-windup), as good controllers do.",
+                    "Ohne I bleibt der Fehler bei 5 N / Kp = 0,25 m. Ein mäßiges Ki (etwa 10 bis 14 bei Kp = 20 und Kd = 6, mit stärkerem P und D etwas mehr) baut genau die 5 N auf, die der Motor braucht. Zu viel Ki und es schießt langsam und kräftig über: Das Integral drückt weiter, auch wenn das Ziel erreicht ist. Diese Simulation hört auf zu integrieren, solange der Motor am Limit ist (Anti-Windup), wie es gute Regler tun.",
                 ),
             },
         },
@@ -486,7 +486,7 @@ export const PRO: CourseContent = {
                     ],
                 },
                 { type: "h", text: l("The complementary filter", "Der Komplementärfilter") },
-                { type: "formula", tex: "angle = α · (angle + gyro · Δt) + (1 − α) · accel", note: l("α close to 1 trusts the gyro in the short term; the small (1 − α) share of the accelerometer slowly pulls out the drift.", "α nahe 1 vertraut kurzfristig dem Gyro; der kleine Anteil (1 − α) des Beschleunigungssensors zieht die Drift langsam heraus.") },
+                { type: "formula", tex: l("angle = α · (angle + gyro · Δt) + (1 − α) · accel", "Winkel = α · (Winkel + Gyro · Δt) + (1 − α) · Accel"), note: l("α close to 1 trusts the gyro in the short term; the small (1 − α) share of the accelerometer slowly pulls out the drift.", "α nahe 1 vertraut kurzfristig dem Gyro; der kleine Anteil (1 − α) des Beschleunigungssensors zieht die Drift langsam heraus.") },
                 { type: "demo", demo: "filter", caption: l("Grey: the true angle. Slide α and watch noise and drift trade places.", "Grau: der wahre Winkel. Schieb α und sieh, wie Rauschen und Drift die Plätze tauschen.") },
                 {
                     type: "callout",

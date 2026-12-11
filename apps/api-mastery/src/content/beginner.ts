@@ -1,4 +1,4 @@
-import { got, L, listIds, objective, responseHeader, sameList, sameSet, sent, truth } from "./dsl";
+import { followed, got, L, listIds, objective, responseHeader, sameList, sameSet, sent, truth, unchanged } from "./dsl";
 import type { CourseDef } from "./types";
 
 /**
@@ -11,7 +11,7 @@ const JSON_HEADER = [["Content-Type", "application/json"]] as const;
 export const beginner: CourseDef = {
     id: "beginner",
     tier: "beginner",
-    title: L("HTTP & REST basics", "HTTP & REST Grundlagen"),
+    title: L("HTTP & REST basics", "HTTP- & REST-Grundlagen"),
     description: L(
         "Send your first request, read status codes, filter lists and change data with POST, PATCH and DELETE.",
         "Schick deinen ersten Request, lies Statuscodes, filtere Listen und ändere Daten mit POST, PATCH und DELETE.",
@@ -469,12 +469,8 @@ export const beginner: CourseDef = {
                 objective("year", L("Book 4 has the year 1935", "Buch 4 hat das Jahr 1935"), c => c.world.books.find(book => book.id === 4)?.year === 1935),
                 objective(
                     "rest",
-                    L("Its title and rating are unchanged", "Titel und Bewertung sind unverändert"),
-                    c => {
-                        const now = c.world.books.find(book => book.id === 4);
-                        const before = c.baseline.books.find(book => book.id === 4);
-                        return Boolean(now && before && now.title === before.title && now.rating === before.rating);
-                    },
+                    L("Everything else about book 4 is unchanged", "Alles andere an Buch 4 ist unverändert"),
+                    c => unchanged(c, 4, ["year"]),
                 ),
             ],
             solve: api => void api.send("PATCH", "/books/4", { json: { year: 1935 } }),
@@ -551,11 +547,7 @@ export const beginner: CourseDef = {
                 objective(
                     "followed",
                     L("Afterwards the address from Location answered 200", "Danach antwortete die Adresse aus Location mit 200"),
-                    c => {
-                        const move = got(c, "GET", "/v1/books/2", 301)[0];
-                        const target = move ? responseHeader(move, "location") : undefined;
-                        return Boolean(move && target) && c.exchanges.some(entry => entry.id > move!.id && entry.status === 200 && entry.method === "GET" && entry.path === target);
-                    },
+                    c => got(c, "GET", "/v1/books/2", 301).some(move => followed(c, move)),
                 ),
             ],
             solve: api => {
@@ -643,8 +635,8 @@ export const beginner: CourseDef = {
                         { text: L("Only POST", "Nur POST") },
                     ],
                     explain: L(
-                        "Reading is GET (and HEAD, which is GET without the body). Everything else writes.",
-                        "Lesen ist GET (und HEAD, das ist GET ohne Body). Alles andere schreibt.",
+                        "GET and HEAD only read (HEAD is GET without the body). POST, PUT, PATCH and DELETE change data.",
+                        "GET und HEAD lesen nur (HEAD ist GET ohne Body). POST, PUT, PATCH und DELETE ändern Daten.",
                     ),
                 },
             ],

@@ -10,9 +10,12 @@ export function Meter({
     label,
     size = "md",
     className = "",
+    started = percent > 0,
 }: {
     percent: number;
     label: string;
+    /** Something is done, even if it still rounds down to 0%: the bar shows its first sliver. */
+    started?: boolean;
     size?: "sm" | "md" | "lg";
     className?: string;
 }) {
@@ -27,7 +30,7 @@ export function Meter({
             className={`border-gm-line bg-gm-void ${height} w-full overflow-hidden rounded-full border-2 ${className}`}>
             <div
                 className="bg-gm-lime h-full rounded-full shadow-[inset_0_-3px_0_var(--color-gm-lime-edge)] motion-safe:transition-[width] motion-safe:duration-[900ms] motion-safe:ease-(--ease-out-expo)"
-                style={{ width: `${percent}%`, minWidth: percent > 0 ? "0.5rem" : 0 } as CSSProperties}
+                style={{ width: `${percent}%`, minWidth: started ? "0.5rem" : 0 } as CSSProperties}
             />
         </div>
     );

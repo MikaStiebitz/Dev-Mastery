@@ -17,18 +17,38 @@ export interface RunRequest {
     call?: string;
 }
 
+/** One step of the way to an error: a line of the learner's code and the function it is in. */
+export interface PythonFrame {
+    /** The line, from 1. `null` marks frames left out of a very long chain (`count` says how many). */
+    line: number | null;
+    /** The function's name; empty at the top level of the program. */
+    name: string;
+    /** How often this step repeats in a row (recursion), when more than once. */
+    count?: number;
+}
+
 export interface PythonError {
     /** The exception's class name, e.g. "NameError". */
     type: string;
     message: string;
     /** The line of the learner's code the error points to, from 1, when there is one. */
     line: number | null;
+    /**
+     * The calls that led there, outermost first, when the error happened inside a function: what
+     * Python's own traceback lists. Only frames of the learner's code, never the harness's.
+     */
+    trace?: readonly PythonFrame[];
 }
 
 export interface RunOutcome {
     ok: boolean;
-    /** Everything printed (and every `input()` prompt), capped at the engine's output limit. */
+    /**
+     * The transcript, as a terminal would show it: everything printed, every `input()` prompt and,
+     * after a prompt, the line that was typed. Capped at the engine's output limit.
+     */
     stdout: string;
+    /** What the program itself printed, without prompts and typed lines: what the tests compare. */
+    output?: string;
     /** `repr` of the `call` expression, when the request had one and the run got that far. */
     result?: string;
     error?: PythonError;
@@ -36,6 +56,8 @@ export interface RunOutcome {
     truncated?: boolean;
     /** The engine had to kill the worker: an endless loop, or a program that never came back. */
     timedOut?: boolean;
+    /** Python itself could not be started (the download failed, the device is offline): nothing ran. */
+    unavailable?: boolean;
     ms: number;
 }
 
@@ -66,7 +88,7 @@ export interface Gradable {
 }
 
 export interface SourceRule {
-    /** A regular expression source, matched against the code with comments and strings left in. */
+    /** A regular expression source, matched against the code without its comments (strings stay in). */
     pattern: string;
     /** `require` (default): the code must match. `forbid`: it must not. */
     mode?: "require" | "forbid";
@@ -86,6 +108,8 @@ export interface TestResult {
     error?: PythonError;
     timedOut?: boolean;
     truncated?: boolean;
+    /** Never started: a test before it ran into the time limit, and this one would only do the same. */
+    skipped?: boolean;
 }
 
 export interface RuleResult {

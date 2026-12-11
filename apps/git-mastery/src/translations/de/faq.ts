@@ -28,7 +28,7 @@ const faq = {
 
     "faq.gitVsGithub.question": "Was ist der Unterschied zwischen Git und GitHub?",
     "faq.gitVsGithub.answer":
-        "Git ist das Versionskontrollsystem selbst – das Software-Tool, das du auf deinem Computer installierst, um Änderungen an deinen Dateien zu verfolgen. GitHub hingegen ist ein webbasierter Hosting-Dienst für Git-Repositories. GitHub fügt zusätzliche Funktionen wie Pull Requests, Issue-Tracking, Code-Reviews und andere Kollaborationstools hinzu. Ähnliche Dienste sind GitLab und Bitbucket. Denke an Git als das Werkzeug und GitHub als einen Dienst, der auf diesem Werkzeug aufbaut, um es benutzerfreundlicher zu machen und kollaborative Funktionen hinzuzufügen.",
+        "Git ist das Versionskontrollsystem selbst, also das Software-Tool, das du auf deinem Computer installierst, um Änderungen an deinen Dateien zu verfolgen. GitHub hingegen ist ein webbasierter Hosting-Dienst für Git-Repositories. GitHub fügt zusätzliche Funktionen wie Pull Requests, Issue-Tracking, Code-Reviews und andere Kollaborationstools hinzu. Ähnliche Dienste sind GitLab und Bitbucket. Denke an Git als das Werkzeug und GitHub als einen Dienst, der auf diesem Werkzeug aufbaut, um es benutzerfreundlicher zu machen und kollaborative Funktionen hinzuzufügen.",
 
     // Concepts Section
     "faq.repositories.question": "Was sind Repositories in Git?",

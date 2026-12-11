@@ -94,7 +94,16 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
 
     return (
         <Dialog open={open} onOpenChange={next => !next && store.setPlacement(null)}>
-            <DialogContent className="sm:max-w-xl" closeLabel={t("placement.dismiss")}>
+            <DialogContent
+                className="sm:max-w-xl"
+                closeLabel={t("placement.dismiss")}
+                // Nobody asked for this dialog, so it does not pick a control for them: the focus
+                // waits on the panel (a screen reader reads the question), and the first Tab goes to
+                // the first choice. The default would skip the three links and start on the quiz.
+                onOpenAutoFocus={event => {
+                    event.preventDefault();
+                    (event.currentTarget as HTMLElement | null)?.focus();
+                }}>
                 <DialogHeader>
                     <DialogTitle>{t("placement.dialog.title")}</DialogTitle>
                     <DialogDescription>{t("placement.dialog.intro")}</DialogDescription>

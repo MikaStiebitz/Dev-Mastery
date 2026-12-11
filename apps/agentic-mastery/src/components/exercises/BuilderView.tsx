@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { RichText } from "~/components/RichText";
 import type { BuilderExercise } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
-import { checkBuilder, type Picks } from "~/lib/builders";
+import { checkBuilder, skillPath, type Picks } from "~/lib/builders";
 
 import { ExerciseFrame } from "./ExerciseFrame";
 
@@ -95,7 +95,7 @@ export function BuilderView({
                                 </div>
                                 {shown && current && (
                                     <p className="text-gm-coral mt-2 text-sm" role="status">
-                                        {t("builder.wrongPick", { why: pick(current.why) })}
+                                        <RichText text={t("builder.wrongPick", { why: pick(current.why) })} />
                                     </p>
                                 )}
                                 {solved && current && (
@@ -112,7 +112,9 @@ export function BuilderView({
                     <figure className="gm-inset overflow-hidden">
                         <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between border-b-2 px-3 py-1.5">
                             <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">
-                                {exercise.filename}
+                                {exercise.format === "skill-md"
+                                    ? skillPath(live.text, exercise.filename)
+                                    : exercise.filename}
                             </span>
                             <span className="text-gm-ink-dim text-xs">{t("builder.preview")}</span>
                         </figcaption>

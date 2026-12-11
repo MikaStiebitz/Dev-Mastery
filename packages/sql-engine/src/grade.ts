@@ -31,7 +31,12 @@ export interface SqlTask {
     ordered?: boolean;
     /** Column names are part of the answer. */
     columnNames?: boolean;
-    /** Keyword phrases the learner's SQL must use, e.g. `["JOIN"]` or `["GROUP BY"]`. */
+    /** The task names no column order, so the right columns in any order count (see `CompareOptions`). */
+    anyColumnOrder?: boolean;
+    /**
+     * Keyword phrases the learner's SQL must use, e.g. `["JOIN"]` or `["GROUP BY"]`: in the latest
+     * script of a `query` task, in any script of a `state` task.
+     */
     requireKeywords?: string[];
 }
 
@@ -64,7 +69,7 @@ export interface GradeResult {
     visible: DatasetVerdict;
     /** Absent when the level has no hidden dataset, or when the visible one already failed. */
     hidden?: DatasetVerdict;
-    /** Required keyword phrases the latest script does not use. */
+    /** Required keyword phrases the learner did not use (see `SqlTask.requireKeywords`). */
     missingKeywords: string[];
 }
 
@@ -103,7 +108,11 @@ async function verdictOn(input: GradeInput, seed: string): Promise<DatasetVerdic
         return answer.set;
     });
     const actual = await withSandbox(factory, seed, box => answerOf(box, task, history));
-    const options: CompareOptions = { ordered: task.ordered ?? false, columnNames: task.columnNames ?? false };
+    const options: CompareOptions = {
+        ordered: task.ordered ?? false,
+        columnNames: task.columnNames ?? false,
+        anyColumnOrder: task.anyColumnOrder ?? false,
+    };
     return {
         comparison: compareResultSets(actual.set, expected, options),
         actual: actual.set,
@@ -114,7 +123,13 @@ async function verdictOn(input: GradeInput, seed: string): Promise<DatasetVerdic
 
 export async function gradeAttempt(input: GradeInput): Promise<GradeResult> {
     const latest = input.history[input.history.length - 1] ?? "";
-    const missingKeywords = (input.task.requireKeywords ?? []).filter(phrase => !usesKeyword(latest, phrase));
+    // A query task is answered by its latest script, so that is where the keyword must be. A state
+    // task is answered by everything that ran: `ALTER TABLE` in one run and the `UPDATE` in the next
+    // is as right as both in one script, and the first cannot be run a second time.
+    const scripts = input.task.kind === "state" ? input.history : [latest];
+    const missingKeywords = (input.task.requireKeywords ?? []).filter(
+        phrase => !scripts.some(script => usesKeyword(script, phrase)),
+    );
 
     const visible = await verdictOn(input, input.datasets.visible);
     if (!visible.comparison.equal || !input.datasets.hidden) {

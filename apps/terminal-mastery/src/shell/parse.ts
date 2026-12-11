@@ -1,9 +1,11 @@
 /**
  * The shell language: a tokenizer and a recursive-descent parser for the part of bash a learner meets.
  * Pipes, lists (`;` `&&` `||` `&`), redirections, quoting, variables and substitutions, `if`, `for`,
- * `while`, `until`, `case`, functions, groups and `[[ ]]` / `(( ))`. Here-documents are not supported
- * (the editor `nano` is how a script gets written); a here-string `<<<` is.
+ * `while`, `until`, `case`, functions, groups, `[[ ]]` / `(( ))`, here-strings and (in scripts, where
+ * there are lines to read) here-documents. Arrays are left out.
  */
+
+import { unescapeEcho } from "./format";
 
 // ── Syntax tree ─────────────────────────────────────────────────────────────
 
@@ -16,7 +18,7 @@ export type WordPart =
 
 /** `${NAME op arg}`: the operator and its raw argument (expanded when used). */
 export interface ParamOp {
-    kind: ":-" | ":=" | ":+" | ":?" | "#" | "##" | "%" | "%%" | "/" | "//" | "len" | "slice";
+    kind: ":-" | ":=" | ":+" | ":?" | "#" | "##" | "%" | "%%" | "/" | "//" | "^^" | "^" | ",," | "," | "len" | "slice";
     arg: string;
     arg2?: string;
 }
@@ -25,7 +27,7 @@ export type Word = WordPart[];
 
 export interface Redir {
     fd: number;
-    op: ">" | ">>" | "<" | ">&" | "<<<";
+    op: ">" | ">>" | "<" | ">&" | "<<<" | "<<";
     /** For `&>` the second redirection is added separately, so a Redir is always one. */
     target: Word;
 }
@@ -40,6 +42,8 @@ export type Cmd = (
     | { k: "simple"; assigns: Assign[]; words: Word[] }
     | { k: "if"; branches: { cond: List; body: List }[]; otherwise?: List }
     | { k: "for"; name: string; items: Word[] | null; body: List }
+    /** `for (( init; cond; step ))`: three arithmetic expressions, any of which may be empty. */
+    | { k: "cfor"; init: string; cond: string; step: string; body: List }
     | { k: "while"; until: boolean; cond: List; body: List }
     | { k: "case"; word: Word; clauses: { patterns: Word[]; body: List }[] }
     | { k: "func"; name: string; body: Cmd }
@@ -68,9 +72,14 @@ type Token =
     | { type: "word"; raw: string }
     | { type: "op"; op: string; fd?: number }
     | { type: "nl" }
-    | { type: "arith"; expr: string };
+    | { type: "arith"; expr: string }
+    /** The text of a here-document; `expand` is false when its delimiter was quoted. */
+    | { type: "heredoc"; body: string; expand: boolean };
 
-const OPERATORS = ["&>>", "<<<", "&&", "||", ";;", ">>", ">&", "&>", "<<", "|", "&", ";", "(", ")", "<", ">"];
+const OPERATORS = ["&>>", "<<<", "<<-", "&&", "||", ";;", ">>", ">&", "&>", "<<", "|", "&", ";", "(", ")", "<", ">"];
+
+/** Words after which a new command starts, so `if (( n > 5 ))` and `while [[ $a < $b ]]` are read as tests. */
+const COMMAND_STARTERS = new Set(["if", "then", "elif", "else", "while", "until", "do", "!", "{", "time"]);
 
 /** Index just after the construct that starts at `start` (a `$(`, `${`, quote or backtick). */
 function skipConstruct(input: string, start: number): number {
@@ -131,9 +140,34 @@ export function tokenize(input: string): Token[] {
     let i = 0;
     let inDtest = false;
     const n = input.length;
+    /** Here-documents announced on the current line; their text starts after the next newline. */
+    const pending: { token: Extract<Token, { type: "heredoc" }>; delimiter: string; stripTabs: boolean }[] = [];
     const atCommandStart = () => {
         const last = tokens[tokens.length - 1];
-        return !last || last.type === "nl" || (last.type === "op" && [";", "&&", "||", "|", "&", "(", ";;"].includes(last.op));
+        if (!last || last.type === "nl") return true;
+        if (last.type === "op") return [";", "&&", "||", "|", "&", "(", ")", ";;"].includes(last.op);
+        return last.type === "word" && COMMAND_STARTERS.has(last.raw);
+    };
+    const lastWord = () => {
+        const last = tokens[tokens.length - 1];
+        return last?.type === "word" ? last.raw : null;
+    };
+    const readHereDocs = () => {
+        // `i` is just after a newline: the lines up to each delimiter belong to its here-document.
+        for (const entry of pending) {
+            const rows: string[] = [];
+            while (i < n) {
+                let end = input.indexOf("\n", i);
+                if (end < 0) end = n;
+                let row = input.slice(i, end);
+                i = Math.min(n, end + 1);
+                if (entry.stripTabs) row = row.replace(/^\t+/, "");
+                if (row === entry.delimiter) break;
+                rows.push(row);
+            }
+            entry.token.body = rows.length === 0 ? "" : `${rows.join("\n")}\n`;
+        }
+        pending.length = 0;
     };
 
     while (i < n) {
@@ -145,19 +179,16 @@ export function tokenize(input: string): Token[] {
         if (c === "\n") {
             tokens.push({ type: "nl" });
             i += 1;
+            if (pending.length > 0) readHereDocs();
             continue;
         }
         if (c === "#") {
             while (i < n && input[i] !== "\n") i += 1;
             continue;
         }
-        // A word.
-        const startsWord = !(
-            !inDtest &&
-            (c === "|" || c === "&" || c === ";" || c === "(" || c === ")" || c === "<" || c === ">")
-        );
-        if (!startsWord) {
-            if (c === "(" && input[i + 1] === "(" && atCommandStart()) {
+        // An operator, unless it starts a word.
+        if (c === "|" || c === "&" || c === ";" || c === "(" || c === ")" || c === "<" || c === ">") {
+            if (!inDtest && c === "(" && input[i + 1] === "(" && (atCommandStart() || lastWord() === "for")) {
                 // (( expr ))
                 let depth = 0;
                 let j = i;
@@ -174,22 +205,35 @@ export function tokenize(input: string): Token[] {
                 continue;
             }
             const op = OPERATORS.find(candidate => input.startsWith(candidate, i))!;
-            tokens.push({ type: "op", op });
             i += op.length;
+            if (!inDtest && (op === "<<" || op === "<<-")) {
+                i = hereDocStart(op === "<<-");
+                continue;
+            }
+            tokens.push({ type: "op", op });
+            continue;
+        }
+        // The right-hand side of `[[ x =~ regex ]]` is one word up to the next blank, parentheses and all.
+        if (inDtest && lastWord() === "=~") {
+            let j = i;
+            while (j < n && !/\s/.test(input[j]!)) j += input[j] === "\\" ? 2 : 1;
+            tokens.push({ type: "word", raw: input.slice(i, j) });
+            i = j;
             continue;
         }
         let raw = "";
         while (i < n) {
             const ch = input[i]!;
             if (ch === " " || ch === "\t" || ch === "\n") break;
-            if (!inDtest && "|&;()<>".includes(ch)) {
-                // `2>file`: the digits belong to the redirection.
-                if ((ch === ">" || ch === "<") && /^[0-9]$/.test(raw)) {
+            if ("|&;()<>".includes(ch)) {
+                // `2>file`: the digit belongs to the redirection.
+                if (!inDtest && (ch === ">" || ch === "<") && /^[0-9]$/.test(raw)) {
                     const fd = Number(raw);
                     raw = "";
                     const op = OPERATORS.find(candidate => input.startsWith(candidate, i))!;
-                    tokens.push({ type: "op", op, fd });
                     i += op.length;
+                    if (op === "<<" || op === "<<-") i = hereDocStart(op === "<<-", fd);
+                    else tokens.push({ type: "op", op, fd });
                     break;
                 }
                 break;
@@ -215,7 +259,27 @@ export function tokenize(input: string): Token[] {
         else if (raw === "]]") inDtest = false;
         tokens.push({ type: "word", raw });
     }
+    if (pending.length > 0) {
+        throw new ParseError(
+            "a here-document (<<) needs its lines below the command, so it only works inside a script. Here, use <<< 'text' or echo",
+        );
+    }
     return tokens;
+
+    /** After `<<` or `<<-`: reads the delimiter word and queues the document. Returns the new position. */
+    function hereDocStart(stripTabs: boolean, fd?: number): number {
+        let j = i;
+        while (input[j] === " " || input[j] === "\t") j += 1;
+        let word = "";
+        while (j < n && !/[\s|&;()<>]/.test(input[j]!)) word += input[j++];
+        if (word === "") throw new ParseError("syntax error near unexpected token `newline'");
+        const quoted = /['"\\]/.test(word);
+        const token: Extract<Token, { type: "heredoc" }> = { type: "heredoc", body: "", expand: !quoted };
+        tokens.push({ type: "op", op: "<<", fd });
+        tokens.push(token);
+        pending.push({ token, delimiter: word.replace(/['"\\]/g, ""), stripTabs });
+        return j;
+    }
 }
 
 // ── Words ───────────────────────────────────────────────────────────────────
@@ -314,7 +378,7 @@ function parseParam(inner: string, q: boolean): WordPart {
     const name = match[1]!;
     const rest = match[2]!;
     if (rest === "") return { t: "var", name, q };
-    const kinds: ParamOp["kind"][] = [":-", ":=", ":+", ":?", "##", "%%", "//", "#", "%", "/"];
+    const kinds: ParamOp["kind"][] = [":-", ":=", ":+", ":?", "##", "%%", "//", "^^", ",,", "#", "%", "/", "^", ","];
     for (const kind of kinds) {
         if (rest.startsWith(kind)) {
             const arg = rest.slice(kind.length);
@@ -337,6 +401,15 @@ function parseParam(inner: string, q: boolean): WordPart {
 
 /** Splits the raw source of one word into literals, variables and substitutions. */
 export function parseWord(raw: string): Word {
+    return parseParts(raw, false);
+}
+
+/** The text of a here-document: variables and substitutions expand as inside double quotes, `"` is plain. */
+export function parseHereDoc(body: string): Word {
+    return parseParts(body, true);
+}
+
+function parseParts(raw: string, hereDoc: boolean): Word {
     const parts: Word = [];
     const lit = (s: string, q: boolean) => {
         if (s === "") return;
@@ -374,6 +447,35 @@ export function parseWord(raw: string): Word {
         lit("$", q);
         return i + 1;
     };
+    /** The inside of double quotes (or a whole here-document), from `j` up to `end`. */
+    const quoted = (start: number, end: number, escapable: string) => {
+        let j = start;
+        while (j < end) {
+            const ch = raw[j]!;
+            if (ch === "\\" && raw[j + 1] === "\n") {
+                j += 2;
+            } else if (ch === "\\" && escapable.includes(raw[j + 1] ?? "")) {
+                lit(raw[j + 1]!, true);
+                j += 2;
+            } else if (ch === "$") {
+                const stop = dollar(j, true);
+                j = Math.min(stop, end);
+            } else if (ch === "`") {
+                const close = skipConstruct(raw, j);
+                parts.push({ t: "cmd", src: raw.slice(j + 1, close - 1), q: true });
+                j = close;
+            } else {
+                lit(ch, true);
+                j += 1;
+            }
+        }
+    };
+
+    if (hereDoc) {
+        quoted(0, raw.length, "$\\`");
+        if (parts.length === 0) parts.push({ t: "lit", s: "", q: true });
+        return parts;
+    }
 
     let i = 0;
     if (raw[0] === "~" && (raw.length === 1 || raw[1] === "/" || /^[A-Za-z]/.test(raw[1]!))) {
@@ -392,26 +494,16 @@ export function parseWord(raw: string): Word {
             if (end === i + 1) parts.push({ t: "lit", s: "", q: true });
             else lit(raw.slice(i + 1, end), true);
             i = end + 1;
+        } else if (c === "$" && raw[i + 1] === "'" && raw.indexOf("'", i + 2) >= 0) {
+            // $'...': backslash escapes such as \n and \t are decoded.
+            const end = raw.indexOf("'", i + 2);
+            const text = unescapeEcho(raw.slice(i + 2, end)).text;
+            if (text === "") parts.push({ t: "lit", s: "", q: true });
+            else lit(text, true);
+            i = end + 1;
         } else if (c === '"') {
             const end = skipConstruct(raw, i);
-            let j = i + 1;
-            while (j < end - 1) {
-                const ch = raw[j]!;
-                if (ch === "\\" && '$"\\`\n'.includes(raw[j + 1] ?? "")) {
-                    lit(raw[j + 1]!, true);
-                    j += 2;
-                } else if (ch === "$") {
-                    const stop = dollar(j, true);
-                    j = Math.min(stop, end - 1);
-                } else if (ch === "`") {
-                    const close = skipConstruct(raw, j);
-                    parts.push({ t: "cmd", src: raw.slice(j + 1, close - 1), q: true });
-                    j = close;
-                } else {
-                    lit(ch, true);
-                    j += 1;
-                }
-            }
+            quoted(i + 1, end - 1, '$"\\`');
             // An empty "" still makes a word.
             if (end - i === 2) parts.push({ t: "lit", s: "", q: true });
             i = end;
@@ -468,16 +560,29 @@ class Parser {
         return this.pos >= this.tokens.length;
     }
 
+    /** The token the parser stopped at, the way bash names it in a syntax error. */
+    describeNext(): string {
+        const token = this.peek();
+        if (!token || token.type === "nl") return "newline";
+        if (token.type === "op") return token.op;
+        if (token.type === "word") return token.raw;
+        return token.type === "arith" ? "((" : "<<";
+    }
+
     /** A list up to (not including) one of the stop words or `)`. */
     parseList(stops: readonly string[] = []): List {
         const list: List = [];
-        this.skipSeparators();
+        this.skipNewlines();
         while (!this.atEnd()) {
             const token = this.peek()!;
             if (token.type === "word" && stops.includes(token.raw)) break;
             if (token.type === "op" && (token.op === ")" || token.op === ";;")) break;
-            list.push(this.parseAndOr());
-            this.skipSeparators();
+            // `; ;` and a line that starts with `;` are errors in bash too.
+            if (token.type === "op" && token.op === ";" && token.fd === undefined) throw new ParseError("syntax error near unexpected token `;'");
+            const entry = this.parseAndOr();
+            list.push(entry);
+            if (!entry.background && this.isOp(";")) this.pos += 1;
+            this.skipNewlines();
         }
         return list;
     }
@@ -528,12 +633,18 @@ class Parser {
             "&>>": [1, ">>"],
             "<<<": [0, "<<<"],
         };
-        if (token.op === "<<") throw new ParseError("here-documents (<<) are not supported here: write the file with nano or echo");
+        if (token.op === "<<") {
+            const doc = this.tokens[this.pos + 1];
+            if (doc?.type !== "heredoc") return false;
+            this.pos += 2;
+            into.push({ fd: token.fd ?? 0, op: "<<", target: doc.expand ? parseHereDoc(doc.body) : [{ t: "lit", s: doc.body, q: true }] });
+            return true;
+        }
         const entry = defaults[token.op];
         if (!entry) return false;
         this.pos += 1;
         const target = this.peek();
-        if (target?.type !== "word") throw new ParseError("syntax error near unexpected token `newline'");
+        if (target?.type !== "word") throw new ParseError(`syntax error near unexpected token \`${target?.type === "op" ? target.op : "newline"}'`);
         this.pos += 1;
         const fd = token.fd ?? entry[0];
         into.push({ fd, op: entry[1], target: parseWord(target.raw) });
@@ -550,7 +661,7 @@ class Parser {
 
     private parseCommand(): Cmd {
         const token = this.peek();
-        if (!token) throw new ParseError("syntax error: unexpected end of input");
+        if (!token) throw new ParseError("syntax error: unexpected end of file");
         if (token.type === "arith") {
             this.pos += 1;
             return this.trailingRedirs({ k: "arith", expr: token.expr, redirs: [] });
@@ -568,6 +679,7 @@ class Parser {
             throw new ParseError(`syntax error near unexpected token \`${token.op}'`);
         }
         if (token.type === "nl") throw new ParseError("syntax error near unexpected token `newline'");
+        if (token.type === "heredoc") throw new ParseError("syntax error near unexpected token `<<'");
 
         switch (token.raw) {
             case "if": {
@@ -593,6 +705,18 @@ class Parser {
             }
             case "for": {
                 this.pos += 1;
+                const header = this.peek();
+                if (header?.type === "arith") {
+                    // for (( init; cond; step ))
+                    this.pos += 1;
+                    const pieces = header.expr.split(";");
+                    if (pieces.length !== 3) throw new ParseError("syntax error: `for ((' needs three parts: (( start; condition; step ))");
+                    this.skipSeparators();
+                    this.expectWord("do");
+                    const loopBody = this.parseList(["done"]);
+                    this.expectWord("done");
+                    return this.trailingRedirs({ k: "cfor", init: pieces[0]!, cond: pieces[1]!, step: pieces[2]!, body: loopBody, redirs: [] });
+                }
                 const nameToken = this.peek();
                 if (nameToken?.type !== "word" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(nameToken.raw)) {
                     throw new ParseError("syntax error: `for' needs a variable name");
@@ -718,6 +842,9 @@ class Parser {
             if (token.type !== "word") break;
             if (words.length === 0) {
                 const assign = /^([A-Za-z_][A-Za-z0-9_]*)(\+?=)(.*)$/s.exec(token.raw);
+                if (assign && assign[3] === "" && this.tokens[this.pos + 1]?.type === "op" && (this.tokens[this.pos + 1] as { op: string }).op === "(") {
+                    throw new ParseError(`${assign[1]}=(...): arrays are not part of this practice shell. Use separate variables, or loop over a list: for x in a b c`);
+                }
                 if (assign) {
                     assigns.push({ name: assign[1]!, value: parseWord(assign[3]!), append: assign[2] === "+=" });
                     this.pos += 1;
@@ -744,6 +871,6 @@ class Parser {
 export function parseScript(source: string): List {
     const parser = new Parser(tokenize(source));
     const list = parser.parseList();
-    if (!parser.atEnd()) throw new ParseError("syntax error near unexpected token");
+    if (!parser.atEnd()) throw new ParseError(`syntax error near unexpected token \`${parser.describeNext()}'`);
     return list;
 }

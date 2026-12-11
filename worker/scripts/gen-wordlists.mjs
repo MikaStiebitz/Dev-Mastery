@@ -57,6 +57,12 @@ const EXTRA_SLURS = [
 /**
  * Names that must not be claimable, because owning one lets an account speak with the site's
  * voice. Not profanity — impersonation.
+ *
+ * One account serves the hub and every Mastery app, and its name shows on each app's leaderboard,
+ * so the hub's name and every app's are here. Add the new app's when one is added. A name is
+ * matched after folding (case, separators, digits for letters), so one spelling covers the rest.
+ * An account that already holds a name added later keeps it and can still sign in; only new claims
+ * are refused.
  */
 const RESERVED = [
     "admin",
@@ -72,6 +78,16 @@ const RESERVED = [
     "git-mastery",
     "sqlmastery",
     "sql-mastery",
+    "devmastery",
+    "terminalmastery",
+    "apimastery",
+    "frontendmastery",
+    "pythonmastery",
+    "rustmastery",
+    "agenticmastery",
+    "roboticsmastery",
+    "mathmastery",
+    "networkmastery",
     "mastery",
     "owner",
     "team",

@@ -12,28 +12,38 @@ import { numericCorrect, readNumber } from "~/lib/exercises";
 import { ExerciseFrame } from "./ExerciseFrame";
 
 /** Work out one or more numbers from the given values; with the calculator for the harder ones. */
-export function NumericView({ exercise, onSolved }: { exercise: NumericExercise; onSolved: (mistakes: number) => void }) {
+export function NumericView({
+    exercise,
+    onSolved,
+}: {
+    exercise: NumericExercise;
+    onSolved: (mistakes: number) => void;
+}) {
     const { t, pick } = useI18n();
     const expressions = Boolean(exercise.calculator);
     const [values, setValues] = useState<Record<string, string>>({});
-    const [status, setStatus] = useState<Record<string, "right" | "wrong" | null>>({});
+    const [status, setStatus] = useState<Record<string, "right" | "wrong" | "invalid" | null>>({});
     const [mistakes, setMistakes] = useState(0);
     const [solved, setSolved] = useState(false);
     const [message, setMessage] = useState("");
 
     const check = () => {
-        const next: Record<string, "right" | "wrong" | null> = {};
+        if (solved) return;
+        const next: Record<string, "right" | "wrong" | "invalid" | null> = {};
         let missing = false;
+        let unreadable = false;
         for (const part of exercise.parts) {
-            const parsed = readNumber(values[part.id] ?? "", expressions);
+            const parsed = readNumber(values[part.id] ?? "", expressions, "deg", part.unit);
             if (!parsed.ok) {
-                missing = true;
-                next[part.id] = null;
+                // An empty field is just not filled in yet; anything else gets marked so it can be fixed.
+                if (parsed.reason === "empty") missing = true;
+                else unreadable = true;
+                next[part.id] = parsed.reason === "empty" ? null : "invalid";
             } else next[part.id] = numericCorrect(part, parsed.value) ? "right" : "wrong";
         }
         setStatus(next);
-        if (missing) {
-            setMessage(t("number.fillAll"));
+        if (unreadable || missing) {
+            setMessage(t(unreadable ? "number.unreadable" : "number.fillAll"));
             return;
         }
         if (exercise.parts.every(part => next[part.id] === "right")) {
@@ -53,11 +63,15 @@ export function NumericView({ exercise, onSolved }: { exercise: NumericExercise;
                     <h3 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{t("number.given")}</h3>
                     <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                         {exercise.given.map((row, index) => (
-                            <div key={index} className="flex items-baseline justify-between gap-3 border-b border-dashed border-gm-line py-1 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0">
+                            <div
+                                key={index}
+                                className="border-gm-line flex items-baseline justify-between gap-3 border-b border-dashed py-1 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0">
                                 <dt className="text-gm-ink-soft text-sm">
                                     <RichText text={pick(row.label)} />
                                 </dt>
-                                <dd className="text-gm-ink font-[family-name:var(--font-code)] text-sm font-bold tabular-nums">{row.value}</dd>
+                                <dd className="text-gm-ink font-[family-name:var(--font-code)] text-sm font-bold tabular-nums">
+                                    {row.value}
+                                </dd>
                             </div>
                         ))}
                     </dl>
@@ -78,6 +92,7 @@ export function NumericView({ exercise, onSolved }: { exercise: NumericExercise;
                                 expressions={expressions}
                                 state={status[part.id] ?? null}
                                 disabled={solved}
+                                onEnter={check}
                             />
                             {status[part.id] === "wrong" && part.hint && (
                                 <p className="text-gm-gold text-sm leading-snug">
@@ -99,7 +114,9 @@ export function NumericView({ exercise, onSolved }: { exercise: NumericExercise;
                             {message}
                         </p>
                     )}
-                    {mistakes > 0 && <p className="text-gm-ink-dim text-sm">{t("exercise.attempts", { count: mistakes })}</p>}
+                    {mistakes > 0 && (
+                        <p className="text-gm-ink-dim text-sm">{t("exercise.attempts", { count: mistakes })}</p>
+                    )}
                 </div>
             )}
         </ExerciseFrame>

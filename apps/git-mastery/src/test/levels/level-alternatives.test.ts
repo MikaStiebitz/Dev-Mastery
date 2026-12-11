@@ -110,3 +110,165 @@ describe("levels accept equivalent real-Git commands", () => {
         ).toBe(true);
     });
 });
+
+describe("levels judge what a command did, so other valid routes pass and no-ops do not", () => {
+    const resolveApi = (fs: FileSystem) =>
+        fs.writeFile("/src/api.js", "// API request handler\nconst RATE_LIMIT = 100;\nconst TIMEOUT_MS = 8000;\n");
+
+    it("branches/6 accepts both branches deleted in one command, in either order or spelling", () => {
+        expect(play("branches", 6, ["git branch -D feature/search-filters experiment/new-ui"])).toBe(true);
+        expect(
+            play("branches", 6, [
+                "git branch --delete --force experiment/new-ui",
+                "git branch -d feature/search-filters",
+            ]),
+        ).toBe(true);
+    });
+
+    it("merge/1 does not count `git merge main`, which merges nothing", () => {
+        expect(play("merge", 1, ["git merge main"])).toBe(false);
+        expect(play("merge", 1, ["git merge main", "git merge feature/user-auth"])).toBe(true);
+    });
+
+    it("merge/4 may skip the look at git status, but not the resolving", () => {
+        expect(play("merge", 4, [resolveApi, "git add .", "git commit -m 'Resolve conflict'"])).toBe(true);
+        expect(play("merge", 4, ["git status", "git add .", "git commit -m 'Keep the markers'"])).toBe(false);
+    });
+
+    it("reset/1 does not count soft resets that move nowhere", () => {
+        expect(play("reset", 1, ["git reset --soft HEAD", "git reset --soft HEAD", "git reset --soft HEAD"])).toBe(
+            false,
+        );
+    });
+
+    it("reset/4 accepts reverting HEAD spelled as @ and without the editor", () => {
+        expect(play("reset", 4, ["git log --oneline", "git revert --no-edit @"])).toBe(true);
+    });
+
+    it("rebase/1 does not count rebasing the branch onto itself", () => {
+        expect(play("rebase", 1, ["git rebase feature"])).toBe(false);
+    });
+
+    it("stash/1 does not count `git stash list` as saving, and accepts checkout and `git switch -`", () => {
+        expect(play("stash", 1, ["git stash list", "git checkout hotfix"])).toBe(false);
+        expect(play("stash", 1, ["git stash", "git checkout hotfix", "git switch -", "git stash pop"])).toBe(true);
+    });
+
+    it("stash/2 does not count switching to main a second time as creating a branch", () => {
+        expect(
+            play("stash", 2, [
+                "git stash",
+                "git switch main",
+                "git switch main",
+                "git switch feature/old-task",
+                "git stash pop",
+            ]),
+        ).toBe(false);
+        expect(
+            play("stash", 2, [
+                "git stash",
+                "git checkout main",
+                "git checkout -b new-task",
+                "git checkout feature/old-task",
+                "git stash pop",
+            ]),
+        ).toBe(true);
+    });
+
+    it("archaeology/4 accepts restore -S and a bare git reset", () => {
+        expect(play("archaeology", 4, ["git restore -S config.js", "git restore notes.md"])).toBe(true);
+        expect(play("archaeology", 4, ["git reset", "git checkout notes.md"])).toBe(true);
+    });
+
+    it("advanced/1 accepts pushing the tag by name", () => {
+        expect(
+            play("advanced", 1, ["git tag -a v1.0.0 -m 'Release v1.0.0'", "git tag", "git push origin v1.0.0"]),
+        ).toBe(true);
+    });
+
+    it("workflow/1 accepts git commit -a for add plus commit, and git switch - back to main", () => {
+        expect(
+            play("workflow", 1, [
+                fs => fs.writeFile("/src/auth.js", "// Modified auth module\nfunction login() { return true; }"),
+                "git checkout -b feature/auth",
+                "git commit -am 'Add authentication'",
+                "git push origin feature/auth",
+                "git switch -",
+                "git merge feature/auth",
+            ]),
+        ).toBe(true);
+    });
+
+    it("workflow/1 does not count merging main into main", () => {
+        expect(
+            play("workflow", 1, [
+                fs => fs.writeFile("/src/auth.js", "// Modified auth module\nfunction login() { return true; }"),
+                "git switch -c feature/auth",
+                "git add .",
+                "git commit -m 'Add authentication'",
+                "git push origin feature/auth",
+                "git switch main",
+                "git merge main",
+            ]),
+        ).toBe(false);
+    });
+
+    it("mastery/1 is solved exactly the way its hints describe", () => {
+        expect(
+            play("mastery", 1, [
+                "git merge feature/auth feature/payments feature/ui",
+                "git status",
+                fs =>
+                    fs.writeFile(
+                        "/src/utils/shared.js",
+                        "// Shared utilities\nfunction formatDate(date) {\n  return date.toLocaleString();\n}",
+                    ),
+                "git add src/utils/shared.js",
+                'git commit -m "Merge auth, payments and ui"',
+            ]),
+        ).toBe(true);
+    });
+
+    it("mastery/3 is solved exactly the way its hints describe", () => {
+        expect(
+            play("mastery", 3, [
+                "git log --oneline",
+                "git switch -c emergency-fix HEAD~2",
+                "git cherry-pick hotfix/checkout",
+                'git tag -a v2.1.1 -m "Emergency hotfix"',
+                "git push --tags",
+            ]),
+        ).toBe(true);
+    });
+
+    it("workflow/2 is solved the way its hints describe, and needs the edit before git add", () => {
+        const fix = (fs: FileSystem) =>
+            fs.writeFile(
+                "/src/payment.js",
+                "// Payment processing\nfunction processPayment(data) {\n  return validate(data);\n}",
+            );
+        expect(
+            play("workflow", 2, [
+                "git switch -c hotfix/security-patch",
+                fix,
+                "git add .",
+                'git commit -m "Validate payment input"',
+                "git switch main",
+                "git merge hotfix/security-patch",
+            ]),
+        ).toBe(true);
+    });
+
+    it("teamwork/2 accepts the repository-relative path its hints now use", () => {
+        expect(
+            play("teamwork", 2, [
+                "git add src/auth/login.js",
+                'git commit -m "My local changes"',
+                "git pull origin main",
+                "git checkout --theirs src/auth/login.js",
+                "git add src/auth/login.js",
+                'git commit -m "Resolve merge conflict"',
+            ]),
+        ).toBe(true);
+    });
+});

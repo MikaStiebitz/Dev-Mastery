@@ -96,7 +96,10 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                 className="text-gm-ink hover:bg-gm-deep focus-visible:outline-gm-cyan flex min-h-11 w-full cursor-pointer items-center gap-2 px-3.5 py-2 text-start text-sm font-bold focus-visible:outline-3 focus-visible:-outline-offset-3">
                 <CalculatorIcon className="text-gm-cyan h-4 w-4" aria-hidden="true" />
                 <span className="flex-1">{t("calc.title")}</span>
-                <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+                <ChevronDown
+                    className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+                    aria-hidden="true"
+                />
             </button>
             {open && (
                 <div id={`${id}-panel`} className="border-gm-line grid gap-3 border-t-2 p-3.5">
@@ -119,9 +122,9 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                             inputMode="text"
                             autoComplete="off"
                             spellCheck={false}
-                            className="gm-field font-[family-name:var(--font-code)] text-end text-lg"
+                            className="gm-field text-end font-[family-name:var(--font-code)] text-lg"
                         />
-                        <p className="flex min-h-7 items-center justify-end gap-2 text-sm" aria-live="polite">
+                        <p className="flex min-h-10 items-center justify-end gap-2 text-sm" aria-live="polite">
                             {expression.trim() === "" ? (
                                 <span className="text-gm-ink-dim">{t("calc.help")}</span>
                             ) : preview.ok ? (
@@ -134,8 +137,12 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                                         type="button"
                                         onClick={() => copy(preview.value)}
                                         aria-label={t("calc.copy")}
-                                        className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2">
-                                        {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                                        className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2">
+                                        {copied ? (
+                                            <Check className="h-4 w-4" aria-hidden="true" />
+                                        ) : (
+                                            <Copy className="h-4 w-4" aria-hidden="true" />
+                                        )}
                                     </button>
                                 </>
                             ) : (
@@ -145,16 +152,20 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <div role="radiogroup" aria-label={t("calc.angleMode")} className="border-gm-line inline-flex rounded-full border-2 p-0.5">
+                        <div
+                            role="group"
+                            aria-label={t("calc.angleMode")}
+                            className="border-gm-line inline-flex rounded-full border-2 p-0.5">
                             {(["deg", "rad"] as const).map(option => (
                                 <button
                                     key={option}
                                     type="button"
-                                    role="radio"
-                                    aria-checked={mode === option}
+                                    aria-pressed={mode === option}
                                     onClick={() => setMode(option)}
-                                    className={`focus-visible:outline-gm-cyan min-h-8 cursor-pointer rounded-full px-3 text-xs font-bold focus-visible:outline-2 ${
-                                        mode === option ? "bg-gm-cyan text-gm-void" : "text-gm-ink-soft hover:text-gm-ink"
+                                    className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-full px-3.5 text-xs font-bold focus-visible:outline-2 ${
+                                        mode === option
+                                            ? "bg-gm-cyan text-gm-void"
+                                            : "text-gm-ink-soft hover:text-gm-ink"
                                     }`}>
                                     {t(`calc.${option}`)}
                                 </button>
@@ -168,7 +179,10 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                             className="btn-arcade btn-arcade-night btn-arcade-sm">
                             <Delete className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <button type="button" onClick={() => setExpression("")} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                        <button
+                            type="button"
+                            onClick={() => setExpression("")}
+                            className="btn-arcade btn-arcade-night btn-arcade-sm">
                             {t("calc.clear")}
                         </button>
                     </div>
@@ -190,22 +204,30 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                             </button>
                         ))}
                     </div>
-                    <button type="button" onClick={commit} disabled={!preview.ok} className="btn-arcade btn-arcade-lime btn-arcade-sm w-full">
+                    <button
+                        type="button"
+                        onClick={commit}
+                        disabled={!preview.ok}
+                        className="btn-arcade btn-arcade-lime btn-arcade-sm w-full">
                         =
                     </button>
 
                     {history.length > 0 && (
                         <div>
-                            <h4 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{t("calc.history")}</h4>
+                            <h4 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">
+                                {t("calc.history")}
+                            </h4>
                             <ul className="mt-1 grid gap-0.5">
                                 {history.map((item, index) => (
                                     <li key={index}>
                                         <button
                                             type="button"
                                             onClick={() => insert(formatNumber(item.value, "en", 10))}
-                                            className="hover:bg-gm-deep focus-visible:outline-gm-cyan flex w-full cursor-pointer justify-between gap-3 rounded-md px-2 py-1 text-start font-[family-name:var(--font-code)] text-xs focus-visible:outline-2">
+                                            className="hover:bg-gm-deep focus-visible:outline-gm-cyan flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 py-1 text-start font-[family-name:var(--font-code)] text-xs focus-visible:outline-2">
                                             <span className="text-gm-ink-dim truncate">{item.expression}</span>
-                                            <span className="text-gm-ink tabular-nums">{formatNumber(item.value, language, 8)}</span>
+                                            <span className="text-gm-ink tabular-nums">
+                                                {formatNumber(item.value, language, 8)}
+                                            </span>
                                         </button>
                                     </li>
                                 ))}

@@ -377,6 +377,15 @@ const common = {
     "leaderboard.profile.since": "Juega desde {date}",
     "leaderboard.profile.achievements": "Logros ({count}/{total})",
     "leaderboard.profile.arcade": "Mejores del arcade",
+    "nav.openMenu": "Abrir menú",
+    "nav.closeMenu": "Cerrar menú",
+    "nav.main": "Navegación principal",
+    "footer.madeWith": "Hecho con {heart} por {author}",
+    "commit.showEmojis": "Mostrar",
+    "commit.hideEmojis": "Ocultar",
+    "notFound.title": "Página no encontrada",
+    "notFound.text": "Esta ruta no está en el repositorio. Puede que el enlace sea antiguo o tenga una errata.",
+    "notFound.home": "Volver al inicio",
 };
 
 export default common;

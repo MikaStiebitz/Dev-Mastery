@@ -1,3 +1,4 @@
+import { PLAN_RULES } from "./rubrics";
 import type { CourseContent, Localized } from "./types";
 
 /** Shorthand for a bilingual string. */
@@ -1754,31 +1755,10 @@ export const ADVANCED: CourseContent = {
                         id: "goal",
                         label: L("States a concrete, measurable goal", "Nennt ein konkretes, messbares Ziel"),
                         hint: L(
-                            "Say what “faster” means: a number such as “p95 under 300 ms” for a named page or endpoint.",
-                            "Sag, was „schneller“ heißt: eine Zahl wie „p95 unter 300 ms“ für eine benannte Seite oder einen Endpunkt.",
+                            "Say what “faster” means: a number such as “p95 under 300 ms” for a named page or endpoint. Without a number neither of you can tell when it is fast enough.",
+                            "Sag, was „schneller“ heißt: eine Zahl wie „p95 unter 300 ms“ für eine benannte Seite oder einen Endpunkt. Ohne Zahl kann keiner von euch sagen, wann es schnell genug ist.",
                         ),
-                        rule: {
-                            kind: "or",
-                            rules: [
-                                {
-                                    kind: "regex",
-                                    pattern: "\\d+\\s?(ms|msec|millisec\\w*|millisek\\w*|sek\\w*|sec\\w*|s\\b|%)",
-                                },
-                                {
-                                    kind: "any",
-                                    terms: [
-                                        "p95",
-                                        "p99",
-                                        "lcp",
-                                        "ttfb",
-                                        "load time",
-                                        "response time",
-                                        "ladezeit",
-                                        "antwortzeit",
-                                    ],
-                                },
-                            ],
-                        },
+                        rule: PLAN_RULES.goal,
                     },
                     {
                         id: "scope",
@@ -1787,14 +1767,10 @@ export const ADVANCED: CourseContent = {
                             "Benennt den Umfang: Dateien, Module oder Endpunkte",
                         ),
                         hint: L(
-                            "Point the agent at where to look, for example `src/api/products.ts`.",
-                            "Zeig dem Agenten, wo er suchen soll, zum Beispiel `src/api/products.ts`.",
+                            "Point the agent at where to look, for example `src/api/products.ts`. Otherwise it spends its context searching the whole repository.",
+                            "Zeig dem Agenten, wo er suchen soll, zum Beispiel `src/api/products.ts`. Sonst verbraucht er seinen Kontext damit, das ganze Repository zu durchsuchen.",
                         ),
-                        rule: {
-                            kind: "regex",
-                            pattern:
-                                "[\\w./-]+\\.(ts|tsx|js|jsx|py|rb|go|java|php|sql)\\b|\\b(src|app|lib|server|api|pages)/",
-                        },
+                        rule: PLAN_RULES.scope,
                     },
                     {
                         id: "constraints",
@@ -1803,24 +1779,10 @@ export const ADVANCED: CourseContent = {
                             "Sagt, was nicht angefasst oder geändert werden darf",
                         ),
                         hint: L(
-                            "Add limits: the API response format, the payment code, no new dependencies.",
-                            "Ergänze Grenzen: das Antwortformat der API, den Zahlungscode, keine neuen Abhängigkeiten.",
+                            "Add limits: the API response format, the payment code, no new dependencies. An agent aims at the goal and changes whatever helps unless you rule it out.",
+                            "Ergänze Grenzen: das Antwortformat der API, den Zahlungscode, keine neuen Abhängigkeiten. Ein Agent verfolgt das Ziel und ändert alles, was hilft, solange du es nicht ausschließt.",
                         ),
-                        rule: {
-                            kind: "or",
-                            rules: [
-                                {
-                                    kind: "regex",
-                                    pattern:
-                                        "\\b(do not|don't|dont|must not|never|off[- ]limits|out of scope|leave\\b.{0,40}\\balone|without (changing|touching|modifying))",
-                                },
-                                {
-                                    kind: "regex",
-                                    pattern:
-                                        "\\bnicht\\b.{0,40}\\b(andern|veranderen|anfassen|anpassen|beruhren|loschen|entfernen)|\\bfinger weg|\\btabu|\\b(darf|durfen)\\b.{0,30}\\bnicht\\b|\\bkeine?\\s+neue",
-                                },
-                            ],
-                        },
+                        rule: PLAN_RULES.constraints,
                     },
                     {
                         id: "verify",
@@ -1829,45 +1791,10 @@ export const ADVANCED: CourseContent = {
                             "Legt die Prüfung fest: eine Messung und bestandene Tests",
                         ),
                         hint: L(
-                            "Say how success is measured (before and after, a benchmark) and that existing tests must still pass.",
-                            "Sag, wie der Erfolg gemessen wird (vorher und nachher, ein Benchmark) und dass die vorhandenen Tests weiter bestehen müssen.",
+                            "Say how success is measured (before and after, a benchmark) and that existing tests must still pass. That is how you both can show the change worked and broke nothing.",
+                            "Sag, wie der Erfolg gemessen wird (vorher und nachher, ein Benchmark) und dass die vorhandenen Tests weiter bestehen müssen. So könnt ihr beide belegen, dass die Änderung wirkt und nichts kaputt gemacht hat.",
                         ),
-                        rule: {
-                            kind: "and",
-                            rules: [
-                                {
-                                    kind: "any",
-                                    terms: [
-                                        "measure",
-                                        "benchmark",
-                                        "profil",
-                                        "lighthouse",
-                                        "before and after",
-                                        "vorher",
-                                        "nachher",
-                                        "messen",
-                                        "messung",
-                                        "gemessen",
-                                        "miss ",
-                                    ],
-                                },
-                                {
-                                    kind: "any",
-                                    terms: [
-                                        "test",
-                                        "grün",
-                                        "pass",
-                                        "bestehen",
-                                        "acceptance",
-                                        "akzeptanz",
-                                        "done when",
-                                        "fertig",
-                                        "verify",
-                                        "prüf",
-                                    ],
-                                },
-                            ],
-                        },
+                        rule: PLAN_RULES.verify,
                     },
                     {
                         id: "plan-first",
@@ -1876,31 +1803,10 @@ export const ADVANCED: CourseContent = {
                             "Verlangt vor Änderungen einen Plan oder eine Freigabe",
                         ),
                         hint: L(
-                            "Ask the agent to analyze first and propose a plan, and not to edit until you approve.",
-                            "Bitte den Agenten, erst zu analysieren und einen Plan vorzuschlagen, und nichts zu ändern, bevor du freigibst.",
+                            "Ask the agent to analyze first and propose a plan, and not to edit until you approve. A wrong approach is cheap to stop in a plan and expensive after twenty edits.",
+                            "Bitte den Agenten, erst zu analysieren und einen Plan vorzuschlagen, und nichts zu ändern, bevor du freigibst. Ein falscher Ansatz lässt sich im Plan billig stoppen, nach zwanzig Änderungen nur noch teuer.",
                         ),
-                        rule: {
-                            kind: "any",
-                            terms: [
-                                "plan",
-                                "propose",
-                                "proposal",
-                                "before you edit",
-                                "before editing",
-                                "before changing",
-                                "ask me",
-                                "approval",
-                                "approve",
-                                "vorschlag",
-                                "vorschlagen",
-                                "bevor du",
-                                "frag mich",
-                                "rückfrage",
-                                "freigabe",
-                                "freigegeben",
-                                "zeig mir",
-                            ],
-                        },
+                        rule: PLAN_RULES["plan-first"],
                     },
                     {
                         id: "small-steps",
@@ -1909,30 +1815,10 @@ export const ADVANCED: CourseContent = {
                             "Arbeitet in kleinen Schritten mit eigenen Commits",
                         ),
                         hint: L(
-                            "Ask for one optimization at a time, each in its own commit.",
-                            "Verlange eine Optimierung nach der anderen, jede in einem eigenen Commit.",
+                            "Ask for one optimization at a time, each in its own commit. Small commits are easy to review and to revert one by one.",
+                            "Verlange eine Optimierung nach der anderen, jede in einem eigenen Commit. Kleine Commits lassen sich leicht prüfen und einzeln zurücknehmen.",
                         ),
-                        rule: {
-                            kind: "any",
-                            terms: [
-                                "at a time",
-                                "one by one",
-                                "step by step",
-                                "small step",
-                                "separate commit",
-                                "commit",
-                                "one change",
-                                "stop after",
-                                "incremental",
-                                "individually",
-                                "nach der anderen",
-                                "nach dem anderen",
-                                "einzeln",
-                                "schritt für schritt",
-                                "kleine schritte",
-                                "nacheinander",
-                            ],
-                        },
+                        rule: PLAN_RULES["small-steps"],
                     },
                     {
                         id: "detail",
@@ -1941,10 +1827,10 @@ export const ADVANCED: CourseContent = {
                             "Ist konkret genug, um mehr als ein Einzeiler zu sein",
                         ),
                         hint: L(
-                            "A task for an agent needs a few full sentences.",
-                            "Eine Aufgabe für einen Agenten braucht ein paar vollständige Sätze.",
+                            "A task for an agent needs a few full sentences. Everything you leave out, it has to guess.",
+                            "Eine Aufgabe für einen Agenten braucht ein paar vollständige Sätze. Alles, was du weglässt, muss er raten.",
                         ),
-                        rule: { kind: "minWords", count: 40 },
+                        rule: PLAN_RULES.detail,
                     },
                 ],
                 passAt: 5,

@@ -81,6 +81,34 @@ interface FieldIssue {
     issue: string;
 }
 
+/**
+ * Picks the type to answer with from an Accept header, or null when none of the offered types is
+ * acceptable. Follows RFC 9110, 12.5.1: for each offered type the most specific matching range
+ * ("text/csv" before "text/*" before "*\/*") gives its weight `q`; a weight of 0 means "not this one".
+ * The highest weight wins and the server's own order breaks a tie. No header means anything goes.
+ */
+export function negotiate(accept: string | undefined, offered: readonly string[]): string | null {
+    if (!accept || !accept.trim()) return offered[0] ?? null;
+    const ranges = accept
+        .split(",")
+        .map(part => {
+            const [range = "", ...params] = part.split(";").map(piece => piece.trim().toLowerCase());
+            const weight = params.find(param => /^q\s*=/.test(param));
+            const q = weight ? Number(weight.split("=")[1]) : 1;
+            return { range, q: Number.isFinite(q) ? Math.min(1, Math.max(0, q)) : 1 };
+        })
+        .filter(entry => entry.range !== "");
+    let best: { type: string; q: number } | null = null;
+    for (const type of offered) {
+        const [main] = type.split("/");
+        const match =
+            ranges.find(entry => entry.range === type) ?? ranges.find(entry => entry.range === `${main}/*`) ?? ranges.find(entry => entry.range === "*/*");
+        if (!match || match.q <= 0) continue;
+        if (!best || match.q > best.q) best = { type, q: match.q };
+    }
+    return best?.type ?? null;
+}
+
 export function createServer(seed: SeedName, config: ServerConfig = {}): Server {
     const world = createWorld(seed);
     let clock = CLOCK_START;
@@ -280,19 +308,15 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
     const etagOf = (book: Book) => `"${shortHash(JSON.stringify(book))}"`;
 
     function listBooks(req: HttpRequest, url: ParsedUrl): Reply {
-        const accept = req.headers["accept"];
-        let format: "json" | "csv" = "json";
-        if (accept) {
-            const types = accept.split(",").map(part => part.split(";")[0]!.trim().toLowerCase());
-            if (types.includes("application/json") || types.includes("*/*") || types.includes("application/*")) format = "json";
-            else if (types.includes("text/csv")) format = "csv";
-            else {
-                return fail(406, "not_acceptable", "This endpoint can answer in application/json or text/csv.", undefined, {
-                    "x-supported-types": "application/json, text/csv",
-                });
-            }
-            if (types.includes("text/csv") && !types.includes("application/json") && !types.includes("*/*")) format = "csv";
+        // Content negotiation (RFC 9110, 12.5.1): the most specific range that matches a type sets its
+        // weight, the type with the highest weight wins, and JSON wins a tie.
+        const chosen = negotiate(req.headers["accept"], ["application/json", "text/csv"]);
+        if (!chosen) {
+            return fail(406, "not_acceptable", "This endpoint can answer in application/json or text/csv.", undefined, {
+                "x-supported-types": "application/json, text/csv",
+            });
         }
+        const format: "json" | "csv" = chosen === "text/csv" ? "csv" : "json";
 
         const known = new Set(["page", "per_page", "genre", "author_id", "year", "min_year", "max_year", "q", "available", "min_rating", "sort"]);
         const params = new Map<string, string>();
@@ -385,7 +409,7 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
                 const title = book.title.includes(",") ? `"${book.title.replace(/"/g, '""')}"` : book.title;
                 lines.push(`${book.id},${title},${authorOf(book)?.name ?? ""},${book.genre},${book.year},${book.rating}`);
             }
-            return reply(200, `${lines.join("\n")}\n`, { "content-type": "text/csv; charset=utf-8", "x-total-count": String(rows.length), ...extra });
+            return reply(200, `${lines.join("\n")}\n`, { "content-type": "text/csv; charset=utf-8", "x-total-count": String(rows.length), vary: "Accept", ...extra });
         }
 
         const total = rows.length;
@@ -403,7 +427,7 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
         return json(
             200,
             { data: slice.map(bookView), meta: { page, per_page: perPage, total, total_pages: totalPages } },
-            { link: links.join(", "), "x-total-count": String(total), ...extra },
+            { link: links.join(", "), "x-total-count": String(total), vary: "Accept", ...extra },
         );
     }
 
@@ -642,7 +666,14 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             }
             if (req.method !== "POST") return allow("GET", "POST", "OPTIONS");
             const key = req.headers["idempotency-key"];
-            const fingerprint = `${user.id}:${req.body}`;
+            // The same JSON with other spacing is the same request.
+            const parsedBody = tryParseJson(req.body);
+            const fingerprint = `${user.id}:${parsedBody === undefined ? req.body : JSON.stringify(parsedBody)}`;
+            // What the first request with a key answered is what every repeat gets, a refusal included.
+            const remember = (result: Reply): Reply => {
+                if (key) world.idempotency[key] = { fingerprint, status: result.status, body: result.body, headers: result.headers };
+                return result;
+            };
             if (key) {
                 const seen = world.idempotency[key];
                 if (seen) {
@@ -659,16 +690,14 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             const book = world.books.find(entry => entry.id === bookId);
             if (!book) return fail(422, "validation_failed", "A loan needs an existing book.", [{ field: "book_id", issue: `no book with id ${bookId}` }]);
             if (world.loans.some(loan => loan.user_id === user.id && loan.book_id === book.id && loan.status === "active")) {
-                return fail(409, "already_borrowed", "You already have this book on loan.");
+                return remember(fail(409, "already_borrowed", "You already have this book on loan."));
             }
-            if (book.available < 1) return fail(409, "no_copies_available", "All copies of this book are on loan right now.");
+            if (book.available < 1) return remember(fail(409, "no_copies_available", "All copies of this book are on loan right now."));
             const loan: Loan = { id: world.nextIds.loan++, user_id: user.id, book_id: book.id, status: "active", created_at: isoNow() };
             world.loans.push(loan);
             book.available -= 1;
             emit("loan.created", { loan_id: loan.id, book_id: book.id, user_id: user.id });
-            const result = json(201, loanView(loan), { location: `/loans/${loan.id}` });
-            if (key) world.idempotency[key] = { fingerprint, status: result.status, body: result.body, headers: result.headers };
-            return result;
+            return remember(json(201, loanView(loan), { location: `/loans/${loan.id}` }));
         }
         const id = /^\d+$/.test(rest[0]!) ? Number(rest[0]) : NaN;
         const loan = world.loans.find(entry => entry.id === id);
@@ -698,7 +727,8 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
         }
         const key = req.headers["x-api-key"];
         if (!key) return fail(401, "missing_api_key", "Send your API key in the X-API-Key header.", undefined, { "www-authenticate": "ApiKey" });
-        if (key !== DEMO_API_KEY) return fail(403, "invalid_api_key", "This API key is not valid.");
+        // A key the server does not know is a failed authentication (401), not a lack of rights (403).
+        if (key !== DEMO_API_KEY) return fail(401, "invalid_api_key", "This API key is not valid.", undefined, { "www-authenticate": "ApiKey" });
         return json(200, {
             books: world.books.length,
             authors: world.authors.length,
@@ -931,18 +961,26 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
         }
     }
 
+    /** The `Allow` list for an OPTIONS request without CORS headers: the same lists the 405 answers name. */
     function methodsFor(url: ParsedUrl): string {
         const [head, id] = url.path.split("/").filter(Boolean);
         switch (head) {
             case "books":
                 return id ? "GET, HEAD, PUT, PATCH, DELETE, OPTIONS" : "GET, HEAD, POST, OPTIONS";
             case "loans":
+                return id ? "GET, PATCH, OPTIONS" : "GET, POST, OPTIONS";
             case "users":
-                return "GET, POST, OPTIONS";
-            case "graphql":
-            case "exports":
-            case "webhooks":
+                return id ? "GET, DELETE, OPTIONS" : "GET, POST, OPTIONS";
+            case "auth":
+            case "oauth":
                 return "POST, OPTIONS";
+            case "graphql":
+                return id === "schema" ? "GET, OPTIONS" : "POST, OPTIONS";
+            case "exports":
+                return id ? "GET, HEAD, OPTIONS" : "POST, OPTIONS";
+            case "webhooks":
+                if (id === "deliveries") return url.path.endsWith("/redeliver") ? "POST, OPTIONS" : "GET, OPTIONS";
+                return id ? "GET, PATCH, DELETE, OPTIONS" : "GET, POST, OPTIONS";
             default:
                 return "GET, HEAD, OPTIONS";
         }

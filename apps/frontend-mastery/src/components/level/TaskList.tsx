@@ -25,7 +25,8 @@ export function TaskList({
                 return (
                     <li
                         key={task.id}
-                        className={`flex items-start gap-3 rounded-[0.8rem] border-2 p-3 ${
+                        data-task={state}
+                        className={`flex scroll-mt-24 items-start gap-3 rounded-[0.8rem] border-2 p-3 ${
                             state === "done"
                                 ? "border-gm-lime-edge bg-gm-night"
                                 : state === "open"

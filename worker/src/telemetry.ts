@@ -19,7 +19,7 @@
  */
 
 import { MAX_TELEMETRY_BODY_BYTES, toDataPoint, validateFunnelBatch } from "./funnelEvents";
-import { clientIp, errorResponse, isPermittedOrigin, noContent } from "./http";
+import { TOO_LARGE, clientIp, errorResponse, isPermittedOrigin, noContent, readCapped } from "./http";
 import { telemetryGate } from "./ratelimit";
 import type { Env } from "./types";
 
@@ -36,44 +36,13 @@ function isAcceptedContentType(header: string | null): boolean {
     return type === "text/plain" || type === "application/json";
 }
 
-const TOO_LARGE = Symbol("too large");
-
 /**
- * Read the body, giving up as soon as it passes `limit` bytes.
- *
- * A declared length over the limit is refused without reading anything. A body that declares no
- * length (a chunked stream) is read incrementally and cancelled the moment it is too big, so an
- * oversized request costs at most `limit` bytes of memory — not whatever the client chose to send.
+ * The body as text, or null when it cannot be read or is not valid UTF-8. Capped as it is read
+ * (`readCapped`), so an oversized request costs at most the limit in memory.
  */
-async function readCapped(request: Request, limit: number): Promise<string | typeof TOO_LARGE | null> {
-    const declared = request.headers.get("Content-Length");
-    if (declared !== null && Number(declared) > limit) return TOO_LARGE;
-    if (!request.body) return null;
-
-    const reader = request.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    try {
-        for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            size += value.byteLength;
-            if (size > limit) {
-                await reader.cancel().catch(() => undefined);
-                return TOO_LARGE;
-            }
-            chunks.push(value);
-        }
-    } catch {
-        return null;
-    }
-
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-    }
+async function readText(request: Request, limit: number): Promise<string | typeof TOO_LARGE | null> {
+    const bytes = await readCapped(request, limit);
+    if (bytes === TOO_LARGE || bytes === null) return bytes;
     try {
         return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
     } catch {
@@ -97,7 +66,7 @@ export async function handleTelemetry(request: Request, env: Env): Promise<Respo
         return errorResponse("unsupported_media_type", 415, request, env);
     }
 
-    const text = await readCapped(request, MAX_TELEMETRY_BODY_BYTES);
+    const text = await readText(request, MAX_TELEMETRY_BODY_BYTES);
     if (text === TOO_LARGE) return errorResponse("payload_too_large", 413, request, env);
     if (text === null) return errorResponse("malformed", 400, request, env);
 

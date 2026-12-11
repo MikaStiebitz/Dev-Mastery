@@ -31,7 +31,7 @@ function Verdict({ ok, label }: { ok: boolean; label: string }) {
 
 /** Two colours in, the WCAG contrast ratio and what it passes out. */
 export function ContrastChecker() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const [text, setText] = useState("#6b625a");
     const [background, setBackground] = useState("#ffffff");
     const a = parseHex(text);
@@ -91,7 +91,13 @@ export function ContrastChecker() {
                 </p>
                 {verdict ? (
                     <div aria-live="polite">
-                        <p className="font-display text-gm-ink text-3xl tabular-nums">{verdict.ratio.toFixed(1)}:1</p>
+                        <p className="font-display text-gm-ink text-3xl tabular-nums">
+                            {verdict.ratio.toLocaleString(language, {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
+                            })}
+                            :1
+                        </p>
                         <ul className="mt-2 grid gap-1.5">
                             <Verdict ok={verdict.aa} label={t("tools.contrast.aa")} />
                             <Verdict ok={verdict.aaa} label={t("tools.contrast.aaa")} />
