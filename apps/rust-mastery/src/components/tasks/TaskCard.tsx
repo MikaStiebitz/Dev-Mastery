@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, Lightbulb, Play, RotateCcw, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CodeBlock } from "~/components/code/CodeBlock";
 import { Diagnostic } from "~/components/code/Diagnostic";
@@ -21,6 +21,11 @@ export interface TaskCardProps {
     /** Called when the learner moves on from a solved task, with the wrong checks it took. */
     onDone: (result: { mistakes: number; hinted: boolean }) => void;
     last?: boolean;
+    /**
+     * Moves the keyboard focus to the question when the card appears. Set after "Start" or "Next
+     * task": the button that was pressed is gone by then, and focus would fall back to the page.
+     */
+    focusOnMount?: boolean;
 }
 
 const KIND_KEY = {
@@ -31,12 +36,37 @@ const KIND_KEY = {
     blank: "task.kind.blank",
 } as const;
 
+/** What is off in a wrong answer that has several parts: which lines, which gaps, how far the order holds. */
+function WrongDetail({ task, grade }: { task: Task; grade: Grade }) {
+    const { t, plural, list } = useI18n();
+    const detail = grade.detail;
+    if (!detail) return null;
+    let text: string;
+    if (detail.kind === "lines") {
+        if (detail.fine.length > 0) text = plural("task.lines.fine", detail.fine.length, { lines: list(detail.fine) });
+        else if (detail.missing > 0) text = t("task.lines.missing");
+        else return null;
+    } else if (detail.kind === "blank") {
+        if (detail.gaps.length === 0) return null;
+        text =
+            task.kind === "blank" && task.blanks.length === 1
+                ? t("task.blank.single")
+                : plural("task.blank.gaps", detail.gaps.length, { gaps: list(detail.gaps) });
+    } else {
+        text =
+            detail.settled === 0
+                ? t("task.arrange.settled.zero")
+                : plural("task.arrange.settled", detail.settled, { next: detail.settled + 1 });
+    }
+    return <p className="text-gm-ink-soft text-sm">{text}</p>;
+}
+
 /**
  * One task in a lesson: the question, its input, "Check", feedback that explains instead of just
  * saying no, and the explanation once it is solved. A wrong check counts as a mistake (stars); the same
  * wrong answer checked twice counts once.
  */
-export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
+export function TaskCard({ task, number, count, onDone, last, focusOnMount }: TaskCardProps) {
     const { t, pick } = useI18n();
     const [answer, setAnswer] = useState<Answer>(() => emptyAnswer(task));
     const [grade, setGrade] = useState<Grade | null>(null);
@@ -44,6 +74,19 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
     const [mistakes, setMistakes] = useState(0);
     const [hint, setHint] = useState(false);
     const [checked, setChecked] = useState<string | null>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const hintText = useRef<HTMLParagraphElement>(null);
+
+    useEffect(() => {
+        if (focusOnMount) heading.current?.focus();
+        // Only when the card appears: a later change of the flag must not pull the focus away.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // The Hint button disappears when it is pressed; the hint itself takes the focus.
+    useEffect(() => {
+        if (hint) hintText.current?.focus();
+    }, [hint]);
 
     const key = JSON.stringify(answer);
     const ready = isAnswered(task, answer);
@@ -72,7 +115,11 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                 <span aria-hidden="true">·</span>
                 <span className="text-gm-cyan">{t(KIND_KEY[task.kind])}</span>
             </p>
-            <h2 id={`task-${task.id}`} className="text-gm-ink mb-4 text-lg leading-snug font-semibold">
+            <h2
+                id={`task-${task.id}`}
+                ref={heading}
+                tabIndex={-1}
+                className="text-gm-ink mb-4 text-lg leading-snug font-semibold outline-none">
                 <RichText text={pick(task.prompt)} />
             </h2>
 
@@ -82,7 +129,14 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                 </div>
             )}
 
-            <TaskWidget task={task} answer={answer} onChange={change} locked={solved} grade={grade} />
+            <TaskWidget
+                task={task}
+                answer={answer}
+                onChange={change}
+                locked={solved}
+                grade={grade}
+                labelledBy={`task-${task.id}`}
+            />
 
             <div aria-live="polite" className="mt-4 flex flex-col gap-3">
                 {grade && !grade.correct && (
@@ -91,6 +145,7 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                             <X className="h-4 w-4" aria-hidden="true" />
                             {t("task.wrong")}
                         </p>
+                        <WrongDetail task={task} grade={grade} />
                         {grade.why && (
                             <p className="text-gm-ink-soft text-sm">
                                 <RichText text={pick(grade.why)} />
@@ -126,9 +181,16 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                     </div>
                 )}
 
-                {hint && task.hint && !solved && (
-                    <p className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
-                        <RichText text={pick(task.hint)} />
+                {hint && !solved && (
+                    <p
+                        ref={hintText}
+                        tabIndex={-1}
+                        className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft flex items-start gap-2 rounded-[0.85rem] border-2 p-3 text-sm outline-none">
+                        <Lightbulb className="text-gm-gold mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>
+                            <span className="sr-only">{t("task.hint")}: </span>
+                            <RichText text={pick(task.hint)} />
+                        </span>
                     </p>
                 )}
             </div>
@@ -148,7 +210,7 @@ export function TaskCard({ task, number, count, onDone, last }: TaskCardProps) {
                         {t("task.check")}
                     </button>
                 )}
-                {!solved && task.hint && !hint && (
+                {!solved && !hint && (
                     <button
                         type="button"
                         className="btn-arcade btn-arcade-night btn-arcade-sm"

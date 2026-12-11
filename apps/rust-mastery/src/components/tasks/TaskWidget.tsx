@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { CodeBlock, type LineMark } from "~/components/code/CodeBlock";
 import { useI18n } from "~/contexts/LanguageContext";
@@ -17,6 +17,8 @@ export interface WidgetProps<T extends Task, A extends Answer> {
     locked: boolean;
     /** The result of the last check, when there was one and the answer has not changed since. */
     grade: Grade | null;
+    /** The id of the element that names the input (the question), for assistive technology. */
+    labelledBy?: string;
 }
 
 const OPTION =
@@ -31,34 +33,92 @@ function optionTone(picked: boolean, grade: Grade | null, locked: boolean): stri
         : "border-gm-line bg-gm-night hover:border-gm-grape-hi hover:bg-gm-deep";
 }
 
+/**
+ * A group of options of which one is chosen, with the keyboard pattern of radio buttons: Tab reaches
+ * the group once (the chosen option, or the first), the arrow keys move and choose, Home and End jump.
+ */
+function RadioOptions({
+    count,
+    picked,
+    onPick,
+    locked,
+    grade,
+    label,
+    labelledBy,
+    optionClass,
+    children,
+}: {
+    count: number;
+    picked: number;
+    onPick: (index: number) => void;
+    locked: boolean;
+    grade: Grade | null;
+    label?: string;
+    labelledBy?: string;
+    optionClass?: string;
+    children: (index: number) => ReactNode;
+}) {
+    const group = useRef<HTMLDivElement>(null);
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (locked || count === 0) return;
+        const current = picked >= 0 ? picked : 0;
+        let next: number;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") next = picked < 0 ? 0 : (current + 1) % count;
+        else if (event.key === "ArrowUp" || event.key === "ArrowLeft")
+            next = picked < 0 ? count - 1 : (current - 1 + count) % count;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = count - 1;
+        else return;
+        event.preventDefault();
+        onPick(next);
+        group.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+    };
+    const tabStop = picked >= 0 ? picked : 0;
+    return (
+        <div
+            ref={group}
+            role="radiogroup"
+            aria-label={label}
+            aria-labelledby={label ? undefined : labelledBy}
+            onKeyDown={onKeyDown}
+            className="flex flex-col gap-2">
+            {Array.from({ length: count }, (_, index) => (
+                <button
+                    key={index}
+                    type="button"
+                    role="radio"
+                    aria-checked={picked === index}
+                    tabIndex={index === tabStop ? 0 : -1}
+                    disabled={locked}
+                    onClick={() => onPick(index)}
+                    className={`${OPTION} ${optionTone(picked === index, grade, locked)} ${optionClass ?? ""}`}>
+                    {children(index)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 function ChoiceWidget({
     task,
     answer,
     onChange,
     locked,
     grade,
+    labelledBy,
 }: WidgetProps<ChoiceTask, Extract<Answer, { kind: "choice" }>>) {
     const { pick } = useI18n();
     return (
-        <div role="radiogroup" className="flex flex-col gap-2">
-            {task.options.map((option, index) => {
-                const picked = answer.index === index;
-                return (
-                    <button
-                        key={index}
-                        type="button"
-                        role="radio"
-                        aria-checked={picked}
-                        disabled={locked}
-                        onClick={() => onChange({ kind: "choice", index })}
-                        className={`${OPTION} ${optionTone(picked, grade, locked)} ${
-                            task.mono ? "rs-code whitespace-pre-wrap" : "text-sm font-medium"
-                        }`}>
-                        {pick(option.label)}
-                    </button>
-                );
-            })}
-        </div>
+        <RadioOptions
+            count={task.options.length}
+            picked={answer.index}
+            onPick={index => onChange({ kind: "choice", index })}
+            locked={locked}
+            grade={grade}
+            labelledBy={labelledBy}
+            optionClass={task.mono ? "rs-code whitespace-pre-wrap" : "text-sm font-medium"}>
+            {index => pick(task.options[index]!.label)}
+        </RadioOptions>
     );
 }
 
@@ -68,7 +128,9 @@ function LinesWidget({
     onChange,
     locked,
     grade,
+    labelledBy,
 }: WidgetProps<LinesTask, Extract<Answer, { kind: "lines" }>>) {
+    const { t } = useI18n();
     const marks: Record<number, LineMark> = {};
     for (const line of answer.lines) {
         marks[line] = grade ? (task.answer.includes(line) ? "right" : "wrong") : "selected";
@@ -79,6 +141,8 @@ function LinesWidget({
             code={task.code}
             marks={marks}
             disabledLines={locked}
+            caption={locked ? undefined : t("task.lines.howto")}
+            labelledBy={labelledBy}
             onToggleLine={line =>
                 onChange({
                     kind: "lines",
@@ -100,29 +164,28 @@ function FixWidget({ task, answer, onChange, locked, grade }: WidgetProps<FixTas
             <CodeBlock
                 code={task.code}
                 marks={marks}
-                caption={t("task.fix.target", { from: task.target[0], to: task.target[1] })}
+                caption={
+                    task.target[0] === task.target[1]
+                        ? t("task.fix.targetLine", { line: task.target[0] })
+                        : t("task.fix.target", { from: task.target[0], to: task.target[1] })
+                }
             />
-            <div role="radiogroup" aria-label={t("task.fix.options")} className="flex flex-col gap-2">
-                {task.options.map((option, index) => {
-                    const picked = answer.index === index;
-                    return (
-                        <button
-                            key={index}
-                            type="button"
-                            role="radio"
-                            aria-checked={picked}
-                            disabled={locked}
-                            onClick={() => onChange({ kind: "fix", index })}
-                            className={`${OPTION} ${optionTone(picked, grade, locked)} !py-2`}>
-                            {option.code === "" ? (
-                                <span className="text-gm-ink-soft text-sm font-medium">{t("task.fix.delete")}</span>
-                            ) : (
-                                <SnippetLines code={option.code} />
-                            )}
-                        </button>
-                    );
-                })}
-            </div>
+            <RadioOptions
+                count={task.options.length}
+                picked={answer.index}
+                onPick={index => onChange({ kind: "fix", index })}
+                locked={locked}
+                grade={grade}
+                label={t("task.fix.options")}
+                optionClass="!py-2">
+                {index =>
+                    task.options[index]!.code === "" ? (
+                        <span className="text-gm-ink-soft text-sm font-medium">{t("task.fix.delete")}</span>
+                    ) : (
+                        <SnippetLines code={task.options[index]!.code} />
+                    )
+                }
+            </RadioOptions>
         </div>
     );
 }
@@ -170,13 +233,15 @@ function ArrangeWidget({
                         <span className="flex shrink-0 flex-col">
                             <ArrowButton
                                 direction="up"
-                                disabled={locked || position === 0}
+                                locked={locked}
+                                atEdge={position === 0}
                                 label={t("task.arrange.up", { n: position + 1 })}
                                 onClick={() => move(position, -1)}
                             />
                             <ArrowButton
                                 direction="down"
-                                disabled={locked || position === answer.order.length - 1}
+                                locked={locked}
+                                atEdge={position === answer.order.length - 1}
                                 label={t("task.arrange.down", { n: position + 1 })}
                                 onClick={() => move(position, 1)}
                             />
@@ -196,14 +261,20 @@ function ArrangeWidget({
     );
 }
 
+/**
+ * Moves a line one step. At the top or bottom it stays focusable (`aria-disabled`, not `disabled`):
+ * a keyboard user who just moved a line to the edge keeps the focus on it instead of losing it to the page.
+ */
 function ArrowButton({
     direction,
-    disabled,
+    locked,
+    atEdge,
     label,
     onClick,
 }: {
     direction: "up" | "down";
-    disabled: boolean;
+    locked: boolean;
+    atEdge: boolean;
     label: string;
     onClick: () => void;
 }) {
@@ -211,12 +282,13 @@ function ArrowButton({
     return (
         <button
             type="button"
-            disabled={disabled}
-            onClick={onClick}
+            disabled={locked}
+            aria-disabled={atEdge || undefined}
+            onClick={atEdge ? undefined : onClick}
             aria-label={label}
             title={label}
-            className="text-gm-ink-soft hover:text-gm-cyan focus-visible:outline-gm-cyan flex h-5 w-8 cursor-pointer items-center justify-center rounded focus-visible:outline-2 disabled:cursor-default disabled:opacity-25">
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            className="text-gm-ink-soft hover:text-gm-cyan focus-visible:outline-gm-cyan aria-disabled:hover:text-gm-ink-soft flex h-7 w-10 cursor-pointer items-center justify-center rounded focus-visible:outline-2 disabled:cursor-default disabled:opacity-25 aria-disabled:cursor-default aria-disabled:opacity-25">
+            <Icon className="h-4 w-4" aria-hidden="true" />
         </button>
     );
 }
@@ -314,10 +386,11 @@ export function TaskWidget(props: {
     onChange: (answer: Answer) => void;
     locked: boolean;
     grade: Grade | null;
+    labelledBy?: string;
 }) {
     const { task, answer } = props;
     if (answer.kind !== task.kind) return null;
-    const common = { locked: props.locked, grade: props.grade };
+    const common = { locked: props.locked, grade: props.grade, labelledBy: props.labelledBy };
     switch (task.kind) {
         case "choice":
             return (

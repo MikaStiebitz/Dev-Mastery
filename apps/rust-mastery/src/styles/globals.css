@@ -23,6 +23,11 @@
 /* Rust source in the cabinet's materials: a lined panel with a gutter. */
 @utility rs-code {
     font-family: var(--font-code);
+    /* `=>` and `->` stay two characters: the learner has to see what to type, not an arrow glyph. */
+    font-variant-ligatures: none;
+    font-feature-settings:
+        "liga" 0,
+        "calt" 0;
     font-size: 0.8125rem;
     line-height: 1.6;
     tab-size: 4;
@@ -31,6 +36,10 @@
 /* The compiler's message: rustc draws errors in red and notes in blue; the panel keeps that reading. */
 @utility rs-diagnostic {
     font-family: var(--font-code);
+    font-variant-ligatures: none;
+    font-feature-settings:
+        "liga" 0,
+        "calt" 0;
     font-size: 0.78rem;
     line-height: 1.55;
     white-space: pre;

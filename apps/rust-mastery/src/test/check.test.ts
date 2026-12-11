@@ -8,13 +8,20 @@ import {
     fillBlanks,
     gradeTask,
     isAnswered,
+    isAttempted,
     normalizeAnswer,
     sameSet,
+    solutionAnswer,
     solvedProgram,
     wrongBlanks,
 } from "~/lib/check";
 
-const base = { id: "t", prompt: { en: "p", de: "p" }, explain: { en: "e", de: "e" } };
+const base = {
+    id: "t",
+    prompt: { en: "p", de: "p" },
+    hint: { en: "h", de: "h" },
+    explain: { en: "e", de: "e" },
+};
 
 const choice: ChoiceTask = {
     ...base,
@@ -25,7 +32,14 @@ const choice: ChoiceTask = {
         { label: "b", correct: true },
     ],
 };
-const lines: LinesTask = { ...base, kind: "lines", code: "a\nb\nc\nd", answer: [2, 4], error: "error: x" };
+const lines: LinesTask = {
+    ...base,
+    kind: "lines",
+    code: "a\nb\nc\nd",
+    answer: [2, 4],
+    error: "error: x",
+    wrong: { 3: { en: "three is fine", de: "drei passt" } },
+};
 const fix: FixTask = {
     ...base,
     kind: "fix",
@@ -50,6 +64,7 @@ const blank: BlankTask = {
     kind: "blank",
     code: "let __1__ x: __2__ = 1;",
     blanks: [{ accept: ["mut"] }, { accept: ["i32", "u32"], choices: ["i32", "u32", "f64"] }],
+    wrong: { f64: { en: "a float", de: "eine Kommazahl" } },
 };
 
 describe("gradeTask", () => {
@@ -87,14 +102,83 @@ describe("gradeTask", () => {
 
     it("compares blanks ignoring spaces and finds the wrong ones", () => {
         expect(gradeTask(blank, { kind: "blank", values: ["mut", "u32"] }).correct).toBe(true);
-        expect(gradeTask(blank, { kind: "blank", values: [" m ut ", "i32"] }).correct).toBe(true);
+        expect(gradeTask(blank, { kind: "blank", values: [" mut ", " i32"] }).correct).toBe(true);
         expect(gradeTask(blank, { kind: "blank", values: ["let", "i32"] }).correct).toBe(false);
         expect(wrongBlanks(blank, ["mut", "f64"])).toEqual([1]);
         expect(normalizeAnswer(" Vec< i32 > ")).toBe("Vec<i32>");
+        expect(normalizeAnswer("Result<u32, ()>")).toBe(normalizeAnswer("Result< u32 ,() >"));
+    });
+
+    it("keeps two words apart: only spaces around punctuation are ignored", () => {
+        expect(normalizeAnswer("while  let")).toBe("while let");
+        expect(normalizeAnswer("whilelet")).not.toBe(normalizeAnswer("while let"));
+        expect(gradeTask(blank, { kind: "blank", values: ["m ut", "i32"] }).correct).toBe(false);
+    });
+
+    it("says which lines of a wrong pick are fine, and why when the level has a note", () => {
+        expect(gradeTask(lines, { kind: "lines", lines: [2, 3, 1] })).toEqual({
+            correct: false,
+            why: { en: "three is fine", de: "drei passt" },
+            detail: { kind: "lines", fine: [1, 3], missing: 1 },
+        });
+        expect(gradeTask(lines, { kind: "lines", lines: [2] })).toEqual({
+            correct: false,
+            why: undefined,
+            detail: { kind: "lines", fine: [], missing: 1 },
+        });
+    });
+
+    it("names the wrong gaps, and why the chosen word does not fit", () => {
+        expect(gradeTask(blank, { kind: "blank", values: ["let", "f64"] })).toEqual({
+            correct: false,
+            why: { en: "a float", de: "eine Kommazahl" },
+            detail: { kind: "blank", gaps: [1, 2] },
+        });
+        expect(gradeTask(blank, { kind: "blank", values: ["let", "i32"] }).detail).toEqual({
+            kind: "blank",
+            gaps: [1],
+        });
+    });
+
+    it("says how many lines of a wrong order already stand right, against the closest accepted order", () => {
+        expect(gradeTask(arrange, { kind: "arrange", order: [...arrange.start] }).detail).toEqual({
+            kind: "arrange",
+            settled: 0,
+        });
+        expect(gradeTask(arrange, { kind: "arrange", order: [0, 1, 3, 2] }).detail).toEqual({
+            kind: "arrange",
+            settled: 2,
+        });
+        expect(gradeTask(arrange, { kind: "arrange", order: [0, 2, 3, 1] }).detail).toEqual({
+            kind: "arrange",
+            settled: 2,
+        });
+        expect(gradeTask(arrange, { kind: "arrange", order: [0, 3, 1, 2] }).detail).toEqual({
+            kind: "arrange",
+            settled: 1,
+        });
     });
 
     it("never accepts an answer of the wrong kind", () => {
         expect(gradeTask(choice, { kind: "lines", lines: [1] }).correct).toBe(false);
+    });
+});
+
+describe("solutionAnswer", () => {
+    it("is graded as correct for every kind of task", () => {
+        for (const task of [choice, lines, fix, arrange, blank]) {
+            expect(gradeTask(task, solutionAnswer(task))).toMatchObject({ correct: true });
+        }
+    });
+});
+
+describe("isAttempted", () => {
+    it("counts an arrange task only once a line was moved", () => {
+        expect(isAttempted(arrange, emptyAnswer(arrange))).toBe(false);
+        expect(isAttempted(arrange, { kind: "arrange", order: [0, 2, 3, 1] })).toBe(true);
+        expect(isAttempted(choice, emptyAnswer(choice))).toBe(false);
+        expect(isAttempted(choice, { kind: "choice", index: 1 })).toBe(true);
+        expect(isAttempted(blank, { kind: "blank", values: ["mut", "i32"] })).toBe(true);
     });
 });
 

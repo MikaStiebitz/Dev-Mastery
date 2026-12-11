@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { COURSES } from "~/content/courses";
-import { drawExam, EXAM_SIZE, gradeExam, poolOf, seededRandom } from "~/lib/exam";
+import {
+    drawExam,
+    EXAM_SIZE,
+    gradeExam,
+    parseExamRun,
+    poolOf,
+    seededRandom,
+    serializeExamRun,
+    type ExamRun,
+} from "~/lib/exam";
 import { parseExamResults, withOutcome } from "~/lib/examResults";
 import { emptyAnswer } from "~/lib/check";
 
@@ -105,5 +114,44 @@ describe("stored exam results", () => {
         expect(parseExamResults("not json")).toEqual({});
         expect(parseExamResults(JSON.stringify({ beginner: { passed: "yes" } }))).toEqual({});
         expect(parseExamResults(null)).toEqual({});
+    });
+});
+
+describe("an exam in progress", () => {
+    const course = COURSES[0]!;
+    const tasks = drawExam(course, 7);
+    const run: ExamRun = {
+        course: course.id,
+        tasks,
+        answers: Object.fromEntries(
+            tasks.map((entry, index) => [entry.id, index % 2 ? emptyAnswer(entry.task) : solutionOf(entry.task)]),
+        ),
+        index: 3,
+        startedAt: 1000,
+    };
+
+    it("comes back from storage as it was saved", () => {
+        expect(parseExamRun(serializeExamRun(run), course)).toEqual(run);
+    });
+
+    it("is dropped when it belongs to another course, names a task that is gone, or is garbage", () => {
+        expect(parseExamRun(serializeExamRun(run), COURSES[1]!)).toBeNull();
+        const stored = JSON.parse(serializeExamRun(run)) as { taskIds: string[] };
+        expect(parseExamRun(JSON.stringify({ ...stored, taskIds: ["nope/t1"] }), course)).toBeNull();
+        expect(
+            parseExamRun(JSON.stringify({ ...stored, taskIds: [stored.taskIds[0], stored.taskIds[0]] }), course),
+        ).toBeNull();
+        expect(parseExamRun("{", course)).toBeNull();
+        expect(parseExamRun("null", course)).toBeNull();
+        expect(parseExamRun(null, course)).toBeNull();
+    });
+
+    it("replaces an answer that no longer fits its task, and an index out of range", () => {
+        const stored = JSON.parse(serializeExamRun(run)) as { answers: Record<string, unknown>; index: number };
+        stored.answers[tasks[0]!.id] = { kind: "nonsense" };
+        stored.index = 99;
+        const back = parseExamRun(JSON.stringify(stored), course)!;
+        expect(back.answers[tasks[0]!.id]).toEqual(emptyAnswer(tasks[0]!.task));
+        expect(back.index).toBe(0);
     });
 });

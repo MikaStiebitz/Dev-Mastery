@@ -72,6 +72,20 @@ help: insert some indirection (e.g., a §Box§, §Rc§, or §&§) to break the c
   |
 2 |     Cons(i32, Box<List>),
   |               ++++    +`),
+                wrong: {
+                    1: L(
+                        "The compiler does start its message at line 1, but the cause is the field that makes the type contain itself.",
+                        "Der Compiler beginnt seine Meldung zwar in Zeile 1, die Ursache ist aber das Feld, durch das der Typ sich selbst enthält.",
+                    ),
+                    7: L(
+                        "`List::Nil` is a valid value. It is the type itself that cannot be laid out.",
+                        "`List::Nil` ist ein gültiger Wert. Der Typ selbst lässt sich nicht anlegen.",
+                    ),
+                },
+                hint: L(
+                    "How many bytes does a `List` need if it contains another `List` directly?",
+                    "Wie viele Bytes braucht ein `List`, wenn es direkt ein weiteres `List` enthält?",
+                ),
                 explain: L(
                     "A `List` that contains a `List` directly would need infinite space. A `Box<List>` is a pointer of fixed size, so the compiler can compute the size.",
                     "Eine `List`, die direkt eine `List` enthält, bräuchte unendlich viel Platz. Eine `Box<List>` ist ein Zeiger fester Größe, damit kann der Compiler die Größe berechnen.",
@@ -119,6 +133,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Every `Rc::clone` adds one owner. `c` is gone after the inner block.",
+                    "Jedes `Rc::clone` fügt einen Eigentümer hinzu. `c` ist nach dem inneren Block weg.",
+                ),
                 explain: L(
                     "`a`, `b`, `c` own the same string: count 3. `c` goes out of scope, so the count falls back to 2 (`a` and `b`).",
                     "`a`, `b`, `c` besitzen denselben String: Zähler 3. `c` verlässt den Gültigkeitsbereich, der Zähler fällt auf 2 (`a` und `b`).",
@@ -171,6 +189,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Values are dropped at the end of their scope, in the reverse order of their declaration.",
+                    "Werte werden am Ende ihres Gültigkeitsbereichs freigegeben, in umgekehrter Reihenfolge ihrer Deklaration.",
+                ),
                 explain: L(
                     "`main` ends: the locals are dropped last-declared first, so `b` before `a`. This reverse order is what lets a value refer to values declared before it.",
                     "`main` endet: Die lokalen Variablen werden zuletzt-deklariert-zuerst freigegeben, also `b` vor `a`. Diese umgekehrte Reihenfolge erlaubt es einem Wert, auf davor deklarierte Werte zu verweisen.",
@@ -180,8 +202,8 @@ fn main() {
                 id: "t4",
                 kind: "fix",
                 prompt: L(
-                    "Replace lines 4–6 so the shared number can be changed and printed.",
-                    "Ersetze die Zeilen 4–6, sodass die geteilte Zahl geändert und ausgegeben werden kann.",
+                    "Replace lines 4 to 6 so the shared number can be changed and printed.",
+                    "Ersetze die Zeilen 4 bis 6, sodass die geteilte Zahl geändert und ausgegeben werden kann.",
                 ),
                 code: code(r`
 use std::rc::Rc;
@@ -205,10 +227,10 @@ error[E0594]: cannot assign to data in an §Rc§
                         code: '    let shared = Rc::new(std::cell::Cell::new(5));\n    shared.set(shared.get() + 1);\n    println!("{shared}");',
                         message: code(r`
 error[E0277]: §Cell<{integer}>§ doesn't implement §std::fmt::Display§
- --> src/main.rs:6:16
+ --> src/main.rs:6:15
   |
 6 |     println!("{shared}");
-  |                ^^^^^^^^ §Cell<{integer}>§ cannot be formatted with the default formatter`),
+  |               ^^^^^^^^ §Cell<{integer}>§ cannot be formatted with the default formatter`),
                     },
                     {
                         code: '    let shared = Rc::new(std::cell::RefCell::new(5));\n    *shared.borrow_mut() += 1;\n    println!("{}", shared.borrow());',
@@ -226,6 +248,10 @@ error[E0594]: cannot assign to data in an §Rc§
   = help: trait §DerefMut§ is required to modify through a dereference, but it is not implemented for §Rc<i32>§`),
                     },
                 ],
+                hint: L(
+                    "`Rc` only hands out shared access. Which type allows changes behind a shared reference?",
+                    "`Rc` gibt nur geteilten Zugriff heraus. Welcher Typ erlaubt Änderungen hinter einer geteilten Referenz?",
+                ),
                 explain: L(
                     "An `Rc` only hands out shared references, so its content is read-only. To change it, wrap the content in a type with **interior mutability**: `RefCell<T>` (checked at run time) or, for simple `Copy` values, `Cell<T>`.",
                     "Ein `Rc` gibt nur geteilte Referenzen heraus, sein Inhalt ist also schreibgeschützt. Um ihn zu ändern, verpacke den Inhalt in einen Typ mit **innerer Veränderlichkeit**: `RefCell<T>` (zur Laufzeit geprüft) oder bei einfachen `Copy`-Werten `Cell<T>`.",
@@ -260,6 +286,10 @@ error[E0594]: cannot assign to data in an §Rc§
                         why: L("`Rc` is not thread-safe; use `Arc`.", "`Rc` ist nicht thread-sicher; nimm `Arc`."),
                     },
                 ],
+                hint: L(
+                    "`Box` has one owner. `Rc` counts owners.",
+                    "`Box` hat einen Eigentümer. `Rc` zählt Eigentümer.",
+                ),
                 explain: L(
                     "`Rc` buys shared ownership for the price of a counter. For one owner use `Box` or a plain value; for threads, `Arc`.",
                     "`Rc` kauft geteiltes Eigentum für den Preis eines Zählers. Für einen Eigentümer nimm `Box` oder einen einfachen Wert; für Threads `Arc`.",
@@ -338,6 +368,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`a` and `log` point at the same vector. Each `borrow_mut()` ends at the end of its line.",
+                    "`a` und `log` zeigen auf denselben Vektor. Jedes `borrow_mut()` endet am Ende seiner Zeile.",
+                ),
                 explain: L(
                     "Both `Rc` handles share one `RefCell<Vec>`. The temporary guards from `borrow_mut()` die at the semicolon, so the borrows never overlap.",
                     "Beide `Rc`-Handles teilen sich ein `RefCell<Vec>`. Die temporären Wächter von `borrow_mut()` enden am Semikolon, die Borrows überlappen sich also nie.",
@@ -382,6 +416,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`first` is still alive when `second` is requested. `RefCell` checks this while the program runs.",
+                    "`first` lebt noch, wenn `second` angefordert wird. `RefCell` prüft das, während das Programm läuft.",
+                ),
                 explain: L(
                     "`first` is still alive when the second `borrow_mut()` asks, so `RefCell` panics (`already borrowed`). `try_borrow_mut()` returns an `Err` instead if you want to handle it.",
                     "`first` lebt noch, wenn das zweite `borrow_mut()` fragt, also panickt `RefCell` (`already borrowed`). `try_borrow_mut()` liefert stattdessen einen `Err`, wenn du es behandeln willst.",
@@ -425,6 +463,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`RefCell` keeps the borrow rules. It only moves the moment they are checked.",
+                    "`RefCell` behält die Borrow-Regeln. Es verschiebt nur den Moment, in dem sie geprüft werden.",
+                ),
                 explain: L(
                     "Use it when the compiler cannot prove correctness that you can. It trades a compile-time error for a possible run-time panic, so keep borrows short.",
                     "Nimm es, wenn der Compiler eine Korrektheit nicht beweisen kann, die du beweisen kannst. Es tauscht einen Compilefehler gegen ein mögliches Panic zur Laufzeit, also halte Borrows kurz.",
@@ -446,6 +488,24 @@ fn main() {
     println!("{}", c.get());
 }`),
                 blanks: [{ accept: ["Cell"], choices: ["Cell", "RefCell", "Rc", "Box"] }],
+                wrong: {
+                    RefCell: L(
+                        "`RefCell` works with `borrow` and `borrow_mut`. The code uses `Cell::new`, `get` and `set`.",
+                        "`RefCell` arbeitet mit `borrow` und `borrow_mut`. Der Code benutzt `Cell::new`, `get` und `set`.",
+                    ),
+                    Rc: L(
+                        "`Rc` lives in `std::rc` and shares ownership. It does not allow changes.",
+                        "`Rc` liegt in `std::rc` und teilt Eigentum. Änderungen erlaubt es nicht.",
+                    ),
+                    Box: L(
+                        "`Box` lives in `std::boxed` and has one owner.",
+                        "`Box` liegt in `std::boxed` und hat einen Eigentümer.",
+                    ),
+                },
+                hint: L(
+                    "The code calls `Cell::new`, `get` and `set`.",
+                    "Der Code ruft `Cell::new`, `get` und `set` auf.",
+                ),
                 explain: L(
                     "`Cell<T>` copies values in and out, so no guard and no runtime panic are needed. `RefCell` hands out references instead.",
                     "`Cell<T>` kopiert Werte hinein und heraus, also braucht es weder Wächter noch Laufzeit-Panic. `RefCell` gibt stattdessen Referenzen heraus.",
@@ -486,6 +546,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "An `Rc` frees its value when the count reaches 0. What is each count when the two only point at each other?",
+                    "Ein `Rc` gibt seinen Wert frei, wenn der Zähler 0 erreicht. Wie steht jeder Zähler, wenn die beiden nur noch aufeinander zeigen?",
+                ),
                 explain: L(
                     "Reference cycles keep the counts above zero forever. Break them with `Weak<T>` for the back-pointer (parent links, observers).",
                     "Referenzzyklen halten die Zähler für immer über null. Brich sie mit `Weak<T>` für den Rückzeiger (Eltern-Verweise, Beobachter).",
@@ -599,6 +663,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`En` uses the default `hello`. `Fr` brings its own.",
+                    "`En` benutzt das vorgegebene `hello`. `Fr` bringt ein eigenes mit.",
+                ),
                 explain: L(
                     "`En` uses the trait's default `hello`; `Fr` overrides it. Which one runs is decided per element at run time through the vtable.",
                     "`En` nutzt das Standard-`hello` des Traits; `Fr` überschreibt es. Welches läuft, wird pro Element zur Laufzeit über die vtable entschieden.",
@@ -608,8 +676,8 @@ fn main() {
                 id: "t2",
                 kind: "fix",
                 prompt: L(
-                    "Replace lines 20–22 so `pick` can return either shape.",
-                    "Ersetze die Zeilen 20–22, sodass `pick` jede der beiden Formen zurückgeben kann.",
+                    "Replace lines 20 to 22 so `pick` can return either shape.",
+                    "Ersetze die Zeilen 20 bis 22, sodass `pick` jede der beiden Formen zurückgeben kann.",
                 ),
                 code: code(r`
 trait Shape {
@@ -640,21 +708,19 @@ fn main() {
 }`),
                 error: code(r`
 error[E0308]: §if§ and §else§ have incompatible types
-  --> src/main.rs:21:35
+  --> src/main.rs:21:38
    |
 21 |     if square { Square(2.0) } else { Circle(1.0) }
    |                 -----------          ^^^^^^^^^^^ expected §Square§, found §Circle§
    |                 |
-   |                 expected because of this
-   |
-   = note: §impl Trait§ only allows a single type to be returned`),
+   |                 expected because of this`),
                 target: [20, 22],
                 options: [
                     {
                         code: "fn pick(square: bool) -> dyn Shape {\n    if square { Square(2.0) } else { Circle(1.0) }\n}",
                         message: code(r`
 error[E0746]: return type cannot be a trait object without pointer indirection
-  --> src/main.rs:20:25
+  --> src/main.rs:20:26
    |
 20 | fn pick(square: bool) -> dyn Shape {
    |                          ^^^^^^^^^ doesn't have a size known at compile-time`),
@@ -671,6 +737,10 @@ error[E0746]: return type cannot be a trait object without pointer indirection
                         ),
                     },
                 ],
+                hint: L(
+                    "`impl Shape` stands for exactly one concrete type. Two different types need a pointer to a trait object.",
+                    "`impl Shape` steht für genau einen konkreten Typ. Zwei verschiedene Typen brauchen einen Zeiger auf ein Trait-Objekt.",
+                ),
                 explain: L(
                     '`impl Trait` in a return type means "one concrete type that I do not name", still a single type. Different types need a `Box<dyn Shape>`.',
                     "`impl Trait` im Rückgabetyp heißt „ein konkreter Typ, den ich nicht nenne“, also weiterhin ein einziger Typ. Verschiedene Typen brauchen eine `Box<dyn Shape>`.",
@@ -717,6 +787,10 @@ error[E0746]: return type cannot be a trait object without pointer indirection
                         why: L("Generics need no allocation at all.", "Generics brauchen gar keine Allokation."),
                     },
                 ],
+                hint: L(
+                    "Think about when the concrete type is known: while compiling, or only while running?",
+                    "Überlege, wann der konkrete Typ feststeht: beim Kompilieren oder erst beim Ausführen?",
+                ),
                 explain: L(
                     "Generics: fastest, one type at a time. Trait objects: one pointer plus a vtable, mixed types in one collection. Start generic; reach for `dyn` when you need the mix.",
                     "Generics: am schnellsten, ein Typ auf einmal. Trait-Objekte: ein Zeiger plus vtable, gemischte Typen in einer Sammlung. Fang generisch an; nimm `dyn`, wenn du die Mischung brauchst.",
@@ -747,6 +821,21 @@ fn main() {
     println!("{}", v[0].area());
 }`),
                 blanks: [{ accept: ["dyn"], choices: ["dyn", "impl", "ref", "where"] }],
+                wrong: {
+                    impl: L(
+                        "`impl Shape` only works in function signatures, where it stands for one concrete type.",
+                        "`impl Shape` geht nur in Funktionssignaturen und steht dort für einen konkreten Typ.",
+                    ),
+                    ref: L("`ref` belongs to patterns.", "`ref` gehört zu Mustern."),
+                    where: L(
+                        "`where` introduces bounds after a signature.",
+                        "`where` leitet Bounds nach einer Signatur ein.",
+                    ),
+                },
+                hint: L(
+                    "The keyword is short for dynamic dispatch.",
+                    "Das Schlüsselwort steht für dynamischen Dispatch.",
+                ),
                 explain: L(
                     "`dyn Shape` is the trait object type. `impl Shape` stands for one concrete type, so it is not allowed inside `Box<…>` here.",
                     "`dyn Shape` ist der Trait-Objekt-Typ. `impl Shape` steht für einen konkreten Typ und ist hier innerhalb von `Box<…>` nicht erlaubt.",
@@ -795,6 +884,10 @@ fn main() {
                     { label: "4", why: L("The circle contributes 3 as well.", "Auch der Kreis trägt 3 bei.") },
                     { label: "10", why: L("Square(2) is 4, not 2 × 2 × 2.", "Square(2) ist 4, nicht 2 × 2 × 2.") },
                 ],
+                hint: L(
+                    "Each element answers `area()` with its own formula. Then the results are added.",
+                    "Jedes Element beantwortet `area()` mit seiner eigenen Formel. Danach werden die Ergebnisse addiert.",
+                ),
                 explain: L(
                     "4 (square) + 3 (circle of radius 1) = 7; the `f64` prints as `7`.",
                     "4 (Quadrat) + 3 (Kreis mit Radius 1) = 7; der `f64` wird als `7` ausgegeben.",
@@ -813,8 +906,8 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "`thread::spawn` runs a closure on a new OS thread and returns a `JoinHandle`; `join()` waits and gives the closure's result. The thread may outlive the function that started it, so its closure must **own** what it uses: that is `move`. Two marker traits let the compiler check thread safety: `Send` (a value may be moved to another thread) and `Sync` (`&T` may be shared between threads). `Rc` and `RefCell` are neither, so the compiler refuses to send them: data races become compile errors.",
-                    "`thread::spawn` führt eine Closure in einem neuen OS-Thread aus und liefert ein `JoinHandle`; `join()` wartet und gibt das Ergebnis der Closure. Der Thread kann die startende Funktion überleben, deshalb muss seine Closure besitzen, was sie nutzt: das ist `move`. Zwei Marker-Traits lassen den Compiler die Thread-Sicherheit prüfen: `Send` (ein Wert darf in einen anderen Thread wandern) und `Sync` (`&T` darf zwischen Threads geteilt werden). `Rc` und `RefCell` sind beides nicht, deshalb verweigert der Compiler das Senden: Data Races werden zu Compilefehlern.",
+                    "`thread::spawn` runs a closure on a new OS thread and returns a `JoinHandle`; `join()` waits and gives the closure's result. The thread may outlive the function that started it, so its closure must **own** what it uses: that is `move`. Two marker traits let the compiler check thread safety: `Send` (a value may be moved to another thread) and `Sync` (`&T` may be shared between threads). `Rc` is neither, and `RefCell` is `Send` but not `Sync`, so the compiler refuses to send an `Rc` or to share a `RefCell`: data races become compile errors.",
+                    "`thread::spawn` führt eine Closure in einem neuen OS-Thread aus und liefert ein `JoinHandle`; `join()` wartet und gibt das Ergebnis der Closure. Der Thread kann die startende Funktion überleben, deshalb muss seine Closure besitzen, was sie nutzt: das ist `move`. Zwei Marker-Traits lassen den Compiler die Thread-Sicherheit prüfen: `Send` (ein Wert darf in einen anderen Thread wandern) und `Sync` (`&T` darf zwischen Threads geteilt werden). `Rc` ist beides nicht, und `RefCell` ist `Send`, aber nicht `Sync`; deshalb weigert sich der Compiler, einen `Rc` zu senden oder ein `RefCell` zu teilen: Data Races werden zu Compilefehlern.",
                 ),
             },
             {
@@ -860,10 +953,28 @@ error[E0373]: closure may outlive the current function, but it borrows §v§, wh
   |                          - §v§ is borrowed here
   |
 note: function requires argument type to outlive §'static§
+ --> src/main.rs:5:18
+  |
+5 |       let handle = thread::spawn(|| {
+  |  __________________^
+6 | |         println!("{:?}", v);
+7 | |     });
+  | |______^
 help: to force the closure to take ownership of §v§ (and any other referenced variables), use the §move§ keyword
   |
 5 |     let handle = thread::spawn(move || {
   |                                ++++`),
+                wrong: {
+                    4: L("Creating the vector is fine.", "Den Vektor anzulegen ist in Ordnung."),
+                    6: L(
+                        "Line 6 is where `v` is used, but the compiler complains about the closure that only borrows it.",
+                        "In Zeile 6 wird `v` benutzt, aber der Compiler beanstandet die Closure, die es nur borgt.",
+                    ),
+                },
+                hint: L(
+                    "The new thread may outlive the local variables of `main`. How does the closure get hold of `v`?",
+                    "Der neue Thread kann die lokalen Variablen von `main` überleben. Wie kommt die Closure an `v`?",
+                ),
                 explain: L(
                     "The new thread could still be running after `main` dropped `v`. Without `move` the closure only borrows `v`, so the compiler refuses. Add `move`.",
                     "Der neue Thread könnte noch laufen, nachdem `main` `v` freigegeben hat. Ohne `move` borgt die Closure `v` nur, also lehnt der Compiler ab. Ergänze `move`.",
@@ -910,6 +1021,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`join` waits for the thread and returns what its closure returned.",
+                    "`join` wartet auf den Thread und gibt zurück, was seine Closure zurückgegeben hat.",
+                ),
                 explain: L(
                     "The thread computes 1 + 2 + 3 + 4 = 10 and returns it; `join()` gives it back as `Ok(10)`, `unwrap()` takes it out.",
                     "Der Thread rechnet 1 + 2 + 3 + 4 = 10 und gibt es zurück; `join()` liefert es als `Ok(10)`, `unwrap()` holt es heraus.",
@@ -940,8 +1055,12 @@ error[E0277]: §Rc<i32>§ cannot be sent between threads safely
 6 |       let h = thread::spawn(move || {
   |               ------------- ^------
   |               |             |
-  |               |             within this §{closure@src/main.rs:6:27: 6:34}§
-  |               required by a bound introduced by this call
+  |  _____________|_____________within this §{closure@src/main.rs:6:27: 6:34}§
+  | |             |
+  | |             required by a bound introduced by this call
+7 | |         println!("{data}");
+8 | |     });
+  | |_____^ §Rc<i32>§ cannot be sent between threads safely
   |
   = help: within §{closure@src/main.rs:6:27: 6:34}§, the trait §Send§ is not implemented for §Rc<i32>§`),
                 target: [5, 5],
@@ -952,22 +1071,44 @@ error[E0277]: §Rc<i32>§ cannot be sent between threads safely
 error[E0277]: §Rc<i32>§ cannot be sent between threads safely
  --> src/main.rs:6:27
   |
-  = help: the trait §Send§ is not implemented for §Rc<i32>§`),
+6 |       let h = thread::spawn(move || {
+  |               ------------- ^------
+  |               |             |
+  |  _____________|_____________within this §{closure@src/main.rs:6:27: 6:34}§
+  | |             |
+  | |             required by a bound introduced by this call
+7 | |         println!("{data}");
+8 | |     });
+  | |_____^ §Rc<i32>§ cannot be sent between threads safely
+  |
+  = help: within §{closure@src/main.rs:6:27: 6:34}§, the trait §Send§ is not implemented for §Rc<i32>§`),
                     },
                     {
                         code: "    let data = std::sync::Arc::new(std::rc::Rc::new(5));",
                         message: code(r`
-error[E0277]: §Rc<i32>§ cannot be sent between threads safely
+error[E0277]: §Rc<i32>§ cannot be shared between threads safely
  --> src/main.rs:6:27
   |
-  = help: within §Arc<Rc<i32>>§, the trait §Send§ is not implemented for §Rc<i32>§
+6 |       let h = thread::spawn(move || {
+  |  _____________-------------_^
+  | |             |
+  | |             required by a bound introduced by this call
+7 | |         println!("{data}");
+8 | |     });
+  | |_____^ §Rc<i32>§ cannot be shared between threads safely
+  |
+  = help: the trait §Sync§ is not implemented for §Rc<i32>§
   = note: required for §Arc<Rc<i32>>§ to implement §Send§`),
                     },
                     { code: "    let data = std::sync::Arc::new(5);", ok: true },
                 ],
+                hint: L(
+                    "`Rc` counts without any protection, so it must stay on one thread. It has a thread-safe sibling.",
+                    "`Rc` zählt ohne jeden Schutz und muss deshalb auf einem Thread bleiben. Es gibt eine Variante, die für Threads sicher ist.",
+                ),
                 explain: L(
-                    "`Rc` counts with plain (non-atomic) arithmetic, so two threads could corrupt the count; it is therefore not `Send`. `Arc` counts atomically and is the thread-safe twin. Wrapping an `Rc` inside an `Arc` does not help.",
-                    "`Rc` zählt mit gewöhnlicher (nicht atomarer) Arithmetik, zwei Threads könnten den Zähler verderben; deshalb ist es nicht `Send`. `Arc` zählt atomar und ist der thread-sichere Zwilling. Einen `Rc` in einen `Arc` zu packen hilft nicht.",
+                    "`Rc` counts with plain (non-atomic) arithmetic, so two threads could corrupt the count; it is therefore not `Send`. `Arc` counts atomically and is the thread-safe twin. Wrapping an `Rc` inside an `Arc` does not help: an `Arc<T>` may only cross threads when `T` itself is `Send` and `Sync`.",
+                    "`Rc` zählt mit gewöhnlicher (nicht atomarer) Arithmetik, zwei Threads könnten den Zähler verderben; deshalb ist es nicht `Send`. `Arc` zählt atomar und ist der thread-sichere Zwilling. Einen `Rc` in einen `Arc` zu packen hilft nicht: Ein `Arc<T>` darf nur dann in einen anderen Thread, wenn `T` selbst `Send` und `Sync` ist.",
                 ),
             },
             {
@@ -986,6 +1127,18 @@ fn main() {
     println!("{answer}");
 }`),
                 blanks: [{ accept: ["join"], choices: ["join", "wait", "await", "finish"] }],
+                wrong: {
+                    wait: L("A `JoinHandle` has no method `wait`.", "Ein `JoinHandle` hat keine Methode `wait`."),
+                    await: L(
+                        "`.await` belongs to async code and futures, not to threads.",
+                        "`.await` gehört zu asynchronem Code und Futures, nicht zu Threads.",
+                    ),
+                    finish: L("A `JoinHandle` has no method `finish`.", "Ein `JoinHandle` hat keine Methode `finish`."),
+                },
+                hint: L(
+                    "The variable is called `handle`. Its type is `JoinHandle`.",
+                    "Die Variable heißt `handle`. Ihr Typ ist `JoinHandle`.",
+                ),
                 explain: L(
                     "`JoinHandle::join` blocks until the thread ends and returns `Result<T, …>`: `Err` if the thread panicked. `await` is for async code, not for threads.",
                     "`JoinHandle::join` blockiert bis zum Ende des Threads und liefert `Result<T, …>`: `Err`, wenn der Thread panickte. `await` gehört zu async-Code, nicht zu Threads.",
@@ -1023,6 +1176,10 @@ fn main() {
                         why: L("Unrelated trait.", "Ein anderer Trait."),
                     },
                 ],
+                hint: L(
+                    "`Send` is about moving a value to another thread. `Sync` is about sharing references.",
+                    "Bei `Send` geht es darum, einen Wert in einen anderen Thread zu verschieben. Bei `Sync` geht es um geteilte Referenzen.",
+                ),
                 explain: L(
                     "Both `Send` and `Sync` are implemented automatically when all fields have them. `thread::spawn` demands `Send` of its closure, which is how `Rc` gets rejected.",
                     "`Send` und `Sync` werden automatisch implementiert, wenn alle Felder sie haben. `thread::spawn` verlangt `Send` von seiner Closure, so wird `Rc` abgelehnt.",

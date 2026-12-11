@@ -20,7 +20,17 @@ export interface Grade {
     message?: string;
     /** For a fix: the program with the chosen change applied. */
     patched?: string;
+    /** What exactly is off, for the kinds whose answer has several parts. */
+    detail?: GradeDetail;
 }
+
+export type GradeDetail =
+    /** `fine`: chosen lines that are not part of the answer. `missing`: lines of the answer not chosen yet. */
+    | { kind: "lines"; fine: readonly number[]; missing: number }
+    /** The 1-based numbers of the gaps that are wrong. */
+    | { kind: "blank"; gaps: readonly number[] }
+    /** How many lines from the top already stand where an accepted order has them. */
+    | { kind: "arrange"; settled: number };
 
 /** The answer an untouched widget starts with. */
 export function emptyAnswer(task: Task): Answer {
@@ -38,6 +48,32 @@ export function emptyAnswer(task: Task): Answer {
     }
 }
 
+/** An answer that is right: the first accepted one where there are several. */
+export function solutionAnswer(task: Task): Answer {
+    switch (task.kind) {
+        case "choice":
+            return { kind: "choice", index: task.options.findIndex(option => option.correct) };
+        case "lines":
+            return { kind: "lines", lines: [...task.answer] };
+        case "fix":
+            return { kind: "fix", index: task.options.findIndex(option => option.ok) };
+        case "arrange":
+            return { kind: "arrange", order: task.lines.map((_, index) => index) };
+        case "blank":
+            return { kind: "blank", values: task.blanks.map(blank => blank.accept[0] ?? "") };
+    }
+}
+
+/**
+ * Whether the learner did anything to the task yet. An arrange task always has an order, so it
+ * only counts once a line was moved; everything else counts as soon as there is something to check.
+ */
+export function isAttempted(task: Task, answer: Answer): boolean {
+    if (task.kind === "arrange" && answer.kind === "arrange")
+        return answer.order.some((value, index) => value !== task.start[index]);
+    return isAnswered(task, answer);
+}
+
 /** Whether there is something to check yet. */
 export function isAnswered(task: Task, answer: Answer): boolean {
     switch (answer.kind) {
@@ -53,9 +89,15 @@ export function isAnswered(task: Task, answer: Answer): boolean {
     }
 }
 
-/** Spaces are not significant in an answer: `Vec<i32>` equals ` Vec< i32 > `. */
+/**
+ * Spaces are not significant around punctuation (`Vec<i32>` equals ` Vec< i32 > `), but two words
+ * stay two words: `while let` is not `whilelet`.
+ */
 export function normalizeAnswer(value: string): string {
-    return value.replace(/\s+/g, "").trim();
+    return value
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/ ?([^\w ]) ?/g, "$1");
 }
 
 /** The lines of `code` with the 1-based inclusive range `target` replaced by `replacement`. */
@@ -85,7 +127,15 @@ export function gradeTask(task: Task, answer: Answer): Grade {
         }
         case "lines": {
             const { lines } = answer as Extract<Answer, { kind: "lines" }>;
-            return { correct: sameSet(lines, task.answer) };
+            if (sameSet(lines, task.answer)) return { correct: true };
+            const fine = [...new Set(lines)].filter(line => !task.answer.includes(line)).sort((a, b) => a - b);
+            const missing = task.answer.filter(line => !lines.includes(line)).length;
+            const noted = fine.find(line => task.wrong?.[line]);
+            return {
+                correct: false,
+                why: noted === undefined ? undefined : task.wrong?.[noted],
+                detail: { kind: "lines", fine, missing },
+            };
         }
         case "fix": {
             const option = task.options[(answer as Extract<Answer, { kind: "fix" }>).index];
@@ -96,20 +146,30 @@ export function gradeTask(task: Task, answer: Answer): Grade {
         }
         case "arrange": {
             const { order } = answer as Extract<Answer, { kind: "arrange" }>;
-            const correct = acceptedOrders(task).some(
+            const orders = acceptedOrders(task);
+            const correct = orders.some(
                 accepted =>
                     accepted.length === order.length && accepted.every((value, index) => value === order[index]),
             );
-            return { correct };
+            if (correct) return { correct };
+            const settled = Math.max(
+                ...orders.map(accepted => {
+                    const firstOff = accepted.findIndex((value, index) => value !== order[index]);
+                    return firstOff === -1 ? accepted.length : firstOff;
+                }),
+            );
+            return { correct, detail: { kind: "arrange", settled } };
         }
         case "blank": {
             const { values } = answer as Extract<Answer, { kind: "blank" }>;
-            const correct =
-                values.length === task.blanks.length &&
-                task.blanks.every((blank, index) =>
-                    blank.accept.some(accepted => normalizeAnswer(accepted) === normalizeAnswer(values[index] ?? "")),
-                );
-            return { correct };
+            const gaps = wrongBlanks(task, values);
+            if (gaps.length === 0 && values.length === task.blanks.length) return { correct: true };
+            const noted = gaps.map(index => (values[index] ?? "").trim()).find(value => task.wrong?.[value]);
+            return {
+                correct: false,
+                why: noted === undefined ? undefined : task.wrong?.[noted],
+                detail: { kind: "blank", gaps: gaps.map(index => index + 1) },
+            };
         }
     }
 }
