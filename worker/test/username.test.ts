@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkUsername, normalizeUsername } from "../src/moderation/username";
+import { checkUsername, normalizeUsername, usernameKey } from "../src/moderation/username";
 
 /**
  * Username moderation.
@@ -105,9 +105,59 @@ describe("names that impersonate the site are reserved", () => {
         });
     }
 
+    // The hub and every other app that shares the account, in the spellings a name can take.
+    for (const name of [
+        "DevMastery",
+        "dev-mastery",
+        "d3v_mastery",
+        "TerminalMastery",
+        "api-mastery",
+        "Frontend_Mastery",
+        "PythonMastery",
+        "rust-mastery",
+        "AgenticMastery",
+        "robotics_mastery",
+        "MathMastery",
+        "network-mastery",
+    ]) {
+        it(`refuses ${name} as reserved`, () => {
+            expect(checkUsername(name)).toEqual({ ok: false, reason: "reserved" });
+        });
+    }
+
     it("still allows names that only contain a reserved word", () => {
         expect(checkUsername("sql_fan").ok).toBe(true);
         expect(checkUsername("mastery_rocks").ok).toBe(true);
+        expect(checkUsername("python_dev").ok).toBe(true);
+        expect(checkUsername("rustacean").ok).toBe(true);
+    });
+});
+
+/**
+ * Signing in looks a name up; it does not judge it. The lists above grow, and an account that took
+ * a name before it was added keeps it, so the key for a lookup comes from the shape rules alone.
+ */
+describe("the key an existing account is looked up by", () => {
+    it("is the same key registration stored", () => {
+        for (const name of ["Mika", "m-i-k-a", "  MIKA  ", "miiiika", "Grace_Hopper", "x_X_x9"]) {
+            const taken = checkUsername(name);
+            expect(taken.ok, name).toBe(true);
+            expect(usernameKey(name), name).toBe(taken.ok ? taken.normalized : null);
+        }
+        expect(usernameKey("M-I-K-A")).toBe("mika");
+    });
+
+    it("exists for a name that could not be taken today", () => {
+        for (const name of ["Mastery", "admin", "DevMastery", "Support"]) {
+            expect(checkUsername(name).ok, name).toBe(false);
+            expect(usernameKey(name), name).toBe(name.toLowerCase());
+        }
+    });
+
+    it("is null for anything that is not shaped like a name", () => {
+        for (const input of [undefined, null, 7, {}, "", "ab", "x".repeat(21), "has space", "grün", "___", "a_-"]) {
+            expect(usernameKey(input), String(input)).toBeNull();
+        }
     });
 });
 

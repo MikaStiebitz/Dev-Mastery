@@ -19,6 +19,9 @@ import {
     EGG_SCORE,
     LEVEL_COINS,
     LEVEL_SCORE,
+    MINIGAME_COINS,
+    SHOP_PRICES,
+    allLevelRefs,
     isKnownItem,
     isKnownLevel,
     isLimitedItem,
@@ -28,6 +31,21 @@ import {
     seasonalCoinMultiplierAt,
 } from "./catalog";
 import type { ClientEvent, Cursor, LedgerRow, RejectionReason, ServerState } from "./types";
+
+/**
+ * How many rows an account may hold for content this Worker's catalog does not know.
+ *
+ * A level, minigame or item the site shipped before this Worker heard of it is recorded at no
+ * reward rather than refused (see `foldEvents`). Those rows are the one part of the key space the
+ * catalog does not bound: any well-formed stage name is a new key. Unbounded, a forged client could
+ * grow its ledger without limit, and the whole ledger is read on every one of its syncs and on every
+ * leaderboard refresh, out of a daily read quota everyone shares. So they are counted, and past this
+ * many a further one is answered `unknown_subject` and not stored. The client keeps a fact answered
+ * that way and sends it again, so a real level is banked as soon as the catalog knows it.
+ *
+ * One full sync request's worth: far more than a release adds, and nothing next to the quota.
+ */
+export const MAX_UNKNOWN_ROWS = 64;
 
 /** Build the ledger key for an event. The server's job, never the client's. */
 export function ledgerKey(event: ClientEvent): string {
@@ -41,6 +59,50 @@ export function ledgerKey(event: ClientEvent): string {
         case "egg":
             return `egg:${EGG_ID}`;
     }
+}
+
+/**
+ * Whether a ledger row's subject is one the catalog defines: a level, minigame or shop item that
+ * exists, or the egg. Everything else is content this Worker does not know (see `MAX_UNKNOWN_ROWS`).
+ */
+export function isCatalogSubject(kind: string, subject: string): boolean {
+    switch (kind) {
+        case "level": {
+            const [stage, level, ...rest] = subject.split("/");
+            return (
+                rest.length === 0 && !!stage && /^[1-9][0-9]*$/.test(level ?? "") && isKnownLevel(stage, Number(level))
+            );
+        }
+        case "minigame":
+            return isKnownMinigame(subject);
+        case "purchase":
+            return isKnownItem(subject);
+        case "egg":
+            return subject === EGG_ID;
+        default:
+            return false;
+    }
+}
+
+/**
+ * Every ledger key the catalog defines, as `ledgerKey` builds them. `commitBatch` hands the list to
+ * SQL so the count of unknown rows can be repeated inside the INSERT of one.
+ */
+export function catalogLedgerKeys(): string[] {
+    return [
+        ...allLevelRefs().map(ref => `level:${ref.replace("/", ":")}`),
+        ...Object.keys(MINIGAME_COINS).map(id => `minigame:${id}`),
+        ...Object.keys(SHOP_PRICES).map(id => `purchase:${id}`),
+        `egg:${EGG_ID}`,
+    ];
+}
+
+/**
+ * The most rows one account's ledger can hold: one per key the catalog defines, plus the rows kept
+ * for content it does not know. What bounds the cost of reading a ledger, whoever wrote it.
+ */
+export function maxLedgerRows(): number {
+    return catalogLedgerKeys().length + MAX_UNKNOWN_ROWS;
 }
 
 function subjectOf(event: ClientEvent): string {
@@ -146,6 +208,7 @@ export function foldEvents(input: FoldInput): FoldResult {
     let balance = balanceOf(input.existing);
     let windowStart = doubleXpStart(input.existing);
     let eggAwarded = input.eggAlreadyAwarded || input.existing.some(row => row.kind === "egg");
+    let unknownRows = input.existing.filter(row => !isCatalogSubject(row.kind, row.subject)).length;
 
     // Time only moves forward: each event is clamped to at least the last one's effective time,
     // at least the account's creation, and at most now.
@@ -169,6 +232,15 @@ export function foldEvents(input: FoldInput): FoldResult {
 
         if (event.kind === "egg" && eggAwarded) {
             rejected.push({ key, reason: "egg_already_awarded" });
+            continue;
+        }
+
+        // Content the catalog does not know is kept at no reward, but only so much of it: see
+        // `MAX_UNKNOWN_ROWS`. Not `malformed`: the fact may be real, so the client keeps it.
+        const subject = subjectOf(event);
+        const known = isCatalogSubject(event.kind, subject);
+        if (!known && unknownRows >= MAX_UNKNOWN_ROWS) {
+            rejected.push({ key, reason: "unknown_subject" });
             continue;
         }
 
@@ -236,7 +308,7 @@ export function foldEvents(input: FoldInput): FoldResult {
         const row: LedgerRow = {
             key,
             kind: event.kind,
-            subject: subjectOf(event),
+            subject,
             scoreDelta,
             coinsDelta,
             // The coin multiplier, i.e. what `coinsDelta` was priced at. Before seasonal events
@@ -250,6 +322,7 @@ export function foldEvents(input: FoldInput): FoldResult {
         accepted.push(row);
         rows.push(row);
         seen.add(key);
+        if (!known) unknownRows += 1;
         balance += coinsDelta;
         watermark = effectiveAt;
         if (event.kind === "egg") eggAwarded = true;

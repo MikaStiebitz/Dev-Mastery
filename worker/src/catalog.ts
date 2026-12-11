@@ -229,6 +229,11 @@ export function isLimitedItem(itemId: string): boolean {
     return limitedItems.has(itemId);
 }
 
+/** Every level as the ledger spells its subject, "stage/level", in catalog order. */
+export function allLevelRefs(): string[] {
+    return Object.entries(STAGE_LEVELS).flatMap(([stage, levels]) => levels.map(level => `${stage}/${level}`));
+}
+
 export function totalLevelCount(): number {
     return Object.values(STAGE_LEVELS).reduce((sum, levels) => sum + levels.length, 0);
 }

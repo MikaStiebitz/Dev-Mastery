@@ -26,7 +26,7 @@ npx wrangler secret put PASSWORD_PEPPER
 Paste the value at the prompt. Do not pass it with `--value=`; that puts it in your shell history.
 
 The database already exists (`gitmastery-accounts`, id in `wrangler.jsonc`). Apply the schema and
-deploy:
+deploy (a push to `main` also deploys the Worker through Cloudflare Workers Builds; migrations stay manual):
 
 ```bash
 npx wrangler d1 migrations apply gitmastery-accounts --remote
@@ -108,6 +108,16 @@ against the catalog, so they cannot go stale.
 Accepting a client-chosen `key` would void all of this, which is why `ClientEvent` in `types.ts`
 does not have one.
 
+One part of the key space is not the catalog's. A level, minigame or item the site ships before this
+Worker knows it is recorded at no reward rather than refused, so a release cannot delete real
+progress, and any well-formed stage name makes a new key. Those rows pay nothing, so the ceiling
+above does not move, but each is a stored row that every later sync of the account and every
+leaderboard refresh reads. An account therefore keeps at most 64 of them (`MAX_UNKNOWN_ROWS` in
+`src/ledger.ts`). A further one is answered `unknown_subject` and not stored; the game keeps a fact
+answered that way and sends it again, so a real level is banked once the catalog knows it. The count
+is repeated inside the INSERT, so requests arriving together cannot pass it, and a ledger is never
+longer than the catalog's keys (80 today) plus those 64.
+
 What this does **not** stop: the server has no Git simulator, so it cannot tell a real completion
 from a forged POST. Someone who reads this repository can unlock the whole game without playing it.
 That is deliberate — the design converts unbounded, trivial cheating (edit one number) into
@@ -162,8 +172,9 @@ fact it synced, and no later than now. A forged client that has not synced since
 January levels happened in December and be paid 2x for them — exactly what Double XP would have paid,
 and still inside the 1,570 ceiling. That is the same bounded, deliberate cheating as everything above.
 
-**Deploy the Worker before the site.** The site deploys on every push to `main`; this Worker is deployed
-by hand (`npm run deploy` here). A site that knows about seasonal events talking to a Worker that does
+**Deploy the Worker before the site.** The sites deploy on every push to `main`, and so does this Worker
+(Cloudflare Workers Builds on the `worker/` folder; `npm run deploy` here still works by hand). D1
+migrations are never applied automatically: apply them before the merge that needs them. A site that knows about seasonal events talking to a Worker that does
 not would pay double locally while the old Worker prices every in-window fact at 1x, so each signed-in
 balance would drop by ten coins per level on the next sync — and the old Worker does not know the
 limited themes either, so it would grant them for nothing and the balance would jump back up. Ship the
@@ -187,7 +198,12 @@ level_stars.stars` makes a non-improving write a no-op, so a replay costs no wri
   boards (a small table), and the listed players' own rows for their achievements. Achievements are
   computed in `src/achievements.ts`, and `apps/git-mastery/src/test/worker/achievements-parity.test.ts` runs
   the game's and the Worker's rules over the same generated saves so a badge cannot differ between your
-  screen and the board. The snapshot is kept in memory for an hour. The only write the board ever causes is
+  screen and the board. The levels shown for a player are levels the catalog has, counted the same way:
+  rows kept at no reward for content this Worker does not know are not levels. A tie on the overall
+  board goes to whoever reached the score first, which is the time of the last row that added score,
+  so a theme bought later does not move anyone back. The snapshot is kept in memory for an hour; if a
+  refresh fails, the previous snapshot is served and the next try waits a minute. The only write the
+  board ever causes is
   a player flipping the opt-out switch (`POST /v1/account/leaderboard`, column `users.leaderboard_hidden`).
   Accounts are visible by default, with the notice shown at registration. Hiding takes effect at once: each
   response re-checks the (at most ~100) listed accounts by primary key, so a stale snapshot never shows
@@ -345,6 +361,29 @@ page is gone: turn on "Preserve log" to see it.
 The flag only lifts the "not a production build of the real site" rule; Global Privacy Control and
 Do Not Track still switch everything off.
 
+## Signing in and changing the account
+
+- **Guessing a password.** Eight wrong passwords for one name within 15 minutes lock that name for
+  15 minutes (`login_attempts` in D1, exact everywhere), on top of the per-location limiters
+  `RL_LOGIN_USER` and `RL_LOGIN_IP`. Deleting the account asks for the password too and counts
+  against the same eight, so a stolen session cannot guess it there without limit. A locked name
+  answers `429 rate_limited` with `Retry-After`, also for names that do not exist.
+- **Signing in does not judge the name again.** Registering and renaming check a name against the
+  reserved names and the word lists; signing in only folds it to its key. A name that was fine when
+  it was taken and is reserved or filtered today still signs in.
+- **"Is this name free?"** (`POST /v1/auth/check-username`) uses the registration limiter
+  `RL_REGISTER_IP` with a counter of its own, so the questions a sign-up form asks while someone
+  types do not use up the registrations of a class behind one school address.
+- **Changing the account.** Password, username, leaderboard visibility, reset and delete are counted
+  per account on `RL_CLASS_WRITE` (30 a minute, counter `account:write:<id>`, apart from the
+  teacher's writes) and answer `429 rate_limited` beyond it. Each of them writes rows, and D1's daily
+  write quota is shared by every player.
+- **Request bodies.** At most 16 KB (4 KB for the funnel), counted in bytes while reading, so a body
+  without a declared length is not read to the end first. The progress routes (`/v1/sync`,
+  `/v1/apps/:app/*`, `/v1/extras/:app`) answer `413 payload_too_large` for one that is too large and
+  `400 malformed` for one that is not JSON; the account and class routes refuse both with their
+  usual 400.
+
 ## Classrooms
 
 Teachers make a class from any mix of levels, students join it with a code, and the teacher sees how
@@ -400,8 +439,9 @@ a second copy of it, and it cannot touch the ledger or the coin ceiling.
 
 What a dashboard load costs: about 4 rows read per member, plus about 3 per class level a member has
 cleared. Measured in local D1, a class of 30 students and 20 levels with every level cleared and
-starred reads about 2,000 rows; the largest class the limits allow (200 students, all 55 levels, all
-cleared) about 34,000, under 1% of the daily 5M. The cost follows the class and never the number of
+starred reads about 2,000 rows; the largest Git class the limits allow (200 students, all 62 levels,
+all cleared) about 38,000 by that arithmetic (34,000 was measured when the game had 55 levels), under
+1% of the daily 5M. The cost follows the class and never the number of
 accounts, but it is paid on every load: a dashboard refreshed once a minute through a six-hour school
 day is 360 loads, about 700,000 rows for that class of 30, and more than the whole daily quota for
 the largest one. So the teacher's Progress tab refreshes itself every 3 minutes, only while the
@@ -409,11 +449,11 @@ browser tab is visible (plus once on coming back to it, if the last load is olde
 stops refreshing itself after 90 minutes in which nobody touched the page; the refresh button always
 works. For the class of 30 students and 20 levels that is at most 20 loads, about 40,000 rows, per
 hour on screen, and a dashboard left open on a projector stops after about 30 loads (60,000 rows).
-The largest class would read about 680,000 rows an hour, which is what the idle stop is for. The
+The largest class would read about 760,000 rows an hour, which is what the idle stop is for. The
 timing lives in `apps/git-mastery/src/components/classroom/teacher/autoRefresh.ts` in the game. The
 client's manners are not the bound, though: `RL_CLASS_READ` lets one account open a class (and save
 one, since a save answers with the dashboard) 12 times a minute, so a script cannot loop the largest
-dashboard faster than about 400,000 rows a minute per account. `GET /v1/classes` reads each class an
+dashboard faster than about 460,000 rows a minute per account. `GET /v1/classes` reads each class an
 account teaches plus its member range for the count, and each class it has joined.
 
 Deploying it: apply migration `0004` **before** deploying the Worker that uses it. The new Worker
@@ -427,9 +467,10 @@ npx wrangler deploy
 
 The new rate-limit bindings are optional and fail open like the others: `RL_CLASS_JOIN` (namespace
 1006, 10 a minute: joining per account), `RL_CLASS_WRITE` (1007, 30 a minute: a teacher's writes and
-role switches, per account), `RL_CLASS_PREVIEW` (1008, 120 a minute: previewing a code per IP, sized
-for a whole class opening the invite link from one school address) and `RL_CLASS_READ` (1009, 12 a
-minute: opening or saving a class, per account).
+role switches, per account; changes to the account itself use the same limiter with a counter of
+their own, see "Signing in and changing the account"), `RL_CLASS_PREVIEW` (1008, 120 a minute:
+previewing a code per IP, sized for a whole class opening the invite link from one school address)
+and `RL_CLASS_READ` (1009, 12 a minute: opening or saving a class, per account).
 
 ## Other apps (SQL Mastery)
 
@@ -444,14 +485,18 @@ own. A session's end is pushed back to the full `SESSION_TTL_DAYS` while it is u
 write a day per session), so an active player is not signed out. Like Git, the app shows no account
 UI at all unless it was built with `NEXT_PUBLIC_ACCOUNT_API_URL`.
 
-| Route                      | Body                                                    | Answer                              |
-| -------------------------- | ------------------------------------------------------- | ----------------------------------- |
-| `GET /v1/apps/:app/state`  |                                                         | `{ app, levels, cursor }`           |
-| `POST /v1/apps/:app/sync`  | `{ levels: [{ id, stars, at }], cursor? }`, at most 100 | `{ app, levels, cursor, rejected }` |
-| `POST /v1/apps/:app/reset` |                                                         | `{ app, levels: {}, cursor: null }` |
+| Route                        | Body                                                    | Answer                              |
+| ---------------------------- | ------------------------------------------------------- | ----------------------------------- |
+| `GET /v1/apps/:app/state`    |                                                         | `{ app, levels, cursor }`           |
+| `POST /v1/apps/:app/sync`    | `{ levels: [{ id, stars, at }], cursor? }`, at most 100 | `{ app, levels, cursor, rejected }` |
+| `POST /v1/apps/:app/reset`   |                                                         | `{ app, levels: {}, cursor: null }` |
+| `POST /v1/apps/:app/attempt` | `{ level, mistakes, wrong, hinted, startedAt }`         | `204`, stored or not                |
 
 `levels` in an answer is `{ [levelId]: { stars: 1 | 2 | 3, at: ISO 8601 } }`, and `cursor` is a level
-id or `null`. All three need the bearer token (`401 unauthorized` without one), carry the same CORS
+id or `null`. A sync entry may also say how the completion went (`mistakes`, `wrong`, `hinted`,
+`seconds`), and `attempt` reports an unsolved level the same way; both feed the teacher's class
+statistics, and an attempt is stored only for a member of a class that follows the level. All four
+need the bearer token (`401 unauthorized` without one), carry the same CORS
 headers as every route, and spend the same per-account `RL_SYNC_USER` budget as `/v1/sync`
 (`429 rate_limited`, `Retry-After: 10`). A spent D1 quota answers `503 storage_quota_exhausted`.
 
@@ -463,13 +508,14 @@ headers as every route, and spend the same per-account `RL_SYNC_USER` budget as 
   by `src/sqlAchievements.ts`, which `apps/sql-mastery/src/test/achievements.test.ts` holds equal to
   the game's own rules. Visibility is the account's one switch, `POST /v1/account/leaderboard`, so
   hiding in one app hides in every app. No migration.
-- **Which apps.** `:app` must be in the registry in `src/apps.ts`; today that is only `sql`. Git and
-  every unknown id answer `404 unknown_app`. Git is left out on purpose: its progress is the ledger
+- **Which apps.** `:app` must be in the registry in `src/apps.ts`: today `sql`, `agentic`, `api`,
+  `frontend`, `python`, `terminal`, `rust`, `math`, `robotics` and `network`. What this section says
+  about SQL holds for each of them. Git and every unknown id answer `404 unknown_app`. Git is left out on purpose: its progress is the ledger
   behind `/v1/sync`, which prices levels and feeds the leaderboard and the classrooms. The reverse
   holds too: **an app other than Git must never write through `/v1/sync`.** The ledger would accept
   its levels at zero reward, and they would show up in Git's `completedLevels`, inflate the
   leaderboard's level count and grow the ledger every Git sync reads.
-- **What a sync may claim.** Level ids must be in the app's catalog (`src/catalogs/sql.ts`). A
+- **What a sync may claim.** Level ids must be in the app's catalog (`src/catalogs/<app>.ts`). A
   well-formed id that is not (a level the site shipped before this Worker learned of it) is answered
   in `rejected` and not stored; the client keeps it and sends it again later, so the order of deploys
   loses nothing. A malformed entry (an id that is not lowercase words joined by dashes, stars outside
@@ -505,14 +551,17 @@ headers as every route, and spend the same per-account `RL_SYNC_USER` budget as 
 - **Deleting the account deletes every app's progress.** `DELETE /v1/account` cascades to
   `app_progress` and `app_cursor` as well as to Git's rows. The delete dialog of every app has to say
   so. A password change signs out every device of every app, for the same reason.
-- **Reserved names.** `sqlmastery`, `sql-mastery` and `mastery` are reserved like `gitmastery`.
-  Before deploying, check that nobody holds one already:
-  `SELECT username FROM users WHERE username_key IN ('sqlmastery', 'mastery')` (keys are folded, so
-  `sql-mastery` is `sqlmastery`). An existing account keeps its name; only new claims are refused.
-- **The catalog.** `src/catalogs/sql.ts` is a copy of the game's level ids, not an import, because
-  the Worker bundles nothing from the apps.
-  `apps/sql-mastery/src/test/worker-catalog.test.ts` fails as soon as the two differ, so a new level
-  (the advanced course, for one) is added to both in the same change.
+- **Reserved names.** `mastery`, `devmastery` and every app's name (`sqlmastery`, `pythonmastery`,
+  `terminalmastery` and so on, in any spelling: keys are folded, so `sql-mastery` is `sqlmastery`)
+  are reserved like `gitmastery`; the list is `RESERVED` in `scripts/gen-wordlists.mjs`. An existing
+  account keeps its name, and only new claims are refused: signing in looks a name up without
+  judging it again (`usernameKey` in `src/moderation/username.ts`), so its owner still gets in. To
+  see who holds one:
+  `SELECT username FROM users WHERE username_key IN ('devmastery', 'mastery', 'sqlmastery')`.
+- **The catalog.** `src/catalogs/<app>.ts` is a copy of the game's level ids, not an import, because
+  the Worker bundles nothing from the apps. Each app's `src/test/worker-catalog.test.ts` (for one,
+  `apps/sql-mastery/src/test/worker-catalog.test.ts`) fails as soon as the two differ, so a new
+  level is added to both in the same change.
 
 Deploying it, in this order:
 
@@ -530,20 +579,21 @@ npx wrangler deploy
 Deployed the other way round, Git keeps working, but every `/v1/apps` route answers 500 until the
 migration lands.
 
-**The SQL origin is not in `ALLOWED_ORIGINS` yet**, because SQL Mastery's domain is not decided
-(see the TODO in `wrangler.jsonc`). Until it is added there and the Worker redeployed, the deployed
-SQL site cannot sign in. Add the exact origins (with and without `www.` if both are served);
-Cloudflare Pages preview URLs (`*.pages.dev`) never match an exact list, so sign-in does not work on
-previews. Local development needs nothing: SQL Mastery's dev server on `http://localhost:3001` is
-allowed by the same localhost rule as Git's whenever the Worker runs under `wrangler dev`.
+**Which sites may sign in** is `ALLOWED_ORIGINS` in `wrangler.jsonc`: `https://gitmastery.me`,
+`https://sqlmastery.app` and `https://devmastery.org` (the hub, which serves every app under its
+own path), each with its `www.` host. A site on a new domain cannot sign in until its exact origin
+is added there and the Worker redeployed; preview URLs (`*.pages.dev`, `*.workers.dev`) never match
+an exact list, so sign-in does not work on previews. Local development needs nothing: any dev
+server on `localhost` is allowed by the localhost rule whenever the Worker runs under `wrangler dev`.
 
 ## Account extras: exams, certificates, the SQL shop and arcade
 
 Level progress was the only thing that followed an account, so a second browser showed every level
 but no certificates, no bought SQL items and no arcade scores. `GET` and `POST /v1/extras/:app`
-(`src/extrasRoutes.ts`, `:app` is `git` or `sql`) carry the rest, in one JSON document per account and
-app in `app_extras` (migration 0008). The client sends everything it has and adopts the answer, which
-is the merge of both sides, so one request pulls and pushes.
+(`src/extrasRoutes.ts`; `:app` is `git` or any app in the registry of `src/extras.ts`) carry the
+rest, in one JSON document per account and app in `app_extras` (migration 0008). The client sends
+everything it has and adopts the answer, which is the merge of both sides, so one request pulls and
+pushes.
 
 - **Cosmetic claims, so a merge is enough.** Nothing here is priced, ranked or read by a leaderboard
   (Git's coins, shop and minigames stay in the ledger). The server enforces the shape (known course,
@@ -619,6 +669,10 @@ npm run funnel -- --app sql --days 14
 The SQL site sends only when it was built with `NEXT_PUBLIC_ACCOUNT_API_URL` (the deploy workflow
 already sets it), and obeys the same privacy signals. `https://sqlmastery.app` is already in
 `ALLOWED_ORIGINS`.
+
+Python Mastery and Rust Mastery report the same way, with `app: "python"` and `app: "rust"`
+(`FUNNEL_APPS` in `src/funnelEvents.ts`), and `npm run funnel -- --app python` or `--app rust`
+reads them. An app that is not in that list is refused, not counted as Git.
 
 Deploy order: the Worker first, then the site. A site that is live before the Worker is new only
 loses its funnel events (an old Worker answers 400 and the game never reads it); nothing else breaks.

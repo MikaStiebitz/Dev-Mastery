@@ -107,6 +107,29 @@ export async function registerGate(env: Env, ip: string): Promise<Gate> {
     return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
 }
 
+/**
+ * "Is this name free?", asked by the sign-up form while someone types.
+ *
+ * The same limiter as registration but a counter of its own. On one counter, a class signing up
+ * from one school address spent its registrations on the form's questions: thirty students asking
+ * about a name or two each is more than the twenty a minute the address gets, before anyone has
+ * pressed the button. A refused question costs nothing (the form stays quiet and registering gives
+ * the real answer), a refused registration is a student who cannot get in.
+ */
+export async function usernameCheckGate(env: Env, ip: string): Promise<Gate> {
+    const allowed = await perLocation(env.RL_REGISTER_IP, `check:ip:${ip}`);
+    return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
+}
+
+/**
+ * Has this name used up its password guesses? The D1 lockout alone, for the one place besides
+ * signing in that checks a password (deleting the account), so the two share one count.
+ */
+export async function passwordGate(env: Env, usernameKey: string): Promise<Gate> {
+    const until = await lockedUntil(env, usernameKey);
+    return until > 0 ? { ok: false, retryAfter: Math.max(1, until - nowSeconds()) } : ALLOWED;
+}
+
 export async function syncGate(env: Env, userId: number): Promise<Gate> {
     const allowed = await perLocation(env.RL_SYNC_USER, `sync:${userId}`);
     return allowed ? ALLOWED : { ok: false, retryAfter: 10 };
@@ -176,5 +199,20 @@ export async function classReadGate(env: Env, userId: number): Promise<Gate> {
  */
 export async function classWriteGate(env: Env, userId: number): Promise<Gate> {
     const allowed = await perLocation(env.RL_CLASS_WRITE, `class:write:${userId}`);
+    return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
+}
+
+/**
+ * Changes to the account itself: a new name, a new password, the leaderboard switch, a reset of
+ * Git's progress, deleting the account. Each is a written row or a few (a password change is a hash
+ * to compute as well), a person does one now and then, and without a bound a script holding one
+ * token could spend the daily write quota everybody's saving depends on.
+ *
+ * The limiter of the teacher's writes, which already covers the role switch, with a counter of its
+ * own: what a teacher does to their classes and what they do to their account do not use each
+ * other up.
+ */
+export async function accountWriteGate(env: Env, userId: number): Promise<Gate> {
+    const allowed = await perLocation(env.RL_CLASS_WRITE, `account:write:${userId}`);
     return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
 }
