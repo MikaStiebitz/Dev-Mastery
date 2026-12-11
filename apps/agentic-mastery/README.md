@@ -9,10 +9,11 @@ npm run test:run -w agentic-mastery   # content checks, exercise UI tests, share
 
 ## Content
 
-- Three courses in `src/content/{beginner,advanced,pro}.ts`, level kinds: `lesson`, `quiz` and `exercise` (rewrite, builder, spot, order, match). Every string is `{ en, de }`.
+- Four courses in `src/content/{beginner,advanced,pro,toolbox}.ts`. The first three are named after their tier; `toolbox` ("The agent toolbox", advanced tier, opens after Advanced) covers choosing an agent, popular MCP servers, skills, plugins, hooks and headless/CI runs. Achievement "Human in the loop" means the first three, so a new course never takes it away. Level kinds: `lesson`, `quiz` and `exercise` (rewrite, builder, spot, order, match). Every string is `{ en, de }`.
 - Level ids and course ids are permanent: saves, accounts and the Worker key on them. A new level needs its id in `worker/src/catalogs/agentic.ts` (`src/test/worker-catalog.test.ts` fails otherwise).
 - `src/test/content.test.ts` is the authoring contract: every rubric passes its model answer and fails the weak prompt, every builder's `ok` options form a valid file and every wrong option is rejected by the validator, every exercise has a solution, de and en exist everywhere. `src/test/exercises.test.tsx` solves every exercise through the real UI.
 - Rewrite exercises are graded by `lib/rubric.ts` (lowercase, accent-folded substring and regex rules, no AI call). Write rubric terms in lowercase and give English and German words. Builders (`lib/builders.ts`) assemble a real file from picks and run a real validator (`mcpServers` JSON, SKILL.md frontmatter).
+- `/directory/` (`src/content/directory.ts`, `src/lib/directory.ts`): popular agents, MCP servers, skills, plugins and where to find more, with search, type/topic filters and `?kind=&topic=&q=` links. Only official sources; `DIRECTORY_CHECKED` is shown on the page. Re-check links, install lines and the order when touching it (`src/test/directory.test.ts` checks shape, not that links work).
 - Facts about tools (permission modes, MCP spec revision, skills format) change. Each lesson links its official sources; re-check them when a course is touched.
 
 ## Look

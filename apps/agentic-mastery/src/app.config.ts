@@ -1,6 +1,6 @@
 import { defineApp, type AchievementConfig, type LevelConfig, type LevelKind } from "@mastery/app/defineApp";
 
-import { COURSES, EXAM_PASS_PERCENT, type LevelContent } from "~/content";
+import { CORE_COURSE_IDS, COURSES, EXAM_PASS_PERCENT, type LevelContent } from "~/content";
 import { AGENTIC_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
@@ -85,8 +85,24 @@ const achievements: readonly AchievementConfig[] = [
     {
         id: "full-stack-agentic",
         title: { en: "Human in the loop", de: "Mensch im Loop" },
-        description: { en: "Finish all three courses.", de: "Schließe alle drei Kurse ab." },
-        rule: { kind: "all-courses" },
+        description: {
+            en: "Finish the Beginner, Advanced and Pro courses.",
+            de: "Schließe die Kurse Einsteiger, Fortgeschritten und Profi ab.",
+        },
+        // Not "all-courses": a course added later (the toolbox) must not take this badge away again.
+        rule: { kind: "custom", test: context => CORE_COURSE_IDS.every(id => context.completedCourses.includes(id)) },
+    },
+    {
+        id: "toolsmith",
+        title: { en: "Toolsmith", de: "Werkzeugschmied" },
+        description: { en: "Finish the Agent toolbox course.", de: "Schließe den Kurs Agenten-Werkzeugkasten ab." },
+        rule: { kind: "course", course: "toolbox" },
+    },
+    {
+        id: "certified-toolbox",
+        title: { en: "Certified: Agent toolbox", de: "Zertifiziert: Agenten-Werkzeugkasten" },
+        description: { en: "Pass the Agent toolbox exam.", de: "Bestehe die Prüfung Agenten-Werkzeugkasten." },
+        rule: { kind: "exam", course: "toolbox" },
     },
 ];
 
@@ -97,6 +113,7 @@ export const agenticApp = defineApp({
     courses: COURSES.map(course => ({
         id: course.id,
         tier: course.tier,
+        ...(course.requires ? { requires: course.requires } : {}),
         title: course.title,
         description: course.description,
         levels: course.levels.map(levelConfig),

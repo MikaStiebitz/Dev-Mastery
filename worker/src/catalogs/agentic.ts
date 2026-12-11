@@ -59,6 +59,21 @@ export const AGENTIC_COURSES: Readonly<Record<string, readonly string[]>> = {
         "subagent-brief-rewrite",
         "pro-final-quiz",
     ],
+    toolbox: [
+        "toolbox-agent-landscape",
+        "toolbox-surface-match",
+        "toolbox-mcp-setup",
+        "toolbox-popular-servers",
+        "toolbox-server-match",
+        "toolbox-skills-in-practice",
+        "toolbox-plugins",
+        "toolbox-spot-plugin",
+        "toolbox-hooks",
+        "toolbox-vet-order",
+        "toolbox-headless-ci",
+        "toolbox-rewrite-browser-check",
+        "toolbox-quiz",
+    ],
 };
 
 /** Every level id in teaching order: the courses one after the other. */

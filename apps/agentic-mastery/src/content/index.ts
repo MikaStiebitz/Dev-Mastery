@@ -2,11 +2,18 @@ import type { LevelContent, CourseContent } from "./types";
 import { ADVANCED } from "./advanced";
 import { BEGINNER } from "./beginner";
 import { PRO } from "./pro";
+import { TOOLBOX } from "./toolbox";
 
 export * from "./types";
 
-/** The courses in teaching order. Course ids equal their tier and are never renamed. */
-export const COURSES: readonly CourseContent[] = [BEGINNER, ADVANCED, PRO];
+/**
+ * The courses in display order. Course ids are never renamed. The first three are named after their
+ * tier; `toolbox` (added 2026-12-10) is an advanced-tier course that unlocks after Advanced.
+ */
+export const COURSES: readonly CourseContent[] = [BEGINNER, ADVANCED, PRO, TOOLBOX];
+
+/** The original three-course path; the "Human in the loop" achievement still means these. */
+export const CORE_COURSE_IDS: readonly string[] = ["beginner", "advanced", "pro"];
 
 export interface LevelEntry {
     level: LevelContent;
