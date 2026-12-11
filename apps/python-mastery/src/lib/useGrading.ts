@@ -1,12 +1,25 @@
 "use client";
 
-import { gradeSubmission, type Gradable, type GradeOutcome, type RunOutcome, type RunRequest } from "@mastery/python-engine";
+import {
+    gradeSubmission,
+    PythonUnavailableError,
+    type Gradable,
+    type GradeOutcome,
+    type RunOutcome,
+    type RunRequest,
+} from "@mastery/python-engine";
 import { useCallback, useRef, useState } from "react";
 
 import { run } from "~/lib/engine";
 
 /** The reference solution's answers, kept for the page's lifetime: grading again costs only the learner's runs. */
 const expectedCache = new Map<string, string>();
+
+/**
+ * Why a check could not be made at all. `unavailable`: Python did not load (offline, a broken
+ * download), which a retry fixes. `engine`: something else went wrong; `message` says what.
+ */
+export type GradingFailure = { kind: "unavailable" } | { kind: "engine"; message: string };
 
 /**
  * Running and grading in a component: `execute` runs the code once (the Run button), `check` grades it
@@ -19,7 +32,7 @@ export function useGrading() {
     const [running, setRunning] = useState(false);
     /** The index of the test being graded, or null. */
     const [checking, setChecking] = useState<number | null>(null);
-    const [failure, setFailure] = useState<string | null>(null);
+    const [failure, setFailure] = useState<GradingFailure | null>(null);
     const busy = useRef(false);
 
     const execute = useCallback(async (request: RunRequest) => {
@@ -43,6 +56,9 @@ export function useGrading() {
         setChecking(0);
         setGrade(null);
         setFailure(null);
+        // The console shows a run of the code as it was then; next to fresh test results it would
+        // read as this check's output.
+        setOutcome(null);
         try {
             const result = await gradeSubmission(run, level, code, {
                 expectedCache,
@@ -51,7 +67,11 @@ export function useGrading() {
             setGrade(result);
             return result;
         } catch (error) {
-            setFailure(error instanceof Error ? error.message : String(error));
+            setFailure(
+                error instanceof PythonUnavailableError
+                    ? { kind: "unavailable" }
+                    : { kind: "engine", message: error instanceof Error ? error.message : String(error) },
+            );
             return null;
         } finally {
             busy.current = false;

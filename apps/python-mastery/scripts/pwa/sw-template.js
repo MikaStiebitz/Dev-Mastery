@@ -63,6 +63,14 @@ const CACHE_NAME = cacheName(BASE_PATH, CACHE_VERSION);
 const PYODIDE_PREFIX = `${BASE_PATH}/pyodide/`;
 const PYODIDE_CACHE_PREFIX = `pythonmastery-pyodide:${BASE_PATH || "/"}:`;
 const PYODIDE_CACHE = `${PYODIDE_CACHE_PREFIX}@PYODIDE_VERSION@`;
+/**
+ * The files Pyodide loads to start (the same list as scripts/copy-pyodide.mjs, PYODIDE_FILES). The
+ * page names them in KEEP_PYODIDE once Python is running: on a first visit Python often starts
+ * before this worker controls the page (a level opened from a link starts loading it at once), and
+ * files fetched then never passed through here, so "works offline once Python has loaded" would not
+ * be true until the visit after.
+ */
+const PYODIDE_FILES = ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
 const PRECACHED = new Set(PRECACHE_URLS);
 const STATIC_PREFIX = `${BASE_PATH}/_next/static/`;
 const NOT_FOUND_PAGE = `${BASE_PATH}/404.html`;
@@ -190,6 +198,9 @@ sw.addEventListener("message", event => {
     if (typeof data !== "object" || data === null || !("type" in data)) return;
     if (data.type === "SKIP_WAITING") {
         event.waitUntil(sw.skipWaiting());
+    } else if (data.type === "KEEP_PYODIDE") {
+        // Python is running in the page: make sure its files are in the cache for the next visit.
+        event.waitUntil(keepPyodide());
     } else if (data.type === "GET_BUILD_ID") {
         // Answered while still waiting: the page compares it with its own build before it decides
         // whether "update available" is news (src/lib/pwa/serviceWorkerClient.ts).
@@ -362,6 +373,27 @@ async function staleWhileRevalidate(event) {
         return cached;
     }
     return refresh;
+}
+
+/**
+ * Puts every Pyodide file that is not cached yet into PYODIDE_CACHE. The page just loaded them, so
+ * the browser answers from its HTTP cache (or with a cheap revalidation), not with a second
+ * download. A file that cannot be fetched is skipped: the next visit with a connection fills it in.
+ */
+async function keepPyodide() {
+    const cache = await caches.open(PYODIDE_CACHE);
+    await Promise.all(
+        PYODIDE_FILES.map(async file => {
+            const key = absolute(`${PYODIDE_PREFIX}${file}`);
+            if (await cache.match(key, { ignoreVary: true })) return;
+            try {
+                const response = await fetch(new Request(key, { credentials: "same-origin" }));
+                if (isCacheableResponse(response)) await cache.put(key, response);
+            } catch {
+                // Offline again already: nothing to keep this time.
+            }
+        }),
+    );
 }
 
 /** @param {Request} request */

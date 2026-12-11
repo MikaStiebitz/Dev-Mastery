@@ -46,8 +46,8 @@ export const pythonApp = defineApp({
             tier: "pro",
             title: { en: "Python Pro", de: "Python Pro" },
             description: {
-                en: "Closures, decorators, generators, context managers, dataclasses and the algorithms behind fast code.",
-                de: "Closures, Dekoratoren, Generatoren, Context Manager, Dataclasses und die Algorithmen hinter schnellem Code.",
+                en: "Closures, decorators, generators, context managers, dataclasses, pattern matching and caching.",
+                de: "Closures, Decorators, Generatoren, Kontextmanager, Dataclasses, Pattern Matching und Caching.",
             },
             levels: levelsOf("pro"),
         },

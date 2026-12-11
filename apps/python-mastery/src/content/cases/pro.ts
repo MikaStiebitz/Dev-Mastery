@@ -234,6 +234,26 @@ def hello():
     ],
     "decorator-factory-wraps": [
         {
+            name: "functools.wraps with the module name",
+            code: py`import functools
+
+
+def repeat(times):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            result = None
+            for _ in range(times):
+                result = func(*args, **kwargs)
+            return result
+
+        return wrapper
+
+    return decorator
+`,
+            pass: true,
+        },
+        {
             name: "while loop",
             code: py`from functools import wraps
 
@@ -382,6 +402,23 @@ def repeat(times):
         },
     ],
     "generator-pipeline-islice": [
+        {
+            name: "islice imported but the batches are built by hand",
+            code: py`from itertools import islice
+
+
+def batches(iterable, size):
+    batch = []
+    for item in iterable:
+        batch.append(item)
+        if len(batch) == size:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+`,
+            pass: false,
+        },
         {
             name: "explicit loop with a return",
             code: py`from itertools import islice
@@ -631,6 +668,26 @@ def batches(iterable, size):
     ],
     "contextlib-contextmanager": [
         {
+            name: "contextlib.contextmanager with the module name",
+            code: py`import contextlib
+
+
+@contextlib.contextmanager
+def temporarily(mapping, key, value):
+    had = key in mapping
+    old = mapping.get(key)
+    mapping[key] = value
+    try:
+        yield
+    finally:
+        if had:
+            mapping[key] = old
+        else:
+            del mapping[key]
+`,
+            pass: true,
+        },
+        {
             name: "key-in-mapping check instead of a marker object",
             code: py`from contextlib import contextmanager
 
@@ -713,6 +770,23 @@ def temporarily(mapping, key, value):
         },
     ],
     "dataclass-basics": [
+        {
+            name: "dataclasses used with the module name",
+            code: py`import dataclasses
+
+
+@dataclasses.dataclass
+class Item:
+    name: str
+    price: float
+    quantity: int = 1
+    tags: list[str] = dataclasses.field(default_factory=list)
+
+    def total(self) -> float:
+        return self.price * self.quantity
+`,
+            pass: true,
+        },
         {
             name: "lambda as default factory and a class-level method",
             code: py`from dataclasses import dataclass, field
@@ -802,6 +876,21 @@ class Item:
         },
     ],
     "protocol-structural": [
+        {
+            name: "typing used with the module name",
+            code: py`import typing
+
+
+@typing.runtime_checkable
+class Speaker(typing.Protocol):
+    def speak(self) -> str: ...
+
+
+def voices(items: list) -> list[str]:
+    return [item.speak() for item in items if isinstance(item, Speaker)]
+`,
+            pass: true,
+        },
         {
             name: "loop and a docstring body",
             code: py`from typing import Protocol, runtime_checkable
@@ -997,6 +1086,39 @@ def voices(items: list) -> list[str]:
         },
     ],
     "abc-abstract-shape": [
+        {
+            name: "abc used with the module name",
+            code: py`import abc
+import math
+
+
+class Shape(abc.ABC):
+    @abc.abstractmethod
+    def area(self):
+        raise NotImplementedError
+
+    def describe(self):
+        return f"{type(self).__name__} with area {self.area():.2f}"
+
+
+class Rectangle(Shape):
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self):
+        return self.width * self.height
+
+
+class Circle(Shape):
+    def __init__(self, radius):
+        self.radius = radius
+
+    def area(self):
+        return math.pi * self.radius ** 2
+`,
+            pass: true,
+        },
         {
             name: "ABCMeta and pi from an import",
             code: py`from abc import ABCMeta, abstractmethod
