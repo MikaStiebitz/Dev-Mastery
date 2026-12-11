@@ -3,7 +3,7 @@ import { loc, type Level } from "../types";
 import type { ProcSpec } from "~/shell/shell";
 
 const SERVER_PROCS: readonly ProcSpec[] = [
-    { pid: 2210, cmd: "python3 server.py", cpu: 3.2, mem: 1.4 },
+    { pid: 2210, cmd: "python3 server.py", cpu: 3.2, mem: 8.4 },
     { pid: 2305, cmd: "node worker.js", cpu: 41.7, mem: 6.2 },
     { pid: 2417, cmd: "python3 worker.py --queue a", cpu: 0.4, mem: 0.9 },
     { pid: 2418, cmd: "python3 worker.py --queue b", cpu: 0.3, mem: 0.9 },
@@ -185,7 +185,8 @@ export const PRO: readonly Level[] = [
             check: s =>
                 s.world.history.some(line => /sleep 500\s*&/.test(line)) &&
                 s.world.history.some(line => /^jobs\b/.test(line.trim())) &&
-                s.world.history.some(line => /kill\s+%1/.test(line)) &&
+                // `kill %1`, or another way to name the job: `%%`, `%+`, `%sleep`.
+                s.world.history.some(line => /\bkill\b.*%/.test(line)) &&
                 s.world.jobs.length === 0 &&
                 !s.world.procs.some(p => p.cmd.includes("sleep 500")),
             solution: ["sleep 500 &", "jobs", "kill %1"],
@@ -231,11 +232,26 @@ export const PRO: readonly Level[] = [
         goal: {
             kind: "state",
             check: s =>
-                (s.shell.vars.get("PATH") ?? "").split(":").includes("/home/user/bin") &&
+                (s.shell.vars.get("PATH") ?? "").split(":").includes("/usr/bin") &&
+                (s.shell.vars.get("PATH") ?? "").split(":").some(dir => dir.replace(/\/$/, "") === "/home/user/bin" || dir.replace(/\/$/, "") === "~/bin") &&
                 s.world.history.some(line => line.trim() === "mytool"),
             solution: ["export PATH=$PATH:$HOME/bin", "mytool"],
         },
         mustUse: ["export"],
+        expectedErrors: [/^mytool$/],
+        notes: [
+            {
+                when: s => !(s.shell.vars.get("PATH") ?? "").split(":").includes("/usr/bin"),
+                say: loc(
+                    "`PATH` lost its old folders, so the shell no longer finds `ls` and friends. Press “Reset the folder” and keep the old value: `$PATH:...`.",
+                    "`PATH` hat seine alten Ordner verloren, deshalb findet die Shell `ls` und Co. nicht mehr. Drücke „Ordner zurücksetzen“ und behalte den alten Wert: `$PATH:...`.",
+                ),
+            },
+            {
+                when: (s, line) => /\bPATH=/.test(line) && (s.shell.vars.get("PATH") ?? "").split(":").some(dir => dir.replace(/\/$/, "") === "/home/user/bin" || dir.replace(/\/$/, "") === "~/bin"),
+                say: loc("`PATH` now contains `~/bin`. Run `mytool` to see it work.", "`PATH` enthält jetzt `~/bin`. Führe `mytool` aus, um es zu sehen."),
+            },
+        ],
         hints: [
             loc("Keep the old `PATH`: `$PATH:...`.", "Behalte den alten `PATH`: `$PATH:...`."),
             loc("`export PATH=$PATH:$HOME/bin`, then `mytool`", "`export PATH=$PATH:$HOME/bin`, dann `mytool`"),

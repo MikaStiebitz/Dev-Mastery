@@ -6,6 +6,7 @@ import { AccountRoot } from "~/components/account/AccountRoot";
 import { ExamPage } from "~/components/exam/ExamPage";
 import { Home } from "~/components/home/Home";
 import { LevelView } from "~/components/level/LevelView";
+import { choiceOrder } from "~/components/level/QuizBody";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, COURSES } from "~/content";
 import { EXAM_TASKS } from "~/content/exams";
@@ -89,10 +90,12 @@ describe("playing a level", () => {
         const quiz = ALL_LEVELS.find(level => level.kind === "quiz")!;
         for (const previous of ALL_LEVELS.slice(0, ALL_LEVELS.indexOf(quiz))) progressStore.complete(previous.id, 3);
         await show(<LevelView levelId={quiz.id} />);
-        for (const question of quiz.quiz ?? []) {
+        for (const [index, question] of (quiz.quiz ?? []).entries()) {
             const choices = within(document.querySelector("main section ul") as HTMLElement).getAllByRole("button");
             expect(choices).toHaveLength(question.choices.length);
-            fireEvent.click(choices[question.answer]!);
+            // The choices are shown mixed; the right one is wherever the fixed order put it.
+            const shownAt = choiceOrder(`${quiz.id}:${index}`, question.choices.length).indexOf(question.answer);
+            fireEvent.click(choices[shownAt]!);
             fireEvent.click(screen.getByRole("button", { name: /Next question|Finish/ }));
         }
         expect(await screen.findByText("Level solved!")).toBeInTheDocument();
@@ -128,10 +131,15 @@ describe("the final exam", () => {
         fireEvent.click(await screen.findByRole("button", { name: "Start the exam" }));
         const tasks = EXAM_TASKS.beginner!;
         for (let index = 0; index < tasks.length; index += 1) {
-            fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`Task ${index + 1} of`) })[0]!);
+            expect(screen.getByText(`Task ${index + 1} of ${tasks.length}`)).toBeInTheDocument();
             for (const line of linesFor(tasks[index]!)) typeLine(line);
+            // A solved task offers the way on: the next open task, or handing in after the last one.
+            if (index < tasks.length - 1) fireEvent.click(screen.getByRole("button", { name: "Next task" }));
         }
-        fireEvent.click(screen.getByRole("button", { name: "Hand in" }));
+        expect(screen.getByText("All tasks solved. Hand in to see your result.")).toBeInTheDocument();
+        const handIn = screen.getAllByRole("button", { name: "Hand in" });
+        expect(handIn).toHaveLength(2);
+        fireEvent.click(handIn[1]!);
         expect(await screen.findByText("Passed!")).toBeInTheDocument();
         expect(progressStore.read().exams?.beginner?.percent).toBe(100);
     });

@@ -19,7 +19,7 @@ function CopyButton({ text }: { text: string }) {
                     window.setTimeout(() => setCopied(false), 1500);
                 });
             }}
-            className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold focus-visible:outline-3 focus-visible:outline-offset-2"
+            className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold focus-visible:outline-3 focus-visible:outline-offset-2"
             aria-label={`${t("cheat.copy")}: ${text}`}>
             {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             {copied ? t("cheat.copied") : t("cheat.copy")}
@@ -67,9 +67,9 @@ export function CheatSheetPage() {
                         <h2 id={`group-${group.id}`} className="font-display text-gm-cyan mb-4 text-xl">
                             {pick(group.title)}
                         </h2>
-                        <div className="grid gap-4 md:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             {docs.map(doc => (
-                                <article key={doc.name} id={`cmd-${doc.name}`} className="gm-panel scroll-mt-24 p-4">
+                                <article key={doc.name} id={`cmd-${doc.name}`} className="gm-panel min-w-0 scroll-mt-24 p-4">
                                     <div className="flex items-start gap-2">
                                         <h3 className="text-gm-lime me-auto [font-family:var(--font-code)] text-lg font-bold">{doc.name}</h3>
                                     </div>

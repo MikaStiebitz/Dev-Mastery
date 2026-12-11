@@ -60,7 +60,7 @@ export const BEGINNER: readonly Level[] = [
             "`ls` listet einen Ordner auf. Ohne Argument ist es der aktuelle. Versteckte Dateien (Name beginnt mit Punkt) bleiben unsichtbar.",
         ),
         fs: HOME,
-        goal: { kind: "output", solution: "ls" },
+        goal: { kind: "output", solution: "ls", alternatives: ["ls -1"] },
         mustUse: ["ls"],
         hints: [
             loc("Two letters: list.", "Zwei Buchstaben: list."),
@@ -179,7 +179,7 @@ export const BEGINNER: readonly Level[] = [
             "Namen mit einem Punkt am Anfang sind versteckt. Optionen ändern das Verhalten eines Befehls: `ls -a` heißt „all“. Optionen beginnen mit `-`.",
         ),
         fs: HOME,
-        goal: { kind: "output", solution: "ls -a" },
+        goal: { kind: "output", solution: "ls -a", alternatives: ["ls -1a", "ls -la"] },
         mustUse: ["ls"],
         hints: [
             loc("Options come after the command name.", "Optionen stehen hinter dem Befehlsnamen."),
@@ -268,6 +268,7 @@ export const BEGINNER: readonly Level[] = [
         fs: HOME,
         goal: { kind: "state", check: s => isDir(s, "work/2026/reports"), solution: ["mkdir -p work/2026/reports"] },
         mustUse: ["mkdir"],
+        expectedErrors: [/^mkdir\s+(\.\/)?work\/2026\/reports\/?$/],
         hints: [
             loc("Try plain `mkdir work/2026/reports` and read the error.", "Probiere `mkdir work/2026/reports` und lies den Fehler."),
             loc("Add `-p`.", "Füge `-p` hinzu."),
@@ -377,6 +378,15 @@ export const BEGINNER: readonly Level[] = [
             solution: ["rm old.txt"],
         },
         mustUse: ["rm"],
+        notes: [
+            {
+                when: s => !exists(s, "keep.txt") || !exists(s, "notes.txt") || !exists(s, "todo.txt"),
+                say: loc(
+                    "A file that should stay is gone. `rm` has no undo: press “Reset the folder” and delete only `old.txt`.",
+                    "Eine Datei, die bleiben sollte, ist weg. `rm` kennt kein Rückgängig: Drücke „Ordner zurücksetzen“ und lösche nur `old.txt`.",
+                ),
+            },
+        ],
         hints: [loc("Name exactly one file.", "Nenne genau eine Datei."), loc("`rm old.txt`", "`rm old.txt`")],
     },
     {
@@ -399,6 +409,16 @@ export const BEGINNER: readonly Level[] = [
             solution: ["rm -r build"],
         },
         mustUse: ["rm"],
+        expectedErrors: [/^rm\s+(\.\/)?build\/?$/, /^rmdir\s+(\.\/)?build\/?$/],
+        notes: [
+            {
+                when: s => !exists(s, "src/app.js") || !exists(s, "notes.txt"),
+                say: loc(
+                    "Something that should stay is gone. `rm` has no undo: press “Reset the folder” and delete only `build`.",
+                    "Etwas, das bleiben sollte, ist weg. `rm` kennt kein Rückgängig: Drücke „Ordner zurücksetzen“ und lösche nur `build`.",
+                ),
+            },
+        ],
         hints: [
             loc("Plain `rm build` complains. Read why.", "Ein einfaches `rm build` beschwert sich. Lies, warum."),
             loc("Add `-r`.", "Füge `-r` hinzu."),
@@ -427,6 +447,15 @@ export const BEGINNER: readonly Level[] = [
             solution: ['echo "Hello, Shell!" > hello.txt'],
         },
         mustUse: ["echo"],
+        notes: [
+            {
+                when: s => text(s, "hello.txt") !== null && text(s, "hello.txt") !== "Hello, Shell!\n",
+                say: loc(
+                    "`hello.txt` exists, but its content is not exactly `Hello, Shell!`. Check capitals, the comma and the exclamation mark, then run the command again.",
+                    "`hello.txt` gibt es, aber der Inhalt ist nicht genau `Hello, Shell!`. Prüfe Großbuchstaben, Komma und Ausrufezeichen und führe den Befehl noch einmal aus.",
+                ),
+            },
+        ],
         hints: [
             loc("`echo \"...\"` prints, `> file` saves.", "`echo \"...\"` gibt aus, `> datei` speichert."),
             loc("`echo \"Hello, Shell!\" > hello.txt`", "`echo \"Hello, Shell!\" > hello.txt`"),
@@ -454,6 +483,22 @@ export const BEGINNER: readonly Level[] = [
             check: s => text(s, "todo.txt") === "1. Learn the shell\n2. Write a script\n3. Celebrate\n4. Relax\n",
             solution: ['echo "4. Relax" >> todo.txt'],
         },
+        notes: [
+            {
+                when: s => !(text(s, "todo.txt") ?? "").startsWith("1. Learn the shell\n2. Write a script\n3. Celebrate\n"),
+                say: loc(
+                    "The first three lines of `todo.txt` are gone: a single `>` overwrites the file. Press “Reset the folder” and use `>>`.",
+                    "Die ersten drei Zeilen von `todo.txt` sind weg: Ein einzelnes `>` überschreibt die Datei. Drücke „Ordner zurücksetzen“ und nimm `>>`.",
+                ),
+            },
+            {
+                when: s => (text(s, "todo.txt") ?? "").split("\n").length > 4,
+                say: loc(
+                    "A line was added, but it is not exactly `4. Relax` as the only new line. Press “Reset the folder” and try again.",
+                    "Eine Zeile wurde angehängt, aber es ist nicht genau `4. Relax` als einzige neue Zeile. Drücke „Ordner zurücksetzen“ und versuche es noch einmal.",
+                ),
+            },
+        ],
         hints: [loc("Two arrows append.", "Zwei Pfeile hängen an."), loc("`echo \"4. Relax\" >> todo.txt`", "`echo \"4. Relax\" >> todo.txt`")],
     },
     {
@@ -507,6 +552,15 @@ export const BEGINNER: readonly Level[] = [
             variants: [{ "server.log": "x\ny\n" }],
         },
         mustUse: ["wc"],
+        notes: [
+            {
+                when: (_s, line, stdout) => /\bwc\b/.test(line) && /^\s*\d+\s+\S*server\.log\s*$/.test(stdout),
+                say: loc(
+                    "Close: the number is right, but the file name is printed too. Let `wc` read the file through `<` or a pipe.",
+                    "Fast: Die Zahl stimmt, aber der Dateiname steht auch da. Lass `wc` die Datei über `<` oder eine Pipe lesen.",
+                ),
+            },
+        ],
         hints: [
             loc("`wc -l server.log` prints the name too.", "`wc -l server.log` gibt auch den Namen aus."),
             loc("Feed the file in with `<`.", "Gib die Datei mit `<` hinein."),
@@ -542,6 +596,15 @@ export const BEGINNER: readonly Level[] = [
             solution: ["rm *.log"],
         },
         mustUse: ["rm"],
+        notes: [
+            {
+                when: s => !exists(s, "report.txt") || !exists(s, "notes.txt"),
+                say: loc(
+                    "That pattern matched too much: a file that should stay is gone. Press “Reset the folder” and match only names ending in `.log`.",
+                    "Das Muster hat zu viel getroffen: Eine Datei, die bleiben sollte, ist weg. Drücke „Ordner zurücksetzen“ und triff nur Namen, die auf `.log` enden.",
+                ),
+            },
+        ],
         hints: [loc("`*` matches anything.", "`*` passt auf alles."), loc("`rm *.log`", "`rm *.log`")],
     },
     {

@@ -158,8 +158,9 @@ export const ADVANCED: readonly Level[] = [
         goal: {
             kind: "output",
             solution: "grep -rn TODO src",
+            alternatives: ["grep -rn TODO ./src"],
             sortLines: true,
-            variants: [{ "src/a.txt": "nothing\n", "src/sub/b.txt": "TODO one\nTODO two\n" }],
+            variants: [{ "src/a.txt": "nothing\n", "src/sub/b.txt": "TODO one\nTODO two\n", "notes.txt": "TODO outside src\n" }],
         },
         mustUse: ["grep"],
         hints: [loc("`-r` for recursive, `-n` for numbers.", "`-r` für rekursiv, `-n` für Nummern."), loc("`grep -rn TODO src`", "`grep -rn TODO src`")],
@@ -248,10 +249,12 @@ export const ADVANCED: readonly Level[] = [
             "projects/api/config.json": "{}",
             "projects/api/config.yml": "a: 1",
             "projects/docs/readme.md": "doc",
+            "old/config.json": "{}",
         },
         goal: {
             kind: "output",
             solution: "find projects -name config.json",
+            alternatives: ["find ./projects -name config.json", "find ~/projects -name config.json"],
             sortLines: true,
             variants: [{ "projects/x/y/config.json": "{}", "projects/z.txt": "t" }],
         },
@@ -272,6 +275,7 @@ export const ADVANCED: readonly Level[] = [
         goal: {
             kind: "output",
             solution: "find src -type f -size +1k",
+            alternatives: ["find ./src -type f -size +1k", "find ~/src -type f -size +1k"],
             variants: [{ "src/a": "x", "src/b/c": "y".repeat(5000) }],
         },
         mustUse: ["find"],
@@ -310,6 +314,15 @@ export const ADVANCED: readonly Level[] = [
             solution: ["find work -name '*.tmp' -delete"],
         },
         mustUse: ["find"],
+        notes: [
+            {
+                when: s => !exists(s, "work/a.txt") || !exists(s, "work/sub/deep/c.txt") || !exists(s, "work/tmp.md"),
+                say: loc(
+                    "Files that should stay are gone. `find` works from left to right: `-delete` must come after the test that picks the files. Press “Reset the folder” and try again.",
+                    "Dateien, die bleiben sollten, sind weg. `find` arbeitet von links nach rechts: `-delete` muss hinter dem Test stehen, der die Dateien auswählt. Drücke „Ordner zurücksetzen“ und versuche es noch einmal.",
+                ),
+            },
+        ],
         hints: [
             loc("Quote the pattern: `'*.tmp'`.", "Setze das Muster in Anführungszeichen: `'*.tmp'`."),
             loc("`find work -name '*.tmp' -delete`", "`find work -name '*.tmp' -delete`"),
@@ -335,6 +348,7 @@ export const ADVANCED: readonly Level[] = [
         goal: {
             kind: "output",
             solution: "find src -name '*.py' | xargs grep -l TODO",
+            alternatives: ["find ./src -name '*.py' | xargs grep -l TODO", "find ~/src -name '*.py' | xargs grep -l TODO"],
             sortLines: true,
             variants: [{ "src/a.py": "TODO\n", "src/b.py": "ok\n", "src/c.txt": "TODO\n" }],
         },
@@ -367,6 +381,16 @@ export const ADVANCED: readonly Level[] = [
             solution: ["ls missing-folder 2> errors.txt"],
         },
         mustUse: ["ls"],
+        expectedErrors: [/^ls\s+missing-folder\/?$/],
+        notes: [
+            {
+                when: s => text(s, "errors.txt") === "",
+                say: loc(
+                    "`errors.txt` is empty: a plain `>` only catches normal output. Errors travel on stream 2.",
+                    "`errors.txt` ist leer: Ein einfaches `>` fängt nur die normale Ausgabe. Fehler laufen über Kanal 2.",
+                ),
+            },
+        ],
         hints: [
             loc("Errors are stream number 2.", "Fehler sind Kanal Nummer 2."),
             loc("`ls missing-folder 2> errors.txt`", "`ls missing-folder 2> errors.txt`"),
@@ -391,7 +415,7 @@ export const ADVANCED: readonly Level[] = [
             check: s => text(s, "sorted.txt") === "apple\napple\napple\nbanana\nbanana\ncherry\ndate\n",
             solution: ["sort fruit.txt | tee sorted.txt | wc -l"],
         },
-        mustUse: ["tee"],
+        mustUse: ["tee", "wc"],
         hints: [loc("`tee` sits in the middle.", "`tee` sitzt in der Mitte."), loc("`sort fruit.txt | tee sorted.txt | wc -l`", "`sort fruit.txt | tee sorted.txt | wc -l`")],
     },
     {
@@ -551,17 +575,36 @@ export const ADVANCED: readonly Level[] = [
         story: loc("`deploy.sh` is a script, but it cannot be run yet.", "`deploy.sh` ist ein Skript, lässt sich aber noch nicht ausführen."),
         task: loc("Give the owner permission to execute `deploy.sh` without changing anything else.", "Gib dem Besitzer das Recht, `deploy.sh` auszuführen, ohne sonst etwas zu ändern."),
         concept: loc(
-            "Symbolic mode edits single bits: `u` user (owner), `g` group, `o` others, `a` all; `+` adds, `-` removes. `chmod +x file` and `chmod u+x file` make a file executable; `chmod go-w file` removes write from group and others.",
-            "Der symbolische Modus ändert einzelne Bits: `u` user (Besitzer), `g` group, `o` others, `a` alle; `+` fügt hinzu, `-` entfernt. `chmod +x datei` und `chmod u+x datei` machen eine Datei ausführbar; `chmod go-w datei` nimmt Gruppe und Anderen das Schreiben.",
+            "Symbolic mode edits single bits: `u` user (owner), `g` group, `o` others, `a` all; `+` adds, `-` removes. `chmod +x file` makes a file executable for everyone, `chmod u+x file` only for its owner; `chmod go-w file` removes write from group and others.",
+            "Der symbolische Modus ändert einzelne Bits: `u` user (Besitzer), `g` group, `o` others, `a` alle; `+` fügt hinzu, `-` entfernt. `chmod +x datei` macht eine Datei für alle ausführbar, `chmod u+x datei` nur für den Besitzer; `chmod go-w datei` nimmt Gruppe und Anderen das Schreiben.",
         ),
         fs: { "deploy.sh": { content: "#!/bin/bash\necho deploying\n", mode: 0o644 } },
         goal: {
             kind: "state",
-            check: s => ((mode(s, "deploy.sh") ?? 0) & 0o100) !== 0 && ((mode(s, "deploy.sh") ?? 0) & 0o066) === 0o044,
+            check: s => mode(s, "deploy.sh") === 0o744,
             solution: ["chmod u+x deploy.sh"],
         },
         mustUse: ["chmod"],
-        hints: [loc("`+x` adds execute.", "`+x` fügt Ausführen hinzu."), loc("`chmod u+x deploy.sh`", "`chmod u+x deploy.sh`")],
+        notes: [
+            {
+                when: s => ((mode(s, "deploy.sh") ?? 0) & 0o011) !== 0,
+                say: loc(
+                    "Now the group or others may run the script too. Only the owner should: take it back with `chmod go-x deploy.sh` and put `u` in front of `+x`.",
+                    "Jetzt dürfen auch Gruppe oder Andere das Skript ausführen. Nur der Besitzer soll das: Nimm es mit `chmod go-x deploy.sh` zurück und setze `u` vor `+x`.",
+                ),
+            },
+            {
+                when: s => ((mode(s, "deploy.sh") ?? 0) & 0o100) !== 0 && mode(s, "deploy.sh") !== 0o744,
+                say: loc(
+                    "The owner can run it now, but other permissions changed as well. The file should end up as `rwxr--r--` (744). Check with `ls -l`.",
+                    "Der Besitzer darf es jetzt ausführen, aber andere Rechte haben sich mitgeändert. Am Ende soll die Datei `rwxr--r--` (744) haben. Prüfe mit `ls -l`.",
+                ),
+            },
+        ],
+        hints: [
+            loc("`+x` adds execute. A letter in front says for whom.", "`+x` fügt Ausführen hinzu. Ein Buchstabe davor sagt, für wen."),
+            loc("`chmod u+x deploy.sh`", "`chmod u+x deploy.sh`"),
+        ],
     },
     {
         id: "permission-denied",
@@ -575,10 +618,23 @@ export const ADVANCED: readonly Level[] = [
         fs: { "report.txt": { content: "Q4 results: great\n", mode: 0o200 } },
         goal: {
             kind: "state",
-            check: s => (mode(s, "report.txt") ?? 0) & 0o400 ? s.world.history.some(line => /\bcat\b/.test(line)) : false,
+            // Readable again, and `cat` ran after (or together with) the last `chmod`.
+            check: s => {
+                if (((mode(s, "report.txt") ?? 0) & 0o400) === 0) return false;
+                const history = s.world.history;
+                const fixed = history.map(line => /\bchmod\b/.test(line)).lastIndexOf(true);
+                return history.slice(Math.max(0, fixed)).some(line => /\bcat\b.*\breport\.txt/.test(line));
+            },
             solution: ["chmod u+r report.txt", "cat report.txt"],
         },
         mustUse: ["chmod", "cat"],
+        expectedErrors: [/^cat\s+(\.\/)?report\.txt$/],
+        notes: [
+            {
+                when: (s, line) => ((mode(s, "report.txt") ?? 0) & 0o400) !== 0 && /\bchmod\b/.test(line),
+                say: loc("The file is readable again. Now print it with `cat report.txt`.", "Die Datei ist wieder lesbar. Gib sie jetzt mit `cat report.txt` aus."),
+            },
+        ],
         hints: [
             loc("Try `cat report.txt` first and read the message.", "Probiere zuerst `cat report.txt` und lies die Meldung."),
             loc("`chmod u+r report.txt`, then `cat report.txt`", "`chmod u+r report.txt`, dann `cat report.txt`"),

@@ -63,7 +63,8 @@ const ADVANCED_EXAM: readonly Level[] = [
     }),
     task("ex-a-md", ["Markdown files", "Markdown-Dateien"], ["List all `.md` files below `docs`, with their paths.", "Liste alle `.md`-Dateien unterhalb von `docs` samt Pfad auf."], {
         fs: { "docs/a.md": "a", "docs/guide/b.md": "b", "docs/guide/c.txt": "c", "docs/img/d.png": "d", "other.md": "o" },
-        goal: { kind: "output", solution: "find docs -name '*.md'", sortLines: true, variants: [{ "docs/z/y/x.md": "x", "docs/q.txt": "q" }] },
+        goal: { kind: "output", solution: "find docs -name '*.md'",
+            alternatives: ["find ./docs -name '*.md'", "find ~/docs -name '*.md'"], sortLines: true, variants: [{ "docs/z/y/x.md": "x", "docs/q.txt": "q" }] },
         mustUse: ["find"],
     }),
     task("ex-a-awk", ["Total spending", "Gesamtausgaben"], ["Print the sum of the numbers in the second column of `expenses.txt`.", "Gib die Summe der Zahlen in der zweiten Spalte von `expenses.txt` aus."], {
@@ -129,14 +130,15 @@ const PRO_EXAM: readonly Level[] = [
         },
     }),
     task("ex-p-count", ["Script: count a word", "Skript: Wort zählen"], ["Write `count.sh WORD FILE`: it prints how many lines of FILE contain WORD.", "Schreibe `count.sh WORT DATEI`: Es gibt aus, wie viele Zeilen von DATEI WORT enthalten."], {
-        fs: { "log.txt": "ok\nerror a\nok\nerror b\n" },
+        fs: { "log.txt": "ok\nerror a\nok\nerror b\nok\n" },
         goal: {
             kind: "script",
             path: "count.sh",
             executable: true,
             cases: [
                 { args: ["error", "log.txt"], stdout: "2" },
-                { args: ["ok", "log.txt"], stdout: "2" },
+                { args: ["ok", "log.txt"], stdout: "3" },
+                { args: ["b", "words.txt"], files: { "words.txt": "abc\nxyz\n" }, stdout: "1" },
             ],
             solution: { content: '#!/bin/bash\ngrep -c "$1" "$2"\n', mode: 0o755 },
         },

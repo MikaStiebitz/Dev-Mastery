@@ -7,7 +7,8 @@ import type { RunResult, Session } from "~/shell/session";
 type Entry =
     | { k: "cmd"; path: string; text: string }
     | { k: "out"; stream: "out" | "err"; text: string }
-    | { k: "note"; text: string };
+    /** The welcome line: its text comes from the prop, so it follows a language switch. */
+    | { k: "note" };
 
 export interface TerminalHandle {
     focus(): void;
@@ -30,12 +31,28 @@ export interface TerminalViewProps {
     autoFocus?: boolean;
 }
 
+/** Colour and cursor codes (`printf '\033[31m...'`): a real terminal acts on them, this screen leaves them out. */
+const ANSI_CODES = /\u001b\[[0-9;?]*[A-Za-z]/g;
+
+/**
+ * Phones "improve" what is typed: curly quotes, and a long dash for two hyphens. A shell needs the
+ * plain characters, so they are put back as they come in.
+ */
+export function plainTyping(text: string): string {
+    return text
+        .replace(/[\u2018\u2019\u201A]/g, "'")
+        .replace(/[\u201C\u201D\u201E]/g, '"')
+        .replace(/\u2014/g, "--")
+        .replace(/\u2013/g, "-")
+        .replace(/\u2026/g, "...");
+}
+
 /**
  * The terminal: a prompt that is a real text field, with history on the arrow keys and completion on
  * Tab. All commands run in the in-memory Session; nothing here touches the visitor's machine.
  */
 export function TerminalView({ session, onRun, onEdit, welcome, disabled, label, className = "", handle, autoFocus }: TerminalViewProps) {
-    const [entries, setEntries] = useState<Entry[]>(() => (welcome ? [{ k: "note", text: welcome }] : []));
+    const [entries, setEntries] = useState<Entry[]>(() => [{ k: "note" }]);
     const [value, setValue] = useState("");
     const [path, setPath] = useState(() => session.prompt().path);
     const historyIndex = useRef<number | null>(null);
@@ -57,7 +74,10 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             const before = session.prompt().path;
             const result = session.exec(line);
             const added: Entry[] = [{ k: "cmd", path: before, text: line }];
-            for (const chunk of result.chunks) added.push({ k: "out", stream: chunk.stream, text: chunk.text });
+            for (const chunk of result.chunks) {
+                const text = chunk.text.replace(ANSI_CODES, "");
+                if (text !== "") added.push({ k: "out", stream: chunk.stream, text });
+            }
             setEntries(current => (result.clear ? [] : [...current, ...added]));
             setPath(session.prompt().path);
             historyIndex.current = null;
@@ -109,6 +129,9 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             event.preventDefault();
             setEntries([]);
         } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
+            // With text marked in the prompt, Ctrl+C is "copy" as everywhere else.
+            const input = event.currentTarget;
+            if (input.selectionStart !== input.selectionEnd) return;
             event.preventDefault();
             setEntries(current => [...current, { k: "cmd", path, text: `${value}^C` }]);
             setValue("");
@@ -124,7 +147,11 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             aria-label={label}
             aria-live="polite"
             className={`gm-inset flex min-h-0 flex-col overflow-hidden [font-family:var(--font-code)] text-[0.8125rem] leading-6 ${className}`}
-            onClick={() => inputRef.current?.focus()}>
+            onClick={() => {
+                // A click puts the cursor in the prompt, unless the learner is marking output to copy it.
+                if (window.getSelection()?.toString()) return;
+                inputRef.current?.focus({ preventScroll: true });
+            }}>
             <div className="flex items-center gap-1.5 border-b-2 border-gm-line px-3 py-2" aria-hidden="true">
                 <span className="bg-gm-coral h-2.5 w-2.5 rounded-full" />
                 <span className="bg-gm-gold h-2.5 w-2.5 rounded-full" />
@@ -134,11 +161,11 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             <div ref={screenRef} className="gm-scroll min-h-0 flex-1 overflow-y-auto px-3 py-2">
                 {entries.map((entry, index) => {
                     if (entry.k === "note") {
-                        return (
+                        return welcome ? (
                             <p key={index} className="text-gm-ink-dim whitespace-pre-wrap">
-                                {entry.text}
+                                {welcome}
                             </p>
-                        );
+                        ) : null;
                     }
                     if (entry.k === "cmd") {
                         return (
@@ -163,14 +190,14 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
                         ref={inputRef}
                         value={value}
                         disabled={disabled}
-                        onChange={event => setValue(event.target.value)}
+                        onChange={event => setValue(plainTyping(event.target.value))}
                         onKeyDown={onKeyDown}
                         autoCapitalize="off"
                         autoComplete="off"
                         autoCorrect="off"
                         spellCheck={false}
                         enterKeyHint="go"
-                        className="text-gm-ink caret-gm-cyan min-w-0 flex-1 bg-transparent outline-none disabled:opacity-60"
+                        className="text-gm-ink caret-gm-cyan min-w-0 flex-1 bg-transparent outline-none disabled:opacity-60 [@media(pointer:coarse)]:text-[16px]"
                     />
                 </label>
             </div>

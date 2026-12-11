@@ -11,7 +11,8 @@ import { collator, joinLines, lines, optionError, parseOpts, parseRanges, readIn
 const grep: NativeCommand = ctx => {
     const parsed = parseOpts("grep", ctx.args, {
         flags: "ivnclLrRwxEFoqhHsaPyIz",
-        values: "emABCf",
+        // j, k and d stand for the long options --include, --exclude and --exclude-dir.
+        values: "emABCfjkd",
         numeric: "C",
         long: {
             "ignore-case": "i",
@@ -54,18 +55,29 @@ const grep: NativeCommand = ctx => {
     }
     let regexes: RegExp[];
     try {
-        regexes = patterns.map(pattern =>
-            toRegExp(pattern, {
-                extended: parsed.flags.has("E") || parsed.flags.has("P"),
+        regexes = patterns.map(pattern => {
+            // -P is Perl syntax, which is what JavaScript speaks: \d, \w, lookarounds and all.
+            if (parsed.flags.has("P")) {
+                let source = pattern;
+                if (parsed.flags.has("w")) source = `\\b(?:${source})\\b`;
+                if (parsed.flags.has("x")) source = `^(?:${source})$`;
+                try {
+                    return new RegExp(source, parsed.flags.has("i") ? "i" : "");
+                } catch {
+                    throw new RegexError(pattern);
+                }
+            }
+            return toRegExp(pattern, {
+                extended: parsed.flags.has("E"),
                 ignoreCase: parsed.flags.has("i") || parsed.flags.has("y"),
                 fixed: parsed.flags.has("F"),
                 word: parsed.flags.has("w"),
                 line: parsed.flags.has("x"),
-            }),
-        );
+            });
+        });
     } catch (error) {
         if (error instanceof RegexError) {
-            ctx.io.err(`grep: Invalid regular expression\n`);
+            ctx.io.err(`grep: ${error.reason}\n`);
             return 2;
         }
         throw error;
@@ -78,6 +90,7 @@ const grep: NativeCommand = ctx => {
     const vfs = ctx.shell.vfs;
     const includeGlob = parsed.values.j ? globToRegExp(parsed.values.j) : null;
     const excludeGlob = parsed.values.k ? globToRegExp(parsed.values.k) : null;
+    const excludeDir = parsed.values.d ? globToRegExp(parsed.values.d) : null;
 
     // The files to read: named files, or everything below a directory with -r.
     const targets: { shown: string; read: () => string | Error }[] = [];
@@ -133,6 +146,7 @@ const grep: NativeCommand = ctx => {
                 if (includeGlob && !includeGlob.test(name)) return;
                 if (excludeGlob && excludeGlob.test(name)) return;
                 const relative = entry.slice(path.length).replace(/^\//, "");
+                if (excludeDir && relative.split("/").slice(0, -1).some(part => excludeDir.test(part))) return;
                 const shown = bareRecursive ? relative : joinPath(operand.replace(/\/$/, "") || "/", relative).replace(/^\/\//, "/");
                 addFile(shown, entry);
             });
@@ -195,16 +209,16 @@ const grep: NativeCommand = ctx => {
             previous = index;
         }
     }
-    return errored && status !== 0 ? 2 : status;
+    return errored ? 2 : status;
 };
 
 // ── wc, sort, uniq, cut, tr, ... ────────────────────────────────────────────
 
 const wc: NativeCommand = ctx => {
-    const parsed = parseOpts("wc", ctx.args, { flags: "lwcmL", long: { lines: "l", words: "w", bytes: "c", chars: "m" } });
+    const parsed = parseOpts("wc", ctx.args, { flags: "lwcmL", long: { lines: "l", words: "w", bytes: "c", chars: "m", "max-line-length": "L" } });
     if (parsed.error) return optionError(ctx, parsed);
-    const any = ["l", "w", "c", "m"].some(flag => parsed.flags.has(flag));
-    const want = { l: !any || parsed.flags.has("l"), w: !any || parsed.flags.has("w"), c: !any || parsed.flags.has("c"), m: parsed.flags.has("m") };
+    const any = ["l", "w", "c", "m", "L"].some(flag => parsed.flags.has(flag));
+    const want = { l: !any || parsed.flags.has("l"), w: !any || parsed.flags.has("w"), c: !any || parsed.flags.has("c"), m: parsed.flags.has("m"), L: parsed.flags.has("L") };
     const inputs = readInputs(ctx, parsed.operands);
     if (!inputs) return 1;
     const encoder = new TextEncoder();
@@ -214,25 +228,29 @@ const wc: NativeCommand = ctx => {
         w: input.text.split(/\s+/).filter(word => word !== "").length,
         c: encoder.encode(input.text).length,
         m: [...input.text].length,
+        L: Math.max(0, ...input.text.split("\n").map(row => [...row].length)),
     }));
+    const usesStdin = inputs.some(input => input.name === "-");
     if (rows.length > 1) {
-        rows.push({ name: "total", l: 0, w: 0, c: 0, m: 0 });
+        rows.push({ name: "total", l: 0, w: 0, c: 0, m: 0, L: 0 });
         for (const row of rows.slice(0, -1)) {
             const total = rows[rows.length - 1]!;
             total.l += row.l;
             total.w += row.w;
             total.c += row.c;
             total.m += row.m;
+            total.L = Math.max(total.L, row.L);
         }
     }
-    const columns = (["l", "w", "m", "c"] as const).filter(key => want[key]);
-    const stdinOnly = parsed.operands.length === 0;
+    const columns = (["l", "w", "m", "c", "L"] as const).filter(key => want[key]);
+    // Like GNU wc: one number alone is not padded; otherwise the columns are as wide as the byte
+    // count of all files together (and 7 when a pipe is read, whose size is not known up front).
     const width =
-        columns.length === 1 && rows.length === 1 && !rows[0]!.name
+        columns.length === 1 && rows.length === 1
             ? 0
-            : stdinOnly
+            : usesStdin
               ? 7
-              : Math.max(...rows.flatMap(row => columns.map(key => String(row[key]).length)));
+              : String(rows[rows.length - 1]!.c).length;
     for (const row of rows) {
         const cells = columns.map(key => String(row[key]).padStart(width));
         ctx.io.out(`${cells.join(" ")}${row.name ? ` ${row.name}` : ""}\n`);
@@ -261,14 +279,33 @@ function humanNumber(text: string): number {
 
 const sort: NativeCommand = ctx => {
     const parsed = parseOpts("sort", ctx.args, {
-        flags: "rnufhVbcCsMo",
-        values: "ktT",
-        long: { reverse: "r", numeric: "n", unique: "u", "ignore-case": "f", "human-numeric-sort": "h", "version-sort": "V", key: "k" },
+        flags: "rnufhVbcCsM",
+        values: "ktTo",
+        long: {
+            reverse: "r",
+            numeric: "n",
+            "numeric-sort": "n",
+            unique: "u",
+            "ignore-case": "f",
+            "human-numeric-sort": "h",
+            "version-sort": "V",
+            "month-sort": "M",
+            "ignore-leading-blanks": "b",
+            stable: "s",
+            key: "k",
+            "field-separator": "t",
+            output: "o",
+            check: "c",
+        },
         lenientLong: true,
     });
     if (parsed.error) return optionError(ctx, parsed);
-    const inputs = readInputs(ctx, parsed.operands);
-    if (!inputs) return 2;
+    let unreadable = false;
+    const inputs = readInputs(ctx, parsed.operands, "sort", (name, message) => {
+        unreadable = true;
+        return message === "Is a directory" ? `read failed: ${name}: ${message}` : `cannot read: ${name}: ${message}`;
+    });
+    if (!inputs || unreadable) return 2;
     const all = inputs.flatMap(input => lines(input.text));
     const separator = parsed.values.t;
     const keys = (parsed.all.k ?? []).map(spec => {
@@ -302,11 +339,29 @@ const sort: NativeCommand = ctx => {
         if (result !== 0) return parsed.flags.has("r") ? -result : result;
         // Last resort: the whole line, unless sorting is to be stable.
         if (parsed.flags.has("s") || parsed.flags.has("u")) return a.index - b.index;
-        const whole = parsed.flags.has("n") || human ? collator.compare(a.line, b.line) : 0;
+        // Lines whose keys tie are ordered by the whole line, as GNU sort does (`sort -k2` included).
+        const whole = collator.compare(a.line, b.line);
         return parsed.flags.has("r") ? -whole : whole;
     });
     let result = stable.map(entry => entry.line);
     if (parsed.flags.has("u")) result = result.filter((line, index) => index === 0 || compare(result[index - 1]!, line) !== 0);
+    if (parsed.flags.has("c") || parsed.flags.has("C")) {
+        // -c only checks: the first line that is out of order is reported.
+        const reverse = parsed.flags.has("r") ? -1 : 1;
+        const disorder = all.findIndex((line, index) => index > 0 && (compare(all[index - 1]!, line) || collator.compare(all[index - 1]!, line)) * reverse > 0);
+        if (disorder < 0) return 0;
+        if (parsed.flags.has("c")) ctx.io.err(`sort: ${parsed.operands[0] ?? "-"}:${disorder + 1}: disorder: ${all[disorder]}\n`);
+        return 1;
+    }
+    if (parsed.values.o !== undefined) {
+        try {
+            ctx.shell.vfs.writeFile(ctx.shell.resolve(parsed.values.o), joinLines(result));
+        } catch (error) {
+            ctx.io.err(`sort: open failed: ${parsed.values.o}: ${error instanceof FsError ? error.message : "error"}\n`);
+            return 2;
+        }
+        return 0;
+    }
     ctx.io.out(joinLines(result));
     return 0;
 };
@@ -332,16 +387,26 @@ const uniq: NativeCommand = ctx => {
 };
 
 const cut: NativeCommand = ctx => {
-    const parsed = parseOpts("cut", ctx.args, { flags: "s", values: "dfcb", long: { delimiter: "d", fields: "f", characters: "c" } });
+    const parsed = parseOpts("cut", ctx.args, { flags: "s~", values: "dfcbO", long: { delimiter: "d", fields: "f", characters: "c", bytes: "b", "only-delimited": "s", "output-delimiter": "O", complement: "~" } });
     if (parsed.error) return optionError(ctx, parsed);
     const spec = parsed.values.f ?? parsed.values.c ?? parsed.values.b;
     if (spec === undefined) {
         ctx.io.err("cut: you must specify a list of bytes, characters, or fields\nTry 'cut --help' for more information.\n");
         return 1;
     }
-    const test = parseRanges(spec);
+    if (/(^|,)0*(-|,|$)/.test(spec) && /(^|,)0+(-|,|$)/.test(spec)) {
+        ctx.io.err(`cut: ${parsed.values.f !== undefined ? "fields" : "byte/character positions"} are numbered from 1\nTry 'cut --help' for more information.\n`);
+        return 1;
+    }
+    const ranges = parseRanges(spec);
+    // --complement (key "~", which no short option uses) keeps everything the list does not name.
+    const test = ranges && parsed.flags.has("~") ? (position: number) => !ranges(position) : ranges;
     if (!test) {
         ctx.io.err(`cut: invalid field range\nTry 'cut --help' for more information.\n`);
+        return 1;
+    }
+    if (parsed.values.d !== undefined && [...parsed.values.d].length !== 1) {
+        ctx.io.err("cut: the delimiter must be a single character\nTry 'cut --help' for more information.\n");
         return 1;
     }
     const inputs = readInputs(ctx, parsed.operands);
@@ -354,7 +419,7 @@ const cut: NativeCommand = ctx => {
                     if (!parsed.flags.has("s")) ctx.io.out(`${row}\n`);
                     continue;
                 }
-                ctx.io.out(`${row.split(delimiter).filter((_, index) => test(index + 1)).join(delimiter)}\n`);
+                ctx.io.out(`${row.split(delimiter).filter((_, index) => test(index + 1)).join(parsed.values.O ?? delimiter)}\n`);
             } else {
                 ctx.io.out(`${[...row].filter((_, index) => test(index + 1)).join("")}\n`);
             }
@@ -402,8 +467,22 @@ const tr: NativeCommand = ctx => {
     const parsed = parseOpts("tr", ctx.args, { flags: "dsc", long: { delete: "d", squeeze: "s", complement: "c" } });
     if (parsed.error) return optionError(ctx, parsed);
     const [first, second] = parsed.operands;
-    if (first === undefined || (!parsed.flags.has("d") && !parsed.flags.has("s") && second === undefined)) {
+    const deleting = parsed.flags.has("d");
+    const squeezing = parsed.flags.has("s");
+    if (first === undefined) {
         ctx.io.err(`tr: missing operand\nTry 'tr --help' for more information.\n`);
+        return 1;
+    }
+    if (!deleting && !squeezing && second === undefined) {
+        ctx.io.err(`tr: missing operand after ‘${first}’\nTwo strings must be given when translating.\nTry 'tr --help' for more information.\n`);
+        return 1;
+    }
+    // tr reads standard input only: a file name is one operand too many.
+    const allowed = deleting && !squeezing ? 1 : 2;
+    if (parsed.operands.length > allowed) {
+        ctx.io.err(
+            `tr: extra operand ‘${parsed.operands[allowed]}’\n${deleting && !squeezing ? "Only one string may be given when deleting without squeezing repeats.\n" : ""}Try 'tr --help' for more information.\n`,
+        );
         return 1;
     }
     let from = expandSet(first);
@@ -458,7 +537,7 @@ const seq: NativeCommand = ctx => {
     const parsed = parseOpts("seq", ctx.args, { flags: "w", values: "s" });
     const numbers = parsed.operands.map(Number);
     if (numbers.length === 0 || numbers.some(Number.isNaN)) {
-        ctx.io.err(`seq: ${numbers.length === 0 ? "missing operand" : `invalid floating point argument: '${parsed.operands[0]}'`}\nTry 'seq --help' for more information.\n`);
+        ctx.io.err(`seq: ${numbers.length === 0 ? "missing operand" : `invalid floating point argument: '${parsed.operands.find(operand => Number.isNaN(Number(operand)))}'`}\nTry 'seq --help' for more information.\n`);
         return 1;
     }
     const [from, step, to] = numbers.length === 1 ? [1, 1, numbers[0]!] : numbers.length === 2 ? [numbers[0]!, 1, numbers[1]!] : [numbers[0]!, numbers[1]!, numbers[2]!];
@@ -468,6 +547,7 @@ const seq: NativeCommand = ctx => {
         out.push(String(Math.round(value * 1e9) / 1e9));
         if (out.length > 10_000) break;
     }
+    if (out.length === 0) return 0;
     const width = parsed.flags.has("w") ? Math.max(...out.map(item => item.length)) : 0;
     ctx.io.out(`${out.map(item => item.padStart(width, "0")).join(parsed.values.s ?? "\n")}\n`);
     return 0;
@@ -475,9 +555,24 @@ const seq: NativeCommand = ctx => {
 
 const expr: NativeCommand = ctx => {
     const text = ctx.args.join(" ");
+    if (ctx.args.length === 0) {
+        ctx.io.err("expr: missing operand\nTry 'expr --help' for more information.\n");
+        return 2;
+    }
     if (ctx.args[0] === "length" && ctx.args[1] !== undefined) {
         ctx.io.out(`${[...ctx.args[1]].length}\n`);
         return 0;
+    }
+    // One argument is printed as it is: `expr 1+2` needs spaces to be a sum.
+    if (ctx.args.length === 1) {
+        ctx.io.out(`${ctx.args[0]}\n`);
+        return ctx.args[0] === "" || ctx.args[0] === "0" ? 1 : 0;
+    }
+    if (ctx.args.length === 3 && ["=", "!="].includes(ctx.args[1]!) && !(/^-?\d+$/.test(ctx.args[0]!) && /^-?\d+$/.test(ctx.args[2]!))) {
+        const same = ctx.args[0] === ctx.args[2];
+        const result = ctx.args[1] === "=" ? same : !same;
+        ctx.io.out(`${result ? 1 : 0}\n`);
+        return result ? 0 : 1;
     }
     try {
         const value = evalArith(text.replace(/\\/g, ""), { get: () => undefined, set: () => {} });
@@ -497,26 +592,33 @@ const expr: NativeCommand = ctx => {
 };
 
 const xargs: NativeCommand = ctx => {
-    const parsed = parseOpts("xargs", ctx.args, { flags: "0rtp", values: "nIid", stopAtOperand: true });
+    const parsed = parseOpts("xargs", ctx.args, { flags: "0rt", values: "nIdLP", long: { "no-run-if-empty": "r", "max-args": "n", null: "0", verbose: "t", "max-lines": "L" }, stopAtOperand: true });
     if (parsed.error) return optionError(ctx, parsed);
     const command = parsed.operands.length > 0 ? parsed.operands : ["echo"];
     const items: string[] = [];
     if (parsed.flags.has("0")) items.push(...ctx.io.stdin.split("\0").filter(item => item !== ""));
-    else if (parsed.values.I || parsed.values.i) items.push(...lines(ctx.io.stdin));
+    else if (parsed.values.d !== undefined) items.push(...ctx.io.stdin.replace(/\n$/, "").split(parsed.values.d === "\\n" ? "\n" : parsed.values.d));
+    else if (parsed.values.I || parsed.values.L) items.push(...lines(ctx.io.stdin).filter(line => line.trim() !== ""));
     else {
         const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
         for (const match of ctx.io.stdin.matchAll(re)) items.push(match[1] ?? match[2] ?? match[3]!);
     }
     if (items.length === 0 && parsed.flags.has("r")) return 0;
-    const placeholder = parsed.values.I ?? (parsed.values.i === undefined ? undefined : "{}");
+    const placeholder = parsed.values.I;
     let status = 0;
     const run = (argv: string[]) => {
+        if (status === 127) return;
         if (parsed.flags.has("t")) ctx.io.err(`${argv.join(" ")}\n`);
-        const code = ctx.shell.runArgv(argv, ctx.io);
-        if (code !== 0) status = 123;
+        // A command xargs cannot start is its own error, not the shell's.
+        const code = ctx.shell.runArgv(argv, { ...ctx.io, err: text => ctx.io.err(text.replace(/^bash: (.+): command not found\n$/, "xargs: $1: No such file or directory\n")) });
+        if (code === 127) status = 127;
+        else if (code !== 0) status = 123;
     };
     if (placeholder) {
         for (const item of items) run(command.map(part => part.split(placeholder).join(item)));
+    } else if (parsed.values.L) {
+        const size = Math.max(1, Number(parsed.values.L) || 1);
+        for (let index = 0; index < items.length; index += size) run([...command, ...items.slice(index, index + size).flatMap(line => line.split(/\s+/).filter(word => word !== ""))]);
     } else if (parsed.values.n) {
         const size = Number(parsed.values.n);
         for (let index = 0; index < items.length; index += size) run([...command, ...items.slice(index, index + size)]);
@@ -526,6 +628,16 @@ const xargs: NativeCommand = ctx => {
 
 // ── sed ─────────────────────────────────────────────────────────────────────
 
+/** A sed script error, with the position sed would name. */
+class SedError extends Error {
+    constructor(
+        message: string,
+        readonly char: number,
+    ) {
+        super(message);
+    }
+}
+
 interface SedCommand {
     from?: number | "$" | RegExp;
     to?: number | "$" | RegExp;
@@ -534,6 +646,8 @@ interface SedCommand {
     regex?: RegExp;
     replacement?: string;
     print?: boolean;
+    /** `s/a/b/2`: only this match in the line is replaced. */
+    nth?: number;
     map?: Map<string, string>;
     text?: string;
 }
@@ -599,13 +713,18 @@ function parseSed(script: string, extended: boolean): SedCommand[] {
                         i += 2;
                     } else part += script[i++];
                 }
+                // Like sed itself: all three delimiters have to be there (s/old/new/).
+                if (script[i] !== delimiter) throw new SedError("unterminated `s' command", script.length);
                 i += 1;
                 return part;
             };
             const pattern = readPart();
             const replacement = readPart();
             let flagsText = "";
-            while (i < script.length && /[gpiI0-9w]/.test(script[i]!)) flagsText += script[i++];
+            while (i < script.length && /[gpiI0-9]/.test(script[i]!)) flagsText += script[i++];
+            if (i < script.length && !/[\s;}]/.test(script[i]!)) throw new SedError("unknown option to `s'", i + 1);
+            const nth = Number(/[0-9]+/.exec(flagsText)?.[0] ?? 0);
+            if (nth > 0) command.nth = nth;
             command.op = "s";
             command.regex = toRegExp(pattern, { extended, ignoreCase: /[iI]/.test(flagsText), global: flagsText.includes("g") });
             command.replacement = replacement;
@@ -629,8 +748,10 @@ function parseSed(script: string, extended: boolean): SedCommand[] {
             while (i < script.length && script[i] !== "\n") text += script[i++];
             command.op = op;
             command.text = text;
+        } else if (op === undefined) {
+            throw new SedError("missing command", script.length);
         } else {
-            throw new Error(`unknown command: \`${op ?? ""}'`);
+            throw new SedError(`unknown command: \`${op}'`, i);
         }
         commands.push(command);
     }
@@ -657,7 +778,15 @@ function sedReplacement(template: string): (match: RegExpMatchArray) => string {
 }
 
 const sed: NativeCommand = ctx => {
-    const parsed = parseOpts("sed", ctx.args, { flags: "nErisz", values: "ef", long: { quiet: "n", silent: "n", "regexp-extended": "E", expression: "e", "in-place": "i" }, lenientLong: true });
+    // -i may carry a backup suffix: `sed -i.bak ...` keeps the old file as name.bak.
+    let backupSuffix = "";
+    const args = ctx.args.map(arg => {
+        const match = /^(?:-i(.+)|--in-place=(.+))$/.exec(arg);
+        if (!match || /^-i[nErsz]*$/.test(arg)) return arg;
+        backupSuffix = match[1] ?? match[2] ?? "";
+        return "-i";
+    });
+    const parsed = parseOpts("sed", args, { flags: "nErisz", values: "ef", long: { quiet: "n", silent: "n", "regexp-extended": "E", expression: "e", "in-place": "i" }, lenientLong: true });
     if (parsed.error) return optionError(ctx, parsed);
     const operands = [...parsed.operands];
     const scripts = parsed.all.e ? [...parsed.all.e] : [];
@@ -673,7 +802,9 @@ const sed: NativeCommand = ctx => {
     try {
         commands = parseSed(scripts.join("\n"), parsed.flags.has("E") || parsed.flags.has("r"));
     } catch (error) {
-        ctx.io.err(`sed: -e expression #1, char 0: ${error instanceof RegexError ? "invalid regular expression" : (error as Error).message}\n`);
+        const script = scripts.join("\n");
+        const message = error instanceof RegexError ? error.reason : (error as Error).message;
+        ctx.io.err(`sed: -e expression #1, char ${error instanceof SedError ? error.char : script.length}: ${message}\n`);
         return 1;
     }
     const inPlace = parsed.flags.has("i");
@@ -714,7 +845,16 @@ const sed: NativeCommand = ctx => {
                         const replace = sedReplacement(command.replacement ?? "");
                         const regex = command.regex!;
                         const before = row;
-                        if (regex.global) row = row.replace(regex, (...args) => replace(args as unknown as RegExpMatchArray));
+                        if (command.nth) {
+                            // s/a/b/2 changes the second match only (with g: the second and all after it).
+                            let seen = 0;
+                            const all = new RegExp(regex.source, regex.flags.includes("g") ? regex.flags : `${regex.flags}g`);
+                            row = row.replace(all, (...found) => {
+                                seen += 1;
+                                const hit = regex.global ? seen >= command.nth! : seen === command.nth;
+                                return hit ? replace(found as unknown as RegExpMatchArray) : (found[0] as string);
+                            });
+                        } else if (regex.global) row = row.replace(regex, (...args) => replace(args as unknown as RegExpMatchArray));
                         else {
                             const match = regex.exec(row);
                             if (match) row = row.slice(0, match.index) + replace(match) + row.slice(match.index + match[0].length);
@@ -764,18 +904,27 @@ const sed: NativeCommand = ctx => {
         for (const name of operands) {
             try {
                 const path = ctx.shell.resolve(name);
-                ctx.shell.vfs.writeFile(path, process(ctx.shell.vfs.readFile(path)));
+                const before = ctx.shell.vfs.readFile(path);
+                if (backupSuffix) ctx.shell.vfs.writeFile(`${path}${backupSuffix}`, before);
+                ctx.shell.vfs.writeFile(path, process(before));
             } catch (error) {
-                status = 1;
+                status = 2;
                 ctx.io.err(`sed: can't read ${name}: ${error instanceof FsError ? error.message : "error"}\n`);
             }
         }
+        if (operands.length === 0) {
+            ctx.io.err("sed: no input files\n");
+            return 1;
+        }
         return status;
     }
-    const inputs = readInputs(ctx, operands, "sed");
-    if (!inputs) return 2;
-    ctx.io.out(process(inputs.map(input => input.text).join("")));
-    return 0;
+    let unreadable = false;
+    const inputs = readInputs(ctx, operands, "sed", (name, message) => {
+        unreadable = true;
+        return message === "Is a directory" ? `couldn't edit ${name}: not a regular file` : `can't read ${name}: ${message}`;
+    });
+    if (inputs) ctx.io.out(process(inputs.map(input => input.text).join("")));
+    return unreadable ? 2 : 0;
 };
 
 export const TEXT_COMMANDS: Record<string, NativeCommand> = { grep, egrep: ctx => grep({ ...ctx, args: ["-E", ...ctx.args] }), fgrep: ctx => grep({ ...ctx, args: ["-F", ...ctx.args] }), wc, sort, uniq, cut, tr, rev, tac, nl, seq, expr, xargs, sed };
