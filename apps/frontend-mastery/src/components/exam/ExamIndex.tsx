@@ -40,7 +40,7 @@ export function ExamIndex() {
                                 <li key={course.id} className="grid gap-4">
                                     <div className="gm-panel flex flex-wrap items-center gap-4 p-4 sm:p-5">
                                         <GraduationCap className="text-gm-cyan h-8 w-8 shrink-0" aria-hidden="true" />
-                                        <div className="min-w-0 flex-1">
+                                        <div className="min-w-0 flex-[1_1_12rem]">
                                             <h2 className="font-display text-gm-ink text-lg">
                                                 {localize(course.title, language)}
                                             </h2>
@@ -56,19 +56,19 @@ export function ExamIndex() {
                                                 {t("course.certified")}
                                             </span>
                                         )}
-                                        {complete || !hydrated ? (
-                                            <Link
-                                                href={examPath(course.id)}
-                                                className="btn-arcade btn-arcade-lime btn-arcade-sm">
-                                                {result ? t("exam.again") : t("exam.start")}
-                                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                                            </Link>
-                                        ) : (
+                                        {/* The exam page lets anyone sit the exam; only the certificate also needs every level. */}
+                                        {hydrated && !complete && (
                                             <p className="text-gm-ink-dim flex items-center gap-2 text-sm">
-                                                <Lock className="h-4 w-4" aria-hidden="true" />
+                                                <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                                                 {t("exam.lockedCourse")}
                                             </p>
                                         )}
+                                        <Link
+                                            href={examPath(course.id)}
+                                            className="btn-arcade btn-arcade-lime btn-arcade-sm">
+                                            {result ? t("exam.again") : t("exam.start")}
+                                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                        </Link>
                                     </div>
                                     {certificate && <CertificatePanel certificate={certificate} />}
                                 </li>

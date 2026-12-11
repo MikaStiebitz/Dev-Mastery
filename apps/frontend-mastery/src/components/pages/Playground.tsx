@@ -13,7 +13,7 @@ import { PageLayout } from "../layout/PageLayout";
 
 const STARTERS: Record<Engine, Files> = {
     css: {
-        html: '<main class="card">\n  <h1>Hello, CSS</h1>\n  <p>Change the code on the left and watch the page.</p>\n  <button>Click me</button>\n</main>',
+        html: '<main class="card">\n  <h1>Hello, CSS</h1>\n  <p>Edit the code and watch the page.</p>\n  <button>Click me</button>\n</main>',
         css: "body {\n  margin: 0;\n  display: grid;\n  min-height: 100vh;\n  place-items: center;\n  font-family: system-ui, sans-serif;\n  background: #f4f1ec;\n}\n\n.card {\n  padding: 2rem;\n  max-width: 24rem;\n  border-radius: 1rem;\n  background: white;\n  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);\n}\n\nbutton {\n  padding: 0.6rem 1rem;\n  border: 0;\n  border-radius: 999px;\n  background: #e2468f;\n  color: white;\n  font: inherit;\n}\n",
     },
     tailwind: {
@@ -35,7 +35,7 @@ export function Playground() {
         <PageLayout>
             <section className="container mx-auto grid gap-4 px-4 py-8">
                 <header className="flex flex-wrap items-end gap-3">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_18rem]">
                         <h1 className="font-display text-gm-ink text-3xl sm:text-4xl">{t("playground.title")}</h1>
                         <p className="text-gm-ink-soft mt-1 max-w-2xl text-sm">{t("playground.lead")}</p>
                     </div>

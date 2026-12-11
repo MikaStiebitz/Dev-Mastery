@@ -864,7 +864,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                     de: "Lass jede `.card` 3 Zeilen von `.grid` überspannen und nutze `grid-template-rows: subgrid`, damit alle Bodies auf einer Linie beginnen und alle Füße in einer Reihe sitzen.",
                 },
                 checks: [
-                    { kind: "style", sel: ".card", prop: "grid-template-rows", match: "subgrid" },
+                    { kind: "style", sel: ".card", prop: "grid-template-rows", match: "subgrid", want: "subgrid" },
                     { kind: "rel", a: ".card:nth-child(2) .body", b: ".card:nth-child(1) .body", rel: "same-row" },
                     { kind: "rel", a: ".card:nth-child(3) .foot", b: ".card:nth-child(1) .foot", rel: "same-row" },
                     { kind: "rel", a: ".card:nth-child(1) .foot", b: ".card:nth-child(1) .body", rel: "below" },
@@ -1061,7 +1061,8 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 },
                 checks: [
                     { kind: "style", sel: "html", prop: "color-scheme", is: "light dark" },
-                    { kind: "style", sel: ".panel", nth: 0, prop: "background-color", is: "#ffffff" },
+                    // The first panel follows the learner's own system: white in light mode, dark in dark mode.
+                    { kind: "style", sel: ".panel", nth: 0, prop: "background-color", is: ["#ffffff", "#18181b"] },
                     { kind: "style", sel: ".inverted .panel", prop: "background-color", is: "#18181b" },
                 ],
             },
@@ -1157,6 +1158,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                         sel: ".card",
                         prop: "transform",
                         match: "^matrix\\(1, 0, 0, 1, 0, -4\\)$",
+                        want: "translateY(-4px)",
                     },
                     { kind: "style", sel: ".card", prop: "transform", is: "none" },
                 ],
@@ -1532,7 +1534,13 @@ export const CSS_MODERN_CAPSTONES: readonly LevelContent[] = [
                     de: "Jedes `.product` überspannt 3 Zeilen von `.products` mit `grid-template-rows: subgrid`, damit alle `.buy`-Buttons in einer Reihe sitzen.",
                 },
                 checks: [
-                    { kind: "style", sel: ".product", prop: "grid-template-rows", match: "subgrid" },
+                    {
+                        kind: "style",
+                        sel: ".product",
+                        prop: "grid-template-rows",
+                        match: "subgrid",
+                        want: "subgrid",
+                    },
                     { kind: "rel", a: ".product:nth-child(1) .buy", b: ".product:nth-child(2) .buy", rel: "same-row" },
                     { kind: "rel", a: ".product:nth-child(3) .buy", b: ".product:nth-child(2) .buy", rel: "same-row" },
                     { kind: "rel", a: ".product:nth-child(1) .buy", b: ".product:nth-child(1) .name", rel: "below" },
@@ -1553,6 +1561,7 @@ export const CSS_MODERN_CAPSTONES: readonly LevelContent[] = [
                         sel: ".product",
                         prop: "transform",
                         match: "^matrix\\(1, 0, 0, 1, 0, -6\\)$",
+                        want: "translateY(-6px)",
                     },
                     { kind: "style", sel: ".product", prop: "transform", is: "none" },
                 ],
