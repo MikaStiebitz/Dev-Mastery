@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { courseLevels } from "~/content";
+import { courseLevels, coursePath } from "~/content";
 import { examPath } from "~/content/exams";
 import { certificateTitle, type Certificate } from "~/lib/certificate";
-import { useHydrated, useProgress } from "~/lib/progress";
+import { isCourseUnlocked, useHydrated, useProgress } from "~/lib/progress";
 import { useCertificates } from "~/lib/useCertificates";
 
 import { CertificatePanel } from "../exam/CertificatePanel";
@@ -48,6 +48,9 @@ function CourseCertificate({ certificate }: { certificate: Certificate }) {
     const { course, levelsDone, levelsTotal, earned, examPending, levelsComplete } = certificate;
     const percent = levelsTotal > 0 ? Math.round((levelsDone / levelsTotal) * 100) : 0;
     const nextLevel = hydrated ? courseLevels(course).find(entry => !progress.levels[entry.level.id]) : undefined;
+    // A locked course opens on the course map, which says what unlocks it and offers to start early;
+    // its first level would only show a lock.
+    const courseOpen = hydrated && isCourseUnlocked(progress, course);
     const panelId = `certificate-panel-${course.id}`;
 
     const Icon = earned ? Award : examPending ? GraduationCap : Lock;
@@ -125,10 +128,18 @@ function CourseCertificate({ certificate }: { certificate: Certificate }) {
                     ) : null}
                     {nextLevel && (!earned || !levelsComplete) && (
                         <Link
-                            href={`/levels/${nextLevel.level.id}/`}
+                            href={courseOpen ? `/levels/${nextLevel.level.id}/` : coursePath(course.id)}
                             className="btn-arcade btn-arcade-night btn-arcade-sm">
-                            <Play className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden="true" />
-                            {levelsDone === 0 ? t("achievements.certs.start") : t("achievements.certs.continue")}
+                            {courseOpen ? (
+                                <Play className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden="true" />
+                            ) : (
+                                <Lock className="h-4 w-4" aria-hidden="true" />
+                            )}
+                            {!courseOpen
+                                ? t("achievements.certs.locked")
+                                : levelsDone === 0
+                                  ? t("achievements.certs.start")
+                                  : t("achievements.certs.continue")}
                         </Link>
                     )}
                 </div>

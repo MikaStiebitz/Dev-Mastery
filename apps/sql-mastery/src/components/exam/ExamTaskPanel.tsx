@@ -32,6 +32,8 @@ interface ExamTaskPanelProps {
     /** The next unsolved task, or the result when every task is solved. */
     onNext: () => void;
     nextLabel: string;
+    /** No task is left open: the way on is the result, not another task. */
+    allSolved: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ export function ExamTaskPanel({
     onSolved,
     onNext,
     nextLabel,
+    allSolved,
 }: ExamTaskPanelProps) {
     const { t, pick } = useI18n();
     const seed = useMemo(() => visibleSeed(course), [course]);
@@ -113,7 +116,7 @@ export function ExamTaskPanel({
                 <Check className="h-5 w-5" strokeWidth={3} />
             </span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-                <p className="text-sm font-bold">{t("exam.task.solved")}</p>
+                <p className="text-sm font-bold">{t(allSolved ? "exam.task.solvedAll" : "exam.task.solved")}</p>
                 <button
                     type="button"
                     onClick={onNext}

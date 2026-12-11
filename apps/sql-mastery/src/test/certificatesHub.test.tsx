@@ -107,7 +107,14 @@ describe("certificates on the achievements page", () => {
             "href",
             expect.stringMatching(new RegExp(`^/levels/${levelIds[2]}/?$`)),
         );
-        expect(screen.getByTestId("certificate-sql-advanced")).toHaveAttribute("data-earned", "false");
+        const advanced = screen.getByTestId("certificate-sql-advanced");
+        expect(advanced).toHaveAttribute("data-earned", "false");
+        // Still locked: the way on is the course map, which says what opens it, not a locked level.
+        expect(within(advanced).queryByRole("link", { name: de["achievements.certs.start"] })).toBeNull();
+        expect(within(advanced).getByRole("link", { name: de["achievements.certs.locked"] })).toHaveAttribute(
+            "href",
+            "/?course=sql-advanced#course",
+        );
     });
 
     it("points to the exam once every level is done", async () => {

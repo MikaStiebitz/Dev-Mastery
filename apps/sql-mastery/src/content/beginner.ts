@@ -61,7 +61,8 @@ export const beginnerCourse: Course = {
                     ],
                     focusTable: "products",
                     starter: "SELECT * FROM products;",
-                    task: { kind: "query", solution: "SELECT * FROM products;" },
+                    // "Every column" names no order: `SELECT name, price, id, ...` with all six is as right.
+                    task: { kind: "query", solution: "SELECT * FROM products;", anyColumnOrder: true },
                 },
                 {
                     id: "pick-columns",
