@@ -29,7 +29,7 @@ describe("PlacementDialog", () => {
         fireEvent.click(screen.getByRole("button", { name: "Not sure? Answer a few questions" }));
         fireEvent.click(screen.getByRole("button", { name: "Daily" }));
         fireEvent.click(screen.getByRole("button", { name: "Yes" }));
-        expect(screen.getByText("We suggest the Pro course.")).toBeInTheDocument();
+        expect(screen.getByText("Our suggestion: Pro.")).toBeInTheDocument();
         fireEvent.click(screen.getAllByRole("link", { name: /Pro/ })[0]!);
         expect(store.read().placement?.tier).toBe("pro");
     });

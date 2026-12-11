@@ -91,13 +91,19 @@ export function createProgressStore(app: MasteryApp, options: ProgressStoreOptio
     // Parsing on every read would hand React a new object each time; the raw string is the cache key.
     let cachedRaw: string | null | undefined;
     let cached: AppProgress = EMPTY_PROGRESS;
+    // Used only while localStorage refuses (blocked cookies, a sandboxed frame, a full disk): the save
+    // then lasts as long as the page, like the outbox. Without it a write would vanish at once, and the
+    // first-visit question could never be answered or closed.
+    let memory: string | null = null;
 
     function read(): AppProgress {
-        let raw: string | null = null;
-        try {
-            raw = storage()?.getItem(key) ?? null;
-        } catch {
-            raw = null;
+        let raw: string | null = memory;
+        if (raw === null) {
+            try {
+                raw = storage()?.getItem(key) ?? null;
+            } catch {
+                raw = null;
+            }
         }
         if (raw !== cachedRaw) {
             cachedRaw = raw;
@@ -107,10 +113,15 @@ export function createProgressStore(app: MasteryApp, options: ProgressStoreOptio
     }
 
     function write(next: AppProgress): AppProgress {
+        const raw = JSON.stringify(next);
         try {
-            storage()?.setItem(key, JSON.stringify(next));
+            const store = storage();
+            if (!store) throw new Error("no storage");
+            store.setItem(key, raw);
+            memory = null;
         } catch {
             // Storage full or blocked: this session still plays, it just does not persist.
+            memory = raw;
         }
         cachedRaw = undefined;
         if (typeof window !== "undefined") window.dispatchEvent(new Event(changeEvent));

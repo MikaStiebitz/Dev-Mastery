@@ -92,9 +92,10 @@ type Availability =
     | { state: "unavailable"; name: string; message: string };
 
 /**
- * Asks the server whether a name is free, once typing pauses. The endpoint shares the registration
- * rate limit, so it only runs for names that pass the local rules, and a failed or rate-limited
- * check says nothing at all: registering will give the real answer anyway.
+ * Asks the server whether a name is free, once typing pauses. The endpoint is rate limited per
+ * address (its own counter, so questions never use up registrations), so it only runs for names that
+ * pass the local rules, and a failed or rate-limited check says nothing at all: registering will give
+ * the real answer anyway.
  */
 function useUsernameAvailability(username: string, active: boolean): Availability {
     const { checkUsername, t } = useAccount();
@@ -335,6 +336,7 @@ function AuthForm({
                     autoCorrect="off"
                     spellCheck={false}
                     maxLength={USERNAME_MAX_LENGTH}
+                    required
                     aria-invalid={showNameError || taken}
                     aria-describedby={describedByIds(registering && nameHintId, nameMessage && nameMessageId)}
                 />
@@ -359,6 +361,7 @@ function AuthForm({
                     }}
                     onBlur={() => setTouched(current => ({ ...current, password: true }))}
                     autoComplete={registering ? "new-password" : "current-password"}
+                    required
                     aria-invalid={showPassError}
                     aria-describedby={describedByIds(registering && passHintId, showPassError && passMessageId)}
                     labels={passwordLabels}
@@ -649,6 +652,18 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
                     if (await run(() => account.changePassword(newPassword), t("passwordChanged"))) setNewPassword("");
                 }}>
                 <Label htmlFor={`${ids}-new-password`}>{t("changePassword")}</Label>
+                {/* For password managers only: whose password this form changes, so the saved entry is
+                    updated instead of a second, nameless one being offered. */}
+                <input
+                    type="text"
+                    name="username"
+                    autoComplete="username"
+                    value={account.username ?? ""}
+                    readOnly
+                    hidden
+                    tabIndex={-1}
+                    aria-hidden="true"
+                />
                 <div className="flex gap-2">
                     <div className="min-w-0 flex-1">
                         <PasswordInput

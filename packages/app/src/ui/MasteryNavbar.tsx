@@ -178,7 +178,8 @@ export function MasteryNavbar({
                                 aria-pressed={language === option.code}
                                 title={option.nativeName}
                                 onClick={() => onLanguageChange(option.code)}
-                                className={`focus-visible:outline-gm-cyan h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 sm:min-w-9 ${
+                                // The pseudo-element gives the 32px key the bar's full 40px to tap.
+                                className={`focus-visible:outline-gm-cyan relative h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 sm:min-w-9 ${
                                     language === option.code
                                         ? "bg-gm-grape text-gm-ink"
                                         : "text-gm-ink-dim hover:text-gm-ink"
