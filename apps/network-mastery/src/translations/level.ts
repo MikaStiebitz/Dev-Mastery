@@ -38,6 +38,7 @@ export const levelEn = {
     "quiz.result": "{right} of {count} correct",
     "quiz.retry": "Try again",
     "quiz.perfect": "No mistakes. Three stars.",
+    "quiz.mistake": "1 mistake. Fewer mistakes earn more stars.",
     "quiz.mistakes": "{count} mistakes. Fewer mistakes earn more stars.",
 
     "exercise.check": "Check",
@@ -100,6 +101,7 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "quiz.result": "{right} von {count} richtig",
     "quiz.retry": "Nochmal versuchen",
     "quiz.perfect": "Kein Fehler. Drei Sterne.",
+    "quiz.mistake": "1 Fehler. Weniger Fehler bringen mehr Sterne.",
     "quiz.mistakes": "{count} Fehler. Weniger Fehler bringen mehr Sterne.",
 
     "exercise.check": "Prüfen",

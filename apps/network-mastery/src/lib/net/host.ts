@@ -1,7 +1,7 @@
 import { formatIp, parseIp, type Ip } from "./ip";
 import type { Network } from "./network";
 import { analyze, commit, roundTrip, type RoundTrip } from "./sim";
-import { openRemote, traceLines, type Session } from "./cli";
+import { openRemote, traceHops, type Session } from "./cli";
 
 /**
  * The command prompt of a PC or server: the everyday tools to test a network from an end device
@@ -76,7 +76,7 @@ export function hostCommand(network: Network, session: Session, input: string): 
             const option = (words[1] ?? "").toLowerCase();
             if (option === "/release") return { lines: ["", "This simulator renews leases automatically. Use ipconfig /renew to see the current lease."] };
             const host = network.host(id);
-            const lines = ["", "Windows IP Configuration", ""];
+            const lines = ["", "IP Configuration", ""];
             if (option === "/renew") {
                 if (!host.dhcp) return { lines: ["", "The operation failed as no adapter is in the state permissible for", "this operation (the address is set by hand, DHCP is off)."] };
                 if (!linkUp || address?.source !== "dhcp")
@@ -182,13 +182,19 @@ export function hostCommand(network: Network, session: Session, input: string): 
             network.touch();
             if (trip.there.reason === "no-address" || trip.there.reason === "no-gateway")
                 return { lines: [...lines, "Unable to contact IP driver. General failure."] };
-            const hops: string[] = [];
-            // Only hops whose reply makes it back are shown with an address.
-            const extra = traceLines(trip, (n, ip) => hops.push(`  ${String(n).padStart(2)}    <1 ms    <1 ms    <1 ms  ${ip}`), "windows");
-            if (!trip.ok && hops.length && trip.there.reason !== "no-route") hops.pop();
-            lines.push(...hops, ...extra);
-            if (!trip.ok && trip.there.unreachableFrom !== undefined)
-                lines.push(`  ${String(hops.length + 1).padStart(2)}  ${formatIp(trip.there.unreachableFrom)}  reports: Destination host unreachable.`);
+            const number = (n: number) => String(n).padStart(3);
+            if (trip.there.reason === "no-arp" && trip.there.at === id && address) {
+                // Nobody in the own network answers the ARP request.
+                lines.push(`${number(1)}  ${formatIp(address.ip)}  reports: Destination host unreachable.`);
+            } else {
+                for (const hop of traceHops(trip)) {
+                    if (hop.ip === undefined)
+                        lines.push(`${number(hop.n)}     *        *        *     Request timed out.`);
+                    else if (hop.unreachable)
+                        lines.push(`${number(hop.n)}  ${formatIp(hop.ip)}  reports: Destination host unreachable.`);
+                    else lines.push(`${number(hop.n)}    <1 ms    <1 ms    <1 ms  ${formatIp(hop.ip)}`);
+                }
+            }
             lines.push("", "Trace complete.");
             return { lines };
         }
@@ -196,12 +202,25 @@ export function hostCommand(network: Network, session: Session, input: string): 
             const name = words[1];
             if (!name) return { lines: ["Usage: nslookup <name>"] };
             const server = address?.dns;
-            if (server === undefined) return { lines: ["*** Default servers are not available", "Server:  UnKnown", "Address:  127.0.0.1", "", `*** UnKnown can't find ${name}: No response from server`] };
+            if (server === undefined)
+                return {
+                    lines: [
+                        "*** Default servers are not available",
+                        `*** Can't find ${name}: No DNS server is set on this PC`,
+                    ],
+                };
             const result = resolveName(network, id, name);
-            const head = ["Server:  UnKnown", `Address:  ${formatIp(server)}`, ""];
-            if ("ip" in result) return { lines: [...head, "Non-authoritative answer:", `Name:    ${name}`, `Address:  ${formatIp(result.ip)}`] };
-            if (result.error === "timeout") return { lines: ["DNS request timed out.", "    timeout was 2 seconds.", ...head, "*** Request to UnKnown timed-out"] };
-            return { lines: [...head, `*** UnKnown can't find ${name}: Non-existent domain`] };
+            const head = [`Server:  ${formatIp(server)}`, `Address:  ${formatIp(server)}`, ""];
+            if ("ip" in result) return { lines: [...head, `Name:    ${name}`, `Address:  ${formatIp(result.ip)}`] };
+            if (result.error === "timeout")
+                return {
+                    lines: [
+                        "DNS request timed out.",
+                        "    timeout was 2 seconds.",
+                        `*** Request to ${formatIp(server)} timed-out`,
+                    ],
+                };
+            return { lines: [...head, `*** ${formatIp(server)} can't find ${name}: Non-existent domain`] };
         }
         case "curl": {
             const url = words[1];
@@ -262,7 +281,14 @@ export function hostCommand(network: Network, session: Session, input: string): 
                 };
             }
             const device = trip.there.at;
-            if (!network.devices.has(device)) return { lines: ["% Connection refused by remote host"] };
+            // A server with the port open: the connection works, but servers have no shell here.
+            if (!network.devices.has(device))
+                return {
+                    lines: [
+                        `Trying ${formatIp(resolved.ip)} ...Open`,
+                        `Connected to ${network.name(device)} on port ${port}. Servers have no login in this simulator, so the session ends here.`,
+                    ],
+                };
             const config = network.config(device);
             const lines = [`Trying ${formatIp(resolved.ip)} ...Open`];
             if (config.banner) lines.push("", config.banner);

@@ -150,6 +150,39 @@ export function showInterfacesStatus(network: Network, device: string): string[]
     return lines;
 }
 
+/** `show interfaces <name> switchport`: what the port is set to, and what it became after negotiation. */
+export function showInterfaceSwitchport(network: Network, device: string, name: string): string[] {
+    const analysis = analyze(network);
+    const config = network.config(device);
+    const iface = config.interfaces[name];
+    if (!iface || name.startsWith("Vlan") || name.startsWith("Loopback")) return ["% Invalid input detected."];
+    const lines = [`Name: ${shortInterface(name)}`];
+    if (!iface.switchport) return [...lines, "Switchport: Disabled"];
+    const admin =
+        iface.mode === "access"
+            ? "static access"
+            : iface.mode === "trunk"
+              ? "trunk"
+              : iface.mode === "dynamic-desirable"
+                ? "dynamic desirable"
+                : "dynamic auto";
+    const up = analysis.ports.get(`${device}|${name}`)?.state === "up";
+    const operational = !up ? "down" : analysis.opMode.get(`${device}|${name}`) === "trunk" ? "trunk" : "static access";
+    const vlanText = (vlan: number) => `${vlan} (${config.vlans[vlan]?.name ?? "Inactive"})`;
+    lines.push(
+        "Switchport: Enabled",
+        `Administrative Mode: ${admin}`,
+        `Operational Mode: ${operational}`,
+        "Administrative Trunking Encapsulation: dot1q",
+        `Operational Trunking Encapsulation: ${operational === "trunk" ? "dot1q" : "native"}`,
+        `Negotiation of Trunking: ${iface.mode === "access" || iface.nonegotiate ? "Off" : "On"}`,
+        `Access Mode VLAN: ${vlanText(iface.accessVlan)}`,
+        `Trunking Native Mode VLAN: ${vlanText(iface.nativeVlan)}`,
+        `Trunking VLANs Enabled: ${iface.allowed === null ? "ALL" : iface.allowed.length ? compactVlans(iface.allowed) : "NONE"}`,
+    );
+    return lines;
+}
+
 /* ── VLANs and trunks ───────────────────────────────────────────────────────────────────── */
 
 function compactVlans(vlans: number[]): string {
@@ -164,7 +197,7 @@ function compactVlans(vlans: number[]): string {
     return parts.join(",");
 }
 
-export function showVlanBrief(network: Network, device: string): string[] {
+export function showVlanBrief(network: Network, device: string, only?: number): string[] {
     const analysis = analyze(network);
     const config = network.config(device);
     const lines = [
@@ -172,7 +205,11 @@ export function showVlanBrief(network: Network, device: string): string[] {
         "VLAN Name                             Status    Ports",
         "---- -------------------------------- --------- -------------------------------",
     ];
-    for (const vlan of Object.keys(config.vlans).map(Number).sort((a, b) => a - b)) {
+    if (only !== undefined && !config.vlans[only]) return [`VLAN id ${only} not found in current VLAN database`];
+    for (const vlan of Object.keys(config.vlans)
+        .map(Number)
+        .sort((a, b) => a - b)) {
+        if (only !== undefined && vlan !== only) continue;
         const members = network
             .spec(device)
             .ports.filter(port => {
@@ -185,6 +222,7 @@ export function showVlanBrief(network: Network, device: string): string[] {
         lines.push(`${pad(vlan, 5)}${pad(config.vlans[vlan]!.name, 33)}${pad("active", 10)}${rows[0] ?? ""}`);
         for (const row of rows.slice(1)) lines.push(`${" ".repeat(48)}${row}`);
     }
+    if (only !== undefined) return lines;
     lines.push(
         "1002 fddi-default                     act/unsup ",
         "1003 token-ring-default               act/unsup ",
@@ -378,6 +416,32 @@ export function showCdpNeighbors(network: Network, device: string): string[] {
     return lines;
 }
 
+/** LLDP is the vendor-neutral standard (IEEE 802.1AB) for the same question: who is on the other end? */
+export function showLldpNeighbors(network: Network, device: string): string[] {
+    const analysis = analyze(network);
+    const lines = [
+        "Capability codes:",
+        "    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device",
+        "    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other",
+        "",
+        "Device ID           Local Intf     Hold-time  Capability      Port ID",
+    ];
+    let count = 0;
+    for (const port of network.spec(device).ports) {
+        if (analysis.ports.get(`${device}|${port}`)?.state !== "up") continue;
+        const peer = network.peer(device, port);
+        if (!peer || isHostKind(network.spec(peer[0]).kind)) continue;
+        const kind = network.spec(peer[0]).kind;
+        const capability = kind === "router" ? "R" : kind === "l3switch" ? "B,R" : "B";
+        lines.push(
+            `${pad(network.name(peer[0]), 20)}${pad(shortInterface(port), 15)}${pad(120, 11)}${pad(capability, 16)}${shortInterface(peer[1])}`,
+        );
+        count += 1;
+    }
+    lines.push("", `Total entries displayed: ${count}`);
+    return lines;
+}
+
 /* ── Routing ────────────────────────────────────────────────────────────────────────────── */
 
 const ROUTE_CODES = [
@@ -474,15 +538,67 @@ export function showOspfNeighbors(network: Network, device: string): string[] {
     return lines;
 }
 
+/** `show ip ospf interface [name]`: the settings two routers must agree on, and who is DR. */
+export function showOspfInterface(network: Network, device: string, only?: string): string[] {
+    const analysis = analyze(network);
+    const config = network.config(device);
+    const rid = analysis.routerIds.get(device);
+    const lines: string[] = [];
+    for (const entry of analysis.ospfInterfaces.get(device) ?? []) {
+        if (only !== undefined && entry.name !== only) continue;
+        const neighbors = (analysis.neighbors.get(device) ?? []).filter(n => n.iface === entry.name);
+        const prefix = maskToPrefix(entry.mask);
+        lines.push(`${entry.name} is up, line protocol is up`);
+        lines.push(`  Internet Address ${formatIp(entry.ip)}/${prefix}, Area ${entry.area}`);
+        if (entry.role === "LOOP") {
+            lines.push(
+                `  Process ID ${config.ospf?.pid ?? 1}, Router ID ${formatIp(rid ?? 0)}, Network Type LOOPBACK, Cost: ${entry.cost}`,
+            );
+            lines.push("  Loopback interface is treated as a stub Host");
+            continue;
+        }
+        lines.push(
+            `  Process ID ${config.ospf?.pid ?? 1}, Router ID ${formatIp(rid ?? 0)}, Network Type BROADCAST, Cost: ${entry.cost}`,
+        );
+        lines.push(`  Transmit Delay is 1 sec, State ${entry.role}, Priority 1`);
+        if (entry.dr)
+            lines.push(
+                `  Designated Router (ID) ${formatIp(entry.dr.routerId)}, Interface address ${formatIp(entry.dr.address)}`,
+            );
+        if (entry.bdr)
+            lines.push(
+                `  Backup Designated router (ID) ${formatIp(entry.bdr.routerId)}, Interface address ${formatIp(entry.bdr.address)}`,
+            );
+        else lines.push("  No backup designated router on this network");
+        lines.push("  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5");
+        if (entry.passive) lines.push("    No Hellos (Passive interface)");
+        else lines.push("    Hello due in 00:00:07");
+        const full = neighbors.filter(n => n.state === "FULL");
+        lines.push(`  Neighbor Count is ${neighbors.length}, Adjacent neighbor count is ${full.length}`);
+        for (const neighbor of full) {
+            const tag =
+                neighbor.role === "DR"
+                    ? "  (Designated Router)"
+                    : neighbor.role === "BDR"
+                      ? "  (Backup Designated Router)"
+                      : "";
+            lines.push(`    Adjacent with neighbor ${formatIp(neighbor.routerId)}${tag}`);
+        }
+    }
+    if (only !== undefined && lines.length === 0) return [`%OSPF: OSPF not enabled on ${only}`];
+    return lines;
+}
+
 export function showOspfInterfaceBrief(network: Network, device: string): string[] {
     const analysis = analyze(network);
     const lines = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"];
     const config = network.config(device);
     for (const entry of analysis.ospfInterfaces.get(device) ?? []) {
-        const neighbors = (analysis.neighbors.get(device) ?? []).filter(n => n.iface === entry.name).length;
-        const state = entry.name.startsWith("Loopback") ? "LOOP" : entry.passive ? "DR" : neighbors ? "DR" : "DR";
+        const neighbors = (analysis.neighbors.get(device) ?? []).filter(n => n.iface === entry.name);
+        const full = neighbors.filter(n => n.state === "FULL").length;
+        const state = entry.role === "DROTHER" ? "DROTH" : entry.role;
         lines.push(
-            `${pad(shortInterface(entry.name), 13)}${pad(config.ospf?.pid ?? 1, 6)}${pad(entry.area, 16)}${pad(`${formatIp(entry.ip)}/${maskToPrefix(entry.mask)}`, 19)}${pad(entry.cost, 6)}${pad(state, 6)}${neighbors}/${neighbors}`,
+            `${pad(shortInterface(entry.name), 13)}${pad(config.ospf?.pid ?? 1, 6)}${pad(entry.area, 16)}${pad(`${formatIp(entry.ip)}/${maskToPrefix(entry.mask)}`, 19)}${pad(entry.cost, 6)}${pad(state, 6)}${full}/${neighbors.length}`,
         );
     }
     return lines;
@@ -494,6 +610,7 @@ export function showIpProtocols(network: Network, device: string): string[] {
     const ospf = config.ospf;
     if (!ospf) return ['*** IP Routing is NSF aware ***', ""];
     const rid = analysis.routerIds.get(device);
+    const areas = new Set((analysis.ospfInterfaces.get(device) ?? []).map(entry => entry.area)).size;
     const lines = [
         "*** IP Routing is NSF aware ***",
         "",
@@ -501,7 +618,7 @@ export function showIpProtocols(network: Network, device: string): string[] {
         "  Outgoing update filter list for all interfaces is not set",
         "  Incoming update filter list for all interfaces is not set",
         `  Router ID ${rid === undefined ? "0.0.0.0" : formatIp(rid)}`,
-        "  Number of areas in this router is 1. 1 normal 0 stub 0 nssa",
+        `  Number of areas in this router is ${areas}. ${areas} normal 0 stub 0 nssa`,
         "  Maximum path: 4",
         "  Routing for Networks:",
         ...ospf.networks.map(n => `    ${formatIp(n.address)} ${formatIp(n.wildcard)} area ${n.area}`),
@@ -581,11 +698,37 @@ export function showNatTranslations(network: Network, device: string): string[] 
     for (const translation of network.translations.get(device) ?? []) {
         const withPort = (ip: Ip, port: number) => `${formatIp(ip)}:${port}`;
         lines.push(
-            `${pad(translation.protocol, 5)}${pad(withPort(translation.insideGlobal, translation.globalPort), 22)}${pad(withPort(translation.insideLocal, translation.localPort), 22)}${pad(withPort(translation.outsideLocal, translation.globalPort), 22)}${withPort(translation.outsideGlobal, translation.globalPort)}`,
+            `${pad(translation.protocol, 5)}${pad(withPort(translation.insideGlobal, translation.globalPort), 22)}${pad(withPort(translation.insideLocal, translation.localPort), 22)}${pad(withPort(translation.outsideLocal, translation.outsidePort), 22)}${withPort(translation.outsideGlobal, translation.outsidePort)}`,
         );
     }
     for (const entry of config.nat.statics) {
         lines.push(`${pad("---", 5)}${pad(formatIp(entry.global), 22)}${pad(formatIp(entry.local), 22)}${pad("---", 22)}---`);
+    }
+    return lines;
+}
+
+export function showNatStatistics(network: Network, device: string): string[] {
+    const config = network.config(device);
+    const dynamic = (network.translations.get(device) ?? []).length;
+    const statics = config.nat.statics.length;
+    const side = (which: "inside" | "outside") => {
+        const names = Object.values(config.interfaces)
+            .filter(iface => iface.nat === which)
+            .map(iface => iface.name);
+        return names.length > 0 ? names.join(", ") : "(none)";
+    };
+    const lines = [
+        `Total active translations: ${dynamic + statics} (${statics} static, ${dynamic} dynamic; ${dynamic} extended)`,
+        "Outside interfaces:",
+        `  ${side("outside")}`,
+        "Inside interfaces:",
+        `  ${side("inside")}`,
+    ];
+    for (const rule of config.nat.dynamic) {
+        const target = rule.interface ? `interface ${rule.interface}` : `pool ${rule.pool}`;
+        lines.push(
+            `[Id: ${config.nat.dynamic.indexOf(rule) + 1}] access-list ${rule.acl} ${target}${rule.overload ? " overload" : ""}`,
+        );
     }
     return lines;
 }
@@ -657,8 +800,8 @@ export function showVersion(network: Network, device: string): string[] {
     const kind = network.spec(device).kind;
     const platform = kind === "router" ? "virtual router" : kind === "l3switch" ? "virtual layer-3 switch" : "virtual switch";
     return [
-        "Network Mastery IOS-style simulator, Version 15.x (learning edition)",
-        "This is a simulation for practice. Commands and outputs follow the common industry CLI style.",
+        "Network Mastery simulator, learning edition",
+        "This is a simulation for practice. Commands and outputs follow the CLI style most of the industry uses.",
         "",
         `${network.name(device)} uptime is 1 hour, 4 minutes`,
         `System image file is "flash:netmastery.bin"`,

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_LEVELS, COURSES, EXAM_QUESTIONS, type Exercise, type LabExercise, type Question } from "~/content";
+import { CHEAT_GROUPS } from "~/content/cheatsheet";
+import { NETWORK_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { SANDBOXES, CLI_DEMO } from "~/content/sandboxes";
 import {
     binaryAnswer,
@@ -22,6 +24,8 @@ import { newSession, runTerminal } from "~/lib/net/cli";
 import { inNetwork, parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
 import type { Network } from "~/lib/net/network";
 import { applyHost, buildNetwork } from "~/lib/net/scenario";
+import { de } from "~/translations/de";
+import { en } from "~/translations/en";
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -227,6 +231,56 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
         expect(course.exam.length).toBeGreaterThanOrEqual(Math.max(15, EXAM_QUESTIONS));
         expect(new Set(course.exam.map(question => question.id)).size).toBe(course.exam.length);
         course.exam.forEach(question => checkQuestion(question, `exam.${question.id}`));
+    });
+});
+
+describe("lab goals", () => {
+    const lab = (id: string) => {
+        const level = ALL_LEVELS.find(entry => entry.level.id === id)!.level;
+        if (level.kind !== "exercise" || level.exercise.kind !== "lab") throw new Error(`${id} is not a lab`);
+        return level.exercise;
+    };
+    const goal = (exercise: LabExercise, id: string) => exercise.goals.find(item => item.id === id)!;
+
+    it("fix-the-gateway: the gateway goal is open while PC1 points at an address nobody has", () => {
+        const exercise = lab("fix-the-gateway");
+        const network = buildNetwork(exercise.network);
+        expect(goal(exercise, "gateway").check(network)).toBe(false);
+        // The other valid repair: give the router the address the PC already uses.
+        const session = newSession(network, "R1");
+        for (const line of ["enable", "configure terminal", "interface g0/0", "ip address 192.168.1.254 255.255.255.0"]) runTerminal(network, session, line);
+        expect(goal(exercise, "gateway").check(network)).toBe(true);
+    });
+});
+
+describe("vendor neutrality", () => {
+    const BRANDS = /\b(cisco|catalyst|juniper|junos|packet tracer|ccna|ccnp|comptia|ios|windows|microsoft|arista|huawei|mikrotik|netgear|aruba|fortinet)\b/i;
+
+    it("names no vendor, product or vendor exam in any course text", () => {
+        for (const course of COURSES) {
+            for (const text of localizedTexts(course)) {
+                expect(String(text.en), text.path).not.toMatch(BRANDS);
+                expect(String(text.de), text.path).not.toMatch(BRANDS);
+            }
+        }
+        for (const text of localizedTexts(EXAM_QUESTIONS)) expect(`${String(text.en)} ${String(text.de)}`, text.path).not.toMatch(BRANDS);
+    });
+    it("names none in the command sheet, the placement quiz or the interface texts", () => {
+        expect(JSON.stringify(CHEAT_GROUPS)).not.toMatch(BRANDS);
+        expect(JSON.stringify(NETWORK_PLACEMENT_QUIZ)).not.toMatch(BRANDS);
+        for (const [key, text] of [...Object.entries(en), ...Object.entries(de)]) expect(text, key).not.toMatch(BRANDS);
+    });
+    it("names none in what the simulated devices print", () => {
+        for (const sandbox of SANDBOXES) {
+            const network = buildNetwork(sandbox.network);
+            for (const device of network.topology.devices) {
+                if (device.kind === "cloud") continue;
+                const session = newSession(network, device.id);
+                const host = device.kind === "pc" || device.kind === "server";
+                const lines = host ? ["help", "ipconfig /all", "arp -a"] : ["enable", "show version", "show running-config", "show ip interface brief", "show interfaces"];
+                for (const line of lines) expect(runTerminal(network, session, line).join("\n"), `${sandbox.id} ${device.id} ${line}`).not.toMatch(BRANDS);
+            }
+        }
     });
 });
 

@@ -179,7 +179,7 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "code",
                     label: "SW1(config)#",
-                    code: "interface g0/1\n switchport mode trunk\n switchport trunk allowed vlan 10,20\n\nSW1# show interfaces trunk\nPort        Mode         Encapsulation  Status        Native vlan\nGig0/1      on           802.1q         trunking      1",
+                    code: "interface g0/1\n switchport mode trunk\n switchport trunk allowed vlan 10,20\n\nSW1# show interfaces trunk\nPort        Mode         Encapsulation  Status        Native vlan\nGi0/1       on           802.1q         trunking      1",
                 },
                 {
                     type: "list",

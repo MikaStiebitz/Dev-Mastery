@@ -100,7 +100,9 @@ export function ExamPage({ courseId }: { courseId: string }) {
                             <Lock className="text-gm-ink-dim h-6 w-6" aria-hidden="true" />
                             <h2 className="font-display text-gm-ink text-xl">{t("exam.locked.title")}</h2>
                             <p className="text-gm-ink-soft">
-                                {t("exam.locked.body", { left: left.total - left.done })}
+                                {left.total - left.done === 1
+                                    ? t("exam.locked.bodyOne")
+                                    : t("exam.locked.body", { left: left.total - left.done })}
                             </p>
                             <Link href={`/#course-${courseId}`} className="btn-arcade btn-arcade-cyan btn-arcade-sm">
                                 {t("exam.locked.go")}

@@ -185,8 +185,12 @@ export function fillCorrect(format: FillFormat, answer: string, typed: string): 
             const b = parseIp(text);
             return a !== null && b !== null && a === b;
         }
-        case "number":
-            return Number(text.replace(",", ".")) === Number(answer);
+        case "number": {
+            // "65.536", "65,536" and "65 536" are the same whole number written with thousands separators.
+            const grouped = /^\d{1,3}(?:[.,'\s\u00a0\u202f]\d{3})+$/.test(text);
+            const plain = grouped ? text.replace(/\D/g, "") : text.replace(",", ".");
+            return /^\d+(?:\.\d+)?$/.test(plain) && Number(plain) === Number(answer);
+        }
         case "cidr": {
             const a = parseCidr(answer);
             const b = parseCidr(text);

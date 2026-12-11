@@ -176,6 +176,10 @@ describe("the drills", () => {
         expect(fillCorrect("number", "8", "08")).toBe(true);
         expect(fillCorrect("text", "PATCH", "patch")).toBe(true);
         expect(fillCorrect("ip", "10.0.0.1", "10.0.0.2")).toBe(false);
+        // A big whole number may be typed with thousands separators, in either language's style.
+        for (const typed of ["65536", "65.536", "65,536", "65 536", "65'536"]) expect(fillCorrect("number", "65536", typed), typed).toBe(true);
+        for (const typed of ["6553", "65.53", "65536x", "65.536.1", "1e3"]) expect(fillCorrect("number", "65536", typed), typed).toBe(false);
+        expect(fillCorrect("number", "8", "8,0")).toBe(true);
     });
 
     it("picks the smallest prefix that fits the hosts", () => {

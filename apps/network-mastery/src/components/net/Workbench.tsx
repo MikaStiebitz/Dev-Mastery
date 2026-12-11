@@ -37,8 +37,7 @@ export function Workbench({
         const map = consoles.current!.map;
         let state = map.get(device);
         if (!state) {
-            const kind = network.spec(device).kind;
-            state = newConsole(network, device, isHostKind(kind) ? t("term.greetHost", { device: network.name(device) }) : t("term.greet", { device: network.name(device) }));
+            state = newConsole(network, device);
             map.set(device, state);
         }
         return state;

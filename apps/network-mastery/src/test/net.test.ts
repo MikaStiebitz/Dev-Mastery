@@ -68,7 +68,8 @@ describe("the command line", () => {
         expect(execute(network, session, "show ip")).toEqual(["% Incomplete command."]);
         const bad = execute(network, session, "show ip intrface brief");
         expect(bad[1]).toBe("% Invalid input detected at '^' marker.");
-        expect(bad[0]).toBe(`${" ".repeat("R1#show ip ".length)}^`);
+        // The marker sits under the first character that fits no keyword: the "r" of "intrface".
+        expect(bad[0]).toBe(`${" ".repeat("R1#show ip int".length)}^`);
         expect(execute(network, session, "foo")[1]).toContain("Unknown command");
     });
     it("helps with ? and completes with Tab", () => {
@@ -322,5 +323,191 @@ describe("services", () => {
         const { out } = type(network, "PC1", ["nslookup intranet.lab", "curl http://intranet.lab/"]);
         expect(out.join("\n")).toContain("Address:  192.168.1.11");
         expect(out.join("\n")).toContain("200 OK");
+    });
+});
+
+describe("the command line, the details a learner trips over", () => {
+    const INVALID = "% Invalid input detected at '^' marker.";
+    const ospf = ["en", "conf t", "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0"];
+
+    it("puts the marker under the first wrong character", () => {
+        const network = lan();
+        const session = newSession(network, "R1");
+        execute(network, session, "enable");
+        expect(execute(network, session, "show ip rout3")).toEqual([`${" ".repeat("R1#show ip rout".length)}^`, INVALID]);
+        // Blanks typed before the command shift the marker with it.
+        expect(execute(network, session, "   show ip rout3")[0]).toBe(`${" ".repeat("R1#   show ip rout".length)}^`);
+        execute(network, session, "configure terminal");
+        // An interface the device does not have: the marker points at its name.
+        expect(execute(network, session, "interface g0/9")).toEqual([`${" ".repeat("R1(config)#interface ".length)}^`, INVALID]);
+        // Behind `do` the marker still sits under the typed text.
+        expect(execute(network, session, "do show ip rout3")[0]).toBe(`${" ".repeat("R1(config)#do show ip rout".length)}^`);
+        expect(execute(network, session, "ip route 10.0.0.0 255.255.255.0 g0/9")[0]).toBe(`${" ".repeat("R1(config)#ip route 10.0.0.0 255.255.255.0 ".length)}^`);
+    });
+    it("does nothing on enable when already privileged", () => {
+        const network = lan();
+        const session = newSession(network, "R1");
+        execute(network, session, "enable");
+        expect(execute(network, session, "enable")).toEqual([]);
+        expect(promptOf(network, session)).toBe("R1#");
+    });
+    it("completes and helps behind do, and never types an error into the line", () => {
+        const network = lan();
+        const { session } = type(network, "R1", ["en", "conf t", "int g0/0"]);
+        // `show` is no interface command: Tab leaves the line alone.
+        expect(completeLine(network, session, "show ip ro")).toBe("show ip ro");
+        expect(completeLine(network, session, "do sh ip ro")).toBe("do sh ip route ");
+        expect(helpFor(network, session, "do show ip ")).toContain("  route");
+        expect(helpFor(network, session, "do show ip route ")).toContain("  <cr>");
+        expect(completeLine(network, session, "ip addr")).toBe("ip address ");
+    });
+    it("takes the commands back with no", () => {
+        const network = lan();
+        const { out } = type(network, "R1", [
+            "en",
+            "conf t",
+            "hostname HQ",
+            "no hostname",
+            "ip domain-name lab.local",
+            "no ip domain-name",
+            "int g0/0",
+            "ip address 192.168.1.1 255.255.255.0",
+            "no ip address 192.168.1.1 255.255.255.0",
+            "line vty 0 4",
+            "login local",
+            "no login local",
+            "transport input ssh",
+            "no transport input",
+        ]);
+        expect(out.filter(line => line.startsWith("%") && !line.startsWith("%LINK") && !line.startsWith("%LINEPROTO"))).toEqual([]);
+        const config = network.config("R1");
+        expect(config.hostname).toBe("R1");
+        expect(config.domainName).toBeFalsy();
+        expect(config.interfaces["GigabitEthernet0/0"]!.ip).toBeUndefined();
+        expect(config.vty.login).toBe("line");
+        expect(config.vty.transport).toBe("all");
+    });
+    it("answers the show commands admins reach for", () => {
+        const network = lan();
+        type(network, "R1", ["en", "conf t", "int g0/0", "ip add 192.168.1.1 255.255.255.0", "no shut"]);
+        const s1 = type(network, "S1", ["en", "show interfaces g0/1 switchport", "show vlan id 1", "show vlan id 77", "show lldp neighbors"]).out.join("\n");
+        expect(s1).toContain("Administrative Mode: dynamic auto");
+        expect(s1).toContain("Operational Mode: static access");
+        expect(s1).toContain("VLAN id 77 not found in current VLAN database");
+        expect(s1).toMatch(/R1\s+Gi0\/1\s+120\s+R\s+Gi0\/0/);
+        const version = type(network, "R1", ["show version"]).out.join("\n");
+        expect(version).not.toMatch(/ios|cisco|catalyst|juniper/i);
+    });
+    it("shows who is DR and BDR on an OSPF link", () => {
+        const network = wan();
+        for (const r of ["R1", "R2", "R3"]) type(network, r, ospf);
+        // Router IDs: R1 192.168.1.1, R2 10.0.23.1, R3 192.168.3.1. The highest on a link is the DR.
+        const brief = type(network, "R2", ["en", "show ip ospf interface brief"]).out;
+        expect(brief.find(line => line.startsWith("Gi0/1"))).toMatch(/BDR\s+1\/1$/);
+        const detail = type(network, "R1", ["en", "show ip ospf interface g0/1"]).out.join("\n");
+        expect(detail).toContain("State DR,");
+        expect(detail).toContain("Designated Router (ID) 192.168.1.1, Interface address 10.0.12.1");
+        expect(detail).toContain("Backup Designated router (ID) 10.0.23.1, Interface address 10.0.12.2");
+        expect(detail).toContain("Hello 10, Dead 40");
+    });
+});
+
+describe("packets, the cases that were wrong", () => {
+    const ospf = ["en", "conf t", "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0"];
+
+    it("does not filter a router's own packets with its outbound ACL", () => {
+        const network = wan();
+        for (const r of ["R1", "R2", "R3"]) type(network, r, ospf);
+        type(network, "R3", ["en", "conf t", "access-list 10 deny any", "int g0/0", "ip access-group 10 out"]);
+        expect(canPing(network, "PC1", "PC3")).toBe(false);
+        expect(canPing(network, "R3", "PC3")).toBe(true);
+    });
+    it("lets everything through an access list that has no lines yet", () => {
+        const network = wan();
+        for (const r of ["R1", "R2", "R3"]) type(network, r, ospf);
+        type(network, "R3", ["en", "conf t", "ip access-list extended EMPTY", "exit", "int g0/1", "ip access-group EMPTY in"]);
+        expect(canPing(network, "PC1", "PC3")).toBe(true);
+        type(network, "R3", ["en", "conf t", "ip access-list extended EMPTY", "permit icmp any any"]);
+        expect(canPing(network, "PC1", "PC3")).toBe(true);
+        network.host("PC3").services = ["http"];
+        expect(canConnect(network, "PC1", "PC3", 80)).toBe(false);
+    });
+    it("lists the outside host's port in the NAT table, and counts in the statistics", () => {
+        const network = buildNetwork({
+            topology: {
+                devices: [router("R1", 30, 20), router("ISP", 70, 20), pc("PC1", 10, 50), cloud("NET", 90, 50)],
+                links: [link("R1", "g0/0", "PC1", "eth0"), link("R1", "g0/1", "ISP", "g0/0"), link("ISP", "g0/1", "NET", "eth0")],
+            },
+            config: {
+                R1: ["int g0/0", "ip add 192.168.1.1 255.255.255.0", "ip nat inside", "no sh", "int g0/1", "ip add 203.0.113.2 255.255.255.252", "ip nat outside", "no sh", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "access-list 1 permit 192.168.1.0 0.0.0.255", "ip nat inside source list 1 interface g0/1 overload"],
+                ISP: ["int g0/0", "ip add 203.0.113.1 255.255.255.252", "no sh", "int g0/1", "ip add 198.51.100.1 255.255.255.0", "no sh"],
+            },
+            hosts: { PC1: { ip: "192.168.1.10/24", gateway: "192.168.1.1" }, NET: { ip: "198.51.100.10/24", gateway: "198.51.100.1", services: ["http"] } },
+        });
+        type(network, "PC1", ["curl http://198.51.100.10"]);
+        const out = type(network, "R1", ["en", "show ip nat translations", "show ip nat statistics"]).out;
+        const row = out.find(line => line.startsWith("tcp"))!;
+        expect(row).toMatch(/^tcp\s+203\.0\.113\.2:\d+\s+192\.168\.1\.10:\d+\s+198\.51\.100\.10:80\s+198\.51\.100\.10:80$/);
+        expect(out.join("\n")).toContain("Total active translations: 1 (0 static, 1 dynamic; 1 extended)");
+    });
+});
+
+describe("the PC's tools", () => {
+    const ospf = ["en", "conf t", "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0"];
+    const hops = (out: string[]) => out.filter(line => /^\s+\d+\s/.test(line));
+
+    it("numbers tracert hops in order and stops at the router that knows no way", () => {
+        const network = wan();
+        for (const r of ["R1", "R2", "R3"]) type(network, r, ospf);
+        expect(hops(type(network, "PC1", ["tracert 192.168.3.10"]).out)).toEqual([
+            "  1    <1 ms    <1 ms    <1 ms  192.168.1.1",
+            "  2    <1 ms    <1 ms    <1 ms  10.0.12.2",
+            "  3    <1 ms    <1 ms    <1 ms  10.0.23.2",
+            "  4    <1 ms    <1 ms    <1 ms  192.168.3.10",
+        ]);
+        // No such host in the last network: the last router still answers, then silence.
+        expect(hops(type(network, "PC1", ["tracert 192.168.3.99"]).out)).toEqual([
+            "  1    <1 ms    <1 ms    <1 ms  192.168.1.1",
+            "  2    <1 ms    <1 ms    <1 ms  10.0.12.2",
+            "  3    <1 ms    <1 ms    <1 ms  10.0.23.2",
+            "  4     *        *        *     Request timed out.",
+            "  5     *        *        *     Request timed out.",
+            "  6     *        *        *     Request timed out.",
+        ]);
+        // No route: the first router says so, once.
+        expect(hops(type(network, "PC1", ["tracert 172.16.0.1"]).out)).toEqual(["  1  192.168.1.1  reports: Destination host unreachable."]);
+        expect(type(network, "R1", ["en", "traceroute 192.168.3.99"]).out.slice(-5)).toEqual(["  1 10.0.12.2 0 msec 0 msec 1 msec", "  2 10.0.23.2 0 msec 0 msec 1 msec", "  3  *  *  *", "  4  *  *  *", "  5  *  *  *"]);
+        expect(type(network, "R1", ["en", "traceroute 172.16.0.1"]).out.slice(-3)).toEqual(["  1  *  *  *", "  2  *  *  *", "  3  *  *  *"]);
+    });
+    it("shows silence from the hop whose answer cannot come back", () => {
+        const network = wan();
+        type(network, "R1", ["en", "conf t", "ip route 0.0.0.0 0.0.0.0 10.0.12.2"]);
+        type(network, "R2", ["en", "conf t", "ip route 192.168.3.0 255.255.255.0 10.0.23.2"]);
+        type(network, "R3", ["en", "conf t", "ip route 192.168.1.0 255.255.255.0 10.0.23.1"]);
+        // R2 has no route back to PC1's network: it and everything behind it stay silent.
+        expect(hops(type(network, "PC1", ["tracert 192.168.3.10"]).out)).toEqual([
+            "  1    <1 ms    <1 ms    <1 ms  192.168.1.1",
+            "  2     *        *        *     Request timed out.",
+            "  3     *        *        *     Request timed out.",
+            "  4     *        *        *     Request timed out.",
+        ]);
+    });
+    it("names no product and no unknown server", () => {
+        const network = lan();
+        network.host("PC2").services = ["dns", "ssh"];
+        network.host("PC2").dnsRecords = { "intranet.lab": ip("192.168.1.11") };
+        network.host("PC1").dns = ip("192.168.1.11");
+        network.touch();
+        const out = type(network, "PC1", ["ipconfig /all", "nslookup intranet.lab", "nslookup nope.lab"]).out.join("\n");
+        expect(out).not.toMatch(/windows|unknown/i);
+        expect(out).toContain("Server:  192.168.1.11");
+        expect(out).toContain("*** 192.168.1.11 can't find nope.lab: Non-existent domain");
+    });
+    it("tells an open server port from a closed one", () => {
+        const network = lan();
+        network.host("PC2").services = ["ssh"];
+        network.touch();
+        expect(type(network, "PC1", ["ssh -l admin 192.168.1.11"]).out[0]).toBe("Trying 192.168.1.11 ...Open");
+        expect(type(network, "PC1", ["telnet 192.168.1.11"]).out).toEqual(["% Connection refused by remote host"]);
     });
 });
