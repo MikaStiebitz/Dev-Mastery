@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HubAccountProvider } from "~/components/account/HubAccountProvider";
 import { HomePage } from "~/components/home/HomePage";
 import { LanguageProvider } from "~/contexts/LanguageContext";
+import { UPCOMING } from "~/lib/games";
 
 beforeEach(() => {
     // jsdom has neither; the attract screens only need them to exist.
@@ -89,7 +90,54 @@ describe("the hub's home page", () => {
         const board = screen.getByRole("region", { name: "Dein Fortschritt" });
         expect(within(board).getByRole("progressbar", { name: /^3 von \d+ Leveln$/ })).toBeInTheDocument();
         expect(within(board).getAllByText("Auf diesem Gerät gespeichert")).toHaveLength(2);
-        expect(within(board).getByRole("link", { name: "Ganzer Fortschritt" })).toHaveAttribute("href", expect.stringMatching(/^\/progress\/?$/));
+        expect(within(board).getByRole("link", { name: "Ganzer Fortschritt" })).toHaveAttribute(
+            "href",
+            expect.stringMatching(/^\/progress\/?$/),
+        );
+    });
+});
+
+describe("counting in words", () => {
+    it("says one level, one star and one coin in the singular, and leaves zero coins out", async () => {
+        localStorage.setItem("dev-mastery-language", "en");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        localStorage.setItem("git-game-progress", JSON.stringify({ completedLevels: { Intro: [1] }, coins: 0 }));
+        localStorage.setItem(
+            "python-mastery-progress",
+            JSON.stringify({ version: 1, levels: { "hello-print": { stars: 3, at: "2026-12-01T09:00:00Z" } } }),
+        );
+        localStorage.setItem(
+            "rust-mastery-progress",
+            JSON.stringify({ version: 1, levels: { a: { stars: 1 }, b: { stars: 1 } } }),
+        );
+        localStorage.setItem("sql-mastery-progress", JSON.stringify({ version: 1, levels: { a: { stars: 1 } } }));
+        await renderHome();
+        expect(screen.getByLabelText("Git Mastery").textContent).toContain("1 level cleared");
+        expect(screen.getByLabelText("Git Mastery").textContent).not.toMatch(/coin/);
+        expect(screen.getByText("1 level cleared · 3 stars")).toBeInTheDocument();
+        expect(screen.getByText("2 levels cleared · 2 stars")).toBeInTheDocument();
+        expect(screen.getByText("1 level cleared · 1 star")).toBeInTheDocument();
+        expect(screen.queryByText(/\b1 (levels|stars|coins)\b/)).toBeNull();
+    });
+});
+
+describe("the progress board on the home page", () => {
+    it("gives an app that was not started one short row that leads into it", async () => {
+        localStorage.setItem("dev-mastery-language", "en");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        localStorage.setItem(
+            "sql-mastery-progress",
+            JSON.stringify({ version: 1, levels: { "select-all": { stars: 3, at: "2026-12-01T09:00:00Z" } } }),
+        );
+        await renderHome();
+        const board = screen.getByRole("region", { name: "Your progress" });
+        // The started app keeps its full panel; the ten others are a row each.
+        expect(within(board).getAllByRole("link", { name: /^Continue .+ Mastery$/ })).toHaveLength(1);
+        const rows = within(board).getAllByRole("link", { name: /Not started yet/ });
+        expect(rows).toHaveLength(10);
+        const rust = rows.find(row => row.textContent?.includes("Rust Mastery"));
+        expect(rust).toHaveAttribute("href", "/rust/");
+        expect(rust?.textContent).toMatch(/\d+ levels · Not started yet/);
     });
 });
 
@@ -99,6 +147,10 @@ describe("the catalogue and the account", () => {
         localStorage.setItem("dev-mastery-language-explicit", "1");
         await renderHome();
         expect(screen.queryByText(/Regex/)).toBeNull();
+        // "Next in the cabinet" is only there while an app is announced: never a heading over an empty list.
+        const next = screen.queryByRole("heading", { name: "Next in the cabinet" });
+        if (UPCOMING.length === 0) expect(next).toBeNull();
+        else expect(next).toBeInTheDocument();
     });
 
     it("says when a build has no accounts", async () => {
@@ -141,6 +193,9 @@ describe("the catalogue and the account", () => {
         const board = screen.getByRole("region", { name: "Dein Fortschritt" });
         expect(await within(board).findByText("Aus deinem Konto")).toBeInTheDocument();
         expect(within(board).getByRole("progressbar", { name: /^3 von \d+ Leveln$/ })).toBeInTheDocument();
+        // Nothing is saved on this device, but the cabinet and the hero know the account's progress too.
+        expect(screen.getByText("3 Level geschafft · 50 Münzen")).toBeInTheDocument();
+        expect(screen.getAllByRole("link", { name: "Git Mastery weiterspielen" })).toHaveLength(3);
         // The apps on this origin pick the sign-in up from here.
         expect(localStorage.getItem("dev-mastery-token")).toBe("tok");
         vi.unstubAllGlobals();

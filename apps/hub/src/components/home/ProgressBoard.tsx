@@ -3,6 +3,7 @@
 import { AppIcon } from "@mastery/app/AppIcon";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useMemo } from "react";
 
 import { AccountPanel } from "~/components/account/AccountPanel";
 import { useAccount } from "~/components/account/HubAccountProvider";
@@ -10,18 +11,30 @@ import { Meter } from "~/components/progress/Meter";
 import { OverviewFacts, SourceNote, TierFacts } from "~/components/progress/Facts";
 import { Pips } from "~/components/progress/Pips";
 import { useI18n } from "~/contexts/LanguageContext";
+import { percentLabel } from "~/lib/format";
 import { GAMES } from "~/lib/games";
 import { useOverview } from "~/lib/useOverview";
 
 /**
  * Every app's progress in one place, next to the account. The big number is what has been cleared
- * of everything there is; below it each app shows its share, its three difficulties and one square
- * per level. The details (activity, exams, stars) are on /progress.
+ * of everything there is; below it each app that was started shows its share, its three
+ * difficulties and one square per level. An app not started yet is one short row (its cabinet is
+ * right above), so eleven apps do not become eleven empty panels on a phone. The details
+ * (activity, exams, stars) are on /progress.
  */
 export function ProgressBoard() {
-    const { t } = useI18n();
+    const { t, tn } = useI18n();
     const account = useAccount();
     const overview = useOverview();
+    // What was played comes first, the most recent on top (like /progress); the rest keeps the cabinets' order.
+    const ordered = useMemo(
+        () =>
+            [...overview.apps].sort((a, b) => {
+                if (a.started !== b.started) return a.started ? -1 : 1;
+                return b.lastAt - a.lastAt;
+            }),
+        [overview.apps],
+    );
 
     return (
         <section
@@ -37,7 +50,7 @@ export function ProgressBoard() {
                     </h2>
                     <p className="text-gm-ink-soft mt-4 max-w-[36rem] leading-relaxed">{t("progress.intro")}</p>
 
-                    <div className="gm-panel mt-6 p-5 sm:p-6" aria-live="polite">
+                    <div className="gm-panel mt-6 p-5 sm:p-6">
                         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                             <p className="flex items-baseline gap-x-3">
                                 <span className="font-display text-gm-ink text-[clamp(2.6rem,9vw,4rem)] leading-none tabular-nums">
@@ -50,12 +63,13 @@ export function ProgressBoard() {
                                 </span>
                             </p>
                             <p className="font-display text-gm-lime text-[clamp(1.5rem,5vw,2.2rem)] leading-none tabular-nums">
-                                {t("progress.percent", { percent: overview.percent })}
+                                {t("progress.percent", { percent: percentLabel(overview.done, overview.percent) })}
                             </p>
                         </div>
                         <Meter
                             size="lg"
                             percent={overview.percent}
+                            started={overview.done > 0}
                             label={t("progress.levelsOf", { done: overview.done, total: overview.total })}
                             className="mt-4"
                         />
@@ -69,9 +83,37 @@ export function ProgressBoard() {
                     </div>
 
                     <ul className="mt-5 grid gap-3">
-                        {GAMES.map(game => {
-                            const app = overview.apps.find(entry => entry.id === game.id);
-                            if (!app) return null;
+                        {ordered.map(app => {
+                            const game = GAMES.find(entry => entry.id === app.id);
+                            if (!game) return null;
+                            if (!app.started) {
+                                return (
+                                    <li key={game.id} className={game.palette}>
+                                        <a
+                                            href={game.path}
+                                            className="gm-panel group/row hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2">
+                                            <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.8rem] border-2">
+                                                <AppIcon name={game.icon} className="h-5 w-5" />
+                                            </span>
+                                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                                <span className="font-display text-gm-ink text-base leading-tight">
+                                                    {game.name}
+                                                </span>
+                                                <span className="text-gm-ink-dim text-xs tabular-nums">
+                                                    {tn("progress.levels", app.total)} · {t("games.fresh")}
+                                                </span>
+                                            </span>
+                                            <span className="text-gm-ink-soft group-hover/row:text-gm-ink inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold">
+                                                <span className="max-sm:sr-only">{t("progress.play")}</span>
+                                                <ArrowRight
+                                                    className="text-gm-lime h-4 w-4 rtl:rotate-180"
+                                                    aria-hidden="true"
+                                                />
+                                            </span>
+                                        </a>
+                                    </li>
+                                );
+                            }
                             return (
                                 <li key={game.id} className={`${game.palette} gm-panel grid gap-3 p-4`}>
                                     <div className="flex items-center gap-3">
@@ -81,11 +123,8 @@ export function ProgressBoard() {
                                         <span className="font-display text-gm-ink min-w-0 flex-1 text-lg leading-tight">
                                             {game.name}
                                         </span>
-                                        <span
-                                            className={`font-display text-xl tabular-nums ${
-                                                app.started ? "text-gm-lime" : "text-gm-ink-dim"
-                                            }`}>
-                                            {t("progress.percent", { percent: app.percent })}
+                                        <span className="font-display text-gm-lime text-xl tabular-nums">
+                                            {t("progress.percent", { percent: percentLabel(app.done, app.percent) })}
                                         </span>
                                     </div>
                                     <div
@@ -95,13 +134,9 @@ export function ProgressBoard() {
                                     </div>
                                     <TierFacts app={app} />
                                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                                        {app.started ? (
-                                            <SourceNote source={app.source} />
-                                        ) : (
-                                            <span className="text-gm-ink-dim text-sm">{t("games.fresh")}</span>
-                                        )}
+                                        <SourceNote source={app.source} />
                                         <a href={game.path} className="btn-arcade btn-arcade-sm btn-arcade-night">
-                                            {t(app.started ? "games.continue" : "games.play", { game: game.name })}
+                                            {t("games.continue", { game: game.name })}
                                             <ArrowRight
                                                 className="text-gm-lime h-4 w-4 rtl:rotate-180"
                                                 aria-hidden="true"

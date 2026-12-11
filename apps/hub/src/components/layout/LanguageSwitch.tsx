@@ -21,6 +21,8 @@ export function LanguageSwitch({ className }: { className?: string }) {
                         type="button"
                         lang={option.code}
                         aria-pressed={active}
+                        // "English" and "Deutsch" for a screen reader, not the bare codes "en" and "de".
+                        aria-label={option.nativeName}
                         title={option.nativeName}
                         onClick={() => setLanguage(option.code)}
                         className={cn(

@@ -9,6 +9,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
         "Browserspiele für echte Entwickler-Werkzeuge: echte Git-Befehle tippen, echtes SQL gegen SQLite schreiben. Kostenlos, ohne Installation, ohne Konto.",
 
     "nav.label": "Hauptmenü",
+    "nav.skip": "Zum Inhalt springen",
     "nav.games": "Spiele",
     "nav.source": "Quellcode",
     "nav.language": "Sprache",
@@ -64,13 +65,16 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "hero.allGames": "Alle Spiele",
 
     "games.title": "Wähle dein Spiel",
-    "games.intro": "Jedes Spiel läuft für sich, hier und auf seiner eigenen Domain. Dein Konto gilt in allen.",
+    "games.intro": "Jedes Spiel läuft für sich, direkt hier auf devmastery.org. Dein Konto gilt in allen.",
     "games.play": "{game} spielen",
     "games.continue": "{game} weiterspielen",
     "games.ownDomain": "Auch unter {domain}",
-    "games.progressGit": "{count} Level geschafft · {coins} Münzen",
-    "games.progressSql": "{count} Level geschafft · {stars} Sterne",
-    "games.progressOne": "1 Level geschafft",
+    "games.levels.one": "1 Level geschafft",
+    "games.levels.other": "{count} Level geschafft",
+    "games.coins.one": "1 Münze",
+    "games.coins.other": "{count} Münzen",
+    "games.stars.one": "1 Stern",
+    "games.stars.other": "{count} Sterne",
     "games.fresh": "Noch nicht gestartet",
 
     "git.pitch":
@@ -119,13 +123,13 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "progress.fromAccount": "in deinem Konto",
     "account.title": "Dein Konto",
     "account.intro":
-        "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an: SQL Mastery und die kommenden Apps übernehmen es auf dieser Seite.",
+        "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an, dann bist du in jeder App auf dieser Seite angemeldet.",
     "account.sharedNote":
-        "Du hast schon ein Konto aus Git Mastery oder SQL Mastery? Melde dich hier einfach damit an.",
+        "Du hast schon ein Konto aus einer der Apps? Melde dich hier einfach damit an.",
     "account.signedInAs": "Angemeldet als {name}",
-    "account.adoptNote": "SQL Mastery und die kommenden Apps nutzen diese Anmeldung auf devmastery.org automatisch.",
+    "account.adoptNote": "Jede App auf devmastery.org nutzt diese Anmeldung automatisch.",
     "account.gitNote":
-        "Git Mastery fragt dort noch einmal nach, damit es den Fortschritt auf diesem Gerät mit deinem Konto zusammenführen kann.",
+        "Hat dieses Gerät Fortschritt in Git Mastery, der noch nicht in deinem Konto ist, fragt Git Mastery einmal, wie beides zusammenkommt.",
     "account.refresh": "Aktualisieren",
     "account.loading": "Dein Fortschritt wird geladen…",
     "account.offline": "Der Server ist nicht erreichbar. Du siehst den Fortschritt auf diesem Gerät.",
@@ -153,6 +157,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "update.reload": "Neu laden",
     "update.dismiss": "Später",
 
+    "notFound.meta": "Seite nicht gefunden",
     "notFound.title": "Game over",
     "notFound.body": "Diese Seite gibt es nicht. Vielleicht ist es ein Spiel, das noch nicht im Automaten steckt.",
     "notFound.home": "Zurück in die Spielhalle",

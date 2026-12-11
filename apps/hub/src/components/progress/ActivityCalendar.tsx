@@ -31,6 +31,8 @@ export function calendarDays(activity: Readonly<Record<string, number>>, now: nu
     });
 }
 
+const PLACEHOLDER_DAYS: readonly null[] = Array.from({ length: CALENDAR_WEEKS * 7 }, () => null);
+
 function shade(count: number): string {
     if (count <= 0) return "bg-gm-deep border-gm-line border";
     if (count === 1) return "bg-gm-lime/45";
@@ -40,23 +42,28 @@ function shade(count: number): string {
 
 /** Levels first cleared per day, as a contribution grid in the pips' language. */
 export function ActivityCalendar({ activity, now }: { activity: Readonly<Record<string, number>>; now: number }) {
-    const { t, language } = useI18n();
-    const days = useMemo(() => calendarDays(activity, now || Date.now(), CALENDAR_WEEKS), [activity, now]);
-    const active = days.filter(day => day.count > 0).length;
+    const { t, tn, language } = useI18n();
+    // Before the device was read (`now` is 0: the static HTML and the first render) the grid has no
+    // dates yet. Dating it from the build's clock would leave the build day marked as "today" and
+    // its tooltips on every square that does not change afterwards.
+    const days = useMemo(() => (now > 0 ? calendarDays(activity, now, CALENDAR_WEEKS) : null), [activity, now]);
+    const active = days ? days.filter(day => day.count > 0).length : 0;
 
     return (
         <div>
             <div
                 role="img"
-                aria-label={`${t("progress.activity.lede", { weeks: CALENDAR_WEEKS })}: ${t("progress.activity.days", { count: active })}`}
+                aria-label={`${t("progress.activity.lede", { weeks: CALENDAR_WEEKS })}: ${tn("progress.activity.days", active)}`}
                 className="grid grid-flow-col grid-rows-7 gap-[3px] sm:gap-1"
                 style={{ gridTemplateColumns: `repeat(${CALENDAR_WEEKS}, minmax(0, 1fr))` }}>
-                {days.map(day =>
-                    day.future ? (
-                        <span key={day.key} className="aspect-square" />
+                {(days ?? PLACEHOLDER_DAYS).map((day, index) =>
+                    day === null ? (
+                        <span key={index} className={`${shade(0)} aspect-square rounded-[3px]`} />
+                    ) : day.future ? (
+                        <span key={index} className="aspect-square" />
                     ) : (
                         <span
-                            key={day.key}
+                            key={index}
                             title={
                                 day.count === 1
                                     ? t("progress.activity.dayOne", { day: formatDay(day.key, language) })
