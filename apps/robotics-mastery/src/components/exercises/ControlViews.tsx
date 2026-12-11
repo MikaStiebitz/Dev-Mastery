@@ -55,7 +55,8 @@ export function PidCharts({ run, showForce = true }: { run: PidRun; showForce?: 
 }
 
 export function pidReadout(metrics: PidMetrics, t: Translate, language: string) {
-    const fmt = (value: number, unit: string) => (Number.isFinite(value) ? `${formatNumber(value, language, 3)} ${unit}` : "–");
+    const fmt = (value: number, unit: string) =>
+        Number.isFinite(value) ? `${formatNumber(value, language, 3)} ${unit}` : "–";
     return [
         { label: t("pid.rise"), value: fmt(metrics.rise, "s") },
         { label: t("pid.overshoot"), value: fmt(metrics.overshoot, "%") },
@@ -149,7 +150,7 @@ export function FilterChart({ imu, estimate }: { imu: ImuSpec; estimate: readonl
         <Chart
             t={signals.t}
             series={[
-                { values: signals.accel, tone: "stroke-gm-line", label: t("filter.accel"), width: 1 },
+                { values: signals.accel, tone: "stroke-gm-grape", label: t("filter.accel"), width: 1.2 },
                 { values: gyroOnly, tone: "stroke-gm-coral", label: t("filter.gyro"), width: 1.5, dashed: true },
                 { values: signals.truth, tone: "stroke-gm-ink-dim", label: t("filter.truth"), width: 2 },
                 { values: estimate, tone: "stroke-gm-cyan", label: t("filter.estimate"), width: 2.5 },
@@ -213,7 +214,11 @@ export function FilterView({ exercise, onSolved }: { exercise: FilterExercise; o
                 title={t("exercise.requirements")}
                 items={[
                     { id: "rms", label: t("filter.req.rms", { max: fmt(exercise.maxRms) }), ok: result.checks[0]!.ok },
-                    { id: "drift", label: t("filter.req.drift", { max: fmt(exercise.maxDrift) }), ok: result.checks[1]!.ok },
+                    {
+                        id: "drift",
+                        label: t("filter.req.drift", { max: fmt(exercise.maxDrift) }),
+                        ok: result.checks[1]!.ok,
+                    },
                 ]}
             />
             {!solved && <CheckRow onCheck={check} message={message} mistakes={mistakes} />}

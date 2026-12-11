@@ -102,22 +102,142 @@ export function matchCorrect(exercise: MatchExercise, assignment: Readonly<Recor
 
 /* ── Numbers ── */
 
-export type NumberInput = { ok: true; value: number } | { ok: false; reason: "empty" | "invalid" };
+export type NumberInput = { ok: true; value: number } | { ok: false; reason: "empty" | "invalid" | "unit" };
+
+/**
+ * Unit spellings a learner may type after a number, as [quantity, factor to the base unit].
+ * "50 mA", "0,05 A" and "50" are then the same answer in a field that asks for mA.
+ */
+const UNITS: Record<string, readonly [string, number]> = {
+    A: ["current", 1],
+    mA: ["current", 1e-3],
+    µA: ["current", 1e-6],
+    V: ["voltage", 1],
+    mV: ["voltage", 1e-3],
+    kV: ["voltage", 1e3],
+    W: ["power", 1],
+    mW: ["power", 1e-3],
+    kW: ["power", 1e3],
+    Ω: ["resistance", 1],
+    mΩ: ["resistance", 1e-3],
+    kΩ: ["resistance", 1e3],
+    MΩ: ["resistance", 1e6],
+    ohm: ["resistance", 1],
+    Ohm: ["resistance", 1],
+    kOhm: ["resistance", 1e3],
+    MOhm: ["resistance", 1e6],
+    m: ["length", 1],
+    mm: ["length", 1e-3],
+    cm: ["length", 1e-2],
+    km: ["length", 1e3],
+    s: ["time", 1],
+    ms: ["time", 1e-3],
+    min: ["time", 60],
+    h: ["time", 3600],
+    "°": ["angle", 1],
+    deg: ["angle", 1],
+    Grad: ["angle", 1],
+    rad: ["angle", 180 / Math.PI],
+    "m/s": ["speed", 1],
+    "cm/s": ["speed", 1e-2],
+    "mm/s": ["speed", 1e-3],
+    "km/h": ["speed", 1 / 3.6],
+    "N·m": ["torque", 1],
+    "N*m": ["torque", 1],
+    "N m": ["torque", 1],
+    Nm: ["torque", 1],
+    rpm: ["rotation", 1],
+    "U/min": ["rotation", 1],
+    "1/min": ["rotation", 1],
+    "°/s": ["angular speed", 1],
+    "deg/s": ["angular speed", 1],
+    "rad/s": ["angular speed", 180 / Math.PI],
+    "°/s³": ["angular jerk", 1],
+    "°/s^3": ["angular jerk", 1],
+    "deg/s³": ["angular jerk", 1],
+    "deg/s^3": ["angular jerk", 1],
+};
+
+const UNIT_NAMES = Object.keys(UNITS).sort((a, b) => b.length - a.length);
+
+/** Lower-case spellings that name exactly one unit ("ma" is mA; "mω" could be milli or mega, so it is left out). */
+const UNITS_ANY_CASE = (() => {
+    const seen = new Map<string, string | null>();
+    for (const name of UNIT_NAMES) {
+        const lower = name.toLowerCase();
+        seen.set(lower, seen.has(lower) ? null : name);
+    }
+    return seen;
+})();
+
+/** Splits "50 mA" into the number text and the unit; null when the text does not end in a known unit. */
+function splitUnit(text: string): { rest: string; unit: string } | null {
+    const clean = text.replace(/\u03bc/g, "\u00b5").replace(/\u2126/g, "\u03a9");
+    for (const exact of [true, false]) {
+        for (const name of UNIT_NAMES) {
+            if (clean.length <= name.length) continue;
+            const tail = clean.slice(-name.length);
+            const unit = exact ? (tail === name ? name : null) : (UNITS_ANY_CASE.get(tail.toLowerCase()) ?? null);
+            if (unit !== name) continue;
+            const rest = clean.slice(0, -name.length);
+            // The unit has to follow a number or a closing bracket: "2pi" does not end in a unit.
+            if (/[\d.,)\s]$/.test(rest) && rest.trim()) return { rest: rest.trim(), unit: name };
+        }
+    }
+    return null;
+}
+
+function readBare(text: string, allowExpressions: boolean, mode: AngleMode): number | null {
+    if (!allowExpressions) {
+        const plain = text.replace(/\s/g, "").replace(",", ".").replace(/[−–]/g, "-");
+        if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(plain)) return null;
+        // "1e400" is Infinity: not a number anyone means, so it is unreadable rather than wrong.
+        return Number.isFinite(Number(plain)) ? Number(plain) : null;
+    }
+    const result = evaluate(text, mode);
+    return result.ok ? result.value : null;
+}
 
 /**
  * Reads what a learner typed into a number field. With the calculator, any expression the
  * calculator understands is fine ("5/0,02"); without it, only a plain number (dot or comma).
+ *
+ * `unit` is the unit the field asks for. The learner may leave it out or type it, also with
+ * another prefix: a field in mA takes "50", "50 mA" and "0,05 A". A unit for a different
+ * quantity ("50 V") is reported as `unit`, so the field can say what it expects.
  */
-export function readNumber(text: string, allowExpressions: boolean, mode: AngleMode = "deg"): NumberInput {
+export function readNumber(
+    text: string,
+    allowExpressions: boolean,
+    mode: AngleMode = "deg",
+    unit?: string,
+): NumberInput {
     const trimmed = text.trim();
     if (!trimmed) return { ok: false, reason: "empty" };
-    if (!allowExpressions) {
-        const plain = trimmed.replace(/\s/g, "").replace(",", ".");
-        if (!/^[-+−]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(plain)) return { ok: false, reason: "invalid" };
-        return { ok: true, value: Number(plain.replace("−", "-")) };
+    const bare = readBare(trimmed, allowExpressions, mode);
+    if (bare !== null) return { ok: true, value: bare };
+    const expected = unit ? UNITS[unit] : undefined;
+    if (!expected) return { ok: false, reason: "invalid" };
+    if (expected[0] === "resistance") {
+        // Resistor shorthand: 4k7 = 4.7 kΩ, 4.7k, 1M, 220R, also with the Ω after it ("4k7Ω").
+        const short = trimmed
+            .replace(/\s/g, "")
+            .replace(/(Ω|\u2126|ohm)$/i, "")
+            .match(/^(\d+)([kKMR])(\d*)$|^(\d+[.,]?\d*)([kKM])$/);
+        if (short) {
+            const letter = (short[2] ?? short[5])!;
+            const factor = letter === "M" ? 1e6 : letter === "R" ? 1 : 1e3;
+            const digits = short[4] ? short[4].replace(",", ".") : `${short[1]}.${short[3] || "0"}`;
+            return { ok: true, value: (Number(digits) * factor) / expected[1] };
+        }
     }
-    const result = evaluate(trimmed, mode);
-    return result.ok ? { ok: true, value: result.value } : { ok: false, reason: "invalid" };
+    const split = splitUnit(trimmed);
+    if (!split) return { ok: false, reason: "invalid" };
+    const value = readBare(split.rest, allowExpressions, mode);
+    if (value === null) return { ok: false, reason: "invalid" };
+    const typed = UNITS[split.unit]!;
+    if (typed[0] !== expected[0]) return { ok: false, reason: "unit" };
+    return { ok: true, value: (value * typed[1]) / expected[1] };
 }
 
 export function numericCorrect(part: NumericPart, value: number): boolean {
@@ -146,7 +266,8 @@ export function circuitChecks(exercise: CircuitExercise, resistors: readonly num
     const result = ledCircuit(circuit.supply, circuit.forward, resistors[0]!);
     const ma = result.current * 1000;
     const checks: Check[] = [{ id: "led", ok: ma >= circuit.currentMa[0] - 1e-9 && ma <= circuit.currentMa[1] + 1e-9 }];
-    if (circuit.maxPowerW !== undefined) checks.push({ id: "power", ok: result.resistorPower <= circuit.maxPowerW + 1e-9 });
+    if (circuit.maxPowerW !== undefined)
+        checks.push({ id: "power", ok: result.resistorPower <= circuit.maxPowerW + 1e-9 });
     return checks;
 }
 
@@ -177,15 +298,23 @@ export function armChecks(exercise: ArmExercise, targetIndex: number, angles: re
     if (exercise.limits)
         checks.push({
             id: "limits",
-            ok: exercise.limits.every(([low, high], index) => (angles[index] ?? 0) >= low - 1e-9 && (angles[index] ?? 0) <= high + 1e-9),
+            ok: exercise.limits.every(
+                ([low, high], index) => (angles[index] ?? 0) >= low - 1e-9 && (angles[index] ?? 0) <= high + 1e-9,
+            ),
         });
     return checks;
 }
 
 /* ── Differential drive ── */
 
-function insideBox(point: Vec2, box: readonly [number, number, number, number]): boolean {
-    return point[0] >= box[0] && point[0] <= box[0] + box[2] && point[1] >= box[1] && point[1] <= box[1] + box[3];
+/** The drawn robot is a square this many wheel bases wide; the obstacle check uses the circle inside it. */
+export const DRIVE_BODY = 1.2;
+
+/** Distance from a point to an axis-aligned box [x, y, width, height]; 0 inside it. */
+function boxDistance(point: Vec2, box: readonly [number, number, number, number]): number {
+    const dx = Math.max(box[0] - point[0], 0, point[0] - (box[0] + box[2]));
+    const dy = Math.max(box[1] - point[1], 0, point[1] - (box[1] + box[3]));
+    return Math.hypot(dx, dy);
 }
 
 export interface DriveResult {
@@ -207,11 +336,18 @@ export function driveResult(exercise: DriveExercise, segments: readonly DriveSeg
     if (exercise.obstacles?.length)
         checks.push({
             id: "obstacles",
-            ok: !path.some(pose => exercise.obstacles!.some(box => insideBox([pose.x, pose.y], box))),
+            // The body counts, not only the centre: a path that clips a corner with the chassis fails.
+            ok: !path.some(pose =>
+                exercise.obstacles!.some(
+                    box => boxDistance([pose.x, pose.y], box) < (exercise.wheelBase * DRIVE_BODY) / 2 - 1e-9,
+                ),
+            ),
         });
     checks.push({
         id: "speed",
-        ok: segments.every(s => Math.abs(s.left) <= exercise.maxSpeed + 1e-9 && Math.abs(s.right) <= exercise.maxSpeed + 1e-9),
+        ok: segments.every(
+            s => Math.abs(s.left) <= exercise.maxSpeed + 1e-9 && Math.abs(s.right) <= exercise.maxSpeed + 1e-9,
+        ),
     });
     return { path, end, checks };
 }

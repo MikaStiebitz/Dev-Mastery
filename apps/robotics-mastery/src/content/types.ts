@@ -36,7 +36,7 @@ export type Block =
     /** Language-neutral code (Arduino C++, Python, pseudo code). */
     | { type: "code"; code: string; label?: string }
     /** A formula in plain Unicode ("U = R · I"), shown large and centred; `note` explains the symbols. */
-    | { type: "formula"; tex: string; note?: Localized }
+    | { type: "formula"; tex: string | Localized; note?: Localized }
     | { type: "callout"; tone: "tip" | "warn" | "note"; text: Localized; title?: Localized }
     | { type: "table"; head: readonly Localized[]; rows: readonly (readonly Localized[])[] }
     | { type: "demo"; demo: DemoId; caption?: Localized }

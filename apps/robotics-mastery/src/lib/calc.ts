@@ -4,7 +4,8 @@
  *
  * Grammar (lowest to highest precedence):
  *   sum     = product (("+" | "-") product)*
- *   product = unary (("*" | "/" | implicit) unary)*        "2pi", "3(4+1)" multiply implicitly
+ *   product = unary (("*" | "/" | implicit) unary)*        "2pi", "3(4+1)" multiply implicitly;
+ *                                                            two numbers side by side ("1 000") do not
  *   unary   = ("-" | "+") unary | power
  *   power   = atom ("^" unary)?                              right associative, -2^2 = -4
  *   atom    = number | constant | name "(" args ")" | "(" sum ")" | "√" atom
@@ -15,7 +16,7 @@
 
 export type AngleMode = "deg" | "rad";
 
-export type CalcError = "empty" | "syntax" | "unknown" | "domain" | "args";
+export type CalcError = "empty" | "syntax" | "unknown" | "domain" | "args" | "paren";
 
 export type CalcResult = { ok: true; value: number } | { ok: false; error: CalcError; detail?: string };
 
@@ -28,15 +29,17 @@ interface Token {
 const OPS = new Set(["+", "-", "*", "/", "^", "√"]);
 
 function normalize(input: string, mode: AngleMode): string {
-    return input
-        .replace(/[×·]/g, "*")
-        .replace(/÷/g, "/")
-        .replace(/[−–]/g, "-")
-        .replace(/²/g, "^2")
-        .replace(/³/g, "^3")
-        .replace(/π/g, "pi")
-        // "30°" is 30 degrees in either mode.
-        .replace(/°/g, mode === "deg" ? "" : "*(pi/180)");
+    return (
+        input
+            .replace(/[×·]/g, "*")
+            .replace(/÷/g, "/")
+            .replace(/[−–]/g, "-")
+            .replace(/²/g, "^2")
+            .replace(/³/g, "^3")
+            .replace(/π/g, "pi")
+            // "30°" is 30 degrees in either mode.
+            .replace(/°/g, mode === "deg" ? "" : "*(pi/180)")
+    );
 }
 
 function tokenize(source: string, mode: AngleMode): Token[] | null {
@@ -184,12 +187,13 @@ function callFunction(name: string, args: number[], mode: AngleMode): number {
                 return Math.round(args[0]! * f) / f;
             }
             throw new Failure("args", name);
+        // At least two arguments: "hypot(3,4)" is hypot of the one number 3.4, which is never what was meant.
         case "min":
         case "max":
-            if (args.length < 1) throw new Failure("args", name);
+            if (args.length < 2) throw new Failure("args", name);
             return name === "min" ? Math.min(...args) : Math.max(...args);
         case "hypot":
-            if (args.length < 1) throw new Failure("args", name);
+            if (args.length < 2) throw new Failure("args", name);
             return Math.hypot(...args);
         // Unit helpers, independent of the mode: deg(x) turns radians into degrees, rad(x) the other way.
         case "deg":
@@ -240,7 +244,10 @@ class Parser {
     private startsAtom(token: Token | undefined): boolean {
         return (
             token !== undefined &&
-            (token.kind === "num" || token.kind === "name" || token.kind === "lp" || (token.kind === "op" && token.text === "√"))
+            (token.kind === "num" ||
+                token.kind === "name" ||
+                token.kind === "lp" ||
+                (token.kind === "op" && token.text === "√"))
         );
     }
 
@@ -254,7 +261,9 @@ class Parser {
                 if (token.text === "/" && right === 0) throw new Failure("domain", "/");
                 value = token.text === "*" ? value * right : value / right;
             } else if (this.startsAtom(token)) {
-                // Implicit multiplication: 2pi, 3(1+2), 2sqrt(2).
+                // Implicit multiplication: 2pi, 3(1+2), 2sqrt(2). A bare number on the right is a
+                // typo or a thousands gap ("1 000", "3 4"), and guessing a product would grade it wrong.
+                if (token?.kind === "num") throw new Failure("syntax");
                 value *= this.unary();
             } else return value;
         }
@@ -313,6 +322,8 @@ class Parser {
             }
             if (token.text in this.vars) return this.vars[token.text]!;
             if (token.text in CONSTANTS) return CONSTANTS[token.text]!;
+            // "sin 30" as on paper: the name is known, only the brackets are missing.
+            if ((FUNCTIONS as readonly string[]).includes(token.text)) throw new Failure("paren", token.text);
             throw new Failure("unknown", token.text);
         }
         throw new Failure("syntax");

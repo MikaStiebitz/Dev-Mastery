@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 
 import { RichText } from "~/components/RichText";
 import type { Question } from "~/content/types";
@@ -17,6 +17,11 @@ export interface QuestionCardProps {
     /** Reveal right and wrong (practice, or the exam's review). */
     revealed?: boolean;
     disabled?: boolean;
+    /**
+     * Move the keyboard focus to the question when the card appears. For the step to the next
+     * question: the button that was pressed is gone or disabled by then, and focus would be lost.
+     */
+    focusOnMount?: boolean;
 }
 
 /** One question with its choices: a radio group, or checkboxes when several answers are right. */
@@ -27,9 +32,16 @@ export function QuestionCard({
     onChange,
     revealed = false,
     disabled = false,
+    focusOnMount = false,
 }: QuestionCardProps) {
     const { t, pick } = useI18n();
     const name = useId();
+    const legend = useRef<HTMLLegendElement>(null);
+    useEffect(() => {
+        if (focusOnMount) legend.current?.focus();
+        // Only when the card appears: a later render must not pull the focus back.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const order = useMemo(
         () =>
             shuffled(
@@ -48,7 +60,7 @@ export function QuestionCard({
 
     return (
         <fieldset className="min-w-0" disabled={disabled}>
-            <legend className="text-gm-ink text-lg leading-snug font-semibold">
+            <legend ref={legend} tabIndex={-1} className="text-gm-ink text-lg leading-snug font-semibold outline-none">
                 <RichText text={pick(question.prompt)} />
             </legend>
             {question.code && (

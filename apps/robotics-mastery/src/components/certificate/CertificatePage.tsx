@@ -112,7 +112,7 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                     <p className="text-sm font-bold tracking-[0.2em] text-[#F3CF31] uppercase">
                                         Robotics Mastery
                                     </p>
-                                    <h2 className="font-display mt-3 text-[clamp(1.6rem,4.5vw,2.6rem)] leading-tight [text-wrap:balance]">
+                                    <h2 className="font-display mt-3 text-[clamp(1.1rem,5vw,2.6rem)] leading-tight [text-wrap:balance] [overflow-wrap:anywhere] hyphens-auto">
                                         {t("certificate.heading")}
                                     </h2>
                                     <p className="mt-8 text-sm text-[#BBD7D9]">{t("certificate.awardedTo")}</p>

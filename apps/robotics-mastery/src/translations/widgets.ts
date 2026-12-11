@@ -13,12 +13,16 @@ export const widgetsEn = {
     "kind.filter": "Sensor fusion",
 
     "exercise.requirements": "Requirements",
+    "exercise.req.met": "met",
+    "exercise.req.unmet": "not met yet",
 
     "number.given": "Given",
     "number.hintExpr": "A calculation is fine too, e.g. 5/0.02 or atan2(3; 4).",
     "number.invalid": "Type a number, e.g. 3.3 or 3,3.",
     "number.invalidExpr": "The calculator cannot read this yet.",
+    "number.wrongUnit": "This field expects a value in {unit}.",
     "number.fillAll": "Fill in every field first.",
+    "number.unreadable": "One entry cannot be read as a number. Look at the marked field.",
     "number.someWrong": "Not all values are right yet. The red fields need another look.",
 
     "calc.title": "Calculator",
@@ -35,7 +39,8 @@ export const widgetsEn = {
     "calc.error.syntax": "Incomplete or unclear expression",
     "calc.error.unknown": "Unknown name",
     "calc.error.domain": "Not defined here (division by 0, root of a negative number …)",
-    "calc.error.args": "Wrong number of arguments (atan2 takes two: atan2(y; x))",
+    "calc.error.args": "Wrong number of arguments. Separate them with a semicolon, e.g. atan2(y; x)",
+    "calc.error.paren": "Put the value in brackets, e.g. sin(30)",
 
     "circuit.dividerLabel": "Voltage divider: supply, R1, output tap to the ADC, R2, ground",
     "circuit.ledLabel": "LED circuit: supply, series resistor, LED, ground",
@@ -79,7 +84,8 @@ export const widgetsEn = {
     "bridge.task.coast": "Let it coast: disconnect the motor completely.",
     "bridge.goalDone": "Right. Next goal.",
     "bridge.wrong": "Not quite: the motor now {state}.",
-    "bridge.shortWarn": "Short circuit! Both switches of one side connect the supply straight to ground. That destroys the transistors.",
+    "bridge.shortWarn":
+        "Short circuit! Both switches of one side connect the supply straight to ground. That destroys the transistors.",
 
     "frame.planeLabel": "World frame W, tool frame T and the point p",
     "frame.theta": "Rotation θ",
@@ -120,12 +126,13 @@ export const widgetsEn = {
     "drive.left": "Left wheel (m/s)",
     "drive.right": "Right wheel (m/s)",
     "drive.time": "Time (s)",
+    "drive.segment": "Segment {index}",
     "drive.add": "Add a segment",
     "drive.remove": "Remove segment {index}",
     "drive.run": "Drive",
     "drive.end": "End position",
     "drive.endHeading": "End heading",
-    "drive.setup": "Wheel base b = {b} m, fastest wheel speed {max} m/s, at most {segments} segments.",
+    "drive.setup": "Wheel base b = {b} m, fastest wheel speed {max} m/s, segments allowed: {segments}.",
     "drive.notYet": "The robot did not end up where it should. Look at the path and adjust.",
     "drive.req.position": "Ends within {tol} m of ({x}; {y})",
     "drive.req.heading": "Ends facing {angle}° (±{tol}°)",
@@ -200,12 +207,16 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "kind.filter": "Sensorfusion",
 
     "exercise.requirements": "Anforderungen",
+    "exercise.req.met": "erfüllt",
+    "exercise.req.unmet": "noch nicht erfüllt",
 
     "number.given": "Gegeben",
     "number.hintExpr": "Eine Rechnung geht auch, z. B. 5/0,02 oder atan2(3; 4).",
     "number.invalid": "Gib eine Zahl ein, z. B. 3,3 oder 3.3.",
     "number.invalidExpr": "Das kann der Rechner noch nicht lesen.",
+    "number.wrongUnit": "Dieses Feld erwartet einen Wert in {unit}.",
     "number.fillAll": "Fülle zuerst alle Felder aus.",
+    "number.unreadable": "Eine Eingabe lässt sich nicht als Zahl lesen. Schau dir das markierte Feld an.",
     "number.someWrong": "Noch nicht alle Werte stimmen. Schau dir die roten Felder noch einmal an.",
 
     "calc.title": "Taschenrechner",
@@ -222,7 +233,8 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "calc.error.syntax": "Unvollständige oder unklare Rechnung",
     "calc.error.unknown": "Unbekannter Name",
     "calc.error.domain": "Hier nicht definiert (Division durch 0, Wurzel aus negativer Zahl …)",
-    "calc.error.args": "Falsche Anzahl Argumente (atan2 braucht zwei: atan2(y; x))",
+    "calc.error.args": "Falsche Anzahl Argumente. Trenne sie mit einem Semikolon, z. B. atan2(y; x)",
+    "calc.error.paren": "Setze den Wert in Klammern, z. B. sin(30)",
 
     "circuit.dividerLabel": "Spannungsteiler: Versorgung, R1, Abgriff zum ADC, R2, Masse",
     "circuit.ledLabel": "LED-Schaltung: Versorgung, Vorwiderstand, LED, Masse",
@@ -266,7 +278,8 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "bridge.task.coast": "Lass ihn auslaufen: Trenne den Motor ganz.",
     "bridge.goalDone": "Richtig. Nächstes Ziel.",
     "bridge.wrong": "Nicht ganz: Der Motor {state}.",
-    "bridge.shortWarn": "Kurzschluss! Beide Schalter einer Seite verbinden die Versorgung direkt mit Masse. Das zerstört die Transistoren.",
+    "bridge.shortWarn":
+        "Kurzschluss! Beide Schalter einer Seite verbinden die Versorgung direkt mit Masse. Das zerstört die Transistoren.",
 
     "frame.planeLabel": "Weltkoordinatensystem W, Werkzeugkoordinatensystem T und der Punkt p",
     "frame.theta": "Drehung θ",
@@ -301,18 +314,20 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "arm.targetX": "Ziel x",
     "arm.targetY": "Ziel y",
     "arm.unreachable": "Außer Reichweite: Keine Winkel bringen den Greifer dorthin.",
-    "arm.dragHint": "Drücke und ziehe auf der Zeichnung, um das Ziel zu verschieben. Der blasse Arm ist die andere Lösung.",
+    "arm.dragHint":
+        "Drücke und ziehe auf der Zeichnung, um das Ziel zu verschieben. Der blasse Arm ist die andere Lösung.",
 
     "drive.planeLabel": "Roboter mit Differentialantrieb, sein Weg und die Zielpose",
     "drive.left": "Linkes Rad (m/s)",
     "drive.right": "Rechtes Rad (m/s)",
     "drive.time": "Zeit (s)",
+    "drive.segment": "Abschnitt {index}",
     "drive.add": "Abschnitt hinzufügen",
     "drive.remove": "Abschnitt {index} entfernen",
     "drive.run": "Losfahren",
     "drive.end": "Endposition",
     "drive.endHeading": "Endrichtung",
-    "drive.setup": "Radabstand b = {b} m, schnellste Radgeschwindigkeit {max} m/s, höchstens {segments} Abschnitte.",
+    "drive.setup": "Radabstand b = {b} m, schnellste Radgeschwindigkeit {max} m/s, erlaubte Abschnitte: {segments}.",
     "drive.notYet": "Der Roboter ist nicht dort angekommen, wo er hin soll. Schau dir den Weg an und passe an.",
     "drive.req.position": "Endet höchstens {tol} m von ({x}; {y}) entfernt",
     "drive.req.heading": "Schaut am Ende in Richtung {angle}° (±{tol}°)",
@@ -343,7 +358,8 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "filter.gyro": "Gyro aufintegriert",
     "filter.truth": "Wahrer Winkel",
     "filter.estimate": "Filterschätzung",
-    "filter.chartLabel": "Neigungswinkel über der Zeit: Wahrheit, roher Beschleunigungssensor, integriertes Gyro und Filterschätzung",
+    "filter.chartLabel":
+        "Neigungswinkel über der Zeit: Wahrheit, roher Beschleunigungssensor, integriertes Gyro und Filterschätzung",
     "filter.rms": "RMS-Fehler",
     "filter.drift": "Drift am Ende",
     "filter.tau": "Zeitkonstante τ",

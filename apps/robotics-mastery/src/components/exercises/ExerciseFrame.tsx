@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { RichText } from "~/components/RichText";
 import type { Localized } from "~/content/types";
@@ -21,7 +21,7 @@ export function ExerciseFrame({
     explain: Localized;
     children: ReactNode;
 }) {
-    const { t, pick } = useI18n();
+    const { pick } = useI18n();
     return (
         <div className="gm-panel p-5 sm:p-7">
             <p className="text-gm-cyan text-xs font-bold tracking-wider uppercase">{heading}</p>
@@ -29,20 +29,35 @@ export function ExerciseFrame({
                 <RichText text={pick(lead)} />
             </p>
             <div className="mt-5 grid gap-5">{children}</div>
-            {solved && (
-                <div role="status" className="bg-gm-deep border-gm-lime-edge mt-6 rounded-[0.9rem] border-2 p-4">
-                    <p className="text-gm-lime flex items-center gap-2 font-bold">
-                        <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-                        {t("exercise.solved")}
-                    </p>
-                    <p className="text-gm-ink-dim mt-3 text-xs font-bold tracking-wide uppercase">
-                        {t("exercise.explain")}
-                    </p>
-                    <p className="text-gm-ink mt-1 leading-relaxed">
-                        <RichText text={pick(explain)} />
-                    </p>
-                </div>
-            )}
+            {solved && <SolvedPanel explain={explain} />}
+        </div>
+    );
+}
+
+/**
+ * The verdict and the explanation. It takes the keyboard focus when it appears: the check button
+ * that was just pressed is gone by then, and the focus would fall back to the top of the page.
+ */
+function SolvedPanel({ explain }: { explain: Localized }) {
+    const { t, pick } = useI18n();
+    const panel = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        panel.current?.focus();
+    }, []);
+    return (
+        <div
+            ref={panel}
+            tabIndex={-1}
+            role="status"
+            className="bg-gm-deep border-gm-lime-edge mt-6 rounded-[0.9rem] border-2 p-4 outline-none">
+            <p className="text-gm-lime flex items-center gap-2 font-bold">
+                <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                {t("exercise.solved")}
+            </p>
+            <p className="text-gm-ink-dim mt-3 text-xs font-bold tracking-wide uppercase">{t("exercise.explain")}</p>
+            <p className="text-gm-ink mt-1 leading-relaxed">
+                <RichText text={pick(explain)} />
+            </p>
         </div>
     );
 }

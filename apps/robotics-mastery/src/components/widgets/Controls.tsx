@@ -3,6 +3,7 @@
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useId } from "react";
 
+import { useI18n } from "~/contexts/LanguageContext";
 import { formatNumber } from "~/lib/calc";
 
 /**
@@ -39,7 +40,9 @@ export function Slider({
                 <label htmlFor={id} className="text-gm-ink-soft text-sm font-semibold">
                     {label}
                 </label>
-                <output htmlFor={id} className="text-gm-cyan font-[family-name:var(--font-code)] text-sm font-bold tabular-nums">
+                <output
+                    htmlFor={id}
+                    className="text-gm-cyan font-[family-name:var(--font-code)] text-sm font-bold tabular-nums">
                     {shown}
                 </output>
             </div>
@@ -49,7 +52,7 @@ export function Slider({
                     disabled={disabled || value <= min}
                     onClick={() => onChange(clamp(value - step))}
                     aria-label={`${label} −`}
-                    className="border-gm-line text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 focus-visible:outline-3 disabled:cursor-not-allowed disabled:opacity-35">
+                    className="border-gm-line text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 focus-visible:outline-3 disabled:cursor-not-allowed disabled:opacity-35">
                     <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <input
@@ -62,14 +65,14 @@ export function Slider({
                     disabled={disabled}
                     aria-valuetext={shown}
                     onChange={event => onChange(clamp(Number(event.target.value)))}
-                    className="accent-gm-cyan h-9 min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
+                    className="accent-gm-cyan h-10 min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
                 />
                 <button
                     type="button"
                     disabled={disabled || value >= max}
                     onClick={() => onChange(clamp(value + step))}
                     aria-label={`${label} +`}
-                    className="border-gm-line text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 focus-visible:outline-3 disabled:cursor-not-allowed disabled:opacity-35">
+                    className="border-gm-line text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 focus-visible:outline-3 disabled:cursor-not-allowed disabled:opacity-35">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
             </div>
@@ -85,6 +88,7 @@ export function Requirements({
     items: readonly { id: string; label: string; ok: boolean | null; detail?: string }[];
     title: string;
 }) {
+    const { t } = useI18n();
     return (
         <section className="gm-inset p-3.5" aria-label={title}>
             <h3 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{title}</h3>
@@ -105,10 +109,15 @@ export function Requirements({
                         </span>
                         <span className="min-w-0">
                             <span className="text-gm-ink">{item.label}</span>
-                            {item.detail && <span className="text-gm-ink-dim block text-xs tabular-nums">{item.detail}</span>}
-                            <span className="sr-only">
-                                {item.ok === null ? "" : item.ok ? " ✓" : " ✗"}
-                            </span>
+                            {item.detail && (
+                                <span className="text-gm-ink-dim block text-xs tabular-nums">{item.detail}</span>
+                            )}
+                            {item.ok !== null && (
+                                <span className="sr-only">
+                                    {" "}
+                                    ({t(item.ok ? "exercise.req.met" : "exercise.req.unmet")})
+                                </span>
+                            )}
                         </span>
                     </li>
                 ))}
@@ -124,7 +133,8 @@ export function Readout({ items }: { items: readonly { label: string; value: str
             {items.map(item => (
                 <div key={item.label} className="bg-gm-deep border-gm-line rounded-[0.8rem] border-2 px-3 py-2">
                     <dt className="text-gm-ink-dim text-xs font-semibold">{item.label}</dt>
-                    <dd className={`font-[family-name:var(--font-code)] text-base font-bold tabular-nums ${item.tone ?? "text-gm-ink"}`}>
+                    <dd
+                        className={`font-[family-name:var(--font-code)] text-base font-bold tabular-nums ${item.tone ?? "text-gm-ink"}`}>
                         {item.value}
                     </dd>
                 </div>

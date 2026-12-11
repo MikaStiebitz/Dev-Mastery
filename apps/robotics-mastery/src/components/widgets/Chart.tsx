@@ -2,6 +2,8 @@
 
 import { formatNumber } from "~/lib/calc";
 
+import { useFittedWidth } from "./Plane";
+
 export interface Series {
     values: readonly number[];
     /** Tailwind stroke class, e.g. "stroke-gm-cyan". */
@@ -26,6 +28,20 @@ function thin(length: number, max: number): number[] {
     const out: number[] = [];
     const step = (length - 1) / (max - 1);
     for (let i = 0; i < max; i += 1) out.push(Math.round(i * step));
+    return out;
+}
+
+/** Round axis values inside [min, max]: steps of 1, 2 or 5 times a power of ten, about four of them. */
+export function niceTicks(min: number, max: number): number[] {
+    const range = max - min;
+    if (!(range > 0)) return [min];
+    const raw = range / 4;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    const fraction = raw / power;
+    const step = (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10) * power;
+    const out: number[] = [];
+    for (let k = Math.ceil(min / step - 1e-9); k * step <= max + 1e-9 * step; k += 1)
+        out.push(Math.round(k * step * 1e9) / 1e9 + 0);
     return out;
 }
 
@@ -59,8 +75,17 @@ export function Chart({
     yUnit?: string;
     height?: number;
 }) {
-    const width = 560;
-    const pad = { left: 44, right: 12, top: 12, bottom: 26 };
+    // Laid out at its real width (up to 560), so the axis labels stay readable on a phone.
+    const [svgRef, width] = useFittedWidth<SVGSVGElement>(560, 260);
+    const yTicks = niceTicks(yMin, yMax);
+    const yLabels = yTicks.map(value => `${formatNumber(value, language, 3)}${yUnit}`);
+    // Room for the longest label, so "−0,25 m" is never cut off at the edge.
+    const pad = {
+        left: Math.max(34, Math.max(...yLabels.map(text => text.length)) * 6.4 + 12),
+        right: 14,
+        top: 12,
+        bottom: 26,
+    };
     const innerW = width - pad.left - pad.right;
     const innerH = height - pad.top - pad.bottom;
     const tMax = t[t.length - 1] ?? 1;
@@ -68,12 +93,16 @@ export function Chart({
     const sy = (value: number) => pad.top + ((yMax - Math.min(yMax, Math.max(yMin, value))) / (yMax - yMin)) * innerH;
     const indexes = thin(t.length, 480);
 
-    const yTicks = [yMin, (yMin + yMax) / 2, yMax];
-    const xTicks = [0, tMax / 4, tMax / 2, (3 * tMax) / 4, tMax];
+    const xTicks = width < 400 ? [0, tMax / 2, tMax] : [0, tMax / 4, tMax / 2, (3 * tMax) / 4, tMax];
 
     return (
         <figure className="grid gap-2">
-            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="gm-inset block h-auto w-full">
+            <svg
+                ref={svgRef}
+                viewBox={`0 0 ${width} ${height}`}
+                role="img"
+                aria-label={label}
+                className="gm-inset block h-auto w-full">
                 <g aria-hidden="true">
                     {band && (
                         <rect
@@ -85,21 +114,31 @@ export function Chart({
                             opacity={0.12}
                         />
                     )}
-                    {yTicks.map(value => (
+                    {yTicks.map((value, at) => (
                         <g key={`y${value}`}>
-                            <line x1={pad.left} x2={width - pad.right} y1={sy(value)} y2={sy(value)} className="stroke-gm-deep" />
-                            <text x={pad.left - 6} y={sy(value) + 4} textAnchor="end" className="fill-gm-ink-dim text-[11px] tabular-nums">
-                                {formatNumber(value, language, 3)}
-                                {yUnit}
+                            <line
+                                x1={pad.left}
+                                x2={width - pad.right}
+                                y1={sy(value)}
+                                y2={sy(value)}
+                                className="stroke-gm-deep"
+                            />
+                            <text
+                                x={pad.left - 6}
+                                y={sy(value) + 4}
+                                textAnchor="end"
+                                className="fill-gm-ink-dim text-[11px] tabular-nums">
+                                {yLabels[at]}
                             </text>
                         </g>
                     ))}
-                    {xTicks.map(value => (
+                    {xTicks.map((value, at) => (
                         <text
                             key={`x${value}`}
-                            x={sx(value)}
+                            // The last label ends at the edge instead of being centred on it and cut off.
+                            x={at === xTicks.length - 1 ? width - 4 : sx(value)}
                             y={height - 8}
-                            textAnchor="middle"
+                            textAnchor={at === xTicks.length - 1 ? "end" : "middle"}
                             className="fill-gm-ink-dim text-[11px] tabular-nums">
                             {formatNumber(value, language, 3)} {xUnit}
                         </text>
@@ -116,7 +155,11 @@ export function Chart({
                                 strokeDasharray={guide.dashed ? "6 4" : undefined}
                             />
                             {guide.label && (
-                                <text x={width - pad.right - 4} y={sy(guide.y) - 5} textAnchor="end" className="fill-gm-ink-soft text-[11px]">
+                                <text
+                                    x={width - pad.right - 4}
+                                    y={sy(guide.y) - 5}
+                                    textAnchor="end"
+                                    className="fill-gm-ink-soft text-[11px]">
                                     {guide.label}
                                 </text>
                             )}
@@ -169,7 +212,15 @@ export function Chart({
                     .map(guide => (
                         <span key={`g${guide.label}`} className="text-gm-ink-soft inline-flex items-center gap-1.5">
                             <svg width="18" height="6" aria-hidden="true">
-                                <line x1="0" x2="18" y1="3" y2="3" className={guide.tone} strokeWidth={2} strokeDasharray="4 3" />
+                                <line
+                                    x1="0"
+                                    x2="18"
+                                    y1="3"
+                                    y2="3"
+                                    className={guide.tone}
+                                    strokeWidth={2}
+                                    strokeDasharray="4 3"
+                                />
                             </svg>
                             {guide.label}
                         </span>

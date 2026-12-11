@@ -11,7 +11,8 @@ export const coreEn = {
     "nav.achievements": "Achievements",
     "nav.cheatsheet": "Formulas",
     "cheatsheet.title": "Robotics formula sheet",
-    "cheatsheet.intro": "The formulas and rules of thumb from the courses: electronics, transforms, kinematics, control. Every one with its units.",
+    "cheatsheet.intro":
+        "The formulas and rules of thumb from the courses: electronics, transforms, kinematics, control. Every one with its units.",
     "nav.language": "Language",
     "nav.xp": "{xp} XP",
     "nav.starOnGithub": "Star us on GitHub",
@@ -52,13 +53,16 @@ export const coreEn = {
         "Start where you are. A course opens when you finish the one before it, or when the placement question sends you ahead.",
     "home.practice.title": "Practice, not just reading",
     "home.practice.arm.title": "Move robot arms",
-    "home.practice.arm.text": "Drive joints with sliders, then compute the angles yourself and watch the arm land on the target.",
+    "home.practice.arm.text":
+        "Drive joints with sliders, then compute the angles yourself and watch the arm land on the target.",
     "home.practice.circuit.title": "Size real circuits",
-    "home.practice.circuit.text": "Pick resistors from the E12 series for LEDs and dividers, flip H-bridge switches without a short.",
+    "home.practice.circuit.text":
+        "Pick resistors from the E12 series for LEDs and dividers, flip H-bridge switches without a short.",
     "home.practice.pid.title": "Tune controllers",
     "home.practice.pid.text": "Slide Kp, Ki and Kd and watch the step response redraw until it meets the spec.",
     "home.practice.calc.title": "Calculate with a calculator",
-    "home.practice.calc.text": "From the advanced course on, a scientific calculator with sin, atan2 and degrees is built in.",
+    "home.practice.calc.text":
+        "Where the numbers get harder, a scientific calculator with sin, atan2 and degrees is built in.",
     "home.labLink": "Open the lab: every model, free play",
     "home.heroLabel": "A robot arm that follows the point you touch, solved with inverse kinematics",
     "home.heroOut": "out of reach",
@@ -105,7 +109,8 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "nav.achievements": "Erfolge",
     "nav.cheatsheet": "Formeln",
     "cheatsheet.title": "Robotik-Formelsammlung",
-    "cheatsheet.intro": "Die Formeln und Faustregeln aus den Kursen: Elektronik, Transformationen, Kinematik, Regelung. Jede mit ihren Einheiten.",
+    "cheatsheet.intro":
+        "Die Formeln und Faustregeln aus den Kursen: Elektronik, Transformationen, Kinematik, Regelung. Jede mit ihren Einheiten.",
     "nav.language": "Sprache",
     "nav.xp": "{xp} XP",
     "nav.starOnGithub": "Gib uns einen Stern auf GitHub",
@@ -121,7 +126,8 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "account.nav.status.offline": "Offline, dein Fortschritt wird später gespeichert",
     "account.nav.status.paused": "Speichern pausiert",
 
-    "footer.tagline": "Wie Roboter messen, sich bewegen und ihr Ziel halten: Elektronik, Mathe und Regelung zum Anfassen.",
+    "footer.tagline":
+        "Wie Roboter messen, sich bewegen und ihr Ziel halten: Elektronik, Mathe und Regelung zum Anfassen.",
     "footer.privacy":
         "Alles läuft in deinem Browser. Antworten und Fortschritt bleiben auf deinem Gerät, solange du dich nicht anmeldest.",
     "footer.nav": "Navigation im Fußbereich",
@@ -146,13 +152,17 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Starte dort, wo du stehst. Ein Kurs öffnet sich, wenn du den vorherigen abgeschlossen hast oder die Einstiegsfrage dich weiterschickt.",
     "home.practice.title": "Üben statt nur lesen",
     "home.practice.arm.title": "Roboterarme bewegen",
-    "home.practice.arm.text": "Steuere die Gelenke mit Schiebereglern, dann berechne die Winkel selbst und sieh den Arm im Ziel landen.",
+    "home.practice.arm.text":
+        "Steuere die Gelenke mit Schiebereglern, dann berechne die Winkel selbst und sieh den Arm im Ziel landen.",
     "home.practice.circuit.title": "Echte Schaltungen dimensionieren",
-    "home.practice.circuit.text": "Wähle Widerstände aus der E12-Reihe für LEDs und Teiler, schalte H-Brücken ohne Kurzschluss.",
+    "home.practice.circuit.text":
+        "Wähle Widerstände aus der E12-Reihe für LEDs und Teiler, schalte H-Brücken ohne Kurzschluss.",
     "home.practice.pid.title": "Regler einstellen",
-    "home.practice.pid.text": "Schiebe Kp, Ki und Kd und sieh, wie sich die Sprungantwort neu zeichnet, bis sie die Vorgaben erfüllt.",
+    "home.practice.pid.text":
+        "Schiebe Kp, Ki und Kd und sieh, wie sich die Sprungantwort neu zeichnet, bis sie die Vorgaben erfüllt.",
     "home.practice.calc.title": "Mit Taschenrechner rechnen",
-    "home.practice.calc.text": "Ab dem Fortgeschrittenen-Kurs ist ein wissenschaftlicher Rechner mit sin, atan2 und Grad eingebaut.",
+    "home.practice.calc.text":
+        "Wo die Zahlen schwieriger werden, ist ein wissenschaftlicher Rechner mit sin, atan2 und Grad eingebaut.",
     "home.labLink": "Zum Labor: alle Modelle zum freien Ausprobieren",
     "home.heroLabel": "Ein Roboterarm, der dem berührten Punkt folgt, gelöst mit inverser Kinematik",
     "home.heroOut": "außer Reichweite",

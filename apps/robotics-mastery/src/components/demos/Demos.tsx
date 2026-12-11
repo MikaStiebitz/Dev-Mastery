@@ -309,15 +309,14 @@ export function ArmIkDemo({ three = false }: { three?: boolean }) {
                 )}
             </Plane>
             <div className="grid gap-4">
-                <div role="radiogroup" aria-label={t("arm.elbow")} className="border-gm-line inline-flex w-fit rounded-full border-2 p-0.5">
+                <div role="group" aria-label={t("arm.elbow")} className="border-gm-line inline-flex w-fit rounded-full border-2 p-0.5">
                     {(["up", "down"] as const).map(option => (
                         <button
                             key={option}
                             type="button"
-                            role="radio"
-                            aria-checked={elbow === option}
+                            aria-pressed={elbow === option}
                             onClick={() => setElbow(option)}
-                            className={`focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-full px-3.5 text-sm font-bold focus-visible:outline-2 ${elbow === option ? "bg-gm-cyan text-gm-void" : "text-gm-ink-soft hover:text-gm-ink"}`}>
+                            className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-full px-3.5 text-sm font-bold focus-visible:outline-2 ${elbow === option ? "bg-gm-cyan text-gm-void" : "text-gm-ink-soft hover:text-gm-ink"}`}>
                             {t(option === "up" ? "arm.elbowUp" : "arm.elbowDown")}
                         </button>
                     ))}

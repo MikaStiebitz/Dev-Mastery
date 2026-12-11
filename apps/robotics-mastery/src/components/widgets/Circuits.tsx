@@ -27,7 +27,15 @@ function Resistor({ x, y, vertical, label }: { x: number; y: number; vertical?: 
     const h = vertical ? 54 : 22;
     return (
         <g>
-            <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={3} className="fill-gm-night stroke-gm-cyan" strokeWidth={2.5} />
+            <rect
+                x={x - w / 2}
+                y={y - h / 2}
+                width={w}
+                height={h}
+                rx={3}
+                className="fill-gm-night stroke-gm-cyan"
+                strokeWidth={2.5}
+            />
             <text
                 x={vertical ? x + 18 : x}
                 y={vertical ? y + 4 : y - 18}
@@ -66,7 +74,11 @@ function Ground({ x, y }: { x: number; y: number }) {
 
 function Frame({ label, children, height = 230 }: { label: string; children: ReactNode; height?: number }) {
     return (
-        <svg viewBox={`0 0 340 ${height}`} role="img" aria-label={label} className="gm-inset mx-auto block h-auto w-full max-w-md">
+        <svg
+            viewBox={`0 0 340 ${height}`}
+            role="img"
+            aria-label={label}
+            className="gm-inset mx-auto block h-auto w-full max-w-md">
             <g aria-hidden="true">{children}</g>
         </svg>
     );
@@ -100,7 +112,15 @@ export function DividerSchematic({
             <Battery x={60} y={114} label={volts(vin)} />
             <Wire d="M170 118 H262" />
             <circle cx={170} cy={118} r={4.5} className="fill-gm-grape-hi" />
-            <rect x={262} y={104} width={56} height={28} rx={6} className="fill-gm-deep stroke-gm-line" strokeWidth={2} />
+            <rect
+                x={262}
+                y={104}
+                width={56}
+                height={28}
+                rx={6}
+                className="fill-gm-deep stroke-gm-line"
+                strokeWidth={2}
+            />
             <text x={290} y={123} textAnchor="middle" className="fill-gm-ink-soft text-[12px] font-bold">
                 ADC
             </text>
@@ -138,7 +158,11 @@ export function LedSchematic({
             <Resistor x={143} y={30} label={`R ${formatOhms(resistor, language)}`} />
             <Wire d="M170 30 H250 V86" />
             {/* LED: anode on top, cathode bar below, pointing down the current's way. */}
-            <polygon points="234,86 266,86 250,114" className={blown ? "fill-gm-coral" : "fill-gm-night stroke-gm-cyan"} strokeWidth={2.5} />
+            <polygon
+                points="234,86 266,86 250,114"
+                className={blown ? "fill-gm-coral" : "fill-gm-night stroke-gm-cyan"}
+                strokeWidth={2.5}
+            />
             <line x1={234} x2={266} y1={116} y2={116} className="stroke-gm-cyan" strokeWidth={3} />
             <circle cx={250} cy={100} r={26} className="fill-gm-cyan" opacity={blown ? 0 : glow * 0.45} />
             <g className="stroke-gm-cyan" strokeWidth={2} opacity={0.3 + glow * 0.7}>
@@ -198,7 +222,11 @@ export function BridgeSchematic({
     const flow = state === "forward" ? "forward" : state === "reverse" ? "reverse" : null;
     const supplyLive = flow ? "on" : undefined;
     return (
-        <svg viewBox="0 0 340 250" role="img" aria-label={label} className="gm-inset mx-auto block h-auto w-full max-w-md">
+        <svg
+            viewBox="0 0 340 250"
+            role="img"
+            aria-label={label}
+            className="gm-inset mx-auto block h-auto w-full max-w-md">
             <g aria-hidden="true">
                 <text x={170} y={16} textAnchor="middle" className="fill-gm-ink-soft text-[12px] font-bold">
                     + V
@@ -242,7 +270,14 @@ export function BridgeSchematic({
                     />
                 )}
                 <defs>
-                    <marker id="bridge-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <marker
+                        id="bridge-arrow"
+                        viewBox="0 0 10 10"
+                        refX="6"
+                        refY="5"
+                        markerWidth="6"
+                        markerHeight="6"
+                        orient="auto">
                         <path d="M0 0 L10 5 L0 10 z" className="fill-gm-lime" />
                     </marker>
                 </defs>
@@ -278,7 +313,8 @@ export function BridgeSchematic({
                             y={mid + 4}
                             textAnchor={sw.x < 170 ? "end" : "start"}
                             className={`text-[12px] font-bold ${closed ? "fill-gm-cyan" : "fill-gm-ink-dim"}`}>
-                            {names[sw.key]}
+                            {/* Only "S1" in the drawing: the full name ("S1 high left") does not fit beside the switch; the buttons carry it. */}
+                            {names[sw.key].split(" ")[0]}
                         </text>
                     </g>
                 );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { RichText } from "~/components/RichText";
 import type { QuizLevel } from "~/content/types";
@@ -17,6 +17,12 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
     const [checked, setChecked] = useState(false);
     const [mistakes, setMistakes] = useState(0);
     const [done, setDone] = useState(false);
+    // True once the learner has moved on: from then on a new question takes the keyboard focus.
+    const [moved, setMoved] = useState(false);
+    const result = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (done) result.current?.focus();
+    }, [done]);
 
     const question = level.questions[index]!;
     const last = index === level.questions.length - 1;
@@ -33,12 +39,14 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
             onSolved(mistakes);
             return;
         }
+        setMoved(true);
         setIndex(index + 1);
         setPicked([]);
         setChecked(false);
     };
 
     const restart = () => {
+        setMoved(true);
         setIndex(0);
         setPicked([]);
         setChecked(false);
@@ -48,7 +56,7 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
 
     if (done) {
         return (
-            <div className="gm-panel p-6 text-center" role="status">
+            <div ref={result} tabIndex={-1} className="gm-panel p-6 text-center outline-none" role="status">
                 <p className="font-display text-gm-ink text-2xl">
                     {t("quiz.result", {
                         right: level.questions.length - Math.min(mistakes, level.questions.length),
@@ -80,6 +88,7 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
                 onChange={setPicked}
                 revealed={checked}
                 disabled={checked}
+                focusOnMount={moved}
             />
             {checked && (
                 <div

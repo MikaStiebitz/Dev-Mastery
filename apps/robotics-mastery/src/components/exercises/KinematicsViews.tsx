@@ -12,7 +12,7 @@ import { ease, useTween } from "~/components/widgets/useTween";
 import type { ArmExercise, DriveExercise, FrameExercise } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
 import { formatNumber } from "~/lib/calc";
-import { allOk, armChecks, driveResult, frameChecks, readNumber } from "~/lib/exercises";
+import { allOk, armChecks, DRIVE_BODY, driveResult, frameChecks, readNumber } from "~/lib/exercises";
 import { distance, forwardKinematics, poseMatrix, transformPoint, type DriveSegment, type Pose2 } from "~/lib/robotics";
 
 import { CheckRow, ExerciseFrame } from "./ExerciseFrame";
@@ -34,11 +34,15 @@ export function MatrixView({ rows, label }: { rows: number[][]; label: string })
     const { language } = useI18n();
     return (
         <figure className="flex items-center gap-3">
-            <figcaption className="text-gm-ink-soft font-[family-name:var(--font-code)] text-sm font-bold">{label} =</figcaption>
+            <figcaption className="text-gm-ink-soft font-[family-name:var(--font-code)] text-sm font-bold">
+                {label} =
+            </figcaption>
             <div className="border-gm-ink-soft relative grid grid-cols-3 gap-x-3 gap-y-0.5 border-x-2 px-2 py-1 font-[family-name:var(--font-code)] text-sm tabular-nums">
                 {rows.flatMap((row, r) =>
                     row.map((value, c) => (
-                        <span key={`${r}${c}`} className={`text-end ${c === 2 && r < 2 ? "text-gm-cyan" : "text-gm-ink"}`}>
+                        <span
+                            key={`${r}${c}`}
+                            className={`text-end ${c === 2 && r < 2 ? "text-gm-cyan" : "text-gm-ink"}`}>
                             {formatNumber(Math.abs(value) < 5e-4 ? 0 : value, language, 3)}
                         </span>
                     )),
@@ -56,10 +60,7 @@ export function FrameView({ exercise, onSolved }: { exercise: FrameExercise; onS
     const [mistakes, setMistakes] = useState(0);
     const [solved, setSolved] = useState(false);
     const [message, setMessage] = useState("");
-    const view = useMemo(
-        () => fitView([exercise.target, [exercise.start.x, exercise.start.y], [5, 4]], 1),
-        [exercise],
-    );
+    const view = useMemo(() => fitView([exercise.target, [exercise.start.x, exercise.start.y], [5, 4]], 1), [exercise]);
     const landed = transformPoint(pose, exercise.point);
     const checks = frameChecks(exercise, pose);
     const fmt = (value: number) => formatNumber(value, language, 3);
@@ -109,22 +110,68 @@ export function FrameView({ exercise, onSolved }: { exercise: FrameExercise; onS
                                 strokeDasharray="4 3"
                                 aria-hidden="true"
                             />
-                            <circle cx={map.x(landed[0])} cy={map.y(landed[1])} r={6} className="fill-gm-cyan stroke-gm-void" strokeWidth={2} aria-hidden="true" />
-                            <text x={map.x(landed[0]) + 9} y={map.y(landed[1]) - 8} className="fill-gm-cyan text-[12px] font-bold" aria-hidden="true">
+                            <circle
+                                cx={map.x(landed[0])}
+                                cy={map.y(landed[1])}
+                                r={6}
+                                className="fill-gm-cyan stroke-gm-void"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                            />
+                            <text
+                                x={map.x(landed[0]) + 9}
+                                y={map.y(landed[1]) - 8}
+                                className="fill-gm-cyan text-[12px] font-bold"
+                                aria-hidden="true">
                                 p
                             </text>
                         </>
                     )}
                 </Plane>
                 <div className="grid gap-4">
-                    <Slider label={t("frame.theta")} value={pose.theta} min={-180} max={180} step={5} onChange={theta => set({ theta })} format={v => `${v}°`} language={language} disabled={solved} />
-                    <Slider label={t("frame.tx")} value={pose.x} min={-4} max={8} step={0.5} onChange={x => set({ x })} language={language} disabled={solved} />
-                    <Slider label={t("frame.ty")} value={pose.y} min={-4} max={8} step={0.5} onChange={y => set({ y })} language={language} disabled={solved} />
+                    <Slider
+                        label={t("frame.theta")}
+                        value={pose.theta}
+                        min={-180}
+                        max={180}
+                        step={5}
+                        onChange={theta => set({ theta })}
+                        format={v => `${v}°`}
+                        language={language}
+                        disabled={solved}
+                    />
+                    <Slider
+                        label={t("frame.tx")}
+                        value={pose.x}
+                        min={-4}
+                        max={8}
+                        step={0.5}
+                        onChange={x => set({ x })}
+                        language={language}
+                        disabled={solved}
+                    />
+                    <Slider
+                        label={t("frame.ty")}
+                        value={pose.y}
+                        min={-4}
+                        max={8}
+                        step={0.5}
+                        onChange={y => set({ y })}
+                        language={language}
+                        disabled={solved}
+                    />
                     <MatrixView rows={poseMatrix(pose)} label="T" />
                     <Readout
                         items={[
-                            { label: t("frame.local"), value: `(${fmt(exercise.point[0])}; ${fmt(exercise.point[1])})` },
-                            { label: t("frame.world"), value: `(${fmt(landed[0])}; ${fmt(landed[1])})`, tone: "text-gm-cyan" },
+                            {
+                                label: t("frame.local"),
+                                value: `(${fmt(exercise.point[0])}; ${fmt(exercise.point[1])})`,
+                            },
+                            {
+                                label: t("frame.world"),
+                                value: `(${fmt(landed[0])}; ${fmt(landed[1])})`,
+                                tone: "text-gm-cyan",
+                            },
                         ]}
                     />
                 </div>
@@ -158,13 +205,17 @@ export function ArmView({ exercise, onSolved }: { exercise: ArmExercise; onSolve
     const [solved, setSolved] = useState(false);
     const [message, setMessage] = useState("");
     const [attempted, setAttempted] = useState(false);
+    const [flagUnreadable, setFlagUnreadable] = useState(false);
     const tween = useTween(700);
     const view = useMemo(() => armView(exercise.links), [exercise.links]);
     const target = exercise.targets[index] ?? exercise.targets[exercise.targets.length - 1]!;
     const fmt = (value: number, digits = 3) => formatNumber(value, language, digits);
 
     // While moving, draw the arm between the old and the new angles.
-    const shown = exercise.input === "angles" && tween.running ? from.map((a, i) => a + (goal[i]! - a) * ease(tween.progress)) : angles;
+    const shown =
+        exercise.input === "angles" && tween.running
+            ? from.map((a, i) => a + (goal[i]! - a) * ease(tween.progress))
+            : angles;
     const { points, heading } = forwardKinematics(exercise.links, shown);
     const tip = points[points.length - 1]!;
     const checks = armChecks(exercise, index, shown);
@@ -191,10 +242,14 @@ export function ArmView({ exercise, onSolved }: { exercise: ArmExercise; onSolve
         }
     };
 
+    const readAngle = (text: string) => readNumber(text, Boolean(exercise.calculator), "deg", "°");
     const move = () => {
-        const parsed = typed.map(text => readNumber(text, Boolean(exercise.calculator)));
+        if (solved || tween.running) return;
+        const parsed = typed.map(readAngle);
         if (parsed.some(item => !item.ok)) {
-            setMessage(t("number.fillAll"));
+            const unreadable = parsed.some(item => !item.ok && item.reason !== "empty");
+            setFlagUnreadable(unreadable);
+            setMessage(t(unreadable ? "number.unreadable" : "number.fillAll"));
             return;
         }
         const values = parsed.map(item => (item.ok ? item.value : 0));
@@ -215,9 +270,18 @@ export function ArmView({ exercise, onSolved }: { exercise: ArmExercise; onSolve
     };
 
     return (
-        <ExerciseFrame heading={t(live ? "kind.arm-fk" : "kind.arm-ik")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
+        <ExerciseFrame
+            heading={t(live ? "kind.arm-fk" : "kind.arm-ik")}
+            lead={exercise.scenario}
+            solved={solved}
+            explain={exercise.explain}>
             {exercise.targets.length > 1 && (
-                <p className="text-gm-cyan text-sm font-bold">{t("arm.targetOf", { index: Math.min(index + 1, exercise.targets.length), count: exercise.targets.length })}</p>
+                <p className="text-gm-cyan text-sm font-bold">
+                    {t("arm.targetOf", {
+                        index: Math.min(index + 1, exercise.targets.length),
+                        count: exercise.targets.length,
+                    })}
+                </p>
             )}
             <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-start">
                 <Plane view={view} language={language} label={t("arm.planeLabel")}>
@@ -254,10 +318,15 @@ export function ArmView({ exercise, onSolved }: { exercise: ArmExercise; onSolve
                                   compact
                                   label={`θ${i + 1}`}
                                   value={text}
-                                  onChange={value => setTyped(current => current.map((v, k) => (k === i ? value : v)))}
+                                  onChange={value => {
+                                      setTyped(current => current.map((v, k) => (k === i ? value : v)));
+                                      setFlagUnreadable(false);
+                                  }}
                                   unit="°"
                                   expressions={Boolean(exercise.calculator)}
+                                  state={flagUnreadable && text.trim() !== "" && !readAngle(text).ok ? "invalid" : null}
                                   disabled={solved || tween.running}
+                                  onEnter={move}
                               />
                           ))}
                     <Readout
@@ -267,19 +336,31 @@ export function ArmView({ exercise, onSolved }: { exercise: ArmExercise; onSolve
                             ...(joints === 3 ? [{ label: t("arm.heading"), value: `${fmt(heading)}°` }] : []),
                         ]}
                     />
-                    <p className="text-gm-ink-dim text-xs">{t("arm.links", { links: exercise.links.map(l => fmt(l)).join(" · ") })}</p>
+                    <p className="text-gm-ink-dim text-xs">
+                        {t("arm.links", { links: exercise.links.map(l => fmt(l)).join(" · ") })}
+                    </p>
                 </div>
             </div>
             {exercise.calculator && <Calculator />}
             <Requirements
                 title={t("exercise.requirements")}
-                items={checks.map(check => ({ id: check.id, label: labels[check.id]!, ok: live || (attempted && !tween.running) ? check.ok : null }))}
+                items={checks.map(check => ({
+                    id: check.id,
+                    label: labels[check.id]!,
+                    ok: live || (attempted && !tween.running) ? check.ok : null,
+                }))}
             />
             {!solved &&
                 (live ? (
                     <CheckRow onCheck={() => evaluate(angles)} message={message} mistakes={mistakes} />
                 ) : (
-                    <CheckRow onCheck={move} message={message} mistakes={mistakes} label={t("arm.move")} disabled={tween.running} />
+                    <CheckRow
+                        onCheck={move}
+                        message={message}
+                        mistakes={mistakes}
+                        label={t("arm.move")}
+                        disabled={tween.running}
+                    />
                 ))}
         </ExerciseFrame>
     );
@@ -318,14 +399,18 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
     }, [exercise]);
 
     const parsedRows = rows.map(row => ({
-        left: readNumber(row.left, expressions),
-        right: readNumber(row.right, expressions),
-        time: readNumber(row.time, expressions),
+        left: readNumber(row.left, expressions, "deg", "m/s"),
+        right: readNumber(row.right, expressions, "deg", "m/s"),
+        time: readNumber(row.time, expressions, "deg", "s"),
     }));
 
     const drive = () => {
-        if (parsedRows.some(row => !row.left.ok || !row.right.ok || !row.time.ok)) {
-            setMessage(t("number.fillAll"));
+        if (solved || tween.running) return;
+        const cells = parsedRows.flatMap(row => [row.left, row.right, row.time]);
+        if (cells.some(cell => !cell.ok)) {
+            setMessage(
+                t(cells.some(cell => !cell.ok && cell.reason !== "empty") ? "number.unreadable" : "number.fillAll"),
+            );
             return;
         }
         const segments: DriveSegment[] = parsedRows.map(row => ({
@@ -352,7 +437,11 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
     const visible = path ? path.slice(0, Math.max(1, Math.ceil(path.length * tween.progress))) : null;
     const robot = visible ? visible[visible.length - 1]! : exercise.start;
     const labels: Record<string, string> = {
-        position: t("drive.req.position", { x: fmt(exercise.goal.x), y: fmt(exercise.goal.y), tol: fmt(exercise.tolerance.position) }),
+        position: t("drive.req.position", {
+            x: fmt(exercise.goal.x),
+            y: fmt(exercise.goal.y),
+            tol: fmt(exercise.tolerance.position),
+        }),
         heading: t("drive.req.heading", { angle: fmt(exercise.goal.theta), tol: fmt(exercise.tolerance.heading) }),
         obstacles: t("drive.req.obstacles"),
         speed: t("drive.req.speed", { max: fmt(exercise.maxSpeed) }),
@@ -360,82 +449,109 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
     const requirementIds = ["position", "heading", ...(exercise.obstacles?.length ? ["obstacles"] : []), "speed"];
 
     return (
-        <ExerciseFrame heading={t("kind.diffdrive")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
+        <ExerciseFrame
+            heading={t("kind.diffdrive")}
+            lead={exercise.scenario}
+            solved={solved}
+            explain={exercise.explain}>
             <Plane view={view} grid={0.5} labelEvery={2} language={language} label={t("drive.planeLabel")}>
                 {map => (
                     <>
                         {(exercise.obstacles ?? []).map((box, i) => (
                             <Obstacle key={i} map={map} box={box} />
                         ))}
-                        <DriveRobot map={map} pose={exercise.goal} ghost size={exercise.wheelBase * 1.2} />
+                        <DriveRobot map={map} pose={exercise.goal} ghost size={exercise.wheelBase * DRIVE_BODY} />
                         {visible && <PathLine map={map} path={visible} />}
-                        <DriveRobot map={map} pose={robot} size={exercise.wheelBase * 1.2} />
+                        <DriveRobot map={map} pose={robot} size={exercise.wheelBase * DRIVE_BODY} />
                     </>
                 )}
             </Plane>
             <p className="text-gm-ink-dim text-sm">
-                {t("drive.setup", { b: fmt(exercise.wheelBase), max: fmt(exercise.maxSpeed), segments: exercise.maxSegments })}
+                {t("drive.setup", {
+                    b: fmt(exercise.wheelBase),
+                    max: fmt(exercise.maxSpeed),
+                    segments: exercise.maxSegments,
+                })}
             </p>
-            <div className="gm-inset gm-scroll overflow-x-auto p-3">
-                <table className="w-full min-w-[34rem] text-sm">
-                    <thead>
-                        <tr className="text-gm-ink-dim text-start text-xs font-bold tracking-wide uppercase">
-                            <th className="px-1 pb-1 text-start">#</th>
-                            <th className="px-1 pb-1 text-start">{t("drive.left")}</th>
-                            <th className="px-1 pb-1 text-start">{t("drive.right")}</th>
-                            <th className="px-1 pb-1 text-start">{t("drive.time")}</th>
-                            <th className="px-1 pb-1 text-start">v · ω</th>
-                            <th className="px-1 pb-1" />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((row, i) => {
-                            const p = parsedRows[i]!;
-                            const v = p.left.ok && p.right.ok ? (p.left.value + p.right.value) / 2 : null;
-                            const w = p.left.ok && p.right.ok ? ((p.right.value - p.left.value) / exercise.wheelBase) * (180 / Math.PI) : null;
-                            const field = (key: keyof SegmentText, label: string) => (
-                                <input
-                                    aria-label={`${label} ${i + 1}`}
-                                    value={row[key]}
-                                    onChange={event => setRows(current => current.map((r, k) => (k === i ? { ...r, [key]: event.target.value } : r)))}
-                                    disabled={solved || tween.running}
-                                    inputMode={expressions ? "text" : "decimal"}
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    aria-invalid={row[key].trim() !== "" && !p[key].ok ? true : undefined}
-                                    className="gm-field w-28 px-2! py-1.5! font-[family-name:var(--font-code)] tabular-nums"
-                                />
-                            );
+            <div className="gm-inset p-3">
+                <ol className="grid gap-3">
+                    {rows.map((row, i) => {
+                        const p = parsedRows[i]!;
+                        const v = p.left.ok && p.right.ok ? (p.left.value + p.right.value) / 2 : null;
+                        const w =
+                            p.left.ok && p.right.ok
+                                ? ((p.right.value - p.left.value) / exercise.wheelBase) * (180 / Math.PI)
+                                : null;
+                        const field = (key: keyof SegmentText, label: string) => {
+                            const unreadable = row[key].trim() !== "" && !p[key].ok;
                             return (
-                                <tr key={i}>
-                                    <td className="text-gm-ink-dim px-1 py-1 font-bold">{i + 1}</td>
-                                    <td className="px-1 py-1">{field("left", t("drive.left"))}</td>
-                                    <td className="px-1 py-1">{field("right", t("drive.right"))}</td>
-                                    <td className="px-1 py-1">{field("time", t("drive.time"))}</td>
-                                    <td className="text-gm-ink-soft px-1 py-1 font-[family-name:var(--font-code)] text-xs tabular-nums">
-                                        {v === null || w === null ? "–" : `${fmt(v)} m/s · ${fmt(w)} °/s`}
-                                    </td>
-                                    <td className="px-1 py-1 text-end">
-                                        {rows.length > 1 && !solved && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setRows(current => current.filter((_, k) => k !== i))}
-                                                aria-label={t("drive.remove", { index: i + 1 })}
-                                                className="text-gm-ink-dim hover:text-gm-coral focus-visible:outline-gm-cyan inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2">
-                                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                            </button>
-                                        )}
-                                    </td>
-                                </tr>
+                                <label className="flex min-w-0 flex-col justify-end gap-1">
+                                    <span className="text-gm-ink-dim text-xs leading-tight font-bold">{label}</span>
+                                    <input
+                                        aria-label={`${label} ${i + 1}`}
+                                        value={row[key]}
+                                        onChange={event =>
+                                            setRows(current =>
+                                                current.map((r, k) =>
+                                                    k === i ? { ...r, [key]: event.target.value } : r,
+                                                ),
+                                            )
+                                        }
+                                        onKeyDown={event => {
+                                            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                                                event.preventDefault();
+                                                drive();
+                                            }
+                                        }}
+                                        disabled={solved || tween.running}
+                                        inputMode={expressions ? "text" : "decimal"}
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        aria-invalid={unreadable ? true : undefined}
+                                        className={`gm-field min-h-10 px-2! py-1.5! font-[family-name:var(--font-code)] tabular-nums ${unreadable ? "border-gm-coral-edge!" : ""}`}
+                                    />
+                                </label>
                             );
-                        })}
-                    </tbody>
-                </table>
+                        };
+                        return (
+                            <li
+                                key={i}
+                                className="border-gm-line grid gap-2 border-b border-dashed pb-3 last:border-b-0 last:pb-0">
+                                <div className="flex min-h-10 items-center justify-between gap-2">
+                                    <p className="text-gm-ink text-sm font-bold">
+                                        {t("drive.segment", { index: i + 1 })}
+                                    </p>
+                                    {rows.length > 1 && !solved && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setRows(current => current.filter((_, k) => k !== i))}
+                                            disabled={tween.running}
+                                            aria-label={t("drive.remove", { index: i + 1 })}
+                                            className="text-gm-ink-dim hover:text-gm-coral focus-visible:outline-gm-cyan inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50">
+                                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="grid max-w-xl grid-cols-3 gap-2">
+                                    {field("left", t("drive.left"))}
+                                    {field("right", t("drive.right"))}
+                                    {field("time", t("drive.time"))}
+                                </div>
+                                <p className="text-gm-ink-soft font-[family-name:var(--font-code)] text-xs tabular-nums">
+                                    {v === null || w === null
+                                        ? "v = – · ω = –"
+                                        : `v = ${fmt(v)} m/s · ω = ${fmt(w)} °/s`}
+                                </p>
+                            </li>
+                        );
+                    })}
+                </ol>
                 {rows.length < exercise.maxSegments && !solved && (
                     <button
                         type="button"
                         onClick={() => setRows(current => [...current, { left: "", right: "", time: "" }])}
-                        className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan mt-2 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-1 text-sm font-bold focus-visible:outline-2">
+                        disabled={tween.running}
+                        className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan mt-2 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-1 text-sm font-bold focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50">
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         {t("drive.add")}
                     </button>
@@ -445,16 +561,32 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
             {path && !tween.running && (
                 <Readout
                     items={[
-                        { label: t("drive.end"), value: `(${fmt(path[path.length - 1]!.x)}; ${fmt(path[path.length - 1]!.y)})`, tone: "text-gm-cyan" },
+                        {
+                            label: t("drive.end"),
+                            value: `(${fmt(path[path.length - 1]!.x)}; ${fmt(path[path.length - 1]!.y)})`,
+                            tone: "text-gm-cyan",
+                        },
                         { label: t("drive.endHeading"), value: `${fmt(path[path.length - 1]!.theta)}°` },
                     ]}
                 />
             )}
             <Requirements
                 title={t("exercise.requirements")}
-                items={requirementIds.map(id => ({ id, label: labels[id]!, ok: checks?.find(check => check.id === id)?.ok ?? null }))}
+                items={requirementIds.map(id => ({
+                    id,
+                    label: labels[id]!,
+                    ok: checks?.find(check => check.id === id)?.ok ?? null,
+                }))}
             />
-            {!solved && <CheckRow onCheck={drive} message={message} mistakes={mistakes} label={t("drive.run")} disabled={tween.running} />}
+            {!solved && (
+                <CheckRow
+                    onCheck={drive}
+                    message={message}
+                    mistakes={mistakes}
+                    label={t("drive.run")}
+                    disabled={tween.running}
+                />
+            )}
         </ExerciseFrame>
     );
 }

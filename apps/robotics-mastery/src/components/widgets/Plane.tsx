@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useRef, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+    type PointerEvent as ReactPointerEvent,
+    type RefObject,
+} from "react";
 
 import { formatNumber } from "~/lib/calc";
 
@@ -33,6 +41,29 @@ export function makeMapper(view: View, width: number): Mapper {
         height,
         view,
     };
+}
+
+/**
+ * The width a drawing has on screen, so that it is laid out in real pixels: on a phone the labels
+ * and marks keep their size instead of shrinking with the picture. Never more than `max` (on a
+ * wide screen the drawing simply scales up), and `max` until it is measured (server render, tests).
+ */
+export function useFittedWidth<T extends Element>(max: number, min = 240): [RefObject<T | null>, number] {
+    const ref = useRef<T>(null);
+    const [width, setWidth] = useState(max);
+    useEffect(() => {
+        const node = ref.current;
+        if (!node || typeof ResizeObserver === "undefined") return;
+        const measure = () => {
+            const box = node.clientWidth || node.getBoundingClientRect().width;
+            if (box > 0) setWidth(Math.round(Math.min(max, Math.max(min, box))));
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [max, min]);
+    return [ref, width];
 }
 
 function ticks(min: number, max: number, step: number): number[] {
@@ -68,8 +99,8 @@ export function Plane({
     onPoint?: (point: [number, number]) => void;
     children: (map: Mapper) => ReactNode;
 }) {
-    const map = makeMapper(view, width);
-    const svgRef = useRef<SVGSVGElement>(null);
+    const [svgRef, fitted] = useFittedWidth<SVGSVGElement>(width);
+    const map = makeMapper(view, fitted);
     const dragging = useRef(false);
 
     const report = useCallback(
@@ -132,17 +163,32 @@ export function Plane({
                     />
                 ))}
                 {view.yMin <= 0 && view.yMax >= 0 && (
-                    <line x1={0} x2={map.width} y1={map.y(0)} y2={map.y(0)} className="stroke-gm-line" strokeWidth={2} />
+                    <line
+                        x1={0}
+                        x2={map.width}
+                        y1={map.y(0)}
+                        y2={map.y(0)}
+                        className="stroke-gm-line"
+                        strokeWidth={2}
+                    />
                 )}
                 {view.xMin <= 0 && view.xMax >= 0 && (
-                    <line y1={0} y2={map.height} x1={map.x(0)} x2={map.x(0)} className="stroke-gm-line" strokeWidth={2} />
+                    <line
+                        y1={0}
+                        y2={map.height}
+                        x1={map.x(0)}
+                        x2={map.x(0)}
+                        className="stroke-gm-line"
+                        strokeWidth={2}
+                    />
                 )}
                 {xs.filter(isLabelled).map(value => (
                     <text
                         key={`lx${value}`}
-                        x={map.x(value)}
+                        // A label on the left or right edge is aligned inwards, so "−1" is not cut in half.
+                        x={Math.min(map.width - 3, Math.max(3, map.x(value)))}
                         y={Math.min(map.height - 4, Math.max(12, map.y(0) + 14))}
-                        textAnchor="middle"
+                        textAnchor={map.x(value) < 10 ? "start" : map.x(value) > map.width - 10 ? "end" : "middle"}
                         className="fill-gm-ink-dim text-[11px] tabular-nums">
                         {formatNumber(value, language)}
                     </text>
@@ -151,13 +197,18 @@ export function Plane({
                     <text
                         key={`ly${value}`}
                         x={Math.min(map.width - 4, Math.max(4, map.x(0) - 6))}
-                        y={map.y(value) + 4}
+                        // Kept inside the drawing at the top and bottom edge as well.
+                        y={Math.min(map.height - 3, Math.max(11, map.y(value) + 4))}
                         textAnchor={map.x(0) - 6 < 20 ? "start" : "end"}
                         className="fill-gm-ink-dim text-[11px] tabular-nums">
                         {formatNumber(value, language)}
                     </text>
                 ))}
-                <text x={map.width - 8} y={Math.max(14, map.y(0) - 6)} textAnchor="end" className="fill-gm-ink-dim text-[12px] italic">
+                <text
+                    x={map.width - 8}
+                    y={Math.max(14, map.y(0) - 6)}
+                    textAnchor="end"
+                    className="fill-gm-ink-dim text-[12px] italic">
                     {axisNames[0]}
                 </text>
                 <text x={Math.max(8, map.x(0) + 6)} y={14} className="fill-gm-ink-dim text-[12px] italic">
@@ -170,7 +221,15 @@ export function Plane({
 }
 
 /** A target marker: a ring with a cross, in the signature colour. */
-export function TargetMark({ map, point, reached }: { map: Mapper; point: readonly [number, number]; reached?: boolean }) {
+export function TargetMark({
+    map,
+    point,
+    reached,
+}: {
+    map: Mapper;
+    point: readonly [number, number];
+    reached?: boolean;
+}) {
     const cx = map.x(point[0]);
     const cy = map.y(point[1]);
     const tone = reached ? "stroke-gm-lime" : "stroke-gm-cyan";
