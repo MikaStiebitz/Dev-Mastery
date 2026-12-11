@@ -54,6 +54,10 @@ describe("the expression parser", () => {
         expect(value("lg(1000)")).toBe(3);
         expect(value("log(2;8)")).toBe(3);
         expect(value("log(2, 8)")).toBe(3);
+        expect(value("log_2(8)")).toBe(3);
+        expect(value("log_{10}(1000)")).toBeCloseTo(3, 12);
+        expect(value("½ + ¾")).toBe(1.25);
+        expect(value("2½")).toBe(2.5);
         expect(value("5!")).toBe(120);
         expect(value("nCr(5;2)")).toBe(10);
         expect(value("|-3|+abs(-2)")).toBe(5);
@@ -64,8 +68,23 @@ describe("the expression parser", () => {
         expect(value("1.5e-3")).toBe(0.0015);
     });
 
+    it("reads functions as they are written on paper", () => {
+        expect(parse("sin 2x")).toEqual(parse("sin(2x)"));
+        expect(value("sin 2x cos x", { x: 0.3 })).toBeCloseTo(Math.sin(0.6) * Math.cos(0.3));
+        expect(value("sin x cos x", { x: 0.3 })).toBeCloseTo(Math.sin(0.3) * Math.cos(0.3));
+        expect(value("sin^2(x) + cos^2(x)", { x: 1.234 })).toBeCloseTo(1);
+        expect(value("sin²(x)", { x: 0.5 })).toBeCloseTo(Math.sin(0.5) ** 2);
+        expect(value("cos^-1(0.5)", {}, "deg")).toBeCloseTo(60);
+        expect(value("√2x", { x: 3 })).toBeCloseTo(3 * Math.SQRT2);
+        expect(value("log10(1000)")).toBe(3);
+        expect(value("log2(8)")).toBe(3);
+        expect(value("log100")).toBe(2);
+        expect(value("x⁻¹", { x: 4 })).toBe(0.25);
+        expect(value("2¹⁰")).toBe(1024);
+    });
+
     it("rejects what it cannot read", () => {
-        for (const bad of ["", "2+", "(2+3", "2)", "*3", "sin()", "3 $ 4", "nCr(5)"]) {
+        for (const bad of ["", "2+", "(2+3", "2)", "*3", "sin()", "3 $ 4", "nCr(5)", "2 3", "1.5.2", "1 1/2"]) {
             expect(tryParse(bad), bad).toBeNull();
         }
     });

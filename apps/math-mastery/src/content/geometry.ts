@@ -109,8 +109,8 @@ export const GEOMETRY: readonly Level[] = [
                     ),
                     fields: [{ label: "$c =$", answer: `sqrt(${a * a + b * b})`, form: "exact" }],
                     explain: L(
-                        `$c = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}$`,
-                        `$c = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}$`,
+                        `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}${Number.isInteger(Math.sqrt(a * a + b * b)) ? ` = ${Math.sqrt(a * a + b * b)}` : ""}$`,
+                        `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}${Number.isInteger(Math.sqrt(a * a + b * b)) ? ` = ${Math.sqrt(a * a + b * b)}` : ""}$`,
                     ),
                 };
             }),
@@ -243,8 +243,8 @@ export const GEOMETRY: readonly Level[] = [
                     },
                     fields: [{ answer: round(H, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `$\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, $H = ${num(round(H, 2))}$ m`,
-                        `$\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, $H = ${num(round(H, 2))}$ m`,
+                        `The big post is $${a} + ${b} = ${a + b}$ m from $Z$. Same ratios: $\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, so $H = ${h === 1 ? "" : `${h} \\cdot `}\\frac{${a + b}}{${a}} ${Number.isInteger(H * 100) ? "=" : "\\approx"} ${num(round(H, 2))}$ m`,
+                        `Der große Pfosten steht $${a} + ${b} = ${a + b}$ m von $Z$ entfernt. Gleiche Verhältnisse: $\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, also $H = ${h === 1 ? "" : `${h} \\cdot `}\\frac{${a + b}}{${a}} ${Number.isInteger(H * 100) ? "=" : "\\approx"} ${num(round(H, 2))}$ m`,
                     ),
                 };
             }),
@@ -346,8 +346,8 @@ export const GEOMETRY: readonly Level[] = [
                     ),
                     fields: [{ answer: round(value, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `$\\tan\\alpha = \\frac{G}{A}$, so $A = \\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m`,
-                        `$\\tan\\alpha = \\frac{G}{A}$, also $A = \\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m`,
+                        `$\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}$, so the adjacent side is $\\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m`,
+                        `$\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}$, also ist die Ankathete $\\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m lang`,
                     ),
                 };
             }),
@@ -531,8 +531,8 @@ export const GEOMETRY: readonly Level[] = [
                     ),
                     fields: [{ answer: `${n}*pi/${d}`, form: "exact" }],
                     explain: L(
-                        `$${degrees}° \\cdot \\frac{\\pi}{180°} = ${n === 1 ? "" : n}${d === 1 ? "\\pi" : `\\frac{\\pi}{${d}}`}$`,
-                        `$${degrees}° \\cdot \\frac{\\pi}{180°} = ${n === 1 ? "" : n}${d === 1 ? "\\pi" : `\\frac{\\pi}{${d}}`}$`,
+                        `$${degrees}° \\cdot \\frac{\\pi}{180°} = ${d === 1 ? `${n === 1 ? "" : n}\\pi` : `\\frac{${n === 1 ? "" : n}\\pi}{${d}}`}$`,
+                        `$${degrees}° \\cdot \\frac{\\pi}{180°} = ${d === 1 ? `${n === 1 ? "" : n}\\pi` : `\\frac{${n === 1 ? "" : n}\\pi}{${d}}`}$`,
                     ),
                 };
             }),
@@ -741,8 +741,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "graph",
                     prompt: L(
-                        `Shape $f(x) = ${num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
-                        `Forme $f(x) = ${num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
+                        `Shape $f(x) = ${a === -1 ? "-" : num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
+                        `Forme $f(x) = ${a === -1 ? "-" : num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
                     ),
                     expr: "a*sin(b*x)",
                     sliders: [
@@ -753,8 +753,8 @@ export const GEOMETRY: readonly Level[] = [
                     view: [-7, 7, -4, 4],
                     showTarget: true,
                     explain: L(
-                        `Amplitude $${num(Math.abs(a))}$${a < 0 ? " (mirrored)" : ""}, period $\\frac{2\\pi}{${num(b)}}$.`,
-                        `Amplitude $${num(Math.abs(a))}$${a < 0 ? " (gespiegelt)" : ""}, Periode $\\frac{2\\pi}{${num(b)}}$.`,
+                        `Amplitude $${num(Math.abs(a))}$${a < 0 ? " (mirrored)" : ""}, so $a = ${num(a)}$; period ${b === 1 ? "$2\\pi$" : `$\\frac{2\\pi}{${num(b)}} \\approx ${num(round((2 * Math.PI) / b, 2))}$`}, so $b = ${num(b)}$.`,
+                        `Amplitude $${num(Math.abs(a))}$${a < 0 ? " (gespiegelt)" : ""}, also $a = ${num(a)}$; Periode ${b === 1 ? "$2\\pi$" : `$\\frac{2\\pi}{${num(b)}} \\approx ${num(round((2 * Math.PI) / b, 2))}$`}, also $b = ${num(b)}$.`,
                     ),
                 };
             }),
@@ -764,16 +764,16 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What are the largest and smallest values of $f(x) = ${a}\\cos(x) ${d === 0 ? "" : d > 0 ? `+ ${d}` : `- ${-d}`}$?`,
-                        `Welches sind der größte und der kleinste Wert von $f(x) = ${a}\\cos(x) ${d === 0 ? "" : d > 0 ? `+ ${d}` : `- ${-d}`}$?`,
+                        `What are the largest and smallest values of $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
+                        `Welches sind der größte und der kleinste Wert von $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
                     ),
                     fields: [
                         { label: "max", answer: d + a, form: "integer" },
                         { label: "min", answer: d - a, form: "integer" },
                     ],
                     explain: L(
-                        `$\\cos$ runs between $-1$ and $1$: $${d} \\pm ${a}$.`,
-                        `$\\cos$ läuft zwischen $-1$ und $1$: $${d} \\pm ${a}$.`,
+                        `$\\cos$ runs between $-1$ and $1$, so $f$ runs between $${d} - ${a} = ${d - a}$ and $${d} + ${a} = ${d + a}$.`,
+                        `$\\cos$ läuft zwischen $-1$ und $1$, also läuft $f$ zwischen $${d} - ${a} = ${d - a}$ und $${d} + ${a} = ${d + a}$.`,
                     ),
                 };
             }),
@@ -785,7 +785,7 @@ export const GEOMETRY: readonly Level[] = [
                         `Find all solutions of $\\sin(x) = 0$ with $0 \\le x \\le ${k * 2}\\pi$ (exactly, with pi).`,
                         `Bestimme alle Lösungen von $\\sin(x) = 0$ mit $0 \\le x \\le ${k * 2}\\pi$ (exakt, mit pi).`,
                     ),
-                    answer: Array.from({ length: 2 * k + 1 }, (_, i) => (i === 0 ? 0 : `${i}*pi`)),
+                    answer: Array.from({ length: 2 * k + 1 }, (_, i) => (i === 0 ? 0 : i === 1 ? "pi" : `${i}*pi`)),
                     variable: "x",
                     explain: L(
                         `$\\sin$ is zero at every multiple of $\\pi$: $0, \\pi, 2\\pi, \\ldots, ${2 * k}\\pi$.`,
@@ -853,8 +853,8 @@ export const GEOMETRY: readonly Level[] = [
                     ),
                     fields: [{ label: "$V =$", answer: `${(r * r * h) / 3}*pi`, form: "exact", unit: "cm³" }],
                     explain: L(
-                        `$\\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3}\\pi$ cm³`,
-                        `$\\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3}\\pi$ cm³`,
+                        `$V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3 === 1 ? "" : (r * r * h) / 3}\\pi$ cm³`,
+                        `$V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3 === 1 ? "" : (r * r * h) / 3}\\pi$ cm³`,
                     ),
                 };
             }),
@@ -1050,8 +1050,8 @@ export const GEOMETRY: readonly Level[] = [
                         { label: L("no, outside", "nein, außen") },
                     ],
                     explain: L(
-                        `$${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy}$ ${inside ? `$< ${r * r}$: inside` : `$= ${r * r}$: on the circle`}.`,
-                        `$${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy}$ ${inside ? `$< ${r * r}$: innen` : `$= ${r * r}$: auf dem Kreis`}.`,
+                        `Put the point in: $${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy}${inside ? ` < ${r * r}$, so it lies inside` : `$, exactly the right side: it lies on the circle`}.`,
+                        `Punkt einsetzen: $${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy}${inside ? ` < ${r * r}$, er liegt also innen` : `$, genau die rechte Seite: Er liegt auf dem Kreis`}.`,
                     ),
                 };
             }),

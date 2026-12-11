@@ -1,4 +1,4 @@
-import { choices, fracInput, fracTex, gen, L, num, paren } from "./build";
+import { choices, fracInput, fracTex, gen, L, num, paren, poly, signed } from "./build";
 import type { Level } from "./types";
 
 /** Course 9, upper school and first semester: vectors, matrices, linear systems, eigenvalues. */
@@ -29,6 +29,26 @@ const randomMat = (rng: R, rows: number, columns: number, range = 4): Mat =>
     Array.from({ length: rows }, () => randomVec(rng, columns, range));
 const fields = (values: readonly number[], labels?: readonly string[]) =>
     values.map((answer, i) => ({ answer, ...(labels ? { label: labels[i] } : {}) }));
+
+/** A coefficient in front of a term: 1 and -1 show only their sign. */
+const lead = (value: number): string => (value === 1 ? "" : value === -1 ? "-" : num(value));
+
+/** The same for a later term: "+ ", "- ", "+ 3", "- 3". */
+const more = (value: number): string => (Math.abs(value) === 1 ? (value < 0 ? "- " : "+ ") : signed(value));
+
+/** The left side of a plane equation, n1 x1 + n2 x2 + n3 x3, without zero terms and without "1x". */
+function planeTex(n: readonly number[]): string {
+    const parts: string[] = [];
+    n.forEach((c, i) => {
+        if (c === 0) return;
+        parts.push(`${parts.length === 0 ? lead(c) : more(c)}x_${i + 1}`);
+    });
+    return parts.join(" ");
+}
+
+/** a1 * b1 + a2 * b2 + ... written out with the numbers. */
+const dotTex = (a: readonly number[], b: readonly number[]) =>
+    a.map((x, i) => `${paren(x)} \\cdot ${paren(b[i]!)}`).join(" + ");
 
 export const LINEAR_ALGEBRA: readonly Level[] = [
     {
@@ -76,12 +96,15 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $${num(r)}${vecTex(a)} ${s < 0 ? "-" : "+"} ${Math.abs(s) === 1 ? "" : num(Math.abs(s))}${vecTex(b)}$.`,
-                        `Berechne $${num(r)}${vecTex(a)} ${s < 0 ? "-" : "+"} ${Math.abs(s) === 1 ? "" : num(Math.abs(s))}${vecTex(b)}$.`,
+                        `Calculate $${lead(r)}${vecTex(a)} ${s < 0 ? "-" : "+"} ${Math.abs(s) === 1 ? "" : num(Math.abs(s))}${vecTex(b)}$.`,
+                        `Berechne $${lead(r)}${vecTex(a)} ${s < 0 ? "-" : "+"} ${Math.abs(s) === 1 ? "" : num(Math.abs(s))}${vecTex(b)}$.`,
                     ),
                     fields: fields(result),
                     columns: 1,
-                    explain: L(`Component by component: $${vecTex(result)}$`, `Komponentenweise: $${vecTex(result)}$`),
+                    explain: L(
+                        `Component by component. The first: $${paren(r)} \\cdot ${paren(a[0]!)} + ${paren(s)} \\cdot ${paren(b[0]!)} = ${result[0]}$. The others work the same way: $${vecTex(result)}$`,
+                        `Komponentenweise. Die erste: $${paren(r)} \\cdot ${paren(a[0]!)} + ${paren(s)} \\cdot ${paren(b[0]!)} = ${result[0]}$. Die anderen gehen genauso: $${vecTex(result)}$`,
+                    ),
                 };
             }),
             gen("between", rng => {
@@ -96,7 +119,10 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ),
                     fields: fields(ab),
                     columns: 1,
-                    explain: L(`$B - A = ${vecTex(ab)}$`, `$B - A = ${vecTex(ab)}$`),
+                    explain: L(
+                        `End point minus start point: $\\overrightarrow{AB} = ${vecTex(b)} - ${vecTex(a)} = ${vecTex(ab)}$`,
+                        `Endpunkt minus Anfangspunkt: $\\overrightarrow{AB} = ${vecTex(b)} - ${vecTex(a)} = ${vecTex(ab)}$`,
+                    ),
                 };
             }),
             gen("length", rng => {
@@ -123,8 +149,14 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 };
             }),
             gen("draw-sum", rng => {
-                const a: [number, number] = [rng.int(-3, 3), rng.int(-3, 3)];
-                const b: [number, number] = [rng.int(-3, 3), rng.int(-3, 3)];
+                let a: [number, number] = [rng.int(-3, 3), rng.int(-3, 3)];
+                let b: [number, number] = [rng.int(-3, 3), rng.int(-3, 3)];
+                // Two visible arrows that do not lie on top of each other, and a sum that is not the origin.
+                const flat = (v: [number, number]) => v[0] === 0 && v[1] === 0;
+                while (flat(a) || flat(b) || a[0] * b[1] === a[1] * b[0]) {
+                    a = [rng.int(-3, 3), rng.int(-3, 3)];
+                    b = [rng.int(-3, 3), rng.int(-3, 3)];
+                }
                 return {
                     kind: "points",
                     prompt: L(
@@ -138,8 +170,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ],
                     answer: [[a[0] + b[0], a[1] + b[1]]],
                     explain: L(
-                        `$\\binom{${a[0]}}{${a[1]}} + \\binom{${b[0]}}{${b[1]}} = \\binom{${a[0] + b[0]}}{${a[1] + b[1]}}$`,
-                        `$\\binom{${a[0]}}{${a[1]}} + \\binom{${b[0]}}{${b[1]}} = \\binom{${a[0] + b[0]}}{${a[1] + b[1]}}$`,
+                        `Put $\\vec{b}$ at the tip of $\\vec{a}$, or add the components: $\\binom{${a[0]}}{${a[1]}} + \\binom{${b[0]}}{${b[1]}} = \\binom{${a[0] + b[0]}}{${a[1] + b[1]}}$`,
+                        `Hänge $\\vec{b}$ an die Spitze von $\\vec{a}$ oder addiere die Komponenten: $\\binom{${a[0]}}{${a[1]}} + \\binom{${b[0]}}{${b[1]}} = \\binom{${a[0] + b[0]}}{${a[1] + b[1]}}$`,
                     ),
                 };
             }),
@@ -199,8 +231,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ),
                     fields: [{ label: "$t =$", answer: fracInput(numerator, a[1]!) }],
                     explain: L(
-                        `$${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$ gives $t = ${fracTex(numerator, a[1]!)}$.`,
-                        `$${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$ ergibt $t = ${fracTex(numerator, a[1]!)}$.`,
+                        `The dot product must be $0$: $${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} \\cdot t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$, so $${lead(a[1]!)}t = ${numerator}$ and $t = ${fracTex(numerator, a[1]!)}$.`,
+                        `Das Skalarprodukt muss $0$ sein: $${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} \\cdot t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$, also $${lead(a[1]!)}t = ${numerator}$ und $t = ${fracTex(numerator, a[1]!)}$.`,
                     ),
                 };
             }),
@@ -241,8 +273,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ),
                     options: options.map(o => (o.ok ? { label: o.label, correct: true as const } : { label: o.label })),
                     explain: L(
-                        "The sign of the dot product is the sign of $\\cos\\varphi$.",
-                        "Das Vorzeichen des Skalarprodukts ist das Vorzeichen von $\\cos\\varphi$.",
+                        `The dot product has the sign of $\\cos\\varphi$. ${d > 0 ? "Positive means $\\cos\\varphi > 0$: an angle under 90°." : d < 0 ? "Negative means $\\cos\\varphi < 0$: an angle over 90°." : "Zero means $\\cos\\varphi = 0$: a right angle."}`,
+                        `Das Skalarprodukt hat das Vorzeichen von $\\cos\\varphi$. ${d > 0 ? "Positiv heißt $\\cos\\varphi > 0$: ein Winkel unter 90°." : d < 0 ? "Negativ heißt $\\cos\\varphi < 0$: ein Winkel über 90°." : "Null heißt $\\cos\\varphi = 0$: ein rechter Winkel."}`,
                     ),
                 };
             }),
@@ -290,8 +322,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     fields: fields(c),
                     columns: 1,
                     explain: L(
-                        `$${vecTex(c)}$; check: the dot product with both is 0.`,
-                        `$${vecTex(c)}$; Probe: Das Skalarprodukt mit beiden ist 0.`,
+                        `First component: $a_2 b_3 - a_3 b_2 = ${paren(a[1]!)} \\cdot ${paren(b[2]!)} - ${paren(a[2]!)} \\cdot ${paren(b[1]!)} = ${c[0]}$. The other two follow the same pattern: $${vecTex(c)}$. Check: the dot product with both vectors is 0.`,
+                        `Erste Komponente: $a_2 b_3 - a_3 b_2 = ${paren(a[1]!)} \\cdot ${paren(b[2]!)} - ${paren(a[2]!)} \\cdot ${paren(b[1]!)} = ${c[0]}$. Die beiden anderen gehen nach demselben Muster: $${vecTex(c)}$. Probe: Das Skalarprodukt mit beiden Vektoren ist 0.`,
                     ),
                 };
             }),
@@ -414,13 +446,13 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A plane has normal vector $${vecTex(n)}$ and contains $P(${p.join(" \\mid ")})$. Write it as $${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = d$: what is $d$?`,
-                        `Eine Ebene hat den Normalenvektor $${vecTex(n)}$ und enthält $P(${p.join(" \\mid ")})$. Schreibe sie als $${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = d$: Wie groß ist $d$?`,
+                        `A plane has normal vector $${vecTex(n)}$ and contains $P(${p.join(" \\mid ")})$. Write it as $${planeTex(n)} = d$: what is $d$?`,
+                        `Eine Ebene hat den Normalenvektor $${vecTex(n)}$ und enthält $P(${p.join(" \\mid ")})$. Schreibe sie als $${planeTex(n)} = d$: Wie groß ist $d$?`,
                     ),
                     fields: [{ label: "$d =$", answer: dot(n, p), form: "integer" }],
                     explain: L(
-                        `$d = \\vec{n} \\cdot \\vec{p} = ${dot(n, p)}$`,
-                        `$d = \\vec{n} \\cdot \\vec{p} = ${dot(n, p)}$`,
+                        `$P$ lies in the plane, so its coordinates fit the equation: $d = \\vec{n} \\cdot \\vec{p} = ${dotTex(n, p)} = ${dot(n, p)}$`,
+                        `$P$ liegt in der Ebene, also erfüllen seine Koordinaten die Gleichung: $d = \\vec{n} \\cdot \\vec{p} = ${dotTex(n, p)} = ${dot(n, p)}$`,
                     ),
                 };
             }),
@@ -429,14 +461,14 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 const u = [rng.nonzero(-2, 2), rng.int(-2, 2), rng.int(-2, 2)];
                 while (dot(n, u) === 0) u[0] = u[0]! + 1;
                 const p = randomVec(rng, 3, 4);
-                const t = rng.int(-3, 3);
+                const t = rng.nonzero(-3, 3);
                 const s = p.map((x, i) => x + t * u[i]!);
                 const d = dot(n, s);
                 return {
                     kind: "number",
                     prompt: L(
-                        `Where does $g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$ meet $E: ${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = ${d}$?`,
-                        `Wo schneidet $g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$ die Ebene $E: ${n[0]}x_1 + ${paren(n[1]!)}x_2 + ${paren(n[2]!)}x_3 = ${d}$?`,
+                        `Where does $g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$ meet $E: ${planeTex(n)} = ${d}$?`,
+                        `Wo schneidet $g: \\vec{x} = ${vecTex(p)} + t ${vecTex(u)}$ die Ebene $E: ${planeTex(n)} = ${d}$?`,
                     ),
                     fields: fields(s, ["$x_1 =$", "$x_2 =$", "$x_3 =$"]),
                     hint: L(
@@ -444,8 +476,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                         "Setze die Gerade in die Ebenengleichung ein und löse nach t auf.",
                     ),
                     explain: L(
-                        `$t = ${t}$, so $S(${s.join(" \\mid ")})$.`,
-                        `$t = ${t}$, also $S(${s.join(" \\mid ")})$.`,
+                        `Putting the line into the plane equation leaves $${dot(n, p) === 0 ? `${lead(dot(n, u))}t` : `${dot(n, p)} ${more(dot(n, u))}t`} = ${d}$, so $t = ${t}$. Put that into the line: $S(${s.join(" \\mid ")})$.`,
+                        `Die Gerade in die Ebenengleichung eingesetzt ergibt $${dot(n, p) === 0 ? `${lead(dot(n, u))}t` : `${dot(n, p)} ${more(dot(n, u))}t`} = ${d}$, also $t = ${t}$. Das in die Gerade eingesetzt: $S(${s.join(" \\mid ")})$.`,
                     ),
                 };
             }),
@@ -464,13 +496,13 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `How far is $Q(${q.join(" \\mid ")})$ from the plane $${n[0]}x_1 + ${n[1]}x_2 + ${n[2]}x_3 = ${d}$?`,
-                        `Wie weit ist $Q(${q.join(" \\mid ")})$ von der Ebene $${n[0]}x_1 + ${n[1]}x_2 + ${n[2]}x_3 = ${d}$ entfernt?`,
+                        `How far is $Q(${q.join(" \\mid ")})$ from the plane $${planeTex(n)} = ${d}$?`,
+                        `Wie weit ist $Q(${q.join(" \\mid ")})$ von der Ebene $${planeTex(n)} = ${d}$ entfernt?`,
                     ),
                     fields: [{ answer: fracInput(Math.abs(dot(n, q) - d), length) }],
                     explain: L(
-                        `$\\frac{|${dot(n, q)} - ${paren(d)}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
-                        `$\\frac{|${dot(n, q)} - ${paren(d)}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
+                        `Put $Q$ into the left side: $${dot(n, q)}$. The normal vector has length $\\sqrt{${dot(n, n)}} = ${length}$. Distance: $\\frac{|${dot(n, q)}${d === 0 ? "" : ` ${signed(-d)}`}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
+                        `Setze $Q$ in die linke Seite ein: $${dot(n, q)}$. Der Normalenvektor hat die Länge $\\sqrt{${dot(n, n)}} = ${length}$. Abstand: $\\frac{|${dot(n, q)}${d === 0 ? "" : ` ${signed(-d)}`}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
                     ),
                 };
             }),
@@ -530,8 +562,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     fields: fields(result),
                     columns: 1,
                     explain: L(
-                        `Each row times the vector: $${vecTex(result)}$`,
-                        `Jede Zeile mal den Vektor: $${vecTex(result)}$`,
+                        `Each row times the vector. First row: $${dotTex(a[0]!, v)} = ${result[0]}$. The other rows work the same way: $${vecTex(result)}$`,
+                        `Jede Zeile mal den Vektor. Erste Zeile: $${dotTex(a[0]!, v)} = ${result[0]}$. Die anderen Zeilen gehen genauso: $${vecTex(result)}$`,
                     ),
                 };
             }),
@@ -639,8 +671,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ),
                     fields: fields(x, ["$x_1 =$", "$x_2 =$", "$x_3 =$"]),
                     explain: L(
-                        `$x_3 = ${x[2]}$, $x_2 = ${x[1]! + c * x[2]!} - ${paren(c)} \\cdot ${paren(x[2]!)} = ${x[1]}$, $x_1 = ${x[0]}$`,
-                        `$x_3 = ${x[2]}$, $x_2 = ${x[1]! + c * x[2]!} - ${paren(c)} \\cdot ${paren(x[2]!)} = ${x[1]}$, $x_1 = ${x[0]}$`,
+                        `Last row: $x_3 = ${x[2]}$. Row 2: $x_2 = ${x[1]! + c * x[2]!} - ${paren(c)} \\cdot ${paren(x[2]!)} = ${x[1]}$. Row 1: $x_1 = ${x[0]! + a * x[1]! + b * x[2]!} - ${paren(a)} \\cdot ${paren(x[1]!)} - ${paren(b)} \\cdot ${paren(x[2]!)} = ${x[0]}$`,
+                        `Letzte Zeile: $x_3 = ${x[2]}$. Zeile 2: $x_2 = ${x[1]! + c * x[2]!} - ${paren(c)} \\cdot ${paren(x[2]!)} = ${x[1]}$. Zeile 1: $x_1 = ${x[0]! + a * x[1]! + b * x[2]!} - ${paren(a)} \\cdot ${paren(x[1]!)} - ${paren(b)} \\cdot ${paren(x[2]!)} = ${x[0]}$`,
                     ),
                 };
             }),
@@ -689,7 +721,10 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                         `Welches Vielfache von Zeile 1 $(${r1.join(",\\ ")})$ musst du zu Zeile 2 $(${r2.join(",\\ ")})$ addieren, damit ihr erster Eintrag 0 wird?`,
                     ),
                     fields: [{ answer: factor, form: "integer" }],
-                    explain: L(`$${a} + ${paren(factor)} \\cdot 1 = 0$`, `$${a} + ${paren(factor)} \\cdot 1 = 0$`),
+                    explain: L(
+                        `Row 2 starts with $${a}$, row 1 with $1$. Adding $${factor}$ times row 1 gives $${a} + ${paren(factor)} \\cdot 1 = 0$.`,
+                        `Zeile 2 beginnt mit $${a}$, Zeile 1 mit $1$. Das $${paren(factor)}$-Fache von Zeile 1 dazu ergibt $${a} + ${paren(factor)} \\cdot 1 = 0$.`,
+                    ),
                 };
             }),
         ],
@@ -732,13 +767,19 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
             }),
             gen("three", rng => {
                 const m = randomMat(rng, 3, 3, 3);
+                // The 2x2 determinants left after crossing out row 1 and one column.
+                const minors = [0, 1, 2].map(skip =>
+                    det2(
+                        [1, 2].map(row => [0, 1, 2].filter(column => column !== skip).map(column => m[row]![column]!)),
+                    ),
+                );
                 return {
                     kind: "number",
                     prompt: L(`Calculate $\\det ${matTex(m)}$.`, `Berechne $\\det ${matTex(m)}$.`),
                     fields: [{ answer: det3(m), form: "integer" }],
                     explain: L(
-                        `Sarrus or expansion along the first row: $${det3(m)}$`,
-                        `Sarrus oder Entwicklung nach der ersten Zeile: $${det3(m)}$`,
+                        `Expanding along the first row: $${paren(m[0]![0]!)} \\cdot ${paren(minors[0]!)} - ${paren(m[0]![1]!)} \\cdot ${paren(minors[1]!)} + ${paren(m[0]![2]!)} \\cdot ${paren(minors[2]!)} = ${det3(m)}$. Each second factor is the $2 \\times 2$ determinant left when you cross out that entry's row and column.`,
+                        `Entwicklung nach der ersten Zeile: $${paren(m[0]![0]!)} \\cdot ${paren(minors[0]!)} - ${paren(m[0]![1]!)} \\cdot ${paren(minors[1]!)} + ${paren(m[0]![2]!)} \\cdot ${paren(minors[2]!)} = ${det3(m)}$. Der zweite Faktor ist jeweils die $2 \\times 2$-Determinante, die übrig bleibt, wenn du Zeile und Spalte des Eintrags streichst.`,
                     ),
                 };
             }),
@@ -755,8 +796,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ),
                     fields: [{ label: "$t =$", answer: k * b, form: "integer" }],
                     explain: L(
-                        `$\\det = ${a}t - ${paren(b)} \\cdot ${paren(k * a)} = 0$ gives $t = ${k * b}$ (the rows are then multiples).`,
-                        `$\\det = ${a}t - ${paren(b)} \\cdot ${paren(k * a)} = 0$ ergibt $t = ${k * b}$ (dann sind die Zeilen Vielfache).`,
+                        `Not invertible means $\\det = 0$: $${lead(a)}t - ${paren(b)} \\cdot ${paren(k * a)} = 0$ gives $t = ${k * b}$. Then one row is a multiple of the other.`,
+                        `Nicht invertierbar heißt $\\det = 0$: $${lead(a)}t - ${paren(b)} \\cdot ${paren(k * a)} = 0$ ergibt $t = ${k * b}$. Dann ist eine Zeile ein Vielfaches der anderen.`,
                     ),
                 };
             }),
@@ -775,8 +816,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                         "Ein Faktor 2 multipliziert jede der drei Zeilen.",
                     ),
                     explain: L(
-                        `$2^3 \\cdot ${a} \\cdot ${paren(b)} = ${8 * a * b}$`,
-                        `$2^3 \\cdot ${a} \\cdot ${paren(b)} = ${8 * a * b}$`,
+                        `The factor 2 comes out once per row: $\\det(2AB) = 2^3 \\cdot \\det A \\cdot \\det B = 8 \\cdot ${paren(a)} \\cdot ${paren(b)} = ${8 * a * b}$`,
+                        `Der Faktor 2 kommt einmal pro Zeile heraus: $\\det(2AB) = 2^3 \\cdot \\det A \\cdot \\det B = 8 \\cdot ${paren(a)} \\cdot ${paren(b)} = ${8 * a * b}$`,
                     ),
                 };
             }),
@@ -815,20 +856,22 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                         [m[1]![1]! / d, -m[0]![1]! / d],
                         [-m[1]![0]! / d, m[0]![0]! / d],
                     ].map(row => row.map(x => (Object.is(x, -0) ? 0 : x)));
+                    const swapped = [
+                        [m[1]![1]!, -m[0]![1]!],
+                        [-m[1]![0]!, m[0]![0]!],
+                    ].map(row => row.map(x => (Object.is(x, -0) ? 0 : x)));
                     return {
                         kind: "number",
                         prompt: L(`Find $A^{-1}$ for $A = ${matTex(m)}$.`, `Bestimme $A^{-1}$ für $A = ${matTex(m)}$.`),
                         fields: fields(inv.flat()),
                         columns: 2,
                         explain: L(
-                            `$\\det A = ${d}$: $A^{-1} = \\frac{1}{${d}}${matTex([
-                                [m[1]![1]!, -m[0]![1]!],
-                                [-m[1]![0]!, m[0]![0]!],
-                            ])} = ${matTex(inv)}$`,
-                            `$\\det A = ${d}$: $A^{-1} = \\frac{1}{${d}}${matTex([
-                                [m[1]![1]!, -m[0]![1]!],
-                                [-m[1]![0]!, m[0]![0]!],
-                            ])} = ${matTex(inv)}$`,
+                            `$\\det A = ${d}$. Swap the diagonal, flip the signs of the other two entries and divide by the determinant: $A^{-1} = ${d < 0 ? "-" : ""}${Math.abs(d) === 1 ? "" : `\\frac{1}{${Math.abs(d)}}`}${matTex(
+                                swapped,
+                            )}${d === 1 ? "" : ` = ${matTex(inv)}`}$`,
+                            `$\\det A = ${d}$. Diagonale tauschen, bei den beiden anderen Einträgen das Vorzeichen umdrehen und durch die Determinante teilen: $A^{-1} = ${d < 0 ? "-" : ""}${Math.abs(d) === 1 ? "" : `\\frac{1}{${Math.abs(d)}}`}${matTex(
+                                swapped,
+                            )}${d === 1 ? "" : ` = ${matTex(inv)}`}$`,
                         ),
                     };
                 }
@@ -1015,7 +1058,9 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
         tasks: [
             gen("image", rng => {
                 const a = randomMat(rng, 2, 2, 2);
-                const p: [number, number] = [rng.int(-2, 2), rng.int(-2, 2)];
+                let p: [number, number] = [rng.int(-2, 2), rng.int(-2, 2)];
+                // The origin always stays where it is: nothing to work out.
+                while (p[0] === 0 && p[1] === 0) p = [rng.int(-2, 2), rng.int(-2, 2)];
                 const image: [number, number] = [dot(a[0]!, p), dot(a[1]!, p)];
                 return {
                     kind: "points",
@@ -1026,7 +1071,10 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     view: [-8, 8, -8, 8],
                     items: [{ kind: "point", at: p, label: "P", tone: "ink" }],
                     answer: [image],
-                    explain: L(`$A ${vecTex(p)} = ${vecTex(image)}$`, `$A ${vecTex(p)} = ${vecTex(image)}$`),
+                    explain: L(
+                        `Each row times the point: $${dotTex(a[0]!, p)} = ${image[0]}$ and $${dotTex(a[1]!, p)} = ${image[1]}$. So $A ${vecTex(p)} = ${vecTex(image)}$`,
+                        `Jede Zeile mal den Punkt: $${dotTex(a[0]!, p)} = ${image[0]}$ und $${dotTex(a[1]!, p)} = ${image[1]}$. Also $A ${vecTex(p)} = ${vecTex(image)}$`,
+                    ),
                 };
             }),
             gen("rotation", rng => {
@@ -1087,8 +1135,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     ),
                     fields: [{ answer: 3 * Math.abs(d) }],
                     explain: L(
-                        `$|\\det A| = ${Math.abs(d)}$, so $3 \\cdot ${Math.abs(d)} = ${3 * Math.abs(d)}$.`,
-                        `$|\\det A| = ${Math.abs(d)}$, also $3 \\cdot ${Math.abs(d)} = ${3 * Math.abs(d)}$.`,
+                        `Areas are multiplied by $|\\det A|$. $\\det A = ${paren(m[0]![0]!)} \\cdot ${paren(m[1]![1]!)} - ${paren(m[0]![1]!)} \\cdot ${paren(m[1]![0]!)} = ${d}$, so the image has area $3 \\cdot ${Math.abs(d)} = ${3 * Math.abs(d)}$.`,
+                        `Flächen werden mit $|\\det A|$ multipliziert. $\\det A = ${paren(m[0]![0]!)} \\cdot ${paren(m[1]![1]!)} - ${paren(m[0]![1]!)} \\cdot ${paren(m[1]![0]!)} = ${d}$, also hat das Bild den Flächeninhalt $3 \\cdot ${Math.abs(d)} = ${3 * Math.abs(d)}$.`,
                     ),
                 };
             }),
@@ -1156,8 +1204,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     answer: [l1, l2],
                     variable: "\\lambda",
                     explain: L(
-                        `$\\lambda^2 - ${paren(l1 + l2)}\\lambda + ${paren(l1 * l2)} = 0$: $\\lambda = ${l1}$ and $\\lambda = ${l2}$`,
-                        `$\\lambda^2 - ${paren(l1 + l2)}\\lambda + ${paren(l1 * l2)} = 0$: $\\lambda = ${l1}$ und $\\lambda = ${l2}$`,
+                        `$\\det(A - \\lambda E) = 0$ is $\\lambda^2 - (\\text{trace})\\lambda + \\det A = 0$. With trace $${l1 + l2}$ and determinant $${l1 * l2}$: $${poly([1, -(l1 + l2), l1 * l2], "\\lambda")} = 0$, so $\\lambda = ${Math.min(l1, l2)}$ or $\\lambda = ${Math.max(l1, l2)}$`,
+                        `$\\det(A - \\lambda E) = 0$ ist $\\lambda^2 - (\\text{Spur})\\lambda + \\det A = 0$. Mit Spur $${l1 + l2}$ und Determinante $${l1 * l2}$: $${poly([1, -(l1 + l2), l1 * l2], "\\lambda")} = 0$, also $\\lambda = ${Math.min(l1, l2)}$ oder $\\lambda = ${Math.max(l1, l2)}$`,
                     ),
                 };
             }),
@@ -1175,8 +1223,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                     answer: unique,
                     variable: "\\lambda",
                     explain: L(
-                        "Triangular matrix: the eigenvalues are on the diagonal.",
-                        "Dreiecksmatrix: Die Eigenwerte stehen auf der Diagonale.",
+                        `Triangular matrix: the eigenvalues are on the diagonal, here $${[...unique].sort((x, y) => x - y).join(",\\ ")}$.`,
+                        `Dreiecksmatrix: Die Eigenwerte stehen auf der Diagonale, hier $${[...unique].sort((x, y) => x - y).join(";\\ ")}$.`,
                     ),
                 };
             }),
@@ -1237,8 +1285,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                         { label: "$\\det A =$", answer: l1 * l2, form: "integer" },
                     ],
                     explain: L(
-                        "The trace is the sum, the determinant the product of the eigenvalues.",
-                        "Die Spur ist die Summe, die Determinante das Produkt der Eigenwerte.",
+                        `The trace is the sum of the eigenvalues, the determinant their product: $${l1} + ${paren(l2)} = ${l1 + l2}$ and $${l1} \\cdot ${paren(l2)} = ${l1 * l2}$.`,
+                        `Die Spur ist die Summe der Eigenwerte, die Determinante ihr Produkt: $${l1} + ${paren(l2)} = ${l1 + l2}$ und $${l1} \\cdot ${paren(l2)} = ${l1 * l2}$.`,
                     ),
                 };
             }),

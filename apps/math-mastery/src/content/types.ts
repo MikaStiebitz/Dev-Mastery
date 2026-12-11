@@ -222,6 +222,8 @@ export interface NumberField {
     tol?: number;
     /** Shown after the field: "cm²". */
     unit?: string;
+    /** A fraction field that must not be answered with a mixed number ("write as an improper fraction"). */
+    noMixed?: true;
 }
 
 /** One or more numbers to type: a result, a solution pair, a vector, a matrix. */

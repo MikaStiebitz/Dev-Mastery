@@ -1,4 +1,4 @@
-import { choices, fracInput, fracTex, gen, L, num, reduce, round } from "./build";
+import { choices, fracInput, fracSteps, fracTex, gen, L, num, reduce, round } from "./build";
 import type { Level } from "./types";
 
 /** Course 2, grade 6–7: fractions, decimals, percentages, ratios. */
@@ -152,7 +152,7 @@ export const FRACTIONS: readonly Level[] = [
                         items,
                         alt: L(`A bar in ${q} parts, ${p} coloured.`, `Ein Balken in ${q} Teilen, ${p} gefärbt.`),
                     },
-                    fields: [{ answer: p / q, form: "literal" }],
+                    fields: [{ answer: `${p}/${q}`, form: "literal" }],
                     explain: L(
                         `${p} of ${q} equal parts: $\\frac{${p}}{${q}}$.`,
                         `${p} von ${q} gleichen Teilen: $\\frac{${p}}{${q}}$.`,
@@ -263,10 +263,12 @@ export const FRACTIONS: readonly Level[] = [
             gen("equal", rng => {
                 const [p, q] = properFraction(rng, 7);
                 const k = rng.int(2, 6);
+                // The third wrong option must not have the same value as the first (8/9 and 16/18).
+                const clash = (p + k) * q * k === (p * k + 1) * (q + k);
                 const wrong = [
                     `$\\frac{${p + k}}{${q + k}}$`,
                     `$\\frac{${p * k}}{${q * k + 1}}$`,
-                    `$\\frac{${p * k + 1}}{${q * k}}$`,
+                    `$\\frac{${clash ? p * k - 1 : p * k + 1}}{${q * k}}$`,
                 ];
                 return {
                     kind: "choice",
@@ -303,10 +305,10 @@ export const FRACTIONS: readonly Level[] = [
                         `Write $${whole}\\frac{${p}}{${q}}$ as an improper fraction (fully reduced).`,
                         `Schreibe $${whole}\\frac{${p}}{${q}}$ als unechten Bruch (vollständig gekürzt).`,
                     ),
-                    fields: [{ answer: fracInput(a, b), form: "fraction" }],
+                    fields: [{ answer: fracInput(a, b), form: "fraction", noMixed: true }],
                     explain: L(
-                        `$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracTex(top, q)}$`,
-                        `$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracTex(top, q)}$`,
+                        `$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracSteps(top, q)}$`,
+                        `$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracSteps(top, q)}$`,
                     ),
                 };
             }),
@@ -357,8 +359,8 @@ export const FRACTIONS: readonly Level[] = [
                     ),
                     fields: [{ answer: fracInput(a + b, q), form: "fraction" }],
                     explain: L(
-                        `$\\frac{${a + b}}{${q}} = ${fracTex(a + b, q)}$`,
-                        `$\\frac{${a + b}}{${q}} = ${fracTex(a + b, q)}$`,
+                        `Same denominator, so add the numerators: $\\frac{${a} + ${b}}{${q}} = ${fracSteps(a + b, q)}$`,
+                        `Gleicher Nenner, also die Zähler addieren: $\\frac{${a} + ${b}}{${q}} = ${fracSteps(a + b, q)}$`,
                     ),
                 };
             }),
@@ -377,8 +379,8 @@ export const FRACTIONS: readonly Level[] = [
                     fields: [{ answer: fracInput(top, m), form: "fraction" }],
                     hint: L(`A common denominator is $${m}$.`, `Ein Hauptnenner ist $${m}$.`),
                     explain: L(
-                        `$\\frac{${(a * m) / b}}{${m}} + \\frac{${(c * m) / d}}{${m}} = \\frac{${top}}{${m}} = ${fracTex(top, m)}$`,
-                        `$\\frac{${(a * m) / b}}{${m}} + \\frac{${(c * m) / d}}{${m}} = \\frac{${top}}{${m}} = ${fracTex(top, m)}$`,
+                        `$\\frac{${(a * m) / b}}{${m}} + \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
+                        `$\\frac{${(a * m) / b}}{${m}} + \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
                     ),
                 };
             }),
@@ -399,8 +401,8 @@ export const FRACTIONS: readonly Level[] = [
                     ),
                     fields: [{ answer: fracInput(top, m), form: "fraction" }],
                     explain: L(
-                        `$\\frac{${(a * m) / b}}{${m}} - \\frac{${(c * m) / d}}{${m}} = \\frac{${top}}{${m}} = ${fracTex(top, m)}$`,
-                        `$\\frac{${(a * m) / b}}{${m}} - \\frac{${(c * m) / d}}{${m}} = \\frac{${top}}{${m}} = ${fracTex(top, m)}$`,
+                        `$\\frac{${(a * m) / b}}{${m}} - \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
+                        `$\\frac{${(a * m) / b}}{${m}} - \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
                     ),
                 };
             }),
@@ -428,8 +430,8 @@ export const FRACTIONS: readonly Level[] = [
                         `$${fracTex(a * c, b * d)}$`,
                     ]),
                     explain: L(
-                        `Common denominator $${m}$: $\\frac{${top}}{${m}} = ${fracTex(top, m)}$.`,
-                        `Hauptnenner $${m}$: $\\frac{${top}}{${m}} = ${fracTex(top, m)}$.`,
+                        `Common denominator $${m}$: $${fracSteps(top, m)}$.`,
+                        `Hauptnenner $${m}$: $${fracSteps(top, m)}$.`,
                     ),
                 };
             }),
@@ -477,8 +479,8 @@ export const FRACTIONS: readonly Level[] = [
                     ),
                     fields: [{ answer: fracInput(a * c, b * d), form: "fraction" }],
                     explain: L(
-                        `$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = \\frac{${a * c}}{${b * d}} = ${fracTex(a * c, b * d)}$`,
-                        `$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = \\frac{${a * c}}{${b * d}} = ${fracTex(a * c, b * d)}$`,
+                        `$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${fracSteps(a * c, b * d)}$`,
+                        `$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${fracSteps(a * c, b * d)}$`,
                     ),
                 };
             }),
@@ -497,8 +499,8 @@ export const FRACTIONS: readonly Level[] = [
                         "Multipliziere mit dem Kehrwert des zweiten Bruchs.",
                     ),
                     explain: L(
-                        `$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = \\frac{${a * d}}{${b * c}} = ${fracTex(a * d, b * c)}$`,
-                        `$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = \\frac{${a * d}}{${b * c}} = ${fracTex(a * d, b * c)}$`,
+                        `$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = ${fracSteps(a * d, b * c)}$`,
+                        `$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = ${fracSteps(a * d, b * c)}$`,
                     ),
                 };
             }),
@@ -528,7 +530,7 @@ export const FRACTIONS: readonly Level[] = [
                     ),
                     options: choices(rng, `$${fracTex(b, a)}$`, [
                         `$-\\frac{${a}}{${b}}$`,
-                        `$\\frac{${a}}{${b * 2}}$`,
+                        `$\\frac{${a + b}}{${b}}$`,
                         `$${fracTex(b - a, b)}$`,
                     ]),
                     explain: L(
@@ -557,8 +559,8 @@ export const FRACTIONS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Fraction to decimal: divide numerator by denominator. Denominators with only the primes 2 and 5 give a terminating decimal; others repeat: $\\frac{1}{3} = 0.\\overline{3}$.",
-                    "Bruch zur Dezimalzahl: Zähler durch Nenner teilen. Nenner mit nur den Primfaktoren 2 und 5 ergeben eine abbrechende Dezimalzahl, andere eine periodische: $\\frac{1}{3} = 0.\\overline{3}$.",
+                    "Fraction to decimal: divide numerator by denominator. If the fully reduced denominator has only the prime factors 2 and 5, the decimal terminates; otherwise it repeats: $\\frac{1}{3} = 0.\\overline{3}$.",
+                    "Bruch zur Dezimalzahl: Zähler durch Nenner teilen. Hat der vollständig gekürzte Nenner nur die Primfaktoren 2 und 5, bricht die Dezimalzahl ab, sonst ist sie periodisch: $\\frac{1}{3} = 0.\\overline{3}$.",
                 ),
             },
             {
@@ -599,6 +601,9 @@ export const FRACTIONS: readonly Level[] = [
             gen("to-fraction", rng => {
                 const value = rng.pick([0.2, 0.4, 0.6, 0.8, 0.25, 0.75, 0.125, 0.375, 0.625, 0.05, 0.35, 0.45, 0.15]);
                 const thousand = Math.round(value * 1000);
+                // The denominator the decimal shows: tenths, hundredths or thousandths.
+                const power = thousand % 100 === 0 ? 10 : thousand % 10 === 0 ? 100 : 1000;
+                const shown = (thousand * power) / 1000;
                 return {
                     kind: "number",
                     prompt: L(
@@ -607,8 +612,8 @@ export const FRACTIONS: readonly Level[] = [
                     ),
                     fields: [{ answer: fracInput(thousand, 1000), form: "fraction" }],
                     explain: L(
-                        `$${num(value)} = \\frac{${thousand}}{1000} = ${fracTex(thousand, 1000)}$`,
-                        `$${num(value)} = \\frac{${thousand}}{1000} = ${fracTex(thousand, 1000)}$`,
+                        `$${num(value)} = \\frac{${shown}}{${power}} = ${fracTex(thousand, 1000)}$`,
+                        `$${num(value)} = \\frac{${shown}}{${power}} = ${fracTex(thousand, 1000)}$`,
                     ),
                 };
             }),
@@ -691,7 +696,8 @@ export const FRACTIONS: readonly Level[] = [
             }),
             gen("rate", rng => {
                 const g = rng.pick([20, 25, 40, 50, 80, 200]);
-                const p = rng.pick([5, 10, 15, 20, 30, 35, 45, 60, 70, 85]);
+                // Only percentages that give a whole number of pupils.
+                const p = rng.pick([5, 10, 15, 20, 30, 35, 45, 60, 70, 85].filter(rate => (g * rate) % 100 === 0));
                 const w = (g * p) / 100;
                 return {
                     kind: "number",
@@ -743,9 +749,21 @@ export const FRACTIONS: readonly Level[] = [
                         `Welcher Prozentsatz entspricht $\\frac{${p}}{${q}}$?`,
                     ),
                     options: choices(rng, `$${num((100 * p) / q)}\\,\\%$`, [
-                        `$${p}${q}\\,\\%$`,
-                        `$${num((10 * p) / q)}\\,\\%$`,
-                        `$${num((100 * q) / p / 10)}\\,\\%$`,
+                        {
+                            label: `$${p}${q}\\,\\%$`,
+                            why: L(
+                                "Writing numerator and denominator next to each other is not a percentage. Divide first.",
+                                "Zähler und Nenner hintereinanderschreiben ergibt keinen Prozentsatz. Teile zuerst.",
+                            ),
+                        },
+                        {
+                            label: `$${num((10 * p) / q)}\\,\\%$`,
+                            why: L(
+                                "Percent means hundredths: multiply the decimal by 100, not by 10.",
+                                "Prozent heißt Hundertstel: Die Dezimalzahl wird mit 100 multipliziert, nicht mit 10.",
+                            ),
+                        },
+                        `$${q * 10}\\,\\%$`,
                         `$${num((100 * p) / q + 5)}\\,\\%$`,
                     ]),
                     explain: L(

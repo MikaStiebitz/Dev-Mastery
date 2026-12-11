@@ -20,6 +20,28 @@ function complexTex(re: number, im: number): string {
     return `${num(re)} ${im < 0 ? "-" : "+"} ${imaginary}`;
 }
 
+/** A coefficient in front of a term: 1 and -1 show only their sign. */
+const lead = (value: number): string => (value === 1 ? "" : value === -1 ? "-" : num(value));
+
+/** The same for a later term: "+ ", "- ", "+ 3", "- 3". */
+const more = (value: number): string => (Math.abs(value) === 1 ? (value < 0 ? "- " : "+ ") : signed(value));
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st ... */
+function ordinal(n: number): string {
+    const tens = n % 100;
+    if (tens >= 11 && tens <= 13) return `${n}th`;
+    return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+}
+
+/** Signed terms joined into one sum: no "+ -" and no leading "+". */
+function sum(terms: readonly { negative: boolean; body: string }[], space = " "): string {
+    return terms
+        .map((term, i) =>
+            i === 0 ? `${term.negative ? "-" : ""}${term.body}` : `${term.negative ? "-" : "+"}${space}${term.body}`,
+        )
+        .join(" ");
+}
+
 export const HIGHER_MATH: readonly Level[] = [
     {
         id: "logic-sets",
@@ -71,10 +93,10 @@ export const HIGHER_MATH: readonly Level[] = [
                         `$A = ${setTex(a)}$, $B = ${setTex(b)}$. Gib die Elemente von $A ${op === "cap" ? "\\cap" : "\\setminus"} B$ an.`,
                     ),
                     answer: result,
-                    variable: "x",
+                    variable: `A ${op === "cap" ? "\\cap" : "\\setminus"} B`,
                     explain: L(
-                        `$A ${op === "cap" ? "\\cap" : "\\setminus"} B = ${setTex(result)}$`,
-                        `$A ${op === "cap" ? "\\cap" : "\\setminus"} B = ${setTex(result)}$`,
+                        `${op === "cap" ? "Everything that is in both sets" : "Everything in $A$ that is not in $B$"}: $A ${op === "cap" ? "\\cap" : "\\setminus"} B = ${setTex(result)}$`,
+                        `${op === "cap" ? "Alles, was in beiden Mengen liegt" : "Alles aus $A$, was nicht in $B$ liegt"}: $A ${op === "cap" ? "\\cap" : "\\setminus"} B = ${setTex(result)}$`,
                     ),
                 };
             }),
@@ -216,7 +238,7 @@ export const HIGHER_MATH: readonly Level[] = [
                     ),
                     fields: [{ answer: n * n, form: "integer" }],
                     explain: L(
-                        `$${2 * n - 1}$ is the ${n}th odd number: $${n}^2 = ${n * n}$`,
+                        `$${2 * n - 1}$ is the ${ordinal(n)} odd number: $${n}^2 = ${n * n}$`,
                         `$${2 * n - 1}$ ist die ${n}. ungerade Zahl: $${n}^2 = ${n * n}$`,
                     ),
                 };
@@ -346,6 +368,20 @@ export const HIGHER_MATH: readonly Level[] = [
                 const [a, b, c, d] = [rng.int(-5, 5), rng.nonzero(-5, 5), rng.int(-5, 5), rng.nonzero(-5, 5)];
                 const re = a * c - b * d;
                 const im = a * d + b * c;
+                // Every product that is not zero, as in "6 + 4i - 3i - 2i^2".
+                const expanded = sum(
+                    [
+                        { value: a * c, unit: "" },
+                        { value: a * d, unit: "i" },
+                        { value: b * c, unit: "i" },
+                        { value: b * d, unit: "i^2" },
+                    ]
+                        .filter(part => part.value !== 0)
+                        .map(part => ({
+                            negative: part.value < 0,
+                            body: `${Math.abs(part.value) === 1 && part.unit ? "" : Math.abs(part.value)}${part.unit}`,
+                        })),
+                );
                 return {
                     kind: "number",
                     prompt: L(
@@ -357,8 +393,8 @@ export const HIGHER_MATH: readonly Level[] = [
                         { label: "$\\operatorname{Im} =$", answer: im, form: "integer" },
                     ],
                     explain: L(
-                        `$${a * c} ${signed(a * d)}i ${signed(b * c)}i ${signed(b * d)}i^2 = ${complexTex(re, im)}$`,
-                        `$${a * c} ${signed(a * d)}i ${signed(b * c)}i ${signed(b * d)}i^2 = ${complexTex(re, im)}$`,
+                        `Multiply out: $${expanded} = ${complexTex(re, im)}$, because $i^2 = -1$.`,
+                        `Ausmultiplizieren: $${expanded} = ${complexTex(re, im)}$, denn $i^2 = -1$.`,
                     ),
                 };
             }),
@@ -381,8 +417,8 @@ export const HIGHER_MATH: readonly Level[] = [
                     ),
                     fields: [{ answer: `sqrt(${a! * a! + b! * b!})`, form: "exact" }],
                     explain: L(
-                        `$\\sqrt{${a! * a!} + ${b! * b!}} = \\sqrt{${a! * a! + b! * b!}}$`,
-                        `$\\sqrt{${a! * a!} + ${b! * b!}} = \\sqrt{${a! * a! + b! * b!}}$`,
+                        `$|a + bi| = \\sqrt{a^2 + b^2}$: $\\sqrt{${a! * a!} + ${b! * b!}} = \\sqrt{${a! * a! + b! * b!}}${Number.isInteger(Math.hypot(a!, b!)) ? ` = ${Math.hypot(a!, b!)}` : ""}$`,
+                        `$|a + bi| = \\sqrt{a^2 + b^2}$: $\\sqrt{${a! * a!} + ${b! * b!}} = \\sqrt{${a! * a! + b! * b!}}${Number.isInteger(Math.hypot(a!, b!)) ? ` = ${Math.hypot(a!, b!)}` : ""}$`,
                     ),
                 };
             }),
@@ -394,7 +430,9 @@ export const HIGHER_MATH: readonly Level[] = [
                     [1, 2],
                     [3, 4],
                 ]);
-                const [x, y] = [rng.int(-4, 4), rng.int(-4, 4)];
+                let [x, y] = [rng.int(-4, 4), rng.int(-4, 4)];
+                while (x === 0 && y === 0) [x, y] = [rng.int(-4, 4), rng.int(-4, 4)];
+                const size = c! * c! + d! * d!;
                 // (a + bi) = (x + yi)(c + di), so the quotient is x + yi
                 const a = x * c! - y * d!;
                 const b = x * d! + y * c!;
@@ -413,8 +451,8 @@ export const HIGHER_MATH: readonly Level[] = [
                         "Erweitere mit dem konjugierten Nenner.",
                     ),
                     explain: L(
-                        `$${complexTex(x, y)}$; check: $(${complexTex(x, y)})(${complexTex(c!, d!)}) = ${complexTex(a, b)}$`,
-                        `$${complexTex(x, y)}$; Probe: $(${complexTex(x, y)})(${complexTex(c!, d!)}) = ${complexTex(a, b)}$`,
+                        `Multiply top and bottom by $${complexTex(c!, -d!)}$. The bottom becomes $${c! * c!} + ${d! * d!} = ${size}$, the top $${complexTex(x * size, y * size)}$: $\\frac{${complexTex(x * size, y * size)}}{${size}} = ${complexTex(x, y)}$`,
+                        `Erweitere mit $${complexTex(c!, -d!)}$. Der Nenner wird $${c! * c!} + ${d! * d!} = ${size}$, der Zähler $${complexTex(x * size, y * size)}$: $\\frac{${complexTex(x * size, y * size)}}{${size}} = ${complexTex(x, y)}$`,
                     ),
                 };
             }),
@@ -451,8 +489,8 @@ export const HIGHER_MATH: readonly Level[] = [
                         { label: "$\\operatorname{Im} =$", answer: q, form: "integer" },
                     ],
                     explain: L(
-                        `$x = ${p} \\pm \\sqrt{${p * p} - ${p * p + q * q}} = ${p} \\pm ${q}i$`,
-                        `$x = ${p} \\pm \\sqrt{${p * p} - ${p * p + q * q}} = ${p} \\pm ${q}i$`,
+                        `pq formula: $x = ${p} \\pm \\sqrt{${p * p} - ${p * p + q * q}} = ${p} \\pm \\sqrt{${-q * q}} = ${p} \\pm ${q === 1 ? "" : q}i$, because $\\sqrt{-1} = i$.`,
+                        `pq-Formel: $x = ${p} \\pm \\sqrt{${p * p} - ${p * p + q * q}} = ${p} \\pm \\sqrt{${-q * q}} = ${p} \\pm ${q === 1 ? "" : q}i$, denn $\\sqrt{-1} = i$.`,
                     ),
                 };
             }),
@@ -498,14 +536,70 @@ export const HIGHER_MATH: readonly Level[] = [
         tasks: [
             gen("converges", rng => {
                 const cases = [
-                    { tex: "\\sum \\frac{1}{k^2}", ok: true },
-                    { tex: "\\sum \\frac{1}{\\sqrt{k}}", ok: false },
-                    { tex: "\\sum \\frac{(-1)^k}{k}", ok: true },
-                    { tex: "\\sum \\frac{2^k}{k!}", ok: true },
-                    { tex: "\\sum \\frac{k}{k + 1}", ok: false },
-                    { tex: "\\sum \\left(\\frac{4}{3}\\right)^k", ok: false },
-                    { tex: "\\sum \\frac{1}{k}", ok: false },
-                    { tex: "\\sum \\frac{k}{2^k}", ok: true },
+                    {
+                        tex: "\\sum \\frac{1}{k^2}",
+                        ok: true,
+                        why: L(
+                            "A p-series $\\sum \\frac{1}{k^p}$ with $p = 2 > 1$: it converges.",
+                            "Eine p-Reihe $\\sum \\frac{1}{k^p}$ mit $p = 2 > 1$: Sie konvergiert.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\frac{1}{\\sqrt{k}}",
+                        ok: false,
+                        why: L(
+                            "A p-series with $p = \\frac{1}{2} \\le 1$: it diverges, although its terms go to 0.",
+                            "Eine p-Reihe mit $p = \\frac{1}{2} \\le 1$: Sie divergiert, obwohl ihre Glieder gegen 0 gehen.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\frac{(-1)^k}{k}",
+                        ok: true,
+                        why: L(
+                            "The signs alternate and $\\frac{1}{k}$ falls to 0: it converges by the Leibniz criterion.",
+                            "Die Vorzeichen wechseln und $\\frac{1}{k}$ fällt gegen 0: Sie konvergiert nach dem Leibniz-Kriterium.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\frac{2^k}{k!}",
+                        ok: true,
+                        why: L(
+                            "Ratio test: $\\frac{a_{k+1}}{a_k} = \\frac{2}{k + 1} \\to 0 < 1$, so it converges.",
+                            "Quotientenkriterium: $\\frac{a_{k+1}}{a_k} = \\frac{2}{k + 1} \\to 0 < 1$, also konvergiert sie.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\frac{k}{k + 1}",
+                        ok: false,
+                        why: L(
+                            "The terms go to 1, not to 0. A series can only converge when its terms go to 0.",
+                            "Die Glieder gehen gegen 1, nicht gegen 0. Eine Reihe kann nur konvergieren, wenn ihre Glieder gegen 0 gehen.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\left(\\frac{4}{3}\\right)^k",
+                        ok: false,
+                        why: L(
+                            "Geometric with $q = \\frac{4}{3} \\ge 1$: the terms even grow, so it diverges.",
+                            "Geometrisch mit $q = \\frac{4}{3} \\ge 1$: Die Glieder wachsen sogar, also divergiert sie.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\frac{1}{k}",
+                        ok: false,
+                        why: L(
+                            "The harmonic series, a p-series with $p = 1$: it diverges, although its terms go to 0.",
+                            "Die harmonische Reihe, eine p-Reihe mit $p = 1$: Sie divergiert, obwohl ihre Glieder gegen 0 gehen.",
+                        ),
+                    },
+                    {
+                        tex: "\\sum \\frac{k}{2^k}",
+                        ok: true,
+                        why: L(
+                            "Ratio test: $\\frac{a_{k+1}}{a_k} = \\frac{k + 1}{2k} \\to \\frac{1}{2} < 1$, so it converges.",
+                            "Quotientenkriterium: $\\frac{a_{k+1}}{a_k} = \\frac{k + 1}{2k} \\to \\frac{1}{2} < 1$, also konvergiert sie.",
+                        ),
+                    },
                 ];
                 const c = rng.pick(cases);
                 return {
@@ -519,15 +613,7 @@ export const HIGHER_MATH: readonly Level[] = [
                             ? { label: L("diverges", "divergiert") }
                             : { label: L("diverges", "divergiert"), correct: true as const },
                     ],
-                    explain: c.ok
-                        ? L(
-                              "p-series with p > 1, Leibniz, or the ratio test show convergence.",
-                              "p-Reihe mit p > 1, Leibniz oder das Quotientenkriterium zeigen die Konvergenz.",
-                          )
-                        : L(
-                              "The terms don't go to 0, or it is a p-series with p ≤ 1, or geometric with |q| ≥ 1.",
-                              "Die Glieder gehen nicht gegen 0, oder es ist eine p-Reihe mit p ≤ 1, oder geometrisch mit |q| ≥ 1.",
-                          ),
+                    explain: c.why,
                 };
             }),
             gen("geometric", rng => {
@@ -541,8 +627,6 @@ export const HIGHER_MATH: readonly Level[] = [
                     [-1, 3],
                 ] as [number, number][]);
                 const start = rng.int(0, 2);
-                const ratio = p / q;
-                const value = ratio ** start / (1 - ratio);
                 return {
                     kind: "number",
                     prompt: L(
@@ -551,8 +635,8 @@ export const HIGHER_MATH: readonly Level[] = [
                     ),
                     fields: [{ answer: fracInput(p ** start * q, q ** start * (q - p)) }],
                     explain: L(
-                        `First term $\\left(${fracTex(p, q)}\\right)^{${start}}$, divided by $1 - ${fracTex(p, q)}$: $${num(round(value, 6))}$`,
-                        `Erstes Glied $\\left(${fracTex(p, q)}\\right)^{${start}}$, geteilt durch $1 - ${fracTex(p, q)}$: $${num(round(value, 6))}$`,
+                        `The sum is the first term divided by $1 - q$. First term: $\\left(${fracTex(p, q)}\\right)^{${start}} = ${fracTex(p ** start, q ** start)}$. And $1 - ${p < 0 ? `\\left(${fracTex(p, q)}\\right)` : fracTex(p, q)} = ${fracTex(q - p, q)}$. Together: $${fracTex(p ** start * q, q ** start * (q - p))}$`,
+                        `Die Summe ist das erste Glied geteilt durch $1 - q$. Erstes Glied: $\\left(${fracTex(p, q)}\\right)^{${start}} = ${fracTex(p ** start, q ** start)}$. Und $1 - ${p < 0 ? `\\left(${fracTex(p, q)}\\right)` : fracTex(p, q)} = ${fracTex(q - p, q)}$. Zusammen: $${fracTex(p ** start * q, q ** start * (q - p))}$`,
                     ),
                 };
             }),
@@ -620,18 +704,41 @@ export const HIGHER_MATH: readonly Level[] = [
             gen("exp", rng => {
                 const n = rng.int(2, 4);
                 const k = rng.pick([1, 2, -1]);
-                const terms = Array.from({ length: n + 1 }, (_, i) => `${k ** i}*x^${i}/${factorial(i)}`);
+                // 1 + kx + k²x²/2! + ..., for typing and as LaTeX, without "1*x^0/1".
+                const powers = Array.from({ length: n + 1 }, (_, i) => i);
+                const typed = sum(
+                    powers.map(i => ({
+                        negative: k ** i < 0,
+                        body:
+                            i === 0
+                                ? "1"
+                                : `${Math.abs(k ** i) === 1 ? "" : `${Math.abs(k ** i)}*`}x${i === 1 ? "" : `^${i}/${factorial(i)}`}`,
+                    })),
+                );
+                const shown = sum(
+                    powers.map(i => ({
+                        negative: k ** i < 0,
+                        body:
+                            i === 0
+                                ? "1"
+                                : i === 1
+                                  ? `${Math.abs(k) === 1 ? "" : Math.abs(k)}x`
+                                  : Math.abs(k) === 1
+                                    ? `\\frac{x^{${i}}}{${i}!}`
+                                    : `\\frac{${Math.abs(k)}^{${i}}}{${i}!}x^{${i}}`,
+                    })),
+                );
                 return {
                     kind: "expr",
                     prompt: L(
                         `Write the Taylor polynomial of degree ${n} of $e^{${k === 1 ? "" : k === -1 ? "-" : k}x}$ at $a = 0$.`,
                         `Gib das Taylorpolynom vom Grad ${n} von $e^{${k === 1 ? "" : k === -1 ? "-" : k}x}$ bei $a = 0$ an.`,
                     ),
-                    answer: terms.join(" + "),
+                    answer: typed,
                     label: `T_${n}(x) =`,
                     explain: L(
-                        `$f^{(i)}(0) = ${k}^i$: $\\sum_{i=0}^{${n}} \\frac{${paren(k)}^i}{i!}x^i$`,
-                        `$f^{(i)}(0) = ${k}^i$: $\\sum_{i=0}^{${n}} \\frac{${paren(k)}^i}{i!}x^i$`,
+                        `${k === 1 ? "Every derivative of $e^x$ is $e^x$ again, so $f^{(i)}(0) = 1$" : `Each derivative brings out a factor $${k}$, so $f^{(i)}(0) = ${paren(k)}^i$`}. Divide by $i!$: $T_${n}(x) = ${shown}$`,
+                        `${k === 1 ? "Jede Ableitung von $e^x$ ist wieder $e^x$, also $f^{(i)}(0) = 1$" : `Jede Ableitung bringt einen Faktor $${k}$, also $f^{(i)}(0) = ${paren(k)}^i$`}. Durch $i!$ teilen: $T_${n}(x) = ${shown}$`,
                     ),
                 };
             }),
@@ -676,17 +783,36 @@ export const HIGHER_MATH: readonly Level[] = [
                 const a = rng.int(-2, 2);
                 const c = [rng.int(-3, 3), rng.int(-3, 3), rng.nonzero(-3, 3)];
                 // f(x) = c0 + c1 (x - a) + c2 (x - a)^2, given its values f(a), f'(a), f''(a)
+                const shift = a === 0 ? "x" : `(x ${signed(-a)})`;
+                const terms = (times: string, square: (base: string) => string) =>
+                    sum(
+                        [
+                            { value: c[0]!, body: "" },
+                            { value: c[1]!, body: shift },
+                            { value: c[2]!, body: square(shift) },
+                        ]
+                            .filter(term => term.value !== 0)
+                            .map(term => ({
+                                negative: term.value < 0,
+                                body:
+                                    term.body === ""
+                                        ? `${Math.abs(term.value)}`
+                                        : `${Math.abs(term.value) === 1 ? "" : `${Math.abs(term.value)}${times}`}${term.body}`,
+                            })),
+                    );
+                const typed = terms("*", base => `${base}^2`);
+                const shown = terms("", base => `${base}^2`);
                 return {
                     kind: "expr",
                     prompt: L(
                         `$f(${a}) = ${c[0]}$, $f'(${a}) = ${c[1]}$, $f''(${a}) = ${2 * c[2]!}$. Write the Taylor polynomial of degree 2 at $a = ${a}$.`,
                         `$f(${a}) = ${c[0]}$, $f'(${a}) = ${c[1]}$, $f''(${a}) = ${2 * c[2]!}$. Gib das Taylorpolynom vom Grad 2 bei $a = ${a}$ an.`,
                     ),
-                    answer: `${c[0]} + ${c[1]}*(x - ${a}) + ${c[2]}*(x - ${a})^2`,
+                    answer: typed,
                     label: "T_2(x) =",
                     explain: L(
-                        `$${c[0]} ${signed(c[1]!)}(x ${signed(-a)}) + \\frac{${2 * c[2]!}}{2}(x ${signed(-a)})^2$`,
-                        `$${c[0]} ${signed(c[1]!)}(x ${signed(-a)}) + \\frac{${2 * c[2]!}}{2}(x ${signed(-a)})^2$`,
+                        `$T_2(x) = f(a) + f'(a)(x - a) + \\frac{f''(a)}{2}(x - a)^2$. With $\\frac{f''(a)}{2} = ${c[2]}$: $T_2(x) = ${shown}$`,
+                        `$T_2(x) = f(a) + f'(a)(x - a) + \\frac{f''(a)}{2}(x - a)^2$. Mit $\\frac{f''(a)}{2} = ${c[2]}$: $T_2(x) = ${shown}$`,
                     ),
                 };
             }),
@@ -727,15 +853,15 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `$f(x, y) = ${num(a)}x^{${n}}y ${signed(b)}xy^2 ${signed(c)}y^3$. Find $f_x$.`,
-                        `$f(x, y) = ${num(a)}x^{${n}}y ${signed(b)}xy^2 ${signed(c)}y^3$. Bestimme $f_x$.`,
+                        `$f(x, y) = ${lead(a)}x^{${n}}y ${more(b)}xy^2 ${more(c)}y^3$. Find $f_x$.`,
+                        `$f(x, y) = ${lead(a)}x^{${n}}y ${more(b)}xy^2 ${more(c)}y^3$. Bestimme $f_x$.`,
                     ),
-                    answer: `${a * n}*x^${n - 1}*y + ${b}*y^2`,
+                    answer: `${a * n}*x${n === 2 ? "" : `^${n - 1}`}*y ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : `${Math.abs(b)}*`}y^2`,
                     vars: ["x", "y"],
                     label: "f_x =",
                     explain: L(
-                        `$f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${signed(b)}y^2$; the $y^3$ term is a constant in $x$.`,
-                        `$f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${signed(b)}y^2$; der $y^3$-Term ist bezüglich $x$ konstant.`,
+                        `Treat $y$ like a number and differentiate in $x$: $f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${more(b)}y^2$. The $y^3$ term has no $x$, so it drops out.`,
+                        `Behandle $y$ wie eine Zahl und leite nach $x$ ab: $f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${more(b)}y^2$. Der $y^3$-Term enthält kein $x$ und fällt weg.`,
                     ),
                 };
             }),
@@ -744,35 +870,37 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `$f(x, y) = ${num(a)}e^{xy} ${signed(b)}x\\sin y$. Find $f_y$.`,
-                        `$f(x, y) = ${num(a)}e^{xy} ${signed(b)}x\\sin y$. Bestimme $f_y$.`,
+                        `$f(x, y) = ${lead(a)}e^{xy} ${more(b)}x\\sin y$. Find $f_y$.`,
+                        `$f(x, y) = ${lead(a)}e^{xy} ${more(b)}x\\sin y$. Bestimme $f_y$.`,
                     ),
-                    answer: `${a}*x*e^(x*y) + ${b}*x*cos(y)`,
+                    answer: `${a === 1 ? "" : a === -1 ? "-" : `${a}*`}x*e^(x*y) ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : `${Math.abs(b)}*`}x*cos(y)`,
                     vars: ["x", "y"],
                     domain: { x: [-1.5, 1.5], y: [-1.5, 1.5] },
                     label: "f_y =",
                     explain: L(
-                        `$f_y = ${num(a)}x e^{xy} ${signed(b)}x\\cos y$`,
-                        `$f_y = ${num(a)}x e^{xy} ${signed(b)}x\\cos y$`,
+                        `Treat $x$ like a number. The chain rule gives $e^{xy}$ the inner derivative $x$, and $\\sin y$ becomes $\\cos y$: $f_y = ${lead(a)}x e^{xy} ${more(b)}x\\cos y$`,
+                        `Behandle $x$ wie eine Zahl. Die Kettenregel gibt $e^{xy}$ die innere Ableitung $x$, und aus $\\sin y$ wird $\\cos y$: $f_y = ${lead(a)}x e^{xy} ${more(b)}x\\cos y$`,
                     ),
                 };
             }),
             gen("gradient", rng => {
                 const [a, b, c] = [rng.nonzero(-3, 3), rng.nonzero(-3, 3), rng.nonzero(-3, 3)];
-                const [x, y] = [rng.int(-2, 2), rng.int(-2, 2)];
+                let [x, y] = [rng.int(-2, 2), rng.int(-2, 2)];
+                // At the origin the gradient of this function is always zero.
+                while (x === 0 && y === 0) [x, y] = [rng.int(-2, 2), rng.int(-2, 2)];
                 return {
                     kind: "number",
                     prompt: L(
-                        `$f(x, y) = ${num(a)}x^2 ${signed(b)}xy ${signed(c)}y^2$. Calculate $\\nabla f(${x}, ${y})$.`,
-                        `$f(x, y) = ${num(a)}x^2 ${signed(b)}xy ${signed(c)}y^2$. Berechne $\\nabla f(${x}, ${y})$.`,
+                        `$f(x, y) = ${lead(a)}x^2 ${more(b)}xy ${more(c)}y^2$. Calculate $\\nabla f(${x}, ${y})$.`,
+                        `$f(x, y) = ${lead(a)}x^2 ${more(b)}xy ${more(c)}y^2$. Berechne $\\nabla f(${x}, ${y})$.`,
                     ),
                     fields: [
                         { label: "$f_x =$", answer: 2 * a * x + b * y, form: "integer" },
                         { label: "$f_y =$", answer: b * x + 2 * c * y, form: "integer" },
                     ],
                     explain: L(
-                        `$f_x = ${2 * a}x ${signed(b)}y = ${2 * a * x + b * y}$, $f_y = ${b}x ${signed(2 * c)}y = ${b * x + 2 * c * y}$`,
-                        `$f_x = ${2 * a}x ${signed(b)}y = ${2 * a * x + b * y}$, $f_y = ${b}x ${signed(2 * c)}y = ${b * x + 2 * c * y}$`,
+                        `$f_x = ${2 * a}x ${more(b)}y$ and $f_y = ${lead(b)}x ${signed(2 * c)}y$. Put in $x = ${x}$, $y = ${y}$: $f_x = ${2 * a * x + b * y}$, $f_y = ${b * x + 2 * c * y}$`,
+                        `$f_x = ${2 * a}x ${more(b)}y$ und $f_y = ${lead(b)}x ${signed(2 * c)}y$. Setze $x = ${x}$, $y = ${y}$ ein: $f_x = ${2 * a * x + b * y}$, $f_y = ${b * x + 2 * c * y}$`,
                     ),
                 };
             }),
@@ -796,8 +924,8 @@ export const HIGHER_MATH: readonly Level[] = [
                         o.k === kind ? { label: o.label, correct: true as const } : { label: o.label },
                     ),
                     explain: L(
-                        `$H = \\begin{pmatrix} ${2 * sx} & 0 \\\\ 0 & ${2 * sy} \\end{pmatrix}$, $\\det H = ${4 * sx * sy}$${kind === "saddle" ? " < 0: saddle" : `, $f_{xx} = ${2 * sx}$: ${kind === "min" ? "minimum" : "maximum"}`}.`,
-                        `$H = \\begin{pmatrix} ${2 * sx} & 0 \\\\ 0 & ${2 * sy} \\end{pmatrix}$, $\\det H = ${4 * sx * sy}$${kind === "saddle" ? " < 0: Sattelpunkt" : `, $f_{xx} = ${2 * sx}$: ${kind === "min" ? "Minimum" : "Maximum"}`}.`,
+                        `$H = \\begin{pmatrix} ${2 * sx} & 0 \\\\ 0 & ${2 * sy} \\end{pmatrix}$, ${kind === "saddle" ? `$\\det H = ${4 * sx * sy} < 0$: saddle point` : `$\\det H = ${4 * sx * sy} > 0$ and $f_{xx} = ${2 * sx} ${kind === "min" ? ">" : "<"} 0$: ${kind === "min" ? "minimum" : "maximum"}`}.`,
+                        `$H = \\begin{pmatrix} ${2 * sx} & 0 \\\\ 0 & ${2 * sy} \\end{pmatrix}$, ${kind === "saddle" ? `$\\det H = ${4 * sx * sy} < 0$: Sattelpunkt` : `$\\det H = ${4 * sx * sy} > 0$ und $f_{xx} = ${2 * sx} ${kind === "min" ? ">" : "<"} 0$: ${kind === "min" ? "Minimum" : "Maximum"}`}.`,
                     ),
                 };
             }),
@@ -838,8 +966,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_0^{${a}} \\int_0^{${b}} (${q === 0 ? `${p === 1 ? "" : p}x` : `${p === 1 ? "" : p}x + ${q === 1 ? "" : q}y`})\\,dy\\,dx$.`,
-                        `Berechne $\\int_0^{${a}} \\int_0^{${b}} (${q === 0 ? `${p === 1 ? "" : p}x` : `${p === 1 ? "" : p}x + ${q === 1 ? "" : q}y`})\\,dy\\,dx$.`,
+                        `Calculate $\\int_0^{${a}} \\int_0^{${b}} ${q === 0 ? `${p === 1 ? "" : p}x` : `(${p === 1 ? "" : p}x + ${q === 1 ? "" : q}y)`}\\,dy\\,dx$.`,
+                        `Berechne $\\int_0^{${a}} \\int_0^{${b}} ${q === 0 ? `${p === 1 ? "" : p}x` : `(${p === 1 ? "" : p}x + ${q === 1 ? "" : q}y)`}\\,dy\\,dx$.`,
                     ),
                     fields: [{ answer: fracInput(Math.round(value * 2), 2) }],
                     explain: L(
@@ -874,8 +1002,8 @@ export const HIGHER_MATH: readonly Level[] = [
                     ),
                     fields: [{ answer: `${r * r}*pi`, form: "exact" }],
                     explain: L(
-                        `$2\\pi \\cdot \\frac{${r * r}}{2} = ${r * r}\\pi$`,
-                        `$2\\pi \\cdot \\frac{${r * r}}{2} = ${r * r}\\pi$`,
+                        `Inner integral: $\\int_0^{${r}} r\\,dr = \\frac{${r * r}}{2}$. Outer: $\\int_0^{2\\pi} \\frac{${r * r}}{2}\\,d\\varphi = 2\\pi \\cdot \\frac{${r * r}}{2} = ${r === 1 ? "" : r * r}\\pi$, the familiar $\\pi r^2$.`,
+                        `Inneres Integral: $\\int_0^{${r}} r\\,dr = \\frac{${r * r}}{2}$. Äußeres: $\\int_0^{2\\pi} \\frac{${r * r}}{2}\\,d\\varphi = 2\\pi \\cdot \\frac{${r * r}}{2} = ${r === 1 ? "" : r * r}\\pi$, das bekannte $\\pi r^2$.`,
                     ),
                 };
             }),
@@ -935,36 +1063,56 @@ export const HIGHER_MATH: readonly Level[] = [
                 const y0 = rng.int(1, 9);
                 return {
                     kind: "expr",
-                    prompt: L(`Solve $y' = ${k}y$ with $y(0) = ${y0}$.`, `Löse $y' = ${k}y$ mit $y(0) = ${y0}$.`),
-                    answer: `${y0}*e^(${k}*x)`,
+                    prompt: L(
+                        `Solve $y' = ${lead(k)}y$ with $y(0) = ${y0}$.`,
+                        `Löse $y' = ${lead(k)}y$ mit $y(0) = ${y0}$.`,
+                    ),
+                    answer: `${y0 === 1 ? "" : `${y0}*`}e^(${k === 1 ? "" : k === -1 ? "-" : `${k}*`}x)`,
                     domain: { x: [-1, 1] },
                     label: "y(x) =",
-                    explain: L(`$y = Ce^{${k}x}$, $y(0) = C = ${y0}$`, `$y = Ce^{${k}x}$, $y(0) = C = ${y0}$`),
+                    explain: L(
+                        `$y' = ky$ has the solutions $y = Ce^{kx}$, here $y = Ce^{${lead(k)}x}$. The start value fixes $C$: $y(0) = C = ${y0}$, so $y = ${lead(y0)}e^{${lead(k)}x}$`,
+                        `$y' = ky$ hat die Lösungen $y = Ce^{kx}$, hier $y = Ce^{${lead(k)}x}$. Der Startwert legt $C$ fest: $y(0) = C = ${y0}$, also $y = ${lead(y0)}e^{${lead(k)}x}$`,
+                    ),
                 };
             }),
             gen("check", rng => {
                 const w = rng.int(1, 4);
+                const wx = `${lead(w)}x`;
                 const c = rng.pick([
-                    { tex: `\\sin(${w}x)`, ok: true },
-                    { tex: `${w}\\cos(${w}x)`, ok: true },
-                    { tex: `e^{${w}x}`, ok: false },
-                    { tex: `\\sin(${w + 1}x)`, ok: false },
+                    { tex: `\\sin(${wx})`, ok: true, twice: `-${lead(w * w)}\\sin(${wx})`, rest: "" },
+                    {
+                        tex: `${lead(w)}\\cos(${wx})`,
+                        ok: true,
+                        twice: `-${w ** 3 === 1 ? "" : w ** 3}\\cos(${wx})`,
+                        rest: "",
+                    },
+                    { tex: `e^{${wx}}`, ok: false, twice: `${lead(w * w)}e^{${wx}}`, rest: `${2 * w * w}e^{${wx}}` },
+                    {
+                        tex: `\\sin(${w + 1}x)`,
+                        ok: false,
+                        twice: `-${(w + 1) ** 2}\\sin(${w + 1}x)`,
+                        rest: `-${2 * w + 1}\\sin(${w + 1}x)`,
+                    },
                 ]);
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Does $y = ${c.tex}$ solve $y'' + ${w * w}y = 0$?`,
-                        `Löst $y = ${c.tex}$ die Gleichung $y'' + ${w * w}y = 0$?`,
+                        `Does $y = ${c.tex}$ solve $y'' + ${lead(w * w)}y = 0$?`,
+                        `Löst $y = ${c.tex}$ die Gleichung $y'' + ${lead(w * w)}y = 0$?`,
                     ),
                     options: [
                         c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
                     explain: c.ok
-                        ? L(`$y'' = -${w * w}y$: put in, it gives 0.`, `$y'' = -${w * w}y$: eingesetzt ergibt sich 0.`)
+                        ? L(
+                              `Differentiate twice: $y'' = ${c.twice} = -${lead(w * w)}y$. So $y'' + ${lead(w * w)}y = 0$: it is a solution.`,
+                              `Zweimal ableiten: $y'' = ${c.twice} = -${lead(w * w)}y$. Also ist $y'' + ${lead(w * w)}y = 0$: Es ist eine Lösung.`,
+                          )
                         : L(
-                              "Put it in: $y'' + \\omega^2 y$ does not vanish.",
-                              "Eingesetzt: $y'' + \\omega^2 y$ verschwindet nicht.",
+                              `Differentiate twice: $y'' = ${c.twice}$. Then $y'' + ${lead(w * w)}y = ${c.rest}$, and that is not 0 for every $x$.`,
+                              `Zweimal ableiten: $y'' = ${c.twice}$. Dann ist $y'' + ${lead(w * w)}y = ${c.rest}$, und das ist nicht für jedes $x$ gleich 0.`,
                           ),
                 };
             }),
@@ -977,12 +1125,12 @@ export const HIGHER_MATH: readonly Level[] = [
                         `Solve $y' = ${2 * a}x y$ with $y(0) = ${y0}$ by separating the variables.`,
                         `Löse $y' = ${2 * a}x y$ mit $y(0) = ${y0}$ durch Trennung der Variablen.`,
                     ),
-                    answer: `${y0}*e^(${a}*x^2)`,
+                    answer: `${y0 === 1 ? "" : `${y0}*`}e^(${a === 1 ? "" : `${a}*`}x^2)`,
                     domain: { x: [-1, 1] },
                     label: "y(x) =",
                     explain: L(
-                        `$\\ln|y| = ${a}x^2 + c$, so $y = ${y0}e^{${a}x^2}$.`,
-                        `$\\ln|y| = ${a}x^2 + c$, also $y = ${y0}e^{${a}x^2}$.`,
+                        `Separate: $\\frac{dy}{y} = ${2 * a}x\\,dx$. Integrate both sides: $\\ln|y| = ${lead(a)}x^2 + c$, so $y = Ce^{${lead(a)}x^2}$. With $y(0) = C = ${y0}$: $y = ${lead(y0)}e^{${lead(a)}x^2}$.`,
+                        `Trennen: $\\frac{dy}{y} = ${2 * a}x\\,dx$. Beide Seiten integrieren: $\\ln|y| = ${lead(a)}x^2 + c$, also $y = Ce^{${lead(a)}x^2}$. Mit $y(0) = C = ${y0}$: $y = ${lead(y0)}e^{${lead(a)}x^2}$.`,
                     ),
                 };
             }),
@@ -1000,8 +1148,8 @@ export const HIGHER_MATH: readonly Level[] = [
                     ),
                     fields: [{ label: "$y_2 =$", answer: round(y2, 6), tol: 0.0001 }],
                     explain: L(
-                        `$y_{n+1} = y_n + h \\cdot ${k}y_n$: $y_1 = ${num(round(y1, 6))}$, $y_2 = ${num(round(y2, 6))}$`,
-                        `$y_{n+1} = y_n + h \\cdot ${k}y_n$: $y_1 = ${num(round(y1, 6))}$, $y_2 = ${num(round(y2, 6))}$`,
+                        `Each step adds $h$ times the slope: $y_{n+1} = y_n + h \\cdot ${lead(k)}y_n$. $y_1 = ${y0} + ${num(h)} \\cdot ${k * y0} = ${num(round(y1, 6))}$, then $y_2 = ${num(round(y1, 6))} + ${num(h)} \\cdot ${num(round(k * y1, 6))} = ${num(round(y2, 6))}$`,
+                        `Jeder Schritt addiert $h$ mal die Steigung: $y_{n+1} = y_n + h \\cdot ${lead(k)}y_n$. $y_1 = ${y0} + ${num(h)} \\cdot ${k * y0} = ${num(round(y1, 6))}$, dann $y_2 = ${num(round(y1, 6))} + ${num(h)} \\cdot ${num(round(k * y1, 6))} = ${num(round(y2, 6))}$`,
                     ),
                 };
             }),
@@ -1182,8 +1330,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Why does Newton's method fail for $f(x) = (x ${signed(-a)})^2 + 1$ started at $x_0 = ${a}$?`,
-                        `Warum scheitert das Newton-Verfahren für $f(x) = (x ${signed(-a)})^2 + 1$ mit Start $x_0 = ${a}$?`,
+                        `Why does Newton's method fail for $f(x) = ${a === 0 ? "x^2" : `(x ${signed(-a)})^2`} + 1$ started at $x_0 = ${a}$?`,
+                        `Warum scheitert das Newton-Verfahren für $f(x) = ${a === 0 ? "x^2" : `(x ${signed(-a)})^2`} + 1$ mit Start $x_0 = ${a}$?`,
                     ),
                     options: choices(
                         rng,

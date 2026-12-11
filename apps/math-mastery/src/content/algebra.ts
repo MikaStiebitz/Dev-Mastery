@@ -20,6 +20,16 @@ function shift(variable: string, value: number): string {
     return value === 0 ? variable : `${variable} ${signed(value)}`;
 }
 
+/** " + 3", " - 3", and nothing for 0: the end of a sum that may have no constant. */
+function plus(value: number): string {
+    return value === 0 ? "" : ` ${signed(value)}`;
+}
+
+/** 45 678 with a thin space between groups of three. */
+function grouped(value: number): string {
+    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, "\\,");
+}
+
 export const ALGEBRA: readonly Level[] = [
     {
         id: "variables-terms",
@@ -61,13 +71,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Evaluate $${mono(a, "x")} ${signed(b)}$ for $x = ${x}$.`,
-                        `Berechne $${mono(a, "x")} ${signed(b)}$ für $x = ${x}$.`,
+                        `Evaluate $${poly([a, b])}$ for $x = ${x}$.`,
+                        `Berechne $${poly([a, b])}$ für $x = ${x}$.`,
                     ),
                     fields: [{ answer: a * x + b, form: "integer" }],
                     explain: L(
-                        `$${num(a)} \\cdot ${paren(x)} ${signed(b)} = ${a * x + b}$`,
-                        `$${num(a)} \\cdot ${paren(x)} ${signed(b)} = ${a * x + b}$`,
+                        `Put $${x}$ in for $x$: $${num(a)} \\cdot ${paren(x)}${plus(b)} = ${a * x + b}$`,
+                        `Setze $${x}$ für $x$ ein: $${num(a)} \\cdot ${paren(x)}${plus(b)} = ${a * x + b}$`,
                     ),
                 };
             }),
@@ -184,8 +194,8 @@ export const ALGEBRA: readonly Level[] = [
                     answer: poly([k * a, k * b], "x", true),
                     shape: "expanded",
                     explain: L(
-                        `$${num(k)} \\cdot ${mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
-                        `$${num(k)} \\cdot ${mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
+                        `$${num(k)} \\cdot ${a < 0 ? `(${mono(a, "x")})` : mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
+                        `$${num(k)} \\cdot ${a < 0 ? `(${mono(a, "x")})` : mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
                     ),
                 };
             }),
@@ -462,10 +472,7 @@ export const ALGEBRA: readonly Level[] = [
                 const b = rng.int(-12, 12);
                 return {
                     kind: "set",
-                    prompt: L(
-                        `Solve $${mono(a, "x")} ${signed(b)} = ${a * x + b}$.`,
-                        `Löse $${mono(a, "x")} ${signed(b)} = ${a * x + b}$.`,
-                    ),
+                    prompt: L(`Solve $${poly([a, b])} = ${a * x + b}$.`, `Löse $${poly([a, b])} = ${a * x + b}$.`),
                     answer: [x],
                     variable: "x",
                     explain: L(
@@ -484,14 +491,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${mono(a, "x")} ${signed(b)} = ${mono(c, "x")} ${signed(d)}$.`,
-                        `Löse $${mono(a, "x")} ${signed(b)} = ${mono(c, "x")} ${signed(d)}$.`,
+                        `Solve $${poly([a, b])} = ${poly([c, d])}$.`,
+                        `Löse $${poly([a, b])} = ${poly([c, d])}$.`,
                     ),
                     answer: [x],
                     variable: "x",
                     explain: L(
-                        `$${mono(a - c, "x")} = ${d - b}$, $x = ${x}$`,
-                        `$${mono(a - c, "x")} = ${d - b}$, $x = ${x}$`,
+                        `All $x$ to the left, all numbers to the right: $${mono(a - c, "x")} = ${d - b}$, so $x = ${x}$.`,
+                        `Alle $x$ nach links, alle Zahlen nach rechts: $${mono(a - c, "x")} = ${d - b}$, also $x = ${x}$.`,
                     ),
                 };
             }),
@@ -504,14 +511,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${k}(${shift("x", b)}) ${signed(c)} = ${right}$.`,
-                        `Löse $${k}(${shift("x", b)}) ${signed(c)} = ${right}$.`,
+                        `Solve $${k}(${shift("x", b)})${plus(c)} = ${right}$.`,
+                        `Löse $${k}(${shift("x", b)})${plus(c)} = ${right}$.`,
                     ),
                     answer: [x],
                     variable: "x",
                     explain: L(
-                        `$${k}x ${signed(k * b + c)} = ${right}$, $${k}x = ${k * x}$, $x = ${x}$`,
-                        `$${k}x ${signed(k * b + c)} = ${right}$, $${k}x = ${k * x}$, $x = ${x}$`,
+                        `Expand first: $${poly([k, k * b + c])} = ${right}$, so $${k}x = ${k * x}$ and $x = ${x}$.`,
+                        `Erst ausmultiplizieren: $${poly([k, k * b + c])} = ${right}$, also $${k}x = ${k * x}$ und $x = ${x}$.`,
                     ),
                 };
             }),
@@ -523,8 +530,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${a}x ${signed(b)} = ${r + b}$. Give the solution as a fraction.`,
-                        `Löse $${a}x ${signed(b)} = ${r + b}$. Gib die Lösung als Bruch an.`,
+                        `Solve $${poly([a, b])} = ${r + b}$. Give the solution as a fraction.`,
+                        `Löse $${poly([a, b])} = ${r + b}$. Gib die Lösung als Bruch an.`,
                     ),
                     answer: [fracInput(r, a)],
                     variable: "x",
@@ -541,19 +548,19 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${a}(x + 1) ${signed(b - a)} = ${mono(c, "x") === "0x" ? "" : mono(c, "x")} ${signed(d)}$. If there is no solution, tick “no solution”.`,
-                        `Löse $${a}(x + 1) ${signed(b - a)} = ${mono(c, "x") === "0x" ? "" : mono(c, "x")} ${signed(d)}$. Gibt es keine Lösung, kreuze „keine Lösung“ an.`,
+                        `Solve $${a}(x + 1)${plus(b - a)} = ${poly([c, d])}$. If there is no solution, tick “no solution”.`,
+                        `Löse $${a}(x + 1)${plus(b - a)} = ${poly([c, d])}$. Gibt es keine Lösung, kreuze „keine Lösung“ an.`,
                     ),
                     answer: none ? [] : [x0],
                     variable: "x",
                     explain: none
                         ? L(
-                              `Left side: $${a}x ${signed(b)}$. Both sides have $${a}x$; what is left, $${b} = ${d}$, is false: no solution.`,
-                              `Linke Seite: $${a}x ${signed(b)}$. Beide Seiten haben $${a}x$; übrig bleibt $${b} = ${d}$, und das ist falsch: keine Lösung.`,
+                              `Left side: $${poly([a, b])}$. Both sides have $${a}x$; what is left, $${b} = ${d}$, is false: no solution.`,
+                              `Linke Seite: $${poly([a, b])}$. Beide Seiten haben $${a}x$; übrig bleibt $${b} = ${d}$, und das ist falsch: keine Lösung.`,
                           )
                         : L(
-                              `Left side: $${a}x ${signed(b)}$, so $${mono(a - c, "x")} = ${d - b}$ and $x = ${x0}$.`,
-                              `Linke Seite: $${a}x ${signed(b)}$, also $${mono(a - c, "x")} = ${d - b}$ und $x = ${x0}$.`,
+                              `Left side: $${poly([a, b])}$, so $${mono(a - c, "x")} = ${d - b}$ and $x = ${x0}$.`,
+                              `Linke Seite: $${poly([a, b])}$, also $${mono(a - c, "x")} = ${d - b}$ und $x = ${x0}$.`,
                           ),
                 };
             }),
@@ -601,8 +608,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Solve $${a}x ${signed(b)} ${sign} ${a * x + b}$.`,
-                        `Löse $${a}x ${signed(b)} ${sign} ${a * x + b}$.`,
+                        `Solve $${poly([a, b])} ${sign} ${a * x + b}$.`,
+                        `Löse $${poly([a, b])} ${sign} ${a * x + b}$.`,
                     ),
                     options: choices(rng, `$x ${sign} ${x}$`, [
                         `$x ${flip[sign]} ${x}$`,
@@ -618,7 +625,7 @@ export const ALGEBRA: readonly Level[] = [
             gen("negative", rng => {
                 const a = rng.int(2, 6);
                 const x = rng.int(-6, 6);
-                const b = rng.int(-10, 10);
+                const b = rng.nonzero(-10, 10);
                 const sign = rng.pick(["<", ">"]);
                 const flipped = sign === "<" ? ">" : "<";
                 return {
@@ -652,8 +659,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the largest whole number $x$ with $${a}x ${signed(b)} < ${r + b}$?`,
-                        `Welches ist die größte ganze Zahl $x$ mit $${a}x ${signed(b)} < ${r + b}$?`,
+                        `What is the largest whole number $x$ with $${poly([a, b])} < ${r + b}$?`,
+                        `Welches ist die größte ganze Zahl $x$ mit $${poly([a, b])} < ${r + b}$?`,
                     ),
                     fields: [{ label: "$x =$", answer: largest, form: "integer" }],
                     explain: L(
@@ -671,16 +678,16 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Is $x = ${x}$ a solution of $${mono(a, "x")} ${signed(b)} > 0$?`,
-                        `Ist $x = ${x}$ eine Lösung von $${mono(a, "x")} ${signed(b)} > 0$?`,
+                        `Is $x = ${x}$ a solution of $${poly([a, b])} > 0$?`,
+                        `Ist $x = ${x}$ eine Lösung von $${poly([a, b])} > 0$?`,
                     ),
                     options: [
                         holds ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         holds ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
                     explain: L(
-                        `$${num(a)} \\cdot ${paren(x)} ${signed(b)} = ${value}$, ${holds ? "which is" : "which is not"} greater than 0.`,
-                        `$${num(a)} \\cdot ${paren(x)} ${signed(b)} = ${value}$, ${holds ? "das ist" : "das ist nicht"} größer als 0.`,
+                        `$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, ${holds ? "which is" : "which is not"} greater than 0.`,
+                        `$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, ${holds ? "das ist" : "das ist nicht"} größer als 0.`,
                     ),
                 };
             }),
@@ -759,8 +766,8 @@ export const ALGEBRA: readonly Level[] = [
                 const y = m * x + n;
                 const a = rng.nonzero(-3, 4);
                 const b = rng.nonzero(-3, 3);
-                const fix = a + b * m === 0 ? 1 : 0;
-                const aa = a + fix;
+                // The second equation must still fix x once y is put in, and must keep its x.
+                const aa = a + b * m !== 0 ? a : a + 1 !== 0 ? a + 1 : a - 1;
                 return {
                     kind: "number",
                     prompt: L(
@@ -773,8 +780,16 @@ export const ALGEBRA: readonly Level[] = [
                     ],
                     hint: L("Put the first equation into the second.", "Setze die erste Gleichung in die zweite ein."),
                     explain: L(
-                        `$${num(aa)}x + ${paren(b)}(${poly([m, n])}) = ${aa * x + b * y}$ gives $x = ${x}$, then $y = ${y}$.`,
-                        `$${num(aa)}x + ${paren(b)}(${poly([m, n])}) = ${aa * x + b * y}$ ergibt $x = ${x}$, dann $y = ${y}$.`,
+                        `$${mono(aa, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}(${poly([m, n])}) = ${aa * x + b * y}$ gives $x = ${x}$, then $y = ${poly(
+                            [m, n],
+                        )
+                            .replace("x", ` \\cdot ${paren(x)}`)
+                            .replace(/^(-?) \\cdot /, "$1")} = ${y}$.`,
+                        `$${mono(aa, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}(${poly([m, n])}) = ${aa * x + b * y}$ ergibt $x = ${x}$, dann $y = ${poly(
+                            [m, n],
+                        )
+                            .replace("x", ` \\cdot ${paren(x)}`)
+                            .replace(/^(-?) \\cdot /, "$1")} = ${y}$.`,
                     ),
                 };
             }),
@@ -812,8 +827,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${a + c} people visit a museum and pay ${a * adult + c * child} € in total. Adults pay ${adult} €, children ${child} €. How many adults and children are there?`,
-                        `${a + c} Personen besuchen ein Museum und zahlen zusammen ${a * adult + c * child} €. Erwachsene zahlen ${adult} €, Kinder ${child} €. Wie viele Erwachsene und Kinder sind es?`,
+                        `${a + c} people visit a museum and pay ${a * adult + c * child} € in total. Adults pay ${adult} €, children ${child} €. How many adults ($e$) and children ($k$) are there?`,
+                        `${a + c} Personen besuchen ein Museum und zahlen zusammen ${a * adult + c * child} €. Erwachsene zahlen ${adult} €, Kinder ${child} €. Wie viele Erwachsene ($e$) und Kinder ($k$) sind es?`,
                     ),
                     fields: [
                         { label: "$e =$", answer: a, form: "integer" },
@@ -823,7 +838,10 @@ export const ALGEBRA: readonly Level[] = [
                         `$e + k = ${a + c}$ and $${adult}e + ${child}k = ${a * adult + c * child}$`,
                         `$e + k = ${a + c}$ und $${adult}e + ${child}k = ${a * adult + c * child}$`,
                     ),
-                    explain: L(`$e = ${a}$ adults, $k = ${c}$ children.`, `$e = ${a}$ Erwachsene, $k = ${c}$ Kinder.`),
+                    explain: L(
+                        `From $e + k = ${a + c}$: $k = ${a + c} - e$. Put into the second equation: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, so $${adult - child}e = ${a * (adult - child)}$. That gives $e = ${a}$ adults and $k = ${c}$ children.`,
+                        `Aus $e + k = ${a + c}$ folgt $k = ${a + c} - e$. In die zweite Gleichung eingesetzt: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, also $${adult - child}e = ${a * (adult - child)}$. Das ergibt $e = ${a}$ Erwachsene und $k = ${c}$ Kinder.`,
+                    ),
                 };
             }),
         ],
@@ -876,12 +894,15 @@ export const ALGEBRA: readonly Level[] = [
                 const a = rng.int(-9, 9);
                 let b = rng.int(-9, 9);
                 while (b === a) b = rng.int(-9, 9);
+                const product =
+                    a === 0
+                        ? `x(${shift("x", -b)})`
+                        : b === 0
+                          ? `x(${shift("x", -a)})`
+                          : `(${shift("x", -a)})(${shift("x", -b)})`;
                 return {
                     kind: "set",
-                    prompt: L(
-                        `Solve $(${shift("x", -a)})(${shift("x", -b)}) = 0$.`,
-                        `Löse $(${shift("x", -a)})(${shift("x", -b)}) = 0$.`,
-                    ),
+                    prompt: L(`Solve $${product} = 0$.`, `Löse $${product} = 0$.`),
                     answer: [a, b],
                     variable: "x",
                     explain: L(
@@ -902,8 +923,8 @@ export const ALGEBRA: readonly Level[] = [
                     answer: [a, b],
                     variable: "x",
                     explain: L(
-                        `$-\\frac{${p}}{2} \\pm \\sqrt{${num((p / 2) ** 2)} ${signed(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$: $x = ${Math.max(a, b)}$ or $x = ${Math.min(a, b)}$`,
-                        `$-\\frac{${p}}{2} \\pm \\sqrt{${num((p / 2) ** 2)} ${signed(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$: $x = ${Math.max(a, b)}$ oder $x = ${Math.min(a, b)}$`,
+                        `$p = ${p}$, $q = ${q}$: $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q} = ${num(-p / 2)} \\pm \\sqrt{${num((p / 2) ** 2)}${plus(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$, so $x = ${Math.max(a, b)}$ or $x = ${Math.min(a, b)}$.`,
+                        `$p = ${p}$, $q = ${q}$: $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q} = ${num(-p / 2)} \\pm \\sqrt{${num((p / 2) ** 2)}${plus(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$, also $x = ${Math.max(a, b)}$ oder $x = ${Math.min(a, b)}$.`,
                     ),
                 };
             }),
@@ -950,8 +971,8 @@ export const ALGEBRA: readonly Level[] = [
                         index === kind ? { label, correct: true as const } : { label },
                     ),
                     explain: L(
-                        `$D = ${d}$ ${d > 0 ? "> 0: two" : d === 0 ? "= 0: one" : "< 0: none"}.`,
-                        `$D = ${d}$ ${d > 0 ? "> 0: zwei" : d === 0 ? "= 0: eine" : "< 0: keine"}.`,
+                        `Discriminant $D = b^2 - 4ac = ${d}${d > 0 ? " > 0$: two solutions" : d === 0 ? "$: exactly one solution" : " < 0$: no solution"}.`,
+                        `Diskriminante $D = b^2 - 4ac = ${d}${d > 0 ? " > 0$: zwei Lösungen" : d === 0 ? "$: genau eine Lösung" : " < 0$: keine Lösung"}.`,
                     ),
                 };
             }),
@@ -1005,7 +1026,7 @@ export const ALGEBRA: readonly Level[] = [
         tasks: [
             gen("product", rng => {
                 const m = rng.int(2, 9);
-                const n = rng.int(-4, 9);
+                const n = rng.nonzero(-4, 9, [1]);
                 const k = rng.int(2, 5);
                 const total = m + n - k;
                 return {
@@ -1015,7 +1036,10 @@ export const ALGEBRA: readonly Level[] = [
                         `Vereinfache $\\frac{x^{${m}} \\cdot x^{${n}}}{x^{${k}}} = x^{?}$. Gib den Exponenten an.`,
                     ),
                     fields: [{ label: "$? =$", answer: total, form: "integer" }],
-                    explain: L(`$${m} + ${paren(n)} - ${k} = ${total}$`, `$${m} + ${paren(n)} - ${k} = ${total}$`),
+                    explain: L(
+                        `Multiplying adds the exponents, dividing subtracts them: $${m} + ${paren(n)} - ${k} = ${total}$`,
+                        `Beim Multiplizieren werden die Exponenten addiert, beim Dividieren subtrahiert: $${m} + ${paren(n)} - ${k} = ${total}$`,
+                    ),
                 };
             }),
             gen("power-of-power", rng => {
@@ -1060,8 +1084,8 @@ export const ALGEBRA: readonly Level[] = [
                     ),
                     fields: [{ answer: `1/${base ** n}`, form: "fraction" }],
                     explain: L(
-                        `$${base}^{-${n}} = \\frac{1}{${base}^{${n}}} = \\frac{1}{${base ** n}}$`,
-                        `$${base}^{-${n}} = \\frac{1}{${base}^{${n}}} = \\frac{1}{${base ** n}}$`,
+                        `$${base}^{-${n}} = \\frac{1}{${base}${n === 1 ? "" : `^{${n}}`}}${n === 1 ? "" : ` = \\frac{1}{${base ** n}}`}$`,
+                        `$${base}^{-${n}} = \\frac{1}{${base}${n === 1 ? "" : `^{${n}}`}}${n === 1 ? "" : ` = \\frac{1}{${base ** n}}`}$`,
                     ),
                 };
             }),
@@ -1075,8 +1099,8 @@ export const ALGEBRA: readonly Level[] = [
                     prompt: L(`Calculate $${base}^{\\frac{${m}}{${n}}}$.`, `Berechne $${base}^{\\frac{${m}}{${n}}}$.`),
                     fields: [{ answer: root ** m, form: "integer" }],
                     explain: L(
-                        `$\\sqrt[${n}]{${base}} = ${root}$, then $${root}^{${m}} = ${root ** m}$.`,
-                        `$\\sqrt[${n}]{${base}} = ${root}$, dann $${root}^{${m}} = ${root ** m}$.`,
+                        `The denominator is the root: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$${m === 1 ? "" : `; the numerator is the power: $${root}^{${m}} = ${root ** m}$`}.`,
+                        `Der Nenner ist die Wurzel: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$${m === 1 ? "" : `; der Zähler ist die Potenz: $${root}^{${m}} = ${root ** m}$`}.`,
                     ),
                 };
             }),
@@ -1088,8 +1112,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${num(Number(plain))}$ in scientific notation. Enter the exponent $n$ in $${num(mantissa)} \\cdot 10^n$.`,
-                        `Schreibe $${num(Number(plain))}$ in wissenschaftlicher Schreibweise. Gib den Exponenten $n$ in $${num(mantissa)} \\cdot 10^n$ an.`,
+                        `Write $${exponent > 0 ? grouped(Math.round(value)) : plain}$ in scientific notation. Enter the exponent $n$ in $${num(mantissa)} \\cdot 10^n$.`,
+                        `Schreibe $${exponent > 0 ? grouped(Math.round(value)) : plain}$ in wissenschaftlicher Schreibweise. Gib den Exponenten $n$ in $${num(mantissa)} \\cdot 10^n$ an.`,
                     ),
                     fields: [{ label: "$n =$", answer: exponent, form: "integer" }],
                     explain: L(

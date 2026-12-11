@@ -8,6 +8,11 @@ function shifted(h: number, power = "^2"): string {
     return h === 0 ? `x${power}` : `(x ${signed(-h)})${power}`;
 }
 
+/** "x^{3}", and plain "x" for the first power. */
+function power(exponent: number): string {
+    return exponent === 1 ? "x" : `x^{${exponent}}`;
+}
+
 /** A vertex form a(x - h)^2 + k in LaTeX. */
 function vertexForm(a: number, h: number, k: number): string {
     const lead = a === 1 ? "" : a === -1 ? "-" : num(a);
@@ -63,6 +68,13 @@ export const FUNCTIONS: readonly Level[] = [
             gen("evaluate", rng => {
                 const [a, b, c] = [rng.nonzero(-3, 3), rng.int(-5, 5), rng.int(-6, 6)];
                 const x = rng.int(-4, 4);
+                // The term with x put in, without the parts that are not there (0 · x) or need no factor (1 · x²).
+                const square = `${a === 1 ? "" : a === -1 ? "-" : `${num(a)} \\cdot `}${paren(x)}^2`;
+                const linear =
+                    b === 0
+                        ? ""
+                        : ` ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : `${Math.abs(b)} \\cdot `}${paren(x)}`;
+                const inserted = `${square}${linear}${c === 0 ? "" : ` ${signed(c)}`}`;
                 return {
                     kind: "number",
                     prompt: L(
@@ -71,8 +83,8 @@ export const FUNCTIONS: readonly Level[] = [
                     ),
                     fields: [{ label: `$f(${x}) =$`, answer: a * x * x + b * x + c, form: "integer" }],
                     explain: L(
-                        `$${num(a)} \\cdot ${paren(x)}^2 + ${paren(b)} \\cdot ${paren(x)} ${signed(c)} = ${a * x * x + b * x + c}$`,
-                        `$${num(a)} \\cdot ${paren(x)}^2 + ${paren(b)} \\cdot ${paren(x)} ${signed(c)} = ${a * x * x + b * x + c}$`,
+                        `Put $${x}$ in for every $x$: $f(${x}) = ${inserted} = ${a * x * x + b * x + c}$`,
+                        `Setze $${x}$ für jedes $x$ ein: $f(${x}) = ${inserted} = ${a * x * x + b * x + c}$`,
                     ),
                 };
             }),
@@ -224,8 +236,8 @@ export const FUNCTIONS: readonly Level[] = [
                         { label: "$b =$", answer: b, form: "integer" },
                     ],
                     explain: L(
-                        `It crosses the y-axis at $${b}$; ${Math.abs(m) < 1 ? `2 right, ${num(2 * m)} up` : `1 right, ${num(m)} up`}: $f(x) = ${poly([m, b])}$.`,
-                        `Sie schneidet die y-Achse bei $${b}$; ${Math.abs(m) < 1 ? `2 nach rechts, ${num(2 * m)} nach oben` : `1 nach rechts, ${num(m)} nach oben`}: $f(x) = ${poly([m, b])}$.`,
+                        `It crosses the y-axis at $${b}$, so $b = ${b}$. From there: ${Math.abs(m) < 1 ? 2 : 1} to the right, ${num(Math.abs(m) < 1 ? Math.abs(2 * m) : Math.abs(m))} ${m > 0 ? "up" : "down"}, so $m = ${num(m)}$ and $f(x) = ${poly([m, b])}$.`,
+                        `Sie schneidet die y-Achse bei $${b}$, also $b = ${b}$. Von dort: ${Math.abs(m) < 1 ? 2 : 1} nach rechts, ${num(Math.abs(m) < 1 ? Math.abs(2 * m) : Math.abs(m))} nach ${m > 0 ? "oben" : "unten"}, also $m = ${num(m)}$ und $f(x) = ${poly([m, b])}$.`,
                     ),
                 };
             }),
@@ -362,10 +374,15 @@ export const FUNCTIONS: readonly Level[] = [
                         `A line has slope $${num(m)}$. What slope does a perpendicular line have?`,
                         `Eine Gerade hat die Steigung $${num(m)}$. Welche Steigung hat eine Senkrechte dazu?`,
                     ),
-                    fields: [{ label: "$m_2 =$", answer: -1 / m }],
+                    // -1/m as a fraction: 1/3 must not become 0.3333333333.
+                    fields: [{ label: "$m_2 =$", answer: fracInput(-2, Math.round(2 * m)) }],
+                    hint: L(
+                        "Perpendicular lines: $m_1 \\cdot m_2 = -1$. A fraction like -1/3 is fine.",
+                        "Senkrechte Geraden: $m_1 \\cdot m_2 = -1$. Ein Bruch wie -1/3 ist in Ordnung.",
+                    ),
                     explain: L(
-                        `$m_2 = -\\frac{1}{${num(m)}} = ${num(-1 / m)}$`,
-                        `$m_2 = -\\frac{1}{${num(m)}} = ${num(-1 / m)}$`,
+                        `$m_1 \\cdot m_2 = -1$, so $m_2 = -\\frac{1}{${num(m)}}${m > 1 ? "" : ` = ${fracTex(-2, Math.round(2 * m))}`}$`,
+                        `$m_1 \\cdot m_2 = -1$, also $m_2 = -\\frac{1}{${num(m)}}${m > 1 ? "" : ` = ${fracTex(-2, Math.round(2 * m))}`}$`,
                     ),
                 };
             }),
@@ -374,17 +391,20 @@ export const FUNCTIONS: readonly Level[] = [
                 const px = rng.int(-3, 3);
                 const py = rng.int(-4, 4);
                 const b = py - m * px;
+                // The given line: the same in both languages, and never the answer itself.
+                let given = rng.int(1, 13);
+                if (given === b) given += 1;
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find the line parallel to $y = ${poly([m, rng.int(-6, 6) + 7])}$ through $P(${px} \\mid ${py})$.`,
-                        `Bestimme die Parallele zu $y = ${poly([m, rng.int(-6, 6) + 7])}$ durch $P(${px} \\mid ${py})$.`,
+                        `Find the line parallel to $y = ${poly([m, given])}$ through $P(${px} \\mid ${py})$.`,
+                        `Bestimme die Parallele zu $y = ${poly([m, given])}$ durch $P(${px} \\mid ${py})$.`,
                     ),
                     answer: poly([m, b], "x", true),
                     label: "y =",
                     explain: L(
-                        `Same slope $${m}$; $${py} = ${m} \\cdot ${paren(px)} + b$ gives $b = ${b}$.`,
-                        `Gleiche Steigung $${m}$; $${py} = ${m} \\cdot ${paren(px)} + b$ ergibt $b = ${b}$.`,
+                        `Parallel means the same slope $m = ${m}$. Put in $P$: $${py} = ${m} \\cdot ${paren(px)} + b$ gives $b = ${b}$, so $y = ${poly([m, b])}$.`,
+                        `Parallel heißt gleiche Steigung $m = ${m}$. $P$ einsetzen: $${py} = ${m} \\cdot ${paren(px)} + b$ ergibt $b = ${b}$, also $y = ${poly([m, b])}$.`,
                     ),
                 };
             }),
@@ -485,8 +505,8 @@ export const FUNCTIONS: readonly Level[] = [
                     ],
                     hint: L(`Half of the x-coefficient is $${-d}$.`, `Die Hälfte des x-Koeffizienten ist $${-d}$.`),
                     explain: L(
-                        `$${poly(coefficients)} = ${shifted(d)} - ${d * d} + ${d * d + e} = ${vertexForm(1, d, e)}$`,
-                        `$${poly(coefficients)} = ${shifted(d)} - ${d * d} + ${d * d + e} = ${vertexForm(1, d, e)}$`,
+                        `$${poly(coefficients)} = ${shifted(d)} - ${d * d}${d * d + e === 0 ? "" : ` ${signed(d * d + e)}`} = ${vertexForm(1, d, e)}$, so the vertex is $S(${d} \\mid ${e})$.`,
+                        `$${poly(coefficients)} = ${shifted(d)} - ${d * d}${d * d + e === 0 ? "" : ` ${signed(d * d + e)}`} = ${vertexForm(1, d, e)}$, der Scheitel ist also $S(${d} \\mid ${e})$.`,
                     ),
                 };
             }),
@@ -514,8 +534,8 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Describe the parabola $f(x) = ${num(a)}x^2$.`,
-                        `Beschreibe die Parabel $f(x) = ${num(a)}x^2$.`,
+                        `Describe the parabola $f(x) = ${a === -1 ? "-" : num(a)}x^2$.`,
+                        `Beschreibe die Parabel $f(x) = ${a === -1 ? "-" : num(a)}x^2$.`,
                     ),
                     options: options.map(o => (o.ok ? { label: o.label, correct: true as const } : { label: o.label })),
                     explain: L(
@@ -568,6 +588,13 @@ export const FUNCTIONS: readonly Level[] = [
             gen("place-zeros", rng => {
                 const a = rng.int(-6, 4);
                 const b = Math.min(6, a + rng.int(1, 5));
+                // (x - a)(x - b), with a zero at 0 written as a plain x in front.
+                const factored =
+                    a === 0
+                        ? `x(x ${signed(-b)})`
+                        : b === 0
+                          ? `x(x ${signed(-a)})`
+                          : `(x ${signed(-a)})(x ${signed(-b)})`;
                 return {
                     kind: "points",
                     prompt: L(
@@ -580,8 +607,8 @@ export const FUNCTIONS: readonly Level[] = [
                         [b, 0],
                     ],
                     explain: L(
-                        `$f(x) = (${a === 0 ? "x" : `x ${signed(-a)}`})(x ${signed(-b)})$: zeros $${a}$ and $${b}$.`,
-                        `$f(x) = (${a === 0 ? "x" : `x ${signed(-a)}`})(x ${signed(-b)})$: Nullstellen $${a}$ und $${b}$.`,
+                        `Factor it: $f(x) = ${factored}$. A product is zero when one factor is zero: zeros $${a}$ and $${b}$.`,
+                        `Faktorisiere: $f(x) = ${factored}$. Ein Produkt ist null, wenn ein Faktor null ist: Nullstellen $${a}$ und $${b}$.`,
                     ),
                 };
             }),
@@ -589,7 +616,14 @@ export const FUNCTIONS: readonly Level[] = [
                 const roots = [rng.int(-6, 6), rng.int(-6, 6), rng.int(-6, 6)];
                 const unique = [...new Set(roots)];
                 const k = rng.pick([1, 2, -1, 3]);
-                const factors = roots.map(r => (r === 0 ? "x" : `(x ${signed(-r)})`)).join("");
+                // Equal factors are written as a power: x²(x + 5), not xx(x + 5).
+                const factors = unique
+                    .map(r => {
+                        const times = roots.filter(other => other === r).length;
+                        return `${r === 0 ? "x" : `(x ${signed(-r)})`}${times > 1 ? `^${times}` : ""}`;
+                    })
+                    .sort((a, b) => Number(b.startsWith("x")) - Number(a.startsWith("x")))
+                    .join("");
                 return {
                     kind: "set",
                     prompt: L(
@@ -714,11 +748,13 @@ export const FUNCTIONS: readonly Level[] = [
                 const left = n % 2 === 0 ? right : right === "+" ? "-" : "+";
                 const label = (l: string, r: string) =>
                     `$x \\to -\\infty: ${l}\\infty, \\quad x \\to +\\infty: ${r}\\infty$`;
+                const lead = `${a === 1 ? "" : a === -1 ? "-" : num(a)}x^{${n}}`;
+                const rest = `+ ${rng.int(2, 9)}x - ${rng.int(1, 9)}`;
                 return {
                     kind: "choice",
                     prompt: L(
-                        `How does $f(x) = ${num(a)}x^{${n}} + ${rng.int(1, 9)}x - ${rng.int(1, 9)}$ behave at the edges?`,
-                        `Wie verhält sich $f(x) = ${num(a)}x^{${n}} + ${rng.int(1, 9)}x - ${rng.int(1, 9)}$ am Rand?`,
+                        `How does $f(x) = ${lead} ${rest}$ behave for very large and very small $x$?`,
+                        `Wie verhält sich $f(x) = ${lead} ${rest}$ für sehr große und sehr kleine $x$?`,
                     ),
                     options: choices(rng, label(left, right), [
                         label("+", "+"),
@@ -727,8 +763,8 @@ export const FUNCTIONS: readonly Level[] = [
                         label("-", "+"),
                     ]),
                     explain: L(
-                        `The highest term $${num(a)}x^{${n}}$ decides: ${n % 2 === 0 ? "even" : "odd"} power, ${a > 0 ? "positive" : "negative"} factor.`,
-                        `Der höchste Term $${num(a)}x^{${n}}$ entscheidet: ${n % 2 === 0 ? "gerade" : "ungerade"} Potenz, ${a > 0 ? "positiver" : "negativer"} Faktor.`,
+                        `The highest term $${lead}$ decides. ${a > 0 ? "Positive" : "Negative"} factor: to the right it goes to $${right}\\infty$. ${n % 2 === 0 ? "Even power: the left side does the same." : "Odd power: the left side does the opposite."}`,
+                        `Der höchste Term $${lead}$ entscheidet. ${a > 0 ? "Positiver" : "Negativer"} Faktor: Nach rechts geht es gegen $${right}\\infty$. ${n % 2 === 0 ? "Gerade Potenz: Links passiert dasselbe." : "Ungerade Potenz: Links passiert das Gegenteil."}`,
                     ),
                 };
             }),
@@ -739,13 +775,13 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What degree has the polynomial $${k}x^{${a}}(x^{${b}} + 1)(x - 2)$?`,
-                        `Welchen Grad hat das Polynom $${k}x^{${a}}(x^{${b}} + 1)(x - 2)$?`,
+                        `What degree has the polynomial $${k === 1 ? "" : k === -1 ? "-" : k}${power(a)}(${power(b)} + 1)(x - 2)$?`,
+                        `Welchen Grad hat das Polynom $${k === 1 ? "" : k === -1 ? "-" : k}${power(a)}(${power(b)} + 1)(x - 2)$?`,
                     ),
                     fields: [{ answer: a + b + 1, form: "integer" }],
                     explain: L(
-                        `Highest powers multiply: $x^{${a}} \\cdot x^{${b}} \\cdot x = x^{${a + b + 1}}$.`,
-                        `Die höchsten Potenzen werden multipliziert: $x^{${a}} \\cdot x^{${b}} \\cdot x = x^{${a + b + 1}}$.`,
+                        `Multiply the highest power of each factor: $${power(a)} \\cdot ${power(b)} \\cdot x = x^{${a + b + 1}}$. The exponents add up.`,
+                        `Multipliziere die höchste Potenz jedes Faktors: $${power(a)} \\cdot ${power(b)} \\cdot x = x^{${a + b + 1}}$. Die Exponenten addieren sich.`,
                     ),
                 };
             }),
@@ -761,8 +797,8 @@ export const FUNCTIONS: readonly Level[] = [
                     ),
                     fields: [{ label: "$a =$", answer: a }],
                     explain: L(
-                        `$${a * x ** n} = a \\cdot ${paren(x)}^{${n}} = a \\cdot ${x ** n}$, so $a = ${a}$.`,
-                        `$${a * x ** n} = a \\cdot ${paren(x)}^{${n}} = a \\cdot ${x ** n}$, also $a = ${a}$.`,
+                        `Put in the point: $${a * x ** n} = a \\cdot ${paren(x)}^{${n}} = a \\cdot ${paren(x ** n)}$, so $a = ${a}$.`,
+                        `Punkt einsetzen: $${a * x ** n} = a \\cdot ${paren(x)}^{${n}} = a \\cdot ${paren(x ** n)}$, also $a = ${a}$.`,
                     ),
                 };
             }),
@@ -837,8 +873,8 @@ export const FUNCTIONS: readonly Level[] = [
                     ),
                     fields: [{ answer: start / 2 ** k, unit: "mg" }],
                     explain: L(
-                        `${k} half-lives: $${start} \\cdot \\left(\\frac{1}{2}\\right)^{${k}} = ${num(start / 2 ** k)}$ mg`,
-                        `${k} Halbwertszeiten: $${start} \\cdot \\left(\\frac{1}{2}\\right)^{${k}} = ${num(start / 2 ** k)}$ mg`,
+                        `${half * k} days are ${k === 1 ? "one half-life" : `${k} half-lives`}: $${start} \\cdot ${k === 1 ? "\\frac{1}{2}" : `\\left(\\frac{1}{2}\\right)^{${k}}`} = ${num(start / 2 ** k)}$ mg`,
+                        `${half * k} Tage sind ${k === 1 ? "eine Halbwertszeit" : `${k} Halbwertszeiten`}: $${start} \\cdot ${k === 1 ? "\\frac{1}{2}" : `\\left(\\frac{1}{2}\\right)^{${k}}`} = ${num(start / 2 ** k)}$ mg`,
                     ),
                 };
             }),
@@ -1014,7 +1050,13 @@ export const FUNCTIONS: readonly Level[] = [
                             "senkrecht um $a$ gestreckt (gespiegelt, falls $a < 0$)",
                         ),
                     ],
-                    ["$f(b \\cdot x)$", L("squeezed horizontally by $b$", "waagrecht um $b$ gestaucht")],
+                    [
+                        "$f(b \\cdot x)$",
+                        L(
+                            "squeezed horizontally by the factor $b$ (stretched if $0 < b < 1$)",
+                            "waagrecht mit dem Faktor $b$ gestaucht (gestreckt, falls $0 < b < 1$)",
+                        ),
+                    ],
                     ["$f(-x)$", L("mirrored in the y-axis", "an der y-Achse gespiegelt")],
                 ],
             },
@@ -1105,17 +1147,32 @@ export const FUNCTIONS: readonly Level[] = [
             gen("write", rng => {
                 const a = rng.pick([-2, -1, 2, 3, 0.5]);
                 const d = rng.int(-4, 4);
+                const lead = a === -1 ? "-" : num(a);
+                const stretch = (de: boolean) =>
+                    a === -1
+                        ? de
+                            ? "an der x-Achse gespiegelt"
+                            : "mirrored in the x-axis"
+                        : de
+                          ? `mit dem Faktor $${num(a)}$ gestreckt${a < 0 ? " (und damit gespiegelt)" : ""}`
+                          : `stretched by the factor $${num(a)}$${a < 0 ? " (and so mirrored)" : ""}`;
+                const move = (de: boolean) =>
+                    d === 0
+                        ? ""
+                        : de
+                          ? ` und dann um ${Math.abs(d)} nach ${d > 0 ? "oben" : "unten"} verschoben`
+                          : ` and then shifted ${Math.abs(d)} ${d > 0 ? "up" : "down"}`;
                 return {
                     kind: "expr",
                     prompt: L(
-                        `The graph of $f(x) = x^3$ is stretched by the factor $${num(a)}$ ${a < 0 ? "(and so mirrored) " : ""}and then shifted ${Math.abs(d)} ${d >= 0 ? "up" : "down"}. Write the new function.`,
-                        `Der Graph von $f(x) = x^3$ wird mit dem Faktor $${num(a)}$ gestreckt ${a < 0 ? "(und damit gespiegelt) " : ""}und dann um ${Math.abs(d)} nach ${d >= 0 ? "oben" : "unten"} verschoben. Schreibe die neue Funktion.`,
+                        `The graph of $f(x) = x^3$ is ${stretch(false)}${move(false)}. Write the new function.`,
+                        `Der Graph von $f(x) = x^3$ wird ${stretch(true)}${move(true)}. Schreibe die neue Funktion.`,
                     ),
                     answer: `${a}*x^3 + ${d}`,
                     label: "g(x) =",
                     explain: L(
-                        `$g(x) = ${num(a)}x^3 ${d === 0 ? "" : signed(d)}$`,
-                        `$g(x) = ${num(a)}x^3 ${d === 0 ? "" : signed(d)}$`,
+                        `The factor goes in front of $x^3$, the shift up or down is added at the end: $g(x) = ${lead}x^3${d === 0 ? "" : ` ${signed(d)}`}$`,
+                        `Der Faktor kommt vor $x^3$, die Verschiebung nach oben oder unten wird hinten addiert: $g(x) = ${lead}x^3${d === 0 ? "" : ` ${signed(d)}`}$`,
                     ),
                 };
             }),
@@ -1125,8 +1182,8 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "graph",
                     prompt: L(
-                        `Shape $f(x) = ${num(a)}\\sin(x) ${signed(d)}$.`,
-                        `Forme $f(x) = ${num(a)}\\sin(x) ${signed(d)}$.`,
+                        `Shape $f(x) = ${a === -1 ? "-" : num(a)}\\sin(x) ${signed(d)}$.`,
+                        `Forme $f(x) = ${a === -1 ? "-" : num(a)}\\sin(x) ${signed(d)}$.`,
                     ),
                     expr: "a*sin(x) + d",
                     sliders: [

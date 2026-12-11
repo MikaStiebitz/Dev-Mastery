@@ -11,7 +11,16 @@ import type {
     Task,
 } from "~/content/types";
 
-import { evaluate, functionsOf, parse, ParseError, tryParse, variablesOf, type Node } from "./math/expr";
+import {
+    evaluate,
+    functionsOf,
+    parse,
+    ParseError,
+    tryParse,
+    VULGAR_FRACTIONS,
+    variablesOf,
+    type Node,
+} from "./math/expr";
 import { seededRandom } from "./math/random";
 
 /**
@@ -32,10 +41,13 @@ export type Answer =
 /** Why an answer was not accepted, beyond "wrong value": shown as a translated hint. */
 export type Reason =
     | "parse"
+    | "parse-at"
     | "not-literal"
     | "not-integer"
     | "not-fraction"
     | "not-reduced"
+    | "not-exact"
+    | "unit"
     | "unknown-var"
     | "forbidden"
     | "shape-expanded"
@@ -59,6 +71,14 @@ export interface Grade {
 const LITERAL = /^[+-]?(\d+([.,]\d+)?|[.,]\d+)$/;
 const FRACTION = /^([+-]?)(\d+)\/(\d+)$/;
 const INTEGER = /^[+-]?\d+$/;
+/** "1 3/4": a whole number, a space, a fraction. */
+const MIXED = /^([+-]?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/;
+/** "12.500" or "1,250,000": groups of three behind one kind of separator. */
+const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+$|^[+-]?\d{1,3}(?:,\d{3})+$/;
+/** "4.2e-4", "4,2*10^-4", "4.2·10⁻⁴": a number in scientific notation. */
+const SCIENTIFIC = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+|[*·×⋅]10(?:\^\(?[+-]?\d+\)?|[⁻⁺]?[⁰¹²³⁴-⁹]+))$/;
+/** A number with something that looks like a unit behind it: "12 m", "3,5kg". */
+const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:[a-zA-Zµ°€$]+[²³23]?|%)$/;
 
 export function gcd(a: number, b: number): number {
     let x = Math.abs(a);
@@ -67,33 +87,120 @@ export function gcd(a: number, b: number): number {
     return x;
 }
 
+/** How else a unit may be typed: cm² as cm^2 or cm2, ℓ as l, € as Euro. */
+const UNIT_SPELLINGS: Record<string, string> = {
+    "²": "(?:²|\\^?2)",
+    "³": "(?:³|\\^?3)",
+    ℓ: "(?:ℓ|l|liter|litres?|liters?)",
+    "€": "(?:€|euros?|eur)",
+    "°": "(?:°|grad|deg|degrees?)",
+    "%": "(?:%|prozent|percent)",
+};
+
+function unitPattern(unit: string): RegExp {
+    const body = [...unit.trim()]
+        .map(char => UNIT_SPELLINGS[char] ?? char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("");
+    return new RegExp(`\\s*${body}\\.?$`, "i");
+}
+
+/**
+ * Removes what a learner may write around a number: "x =", the field's unit, brackets around a
+ * negative number. Spaces inside stay, so "1 3/4" can still be told from "13/4".
+ */
+function trimNumberInput(input: string, unit?: string): string {
+    let text = input
+        .trim()
+        .replace(/[−–—]/g, "-")
+        .replace(/[₀-₉]/g, digit => String(digit.charCodeAt(0) - 0x2080))
+        // "¾" is 3/4, and "2½" the mixed number 2 1/2.
+        .replace(/(\d?)\s*([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_, digit: string, char: string) =>
+            digit ? `${digit} ${VULGAR_FRACTIONS[char]}` : VULGAR_FRACTIONS[char]!,
+        );
+    // "x =", "x1 =", "f(2) =", "x_1 = x_2 =", a bare "=" or "≈" in front.
+    text = text.replace(/^(?:(?:[a-zA-Z][a-zA-Z0-9_']*(?:\([a-z0-9]\))?)?\s*[=≈]\s*)+/, "");
+    if (unit) text = text.replace(unitPattern(unit), "");
+    text = text.trim();
+    const bracketed = /^\(\s*([+-]?\s*[\d.,/\s]+)\)$/.exec(text);
+    if (bracketed) text = bracketed[1]!.trim();
+    return text;
+}
+
 /** Removes what a learner may write around a number: "x =", spaces, the field's unit. */
 export function cleanNumberInput(input: string, unit?: string): string {
-    let text = input.trim().replace(/^[a-zA-Z][a-zA-Z0-9_']*(\([a-z]\))?\s*=\s*/, "");
-    if (unit) {
-        const escaped = unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        text = text.replace(new RegExp(`\\s*${escaped}$`), "");
-    }
-    return text.replace(/\s+/g, "").replace(/−/g, "-");
+    return trimNumberInput(input, unit)
+        .replace(/(?<=\d)['’](?=\d{3})/g, "")
+        .replace(/\s+/g, "");
+}
+
+/** "-(3/4)", "(-3)/4" and "3/-4" are all the fraction -3/4. */
+function fractionSign(text: string): string {
+    const match = /^([+-]?)\(?([+-]?)(\d+)\)?\/\(?([+-]?)(\d+)\)?$|^([+-]?)\((\d+)\/(\d+)\)$/.exec(text);
+    if (!match) return text;
+    if (match[7] !== undefined) return `${match[6] === "-" ? "-" : ""}${match[7]}/${match[8]}`;
+    const minus = [match[1], match[2], match[4]].filter(sign => sign === "-").length % 2 === 1;
+    return `${minus ? "-" : ""}${match[3]}/${match[5]}`;
 }
 
 export interface ReadNumber {
     value: number;
     reason?: Reason;
+    /** A second reading of the same input: "12.500" is 12.5, and 12 500 with a thousands point. */
+    alt?: number;
+    /** For "unknown-var": the letter that does not belong. */
+    detail?: string;
 }
 
 /** The value of a typed number under a form's rules; NaN with a reason when it does not qualify. */
-export function readNumber(input: string, form: NumberForm = "literal", unit?: string): ReadNumber {
-    const text = cleanNumberInput(input, unit);
+export function readNumber(input: string, form: NumberForm = "literal", unit?: string, noMixed = false): ReadNumber {
+    const spaced = trimNumberInput(input, unit);
+    const mixed = MIXED.exec(spaced);
+    if (mixed) {
+        const [, sign, whole, top, bottom] = mixed;
+        const p = Number(top);
+        const q = Number(bottom);
+        if (q === 0) return { value: Number.NaN, reason: "parse" };
+        const value = (sign === "-" ? -1 : 1) * (Number(whole) + p / q);
+        if (form === "integer") return { value: Number.NaN, reason: "not-integer" };
+        if (form === "fraction") {
+            if (noMixed) return { value: Number.NaN, reason: "not-fraction" };
+            if (p >= q || gcd(p, q) !== 1) return { value, reason: "not-reduced" };
+        }
+        return { value };
+    }
+    let text = cleanNumberInput(input, unit);
     if (text === "") return { value: Number.NaN, reason: "parse" };
+    // "25 %" in a field that is not a percent field is the number 0.25.
+    let scale = 1;
+    if (text.endsWith("%") && form !== "integer" && form !== "fraction") {
+        text = text.slice(0, -1);
+        scale = 0.01;
+        if (text === "") return { value: Number.NaN, reason: "parse" };
+    }
+    text = fractionSign(text);
     const fraction = FRACTION.exec(text);
     switch (form) {
-        case "integer":
-            if (!INTEGER.test(text)) return { value: Number.NaN, reason: "not-integer" };
+        case "integer": {
+            // "5.0" and "5,00" are whole numbers too ("12.000" may also be twelve thousand).
+            const whole = /^([+-]?\d+)[.,]0+$/.exec(text);
+            if (whole) {
+                const value = Number(whole[1]);
+                return GROUPED.test(text) ? { value, alt: Number(text.replace(/[.,]/g, "")) } : { value };
+            }
+            if (GROUPED.test(text)) {
+                return { value: Number.NaN, reason: "not-integer", alt: Number(text.replace(/[.,]/g, "")) };
+            }
+            if (!INTEGER.test(text)) {
+                return { value: Number.NaN, reason: WITH_UNIT.test(text) ? "unit" : "not-integer" };
+            }
             return { value: Number(text) };
+        }
         case "fraction": {
             if (INTEGER.test(text)) return { value: Number(text) };
-            if (!fraction) return { value: Number.NaN, reason: "not-fraction" };
+            if (!fraction) {
+                const unit = WITH_UNIT.test(text) && !text.endsWith("%");
+                return { value: Number.NaN, reason: unit ? "unit" : "not-fraction" };
+            }
             const [, sign, top, bottom] = fraction;
             const p = Number(top);
             const q = Number(bottom);
@@ -102,12 +209,23 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
             return { value: (sign === "-" ? -p : p) / q };
         }
         case "literal": {
-            if (LITERAL.test(text)) return { value: Number(text.replace(",", ".")) };
+            if (LITERAL.test(text)) {
+                const value = Number(text.replace(",", ".")) * scale;
+                if (GROUPED.test(text)) return { value, alt: Number(text.replace(/[.,]/g, "")) * scale };
+                return { value };
+            }
+            if (GROUPED.test(text)) return { value: Number(text.replace(/[.,]/g, "")) * scale };
             if (fraction) {
                 const q = Number(fraction[3]);
                 if (q === 0) return { value: Number.NaN, reason: "parse" };
-                return { value: ((fraction[1] === "-" ? -1 : 1) * Number(fraction[2])) / q };
+                return { value: (((fraction[1] === "-" ? -1 : 1) * Number(fraction[2])) / q) * scale };
             }
+            // Scientific notation is a way to write a number, not a calculation: "4.2e-4", "4,2*10^-4".
+            if (SCIENTIFIC.test(text)) {
+                const value = tryParse(text);
+                if (value) return { value: evaluate(value) * scale };
+            }
+            if (WITH_UNIT.test(text)) return { value: Number.NaN, reason: "unit" };
             const node = tryParse(text);
             if (!node) return { value: Number.NaN, reason: "parse" };
             return { value: Number.NaN, reason: "not-literal" };
@@ -116,8 +234,12 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
         case "any": {
             const node = tryParse(text);
             if (!node) return { value: Number.NaN, reason: "parse" };
-            if (variablesOf(node).size > 0) return { value: Number.NaN, reason: "unknown-var" };
-            return { value: evaluate(node) };
+            const unknown = [...variablesOf(node)][0];
+            if (unknown !== undefined) {
+                if (WITH_UNIT.test(text)) return { value: Number.NaN, reason: "unit" };
+                return { value: Number.NaN, reason: "unknown-var", detail: unknown };
+            }
+            return { value: evaluate(node) * scale };
         }
     }
 }
@@ -133,21 +255,51 @@ export function closeEnough(given: number, expected: number, tol?: number): bool
     return Math.abs(given - expected) <= allowed;
 }
 
-function gradeField(field: NumberField, input: string): { ok: boolean; reason?: Reason } {
-    const read = readNumber(input, field.form ?? "literal", field.unit);
-    if (read.reason && read.reason !== "not-reduced") return { ok: false, reason: read.reason };
-    const right = closeEnough(read.value, fieldValue(field), field.tol);
-    if (!right) return { ok: false };
+/**
+ * A decimal that is the exact value rounded ("1.41" for √2): right idea, but not what an exact
+ * field asks for. Only plain decimals count, and only when rounding the exact value gives them.
+ */
+export function isRoundedForm(input: string, expected: number, unit?: string): boolean {
+    const text = cleanNumberInput(input, unit);
+    const match = /^[+-]?\d*[.,](\d+)$/.exec(text);
+    if (!match) return false;
+    const digits = match[1]!.length;
+    const value = Number(text.replace(",", "."));
+    return Number.isFinite(value) && Math.abs(value - expected) <= 0.5 * 10 ** -digits + 1e-12;
+}
+
+function gradeField(field: NumberField, input: string): { ok: boolean; reason?: Reason; detail?: string } {
+    const form = field.form ?? "literal";
+    const read = readNumber(input, form, field.unit, field.noMixed);
+    const expected = fieldValue(field);
+    // "12.500" with a thousands point: right when that reading is the answer.
+    if (read.alt !== undefined && closeEnough(read.alt, expected, field.tol)) return { ok: true };
+    // "0.75" where 2/3 is asked, or "3+4" where 6 is: the form is off, but so is the value. That is
+    // simply wrong; "write it differently" would suggest the value was right.
+    if (read.reason === "not-fraction" || read.reason === "not-integer" || read.reason === "not-literal") {
+        const value = readNumber(input, "any", field.unit).value;
+        // A rounded decimal of the right value ("0.6667" for 2/3) still gets the hint on the form.
+        const rounded = isRoundedForm(input, expected, field.unit);
+        if (Number.isFinite(value) && !closeEnough(value, expected, field.tol) && !rounded) return { ok: false };
+    }
+    if (read.reason && read.reason !== "not-reduced") return { ok: false, reason: read.reason, detail: read.detail };
+    if (!closeEnough(read.value, expected, field.tol)) {
+        if (form === "exact" && isRoundedForm(input, expected, field.unit)) return { ok: false, reason: "not-exact" };
+        return { ok: false };
+    }
     if (read.reason === "not-reduced") return { ok: false, reason: "not-reduced" };
     return { ok: true };
 }
 
 // ── Expressions ──────────────────────────────────────────────────────────────
 
-/** "y = 2x+1", "f(x) = …", "f'(x) = …": the part after the name. */
+/** "y = 2x+1", "f(x) = …", "f'(x) = …", "f_x = …", or just "= …": the part after the name. */
 export function stripLeftSide(input: string): string {
-    const match = /^\s*[a-zA-Z]{1,2}'*\s*(\(\s*[a-z]\s*(;\s*[a-z]\s*)*\))?\s*=(.*)$/.exec(input);
-    return match ? match[3]! : input;
+    const match =
+        /^\s*(?:[a-zA-Z]{1,2}(?:_\{?[a-zA-Z0-9]+\}?|[0-9₀-₉])?\s*['′´`’‘]*\s*(?:\(\s*[a-zA-Z]\s*(?:[;,]\s*[a-zA-Z]\s*)*\))?)?\s*=(.*)$/.exec(
+            input,
+        );
+    return match ? match[1]! : input;
 }
 
 function stripNeg(node: Node): Node {
@@ -310,15 +462,38 @@ export function sameFunction(
     return { equal: compared >= 4, compared };
 }
 
+function renameVariables(node: Node, rename: (name: string) => string): Node {
+    switch (node.t) {
+        case "var":
+            return { ...node, name: rename(node.name) };
+        case "neg":
+        case "fact":
+            return { ...node, a: renameVariables(node.a, rename) };
+        case "bin":
+            return { ...node, a: renameVariables(node.a, rename), b: renameVariables(node.b, rename) };
+        case "call":
+            return { ...node, args: node.args.map(arg => renameVariables(arg, rename)) };
+        default:
+            return node;
+    }
+}
+
 function gradeExpr(task: ExprTask, input: string): Grade {
     let node: Node;
     try {
         node = parse(stripLeftSide(input));
     } catch (error) {
-        return { correct: false, reason: "parse", detail: error instanceof ParseError ? error.detail : "" };
+        const detail = error instanceof ParseError ? error.detail : "";
+        return { correct: false, reason: detail ? "parse-at" : "parse", detail };
     }
     const vars = task.vars ?? ["x"];
     const allowed = new Set([...vars, ...(task.upToConstant ? ["C"] : [])]);
+    // "X^2" for x^2 or "+ c" for "+ C": the same letter in the other case is meant, when only one of them belongs here.
+    node = renameVariables(node, name => {
+        if (allowed.has(name)) return name;
+        const other = name === name.toLowerCase() ? name.toUpperCase() : name.toLowerCase();
+        return allowed.has(other) ? other : name;
+    });
     const unknown = [...variablesOf(node)].find(name => !allowed.has(name));
     if (unknown) return { correct: false, reason: "unknown-var", detail: unknown };
     const forbidden = [...functionsOf(node)].find(name => task.forbid?.includes(name));
@@ -331,29 +506,71 @@ function gradeExpr(task: ExprTask, input: string): Grade {
 
 // ── Solution sets ────────────────────────────────────────────────────────────
 
-/** "x = 2; x = -3", "2 und -3", "2, -3" → ["2", "-3"]. A decimal comma ("2,5") stays inside its number. */
-export function splitSet(input: string): string[] {
+/** "no solution" as a learner may type it instead of ticking the box. */
+const EMPTY_SET =
+    /^(?:∅|\{\s*\}|keine(?:\s+l(?:ö|oe)sung(?:en)?)?|leer(?:e\s+menge)?|none|no\s+solutions?|empty(?:\s+set)?)$/i;
+
+/** What stands around a solution set: "L = {…}", "𝕃 = …", "x ∈ {…}". */
+function stripSetFrame(input: string): string {
     return input
-        .split(/;|\bund\b|\band\b|\boder\b|\bor\b|,(?!\d)|(?<!\d),/i)
-        .map(part => part.trim())
-        .filter(part => part !== "" && part !== "{" && part !== "}")
-        .map(part => part.replace(/^\{|\}$/g, "").trim())
-        .filter(Boolean);
+        .trim()
+        .replace(/^(?:L|IL|𝕃|S)\s*=\s*/i, "")
+        .replace(/^[a-zA-Z]\s*(?:∈|\bin\b)\s*/, "")
+        .trim();
+}
+
+/** "x = 2; x = -3", "2 und -3", "2, -3", "L = {2; -3}" → ["2", "-3"]. A decimal comma ("2,5") stays inside its number. */
+export function splitSet(input: string): string[] {
+    return (
+        stripSetFrame(input)
+            // A space before the next "x2 =" separates too: "x1 = 2 x2 = -3".
+            .split(/;|∨|\bund\b|\band\b|\boder\b|\bor\b|,(?!\d)|(?<!\d),|\s+(?=[a-zA-Z][a-zA-Z0-9_₀-₉]*\s*=)/i)
+            .map(part => part.trim())
+            .filter(part => part !== "" && part !== "{" && part !== "}")
+            .map(part => part.replace(/^\{|\}$/g, "").trim())
+            .filter(Boolean)
+    );
+}
+
+/** "±3" and "+-3" are two solutions: 3 and -3. */
+function plusMinus(part: string): string | null {
+    const match = /^((?:[a-zA-Z][a-zA-Z0-9_',₀-₉]*\s*=\s*)*)(?:±|\+\s*-|\+\s*\/\s*-)\s*(.+)$/.exec(part);
+    return match ? match[2]! : null;
 }
 
 function gradeSet(task: SetTask, answer: Extract<Answer, { kind: "set" }>): Grade {
     const expected = task.answer.map(value => (typeof value === "number" ? value : evaluate(parse(value))));
-    if (answer.none) return { correct: expected.length === 0 };
+    const form = task.form ?? "exact";
+    if (answer.none || EMPTY_SET.test(stripSetFrame(answer.value))) return { correct: expected.length === 0 };
     const values: number[] = [];
-    for (const part of splitSet(answer.value)) {
-        const read = readNumber(part, task.form ?? "exact");
-        if (read.reason) return { correct: false, reason: read.reason };
-        if (!values.some(value => closeEnough(value, read.value, task.tol))) values.push(read.value);
+    const typed: string[] = [];
+    const add = (value: number, text: string) => {
+        if (values.some(other => closeEnough(other, value, task.tol))) return;
+        values.push(value);
+        typed.push(text);
+    };
+    const parts = splitSet(answer.value);
+    // Only separators and brackets: nothing to read.
+    if (parts.length === 0) return { correct: false, reason: "parse" };
+    for (const part of parts) {
+        const both = plusMinus(part);
+        const read = readNumber(both ?? part, form);
+        if (read.reason) return { correct: false, reason: read.reason, detail: read.detail };
+        add(read.value, both ?? part);
+        if (both !== null) add(-read.value, `-(${both})`);
     }
     if (values.length !== expected.length) {
         return { correct: false, reason: values.length > 0 && expected.length > values.length ? "count" : undefined };
     }
-    return { correct: expected.every(value => values.some(given => closeEnough(given, value, task.tol))) };
+    if (expected.every(value => values.some(given => closeEnough(given, value, task.tol)))) return { correct: true };
+    // Every solution was given, but rounded where the exact value is asked.
+    if (
+        form === "exact" &&
+        expected.every(value => values.some((given, index) => given === value || isRoundedForm(typed[index]!, value)))
+    ) {
+        return { correct: false, reason: "not-exact" };
+    }
+    return { correct: false };
 }
 
 // ── Points and graphs ────────────────────────────────────────────────────────
@@ -452,8 +669,8 @@ export function gradeTask(task: Task, answer: Answer): Grade {
             const results = task.fields.map((field, index) => gradeField(field, values[index] ?? ""));
             const wrongFields = results.flatMap((result, index) => (result.ok ? [] : [index]));
             if (wrongFields.length === 0) return { correct: true };
-            const reason = results.find(result => result.reason)?.reason;
-            return { correct: false, wrongFields, reason };
+            const first = results.find(result => result.reason);
+            return { correct: false, wrongFields, reason: first?.reason, detail: first?.detail };
         }
         case "expr":
             return gradeExpr(task, (answer as Extract<Answer, { kind: "expr" }>).value);
@@ -472,9 +689,70 @@ export function formatNumber(value: number): string {
     return String(Number(value.toFixed(10)));
 }
 
+/** p/q for a value that is a simple fraction (q up to 1000), else null. */
+function asFraction(value: number): string | null {
+    for (let q = 2; q <= 1000; q += 1) {
+        const p = Math.round(value * q);
+        if (Math.abs(p / q - value) < 1e-12) return `${p}/${q}`;
+    }
+    return null;
+}
+
 function fieldSolution(field: NumberField): string {
-    if (typeof field.answer === "string") return field.answer;
-    return formatNumber(field.answer);
+    if (typeof field.answer === "string") return prettyInput(field.answer);
+    const value = field.answer;
+    // "Round to two decimals": the solution is the rounded number, not ten digits of it.
+    if (field.tol !== undefined && field.tol > 0) {
+        const digits = Math.max(0, Math.floor(-Math.log10(field.tol) + 1e-9));
+        const rounded = Number(value.toFixed(digits));
+        if (Math.abs(rounded - value) <= field.tol) return formatNumber(rounded);
+    }
+    const plain = formatNumber(value);
+    // 1/3 is 1/3, not 0.3333333333.
+    if ((plain.split(".")[1] ?? "").length > 6) return asFraction(value) ?? plain;
+    return plain;
+}
+
+/**
+ * A reference answer the way a person would type it: "6*a + -1*b" becomes "6a - b". Every rewrite
+ * is checked against the original at sample points, so a slip here can only cost beauty.
+ */
+export function prettyInput(answer: string, vars: readonly string[] = []): string {
+    const original = tryParse(answer);
+    if (!original) return answer;
+    let text = answer.replace(/\s+/g, " ").trim();
+    const rules: [RegExp, string][] = [
+        [/\+ ?-/g, "- "],
+        [/- ?-/g, "+ "],
+        [/(^|[\s(+\-*/])1\*(?=[a-zA-Z(])/g, "$1"],
+        [/\*([a-zA-Z(])\^0(?![\d.])/g, ""],
+        [/\^1(?![\d.])/g, ""],
+        [/(\d)\*(?=[a-zA-Z(])/g, "$1"],
+        [/\)\*\(/g, ")("],
+        [/([a-z])\*(?=\()/g, "$1"],
+        [/\/\((\d+)\)/g, "/$1"],
+        [/ ?([+-]) ?/g, " $1 "],
+        [/^- /, "-"],
+        [/\( - /g, "(-"],
+        [/([*/^(]) - /g, "$1-"],
+        [/ +/g, " "],
+        [/\*/g, "·"],
+    ];
+    for (const [pattern, replacement] of rules) {
+        const next = text.replace(pattern, replacement).trim();
+        if (next === text) continue;
+        const node = tryParse(next);
+        if (!node) continue;
+        const names = [...new Set([...vars, ...variablesOf(original)])];
+        if (names.length === 0) {
+            const a = evaluate(node);
+            const b = evaluate(original);
+            if (a === b || Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b))) text = next;
+        } else if (sameFunction(node, original, names).equal && sameFunction(original, node, names).equal) {
+            text = next;
+        }
+    }
+    return text;
 }
 
 /** The model answer of a task, as the widgets would hold it: "show solution", and the content tests. */
@@ -484,12 +762,19 @@ export function solutionOf(task: Task): Answer {
             return { kind: "choice", index: task.options.findIndex(option => option.correct) };
         case "number":
             return { kind: "number", values: task.fields.map(fieldSolution) };
-        case "expr":
-            return { kind: "expr", value: task.answer };
+        case "expr": {
+            const pretty = prettyInput(task.answer, task.vars ?? ["x"]);
+            // The shape rules look at how a term is written, so the tidied term must still keep them.
+            const node = tryParse(pretty);
+            const keeps = !task.shape || (node !== null && hasShape(node, task.shape));
+            return { kind: "expr", value: keeps ? pretty : task.answer };
+        }
         case "set":
             return {
                 kind: "set",
-                value: task.answer.map(value => (typeof value === "number" ? formatNumber(value) : value)).join("; "),
+                value: task.answer
+                    .map(value => (typeof value === "number" ? formatNumber(value) : prettyInput(value)))
+                    .join("; "),
                 none: task.answer.length === 0,
             };
         case "points": {

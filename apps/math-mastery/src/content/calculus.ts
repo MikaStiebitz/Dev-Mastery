@@ -70,6 +70,18 @@ function polyTex(coefficients: readonly number[], variable = "x"): string {
     return parts.length === 0 ? "0" : parts.join(" ");
 }
 
+/** A coefficient in front of a term: 1 and -1 show only their sign. */
+const lead = (value: number): string => (value === 1 ? "" : value === -1 ? "-" : num(value));
+
+/** The same for a later term: "+ ", "- ", "+ 3", "- 3". */
+const more = (value: number): string => (Math.abs(value) === 1 ? (value < 0 ? "- " : "+ ") : signed(value));
+
+/** LaTeX for a value that is a fraction with a small denominator. */
+function fractionTex(value: number): string {
+    const [p, q] = fractionOf(value).split("/").map(Number) as [number, number | undefined];
+    return q ? fracTex(p, q) : num(p);
+}
+
 export const CALCULUS: readonly Level[] = [
     {
         id: "sequences-limits",
@@ -124,8 +136,9 @@ export const CALCULUS: readonly Level[] = [
                 };
             }),
             gen("geometric", rng => {
-                const a1 = rng.pick([1, 2, 3, 5, -2]);
                 const q = rng.pick([2, 3, -2, 0.5]);
+                // A halving sequence starts at a multiple of 256, so the term asked for is still a whole number.
+                const a1 = q === 0.5 ? rng.pick([256, 512, 768, 1024, -512]) : rng.pick([1, 2, 3, 5, -2]);
                 const n = rng.int(5, 9);
                 return {
                     kind: "number",
@@ -135,8 +148,8 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     fields: [{ label: `$a_{${n}} =$`, answer: a1 * q ** (n - 1) }],
                     explain: L(
-                        `$q = ${num(q)}$, $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
-                        `$q = ${num(q)}$, $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
+                        `Each term is the one before times $q = ${num(q)}$. From $a_1$ to $a_{${n}}$ that happens ${n - 1} times: $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
+                        `Jedes Glied ist das vorige mal $q = ${num(q)}$. Von $a_1$ bis $a_{${n}}$ passiert das ${n - 1}-mal: $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
                     ),
                 };
             }),
@@ -160,13 +173,62 @@ export const CALCULUS: readonly Level[] = [
             }),
             gen("converges", rng => {
                 const cases = [
-                    { tex: "\\left(\\frac{2}{3}\\right)^n", ok: true },
-                    { tex: "\\left(\\frac{3}{2}\\right)^n", ok: false },
-                    { tex: "\\frac{n + 1}{n}", ok: true },
-                    { tex: "(-1)^n", ok: false },
-                    { tex: "\\frac{(-1)^n}{n}", ok: true },
-                    { tex: "\\sqrt{n}", ok: false },
-                    { tex: "\\left(1 + \\frac{1}{n}\\right)^n", ok: true },
+                    {
+                        tex: "\\left(\\frac{2}{3}\\right)^n",
+                        ok: true,
+                        why: L(
+                            "Each term is $\\frac{2}{3}$ of the one before, so the terms shrink towards $0$.",
+                            "Jedes Glied ist $\\frac{2}{3}$ des vorigen, also schrumpfen die Glieder gegen $0$.",
+                        ),
+                    },
+                    {
+                        tex: "\\left(\\frac{3}{2}\\right)^n",
+                        ok: false,
+                        why: L(
+                            "Each term is $1.5$ times the one before: the terms grow beyond every bound.",
+                            "Jedes Glied ist das $1.5$-Fache des vorigen: Die Glieder wachsen über jede Grenze.",
+                        ),
+                    },
+                    {
+                        tex: "\\frac{n + 1}{n}",
+                        ok: true,
+                        why: L(
+                            "$\\frac{n + 1}{n} = 1 + \\frac{1}{n}$, and $\\frac{1}{n}$ goes to $0$: the limit is $1$.",
+                            "$\\frac{n + 1}{n} = 1 + \\frac{1}{n}$, und $\\frac{1}{n}$ geht gegen $0$: Der Grenzwert ist $1$.",
+                        ),
+                    },
+                    {
+                        tex: "(-1)^n",
+                        ok: false,
+                        why: L(
+                            "It jumps between $-1$ and $1$ forever and never settles on one value.",
+                            "Sie springt für immer zwischen $-1$ und $1$ und legt sich nie auf einen Wert fest.",
+                        ),
+                    },
+                    {
+                        tex: "\\frac{(-1)^n}{n}",
+                        ok: true,
+                        why: L(
+                            "The sign keeps flipping, but the size $\\frac{1}{n}$ shrinks: the limit is $0$.",
+                            "Das Vorzeichen wechselt ständig, aber der Betrag $\\frac{1}{n}$ schrumpft: Der Grenzwert ist $0$.",
+                        ),
+                    },
+                    {
+                        tex: "\\sqrt{n}",
+                        ok: false,
+                        why: L(
+                            "$\\sqrt{n}$ grows slowly, but it passes every bound: $\\sqrt{n} > 1000$ as soon as $n > 1\\,000\\,000$.",
+                            "$\\sqrt{n}$ wächst langsam, übersteigt aber jede Grenze: $\\sqrt{n} > 1000$, sobald $n > 1\\,000\\,000$.",
+                        ),
+                    },
+                    {
+                        tex: "\\left(1 + \\frac{1}{n}\\right)^n",
+                        ok: true,
+                        why: L(
+                            "This sequence rises more and more slowly and stays below $3$. Its limit is Euler's number $e \\approx 2.718$.",
+                            "Diese Folge steigt immer langsamer und bleibt unter $3$. Ihr Grenzwert ist die Eulersche Zahl $e \\approx 2.718$.",
+                        ),
+                    },
                 ];
                 const c = rng.pick(cases);
                 return {
@@ -176,16 +238,11 @@ export const CALCULUS: readonly Level[] = [
                         c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
-                    explain: c.ok
-                        ? L("Its terms settle down to one value.", "Ihre Glieder pendeln sich auf einen Wert ein.")
-                        : L(
-                              "It grows without bound or keeps jumping between values.",
-                              "Sie wächst über alle Grenzen oder springt dauerhaft zwischen Werten.",
-                          ),
+                    explain: c.why,
                 };
             }),
             gen("geometric-series", rng => {
-                const a = rng.int(1, 9);
+                const a = rng.int(2, 9);
                 const q = rng.pick([0.5, 0.25, 0.2, 0.1, -0.5, 0.75]);
                 return {
                     kind: "number",
@@ -195,8 +252,8 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     fields: [{ answer: fractionOf(a / (1 - q)) }],
                     explain: L(
-                        `$|q| < 1$: $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = ${num(round(a / (1 - q), 6))}$`,
-                        `$|q| < 1$: $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = ${num(round(a / (1 - q), 6))}$`,
+                        `$|q| < 1$, so the series has the sum $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
+                        `$|q| < 1$, also hat die Reihe die Summe $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
                     ),
                 };
             }),
@@ -237,7 +294,7 @@ export const CALCULUS: readonly Level[] = [
         tasks: [
             gen("removable", rng => {
                 const a = rng.nonzero(-6, 6);
-                const b = rng.int(-6, 6);
+                const b = rng.nonzero(-6, 6);
                 return {
                     kind: "number",
                     prompt: L(
@@ -247,8 +304,8 @@ export const CALCULUS: readonly Level[] = [
                     fields: [{ answer: a + b, form: "integer" }],
                     hint: L("Factor the numerator.", "Faktorisiere den Zähler."),
                     explain: L(
-                        `$\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])} \\to ${a + b}$`,
-                        `$\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])} \\to ${a + b}$`,
+                        `Putting in $${a}$ gives $\\frac{0}{0}$, so factor and cancel: $\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])}$ for $x \\ne ${a}$. For $x \\to ${a}$ that goes to $${a} ${signed(b)} = ${a + b}$.`,
+                        `Einsetzen von $${a}$ ergibt $\\frac{0}{0}$, also faktorisieren und kürzen: $\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])}$ für $x \\ne ${a}$. Für $x \\to ${a}$ geht das gegen $${a} ${signed(b)} = ${a + b}$.`,
                     ),
                 };
             }),
@@ -258,6 +315,7 @@ export const CALCULUS: readonly Level[] = [
                 const a = rng.nonzero(-5, 5);
                 const b = rng.int(1, 6);
                 const result = top < bottom ? "0" : top === bottom ? fracInput(a, b) : null;
+                const power = (n: number) => (n === 1 ? "x" : `x^{${n}}`);
                 const options = [
                     { label: "$0$", k: "0" },
                     { label: `$${fracTex(a, b)}$`, k: fracInput(a, b) },
@@ -266,23 +324,23 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `What is $\\lim_{x \\to \\infty} \\frac{${num(a)}x^{${top}} + 1}{${b}x^{${bottom}} - 2}$?`,
-                        `Was ist $\\lim_{x \\to \\infty} \\frac{${num(a)}x^{${top}} + 1}{${b}x^{${bottom}} - 2}$?`,
+                        `What is $\\lim_{x \\to \\infty} \\frac{${lead(a)}${power(top)} + 1}{${lead(b)}${power(bottom)} - 2}$?`,
+                        `Was ist $\\lim_{x \\to \\infty} \\frac{${lead(a)}${power(top)} + 1}{${lead(b)}${power(bottom)} - 2}$?`,
                     ),
                     options: options.map(o =>
                         o.k === (result ?? "inf") ? { label: o.label, correct: true as const } : { label: o.label },
                     ),
                     explain: L(
                         top < bottom
-                            ? "Denominator grows faster: 0."
+                            ? "The denominator has the higher power of $x$ and grows faster, so the fraction goes to $0$."
                             : top === bottom
-                              ? `Same degree: $${fracTex(a, b)}$.`
-                              : "Numerator grows faster: no finite limit.",
+                              ? `Top and bottom have the same highest power, so only the numbers in front of it count: $${fracTex(a, b)}$.`
+                              : "The numerator has the higher power of $x$ and grows faster: the fraction passes every bound, there is no finite limit.",
                         top < bottom
-                            ? "Der Nenner wächst schneller: 0."
+                            ? "Der Nenner hat die höhere Potenz von $x$ und wächst schneller, also geht der Bruch gegen $0$."
                             : top === bottom
-                              ? `Gleicher Grad: $${fracTex(a, b)}$.`
-                              : "Der Zähler wächst schneller: kein endlicher Grenzwert.",
+                              ? `Zähler und Nenner haben dieselbe höchste Potenz, also zählen nur die Zahlen davor: $${fracTex(a, b)}$.`
+                              : "Der Zähler hat die höhere Potenz von $x$ und wächst schneller: Der Bruch übersteigt jede Grenze, es gibt keinen endlichen Grenzwert.",
                     ),
                 };
             }),
@@ -393,8 +451,8 @@ export const CALCULUS: readonly Level[] = [
                     },
                     fields: [{ label: `$f'(${x0}) =$`, answer: m, form: "integer" }],
                     explain: L(
-                        `The tangent rises by $${m}$ per step to the right: $f'(${x0}) = ${m}$.`,
-                        `Die Tangente steigt pro Schritt nach rechts um $${m}$: $f'(${x0}) = ${m}$.`,
+                        `The tangent ${m > 0 ? "rises" : "falls"} by $${Math.abs(m)}$ per step to the right, and its slope is the derivative: $f'(${x0}) = ${m}$.`,
+                        `Die Tangente ${m > 0 ? "steigt" : "fällt"} pro Schritt nach rechts um $${Math.abs(m)}$, und ihre Steigung ist die Ableitung: $f'(${x0}) = ${m}$.`,
                     ),
                 };
             }),
@@ -404,19 +462,23 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Use the difference quotient: $f(x) = ${num(a)}x^2$. Calculate $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
-                        `Mit dem Differenzenquotienten: $f(x) = ${num(a)}x^2$. Berechne $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
+                        `Use the difference quotient: $f(x) = ${lead(a)}x^2$. Calculate $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
+                        `Mit dem Differenzenquotienten: $f(x) = ${lead(a)}x^2$. Berechne $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
                     ),
                     fields: [{ answer: 2 * a * x0, form: "integer" }],
                     explain: L(
-                        `$\\frac{${num(a)}(${x0} + h)^2 - ${num(a)} \\cdot ${paren(x0)}^2}{h} = ${2 * a * x0} ${signed(a)}h \\to ${2 * a * x0}$`,
-                        `$\\frac{${num(a)}(${x0} + h)^2 - ${num(a)} \\cdot ${paren(x0)}^2}{h} = ${2 * a * x0} ${signed(a)}h \\to ${2 * a * x0}$`,
+                        x0 === 0
+                            ? `$\\frac{${lead(a)}h^2 - 0}{h} = ${lead(a)}h$, and that goes to $0$ for $h \\to 0$.`
+                            : `$\\frac{${lead(a)}(${x0} + h)^2 ${signed(-a * x0 * x0)}}{h} = \\frac{${2 * a * x0}h ${more(a)}h^2}{h} = ${2 * a * x0} ${more(a)}h$, and that goes to $${2 * a * x0}$ for $h \\to 0$.`,
+                        x0 === 0
+                            ? `$\\frac{${lead(a)}h^2 - 0}{h} = ${lead(a)}h$, und das geht für $h \\to 0$ gegen $0$.`
+                            : `$\\frac{${lead(a)}(${x0} + h)^2 ${signed(-a * x0 * x0)}}{h} = \\frac{${2 * a * x0}h ${more(a)}h^2}{h} = ${2 * a * x0} ${more(a)}h$, und das geht für $h \\to 0$ gegen $${2 * a * x0}$.`,
                     ),
                 };
             }),
             gen("meaning", rng => {
                 const v = rng.int(2, 30);
-                const t = rng.int(1, 10);
+                const t = rng.int(2, 10);
                 return {
                     kind: "choice",
                     prompt: L(
@@ -498,18 +560,20 @@ export const CALCULUS: readonly Level[] = [
                 const a = rng.nonzero(-5, 5);
                 const n = rng.int(2, 4);
                 const b = rng.nonzero(-4, 4);
+                // b/(2√x), with the 2 cancelled when b is even.
+                const rootPart = `${b < 0 ? "-" : ""}\\frac{${Math.abs(b) % 2 === 0 ? Math.abs(b) / 2 : Math.abs(b)}}{${Math.abs(b) % 2 === 0 ? "" : "2"}\\sqrt{x}}`;
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = \\frac{${a}}{x^{${n}}} ${signed(b)}\\sqrt{x}$.`,
-                        `Leite ab: $f(x) = \\frac{${a}}{x^{${n}}} ${signed(b)}\\sqrt{x}$.`,
+                        `Differentiate $f(x) = ${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{x^{${n}}} ${more(b)}\\sqrt{x}$.`,
+                        `Leite ab: $f(x) = ${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{x^{${n}}} ${more(b)}\\sqrt{x}$.`,
                     ),
                     answer: `${-a * n}*x^(${-n - 1}) + ${b}/(2*sqrt(x))`,
                     domain: { x: [0.5, 4] },
                     label: "f'(x) =",
                     explain: L(
-                        `$${a}x^{-${n}}$ gives $${-a * n}x^{${-n - 1}}$, and $${b}\\sqrt{x}$ gives $\\frac{${b}}{2\\sqrt{x}}$.`,
-                        `$${a}x^{-${n}}$ ergibt $${-a * n}x^{${-n - 1}}$, und $${b}\\sqrt{x}$ ergibt $\\frac{${b}}{2\\sqrt{x}}$.`,
+                        `Write both as powers: $${lead(a)}x^{-${n}}$ gives $${-a * n}x^{${-n - 1}}$, and $${lead(b)}\\sqrt{x} = ${lead(b)}x^{1/2}$ gives $${rootPart}$.`,
+                        `Schreibe beides als Potenz: $${lead(a)}x^{-${n}}$ ergibt $${-a * n}x^{${-n - 1}}$, und $${lead(b)}\\sqrt{x} = ${lead(b)}x^{1/2}$ ergibt $${rootPart}$.`,
                     ),
                 };
             }),
@@ -518,15 +582,15 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x$.`,
-                        `Leite ab: $f(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x$.`,
+                        `Differentiate $f(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x$.`,
+                        `Leite ab: $f(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x$.`,
                     ),
                     answer: `${a}*cos(x) + ${b}*e^x + ${c}/x`,
                     domain: { x: [0.3, 4] },
                     label: "f'(x) =",
                     explain: L(
-                        `$f'(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$`,
-                        `$f'(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$`,
+                        `$\\sin x$ becomes $\\cos x$, $e^x$ stays $e^x$, and $\\ln x$ becomes $\\frac{1}{x}$: $f'(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$`,
+                        `Aus $\\sin x$ wird $\\cos x$, $e^x$ bleibt $e^x$, und aus $\\ln x$ wird $\\frac{1}{x}$: $f'(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$`,
                     ),
                 };
             }),
@@ -603,10 +667,35 @@ export const CALCULUS: readonly Level[] = [
             gen("product", rng => {
                 const n = rng.int(1, 3);
                 const kind = rng.pick(["sin", "e", "ln"] as const);
+                // x^n and its derivative, for typing and as LaTeX, without "x^1" or "1x^0".
+                const u = n === 1 ? "x" : `x^${n}`;
+                const du = n === 1 ? "" : n === 2 ? "2*x*" : `${n}*x^${n - 1}*`;
+                const uTex = n === 1 ? "x" : `x^{${n}}`;
+                const duTex = n === 1 ? "" : n === 2 ? "2x" : `${n}x^{${n - 1}}`;
+                const lower = n === 1 ? "1" : n === 2 ? "x" : `x^${n - 1}`;
+                const lowerTex = n === 1 ? "1" : n === 2 ? "x" : `x^{${n - 1}}`;
                 const answers = {
-                    sin: { f: `x^{${n}}\\sin x`, d: `${n}*x^${n - 1}*sin(x) + x^${n}*cos(x)` },
-                    e: { f: `x^{${n}}e^x`, d: `${n}*x^${n - 1}*e^x + x^${n}*e^x` },
-                    ln: { f: `x^{${n}}\\ln x`, d: `${n}*x^${n - 1}*ln(x) + x^${n - 1}` },
+                    sin: {
+                        f: `${uTex}\\sin x`,
+                        d: `${du}sin(x) + ${u}*cos(x)`,
+                        v: "\\sin x",
+                        dv: "\\cos x",
+                        result: `${duTex}\\sin x + ${uTex}\\cos x`,
+                    },
+                    e: {
+                        f: `${uTex}e^x`,
+                        d: `${du}e^x + ${u}*e^x`,
+                        v: "e^x",
+                        dv: "e^x",
+                        result: `${duTex}e^x + ${uTex}e^x`,
+                    },
+                    ln: {
+                        f: `${uTex}\\ln x`,
+                        d: `${du}ln(x) + ${lower}`,
+                        v: "\\ln x",
+                        dv: "\\frac{1}{x}",
+                        result: `${duTex}\\ln x + ${lowerTex}`,
+                    },
                 };
                 return {
                     kind: "expr",
@@ -615,8 +704,8 @@ export const CALCULUS: readonly Level[] = [
                     domain: { x: [0.3, 3] },
                     label: "f'(x) =",
                     explain: L(
-                        `Product rule with $u = x^{${n}}$: $u'v + uv'$.`,
-                        `Produktregel mit $u = x^{${n}}$: $u'v + uv'$.`,
+                        `Product rule $u'v + uv'$ with $u = ${uTex}$, $u' = ${duTex || "1"}$, $v = ${answers[kind].v}$, $v' = ${answers[kind].dv}$: $f'(x) = ${answers[kind].result}$`,
+                        `Produktregel $u'v + uv'$ mit $u = ${uTex}$, $u' = ${duTex || "1"}$, $v = ${answers[kind].v}$, $v' = ${answers[kind].dv}$: $f'(x) = ${answers[kind].result}$`,
                     ),
                 };
             }),
@@ -630,22 +719,43 @@ export const CALCULUS: readonly Level[] = [
                         `Differentiate $f(x) = (${poly([a, b])})^{${n}}$.`,
                         `Leite ab: $f(x) = (${poly([a, b])})^{${n}}$.`,
                     ),
-                    answer: `${n * a}*(${poly([a, b], "x", true)})^${n - 1}`,
+                    answer: `${n * a}*(${poly([a, b], "x", true)})${n === 2 ? "" : `^${n - 1}`}`,
                     label: "f'(x) =",
                     explain: L(
-                        `$${n}(${poly([a, b])})^{${n - 1}} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})^{${n - 1}}$`,
-                        `$${n}(${poly([a, b])})^{${n - 1}} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})^{${n - 1}}$`,
+                        `Outer derivative times inner derivative: $${n}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`}$`,
+                        `Äußere Ableitung mal innere Ableitung: $${n}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`}$`,
                     ),
                 };
             }),
             gen("chain-function", rng => {
-                const k = rng.nonzero(-4, 4);
+                // Not 1 or -1: sin(1x) is no chain-rule task.
+                const k = rng.pick([-4, -3, -2, 2, 3, 4]);
                 const kind = rng.pick(["exp", "sin", "cos", "ln"] as const);
                 const map = {
-                    exp: { f: `e^{${k}x^2}`, d: `${2 * k}*x*e^(${k}*x^2)` },
-                    sin: { f: `\\sin(${k}x)`, d: `${k}*cos(${k}*x)` },
-                    cos: { f: `\\cos(x^2 ${signed(k)})`, d: `-2*x*sin(x^2 + ${k})` },
-                    ln: { f: `\\ln(x^2 + ${Math.abs(k)})`, d: `2*x/(x^2 + ${Math.abs(k)})` },
+                    exp: {
+                        f: `e^{${k}x^2}`,
+                        d: `${2 * k}*x*e^(${k}*x^2)`,
+                        en: `The outer $e^u$ stays $e^u$; the inner $u = ${k}x^2$ has $u' = ${2 * k}x$. $f'(x) = ${2 * k}x \\cdot e^{${k}x^2}$`,
+                        de: `Das äußere $e^u$ bleibt $e^u$; das innere $u = ${k}x^2$ hat $u' = ${2 * k}x$. $f'(x) = ${2 * k}x \\cdot e^{${k}x^2}$`,
+                    },
+                    sin: {
+                        f: `\\sin(${k}x)`,
+                        d: `${k}*cos(${k}*x)`,
+                        en: `The outer $\\sin u$ becomes $\\cos u$; the inner $u = ${k}x$ has $u' = ${k}$. $f'(x) = ${k}\\cos(${k}x)$`,
+                        de: `Aus dem äußeren $\\sin u$ wird $\\cos u$; das innere $u = ${k}x$ hat $u' = ${k}$. $f'(x) = ${k}\\cos(${k}x)$`,
+                    },
+                    cos: {
+                        f: `\\cos(x^2 ${signed(k)})`,
+                        d: `-2*x*sin(x^2 + ${k})`,
+                        en: `The outer $\\cos u$ becomes $-\\sin u$; the inner $u = x^2 ${signed(k)}$ has $u' = 2x$. $f'(x) = -2x\\sin(x^2 ${signed(k)})$`,
+                        de: `Aus dem äußeren $\\cos u$ wird $-\\sin u$; das innere $u = x^2 ${signed(k)}$ hat $u' = 2x$. $f'(x) = -2x\\sin(x^2 ${signed(k)})$`,
+                    },
+                    ln: {
+                        f: `\\ln(x^2 + ${Math.abs(k)})`,
+                        d: `2*x/(x^2 + ${Math.abs(k)})`,
+                        en: `The outer $\\ln u$ becomes $\\frac{1}{u}$; the inner $u = x^2 + ${Math.abs(k)}$ has $u' = 2x$. $f'(x) = \\frac{2x}{x^2 + ${Math.abs(k)}}$`,
+                        de: `Aus dem äußeren $\\ln u$ wird $\\frac{1}{u}$; das innere $u = x^2 + ${Math.abs(k)}$ hat $u' = 2x$. $f'(x) = \\frac{2x}{x^2 + ${Math.abs(k)}}$`,
+                    },
                 };
                 return {
                     kind: "expr",
@@ -653,7 +763,10 @@ export const CALCULUS: readonly Level[] = [
                     answer: map[kind].d,
                     domain: { x: [-2, 2] },
                     label: "f'(x) =",
-                    explain: L("Outer derivative times inner derivative.", "Äußere Ableitung mal innere Ableitung."),
+                    explain: L(
+                        `Outer derivative times inner derivative. ${map[kind].en}`,
+                        `Äußere Ableitung mal innere Ableitung. ${map[kind].de}`,
+                    ),
                 };
             }),
             gen("quotient", rng => {
@@ -662,14 +775,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = \\frac{${num(a)}x}{x^2 + ${b}}$.`,
-                        `Leite ab: $f(x) = \\frac{${num(a)}x}{x^2 + ${b}}$.`,
+                        `Differentiate $f(x) = \\frac{${lead(a)}x}{x^2 + ${b}}$.`,
+                        `Leite ab: $f(x) = \\frac{${lead(a)}x}{x^2 + ${b}}$.`,
                     ),
-                    answer: `${a}*(${b} - x^2)/(x^2 + ${b})^2`,
+                    answer: `${a === 1 ? "" : a === -1 ? "-" : `${a}*`}(${b} - x^2)/(x^2 + ${b})^2`,
                     label: "f'(x) =",
                     explain: L(
-                        `$\\frac{${num(a)}(x^2 + ${b}) - ${num(a)}x \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${num(a)}(${b} - x^2)}{(x^2 + ${b})^2}$`,
-                        `$\\frac{${num(a)}(x^2 + ${b}) - ${num(a)}x \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${num(a)}(${b} - x^2)}{(x^2 + ${b})^2}$`,
+                        `Quotient rule $\\frac{u'v - uv'}{v^2}$ with $u = ${lead(a)}x$, $v = x^2 + ${b}$: $\\frac{${lead(a)}(x^2 + ${b}) - ${a < 0 ? `(${lead(a)}x)` : `${lead(a)}x`} \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${a === 1 ? `${b} - x^2` : `${lead(a)}(${b} - x^2)`}}{(x^2 + ${b})^2}$`,
+                        `Quotientenregel $\\frac{u'v - uv'}{v^2}$ mit $u = ${lead(a)}x$, $v = x^2 + ${b}$: $\\frac{${lead(a)}(x^2 + ${b}) - ${a < 0 ? `(${lead(a)}x)` : `${lead(a)}x`} \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${a === 1 ? `${b} - x^2` : `${lead(a)}(${b} - x^2)`}}{(x^2 + ${b})^2}$`,
                     ),
                 };
             }),
@@ -731,6 +844,13 @@ export const CALCULUS: readonly Level[] = [
                 const m = polyAt(polyDiff(f), x0);
                 const y0 = polyAt(f, x0);
                 const b = y0 - m * x0;
+                // f'(x0)(x - x0) + f(x0) with the numbers in, without "1(x + 0) + 0".
+                const through = [
+                    m === 0 ? "0" : `${lead(m)}${x0 === 0 ? "x" : `(x ${signed(-x0)})`}`,
+                    y0 === 0 ? "" : signed(y0),
+                ]
+                    .filter(Boolean)
+                    .join(" ");
                 return {
                     kind: "expr",
                     prompt: L(
@@ -740,8 +860,8 @@ export const CALCULUS: readonly Level[] = [
                     answer: `${m}*x + ${b}`,
                     label: "t(x) =",
                     explain: L(
-                        `$f(${x0}) = ${y0}$, $f'(${x0}) = ${m}$: $t(x) = ${m}(x ${signed(-x0)}) ${signed(y0)} = ${poly([m, b])}$`,
-                        `$f(${x0}) = ${y0}$, $f'(${x0}) = ${m}$: $t(x) = ${m}(x ${signed(-x0)}) ${signed(y0)} = ${poly([m, b])}$`,
+                        `$f(${x0}) = ${y0}$ and $f'(${x0}) = ${m}$. The tangent has slope $${m}$ and passes through $(${x0} \\mid ${y0})$: $t(x) = ${through} = ${poly([m, b])}$`,
+                        `$f(${x0}) = ${y0}$ und $f'(${x0}) = ${m}$. Die Tangente hat die Steigung $${m}$ und geht durch $(${x0} \\mid ${y0})$: $t(x) = ${through} = ${poly([m, b])}$`,
                     ),
                 };
             }),
@@ -758,8 +878,8 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     fields: [{ label: "$m_n =$", answer: fracInput(-1, m) }],
                     explain: L(
-                        `$f'(${x0}) = ${m}$, so $m_n = -\\frac{1}{${m}} = ${fracTex(-1, m)}$`,
-                        `$f'(${x0}) = ${m}$, also $m_n = -\\frac{1}{${m}} = ${fracTex(-1, m)}$`,
+                        `The tangent has slope $f'(${x0}) = ${m}$. The normal is perpendicular to it: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, m)}$`,
+                        `Die Tangente hat die Steigung $f'(${x0}) = ${m}$. Die Normale steht senkrecht dazu: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, m)}$`,
                     ),
                 };
             }),
@@ -1105,16 +1225,16 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find an antiderivative of $f(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$ (for $x > 0$).`,
-                        `Bestimme eine Stammfunktion von $f(x) = ${num(a)}\\cos x ${signed(b)}e^x ${signed(c)} \\cdot \\frac{1}{x}$ (für $x > 0$).`,
+                        `Find an antiderivative of $f(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$ (for $x > 0$).`,
+                        `Bestimme eine Stammfunktion von $f(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$ (für $x > 0$).`,
                     ),
                     answer: `${a}*sin(x) + ${b}*e^x + ${c}*ln(x)`,
                     domain: { x: [0.3, 4] },
                     upToConstant: true,
                     label: "F(x) =",
                     explain: L(
-                        `$F(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x + C$`,
-                        `$F(x) = ${num(a)}\\sin x ${signed(b)}e^x ${signed(c)}\\ln x + C$`,
+                        `Backwards: $\\cos x$ comes from $\\sin x$, $e^x$ from $e^x$, and $\\frac{1}{x}$ from $\\ln x$. $F(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x + C$`,
+                        `Rückwärts: $\\cos x$ kommt von $\\sin x$, $e^x$ von $e^x$ und $\\frac{1}{x}$ von $\\ln x$. $F(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x + C$`,
                     ),
                 };
             }),
@@ -1148,7 +1268,7 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     options: choices(rng, `$\\frac{x^{${n + 1}}}{${n + 1}} + 7$`, [
                         {
-                            label: `$${n}x^{${n - 1}}$`,
+                            label: `$${n}x${n === 2 ? "" : `^{${n - 1}}`}$`,
                             why: L(
                                 "That is the derivative, not the antiderivative.",
                                 "Das ist die Ableitung, nicht die Stammfunktion.",
@@ -1248,8 +1368,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate the area enclosed by $f(x) = ${a}x$ and $g(x) = x^2$.`,
-                        `Berechne die Fläche, die $f(x) = ${a}x$ und $g(x) = x^2$ einschließen.`,
+                        `Calculate the area enclosed by $f(x) = ${lead(a)}x$ and $g(x) = x^2$.`,
+                        `Berechne die Fläche, die $f(x) = ${lead(a)}x$ und $g(x) = x^2$ einschließen.`,
                     ),
                     figure: {
                         view: [-1, a + 1, -1, a * a + 1],
@@ -1261,8 +1381,8 @@ export const CALCULUS: readonly Level[] = [
                     },
                     fields: [{ answer: fractionOf(a ** 3 / 6) }],
                     explain: L(
-                        `They meet at $0$ and $${a}$: $\\int_0^{${a}} (${a}x - x^2)\\,dx = ${fracTex(a ** 3, 6)}$`,
-                        `Sie schneiden sich bei $0$ und $${a}$: $\\int_0^{${a}} (${a}x - x^2)\\,dx = ${fracTex(a ** 3, 6)}$`,
+                        `They meet where $${lead(a)}x = x^2$, at $0$ and $${a}$. In between the line is on top: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
+                        `Sie schneiden sich, wo $${lead(a)}x = x^2$ gilt, bei $0$ und $${a}$. Dazwischen liegt die Gerade oben: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
                     ),
                 };
             }),
@@ -1330,14 +1450,28 @@ export const CALCULUS: readonly Level[] = [
         ],
         tasks: [
             gen("linear-inner", rng => {
-                const a = rng.nonzero(-4, 4);
+                // Not 1 or -1: then there is nothing to divide by.
+                const a = rng.pick([-4, -3, -2, 2, 3, 4]);
                 const b = rng.int(-5, 5);
                 const kind = rng.pick(["exp", "cos", "power"] as const);
                 const inner = poly([a, b], "x", true);
+                const sign = a < 0 ? "-" : "";
                 const map = {
-                    exp: { f: `e^{${poly([a, b])}}`, F: `e^(${inner})/${a}` },
-                    cos: { f: `\\cos(${poly([a, b])})`, F: `sin(${inner})/${a}` },
-                    power: { f: `(${poly([a, b])})^3`, F: `(${inner})^4/(4*${a})` },
+                    exp: {
+                        f: `e^{${poly([a, b])}}`,
+                        F: `${sign}e^(${inner})/${Math.abs(a)}`,
+                        tex: `${sign}\\frac{e^{${poly([a, b])}}}{${Math.abs(a)}}`,
+                    },
+                    cos: {
+                        f: `\\cos(${poly([a, b])})`,
+                        F: `${sign}sin(${inner})/${Math.abs(a)}`,
+                        tex: `${sign}\\frac{\\sin(${poly([a, b])})}{${Math.abs(a)}}`,
+                    },
+                    power: {
+                        f: `(${poly([a, b])})^3`,
+                        F: `${sign}(${inner})^4/${4 * Math.abs(a)}`,
+                        tex: `${sign}\\frac{(${poly([a, b])})^4}{${4 * Math.abs(a)}}`,
+                    },
                 };
                 return {
                     kind: "expr",
@@ -1350,18 +1484,31 @@ export const CALCULUS: readonly Level[] = [
                     domain: { x: [-1, 1] },
                     label: "F(x) =",
                     explain: L(
-                        `Linear inside: integrate the outside and divide by the inner slope $${a}$.`,
-                        `Lineare innere Funktion: außen integrieren und durch die innere Steigung $${a}$ teilen.`,
+                        `Linear inside: integrate the outside and divide by the inner slope $${a}$. $F(x) = ${map[kind].tex}$. Differentiate it to check.`,
+                        `Lineare innere Funktion: außen integrieren und durch die innere Steigung $${a}$ teilen. $F(x) = ${map[kind].tex}$. Leite zur Probe ab.`,
                     ),
                 };
             }),
             gen("substitution", rng => {
                 const k = rng.int(1, 4);
                 const kind = rng.pick(["exp", "sin", "log"] as const);
+                const kx2 = `${lead(k)}x^2`;
                 const map = {
-                    exp: { f: `x e^{${k}x^2}`, F: `e^(${k}*x^2)/(${2 * k})` },
-                    sin: { f: `x \\sin(${k}x^2)`, F: `-cos(${k}*x^2)/(${2 * k})` },
-                    log: { f: `\\frac{2x}{x^2 + ${k}}`, F: `ln(x^2 + ${k})` },
+                    exp: {
+                        f: `x e^{${kx2}}`,
+                        F: k === 1 ? "e^(x^2)/2" : `e^(${k}*x^2)/${2 * k}`,
+                        work: `u = x^2$, $x\\,dx = \\frac{1}{2}\\,du$: $\\frac{1}{2}\\int e^{${lead(k)}u}\\,du = \\frac{e^{${kx2}}}{${2 * k}}`,
+                    },
+                    sin: {
+                        f: `x \\sin(${kx2})`,
+                        F: k === 1 ? "-cos(x^2)/2" : `-cos(${k}*x^2)/${2 * k}`,
+                        work: `u = x^2$, $x\\,dx = \\frac{1}{2}\\,du$: $\\frac{1}{2}\\int \\sin(${lead(k)}u)\\,du = -\\frac{\\cos(${kx2})}{${2 * k}}`,
+                    },
+                    log: {
+                        f: `\\frac{2x}{x^2 + ${k}}`,
+                        F: `ln(x^2 + ${k})`,
+                        work: `u = x^2 + ${k}$, $2x\\,dx = du$: $\\int \\frac{1}{u}\\,du = \\ln u = \\ln(x^2 + ${k})`,
+                    },
                 };
                 return {
                     kind: "expr",
@@ -1378,18 +1525,34 @@ export const CALCULUS: readonly Level[] = [
                         `Substituiere $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
                     ),
                     explain: L(
-                        "The inner derivative $2x$ is (almost) a factor, so substitute the inside.",
-                        "Die innere Ableitung $2x$ steht (fast) als Faktor da, also das Innere substituieren.",
+                        `The inner derivative $2x$ is (almost) a factor, so substitute the inside. $${map[kind].work}$`,
+                        `Die innere Ableitung $2x$ steht (fast) als Faktor da, also das Innere substituieren. $${map[kind].work}$`,
                     ),
                 };
             }),
             gen("parts", rng => {
                 const kind = rng.pick(["exp", "sin", "cos", "ln"] as const);
                 const map = {
-                    exp: { f: "x e^x", F: "(x - 1)*e^x" },
-                    sin: { f: "x \\sin x", F: "sin(x) - x*cos(x)" },
-                    cos: { f: "x \\cos x", F: "x*sin(x) + cos(x)" },
-                    ln: { f: "\\ln x", F: "x*ln(x) - x" },
+                    exp: {
+                        f: "x e^x",
+                        F: "(x - 1)*e^x",
+                        work: "u = x$, $v' = e^x$, $v = e^x$: $x e^x - \\int e^x\\,dx = x e^x - e^x = (x - 1)e^x",
+                    },
+                    sin: {
+                        f: "x \\sin x",
+                        F: "sin(x) - x*cos(x)",
+                        work: "u = x$, $v' = \\sin x$, $v = -\\cos x$: $-x\\cos x + \\int \\cos x\\,dx = \\sin x - x\\cos x",
+                    },
+                    cos: {
+                        f: "x \\cos x",
+                        F: "x*sin(x) + cos(x)",
+                        work: "u = x$, $v' = \\cos x$, $v = \\sin x$: $x\\sin x - \\int \\sin x\\,dx = x\\sin x + \\cos x",
+                    },
+                    ln: {
+                        f: "\\ln x",
+                        F: "x*ln(x) - x",
+                        work: "u = \\ln x$, $v' = 1$, $v = x$: $x\\ln x - \\int \\frac{1}{x} \\cdot x\\,dx = x\\ln x - x",
+                    },
                 };
                 return {
                     kind: "expr",
@@ -1412,13 +1575,13 @@ export const CALCULUS: readonly Level[] = [
                                   "Wähle $u = x$: Es wird beim Ableiten einfacher.",
                               ),
                     explain: L(
-                        "$u v - \\int u' v\\,dx$; differentiate your answer to check.",
-                        "$u v - \\int u' v\\,dx$; leite deine Antwort zur Probe ab.",
+                        `$\\int u v'\\,dx = u v - \\int u' v\\,dx$ with $${map[kind].work}$. Differentiate your answer to check.`,
+                        `$\\int u v'\\,dx = u v - \\int u' v\\,dx$ mit $${map[kind].work}$. Leite deine Antwort zur Probe ab.`,
                     ),
                 };
             }),
             gen("definite-sub", rng => {
-                const k = rng.int(1, 3);
+                const k = rng.int(2, 3);
                 return {
                     kind: "number",
                     prompt: L(
@@ -1427,8 +1590,8 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     fields: [{ answer: fractionOf((k * (2 ** (k + 1) - 1)) / (k + 1)) }],
                     explain: L(
-                        `$u = x^2 + 1$ from 1 to 2: $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
-                        `$u = x^2 + 1$ von 1 bis 2: $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
+                        `$u = x^2 + 1$, $du = 2x\\,dx$. The limits change with it: $x = 0$ gives $u = 1$, $x = 1$ gives $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
+                        `$u = x^2 + 1$, $du = 2x\\,dx$. Die Grenzen ändern sich mit: $x = 0$ ergibt $u = 1$, $x = 1$ ergibt $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
                     ),
                 };
             }),
