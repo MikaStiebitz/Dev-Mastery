@@ -114,6 +114,7 @@ describe.skipIf(sqlite === null)("billing", () => {
             EMAIL: box.binding,
             HUB_URL: "https://devmastery.org",
             STRIPE_SECRET_KEY: "sk_test_x",
+            STRIPE_ALLOW_TEST_MODE: "true",
             STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
             STRIPE_MANAGED_PAYMENTS: "true",
         });
@@ -161,7 +162,7 @@ describe.skipIf(sqlite === null)("billing", () => {
         expect(reply.body).toMatchObject({
             enabled: true,
             currency: "eur",
-            pro: { amount: 1900, regularAmount: 1900, earlyBird: false },
+            pro: { amount: 1500, regularAmount: 1500, earlyBird: false },
         });
     });
 
@@ -378,7 +379,7 @@ describe.skipIf(sqlite === null)("billing", () => {
         await deliver("checkout.session.completed", paidSession("cs_list", ada.id, "pro"));
         const list = await call("GET", "/v1/billing/purchases", { env, token: ada.token });
         expect(list.body.purchases).toHaveLength(1);
-        expect(list.body.purchases[0]).toMatchObject({ id: "cs_list", sku: "pro", status: "paid", amount: 1900 });
+        expect(list.body.purchases[0]).toMatchObject({ id: "cs_list", sku: "pro", status: "paid", amount: 1500 });
 
         expect((await call("GET", "/v1/billing/receipt?id=cs_list", { env, token: ada.token })).body.url).toBe(
             "https://pay.stripe.test/receipt",
@@ -400,6 +401,40 @@ describe.skipIf(sqlite === null)("billing", () => {
         const off = baseEnv(sqlite!);
         expect((await call("POST", "/v1/billing/checkout", { env: off, token: ada.token, body: {} })).status).toBe(503);
         expect((await call("POST", "/v1/billing/webhook", { env: off, raw: "{}" })).status).toBe(503);
+    });
+
+    it("keeps the shop closed in production with a sandbox key, and ignores sandbox events", async () => {
+        const production = baseEnv(sqlite!, {
+            STRIPE_SECRET_KEY: "sk_test_x",
+            STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+            STRIPE_MANAGED_PAYMENTS: "true",
+        });
+        const catalog = await call("GET", "/v1/billing/catalog", { env: production });
+        expect((catalog.body as { enabled: boolean }).enabled).toBe(false);
+        expect(
+            (await call("POST", "/v1/billing/checkout", { env: production, token: ben.token, body: { sku: "pro" } }))
+                .status,
+        ).toBe(503);
+
+        const event = {
+            id: "evt_sandbox_in_production",
+            type: "checkout.session.completed",
+            livemode: false,
+            data: { object: paidSession("cs_sandbox_prod", ben.id, "pro") },
+        };
+        const { payload, header } = await signed(event);
+        const response = await call("POST", "/v1/billing/webhook", {
+            env: production,
+            raw: payload,
+            headers: { "Stripe-Signature": header },
+        });
+        expect(response.status).toBe(200);
+        expect(response.text).toBe("ignored test event");
+        expect(await entitlements(ben)).toEqual([]);
+
+        const live = baseEnv(sqlite!, { STRIPE_SECRET_KEY: "sk_live_x", STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET });
+        const liveCatalog = await call("GET", "/v1/billing/catalog", { env: live });
+        expect((liveCatalog.body as { enabled: boolean }).enabled).toBe(true);
     });
 
     it("rate-limits Stripe calls per account", async () => {

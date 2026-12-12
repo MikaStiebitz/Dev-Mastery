@@ -14,10 +14,10 @@
  * a price is reviewed in a pull request and nothing has to be clicked together per product.
  */
 
-/** Euro cents, VAT included: Checkout sends them as tax-inclusive, so 19 € is what a learner pays. */
-export const PRICE_PRO = 1900;
+/** Euro cents, VAT included: Checkout sends them as tax-inclusive, so 15 € is what a learner pays. */
+export const PRICE_PRO = 1500;
 /** The launch price, while `PRO_EARLY_BIRD_UNTIL` lies in the future. */
-export const PRICE_PRO_EARLY_BIRD = 1200;
+export const PRICE_PRO_EARLY_BIRD = 500;
 export const CURRENCY = "eur";
 
 /**

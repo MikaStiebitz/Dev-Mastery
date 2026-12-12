@@ -648,12 +648,19 @@ application") with the redirect URI `https://api.devmastery.org/v1/auth/google/c
 
 **Buying** (`src/billing.ts`, `src/billingRoutes.ts`, `src/stripe.ts`). Stripe Checkout with inline
 prices from `src/billing.ts`, one-time payments, Managed Payments (Stripe as merchant of record) when
-`STRIPE_MANAGED_PAYMENTS` is `"true"`. One product, `pro` (19 €, 12 € while `PRO_EARLY_BIRD_UNTIL`
+`STRIPE_MANAGED_PAYMENTS` is `"true"`. One product, `pro` (15 €, 5 € while `PRO_EARLY_BIRD_UNTIL`
 is in the future); the old `hub-pass` grant counts as Pro. Checkout needs only a signed-in account:
 Stripe asks for the receipt address itself (a verified address is filled in). After the first paid
 webhook the buyer gets a thank-you mail. Only the signed webhook or "restore purchases" grants: both
 read the session from Stripe, and both move the purchase row from `open` to `paid` once, which is the
 only thing that writes an entitlement. A full refund or a dispute revokes it.
+
+**Test keys never sell in production.** The Worker sells only with a live key (`sk_live_`), unless
+the var `STRIPE_ALLOW_TEST_MODE` is `"true"` (set it in `.dev.vars` or on a staging Worker, never in
+`wrangler.jsonc`). With a sandbox key in production the catalog says `enabled: false`, Checkout
+answers `billing_unavailable`, and sandbox webhook events (`livemode: false`) are ignored, so
+Stripe's test card cannot buy real Pro. While the shop is closed, the apps lock nothing: the Pro
+locks switch on only once the catalog says `enabled: true`.
 
 All three new secrets are listed under `secrets.required` in `wrangler.jsonc`, so `wrangler dev`
 reads them from `.dev.vars` and `wrangler deploy` refuses to run until each is set. Set them before

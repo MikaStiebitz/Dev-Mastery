@@ -13,7 +13,7 @@ never every month.
 
 ## Dev Mastery Pro (one product, one-time)
 
-`pro`: **19 €**, launch price **12 €** while the Worker var `PRO_EARLY_BIRD_UNTIL` (ISO date) is in
+`pro`: **15 €**, launch price **5 €** while the Worker var `PRO_EARLY_BIRD_UNTIL` (ISO date) is in
 the future. Prices include VAT. It unlocks, in every app:
 
 | App      | Pro part (`pro` in the app's `app.config.ts`)          | Free levels |
@@ -33,6 +33,9 @@ recolor every app (`packages/ui/src/styles/pro-skins.css`), the supporter badge 
 supporter perk in Git and SQL Mastery (Barista look, coffee command), as if a supporter code was
 redeemed.
 
+The locks only switch on once the Worker sells (a live Stripe key, see worker/README.md); until
+then every level stays open.
+
 GitHub sponsors from $8 a month get Pro granted by hand (worker/README.md, "Granting by hand"). The
 old `hub-pass` grant still counts as Pro.
 
@@ -48,7 +51,7 @@ apps above, and those apps were days old when Pro launched.
 | Scrimba Pro            | subscription         | about $24.50/month billed yearly, $49 monthly |
 | DataCamp               | subscription         | from about $14/month billed yearly (promo)    |
 | freeCodeCamp, Exercism | free, donations      | 0                                             |
-| **Dev Mastery**        | free tier + one-time | 19 € once for everything (12 € at launch)     |
+| **Dev Mastery**        | free tier + one-time | 15 € once for everything (5 € at launch)       |
 
 - The subscription platforms sell a whole curriculum and career path; Dev Mastery is a set of focused,
   game-like apps. A monthly fee for that would feel like a toll, and the audience (students, school

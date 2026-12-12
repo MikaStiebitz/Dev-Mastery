@@ -72,6 +72,8 @@ export interface Env {
     STRIPE_WEBHOOK_SECRET?: string;
     /** "true" to sell through Stripe Managed Payments (merchant of record). Anything else: plain Stripe. */
     STRIPE_MANAGED_PAYMENTS?: string;
+    /** "true" lets a test-mode Stripe key sell (local, staging). Never in production. */
+    STRIPE_ALLOW_TEST_MODE?: string;
     /** ISO date until which Pro sells at the launch price. Optional. */
     PRO_EARLY_BIRD_UNTIL?: string;
     /** The hub, e.g. https://devmastery.org: where the Pro thank-you mail links to. */

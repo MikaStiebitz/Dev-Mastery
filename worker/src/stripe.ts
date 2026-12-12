@@ -172,5 +172,7 @@ export interface CheckoutSession {
 export interface StripeEvent {
     id: string;
     type: string;
+    /** false for a sandbox (test-mode) event. */
+    livemode?: boolean;
     data: { object: Record<string, unknown> };
 }

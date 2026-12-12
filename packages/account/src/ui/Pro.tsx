@@ -9,6 +9,7 @@ import { cn } from "@mastery/ui/cn";
 import { currentReturnTo, formatPrice, type Catalog } from "../billing";
 import { PRO_SKU } from "../entitlements";
 import { useOptionalAccountServices, type AccountServices } from "../services";
+import { useShopOpen } from "../shopOpen";
 import { PRO_SKINS, readProSkin, writeProSkin } from "../skins";
 import { describeAccountError } from "../strings";
 import { useEntitlements } from "../useEntitlements";
@@ -67,9 +68,10 @@ export function ProBadge({ className, label = "Pro" }: { className?: string; lab
 export function ProCourseNote({ freeLevels, className }: { freeLevels: number | null; className?: string }) {
     const services = useOptionalAccountServices();
     const { pro } = useProAccess();
+    const shop = useShopOpen();
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
-    if (freeLevels === null || !services) return null;
+    if (freeLevels === null || !services || shop.open !== true) return null;
     const { t } = services;
     return (
         <span className={cn("text-gm-ink-dim flex flex-wrap items-center gap-2 text-xs leading-relaxed", className)}>
@@ -157,10 +159,13 @@ export function ProGate({
     frame?: (lock: ReactNode) => ReactNode;
 }) {
     const { pro } = useProAccess();
+    const shop = useShopOpen();
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
-    if (!locked || pro) return <>{children}</>;
-    const body = mounted ? (
+    // Free level, Pro owned, or Pro not on sale yet (then nothing is locked at all).
+    if (!locked || pro || shop.open === false) return <>{children}</>;
+    const decided = mounted && (shop.settled || shop.open === true);
+    const body = decided ? (
         <ProLock className={className} href={href} />
     ) : (
         <div className="min-h-[40vh]" aria-busy="true" />

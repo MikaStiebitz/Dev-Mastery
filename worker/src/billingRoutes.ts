@@ -48,8 +48,21 @@ export function setStripeFactoryForTests(factory: StripeFactory): () => void {
     };
 }
 
+/**
+ * Whether this Worker may sell with the configured key. A test-mode key (sk_test_, rk_test_) only
+ * counts where `STRIPE_ALLOW_TEST_MODE` is "true" (wrangler dev, a staging Worker): in production a
+ * sandbox key would let anyone "buy" Pro with Stripe's test card, so there the shop stays closed.
+ */
+export function billingKey(env: Env): string | null {
+    const key = env.STRIPE_SECRET_KEY?.trim() ?? "";
+    if (/^(sk|rk)_live_/.test(key)) return key;
+    if (/^(sk|rk)_test_/.test(key) && env.STRIPE_ALLOW_TEST_MODE === "true") return key;
+    return null;
+}
+
 function stripeFor(env: Env): StripeClient | null {
-    return env.STRIPE_SECRET_KEY ? stripeFactory(env.STRIPE_SECRET_KEY) : null;
+    const key = billingKey(env);
+    return key ? stripeFactory(key) : null;
 }
 
 function rateLimited(request: Request, env: Env, retryAfter: number): Response {
@@ -64,7 +77,7 @@ async function handleCatalog(request: Request, env: Env): Promise<Response> {
     return json(
         {
             ...publicCatalog({ earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() }),
-            enabled: Boolean(env.STRIPE_SECRET_KEY),
+            enabled: billingKey(env) !== null,
         },
         200,
         request,
@@ -343,6 +356,8 @@ async function handleWebhook(request: Request, env: Env): Promise<Response> {
     }
     if (typeof event.id !== "string" || typeof event.type !== "string" || !event.data?.object)
         return plain(400, "bad payload");
+    // A sandbox event never grants anything where test mode is not allowed, signed or not.
+    if (event.livemode !== true && env.STRIPE_ALLOW_TEST_MODE !== "true") return plain(200, "ignored test event");
     if (await accounts.eventSeen(env.DB, event.id)) return plain(200, "duplicate");
 
     const record = accounts.recordEventStatement(env.DB, event.id, event.type);

@@ -124,6 +124,9 @@
         // "true" sells through Stripe Managed Payments (Stripe is the merchant of record and
         // handles VAT); anything else is plain Stripe, where VAT is the seller's job.
         "STRIPE_MANAGED_PAYMENTS": "true",
+        // Production sells only with a live key (sk_live_). "true" lets a sandbox key sell too:
+        // only in .dev.vars or a staging Worker, never here, or the test card buys real Pro.
+        "STRIPE_ALLOW_TEST_MODE": "",
         // Pro sells at the launch price (src/billing.ts) until this ISO date. Empty = regular price.
         "PRO_EARLY_BIRD_UNTIL": "",
         // The hub: the Pro thank-you mail links to <HUB_URL>/pro.
@@ -137,8 +140,8 @@
     // Set with `wrangler secret put`; locally in .dev.vars. Wrangler loads only the secrets listed
     // here in `wrangler dev`, and refuses to deploy while one is missing. GOOGLE_CLIENT_SECRET
     // switches on Google sign-in, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET buying (the code still
-    // answers 503 without them). Test-mode values (sk_test_..., a test-mode webhook's whsec_...)
-    // until the shop goes live.
+    // answers 503 without them). In production a test-mode key keeps the shop closed (see
+    // STRIPE_ALLOW_TEST_MODE), so a placeholder is fine until the live keys exist.
     "secrets": {
         "required": ["PASSWORD_PEPPER", "GOOGLE_CLIENT_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
     },

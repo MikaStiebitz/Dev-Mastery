@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AccountServicesProvider } from "../src/services";
 import { PRO_SKIN_ATTRIBUTE, PRO_SKIN_KEY } from "../src/skins";
+import { resetShopOpenForTests } from "../src/shopOpen";
 import { ENTITLEMENTS_CACHE_PREFIX, resetEntitlementsForTests } from "../src/useEntitlements";
 import { ProCheckout, ProGate, ProSection, safeBackPath } from "../src/ui/Pro";
 import { ProSkinEffect } from "../src/ui/ProSkinEffect";
@@ -18,7 +19,7 @@ interface Call {
     body: unknown;
 }
 
-function fakeWorker(answers: { entitlements?: unknown[]; checkoutUrl?: string }) {
+function fakeWorker(answers: { entitlements?: unknown[]; checkoutUrl?: string; shopOpen?: boolean }) {
     const calls: Call[] = [];
     const fetch = (async (url: string, init?: RequestInit) => {
         const path = new URL(url).pathname;
@@ -28,9 +29,9 @@ function fakeWorker(answers: { entitlements?: unknown[]; checkoutUrl?: string })
         if (path === "/v1/billing/entitlements") return reply({ entitlements: answers.entitlements ?? [] });
         if (path === "/v1/billing/catalog")
             return reply({
-                enabled: true,
+                enabled: answers.shopOpen ?? true,
                 currency: "eur",
-                pro: { amount: 1200, regularAmount: 1900, earlyBird: true },
+                pro: { amount: 500, regularAmount: 1500, earlyBird: true },
             });
         if (path === "/v1/billing/checkout") return reply({ url: answers.checkoutUrl ?? "https://checkout.test/1" });
         return reply({ error: "not_found" }, 404);
@@ -65,6 +66,7 @@ function Harness({
 beforeEach(() => {
     window.localStorage.clear();
     resetEntitlementsForTests();
+    resetShopOpenForTests();
     document.documentElement.removeAttribute(PRO_SKIN_ATTRIBUTE);
 });
 
@@ -83,8 +85,19 @@ describe("the Pro lock", () => {
         );
         expect(screen.getByText("free level")).toBeTruthy();
         expect(screen.queryByText("pro level")).toBeNull();
-        expect(screen.getByRole("heading", { name: "This is a Pro level" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "This is a Pro level" })).toBeTruthy();
         expect(screen.getByRole("link", { name: /Get Pro/ }).getAttribute("href")).toBe("https://devmastery.org/pro");
+    });
+
+    it("locks nothing while Pro is not on sale yet", async () => {
+        const { fetch } = fakeWorker({ entitlements: [], shopOpen: false });
+        render(
+            <Harness username="ada" fetch={fetch}>
+                <ProGate locked>pro level</ProGate>
+            </Harness>,
+        );
+        expect(await screen.findByText("pro level")).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "This is a Pro level" })).toBeNull();
     });
 
     it("opens for an account with Pro, at once from the device's cache", async () => {
@@ -174,7 +187,8 @@ describe("buying Pro", () => {
         fireEvent.click(await screen.findByRole("button", { name: "Zum Kaufen anmelden" }));
         expect(asked).toBe(1);
         expect(screen.getByText("Launch-Preis")).toBeTruthy();
-        expect(screen.getByText(/12/)).toBeTruthy();
+        expect(screen.getByText(/^5\s€$/)).toBeTruthy();
+        expect(screen.getByText(/15\s€/)).toBeTruthy();
     });
 
     it("sends a signed-in account to Stripe with only the product and the way back", async () => {
