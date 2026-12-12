@@ -3,6 +3,7 @@ import { ADVANCED_SECOND } from "./advanced2";
 import { BEGINNER_FIRST } from "./beginner1";
 import { BEGINNER_SECOND } from "./beginner2";
 import { L } from "./build";
+import { ADVANCED_THIRD, BEGINNER_THIRD, PRO_THIRD } from "./more";
 import { PRO_FIRST } from "./pro1";
 import { PRO_SECOND } from "./pro2";
 import type { Course, Level } from "./types";
@@ -16,7 +17,7 @@ export const COURSES: readonly Course[] = [
             "Cargo, variables, types, functions, and the idea that makes Rust Rust: ownership and borrowing.",
             "Cargo, Variablen, Typen, Funktionen und die Idee, die Rust ausmacht: Ownership und Borrowing.",
         ),
-        levels: [...BEGINNER_FIRST, ...BEGINNER_SECOND],
+        levels: [...BEGINNER_FIRST, ...BEGINNER_SECOND, ...BEGINNER_THIRD],
     },
     {
         id: "advanced",
@@ -26,7 +27,7 @@ export const COURSES: readonly Course[] = [
             "Option and Result, collections, lifetimes, generics and traits, iterators, error handling and modules.",
             "Option und Result, Collections, Lifetimes, Generics und Traits, Iteratoren, Fehlerbehandlung und Module.",
         ),
-        levels: [...ADVANCED_FIRST, ...ADVANCED_SECOND],
+        levels: [...ADVANCED_FIRST, ...ADVANCED_SECOND, ...ADVANCED_THIRD],
     },
     {
         id: "pro",
@@ -36,7 +37,7 @@ export const COURSES: readonly Course[] = [
             "Smart pointers, interior mutability, trait objects, threads, lifetimes in types, unsafe and idioms.",
             "Smart Pointer, innere Veränderlichkeit, Trait-Objekte, Threads, Lifetimes in Typen, unsafe und Idiome.",
         ),
-        levels: [...PRO_FIRST, ...PRO_SECOND],
+        levels: [...PRO_FIRST, ...PRO_SECOND, ...PRO_THIRD],
     },
 ];
 

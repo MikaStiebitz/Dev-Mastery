@@ -51,6 +51,7 @@ import { ClassBanner } from "~/components/classroom/ClassBanner";
 import { useClassGraphPolicy } from "~/hooks/useClassGraphPolicy";
 import { ShareLevelButton } from "~/components/share/ShareButtons";
 import { SupportCard } from "~/components/support/SupportCard";
+import { resolveLevelTarget } from "~/lib/levelTarget";
 
 // Dynamically import Terminal component with SSR disabled
 const Terminal = dynamic(() => import("~/components/Terminal").then(mod => ({ default: mod.Terminal })), {
@@ -323,44 +324,40 @@ function LevelPageContent() {
 
     // Handle URL query parameters for level selection - HIGHEST PRIORITY
     useEffect(() => {
-        if (typeof window !== "undefined") {
-            const stageParam = searchParams.get("stage");
-            const levelParam = searchParams.get("level");
+        if (typeof window === "undefined") return;
 
-            if (stageParam && levelParam) {
-                const levelNum = parseInt(levelParam);
-                if (!isNaN(levelNum)) {
-                    // Check if level exists
-                    const levelExists = levelManager.getLevel(stageParam, levelNum);
-                    if (levelExists) {
-                        // Always call handleLevelFromUrl to ensure terminal is correctly initialized
-                        // The function already checks if an update is needed internally
-                        console.log(`Loading level from URL: ${stageParam}-${levelNum}`);
-                        handleLevelFromUrl(stageParam, levelNum);
-                        setUrlParamsProcessed(true);
-                        levelParamProcessedRef.current = true;
-                    }
-                }
-            } else {
-                // No URL params, load from localStorage and sync URL
-                console.log("No URL params found, loading from localStorage");
-                const progress = progressManager.getProgress();
-                if (progress.currentStage && progress.currentLevel) {
-                    // Always call to ensure terminal is correctly initialized
-                    handleLevelFromUrl(progress.currentStage, progress.currentLevel);
-                }
-                setUrlParamsProcessed(true);
-                // Sync URL to match current state
-                syncURLWithCurrentLevel();
-            }
+        // `?stage=` is the capitalised key ("TeamWork"), but old and hand-typed links say
+        // "teamwork". Progress is stored under the key, so the id is translated before anything
+        // is loaded or saved.
+        const target = resolveLevelTarget(searchParams.get("stage"), searchParams.get("level"), (stage, level) =>
+            Boolean(levelManager.getLevel(stage, level)),
+        );
+
+        if (target) {
+            // Always call handleLevelFromUrl to ensure terminal is correctly initialized
+            // The function already checks if an update is needed internally
+            handleLevelFromUrl(target.stage, target.level);
+            setUrlParamsProcessed(true);
+            levelParamProcessedRef.current = true;
+            return;
         }
+
+        // No parameters, or ones that name no level (a typo, a level that no longer exists): carry
+        // on where the player was. Leaving the terminal on its loading skeleton would be a dead end.
+        const progress = progressManager.getProgress();
+        const saved = resolveLevelTarget(progress.currentStage, String(progress.currentLevel), (stage, level) =>
+            Boolean(levelManager.getLevel(stage, level)),
+        ) ?? { stage: "Intro", level: 1 };
+        handleLevelFromUrl(saved.stage, saved.level);
+        setUrlParamsProcessed(true);
+        // Sync URL to match current state
+        syncURLWithCurrentLevel();
     }, [searchParams, levelManager, handleLevelFromUrl, progressManager, syncURLWithCurrentLevel]);
 
     // Sync URL after level changes (including next level)
     useEffect(() => {
         // Always sync URL when stage or level changes, but only after URL params are processed
         if (urlParamsProcessed) {
-            console.log(`Syncing URL: ${currentStage}-${currentLevel}`);
             syncURLWithCurrentLevel();
         }
     }, [currentStage, currentLevel, syncURLWithCurrentLevel, urlParamsProcessed]);
@@ -460,7 +457,7 @@ function LevelPageContent() {
                             </span>
                         )}
                     </div>
-                    <p className="text-gm-ink-dim text-sm">No editable files found.</p>
+                    <p className="text-gm-ink-dim text-sm">{t("editor.noFiles")}</p>
                 </div>
             );
         }
@@ -561,7 +558,7 @@ function LevelPageContent() {
                             variant="outline"
                             onClick={() => setShowHints(!showHints)}
                             aria-expanded={showHints}
-                            className="sm:min-w-[10rem] sm:flex-1">
+                            className="sm:min-w-[12.5rem] sm:flex-1">
                             <HelpCircleIcon className="h-4 w-4" aria-hidden="true" />
                             <span className="truncate">{showHints ? t("level.hideHints") : t("level.showHints")}</span>
                         </Button>
@@ -570,20 +567,20 @@ function LevelPageContent() {
                             <Button
                                 variant="outline"
                                 onClick={() => setShowStoryDialog(true)}
-                                className="sm:min-w-[10rem] sm:flex-1">
+                                className="sm:min-w-[12.5rem] sm:flex-1">
                                 <BookOpen className="h-4 w-4" aria-hidden="true" />
                                 <span className="truncate">{t("level.storyButton")}</span>
                             </Button>
                         )}
 
                         {isLevelCompleted && (
-                            <Button onClick={handleNextLevelWithStory} className="sm:min-w-[10rem] sm:flex-1">
+                            <Button onClick={handleNextLevelWithStory} className="sm:min-w-[12.5rem] sm:flex-1">
                                 <ArrowRightIcon className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                 <span className="truncate">{t("level.nextLevel")}</span>
                             </Button>
                         )}
 
-                        {isLevelCompleted && <ShareLevelButton className="sm:min-w-[10rem] sm:flex-1" />}
+                        {isLevelCompleted && <ShareLevelButton className="sm:min-w-[12.5rem] sm:flex-1" />}
                     </div>
 
                     {/* The ask for support, small, right after a solved level (it keeps its own schedule). */}

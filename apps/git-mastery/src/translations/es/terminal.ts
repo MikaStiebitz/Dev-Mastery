@@ -102,6 +102,14 @@ const terminal = {
     "terminal.status.behind": "commits para bajar",
     "terminal.status.clean": "limpio",
     "terminal.status.noRepo": "sin repositorio",
+    "terminal.simulationNote": "⚠️ Nota: Esta es una simulación simplificada de Git para aprender. Algunos comandos pueden comportarse distinto que en Git real.",
+    "terminal.nextNotInPlayground": "'next' solo funciona dentro de un nivel. El playground no tiene niveles.",
+    "terminal.nextNeedsCompletion": "Todavía no: completa primero los objetivos de este nivel y luego 'next' te lleva al siguiente.",
+    "terminal.openingEditor": "Abriendo {file} en el editor...",
+    "terminal.commandField": "Comando de terminal",
+    "terminal.runCommand": "Ejecutar comando",
+    "editor.noFiles": "Aquí todavía no hay archivos.",
+    "commit.suggestedEmojis": "Emojis sugeridos:",
 };
 
 export default terminal;

@@ -1,6 +1,7 @@
 "use client";
 
 import { createI18n, type LanguageContextType as SharedLanguageContextType } from "@mastery/i18n/createI18n";
+import { useEffect, type ReactNode } from "react";
 import { translations } from "~/translations";
 import { languageSet, type Language } from "~/lib/languages";
 
@@ -13,7 +14,7 @@ export type LanguageContextType = SharedLanguageContextType<Language>;
  * dictionaries and its storage keys, which predate the monorepo and must not change, or every
  * returning visitor would lose the language they picked.
  */
-const { LanguageProvider, useLanguage } = createI18n<Language>({
+const i18n = createI18n<Language>({
     languages: languageSet,
     dictionaries: translations,
     fallbackLanguage: "en",
@@ -25,5 +26,32 @@ const { LanguageProvider, useLanguage } = createI18n<Language>({
     // Hindi was often guessed from an Indian timezone, so drop that legacy value.
     legacyGuessedLanguages: ["hi"],
 });
+
+const { useLanguage } = i18n;
+
+/**
+ * Keeps `<html lang>` in step with the chosen language, as every Mastery app does.
+ *
+ * The static export always says `lang="en"`; without this a screen reader read German or Hindi
+ * with English pronunciation. The direction is left alone on purpose: the site shell stays left to
+ * right in every language (see `textDirection` in @mastery/i18n), and the components that carry
+ * Persian prose set `dir` on their own root.
+ */
+function DocumentLanguage() {
+    const { language } = useLanguage();
+    useEffect(() => {
+        document.documentElement.lang = language;
+    }, [language]);
+    return null;
+}
+
+function LanguageProvider({ children }: { children: ReactNode }) {
+    return (
+        <i18n.LanguageProvider>
+            <DocumentLanguage />
+            {children}
+        </i18n.LanguageProvider>
+    );
+}
 
 export { LanguageProvider, useLanguage };

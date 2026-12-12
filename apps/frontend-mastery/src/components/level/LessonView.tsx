@@ -5,7 +5,7 @@ import { starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { frontendApp } from "~/app.config";
 import { Workspace, type Tab } from "~/components/editor/Workspace";
@@ -19,8 +19,10 @@ import { useDraft } from "~/lib/drafts";
 import { gradeTasks, type TaskResult } from "~/lib/grade";
 import { levelPath } from "~/lib/levels";
 import { progressStore } from "~/lib/progress";
+import { revealFirst } from "~/lib/reveal";
 
 import { PageLayout } from "../layout/PageLayout";
+import { CheckSummary } from "./CheckSummary";
 import { LessonBlocks } from "./LessonBlocks";
 import { LevelGate } from "./LevelGate";
 import { LevelCrumbs } from "./LevelNav";
@@ -49,6 +51,22 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
     const [solutionShown, setSolutionShown] = useState(false);
     const [checking, setChecking] = useState(false);
     const [solved, setSolved] = useState<{ stars: number; achievements: readonly string[] } | null>(null);
+    /** Counts the checks, so the answer to each one can be scrolled into view. */
+    const [checks, setChecks] = useState(0);
+    const page = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (checks === 0) return;
+        const find = (selector: string) => page.current?.querySelector(selector);
+        revealFirst(find("[data-solved]"), find("[data-check-summary]"), find('[data-task="open"]'));
+    }, [checks]);
+
+    useEffect(() => {
+        if (hints === 0) return;
+        const shown = page.current?.querySelectorAll("[data-hint]") ?? [];
+        // The newest hint, in whichever of the two lists this screen shows.
+        revealFirst(...[...shown].filter(hint => hint.matches(":last-child")));
+    }, [hints]);
 
     const record = progress.levels[level.id];
     const next = nextEntry(level.id);
@@ -77,6 +95,7 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                 setSolved(null);
                 setMistakes(count => count + 1);
             }
+            setChecks(count => count + 1);
         } finally {
             setChecking(false);
         }
@@ -98,7 +117,7 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
 
     return (
         <PageLayout>
-            <div className="container mx-auto grid gap-5 px-4 py-6">
+            <div ref={page} className="container mx-auto grid gap-5 px-4 py-6">
                 <LevelCrumbs
                     course={pick(course.title)}
                     number={number}
@@ -132,23 +151,12 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                                 <TaskList tasks={level.tasks} results={results} />
                             </section>
 
-                            {shownHints.length > 0 && (
-                                <ol className="grid gap-2" aria-label={t("level.hints")}>
-                                    {shownHints.map((hint, index) => (
-                                        <li
-                                            key={index}
-                                            className="border-gm-cyan-edge bg-gm-night text-gm-ink-soft flex gap-2 rounded-[0.7rem] border-2 p-3 text-sm leading-relaxed">
-                                            <Lightbulb
-                                                className="text-gm-cyan mt-0.5 h-4 w-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                <RichText text={pick(hint)} />
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ol>
-                            )}
+                            {/* Next to the editor on wide screens; a phone shows them under the buttons. */}
+                            <HintList
+                                hints={shownHints.map(pick)}
+                                label={t("level.hints")}
+                                className="hidden lg:grid"
+                            />
                         </div>
 
                         <div className="grid min-w-0 gap-4 lg:sticky lg:top-20">
@@ -200,12 +208,19 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                             {solutionShown && (
                                 <p className="text-gm-gold text-xs font-semibold">{t("level.solutionNote")}</p>
                             )}
+                            <HintList
+                                hints={shownHints.map(pick)}
+                                label={t("level.hints")}
+                                className="grid lg:hidden"
+                            />
+                            {!solved && <CheckSummary tasks={level.tasks} results={results} />}
 
                             {solved && (
                                 <section
                                     role="status"
                                     aria-live="polite"
-                                    className="border-gm-lime-edge bg-gm-night grid gap-3 rounded-[1rem] border-2 p-4">
+                                    data-solved
+                                    className="border-gm-lime-edge bg-gm-night grid scroll-mb-4 gap-3 rounded-[1rem] border-2 p-4">
                                     <div className="flex flex-wrap items-center gap-3">
                                         <CheckCircle2 className="text-gm-lime h-6 w-6" aria-hidden="true" />
                                         <p className="font-display text-gm-ink text-xl">{t("level.solved")}</p>
@@ -246,5 +261,25 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                 </LevelGate>
             </div>
         </PageLayout>
+    );
+}
+
+/** The hints shown so far, the newest last. */
+function HintList({ hints, label, className }: { hints: readonly string[]; label: string; className: string }) {
+    if (hints.length === 0) return null;
+    return (
+        <ol className={`gap-2 ${className}`} aria-label={label}>
+            {hints.map((hint, index) => (
+                <li
+                    key={index}
+                    data-hint
+                    className="border-gm-cyan-edge bg-gm-night text-gm-ink-soft flex scroll-mt-24 scroll-mb-4 gap-2 rounded-[0.7rem] border-2 p-3 text-sm leading-relaxed">
+                    <Lightbulb className="text-gm-cyan mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                        <RichText text={hint} />
+                    </span>
+                </li>
+            ))}
+        </ol>
     );
 }

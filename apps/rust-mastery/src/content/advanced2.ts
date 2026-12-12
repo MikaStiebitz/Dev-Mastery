@@ -72,6 +72,10 @@ fn main() {
                     { label: "56", correct: true },
                     { label: "20", why: L("4 + 16 + 36, not 4 + 16.", "4 + 16 + 36, nicht 4 + 16.") },
                 ],
+                hint: L(
+                    "First keep the even numbers, then square each one, then add them up.",
+                    "Erst die geraden Zahlen behalten, dann jede quadrieren, dann addieren.",
+                ),
                 explain: L(
                     "Evens are 2, 4, 6; squared 4, 16, 36; their sum is 56.",
                     "Gerade sind 2, 4, 6; quadriert 4, 16, 36; die Summe ist 56.",
@@ -118,6 +122,10 @@ fn main() {
                         why: L("Items are produced front to back.", "Elemente werden von vorn nach hinten erzeugt."),
                     },
                 ],
+                hint: L(
+                    "Iterators are lazy: `map` does nothing until something asks for the items.",
+                    "Iteratoren sind faul: `map` tut nichts, bis jemand die Elemente abfragt.",
+                ),
                 explain: L(
                     "Iterator adapters are lazy: `start` prints first, and the closure only runs when `sum` consumes the iterator.",
                     "Iterator-Adapter sind faul: `start` kommt zuerst, und die Closure läuft erst, wenn `sum` den Iterator verbraucht.",
@@ -137,7 +145,7 @@ fn main() {
                 answer: [5],
                 error: code(r`
 error[E0382]: borrow of moved value: §name§
- --> src/main.rs:5:15
+ --> src/main.rs:5:16
   |
 2 |     let name = String::from("ana");
   |         ---- move occurs because §name§ has type §String§, which does not implement the §Copy§ trait
@@ -147,7 +155,15 @@ error[E0382]: borrow of moved value: §name§
   |                 value moved into closure here
 4 |     greet();
 5 |     println!("{name}");
-  |               ^^^^^^ value borrowed here after move`),
+  |                ^^^^ value borrowed here after move`),
+                wrong: {
+                    3: L(
+                        "A `move` closure is allowed. It takes `name`, and the error is the use after that.",
+                        "Eine `move`-Closure ist erlaubt. Sie nimmt sich `name`, und der Fehler ist die Verwendung danach.",
+                    ),
+                    4: L("Calling the closure is fine.", "Die Closure aufzurufen ist in Ordnung."),
+                },
+                hint: L("What does `move` do with `name` in line 3?", "Was macht `move` in Zeile 3 mit `name`?"),
                 explain: L(
                     "`move` gave the closure ownership of `name`. Without `move` it would only borrow, and line 5 would be fine.",
                     "`move` hat der Closure das Eigentum an `name` gegeben. Ohne `move` würde sie nur borgen, und Zeile 5 wäre in Ordnung.",
@@ -167,23 +183,21 @@ fn main() {
     println!("{:?}", evens);
 }`),
                 error: code(r`
-error[E0277]: a value of type §Vec<i32>§ cannot be built from an iterator over elements of type §&i32§
- --> src/main.rs:3:63
+error[E0277]: a value of type §Vec<i32>§ cannot be built from an iterator over elements of type §&{integer}§
+ --> src/main.rs:3:60
   |
 3 |     let evens: Vec<i32> = v.iter().filter(|n| *n % 2 == 0).collect();
-  |                                                            ^^^^^^^ value of type §Vec<i32>§ cannot be built from §std::iter::Iterator<Item=&i32>§
-  |
-  = help: the trait §FromIterator<&i32>§ is not implemented for §Vec<i32>§`),
+  |                                                            ^^^^^^^ value of type §Vec<i32>§ cannot be built from §std::iter::Iterator<Item=&{integer}>§`),
                 target: [3, 3],
                 options: [
                     {
                         code: "    let evens: Vec<i32> = v.iter().filter(|n| *n % 2 == 0).collect::<Vec<&i32>>();",
                         message: code(r`
 error[E0308]: mismatched types
- --> src/main.rs:3:31
+ --> src/main.rs:3:27
   |
 3 |     let evens: Vec<i32> = v.iter().filter(|n| *n % 2 == 0).collect::<Vec<&i32>>();
-  |                --------   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected §Vec<i32>§, found §Vec<&i32>§
+  |                --------   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected §Vec<i32>§, found §Vec<&i32>§
   |                |
   |                expected due to this`),
                     },
@@ -194,16 +208,22 @@ error[E0308]: mismatched types
                     {
                         code: "    let evens: Vec<i32> = v.iter().filter(|n| *n % 2 == 0).to_vec();",
                         message: code(r`
-error[E0599]: the method §to_vec§ exists for struct §Filter<Iter<'_, i32>, {closure@src/main.rs:3:43: 3:46}>§, but its trait bounds were not satisfied
- --> src/main.rs:3:66
+error[E0599]: no method named §to_vec§ found for struct §Filter<I, P>§ in the current scope
+ --> src/main.rs:3:60
   |
 3 |     let evens: Vec<i32> = v.iter().filter(|n| *n % 2 == 0).to_vec();
-  |                                                            ^^^^^^ method cannot be called on §Filter<...>§ due to unsatisfied trait bounds`),
+  |                           -                                ^^^^^^ method not found in §Filter<std::slice::Iter<'_, {integer}>, {closure@src/main.rs:3:43: 3:46}>§
+  |                           |
+  |                           method §to_vec§ is available on §&[{integer}]§`),
                     },
                 ],
+                hint: L(
+                    "`v.iter()` yields `&i32`, but the target is a `Vec<i32>`. Something has to turn the references into values.",
+                    "`v.iter()` liefert `&i32`, das Ziel ist aber ein `Vec<i32>`. Etwas muss aus den Referenzen Werte machen.",
+                ),
                 explain: L(
-                    "`iter()` yields `&i32`, and a `Vec<i32>` cannot be built from references. `copied()` turns each `&i32` into an `i32` before collecting (or use `into_iter()` on an owned vector).",
-                    "`iter()` liefert `&i32`, und aus Referenzen lässt sich kein `Vec<i32>` bauen. `copied()` macht vor dem Sammeln aus jedem `&i32` ein `i32` (oder nimm `into_iter()` auf einem besessenen Vektor).",
+                    "`iter()` yields `&i32`, and a `Vec<i32>` cannot be built from references. `copied()` turns each `&i32` into an `i32` before collecting (or use `into_iter()` on an owned vector). The message says `&{integer}` because rustc has not pinned the number type down yet.",
+                    "`iter()` liefert `&i32`, und aus Referenzen lässt sich kein `Vec<i32>` bauen. `copied()` macht vor dem Sammeln aus jedem `&i32` ein `i32` (oder nimm `into_iter()` auf einem besessenen Vektor). In der Meldung steht `&{integer}`, weil rustc den Zahlentyp noch nicht festgelegt hat.",
                 ),
             },
             {
@@ -244,6 +264,10 @@ error[E0599]: the method §to_vec§ exists for struct §Filter<Iter<'_, i32>, {c
                         ),
                     },
                 ],
+                hint: L(
+                    "Without `move` a closure borrows what it uses. With `move` it does not borrow.",
+                    "Ohne `move` borgt eine Closure, was sie benutzt. Mit `move` borgt sie nicht.",
+                ),
                 explain: L(
                     "`move` switches capturing from borrowing to owning. You need it when the closure outlives the current function: in `thread::spawn`, or when returning a closure.",
                     "`move` stellt das Einfangen von Borgen auf Besitzen um. Du brauchst es, wenn die Closure die aktuelle Funktion überlebt: bei `thread::spawn` oder beim Zurückgeben einer Closure.",
@@ -326,6 +350,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`trim` removes the spaces, so the first text parses. For `x` the `?` returns the error early.",
+                    "`trim` entfernt die Leerzeichen, also lässt sich der erste Text parsen. Bei `x` gibt `?` den Fehler früh zurück.",
+                ),
                 explain: L(
                     '`trim()` makes `" 21 "` parse to 21, doubled to 42. `"x"` fails, `?` returns the `Err`, and `is_err()` is true.',
                     '`trim()` lässt `" 21 "` zu 21 parsen, verdoppelt 42. `"x"` scheitert, `?` gibt den `Err` zurück, und `is_err()` ist true.',
@@ -354,7 +382,20 @@ error[E0277]: §?§ couldn't convert the error to §String§
 3 | fn read_len(path: &str) -> Result<usize, String> {
   |                            --------------------- expected §String§ because of this
 4 |     let text = fs::read_to_string(path)?;
-  |                                       ^ the trait §From<std::io::Error>§ is not implemented for §String§`),
+  |                ------------------------^ the trait §From<std::io::Error>§ is not implemented for §String§
+  |                |
+  |                this can't be annotated with §?§ because it has type §Result<_, std::io::Error>§`),
+                wrong: {
+                    3: L(
+                        "The signature is valid. The trouble is that line 4 produces a different error type.",
+                        "Die Signatur ist gültig. Das Problem ist, dass Zeile 4 einen anderen Fehlertyp erzeugt.",
+                    ),
+                    5: L("`Ok(text.len())` matches the return type.", "`Ok(text.len())` passt zum Rückgabetyp."),
+                },
+                hint: L(
+                    "`read_to_string` fails with an `io::Error`. The function promises `String` as its error type. Can `?` turn one into the other?",
+                    "`read_to_string` scheitert mit einem `io::Error`. Die Funktion verspricht `String` als Fehlertyp. Kann `?` das eine in das andere umwandeln?",
+                ),
                 explain: L(
                     "`?` converts the error with `From`, and there is no `From<io::Error>` for `String`. Convert it yourself: `.map_err(|e| e.to_string())?`.",
                     "`?` wandelt den Fehler mit `From` um, und es gibt kein `From<io::Error>` für `String`. Wandle ihn selbst um: `.map_err(|e| e.to_string())?`.",
@@ -382,8 +423,12 @@ fn main() {
 error[E0277]: §?§ couldn't convert the error to §String§
  --> src/main.rs:4:40
   |
+3 | fn read_len(path: &str) -> Result<usize, String> {
+  |                            --------------------- expected §String§ because of this
 4 |     let text = fs::read_to_string(path)?;
-  |                                       ^ the trait §From<std::io::Error>§ is not implemented for §String§`),
+  |                ------------------------^ the trait §From<std::io::Error>§ is not implemented for §String§
+  |                |
+  |                this can't be annotated with §?§ because it has type §Result<_, std::io::Error>§`),
                 target: [4, 4],
                 options: [
                     {
@@ -398,7 +443,7 @@ error[E0277]: §?§ couldn't convert the error to §String§
                         code: "    let text = fs::read_to_string(path).ok()?;",
                         message: code(r`
 error[E0277]: the §?§ operator can only be used on §Result§s, not §Option§s, in a function that returns §Result§
- --> src/main.rs:4:42
+ --> src/main.rs:4:45
   |
 3 | fn read_len(path: &str) -> Result<usize, String> {
   | ------------------------------------------------ this function returns a §Result§
@@ -406,6 +451,10 @@ error[E0277]: the §?§ operator can only be used on §Result§s, not §Option§
   |                                             ^ use §.ok_or(...)?§ to provide an error compatible with §Result<usize, String>§`),
                     },
                 ],
+                hint: L(
+                    "Turn the `io::Error` into a `String` before `?` sees it.",
+                    "Mach aus dem `io::Error` einen `String`, bevor `?` ihn sieht.",
+                ),
                 explain: L(
                     "`map_err` converts the error type on the way, so `?` finds a `String`. `unwrap` hides the problem by crashing; `.ok()?` throws the error away and cannot even be used here.",
                     "`map_err` wandelt den Fehlertyp unterwegs um, sodass `?` einen `String` findet. `unwrap` versteckt das Problem durch Absturz; `.ok()?` wirft den Fehler weg und ist hier nicht einmal erlaubt.",
@@ -441,6 +490,24 @@ fn main() {
     println!("{:?}", double("4"));
 }`),
                 blanks: [{ accept: ["From"], choices: ["From", "Into", "TryFrom", "Error"] }],
+                wrong: {
+                    Into: L(
+                        "`Into` comes for free once `From` exists. `?` looks for `From`, and the method here is called `from`.",
+                        "`Into` gibt es gratis, sobald `From` existiert. `?` sucht nach `From`, und die Methode hier heißt `from`.",
+                    ),
+                    TryFrom: L(
+                        "`TryFrom` is for conversions that can fail. Its method is `try_from`.",
+                        "`TryFrom` ist für Umwandlungen, die scheitern können. Die Methode heißt `try_from`.",
+                    ),
+                    Error: L(
+                        "`Error` describes an error type. It converts nothing.",
+                        "`Error` beschreibt einen Fehlertyp. Es wandelt nichts um.",
+                    ),
+                },
+                hint: L(
+                    "`?` converts the error with `from`. Look at the method name inside the `impl`.",
+                    "`?` wandelt den Fehler mit `from` um. Sieh dir den Methodennamen im `impl` an.",
+                ),
                 explain: L(
                     "`?` calls `From::from` on the error. Implementing `From<ParseIntError> for AppError` is all it takes; `Into` is then available for free.",
                     "`?` ruft `From::from` auf dem Fehler auf. `From<ParseIntError> for AppError` zu implementieren genügt; `Into` gibt es dann geschenkt.",
@@ -484,6 +551,10 @@ fn main() {
                         why: L("`main` may return `Result`.", "`main` darf `Result` zurückgeben."),
                     },
                 ],
+                hint: L(
+                    "`main` may return a `Result`. Rust then deals with an `Err` itself when the program ends.",
+                    "`main` darf ein `Result` zurückgeben. Rust kümmert sich dann selbst um ein `Err`, wenn das Programm endet.",
+                ),
                 explain: L(
                     "The runtime prints `Error: …` (using `Debug`) and sets exit status 1. That makes `?` in `main` convenient for small tools.",
                     "Die Laufzeit gibt `Error: …` aus (mit `Debug`) und setzt Exit-Status 1. Das macht `?` in `main` für kleine Werkzeuge bequem.",
@@ -553,6 +624,16 @@ note: the function §price§ is defined here
   |
 2 |     fn price() -> u32 {
   |     ^^^^^^^^^^^^^^^^^`),
+                wrong: {
+                    2: L(
+                        "Defining a private function is allowed. The error is where it is called from outside.",
+                        "Eine private Funktion zu definieren ist erlaubt. Der Fehler liegt dort, wo sie von außen aufgerufen wird.",
+                    ),
+                },
+                hint: L(
+                    "Items in a module are private unless they are marked otherwise.",
+                    "Elemente in einem Modul sind privat, solange sie nicht anders markiert sind.",
+                ),
                 explain: L(
                     "Items are private to their module unless marked `pub`. Make it `pub fn price()`.",
                     "Elemente sind privat für ihr Modul, solange sie nicht `pub` sind. Mache daraus `pub fn price()`.",
@@ -569,7 +650,7 @@ fn main() {
     println!("{}", m["a"]);
 }`),
                 error: code(r`
-error[E0433]: failed to resolve: use of undeclared type §HashMap§
+error[E0433]: cannot find type §HashMap§ in this scope
  --> src/main.rs:2:17
   |
 2 |     let mut m = HashMap::new();
@@ -577,8 +658,7 @@ error[E0433]: failed to resolve: use of undeclared type §HashMap§
   |
 help: consider importing this struct
   |
-1 + use std::collections::HashMap;
-  |`),
+1 + use std::collections::HashMap;`),
                 target: [1, 1],
                 options: [
                     {
@@ -593,7 +673,7 @@ error[E0432]: unresolved import §std::HashMap§
 help: consider importing this struct instead
   |
 1 | use std::collections::HashMap;
-  |     ~~~~~~~~~~~~~~~~~~~~~~~~~`),
+  |          +++++++++++++`),
                     },
                     { code: "use std::collections::HashMap;\n\nfn main() {", ok: true },
                     {
@@ -603,14 +683,18 @@ error[E0432]: unresolved import §collections§
  --> src/main.rs:1:5
   |
 1 | use collections::HashMap;
-  |     ^^^^^^^^^^^ use of undeclared crate or module §collections§
+  |     ^^^^^^^^^^^
   |
-help: consider importing this module instead
+help: a similar path exists
   |
-1 | use std::collections;
-  |     ~~~~~~~~~~~~~~~~`),
+1 | use std::collections::HashMap;
+  |     +++++`),
                     },
                 ],
+                hint: L(
+                    "`HashMap` is not in the prelude. It lives in `std::collections`.",
+                    "`HashMap` ist nicht im Prelude. Es liegt in `std::collections`.",
+                ),
                 explain: L(
                     "`HashMap` is not in the prelude. Its full path is `std::collections::HashMap`, and a `use` before `main` brings it into scope.",
                     "`HashMap` steckt nicht im Prelude. Der volle Pfad ist `std::collections::HashMap`, und ein `use` vor `main` holt es in den Gültigkeitsbereich.",
@@ -662,6 +746,10 @@ mod tests {
                         ),
                     },
                 ],
+                hint: L(
+                    "`add(2, 2)` is 4. `assert_eq!` compares that with 5.",
+                    "`add(2, 2)` ist 4. `assert_eq!` vergleicht das mit 5.",
+                ),
                 explain: L(
                     "`assert_eq!(left, right)` panics when they differ, and the panic is how a test fails. A child module may use its parent's private items.",
                     "`assert_eq!(links, rechts)` panickt bei Ungleichheit, und dieses Panic ist, wie ein Test scheitert. Ein Kindmodul darf die privaten Elemente seines Elternmoduls nutzen.",
@@ -683,6 +771,21 @@ mod tests {
     }
 }`),
                 blanks: [{ accept: ["test"], choices: ["test", "cfg(test)", "check", "assert"] }],
+                wrong: {
+                    "cfg(test)": L(
+                        "`#[cfg(test)]` compiles code only for tests. It does not mark a function as a test.",
+                        "`#[cfg(test)]` kompiliert Code nur für Tests. Es markiert keine Funktion als Test.",
+                    ),
+                    check: L("There is no attribute `check`.", "Ein Attribut `check` gibt es nicht."),
+                    assert: L(
+                        "`assert!` is a macro you use inside a test, not an attribute.",
+                        "`assert!` ist ein Makro, das du im Test benutzt, kein Attribut.",
+                    ),
+                },
+                hint: L(
+                    "`#[cfg(test)]` only decides whether the module is compiled. The attribute on the function is shorter.",
+                    "`#[cfg(test)]` entscheidet nur, ob das Modul kompiliert wird. Das Attribut an der Funktion ist kürzer.",
+                ),
                 explain: L(
                     "`#[test]` marks a test function; `#[cfg(test)]` belongs on the module and only compiles it for `cargo test`.",
                     "`#[test]` markiert eine Testfunktion; `#[cfg(test)]` gehört an das Modul und kompiliert es nur für `cargo test`.",
@@ -710,7 +813,10 @@ mod tests {
                     },
                     {
                         label: L("Only the file it is written in", "Nur die Datei, in der es steht"),
-                        why: L("Privacy follows modules, not files.", "Privatsphäre folgt Modulen, nicht Dateien."),
+                        why: L(
+                            "Visibility follows modules, not files: one file can hold several modules.",
+                            "Sichtbarkeit folgt Modulen, nicht Dateien: Eine Datei kann mehrere Module enthalten.",
+                        ),
                     },
                     {
                         label: L("Nobody, not even the same module", "Niemand, nicht einmal dasselbe Modul"),
@@ -720,6 +826,10 @@ mod tests {
                         ),
                     },
                 ],
+                hint: L(
+                    "Private is the default in Rust. The question is how far private reaches.",
+                    "Privat ist in Rust der Standard. Die Frage ist, wie weit privat reicht.",
+                ),
                 explain: L(
                     "Private by default keeps the public surface small and deliberate: `pub` is a promise to your users.",
                     "Standardmäßig privat hält die öffentliche Oberfläche klein und bewusst: `pub` ist ein Versprechen an deine Nutzer.",

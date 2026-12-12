@@ -1018,8 +1018,10 @@ export const proCourse: Course = {
                         solution:
                             "CREATE TABLE wishlist (customer_id INTEGER NOT NULL REFERENCES customers (id), product_id INTEGER NOT NULL REFERENCES products (id), PRIMARY KEY (customer_id, product_id));",
                         // Which column points where, and which columns form the key, from SQLite's catalog.
+                        // Names compare in lower case and the key as a set: `REFERENCES Customers` and
+                        // `PRIMARY KEY (product_id, customer_id)` are as right as the model solution.
                         checkQuery:
-                            "SELECT 'fk', \"from\", \"table\" FROM pragma_foreign_key_list('wishlist') UNION ALL SELECT 'pk', name, pk FROM pragma_table_info('wishlist') WHERE pk > 0 ORDER BY 1, 2;",
+                            "SELECT 'fk', lower(\"from\"), lower(\"table\") || '.' || lower(coalesce(\"to\", 'id')) FROM pragma_foreign_key_list('wishlist') UNION ALL SELECT 'pk', lower(name), 'key' FROM pragma_table_info('wishlist') WHERE pk > 0 ORDER BY 1, 2;",
                         ordered: true,
                         requireKeywords: ["REFERENCES"],
                     },

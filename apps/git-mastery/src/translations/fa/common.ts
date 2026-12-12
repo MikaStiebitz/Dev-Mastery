@@ -369,6 +369,15 @@ const common = {
     "leaderboard.profile.since": "بازیکن از {date}",
     "leaderboard.profile.achievements": "دستاوردها ({count}/{total})",
     "leaderboard.profile.arcade": "بهترین‌های آرکید",
+    "nav.openMenu": "باز کردن منو",
+    "nav.closeMenu": "بستن منو",
+    "nav.main": "ناوبری اصلی",
+    "footer.madeWith": "ساخته‌شده با {heart} توسط {author}",
+    "commit.showEmojis": "نمایش",
+    "commit.hideEmojis": "پنهان کردن",
+    "notFound.title": "صفحه پیدا نشد",
+    "notFound.text": "این مسیر در مخزن وجود ندارد. شاید پیوند قدیمی باشد یا اشتباه تایپی داشته باشد.",
+    "notFound.home": "بازگشت به صفحهٔ اصلی",
 };
 
 export default common;

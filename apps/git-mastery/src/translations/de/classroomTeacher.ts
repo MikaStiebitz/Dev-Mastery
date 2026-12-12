@@ -23,7 +23,7 @@ const classroomTeacher = {
     // Vor der ersten Klasse
     "classroom.teacher.first.title": "Deine erste Klasse",
     "classroom.teacher.first.lead":
-        "Drei Schritte, dann spielen deine Lernenden echtes Git im Browser – und ihr Fortschritt kommt hier bei dir an.",
+        "Drei Schritte, dann spielen deine Lernenden echtes Git im Browser, und ihr Fortschritt kommt hier bei dir an.",
     "classroom.teacher.first.step.create": "Klasse anlegen",
     "classroom.teacher.first.step.createHint":
         "Gib ihr einen Namen, den deine Lernenden wiedererkennen, etwa „10b Informatik“. Du kannst mit einem ganzen Kurs starten.",

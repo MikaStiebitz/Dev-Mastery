@@ -135,7 +135,7 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 kind: "p",
                 text: {
-                    en: "A slash sets the opacity of just that colour: `bg-black/50` is black at 50 %. The v3 classes `bg-opacity-50` and `text-opacity-*` are gone in v4.",
+                    en: "A slash sets the opacity of just that colour: `bg-black/50` is black at 50%. The v3 classes `bg-opacity-50` and `text-opacity-*` are gone in v4.",
                     de: "Ein Schrägstrich setzt die Deckkraft nur dieser Farbe: `bg-black/50` ist Schwarz mit 50 %. Die v3-Klassen `bg-opacity-50` und `text-opacity-*` gibt es in v4 nicht mehr.",
                 },
             },
@@ -167,7 +167,7 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 id: "overlay",
                 prompt: {
-                    en: "Give `.caption` a black background at 50 % opacity, so the gradient shows through.",
+                    en: "Give `.caption` a black background at 50% opacity, so the gradient shows through.",
                     de: "Gib `.caption` einen schwarzen Hintergrund mit 50 % Deckkraft, damit der Verlauf durchscheint.",
                 },
                 checks: [{ kind: "style", sel: ".caption", prop: "background-color", is: "rgb(0 0 0 / 0.5)" }],
@@ -308,7 +308,7 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 kind: "p",
                 text: {
-                    en: "`w-16` and `h-16` use the spacing scale (64px). `size-16` sets **both at once**, perfect for avatars and icons. Fractions are percentages of the parent: `w-1/2` is 50 %, `w-2/3` is 66.67 %, `w-full` is 100 %.",
+                    en: "`w-16` and `h-16` use the spacing scale (64px). `size-16` sets **both at once**, perfect for avatars and icons. Fractions are percentages of the parent: `w-1/2` is 50%, `w-2/3` is 66.67%, `w-full` is 100%.",
                     de: "`w-16` und `h-16` nutzen die Spacing-Skala (64px). `size-16` setzt **beides auf einmal**, ideal für Avatare und Icons. Brüche sind Prozent des Elternelements: `w-1/2` ist 50 %, `w-2/3` ist 66,67 %, `w-full` ist 100 %.",
                 },
             },
@@ -441,7 +441,7 @@ export const TAILWIND: readonly LevelContent[] = [
                     de: "Leg einen `2px` Ring in `indigo-500` um `.btn`.",
                 },
                 checks: [
-                    { kind: "style", sel: ".btn", prop: "box-shadow", match: "0px 0px 0px 2px" },
+                    { kind: "style", sel: ".btn", prop: "box-shadow", match: "0px 0px 0px 2px", want: "0 0 0 2px" },
                     { kind: "num", sel: ".btn", prop: "border-top-width", value: 0 },
                 ],
             },
@@ -525,8 +525,21 @@ export const TAILWIND: readonly LevelContent[] = [
                     de: "Gib `.card` einen großen Schatten (`shadow-lg`), der beim Hovern zu `shadow-xl` wächst.",
                 },
                 checks: [
-                    { kind: "style", sel: ".card", prop: "box-shadow", match: "0px 10px 15px -3px" },
-                    { kind: "state", state: "hover", sel: ".card", prop: "box-shadow", match: "0px 20px 25px -5px" },
+                    {
+                        kind: "style",
+                        sel: ".card",
+                        prop: "box-shadow",
+                        match: "0px 10px 15px -3px",
+                        want: "0 10px 15px -3px",
+                    },
+                    {
+                        kind: "state",
+                        state: "hover",
+                        sel: ".card",
+                        prop: "box-shadow",
+                        match: "0px 20px 25px -5px",
+                        want: "0 20px 25px -5px",
+                    },
                 ],
             },
             {
@@ -535,7 +548,9 @@ export const TAILWIND: readonly LevelContent[] = [
                     en: "Give `.chip` the tiny `0 1px 2px` shadow (it was `shadow-sm` in v3).",
                     de: "Gib `.chip` den winzigen `0 1px 2px` Schatten (in v3 hieß er `shadow-sm`).",
                 },
-                checks: [{ kind: "style", sel: ".chip", prop: "box-shadow", match: "0px 1px 2px 0px" }],
+                checks: [
+                    { kind: "style", sel: ".chip", prop: "box-shadow", match: "0px 1px 2px 0px", want: "0 1px 2px" },
+                ],
             },
         ],
         hints: [
@@ -881,7 +896,7 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 id: "disabled",
                 prompt: {
-                    en: "Disabled buttons fade to 50 % opacity with a `not-allowed` cursor. Write it as a variant on `.btn-off`.",
+                    en: "Disabled buttons fade to 50% opacity with a `not-allowed` cursor. Write it as a variant on `.btn-off`.",
                     de: "Deaktivierte Buttons blassen auf 50 % Deckkraft ab und zeigen den Cursor `not-allowed`. Schreib es als Variante auf `.btn-off`.",
                 },
                 checks: [
@@ -1143,6 +1158,7 @@ export const TAILWIND: readonly LevelContent[] = [
                     { kind: "class", sel: ".card", has: ["group"] },
                     { kind: "style", sel: ".title", prop: "color", is: C.slate900 },
                     { kind: "state", state: "hover", sel: ".title", prop: "color", is: C.pink600 },
+                    { kind: "class", sel: ".title", lacks: ["hover:text-pink-600"] },
                 ],
             },
             {
@@ -1151,7 +1167,11 @@ export const TAILWIND: readonly LevelContent[] = [
                     en: "`.switch` turns `emerald-500` while the checkbox before it is checked.",
                     de: "`.switch` wird `emerald-500`, solange die Checkbox davor angehakt ist.",
                 },
-                checks: [{ kind: "style", sel: ".switch", prop: "background-color", is: C.emerald500 }],
+                checks: [
+                    { kind: "class", sel: ".toggle", has: ["peer"] },
+                    { kind: "class", sel: ".switch", lacks: ["bg-emerald-500"] },
+                    { kind: "style", sel: ".switch", prop: "background-color", is: C.emerald500 },
+                ],
             },
             {
                 id: "has",
@@ -1159,7 +1179,10 @@ export const TAILWIND: readonly LevelContent[] = [
                     en: "`.option` gets an `indigo-500` border when the radio inside it is checked.",
                     de: "`.option` bekommt einen Rahmen in `indigo-500`, wenn das Radio darin ausgewählt ist.",
                 },
-                checks: [{ kind: "style", sel: ".option", prop: "border-top-color", is: C.indigo500 }],
+                checks: [
+                    { kind: "class", sel: ".option", lacks: ["border-indigo-500"] },
+                    { kind: "style", sel: ".option", prop: "border-top-color", is: C.indigo500 },
+                ],
             },
         ],
         hints: [
@@ -1183,6 +1206,10 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 html: '<div class="space-y-6 p-6">\n  <a href="#" class="card group block rounded-xl bg-white p-4 shadow-md">\n    <h3 class="title font-semibold text-slate-900 group-hover:text-pink-600">Read the docs</h3>\n    <p class="text-sm text-slate-500">Everything about variants.</p>\n  </a>\n  <div class="flex items-center gap-3">\n    <input id="news" type="checkbox" class="toggle peer size-5" checked>\n    <label for="news" class="switch h-6 w-11 rounded-full bg-slate-300 peer-checked:bg-emerald-500"></label>\n  </div>\n  <label class="option flex items-center gap-2 rounded-lg border-2 border-slate-200 p-3 focus-within:border-indigo-500">\n    <input type="radio" name="plan" checked> Pro plan\n  </label>\n</div>',
                 why: "focus-within: is about focus, not about being checked",
+            },
+            {
+                html: '<div class="space-y-6 p-6">\n  <a href="#" class="card group block rounded-xl bg-white p-4 shadow-md">\n    <h3 class="title font-semibold text-slate-900 hover:text-pink-600">Read the docs</h3>\n    <p class="text-sm text-slate-500">Everything about variants.</p>\n  </a>\n  <div class="flex items-center gap-3">\n    <input id="news" type="checkbox" class="toggle peer size-5" checked>\n    <label for="news" class="switch h-6 w-11 rounded-full bg-emerald-500"></label>\n  </div>\n  <label class="option flex items-center gap-2 rounded-lg border-2 border-indigo-500 p-3">\n    <input type="radio" name="plan" checked> Pro plan\n  </label>\n</div>',
+                why: "markers are there, but the colours are set without a variant: it only looks right while everything is checked",
             },
         ],
     },
@@ -1315,7 +1342,7 @@ export const TAILWIND: readonly LevelContent[] = [
                 },
                 checks: [
                     { kind: "class", sel: ".heading", has: ["font-display"] },
-                    { kind: "style", sel: ".heading", prop: "font-family", match: "georgia" },
+                    { kind: "style", sel: ".heading", prop: "font-family", match: "georgia", want: '"Georgia", serif' },
                 ],
             },
         ],
@@ -1492,7 +1519,12 @@ export const TAILWIND: readonly LevelContent[] = [
                     de: "`.dot` hüpft (`animate-bounce`), aber nur für Menschen, die keine reduzierte Bewegung eingestellt haben.",
                 },
                 checks: [
-                    { kind: "class", sel: ".dot", has: ["motion-safe:animate-bounce"], lacks: ["animate-bounce"] },
+                    {
+                        kind: "class",
+                        sel: ".dot",
+                        anyOf: ["motion-safe:animate-bounce", "motion-reduce:animate-none"],
+                    },
+                    { kind: "style", sel: ".dot", prop: "animation-name", is: "bounce" },
                 ],
             },
         ],
@@ -1561,8 +1593,14 @@ export const TAILWIND: readonly LevelContent[] = [
                     { kind: "box", sel: ".card", w: 288 },
                     { kind: "style", sel: ".card", prop: "background-color", is: C.white },
                     { kind: "num", sel: ".card", prop: "border-top-left-radius", value: 16 },
-                    { kind: "style", sel: ".card", prop: "overflow-x", is: "hidden" },
-                    { kind: "style", sel: ".card", prop: "box-shadow", match: "0px 10px 15px -3px" },
+                    { kind: "style", sel: ".card", prop: "overflow-x", is: ["hidden", "clip"] },
+                    {
+                        kind: "style",
+                        sel: ".card",
+                        prop: "box-shadow",
+                        match: "0px 10px 15px -3px",
+                        want: "0 10px 15px -3px",
+                    },
                 ],
             },
             {
@@ -1573,7 +1611,13 @@ export const TAILWIND: readonly LevelContent[] = [
                 },
                 checks: [
                     { kind: "box", sel: ".media", h: 160 },
-                    { kind: "style", sel: ".media", prop: "background-image", match: "linear-gradient" },
+                    {
+                        kind: "style",
+                        sel: ".media",
+                        prop: "background-image",
+                        match: "linear-gradient",
+                        want: "linear-gradient(to right, …)",
+                    },
                 ],
             },
             {
@@ -1659,7 +1703,13 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                     { kind: "rel", a: ".plan", b: ".page", rel: "centered-x" },
                     { kind: "num", sel: ".plan", prop: "padding-left", value: 32 },
                     { kind: "num", sel: ".plan", prop: "border-top-left-radius", value: 24 },
-                    { kind: "style", sel: ".plan", prop: "box-shadow", match: "0px 0px 0px 1px.*0px 20px 25px -5px" },
+                    {
+                        kind: "style",
+                        sel: ".plan",
+                        prop: "box-shadow",
+                        match: "0px 0px 0px 1px.*0px 20px 25px -5px",
+                        want: "0 0 0 1px, 0 20px 25px -5px",
+                    },
                 ],
             },
             {
@@ -1768,7 +1818,7 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                 },
                 checks: [
                     { kind: "style", sel: ".links", prop: "display", is: "none", at: { width: 375 } },
-                    { kind: "style", sel: ".menu", prop: "display", is: ["block", "inline-block"], at: { width: 375 } },
+                    { kind: "style", sel: ".menu", prop: "display", not: "none", at: { width: 375 } },
                     { kind: "style", sel: ".links", prop: "display", is: "flex", at: { width: 900 } },
                     {
                         kind: "rel",
@@ -1887,7 +1937,14 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                     { kind: "num", sel: ".in3", prop: "border-top-width", value: 1 },
                     { kind: "num", sel: ".in3", prop: "border-top-left-radius", value: 6 },
                     { kind: "state", state: "focus", sel: ".in3", prop: "border-top-color", is: C.indigo500 },
-                    { kind: "state", state: "focus", sel: ".in3", prop: "box-shadow", match: "0px 0px 0px 2px" },
+                    {
+                        kind: "state",
+                        state: "focus",
+                        sel: ".in3",
+                        prop: "box-shadow",
+                        match: "0px 0px 0px 2px",
+                        want: "0 0 0 2px",
+                    },
                 ],
             },
             {

@@ -1,6 +1,12 @@
 "use client";
 
-import { lastPlayedApp, readLocalProgress, type ProgressByApp, type ProgressSnapshot } from "@mastery/app/hubProgress";
+import {
+    fuller,
+    lastPlayedApp,
+    readLocalProgress,
+    type ProgressByApp,
+    type ProgressSnapshot,
+} from "@mastery/app/hubProgress";
 import { MASTERY_APPS } from "@mastery/app/registry";
 import { useEffect, useState } from "react";
 
@@ -25,6 +31,17 @@ export function readSavedProgress(storage: Pick<Storage, "getItem"> | null): Pro
     } catch {
         return NOTHING;
     }
+}
+
+/**
+ * What the cabinets, the hero and the apps menu show: per app the fuller of this device's save and
+ * the account's copy. On a new device a signed-in visitor has only the account's, and an app opened
+ * from here syncs it down, so "continue" is the truth there too.
+ */
+export function combineProgress(device: ProgressByApp, account: ProgressByApp | null): ProgressByApp {
+    if (!account) return device;
+    const ids = new Set([...Object.keys(device), ...Object.keys(account)]);
+    return Object.fromEntries([...ids].map(id => [id, fuller(device[id] ?? null, account[id] ?? null)]));
 }
 
 /** The app played last, for the hero's "continue" button, or null when nothing was played. */

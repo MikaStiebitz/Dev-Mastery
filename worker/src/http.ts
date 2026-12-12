@@ -160,6 +160,49 @@ export function isQuotaExhausted(error: unknown): boolean {
     return false;
 }
 
+/** What `readCapped` answers for a body longer than its limit. */
+export const TOO_LARGE = Symbol("too large");
+
+/**
+ * Read a request body as bytes, giving up as soon as it passes `limit` bytes.
+ *
+ * A declared length over the limit is refused without reading anything. A body that declares no
+ * length (a chunked stream) is read piece by piece and cancelled the moment it is too big, so an
+ * oversized request costs at most `limit` bytes of memory, not whatever the client chose to send.
+ * Null when the body cannot be read at all; an absent body is zero bytes.
+ */
+export async function readCapped(request: Request, limit: number): Promise<Uint8Array | typeof TOO_LARGE | null> {
+    const declared = request.headers.get("Content-Length");
+    if (declared !== null && Number(declared) > limit) return TOO_LARGE;
+    if (!request.body) return new Uint8Array(0);
+
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+        const reader = request.body.getReader();
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > limit) {
+                await reader.cancel().catch(() => undefined);
+                return TOO_LARGE;
+            }
+            chunks.push(value);
+        }
+    } catch {
+        return null;
+    }
+
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return bytes;
+}
+
 export type JsonBody = { ok: true; value: unknown } | { ok: false; error: "payload_too_large" | "malformed" };
 
 /**
@@ -167,21 +210,21 @@ export type JsonBody = { ok: true; value: unknown } | { ok: false; error: "paylo
  *
  * The size check comes first deliberately. Parsing a 90MB body to then discover it has too many
  * events would be exactly the CPU exhaustion an attacker wants, so the cost of a hostile request
- * has to stay near zero.
+ * has to stay near zero. The limit is counted in bytes as they arrive (`readCapped`), so a body
+ * sent without a length is not buffered whole before it is measured, and a body of multi-byte
+ * characters is not let through at three times the limit.
  *
  * Tells a body that is too large from one that is not JSON, for the routes that answer the two
  * differently. `readJson` below is the same read for the routes that do not.
  */
 export async function readJsonBody(request: Request): Promise<JsonBody> {
-    const declared = request.headers.get("Content-Length");
-    if (declared !== null && Number(declared) > MAX_BODY_BYTES) return { ok: false, error: "payload_too_large" };
-
-    const text = await request.text().catch(() => null);
-    if (text === null) return { ok: false, error: "malformed" };
-    if (text.length > MAX_BODY_BYTES) return { ok: false, error: "payload_too_large" };
+    const bytes = await readCapped(request, MAX_BODY_BYTES);
+    if (bytes === TOO_LARGE) return { ok: false, error: "payload_too_large" };
+    if (bytes === null) return { ok: false, error: "malformed" };
 
     try {
-        return { ok: true, value: JSON.parse(text) as unknown };
+        // Decoded as `request.text()` would: invalid UTF-8 becomes U+FFFD, a leading BOM is dropped.
+        return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) as unknown };
     } catch {
         return { ok: false, error: "malformed" };
     }

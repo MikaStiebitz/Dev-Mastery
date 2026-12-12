@@ -29,10 +29,17 @@ import { useEffect, useRef } from "react";
 const v = (token: string) => `var(--color-gm-${token})`;
 
 const highlight = HighlightStyle.define([
-    { tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword, tags.modifier], color: v("cyan"), fontWeight: "600" },
+    {
+        tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword, tags.modifier],
+        color: v("cyan"),
+        fontWeight: "600",
+    },
     { tag: [tags.string, tags.special(tags.string)], color: v("gold") },
     { tag: [tags.number, tags.bool, tags.null], color: v("gold") },
-    { tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.definition(tags.name)], color: v("grape-hi") },
+    {
+        tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.definition(tags.name)],
+        color: v("grape-hi"),
+    },
     { tag: [tags.className, tags.typeName, tags.standard(tags.name)], color: v("grape-hi") },
     { tag: [tags.lineComment, tags.blockComment, tags.comment], color: v("ink-dim"), fontStyle: "italic" },
     { tag: [tags.operator, tags.punctuation, tags.paren, tags.squareBracket, tags.brace], color: v("ink-soft") },
@@ -122,6 +129,8 @@ export default function CodeEditor({
             parent: host.current!,
             state: EditorState.create({
                 doc: value,
+                // The starter is a comment with the goal: typing starts after it, not in front of it.
+                selection: { anchor: value.length },
                 extensions: [
                     lineNumbers(),
                     highlightActiveLineGutter(),
@@ -147,7 +156,13 @@ export default function CodeEditor({
                             },
                         ]),
                     ),
-                    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
+                    keymap.of([
+                        ...closeBracketsKeymap,
+                        ...defaultKeymap,
+                        ...historyKeymap,
+                        ...completionKeymap,
+                        indentWithTab,
+                    ]),
                     placeholderText ? placeholder(placeholderText) : [],
                     EditorView.contentAttributes.of({
                         "aria-label": label,
@@ -176,12 +191,18 @@ export default function CodeEditor({
     useEffect(() => {
         const view = viewRef.current;
         if (!view || view.state.doc.toString() === value) return;
-        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
+        view.dispatch({
+            changes: { from: 0, to: view.state.doc.length, insert: value },
+            selection: { anchor: value.length },
+        });
     }, [value]);
 
     useEffect(() => {
         viewRef.current?.dispatch({
-            effects: compartments.editable.reconfigure([EditorView.editable.of(!readOnly), EditorState.readOnly.of(readOnly)]),
+            effects: compartments.editable.reconfigure([
+                EditorView.editable.of(!readOnly),
+                EditorState.readOnly.of(readOnly),
+            ]),
         });
     }, [readOnly]);
 

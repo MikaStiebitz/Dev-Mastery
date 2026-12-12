@@ -1,6 +1,7 @@
 import { defineApp, type AchievementConfig, type LevelConfig, type LevelKind } from "@mastery/app/defineApp";
 
 import { COURSES, EXAM_PASS_PERCENT, type LevelDef } from "~/content";
+import { API_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * API Mastery as the framework sees it. The courses and their levels come from the content files,
@@ -99,6 +100,7 @@ export const apiApp = defineApp({
         levels: course.levels.map(levelConfig),
     })),
     placement: {
+        quiz: API_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "status",

@@ -3,17 +3,19 @@
 import { AppIcon } from "@mastery/app/AppIcon";
 import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
 import { NavTip } from "@mastery/app/NavTip";
+import { groupAppsByCategory, localize } from "@mastery/app/registry";
 import { REPOSITORY_URL } from "@mastery/app/repoStars";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { ChevronDown, Github, Heart, LayoutGrid, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useMemo } from "react";
 
 import { useAccountDialog } from "~/components/account/AccountDialog";
 import { useAccount } from "~/components/account/HubAccountProvider";
 import { useSponsor } from "~/components/support/SupportRoot";
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES, UPCOMING } from "~/lib/games";
-import { useSavedProgress } from "~/lib/progress";
+import { combineProgress, useSavedProgress } from "~/lib/progress";
 import { useSupporter } from "~/lib/support";
 
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -30,7 +32,9 @@ const CHIP =
  */
 function AppsMenu() {
     const { t, language } = useI18n();
-    const progress = useSavedProgress();
+    const account = useAccount();
+    const device = useSavedProgress();
+    const progress = useMemo(() => combineProgress(device, account.progress), [device, account.progress]);
     const lang = language === "de" ? "de" : "en";
 
     return (
@@ -38,40 +42,49 @@ function AppsMenu() {
             label={t("nav.appsMenu")}
             align="end"
             triggerClassName={`${CHIP} aria-expanded:border-gm-grape-hi aria-expanded:bg-gm-deep aria-expanded:text-gm-ink px-3`}
-            panelClassName="grid w-[38rem] grid-cols-2 gap-1 p-2 [&>[role=separator]]:col-span-full max-lg:fixed max-lg:inset-x-4 max-lg:top-[4.5rem] max-lg:mx-auto max-lg:w-auto max-lg:max-w-xl max-sm:grid-cols-1 max-sm:max-h-[calc(100svh-6rem)]"
+            panelClassName="grid w-[38rem] grid-cols-2 gap-1 p-2 [&>[role=separator]]:col-span-full max-h-[calc(100svh-5.5rem)] max-lg:fixed max-lg:inset-x-4 max-lg:top-[4.5rem] max-lg:mx-auto max-lg:w-auto max-lg:max-w-xl max-sm:grid-cols-1"
             trigger={
                 <>
                     <LayoutGrid className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t("nav.apps")}</span>
+                    <span className="max-[359px]:sr-only">{t("nav.apps")}</span>
                     <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                 </>
             }>
             <MenuLabel className="col-span-full">{t("nav.appsTitle")}</MenuLabel>
-            {GAMES.map(game => {
-                const played = progress[game.id]?.levels ?? 0;
-                return (
-                    <MenuItem key={game.id} asChild className="items-start py-2.5">
-                        {/* A plain link: every app is its own deploy on this domain, not a page of the hub. */}
-                        <a href={game.path}>
-                            <span
-                                className={`${game.palette} border-gm-line bg-gm-deep text-gm-lime flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] border-2`}>
-                                <AppIcon name={game.icon} className="h-5 w-5" />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <span className="text-gm-ink">{game.name}</span>
-                                <span className="text-gm-ink-dim line-clamp-2 text-xs leading-snug font-medium">
-                                    {game.tagline[lang]}
-                                </span>
-                                {played > 0 && (
-                                    <span className="text-gm-lime text-[0.7rem] font-bold tabular-nums">
-                                        {t("nav.appsPlayed", { count: played })}
+            {groupAppsByCategory(GAMES).map(({ category, apps }) => (
+                <div
+                    key={category.id}
+                    role="group"
+                    aria-label={localize(category.label, lang)}
+                    className="flex flex-col gap-1">
+                    <MenuLabel>{localize(category.label, lang)}</MenuLabel>
+                    {apps.map(game => {
+                        const played = progress[game.id]?.levels ?? 0;
+                        return (
+                            <MenuItem key={game.id} asChild className="items-start py-2.5">
+                                {/* A plain link: every app is its own deploy on this domain, not a page of the hub. */}
+                                <a href={game.path}>
+                                    <span
+                                        className={`${game.palette} border-gm-line bg-gm-deep text-gm-lime flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] border-2`}>
+                                        <AppIcon name={game.icon} className="h-5 w-5" />
                                     </span>
-                                )}
-                            </span>
-                        </a>
-                    </MenuItem>
-                );
-            })}
+                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="text-gm-ink">{game.name}</span>
+                                        <span className="text-gm-ink-dim line-clamp-2 text-xs leading-snug font-medium">
+                                            {game.tagline[lang]}
+                                        </span>
+                                        {played > 0 && (
+                                            <span className="text-gm-lime text-[0.7rem] font-bold tabular-nums">
+                                                {t("nav.appsPlayed", { count: played })}
+                                            </span>
+                                        )}
+                                    </span>
+                                </a>
+                            </MenuItem>
+                        );
+                    })}
+                </div>
+            ))}
             {UPCOMING.length > 0 && (
                 <>
                     <MenuSeparator />
@@ -174,19 +187,26 @@ export function Navbar() {
     const accountTip = account.session ? t("nav.account", { name: account.session.username }) : t("nav.signIn");
 
     return (
-        <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
-            <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
+            <a
+                href="#main"
+                className="bg-gm-lime text-gm-void sr-only rounded-b-lg font-semibold focus:not-sr-only focus:absolute focus:start-4 focus:top-0 focus:z-10 focus:px-4 focus:py-2.5">
+                {t("nav.skip")}
+            </a>
+            <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6">
                 <Link
                     href="/"
                     aria-label={t("nav.home")}
-                    className="group focus-visible:outline-gm-cyan inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4">
+                    className="group focus-visible:outline-gm-cyan inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2.5 rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4">
                     <Mark />
                     <span className="font-display text-gm-ink hidden text-lg whitespace-nowrap sm:inline">
                         Dev Mastery
                     </span>
                 </Link>
 
-                <nav aria-label={t("nav.label")} className="ms-auto flex items-center gap-1.5 sm:gap-2">
+                <nav
+                    aria-label={t("nav.label")}
+                    className="ms-auto flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-2">
                     <AppsMenu />
 
                     {account.enabled ? (

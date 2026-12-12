@@ -18,6 +18,10 @@ const rebaseLevel1 = createLevel({
         createRequirement({
             command: "git rebase",
             requiresArgs: ["any"],
+            // `git rebase feature` on feature ("up to date") moves nothing: the branch has to sit
+            // on top of main afterwards, and the rebase has to be finished.
+            checkHeadContains: "main",
+            checkCurrentBranch: "feature",
             description: "rebase.level1.requirement1.description",
             successMessage: "rebase.level1.requirement1.success",
             id: "git-rebase",
@@ -223,6 +227,8 @@ const rebaseLevel4 = createLevel({
         createRequirement({
             command: "git rebase",
             requiresArgs: ["main"],
+            checkHeadContains: "main",
+            checkCurrentBranch: "feature",
             description: "rebase.level4.requirement1.description",
             successMessage: "rebase.level4.requirement1.success",
             id: "git-rebase-main",
@@ -287,6 +293,8 @@ const rebaseLevel5 = createLevel({
         createRequirement({
             command: "git rebase",
             requiresArgs: ["main", "feature/payment-api"],
+            checkHeadContains: "main",
+            checkCurrentBranch: "feature/payment-api",
             description: "rebase.level5.requirement1.description",
             successMessage: "rebase.level5.requirement1.success",
             id: "git-rebase-two-args",

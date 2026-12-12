@@ -200,9 +200,11 @@ export type ExerciseLevel = { id: string; title: Localized; summary: Localized }
 export type LevelContent = LessonLevel | QuizLevel | ExerciseLevel;
 
 export interface CourseContent {
-    /** `beginner`, `advanced` or `pro`: the course id equals its tier, and is never renamed. */
+    /** Never renamed. `beginner`, `advanced` and `pro` equal their tier; later courses have their own id. */
     id: string;
     tier: Tier;
+    /** The course that unlocks this one; defaults to the course before it in `COURSES`. */
+    requires?: string;
     title: Localized;
     description: Localized;
     levels: readonly LevelContent[];

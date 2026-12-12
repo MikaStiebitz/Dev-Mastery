@@ -1,12 +1,15 @@
 import type { TranslationKey } from "./en";
+import { overviewDe } from "./overview";
 
 /** The hub's German strings. Same keys as en.ts. */
 export const de: Readonly<Record<TranslationKey, string>> = {
+    ...overviewDe,
     "meta.title": "Dev Mastery: Lerne Git, SQL und mehr, indem du spielst",
     "meta.description":
         "Browserspiele für echte Entwickler-Werkzeuge: echte Git-Befehle tippen, echtes SQL gegen SQLite schreiben. Kostenlos, ohne Installation, ohne Konto.",
 
     "nav.label": "Hauptmenü",
+    "nav.skip": "Zum Inhalt springen",
     "nav.games": "Spiele",
     "nav.source": "Quellcode",
     "nav.language": "Sprache",
@@ -62,13 +65,16 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "hero.allGames": "Alle Spiele",
 
     "games.title": "Wähle dein Spiel",
-    "games.intro": "Jedes Spiel läuft für sich, hier und auf seiner eigenen Domain. Dein Konto gilt in allen.",
+    "games.intro": "Jedes Spiel läuft für sich, direkt hier auf devmastery.org. Dein Konto gilt in allen.",
     "games.play": "{game} spielen",
     "games.continue": "{game} weiterspielen",
     "games.ownDomain": "Auch unter {domain}",
-    "games.progressGit": "{count} Level geschafft · {coins} Münzen",
-    "games.progressSql": "{count} Level geschafft · {stars} Sterne",
-    "games.progressOne": "1 Level geschafft",
+    "games.levels.one": "1 Level geschafft",
+    "games.levels.other": "{count} Level geschafft",
+    "games.coins.one": "1 Münze",
+    "games.coins.other": "{count} Münzen",
+    "games.stars.one": "1 Stern",
+    "games.stars.other": "{count} Sterne",
     "games.fresh": "Noch nicht gestartet",
 
     "git.pitch":
@@ -86,12 +92,21 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "rust.pitch":
         "Denke wie der Compiler. Sage vorher, was ein Programm ausgibt, finde die Zeile, die der Borrow Checker ablehnt, und wähle die Korrektur; jede falsche Antwort zeigt die echte rustc-Meldung. Ohne Download, funktioniert offline.",
     "rust.facts": "Ownership- und Borrowing-Rätsel · rustc-Meldungen · 3 Kurse · Prüfung + Zertifikat",
+    "math.pitch":
+        "Von Brüchen bis zu Eigenwerten. Ziehe Punkte und Graphen in echten Koordinatensystemen, jede Aufgabe kommt mit neuen Zahlen und wird nachgerechnet, und ab der Mittelstufe ist der Taschenrechner dabei.",
+    "math.facts": "Klasse 5 bis Studium · interaktive Graphen · Taschenrechner · 10 Kurse · Prüfungen + Zertifikate",
     "python.pitch":
         "Echtes Python läuft in deinem Browser. Schreibe Programme vom ersten print bis zu Klassen und Generatoren, jede Lösung wird durch Ausführen geprüft.",
     "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",
     "agentic.pitch":
         "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
-    "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 3 Kurse · Prüfung + Zertifikat",
+    "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 4 Kurse · Tool-Verzeichnis · Prüfung + Zertifikat",
+    "robotics.pitch":
+        "Die Theorie hinter Robotern zum Anfassen: Widerstände für echte Schaltungen wählen, eine H-Brücke schalten, Koordinatensysteme drehen, einen Roboterarm steuern und seine inverse Kinematik lösen, einen Radroboter programmieren und einen PID-Regler an einer Live-Simulation einstellen. Mit eingebautem Taschenrechner für die Mathe.",
+    "robotics.facts": "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",
+    "network.pitch":
+        "Baue Netzwerke im Browser: Tippe Befehle in simulierte Router und Switches, schließe PCs an, richte VLANs, Trunks, OSPF, DHCP, ACLs und NAT ein und sieh, wie sich die Topologie ändert. Jedes Lab wird am laufenden Netz geprüft, und Subnetting-Drills üben die Rechnerei, bis sie sitzt.",
+    "network.facts": "Simulierte Router- und Switch-Konsolen · Live-Topologie · Subnetting-Drills · 3 Kurse · Prüfung + Zertifikat",
     "api.pitch":
         "Schicke echt wirkende HTTP-Requests an einen Übungsserver, der in deinem Browser läuft. Lies Statuscodes, Header und JSON, melde dich mit Tokens an, blättere durch Listen, gehe mit Retries und Webhooks um und frage mit GraphQL genau die Daten ab, die du brauchst. Aufgaben werden gegen die Daten des Servers geprüft, ein versteckter zweiter Datensatz entlarvt abgeschriebene Antworten.",
     "api.facts": "Übungsserver im Browser · Request und Antwort nebeneinander · 3 Kurse · Prüfung + Zertifikat",
@@ -102,20 +117,19 @@ export const de: Readonly<Record<TranslationKey, string>> = {
 
     "progress.title": "Dein Fortschritt",
     "progress.intro":
-        "Alle Apps an einem Ort. Ohne Konto siehst du, was dieser Browser gespeichert hat; angemeldet kommt dein Konto dazu, auf jedem Gerät.",
-    "progress.total": "{count} Level in {apps} Apps geschafft",
+        "Alle Apps auf einen Blick: wie weit du bist, je Schwierigkeit, und was du zuletzt gespielt hast. Ohne Konto siehst du, was dieser Browser gespeichert hat; angemeldet kommt dein Konto dazu, auf jedem Gerät.",
     "progress.none": "Noch nichts gespielt. Such dir eine App aus und tipp deinen ersten Befehl.",
     "progress.fromDevice": "auf diesem Gerät",
     "progress.fromAccount": "in deinem Konto",
     "account.title": "Dein Konto",
     "account.intro":
-        "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an: SQL Mastery und die kommenden Apps übernehmen es auf dieser Seite.",
+        "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an, dann bist du in jeder App auf dieser Seite angemeldet.",
     "account.sharedNote":
-        "Du hast schon ein Konto aus Git Mastery oder SQL Mastery? Melde dich hier einfach damit an.",
+        "Du hast schon ein Konto aus einer der Apps? Melde dich hier einfach damit an.",
     "account.signedInAs": "Angemeldet als {name}",
-    "account.adoptNote": "SQL Mastery und die kommenden Apps nutzen diese Anmeldung auf devmastery.org automatisch.",
+    "account.adoptNote": "Jede App auf devmastery.org nutzt diese Anmeldung automatisch.",
     "account.gitNote":
-        "Git Mastery fragt dort noch einmal nach, damit es den Fortschritt auf diesem Gerät mit deinem Konto zusammenführen kann.",
+        "Hat dieses Gerät Fortschritt in Git Mastery, der noch nicht in deinem Konto ist, fragt Git Mastery einmal, wie beides zusammenkommt.",
     "account.refresh": "Aktualisieren",
     "account.loading": "Dein Fortschritt wird geladen…",
     "account.offline": "Der Server ist nicht erreichbar. Du siehst den Fortschritt auf diesem Gerät.",
@@ -143,6 +157,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "update.reload": "Neu laden",
     "update.dismiss": "Später",
 
+    "notFound.meta": "Seite nicht gefunden",
     "notFound.title": "Game over",
     "notFound.body": "Diese Seite gibt es nicht. Vielleicht ist es ein Spiel, das noch nicht im Automaten steckt.",
     "notFound.home": "Zurück in die Spielhalle",

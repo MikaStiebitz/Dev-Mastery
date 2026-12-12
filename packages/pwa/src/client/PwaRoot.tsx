@@ -13,8 +13,15 @@ import {
 } from "./serviceWorkerClient";
 import { pwaText } from "./strings";
 
-/** Remembers that the one-time "ready for offline" notice was shown; one key per app. */
-const offlineReadyKey = (appId: string) => `${appId}-mastery-offline-ready-shown`;
+/**
+ * Remembers that the one-time "ready for offline" notice was shown. One key for the whole origin, not
+ * one per app: all apps on devmastery.org share localStorage, and the notice is about the device, so
+ * it appears once for the first app opened and never again in the others.
+ */
+const OFFLINE_READY_KEY = "mastery-offline-ready-shown";
+
+/** Keys of the per-app notice from earlier builds ("rust-mastery-offline-ready-shown"): already seen counts as seen. */
+const LEGACY_OFFLINE_READY_SUFFIX = "-offline-ready-shown";
 
 /** A tab left open for hours still learns about a deploy, without asking more often than this. */
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -25,10 +32,14 @@ const OFFLINE_READY_VISIBLE_MS = 9000;
 let offlineNoticeShownThisPage = false;
 
 /** Whether this browser has not seen the "ready for offline" notice yet. */
-function offlineReadyNoticeDue(appId: string): boolean {
+function offlineReadyNoticeDue(): boolean {
     if (offlineNoticeShownThisPage) return false;
     try {
-        return localStorage.getItem(offlineReadyKey(appId)) === null;
+        if (localStorage.getItem(OFFLINE_READY_KEY) !== null) return false;
+        for (let i = 0; i < localStorage.length; i++) {
+            if (localStorage.key(i)?.endsWith(LEGACY_OFFLINE_READY_SUFFIX)) return false;
+        }
+        return true;
     } catch {
         return true;
     }
@@ -39,10 +50,10 @@ function offlineReadyNoticeDue(appId: string): boolean {
  * is open, and a player who reloads during the first-visit welcome has not seen it yet. When storage
  * is unavailable (some private modes) it falls back to once per page load rather than never.
  */
-function rememberOfflineReadyNoticeShown(appId: string) {
+function rememberOfflineReadyNoticeShown() {
     offlineNoticeShownThisPage = true;
     try {
-        localStorage.setItem(offlineReadyKey(appId), new Date().toISOString());
+        localStorage.setItem(OFFLINE_READY_KEY, new Date().toISOString());
     } catch {
         // Storage blocked: the module flag above still keeps it to one showing per page load.
     }
@@ -121,7 +132,7 @@ export function PwaRoot({ appId, appName, language }: PwaRootProps) {
 
         // `ready` resolves once a worker is active, which is after it finished precaching.
         void container.ready.then(() => {
-            if (!disposed && offlineReadyNoticeDue(appId)) setOfflineReady(true);
+            if (!disposed && offlineReadyNoticeDue()) setOfflineReady(true);
         });
 
         const checkForUpdate = () => {
@@ -163,7 +174,7 @@ export function PwaRoot({ appId, appName, language }: PwaRootProps) {
                         closeLabel={t("toast.close")}
                         lang={language}
                         onClose={closeOfflineReady}
-                        onShown={() => rememberOfflineReadyNoticeShown(appId)}
+                        onShown={rememberOfflineReadyNoticeShown}
                         autoCloseMs={OFFLINE_READY_VISIBLE_MS}>
                         {t("ready.body")}
                     </Toast>

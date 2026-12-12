@@ -18,14 +18,14 @@ const SAMPLE = `fn main() {
 }`;
 
 const MESSAGE = `error[E0382]: borrow of moved value: \`name\`
- --> src/main.rs:4:15
+ --> src/main.rs:4:16
   |
 2 |     let name = String::from("Ferris");
-  |         ---- move occurs because \`name\` has type \`String\`
+  |         ---- move occurs because \`name\` has type \`String\`, which does not implement the \`Copy\` trait
 3 |     let moved = name;
   |                 ---- value moved here
 4 |     println!("{name}");
-  |               ^^^^^^ value borrowed here after move`;
+  |                ^^^^ value borrowed here after move`;
 
 export function Hero() {
     const { t, pick } = useI18n();

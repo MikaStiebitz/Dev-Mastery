@@ -4,7 +4,7 @@
  * at the world after a command. Script goals run the learner's script on several cases.
  */
 
-import { homeFs, type Goal, type HomeFs, type Level, type ScriptCase } from "~/content/types";
+import { homeFs, type Goal, type HomeFs, type Level, type Note, type ScriptCase } from "~/content/types";
 import { Session, type RunResult } from "~/shell/session";
 import type { SessionSpec } from "~/shell/shell";
 import { normalizePath } from "~/shell/vfs";
@@ -28,13 +28,44 @@ export function referenceOutput(level: Level, goal: Extract<Goal, { kind: "outpu
     return normalise(session.exec(goal.solution).stdout, goal.sortLines);
 }
 
+/** Every output that counts as right on a given folder: the reference one and the listed alternatives. */
+function acceptedOutputs(level: Level, goal: Extract<Goal, { kind: "output" }>, files?: HomeFs): string[] {
+    return [goal.solution, ...(goal.alternatives ?? [])].map(line => normalise(newSession(level, files).exec(line).stdout, goal.sortLines));
+}
+
+/** A level's remark for a near miss, if one applies to the world after this command. */
+export function noteFor(level: Level, session: Session, result: RunResult): Note | undefined {
+    return level.notes?.find(note => {
+        try {
+            return note.when(session, result.line, result.stdout);
+        } catch {
+            return false;
+        }
+    });
+}
+
+/** Does this error-ending line cost a star? Not when the level itself invites the learner to try it. */
+export function countsAsMistake(level: Level, result: RunResult): boolean {
+    return result.mistake && !(level.expectedErrors ?? []).some(pattern => pattern.test(result.line.trim()));
+}
+
 export type Verdict =
     | { ok: true }
-    | { ok: false; reason: "wrong" | "must-use" | "hidden" | "script"; detail?: string; missing?: string };
+    | {
+          ok: false;
+          reason: "wrong" | "must-use" | "hidden" | "script";
+          /** For a script: what is wrong (`missing`, `mode`, `output`, `status`). */
+          detail?: string;
+          missing?: string;
+          /** For a script: the call that went wrong, as the learner could type it, and the exit status it should have. */
+          call?: string;
+          status?: number;
+      };
 
 /** Does `line` call the command `name` (as a command word, after a pipe, `&&`, `;` or `$(`)? */
 export function usesCommand(line: string, name: string): boolean {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // `egrep` and `fgrep` are `grep -E` and `grep -F` under an old name.
+    const escaped = name === "grep" ? "[ef]?grep" : name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`(^|[|;&(\`]|\\$\\(|\\s)${escaped}(?=$|[\\s;|&)\`])`).test(line);
 }
 
@@ -49,14 +80,13 @@ export function check(level: Level, session: Session, result: RunResult): Verdic
     switch (goal.kind) {
         case "output": {
             if (result.stdout === "" && result.status !== 0) return { ok: false, reason: "wrong" };
-            const expected = referenceOutput(level, goal);
-            if (normalise(result.stdout, goal.sortLines) !== expected) return { ok: false, reason: "wrong" };
+            if (!acceptedOutputs(level, goal).includes(normalise(result.stdout, goal.sortLines))) return { ok: false, reason: "wrong" };
             const missing = missingCommand(level, result.line);
             if (missing) return { ok: false, reason: "must-use", missing };
             for (const variant of goal.variants ?? []) {
                 const fresh = newSession(level, variant);
                 const got = normalise(fresh.exec(result.line).stdout, goal.sortLines);
-                if (got !== referenceOutput(level, goal, variant)) return { ok: false, reason: "hidden" };
+                if (!acceptedOutputs(level, goal, variant).includes(got)) return { ok: false, reason: "hidden" };
             }
             return { ok: true };
         }
@@ -71,7 +101,7 @@ export function check(level: Level, session: Session, result: RunResult): Verdic
     }
 }
 
-function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session: Session, testCase: ScriptCase): string | null {
+function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session: Session, testCase: ScriptCase): { detail: string; call?: string; status?: number } | null {
     const path = normalizePath(goal.path, "/home/user");
     let source: string;
     let mode: number;
@@ -79,22 +109,24 @@ function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session:
         source = session.vfs.readFile(path);
         mode = session.vfs.need(path).mode;
     } catch {
-        return "missing";
+        return { detail: "missing" };
     }
+    if (goal.executable && (mode & 0o100) === 0) return { detail: "mode" };
     const files = { ...homeFs(level.fs), ...homeFs(testCase.files), [path]: { content: source, mode } };
     const fresh = new Session({ files, cwd: level.cwd ?? "/home/user", procs: level.procs });
     const name = path.startsWith("/home/user/") ? `./${path.slice("/home/user/".length)}` : path;
     const args = (testCase.args ?? []).map(arg => `'${arg.replace(/'/g, "'\\''")}'`).join(" ");
-    const result = fresh.exec(`${goal.executable ? name : `bash ${name}`} ${args}`.trim());
-    if (result.stdout.replace(/\s+$/, "") !== testCase.stdout.replace(/\s+$/, "")) return "output";
-    if (result.status !== (testCase.status ?? 0)) return "status";
+    const call = `${goal.executable ? name : `bash ${name}`} ${args}`.trim();
+    const result = fresh.exec(call);
+    if (result.stdout.replace(/\s+$/, "") !== testCase.stdout.replace(/\s+$/, "")) return { detail: "output", call };
+    if (result.status !== (testCase.status ?? 0)) return { detail: "status", call, status: testCase.status ?? 0 };
     return null;
 }
 
 function checkScript(level: Level, goal: Extract<Goal, { kind: "script" }>, session: Session): Verdict {
     for (const testCase of goal.cases) {
         const problem = runCase(level, goal, session, testCase);
-        if (problem) return { ok: false, reason: "script", detail: problem };
+        if (problem) return { ok: false, reason: "script", ...problem };
     }
     return { ok: true };
 }

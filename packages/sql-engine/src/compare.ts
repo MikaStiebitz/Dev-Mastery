@@ -19,6 +19,11 @@ export interface CompareOptions {
     ordered: boolean;
     /** Column names must match too (the task says "call the column …"). Case-insensitive. */
     columnNames?: boolean;
+    /**
+     * The task names no column order ("every column of the table"), so any order of the right
+     * columns counts. Not combined with `columnNames`, which checks names by position.
+     */
+    anyColumnOrder?: boolean;
     /** Relative tolerance for numbers. Default 1e-9. */
     tolerance?: number;
 }
@@ -107,18 +112,19 @@ function* permutations(size: number): Generator<number[]> {
 }
 
 /**
- * Whether the actual rows hold the expected values once their columns are rearranged, so the only
- * thing wrong is the column order. Row order is ignored here: the columns come first.
+ * The actual rows with their columns rearranged so they hold the expected values, when the only
+ * thing wrong is the column order; undefined otherwise. Row order is ignored here: the columns come
+ * first.
  */
-function onlyColumnsSwapped(actual: SqlValue[][], expected: SqlValue[][], width: number, tolerance: number) {
-    if (width < 2 || width > MAX_PERMUTED_COLUMNS || expected.length === 0) return false;
+function columnsSwapped(actual: SqlValue[][], expected: SqlValue[][], width: number, tolerance: number) {
+    if (width < 2 || width > MAX_PERMUTED_COLUMNS || expected.length === 0) return undefined;
     for (const permutation of permutations(width)) {
         if (permutation.every((from, to) => from === to)) continue;
         const rearranged = actual.map(row => permutation.map(from => row[from]!));
         const { missing, extra } = matchRows(rearranged, expected, tolerance);
-        if (missing.length === 0 && extra.length === 0) return true;
+        if (missing.length === 0 && extra.length === 0) return rearranged;
     }
-    return false;
+    return undefined;
 }
 
 export function compareResultSets(
@@ -161,8 +167,13 @@ export function compareResultSets(
         // Same multiset. Only reachable with `ordered` when the order was wrong.
         return options.ordered ? { equal: false, mismatch: { kind: "order" } } : { equal: true };
     }
-    if (onlyColumnsSwapped(actual.rows, expected.rows, expected.columns.length, tolerance)) {
-        return { equal: false, mismatch: { kind: "columnOrder" } };
+    const rearranged = columnsSwapped(actual.rows, expected.rows, expected.columns.length, tolerance);
+    if (rearranged) {
+        if (!options.anyColumnOrder) return { equal: false, mismatch: { kind: "columnOrder" } };
+        if (!options.ordered || rearranged.every((row, index) => sameRow(row, expected.rows[index]!, tolerance))) {
+            return { equal: true };
+        }
+        return { equal: false, mismatch: { kind: "order" } };
     }
     return { equal: false, mismatch: { kind: "rows", missing: missing[0], extra: extra[0] } };
 }

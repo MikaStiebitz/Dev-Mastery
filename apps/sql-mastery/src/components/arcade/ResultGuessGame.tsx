@@ -33,7 +33,8 @@ function ResultRoundView({ round, revealed, resolve }: RoundProps<ResultRound>) 
             ) : (
                 <p className="text-gm-ink-dim text-sm">{t("arcade.guess.noTable")}</p>
             )}
-            <SqlBlock code={puzzle.query} className="data-frame" />
+            {/* Wrapped, not scrolled: with the clock running nobody should have to scroll to read it. */}
+            <SqlBlock code={puzzle.query} className="data-frame [overflow-wrap:anywhere] whitespace-pre-wrap" />
             <fieldset>
                 <legend className="text-gm-ink mb-2 font-semibold">{t("arcade.guess.question")}</legend>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

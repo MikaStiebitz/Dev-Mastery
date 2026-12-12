@@ -617,24 +617,27 @@ Git कमिट को डिब्बों के ढेर 📦📦📦 ज�
     "reset.level2.name": "Hard Reset - सब कुछ मिटा दें",
     "reset.level2.description": "पिछले कमिट पर वापस जाएं और सारे बदलाव मिटा दें",
     "reset.level2.objective1": "आख़िरी बग वाले कमिट को पूरी तरह मिटा दें",
-    "reset.level2.objective2": "यह समझने के लिए HEAD पर रीसेट करें कि यह कुछ नहीं करता",
+    "reset.level2.objective2": "HEAD पर रीसेट करें और देखें कि यह असल में क्या मिटाता है",
     "reset.level2.objective3": "कई कमिट पीछे जाएं और सब कुछ मिटा दें",
     "reset.level2.hint1": "⚠️  चेतावनी: --hard विनाशकारी है! बिना कमिट किए बदलाव हमेशा के लिए खो जाते हैं!",
     "reset.level2.hint2": "पहले देखें कि आप क्या खोने वाले हैं: git log --oneline",
     "reset.level2.hint3": "git reset --hard HEAD~1 आख़िरी कमिट AND सारे बदलाव हटा देता है",
-    "reset.level2.hint4": "git reset --hard HEAD कुछ नहीं करता (पहले से ही HEAD पर हैं)",
+    "reset.level2.hint4":
+        "git reset --hard HEAD आपके कमिट रखता है, लेकिन हर अनकमिटेड बदलाव मिटा देता है। यहाँ सब कमिट हो चुका है, इसलिए कुछ बदलता नहीं दिखेगा",
     "reset.level2.hint5": 'git reset --hard HEAD~2 दो कमिट पीछे जाता है, "Add user dashboard" तक',
     "reset.level2.hint6": "इसका उपयोग तब करें जब आपको ख़राब कोड पूरी तरह फेंकना हो",
     "reset.level2.hint7": "💡 असल ज़िंदगी में: --hard सिर्फ़ उस कोड पर उपयोग करें जो अभी पुश नहीं हुआ!",
     "reset.level2.requirement1.description": "--hard का उपयोग करके आख़िरी कमिट मिटा दें",
-    "reset.level2.requirement1.success": "💥 कमिट और सारे बदलाव नष्ट! अब वापसी नहीं!",
-    "reset.level2.requirement2.description": "HEAD पर रीसेट करें (शैक्षिक - कुछ नहीं होता)",
-    "reset.level2.requirement2.success": "✅ कुछ नहीं बदला - आप पहले से ही HEAD पर हैं!",
+    "reset.level2.requirement1.success":
+        "💥 कमिट ब्रांच से हट गया और उसके बदलाव फ़ाइलों से मिट गए! अब सिर्फ़ `git reflog` उसे जानता है।",
+    "reset.level2.requirement2.description": "HEAD पर रीसेट करें (अनकमिटेड बदलाव मिटते हैं, कमिट रहते हैं)",
+    "reset.level2.requirement2.success":
+        "✅ आपके कमिट बने रहे। --hard HEAD सिर्फ़ अनकमिटेड बदलाव फेंकता है, और कोई था ही नहीं।",
     "reset.level2.requirement3.description": "--hard का उपयोग करके कई कमिट मिटा दें",
-    "reset.level2.requirement3.success": "💥 कई कमिट नष्ट! वर्कस्पेस फिर से साफ़ है!",
+    "reset.level2.requirement3.success": "💥 कई कमिट ब्रांच से हट गए! वर्कस्पेस फिर से साफ़ है!",
     "reset.level2.story.title": "git reset --hard को समझना - THE NUCLEAR OPTION",
     "reset.level2.story.narrative":
-        '⚠️  **git reset --hard को समझना - THE NUCLEAR OPTION**\n\n**स्थिति:**\nशुक्रवार की शाम है। आप पूरे दिन एक नए फ़ीचर के साथ प्रयोग कर रहे हैं:\n- कमिट 6: "Try experimental algorithm v3" - पूरी तरह टूटा हुआ! 💀\n- कमिट 5: "Try experimental algorithm v2" - फिर भी टूटा हुआ! 🐛\n- कमिट 4: "Try experimental algorithm v1" - नहीं चला! ❌\n- कमिट 3: "Add user dashboard" - यह काम कर रहा था! ✅\n- कमिट 2: "Add user authentication" - ठीक है ✅\n- कमिट 1: "Initial project" - ठीक है ✅\n\nआपको एहसास होता है: ये प्रयोग बेकार हैं। आप इन्हें हमेशा के लिए ख़त्म करना चाहते हैं। 💣\n\n**git reset --hard क्या है?**\nवही डिब्बों वाली मिसाल याद है? 📦📦📦\n\n`git reset --soft` डिब्बे हटाता था लेकिन चीज़ों को स्टेजिंग टेबल पर रखता था।\n\n`git reset --hard` डिब्बे हटाता है AND सारी चीज़ें कूड़ेदान में फेंक देता है! 🗑️\n\n**⚠️  बेहद ज़रूरी: यह विनाशकारी है!**\n- कमिट आपकी ब्रांच से ग़ायब हो जाते हैं (सिर्फ़ reflog उन्हें कुछ समय तक याद रखता है)\n- फ़ाइलों के सारे बदलाव डिलीट हो जाते हैं\n- वर्किंग डायरेक्टरी साफ़ हो जाती है\n- स्टेजिंग एरिया खाली हो जाता है\n- **बिना कमिट किए बदलाव हमेशा के लिए खो जाते हैं: Git ने उन्हें कभी सेव ही नहीं किया!**\n\n**git reset --hard उपयोग करने के तीन तरीके:**\n\n**1. आख़िरी कमिट नष्ट करें (सबसे आम):**\n`git reset --hard HEAD~1`\n- आख़िरी कमिट हटाता है\n- उस कमिट के सारे बदलाव डिलीट कर देता है\n- वर्किंग डायरेक्टरी पिछले कमिट जैसी दिखने लगती है\n- ⚠️  बिना कमिट किए बदलाव हमेशा के लिए चले जाते हैं!\n\n**2. HEAD पर रीसेट करें (शैक्षिक - कुछ नहीं होता):**\n`git reset --hard HEAD`\n- इसका मतलब है "मेरी वर्कस्पेस को HEAD जैसा बना दो"\n- चूंकि आप पहले से ही HEAD पर हैं, कुछ नहीं बदलता\n- समझने के लिए अच्छा: HEAD = मौजूदा स्थिति\n\n**3. कई कमिट नष्ट करें:**\n`git reset --hard HEAD~4`\n- 4 कमिट पीछे जाता है\n- सारे 4 कमिट इतिहास से DELETE हो जाते हैं\n- उन कमिट के सारे बदलाव DELETE हो जाते हैं\n- मानो वे कभी थे ही नहीं! 👻\n\n**--hard कब उपयोग करें:**\n- ✅ प्रयोग असफल रहा, उसे फेंक दें\n- ✅ सब कुछ टूट गया, दोबारा शुरू करना है\n- ✅ गलती से सीक्रेट्स/पासवर्ड कमिट हो गए\n- ❌ उन कमिट पर नहीं जो आप पहले ही पुश कर चुके हैं!\n- ❌ अगर बाद में बदलावों की ज़रूरत पड़ सकती है तो नहीं!\n\n**आपका मिशन:**\n\n**चरण 1:** आख़िरी टूटा हुआ कमिट नष्ट करें\n`git reset --hard HEAD~1`\n`git status` से जांचें - वर्कस्पेस साफ़ है! 🧹\n\n**चरण 2:** HEAD पर रीसेट करके देखें (सुरक्षित अभ्यास)\n`git reset --hard HEAD`\nकुछ नहीं होता - आप पहले से ही वहां हैं!\n\n**चरण 3:** कई असफल प्रयोग नष्ट करें\n`git reset --hard HEAD~2`\nआख़िरी दोनों प्रयोग चले गए, और आप वापस "Add user dashboard" पर हैं। मानो शुक्रवार कभी हुआ ही न हो! 😅\n\n**याद रखें:**\n- 💥 यह NUCLEAR OPTION है\n- 🗑️  सब कुछ डिलीट हो जाता है - कमिट AND बदलाव\n- ⏪ कमिट अब भी `git reflog` से बचाए जा सकते हैं, बिना कमिट किया काम नहीं\n- 🎯 सिर्फ़ तभी उपयोग करें जब आप 100% निश्चित हों\n- ⚠️  पुश किए गए कमिट पर कभी उपयोग न करें!\n\n**मज़ेदार तथ्य:** पेशेवर डेवलपर जब पूरी तरह दोबारा शुरू करना चाहते हैं तो कहते हैं "मैं इस पर hard reset करने जा रहा हूं"! 🔥\n\nसुरक्षित विनाश का अभ्यास करने के लिए तैयार हैं? चलिए शुरू करते हैं! 💪',
+        '⚠️  **git reset --hard को समझना - THE NUCLEAR OPTION**\n\n**स्थिति:**\nशुक्रवार की शाम है। आप पूरे दिन एक नए फ़ीचर के साथ प्रयोग कर रहे हैं:\n- कमिट 6: "Try experimental algorithm v3" - पूरी तरह टूटा हुआ! 💀\n- कमिट 5: "Try experimental algorithm v2" - फिर भी टूटा हुआ! 🐛\n- कमिट 4: "Try experimental algorithm v1" - नहीं चला! ❌\n- कमिट 3: "Add user dashboard" - यह काम कर रहा था! ✅\n- कमिट 2: "Add user authentication" - ठीक है ✅\n- कमिट 1: "Initial project" - ठीक है ✅\n\nआपको एहसास होता है: ये प्रयोग बेकार हैं। आप इन्हें हमेशा के लिए ख़त्म करना चाहते हैं। 💣\n\n**git reset --hard क्या है?**\nवही डिब्बों वाली मिसाल याद है? 📦📦📦\n\n`git reset --soft` डिब्बे हटाता था लेकिन चीज़ों को स्टेजिंग टेबल पर रखता था।\n\n`git reset --hard` डिब्बे हटाता है AND सारी चीज़ें कूड़ेदान में फेंक देता है! 🗑️\n\n**⚠️  बेहद ज़रूरी: यह विनाशकारी है!**\n- कमिट आपकी ब्रांच से ग़ायब हो जाते हैं (सिर्फ़ reflog उन्हें कुछ समय तक याद रखता है)\n- फ़ाइलों के सारे बदलाव डिलीट हो जाते हैं\n- वर्किंग डायरेक्टरी साफ़ हो जाती है\n- स्टेजिंग एरिया खाली हो जाता है\n- **बिना कमिट किए बदलाव हमेशा के लिए खो जाते हैं: Git ने उन्हें कभी सेव ही नहीं किया!**\n\n**git reset --hard उपयोग करने के तीन तरीके:**\n\n**1. आख़िरी कमिट नष्ट करें (सबसे आम):**\n`git reset --hard HEAD~1`\n- आख़िरी कमिट हटाता है\n- उस कमिट के सारे बदलाव डिलीट कर देता है\n- वर्किंग डायरेक्टरी पिछले कमिट जैसी दिखने लगती है\n- ⚠️  बिना कमिट किए बदलाव हमेशा के लिए चले जाते हैं!\n\n**2. HEAD पर रीसेट करें (कमिट रहते हैं, अनकमिटेड काम मिटता है):**\n`git reset --hard HEAD`\n- इसका मतलब है "मेरी वर्कस्पेस को HEAD जैसा बना दो"\n- कोई कमिट नहीं हटता, लेकिन हर अनकमिटेड बदलाव हमेशा के लिए मिट जाता है\n- समझने के लिए अच्छा: HEAD = मौजूदा स्थिति\n\n**3. कई कमिट नष्ट करें:**\n`git reset --hard HEAD~4`\n- 4 कमिट पीछे जाता है\n- सारे 4 कमिट इतिहास से DELETE हो जाते हैं\n- उन कमिट के सारे बदलाव DELETE हो जाते हैं\n- मानो वे कभी थे ही नहीं! 👻\n\n**--hard कब उपयोग करें:**\n- ✅ प्रयोग असफल रहा, उसे फेंक दें\n- ✅ सब कुछ टूट गया, दोबारा शुरू करना है\n- ✅ गलती से सीक्रेट्स/पासवर्ड कमिट हो गए\n- ❌ उन कमिट पर नहीं जो आप पहले ही पुश कर चुके हैं!\n- ❌ अगर बाद में बदलावों की ज़रूरत पड़ सकती है तो नहीं!\n\n**आपका मिशन:**\n\n**चरण 1:** आख़िरी टूटा हुआ कमिट नष्ट करें\n`git reset --hard HEAD~1`\n`git status` से जांचें - वर्कस्पेस साफ़ है! 🧹\n\n**चरण 2:** HEAD पर रीसेट करके देखें (सुरक्षित अभ्यास)\n`git reset --hard HEAD`\nसब कुछ कमिट हो चुका है, इसलिए कुछ बदलता नहीं दिखेगा। बिना कमिट किए बदलाव अब मिट चुके होते!\n\n**चरण 3:** कई असफल प्रयोग नष्ट करें\n`git reset --hard HEAD~2`\nआख़िरी दोनों प्रयोग चले गए, और आप वापस "Add user dashboard" पर हैं। मानो शुक्रवार कभी हुआ ही न हो! 😅\n\n**याद रखें:**\n- 💥 यह NUCLEAR OPTION है\n- 🗑️  सब कुछ डिलीट हो जाता है - कमिट AND बदलाव\n- ⏪ कमिट अब भी `git reflog` से बचाए जा सकते हैं, बिना कमिट किया काम नहीं\n- 🎯 सिर्फ़ तभी उपयोग करें जब आप 100% निश्चित हों\n- ⚠️  पुश किए गए कमिट पर कभी उपयोग न करें!\n\n**मज़ेदार तथ्य:** पेशेवर डेवलपर जब पूरी तरह दोबारा शुरू करना चाहते हैं तो कहते हैं "मैं इस पर hard reset करने जा रहा हूं"! 🔥\n\nसुरक्षित विनाश का अभ्यास करने के लिए तैयार हैं? चलिए शुरू करते हैं! 💪',
     "reset.level2.story.realWorldContext":
         "--hard reset एक शक्तिशाली लेकिन ख़तरनाक टूल है। इसका उपयोग तब होता है जब आपको वाकई एक साफ़ शुरुआत चाहिए। टीमों में, पुश किए गए कमिट पर reset करते समय सावधान रहें - यह दूसरों को भ्रमित कर सकता है।",
     "reset.level2.story.taskIntroduction":
@@ -959,10 +962,13 @@ deploy.sh --commit=9a2b3c4
     "workflow.level2.objective2": "फ़िक्स को स्टेज करें और कमिट करें",
     "workflow.level2.objective3": "वापस main पर स्विच करें",
     "workflow.level2.objective4": "hotfix ब्रांच को मर्ज करें",
-    "workflow.level2.hint1": "Hotfix सीधे main/master से ब्रांच होते हैं",
-    "workflow.level2.hint2": "'hotfix/critical-security-patch' जैसे विवरणात्मक hotfix नाम उपयोग करें",
-    "workflow.level2.hint3": "Hotfix को main और develop, दोनों ब्रांचों में वापस मर्ज किया जाना चाहिए",
-    "workflow.level2.hint4": "ट्रैकिंग के लिए हमेशा hotfix रिलीज़ को टैग करें",
+    "workflow.level2.hint1": "main से ब्रांच बनाएं और एक ही बार में उस पर जाएं: `git switch -c hotfix/security-patch`",
+    "workflow.level2.hint2":
+        "पहले बग ठीक करें: src/payment.js खोलें (उस पर क्लिक करें या `nano src/payment.js`), बदलें और सेव करें। फिर `git add .`",
+    "workflow.level2.hint3":
+        'फ़िक्स को `git commit -m "Validate payment input"` से कमिट करें, फिर `git switch main` से वापस जाएं',
+    "workflow.level2.hint4":
+        "आख़िर में `git merge hotfix/security-patch`। असली टीम में आप इसे develop में भी मर्ज करते और रिलीज़ को टैग करते",
     "workflow.level2.requirement1.description": "सुरक्षा समस्या के लिए एक hotfix ब्रांच बनाएं",
     "workflow.level2.requirement1.success": "Hotfix ब्रांच बन गई!",
     "workflow.level2.requirement2.description": "अपने सुरक्षा फ़िक्स स्टेज करें",
@@ -1114,7 +1120,7 @@ deploy.sh --commit=9a2b3c4
     "teamwork.level2.objective4": "मर्ज किए गए समाधान को स्टेज करें और कमिट करें",
     "teamwork.level2.hint1": "अपने मौजूदा uncommitted बदलाव देखने के लिए 'cat /src/auth/login.js' का उपयोग करें",
     "teamwork.level2.hint2": "यह पुष्टि करने के लिए कि फ़ाइल बदली गई है, 'git status' का उपयोग करें",
-    "teamwork.level2.hint3": "'git add /src/auth/login.js' से स्टेज करें फिर 'git commit -m \"message\"' से कमिट करें",
+    "teamwork.level2.hint3": "'git add src/auth/login.js' से स्टेज करें फिर 'git commit -m \"message\"' से कमिट करें",
     "teamwork.level2.hint4": "'git pull origin main' से पुल करें - इससे कॉन्फ्लिक्ट ट्रिगर होगा!",
     "teamwork.level2.hint5": "कॉन्फ्लिक्ट मार्कर ढूंढें: <<<<<<<, =======, >>>>>>>",
     "teamwork.level2.hint6": "अपनी और Sarah की, दोनों की सुधार मिलाने के लिए login.js एडिट करें",
@@ -1143,7 +1149,7 @@ deploy.sh --commit=9a2b3c4
 **1. अपने लोकल बदलाव जांचें:** अपने सुधार देखने के लिए \`cat /src/auth/login.js\` चलाएं (पहले ही हो चुके हैं, पर अभी कमिट नहीं हुए!)
 
 **2. पहले अपने बदलाव कमिट करें:**
-\` git add /src/auth/login.js
+\` git add src/auth/login.js
 git commit -m "Improve password validation requirements"
 \`
 
@@ -1250,10 +1256,12 @@ git commit -m "Merge Sarah's email validation with my password improvements"\`
     "mastery.level1.objective2": "जटिल मर्ज कॉन्फ्लिक्ट सुलझाएं",
     "mastery.level1.objective3": "सुलझाए गए कॉन्फ्लिक्ट स्टेज करें",
     "mastery.level1.objective4": "मल्टी-वे मर्ज पूरा करें",
-    "mastery.level1.hint1": "एक साथ कई ब्रांच मर्ज करने के लिए git merge का उपयोग करें",
-    "mastery.level1.hint2": "हर कॉन्फ्लिक्ट को ध्यान से देखें - वे एक-दूसरे को प्रभावित कर सकते हैं",
-    "mastery.level1.hint3": "सबसे अच्छा समाधान अक्सर सभी ब्रांचों के तत्वों को मिलाता है",
-    "mastery.level1.hint4": "कमिट करने से पहले अपने मर्ज किए गए कोड को टेस्ट करें",
+    "mastery.level1.hint1": "तीनों ब्रांच एक ही कमांड में दें: `git merge feature/auth feature/payments feature/ui`",
+    "mastery.level1.hint2":
+        "Git src/utils/shared.js में कॉन्फ़्लिक्ट पर रुकता है: payments और ui दोनों ने formatDate बदला है। `git status` इसे दिखाता है",
+    "mastery.level1.hint3":
+        "src/utils/shared.js खोलें, एक ऐसा formatDate रखें जो दोनों टीमों के काम आए, और <<<<<<<, ======= और >>>>>>> वाली लाइनें हटा दें",
+    "mastery.level1.hint4": 'फिर `git add src/utils/shared.js` और `git commit -m "Merge auth, payments and ui"`',
     "mastery.level1.requirement1.description": "सभी फ़ीचर ब्रांच को main में मर्ज करें",
     "mastery.level1.requirement1.success": "जटिल मर्ज शुरू हो गया! अब कॉन्फ्लिक्ट सुलझाएं।",
     "mastery.level1.requirement2.description": "सभी सुलझाई गई फ़ाइलें स्टेज करें",
@@ -1298,10 +1306,13 @@ git commit -m "Merge Sarah's email validation with my password improvements"\`
     "mastery.level3.objective2": "इमरजेंसी rollback और रिकवरी संभालें",
     "mastery.level3.objective3": "एक साथ कई टीमों के साथ समन्वय करें",
     "mastery.level3.objective4": "सभी तकनीकों में अपनी महारत दिखाएं",
-    "mastery.level3.hint1": "यह चुनौती वह सब कुछ मिलाती है जो आपने सीखा है",
-    "mastery.level3.hint2": "ब्रांच मैनेजमेंट के बारे में रणनीतिक रूप से सोचें",
-    "mastery.level3.hint3": "संवाद उतना ही ज़रूरी है जितना तकनीकी हुनर",
-    "mastery.level3.hint4": "टीम के लिए अपने फ़ैसले दर्ज करें",
+    "mastery.level3.hint1":
+        '`git log --oneline` आख़िरी अच्छा कमिट दिखाता है, "Working Black Friday preparation (GOOD)", HEAD से दो नीचे',
+    "mastery.level3.hint2": "ठीक वहीं एक साफ़ ब्रांच शुरू करें: `git switch -c emergency-fix HEAD~2`",
+    "mastery.level3.hint3":
+        "सिर्फ़ checkout टीम का फ़िक्स लें: `git cherry-pick hotfix/checkout` (या `git log --oneline hotfix/checkout` से उसका हैश)",
+    "mastery.level3.hint4":
+        '`git tag -a v2.1.1 -m "Emergency hotfix"` से टैग करें, फिर `git push --tags` से टैग पब्लिश करें',
     "mastery.level3.requirement1.description": "एक इमरजेंसी rollback ब्रांच बनाएं",
     "mastery.level3.requirement1.success": "इमरजेंसी प्रक्रिया शुरू हो गई!",
     "mastery.level3.requirement2.description": "गंभीर फ़िक्स को cherry-pick करें",

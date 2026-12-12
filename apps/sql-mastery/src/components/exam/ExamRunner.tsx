@@ -107,6 +107,7 @@ export function ExamRunner({
                     onSolved={onSolved}
                     onNext={next}
                     nextLabel={nextIndex === null ? t("exam.task.finish") : t("exam.task.next")}
+                    allSolved={nextIndex === null}
                 />
             </div>
         </>

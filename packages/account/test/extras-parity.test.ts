@@ -21,6 +21,12 @@ const APPS: Record<string, ExtrasApp> = {
     python: { id: "python", courses: ["beginner", "advanced", "pro"], shopItems: [], arcadeGames: [] },
     api: { id: "api", courses: ["beginner", "advanced", "pro"], shopItems: [], arcadeGames: [] },
     rust: { id: "rust", courses: ["beginner", "advanced", "pro"], shopItems: [], arcadeGames: [] },
+    math: {
+        id: "math",
+        courses: ["numbers", "fractions", "geometry-basics", "algebra", "functions", "geometry", "stochastics", "calculus", "linear-algebra", "higher-math"],
+        shopItems: [],
+        arcadeGames: [],
+    },
 };
 
 /** A small deterministic generator, so the cases are the same on every run. */

@@ -12,7 +12,7 @@ interface CommitChampionProps {
     difficulty?: "beginner" | "advanced" | "pro";
 }
 
-interface CommitChallenge {
+export interface CommitChallenge {
     scenario: string;
     changedFiles: string[];
     goodExamples: string[];
@@ -20,7 +20,7 @@ interface CommitChallenge {
     difficulty: "beginner" | "advanced" | "pro";
 }
 
-const COMMIT_CHALLENGES: CommitChallenge[] = [
+export const COMMIT_CHALLENGES: CommitChallenge[] = [
     // Beginner
     {
         scenario: "You fixed a typo in the README file",
@@ -105,6 +105,48 @@ const COMMIT_CHALLENGES: CommitChallenge[] = [
     },
 ];
 
+/** The longest subject line the field accepts (and Git's usual limit). */
+const MAX_SUBJECT = 72;
+
+const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);
+const normalise = (text: string) => words(text).join(" ");
+
+/**
+ * How good a commit message is for a scenario: 15 for one close to a model answer, 8 for a
+ * reasonable one, 0 for a vague or too short one.
+ *
+ * A bad example only counts when the message *is* that example. It used to be enough to contain
+ * it, and since bad examples are words like "css", "refactor" or "race condition", the game's own
+ * model answers ("Remove unused CSS class", "Fix race condition in payment processor") were
+ * rejected with "Could be more specific".
+ */
+export function evaluateCommitMessage(
+    message: string,
+    challenge: CommitChallenge,
+): { isGood: boolean; points: number } {
+    const msg = normalise(message);
+    const messageWords = words(message);
+
+    const isGood = challenge.goodExamples.some(example => {
+        const exampleWords = words(example);
+        const matchingWords = exampleWords.filter(word =>
+            messageWords.some(msgWord => msgWord.includes(word) || word.includes(msgWord)),
+        );
+        return matchingWords.length >= Math.min(2, exampleWords.length - 1);
+    });
+
+    const isBad = challenge.badExamples.some(example => normalise(example) === msg);
+    const isVague = ["fix", "update", "change", "stuff", "things", "work", "code"].includes(msg);
+    const isTooShort = messageWords.length < 2;
+    const length = message.trim().length;
+    const hasGoodStructure = length > 10 && length <= MAX_SUBJECT;
+
+    if (isBad || isVague || isTooShort || !hasGoodStructure) return { isGood: false, points: 0 };
+    if (isGood) return { isGood: true, points: 15 };
+    // Partial credit for a reasonable attempt.
+    return { isGood: true, points: 8 };
+}
+
 export function CommitChampion({ onComplete, onClose, difficulty = "beginner" }: CommitChampionProps) {
     const [currentChallenge, setCurrentChallenge] = useState(0);
     const [score, setScore] = useState(0);
@@ -180,39 +222,6 @@ export function CommitChampion({ onComplete, onClose, difficulty = "beginner" }:
             endGame();
         }
     }, [gameStarted, gameEnded, timeLeft, endGame]);
-
-    const evaluateCommitMessage = (message: string, challenge: CommitChallenge) => {
-        const msg = message.trim().toLowerCase();
-
-        // Check if it matches good examples (partial match allowed)
-        const isGood = challenge.goodExamples.some(example => {
-            const exampleWords = example.toLowerCase().split(" ");
-            const messageWords = msg.split(" ");
-            const matchingWords = exampleWords.filter(word =>
-                messageWords.some(msgWord => msgWord.includes(word) || word.includes(msgWord)),
-            );
-            return matchingWords.length >= Math.min(2, exampleWords.length - 1);
-        });
-
-        // Check if it matches bad examples
-        const isBad = challenge.badExamples.some(example => {
-            return msg.includes(example.toLowerCase()) || example.toLowerCase().includes(msg);
-        });
-
-        // Additional quality checks
-        const isVague = ["fix", "update", "change", "stuff", "things", "work", "code"].includes(msg);
-        const isTooShort = message.trim().split(" ").length < 2;
-        const hasGoodStructure = message.length > 10 && message.length < 72; // Git best practices
-
-        if (isBad || isVague || isTooShort || !hasGoodStructure) {
-            return { isGood: false, points: 0 };
-        } else if (isGood) {
-            return { isGood: true, points: 15 };
-        } else {
-            // Partial credit for reasonable attempts
-            return { isGood: true, points: 8 };
-        }
-    };
 
     const handleSubmitCommit = () => {
         // Enter still reaches the field while the feedback shows; without this, holding it down
@@ -370,7 +379,7 @@ export function CommitChampion({ onComplete, onClose, difficulty = "beginner" }:
                         onChange={e => setCommitMessage(e.target.value)}
                         placeholder="e.g., Fix user login validation bug"
                         className="[font-family:var(--font-code)]"
-                        maxLength={72}
+                        maxLength={MAX_SUBJECT}
                         readOnly={feedback.type !== null}
                         onKeyPress={e => {
                             if (e.key === "Enter" && commitMessage.trim()) {

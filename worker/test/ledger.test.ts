@@ -11,9 +11,19 @@ import {
     SHOP_PRICES,
     STAGE_LEVELS,
     maxEarnableCoins,
+    totalLevelCount,
     seasonalCoinMultiplierAt,
 } from "../src/catalog";
-import { balanceOf, deriveState, foldEvents, ledgerKey } from "../src/ledger";
+import {
+    MAX_UNKNOWN_ROWS,
+    balanceOf,
+    catalogLedgerKeys,
+    deriveState,
+    foldEvents,
+    isCatalogSubject,
+    ledgerKey,
+    maxLedgerRows,
+} from "../src/ledger";
 import type { ClientEvent, LedgerRow } from "../src/types";
 
 /**
@@ -252,6 +262,120 @@ describe("content this Worker has not heard of yet", () => {
     it("pays nothing for an unknown minigame", () => {
         const { accepted } = fold([minigame("speedrun-simulator")]);
         expect(accepted[0]?.coinsDelta).toBe(0);
+    });
+});
+
+/**
+ * The catalog bounds every other part of the ledger, one row per level, minigame, item and the egg.
+ * Unknown content is the exception, since any well-formed stage name is a new key, and the whole
+ * ledger is read on every sync and on every leaderboard refresh. So it is kept, but counted.
+ */
+describe("content this Worker has not heard of is kept, but not without limit", () => {
+    const invented = (count: number, stage = "timetravel") =>
+        Array.from({ length: count }, (_, i) => level(stage, i + 1));
+
+    it("keeps a release's worth of unknown levels, items and minigames", () => {
+        const { accepted, rejected } = fold([
+            ...invented(MAX_UNKNOWN_ROWS - 2),
+            purchase("rainbow-terminal"),
+            minigame("speedrun-simulator"),
+        ]);
+        expect(accepted).toHaveLength(MAX_UNKNOWN_ROWS);
+        expect(rejected).toHaveLength(0);
+    });
+
+    it("answers the next one unknown_subject, and stores nothing for it", () => {
+        const first = fold(invented(MAX_UNKNOWN_ROWS));
+        const { accepted, rejected } = fold(
+            [level("wormhole", 1), purchase("rainbow-terminal"), minigame("speedrun-simulator")],
+            { existing: first.accepted },
+        );
+        expect(accepted).toHaveLength(0);
+        expect(rejected).toEqual([
+            { key: "level:wormhole:1", reason: "unknown_subject" },
+            { key: "purchase:rainbow-terminal", reason: "unknown_subject" },
+            { key: "minigame:speedrun-simulator", reason: "unknown_subject" },
+        ]);
+    });
+
+    it("counts within one request too, so a single batch cannot overshoot", () => {
+        const { accepted, rejected } = fold([...invented(MAX_UNKNOWN_ROWS - 1), ...invented(5, "wormhole")]);
+        expect(accepted).toHaveLength(MAX_UNKNOWN_ROWS);
+        expect(rejected.map(r => r.reason)).toEqual(new Array(4).fill("unknown_subject"));
+    });
+
+    it("still banks and pays everything the catalog knows, whatever else the ledger holds", () => {
+        const full = fold(invented(MAX_UNKNOWN_ROWS)).accepted;
+        const { accepted, rejected } = fold([...everyLevel(), minigame("branch-master"), egg()], { existing: full });
+        expect(rejected).toHaveLength(0);
+        expect(accepted).toHaveLength(everyLevel().length + 2);
+        expect(accepted.every(row => row.coinsDelta > 0)).toBe(true);
+    });
+
+    it("answers a replay of a stored unknown fact as applied, not as refused", () => {
+        const full = fold(invented(MAX_UNKNOWN_ROWS)).accepted;
+        const { rejected } = fold([level("timetravel", 1)], { existing: full });
+        expect(rejected).toEqual([{ key: "level:timetravel:1", reason: "already_applied" }]);
+    });
+
+    it("stops counting a level once the catalog knows it", () => {
+        // 63 unknown rows and one that looks unknown to nobody: a real level stored at no reward.
+        const rows: LedgerRow[] = [
+            ...fold(invented(MAX_UNKNOWN_ROWS - 1)).accepted,
+            { ...fold([level("intro", 1)]).accepted[0]!, scoreDelta: 0, coinsDelta: 0 },
+        ];
+        const { accepted } = fold([level("wormhole", 1)], { existing: rows });
+        expect(accepted).toHaveLength(1);
+    });
+
+    it("knows which subjects are the catalog's", () => {
+        for (const [kind, subject] of [
+            ["level", "intro/1"],
+            ["minigame", "branch-master"],
+            ["purchase", "double-xp"],
+            ["egg", "gitgud"],
+        ] as const) {
+            expect(isCatalogSubject(kind, subject), subject).toBe(true);
+        }
+        for (const [kind, subject] of [
+            ["level", "intro/99"],
+            ["level", "intro"],
+            ["level", "intro/1/2"],
+            ["level", "intro/01"],
+            ["level", "__proto__/1"],
+            ["minigame", "constructor"],
+            ["purchase", "toString"],
+            ["egg", "other"],
+            ["bonus", "intro/1"],
+        ] as const) {
+            expect(isCatalogSubject(kind, subject), `${kind} ${subject}`).toBe(false);
+        }
+    });
+
+    it("bounds a whole ledger at the catalog's keys plus the unknown rows", () => {
+        // One key per level, minigame and shop item, and the egg: exactly the keys `ledgerKey` builds.
+        const keys = catalogLedgerKeys();
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys).toHaveLength(
+            totalLevelCount() + Object.keys(MINIGAME_COINS).length + Object.keys(SHOP_PRICES).length + 1,
+        );
+        expect(keys).toContain(ledgerKey(level("intro", 1)));
+        expect(keys).toContain(ledgerKey(minigame("branch-master")));
+        expect(keys).toContain(ledgerKey(purchase("double-xp")));
+        expect(keys).toContain(ledgerKey(egg()));
+        expect(maxLedgerRows()).toBe(keys.length + MAX_UNKNOWN_ROWS);
+
+        const everything: ClientEvent[] = [
+            ...everyLevel(),
+            ...Object.keys(MINIGAME_COINS).map(id => minigame(id)),
+            egg(),
+        ];
+        let rows: LedgerRow[] = [];
+        for (let round = 0; round < 6; round++) {
+            rows = [...rows, ...fold([...everything, ...invented(40, `stage-${round}`)], { existing: rows }).accepted];
+        }
+        // No purchases in this run, so the shop's keys are the only ones not taken.
+        expect(rows).toHaveLength(maxLedgerRows() - Object.keys(SHOP_PRICES).length);
     });
 });
 

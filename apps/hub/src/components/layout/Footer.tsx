@@ -12,7 +12,7 @@ import { IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
 import { Mark } from "./Mark";
 
 const linkClass =
-    "group/link text-gm-ink-soft hover:text-gm-lime inline-flex min-h-9 items-center gap-2.5 text-sm transition-colors duration-150";
+    "group/link text-gm-ink-soft hover:text-gm-lime inline-flex min-h-10 items-center gap-2.5 text-sm transition-colors duration-150";
 
 export function Footer() {
     const { t } = useI18n();
@@ -29,7 +29,7 @@ export function Footer() {
                 </div>
 
                 <nav aria-label={t("footer.nav")}>
-                    <ul className="flex flex-col gap-1">
+                    <ul className="grid grid-cols-1 gap-x-4 min-[360px]:max-md:grid-cols-2">
                         {GAMES.map(game => (
                             <li key={game.id}>
                                 <a href={game.path} className={linkClass}>
@@ -41,7 +41,7 @@ export function Footer() {
                     </ul>
                 </nav>
 
-                <ul className="flex flex-col gap-1">
+                <ul className="flex flex-col">
                     <li>
                         <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                             <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />

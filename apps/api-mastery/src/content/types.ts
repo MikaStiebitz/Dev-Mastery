@@ -27,6 +27,8 @@ export interface Objective {
     id: string;
     label: Localized;
     test(ctx: Ctx): boolean;
+    /** True when this run can no longer tick the objective, so only a reset of the server helps. */
+    lost?(ctx: Ctx): boolean;
 }
 
 /** The request editor's starting point. */

@@ -2,7 +2,14 @@ import type { Command, CommandArgs, CommandContext, FlagSpec } from "../base/Com
 import { GitRepository, type Tree } from "~/models/GitRepository";
 import { hint, unknownFlagError } from "../base/GitErrors";
 import { matchPathspec, requireRepository } from "../helpers/gitFormat";
-import { createAndSwitch, detachAt, guessRemoteBranch, switchToBranch, unknownBranchHints } from "../helpers/switching";
+import {
+    createAndSwitch,
+    detachAt,
+    guessRemoteBranch,
+    stayOnHead,
+    switchToBranch,
+    unknownBranchHints,
+} from "../helpers/switching";
 
 export class CheckoutCommand implements Command {
     name = "git checkout";
@@ -107,7 +114,9 @@ export class CheckoutCommand implements Command {
             return [`Switched to a new branch '${name}'`];
         }
 
-        if (dashDash !== -1) {
+        // `git checkout <branch> --` names no path: the "--" only says "this is a branch, not a file".
+        const branchOnly = dashDash !== -1 && pathspecs.length === 0 && source !== undefined;
+        if (dashDash !== -1 && !branchOnly) {
             return this.restorePaths(context, source, pathspecs, flags, false);
         }
 
@@ -116,9 +125,17 @@ export class CheckoutCommand implements Command {
         }
 
         let target = positional[0];
+        const bareDetach = target === undefined && flags.detach !== undefined;
         if (target === undefined) {
             if (flags.detach !== undefined) target = "HEAD";
-            else return [];
+            else return stayOnHead(repo);
+        }
+        // `git checkout HEAD` is where you already are. It does not detach (only --detach does).
+        if (target === "HEAD" && flags.detach === undefined) {
+            // Before the first commit HEAD names nothing yet, so Git takes it for a file name.
+            return repo.getHeadCommitId()
+                ? stayOnHead(repo)
+                : ["error: pathspec 'HEAD' did not match any file(s) known to git"];
         }
         if (target === "-") {
             const previous = repo.previousCheckout(1);
@@ -147,7 +164,8 @@ export class CheckoutCommand implements Command {
                 });
         }
         if (commitId) {
-            return detachAt(context, commitId, target, { force });
+            // `git checkout --detach` alone detaches where you are, without the long explanation.
+            return detachAt(context, commitId, target, { force, ...(bareDetach ? { advice: false } : {}) });
         }
 
         const guessed = flags["no-guess"] === undefined ? guessRemoteBranch(repo, target) : null;

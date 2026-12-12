@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     if (!entry) return {};
     return {
         title: `${entry.level.title.en} · Rust Mastery`,
-        description: entry.level.summary.en,
+        // The summary marks code with backticks for the page; a search snippet shows plain text.
+        description: entry.level.summary.en.replaceAll("`", ""),
         alternates: { canonical: pageUrl(`/levels/${entry.level.id}/`) },
     };
 }

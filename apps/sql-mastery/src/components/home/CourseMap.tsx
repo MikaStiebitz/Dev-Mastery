@@ -103,9 +103,12 @@ export function CourseMap({ courseParam }: { courseParam: string | null }) {
                                 aria-controls={`${tabsId}-panel`}
                                 tabIndex={selected ? 0 : -1}
                                 onClick={() => select(course)}
-                                className="sheet-switch min-h-14 min-w-0 flex-1 py-2 text-start max-sm:gap-1.5 max-sm:px-2.5 sm:flex-none">
+                                className="sheet-switch min-h-14 min-w-0 flex-auto py-2 text-start max-sm:px-2.5 sm:flex-none">
+                                {/* Three tabs share a phone's width, so the state chip moves into the
+                                    status line there and each tab is as wide as its longest word:
+                                    "Fortgeschritten" stays in one piece. */}
                                 <span
-                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border-2 [font-family:var(--font-code)] text-xs ${
+                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border-2 [font-family:var(--font-code)] text-xs max-sm:hidden ${
                                         done
                                             ? "border-gm-lime-edge bg-gm-lime text-gm-void"
                                             : open
@@ -121,15 +124,41 @@ export function CourseMap({ courseParam }: { courseParam: string | null }) {
                                         <Lock className="h-3.5 w-3.5" />
                                     )}
                                 </span>
-                                {/* On a phone two tabs share the width: the name and the status wrap
-                                    there instead of being cut ("Fortgeschritt…"). */}
+                                {/* The name and the status wrap between words on a phone instead of
+                                    being cut ("Fortgeschritt…"); a word only breaks, with a hyphen,
+                                    where even that does not fit. */}
                                 <span className="min-w-0">
-                                    <span className="block break-words max-sm:whitespace-normal sm:truncate">
+                                    <span className="block break-words hyphens-auto max-sm:whitespace-normal sm:truncate">
                                         {pick(course.title)}
                                     </span>
-                                    <span className="text-gm-ink-dim block [font-family:var(--font-code)] text-xs font-normal break-words max-sm:whitespace-normal sm:truncate">
+                                    <span className="text-gm-ink-dim block [font-family:var(--font-code)] text-xs font-normal break-words hyphens-auto max-sm:whitespace-normal sm:truncate">
                                         {!open && <span className="sr-only">{t("home.levelState.locked")}, </span>}
-                                        {status}
+                                        {done ? (
+                                            <Check
+                                                className="text-gm-lime me-1 inline h-3.5 w-3.5 align-[-0.15em] sm:hidden"
+                                                strokeWidth={3}
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            !open && (
+                                                <Lock
+                                                    className="me-1 inline h-3 w-3 align-[-0.1em] sm:hidden"
+                                                    aria-hidden="true"
+                                                />
+                                            )
+                                        )}
+                                        {done ? (
+                                            // "Kurs abgeschlossen" breaks mid-word in a third of a phone's
+                                            // width; the tick beside the level count says the same there.
+                                            <>
+                                                <span className="max-sm:sr-only">{status}</span>
+                                                <span className="sm:hidden" aria-hidden="true">
+                                                    {t("courses.levels", { count: stats.total })}
+                                                </span>
+                                            </>
+                                        ) : (
+                                            status
+                                        )}
                                     </span>
                                 </span>
                             </button>

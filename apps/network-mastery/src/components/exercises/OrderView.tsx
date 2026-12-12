@@ -1,0 +1,119 @@
+"use client";
+
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { RichText } from "~/components/RichText";
+import type { OrderExercise } from "~/content/types";
+import { useI18n } from "~/contexts/LanguageContext";
+import { orderCorrect, orderPlaced, shuffled } from "~/lib/exercises";
+
+import { ExerciseFrame } from "./ExerciseFrame";
+
+/** Put the steps in order with move buttons (keyboard and touch friendly; no drag needed). */
+export function OrderView({
+    exercise,
+    seed,
+    onSolved,
+}: {
+    exercise: OrderExercise;
+    seed: string;
+    onSolved: (mistakes: number) => void;
+}) {
+    const { t, pick } = useI18n();
+    const start = useMemo(
+        () =>
+            shuffled(
+                exercise.items.map(item => item.id),
+                seed,
+            ),
+        [exercise, seed],
+    );
+    const [ids, setIds] = useState<string[]>(start);
+    const [mistakes, setMistakes] = useState(0);
+    const [placed, setPlaced] = useState<number | null>(null);
+    const [solved, setSolved] = useState(false);
+    const [live, setLive] = useState("");
+
+    const move = (index: number, delta: -1 | 1) => {
+        const target = index + delta;
+        if (solved || target < 0 || target >= ids.length) return;
+        const next = [...ids];
+        [next[index], next[target]] = [next[target]!, next[index]!];
+        setIds(next);
+        setPlaced(null);
+        setLive(t("order.position", { index: target + 1, count: ids.length }));
+    };
+
+    const check = () => {
+        if (orderCorrect(exercise, ids)) {
+            setSolved(true);
+            setPlaced(exercise.items.length);
+            onSolved(mistakes);
+        } else {
+            setMistakes(count => count + 1);
+            setPlaced(orderPlaced(exercise, ids));
+        }
+    };
+
+    return (
+        <ExerciseFrame heading={t("kind.order")} lead={exercise.prompt} solved={solved} explain={exercise.explain}>
+            <p className="text-gm-ink-soft text-sm">{t("order.instruction")}</p>
+            <ol className="grid gap-2">
+                {ids.map((id, index) => {
+                    const item = exercise.items.find(entry => entry.id === id)!;
+                    const right = placed !== null && exercise.items[index]?.id === id;
+                    return (
+                        <li
+                            key={id}
+                            className={`flex items-center gap-3 rounded-[0.9rem] border-2 py-2 ps-3 pe-2 ${
+                                solved || right ? "border-gm-lime-edge bg-gm-deep" : "border-gm-line bg-gm-night"
+                            }`}>
+                            <span className="border-gm-line bg-gm-void text-gm-ink-dim flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums">
+                                {index + 1}
+                            </span>
+                            <span className="text-gm-ink min-w-0 flex-1 leading-snug">
+                                <RichText text={pick(item.text)} />
+                            </span>
+                            {!solved && (
+                                <span className="flex shrink-0 gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => move(index, -1)}
+                                        disabled={index === 0}
+                                        aria-label={`${t("order.up")}: ${pick(item.text)}`}
+                                        className="border-gm-line text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 focus-visible:outline-3 disabled:cursor-not-allowed disabled:opacity-35">
+                                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => move(index, 1)}
+                                        disabled={index === ids.length - 1}
+                                        aria-label={`${t("order.down")}: ${pick(item.text)}`}
+                                        className="border-gm-line text-gm-ink hover:border-gm-grape-hi focus-visible:outline-gm-cyan flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 focus-visible:outline-3 disabled:cursor-not-allowed disabled:opacity-35">
+                                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                </span>
+                            )}
+                        </li>
+                    );
+                })}
+            </ol>
+            <p className="sr-only" aria-live="polite">
+                {live}
+            </p>
+            {!solved && (
+                <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={check} className="btn-arcade btn-arcade-cyan btn-arcade-sm">
+                        {t("exercise.check")}
+                    </button>
+                    {placed !== null && (
+                        <p role="status" className="text-gm-ink text-sm font-semibold">
+                            {t("order.placed", { count: placed, total: exercise.items.length })}
+                        </p>
+                    )}
+                </div>
+            )}
+        </ExerciseFrame>
+    );
+}

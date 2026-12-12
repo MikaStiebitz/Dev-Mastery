@@ -628,4 +628,35 @@ describe.skipIf(sqlite === null)("other apps' progress through the Worker", () =
             expect(count("SELECT COUNT(*) FROM app_progress WHERE user_id = ?1", ada.id)).toBe(1);
         });
     });
+
+    describe("session lifetime", () => {
+        const sessionEnd = (account: Account) =>
+            count(
+                "SELECT s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.id = ?1 ORDER BY s.expires_at DESC LIMIT 1",
+                account.id,
+            );
+        const ninetyDays = 90 * 24 * 60 * 60;
+
+        it("pushes the end of a session in use back to the full lifetime", async () => {
+            sqlite!.prepare("UPDATE sessions SET expires_at = unixepoch() + 3600 WHERE user_id = ?1").run(ada.id);
+            expect((await state(ada)).status).toBe(200);
+            const now = Math.floor(Date.now() / 1000);
+            expect(sessionEnd(ada)).toBeGreaterThan(now + ninetyDays - 60);
+        });
+
+        it("writes nothing while the session is fresh", async () => {
+            sqlite!
+                .prepare("UPDATE sessions SET expires_at = unixepoch() + ?2 WHERE user_id = ?1")
+                .run(ada.id, ninetyDays - 60);
+            writesRun = 0;
+            expect((await state(ada)).status).toBe(200);
+            expect(writesRun).toBe(0);
+        });
+
+        it("never revives an expired session", async () => {
+            sqlite!.prepare("UPDATE sessions SET expires_at = unixepoch() - 1 WHERE user_id = ?1").run(ben.id);
+            expect((await state(ben)).status).toBe(401);
+            expect(sessionEnd(ben)).toBeLessThan(Math.floor(Date.now() / 1000));
+        });
+    });
 });

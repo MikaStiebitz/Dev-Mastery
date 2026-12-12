@@ -37,10 +37,14 @@ export function startCourse(app: MasteryApp, tier: Tier): CourseConfig {
  * claiming the advanced tier skips the beginner course instead of locking the learner out.
  */
 export function coursesToOpen(app: MasteryApp, tier: Tier): readonly string[] {
-    const start = startCourse(app, tier);
+    return coursesToOpenFor(app, startCourse(app, tier));
+}
+
+/** The given start course and every course it requires on the way to it (the ones that need opening). */
+export function coursesToOpenFor(app: MasteryApp, start: CourseConfig): readonly string[] {
     const opened: string[] = [];
-    let course: CourseConfig | undefined = start;
     const seen = new Set<string>();
+    let course: CourseConfig | undefined = start;
     while (course && !seen.has(course.id)) {
         seen.add(course.id);
         if (app.requiredCourse(course)) opened.unshift(course.id);

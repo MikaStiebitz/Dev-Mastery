@@ -31,6 +31,8 @@ export interface CodeBlockProps {
     /** What the program prints, shown under it. */
     output?: string;
     label?: string;
+    /** The id of the element that names the block, when there is no `label`. */
+    labelledBy?: string;
     className?: string;
 }
 
@@ -48,6 +50,7 @@ export function CodeBlock({
     playground,
     output,
     label,
+    labelledBy,
     className = "",
 }: CodeBlockProps) {
     const { t } = useI18n();
@@ -56,7 +59,11 @@ export function CodeBlock({
 
     return (
         <figure className={`gm-inset overflow-hidden rounded-[0.85rem] ${className}`}>
-            <div role={onToggleLine ? "group" : undefined} aria-label={label} className="rs-code overflow-x-auto py-2">
+            <div
+                role={onToggleLine || label ? "group" : undefined}
+                aria-label={label}
+                aria-labelledby={label ? undefined : labelledBy}
+                className="rs-code overflow-x-auto py-2">
                 <ol className="min-w-max">
                     {lines.map((tokens, index) => {
                         const number = index + 1;
@@ -91,7 +98,7 @@ export function CodeBlock({
                                         aria-pressed={mark === "selected" || mark === "right" || mark === "wrong"}
                                         aria-label={t("code.line", { n: number })}
                                         onClick={() => onToggleLine(number)}
-                                        className={`${base} focus-visible:outline-gm-cyan hover:bg-gm-deep w-full cursor-pointer text-start transition-colors duration-100 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:hover:bg-transparent ${mark ? "" : ""}`}>
+                                        className={`${base} focus-visible:outline-gm-cyan hover:bg-gm-deep w-full cursor-pointer text-start transition-colors duration-100 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:hover:bg-transparent`}>
                                         {content}
                                     </button>
                                 ) : (

@@ -4,7 +4,7 @@
  * operation names, enums, `__typename`, and the errors a mistake produces) and nothing more: no
  * fragments, directives or introspection.
  *
- * Like every real GraphQL server it answers HTTP 200 with an `errors` list when the query is wrong.
+ * Like most GraphQL servers it answers HTTP 200 with an `errors` list when the query is wrong.
  */
 
 import { GENRES, type Book, type Genre, type World } from "./world";
@@ -408,14 +408,28 @@ class Execution {
         private readonly world: World,
         private readonly variables: Record<string, unknown>,
         private readonly errors: NonNullable<GraphQLResult["errors"]>,
+        private readonly definitions: VariableDefinition[] = [],
     ) {}
 
     error(message: string, field?: { line: number; column: number }) {
         this.errors.push(field ? { message, locations: [{ line: field.line, column: field.column }] } : { message });
     }
 
-    private literal(value: Value, expected: string, field: Field): unknown {
-        if (value.kind === "variable") return this.variables[value.name];
+    private literal(value: Value, expected: string, field: Field, required = false): unknown {
+        if (value.kind === "variable") {
+            // A variable has to be declared after the operation name, with a type that fits the argument.
+            const definition = this.definitions.find(entry => entry.name === value.name);
+            if (!definition) {
+                this.error(`Variable "$${value.name}" is not defined.`, field);
+                return undefined;
+            }
+            const fits = definition.type.replace(/!$/, "") === expected && (!required || definition.required || definition.defaultValue !== undefined);
+            if (!fits) {
+                this.error(`Variable "$${value.name}" of type "${definition.type}" used in position expecting type "${expected}${required ? "!" : ""}".`, field);
+                return undefined;
+            }
+            return this.variables[value.name];
+        }
         if (value.kind === "null") return null;
         if (expected === "Genre") {
             if (value.kind !== "enum") {
@@ -470,7 +484,7 @@ class Execution {
                 continue;
             }
             const before = this.errors.length;
-            let value = this.literal(given, spec.type, field);
+            let value = this.literal(given, spec.type, field, spec.required);
             if (this.errors.length > before) return null;
             if (given.kind === "variable" && spec.type === "Genre" && typeof value === "string") value = value.toLowerCase();
             if (value === undefined || value === null) {
@@ -699,7 +713,7 @@ export function executeGraphQL(
     const variables = coerceVariables(operation.variables, supplied, errors);
     if (errors.length > 0) return { errors };
 
-    const execution = new Execution(world, variables, errors);
+    const execution = new Execution(world, variables, errors, operation.variables);
     const data =
         operation.type === "query" ? execution.query(operation.selection) : execution.mutation(operation.selection, addBook);
     // A mistake in the document is a validation error: no data at all, as in a real server.

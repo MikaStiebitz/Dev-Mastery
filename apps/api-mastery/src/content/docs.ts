@@ -272,8 +272,7 @@ export const DOCS: readonly EndpointDoc[] = [
         statuses: [
             [200, L("The counts", "Die Zahlen")],
             [400, L("The key was sent in the URL", "Der Key wurde in der URL geschickt")],
-            [401, L("No key", "Kein Key")],
-            [403, L("A key that is not valid", "Ein ungültiger Key")],
+            [401, L("No key, or one the server does not know", "Kein Key oder einer, den der Server nicht kennt")],
         ],
     },
     {
@@ -346,7 +345,7 @@ export const DOCS: readonly EndpointDoc[] = [
             { name: "operationName", in: "body", text: L("Which operation to run when the document has several", "Welche Operation läuft, wenn das Dokument mehrere hat") },
         ],
         example: '{ "query": "{ books(genre: SCIFI, limit: 2) { title author { name } } }" }',
-        statuses: [[200, L("data, or errors. GraphQL answers 200 even when the query is wrong.", "data oder errors. GraphQL antwortet auch mit 200, wenn die Abfrage falsch ist.")]],
+        statuses: [[200, L("data, or errors. Like most GraphQL servers, this one answers 200 even when the query is wrong.", "data oder errors. Wie die meisten GraphQL-Server antwortet dieser auch mit 200, wenn die Query falsch ist.")]],
         note: L(
             "The schema: GET /graphql/schema. Types: Book, Author; enum Genre (SCIFI, FANTASY, …). Mutation: addBook(title, authorId, genre, year).",
             "Das Schema: GET /graphql/schema. Typen: Book, Author; Enum Genre (SCIFI, FANTASY, …). Mutation: addBook(title, authorId, genre, year).",
@@ -355,7 +354,7 @@ export const DOCS: readonly EndpointDoc[] = [
     {
         id: "cors",
         method: "OPTIONS",
-        path: "any path",
+        path: "/books, /books/{id}, …",
         summary: L("Ask what a browser page on another origin may do.", "Fragen, was eine Browser-Seite von einer anderen Origin darf."),
         params: [
             { name: "Origin", in: "header", text: L("Where the page comes from, e.g. https://shop.example", "Woher die Seite kommt, z. B. https://shop.example") },

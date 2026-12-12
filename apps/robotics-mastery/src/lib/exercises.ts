@@ -1,0 +1,398 @@
+import type {
+    ArmExercise,
+    CircuitExercise,
+    DriveExercise,
+    FilterExercise,
+    FrameExercise,
+    MatchExercise,
+    NumericPart,
+    OrderExercise,
+    PidExercise,
+    PwmExercise,
+    Question,
+} from "~/content/types";
+
+import { evaluate, type AngleMode } from "./calc";
+import {
+    angleDistance,
+    complementaryFilter,
+    distance,
+    divider,
+    elbowOf,
+    filterMetrics,
+    forwardKinematics,
+    imuSignals,
+    ledCircuit,
+    pidMetrics,
+    pwmAverage,
+    simulateDrive,
+    simulatePid,
+    transformPoint,
+    type DriveSegment,
+    type FilterMetrics,
+    type Gains,
+    type PidMetrics,
+    type PidRun,
+    type Pose2,
+    type Vec2,
+} from "./robotics";
+
+/** Pure helpers for the interactive exercises: grading and the stable shuffle. */
+
+/** A small seeded generator, so a level shows the same scrambled order on every render and in tests. */
+export function seededRandom(seed: string): () => number {
+    let h = 1779033703 ^ seed.length;
+    for (let i = 0; i < seed.length; i += 1) {
+        h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+    }
+    let a = h >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** A shuffle that is never the identity (for two or more items), so "already solved" never shows. */
+export function shuffled<T>(items: readonly T[], seed: string): T[] {
+    if (items.length < 2) return [...items];
+    const random = seededRandom(seed);
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+        const copy = [...items];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+        }
+        if (copy.some((item, index) => item !== items[index])) return copy;
+    }
+    return [...items.slice(1), items[0]!];
+}
+
+/* ── Quiz ── */
+
+export function correctIndexes(question: Question): number[] {
+    return question.choices.flatMap((choice, index) => (choice.correct ? [index] : []));
+}
+
+export function isAnswerCorrect(question: Question, picked: readonly number[]): boolean {
+    const right = correctIndexes(question);
+    return picked.length === right.length && right.every(index => picked.includes(index));
+}
+
+/* ── Order ── */
+
+export function orderCorrect(exercise: OrderExercise, ids: readonly string[]): boolean {
+    return ids.length === exercise.items.length && exercise.items.every((item, index) => ids[index] === item.id);
+}
+
+/** How many items sit in the right place. */
+export function orderPlaced(exercise: OrderExercise, ids: readonly string[]): number {
+    return exercise.items.filter((item, index) => ids[index] === item.id).length;
+}
+
+/* ── Match ── */
+
+/** `assignment` maps a pair's left id to the right id the learner chose for it. */
+export function matchCorrect(exercise: MatchExercise, assignment: Readonly<Record<string, string>>): boolean {
+    return exercise.pairs.every(pair => assignment[pair.id] === pair.id);
+}
+
+/* ── Numbers ── */
+
+export type NumberInput = { ok: true; value: number } | { ok: false; reason: "empty" | "invalid" | "unit" };
+
+/**
+ * Unit spellings a learner may type after a number, as [quantity, factor to the base unit].
+ * "50 mA", "0,05 A" and "50" are then the same answer in a field that asks for mA.
+ */
+const UNITS: Record<string, readonly [string, number]> = {
+    A: ["current", 1],
+    mA: ["current", 1e-3],
+    µA: ["current", 1e-6],
+    V: ["voltage", 1],
+    mV: ["voltage", 1e-3],
+    kV: ["voltage", 1e3],
+    W: ["power", 1],
+    mW: ["power", 1e-3],
+    kW: ["power", 1e3],
+    Ω: ["resistance", 1],
+    mΩ: ["resistance", 1e-3],
+    kΩ: ["resistance", 1e3],
+    MΩ: ["resistance", 1e6],
+    ohm: ["resistance", 1],
+    Ohm: ["resistance", 1],
+    kOhm: ["resistance", 1e3],
+    MOhm: ["resistance", 1e6],
+    m: ["length", 1],
+    mm: ["length", 1e-3],
+    cm: ["length", 1e-2],
+    km: ["length", 1e3],
+    s: ["time", 1],
+    ms: ["time", 1e-3],
+    min: ["time", 60],
+    h: ["time", 3600],
+    "°": ["angle", 1],
+    deg: ["angle", 1],
+    Grad: ["angle", 1],
+    rad: ["angle", 180 / Math.PI],
+    "m/s": ["speed", 1],
+    "cm/s": ["speed", 1e-2],
+    "mm/s": ["speed", 1e-3],
+    "km/h": ["speed", 1 / 3.6],
+    "N·m": ["torque", 1],
+    "N*m": ["torque", 1],
+    "N m": ["torque", 1],
+    Nm: ["torque", 1],
+    rpm: ["rotation", 1],
+    "U/min": ["rotation", 1],
+    "1/min": ["rotation", 1],
+    "°/s": ["angular speed", 1],
+    "deg/s": ["angular speed", 1],
+    "rad/s": ["angular speed", 180 / Math.PI],
+    "°/s³": ["angular jerk", 1],
+    "°/s^3": ["angular jerk", 1],
+    "deg/s³": ["angular jerk", 1],
+    "deg/s^3": ["angular jerk", 1],
+};
+
+const UNIT_NAMES = Object.keys(UNITS).sort((a, b) => b.length - a.length);
+
+/** Lower-case spellings that name exactly one unit ("ma" is mA; "mω" could be milli or mega, so it is left out). */
+const UNITS_ANY_CASE = (() => {
+    const seen = new Map<string, string | null>();
+    for (const name of UNIT_NAMES) {
+        const lower = name.toLowerCase();
+        seen.set(lower, seen.has(lower) ? null : name);
+    }
+    return seen;
+})();
+
+/** Splits "50 mA" into the number text and the unit; null when the text does not end in a known unit. */
+function splitUnit(text: string): { rest: string; unit: string } | null {
+    const clean = text.replace(/\u03bc/g, "\u00b5").replace(/\u2126/g, "\u03a9");
+    for (const exact of [true, false]) {
+        for (const name of UNIT_NAMES) {
+            if (clean.length <= name.length) continue;
+            const tail = clean.slice(-name.length);
+            const unit = exact ? (tail === name ? name : null) : (UNITS_ANY_CASE.get(tail.toLowerCase()) ?? null);
+            if (unit !== name) continue;
+            const rest = clean.slice(0, -name.length);
+            // The unit has to follow a number or a closing bracket: "2pi" does not end in a unit.
+            if (/[\d.,)\s]$/.test(rest) && rest.trim()) return { rest: rest.trim(), unit: name };
+        }
+    }
+    return null;
+}
+
+function readBare(text: string, allowExpressions: boolean, mode: AngleMode): number | null {
+    if (!allowExpressions) {
+        const plain = text.replace(/\s/g, "").replace(",", ".").replace(/[−–]/g, "-");
+        if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(plain)) return null;
+        // "1e400" is Infinity: not a number anyone means, so it is unreadable rather than wrong.
+        return Number.isFinite(Number(plain)) ? Number(plain) : null;
+    }
+    const result = evaluate(text, mode);
+    return result.ok ? result.value : null;
+}
+
+/**
+ * Reads what a learner typed into a number field. With the calculator, any expression the
+ * calculator understands is fine ("5/0,02"); without it, only a plain number (dot or comma).
+ *
+ * `unit` is the unit the field asks for. The learner may leave it out or type it, also with
+ * another prefix: a field in mA takes "50", "50 mA" and "0,05 A". A unit for a different
+ * quantity ("50 V") is reported as `unit`, so the field can say what it expects.
+ */
+export function readNumber(
+    text: string,
+    allowExpressions: boolean,
+    mode: AngleMode = "deg",
+    unit?: string,
+): NumberInput {
+    const trimmed = text.trim();
+    if (!trimmed) return { ok: false, reason: "empty" };
+    const bare = readBare(trimmed, allowExpressions, mode);
+    if (bare !== null) return { ok: true, value: bare };
+    const expected = unit ? UNITS[unit] : undefined;
+    if (!expected) return { ok: false, reason: "invalid" };
+    if (expected[0] === "resistance") {
+        // Resistor shorthand: 4k7 = 4.7 kΩ, 4.7k, 1M, 220R, also with the Ω after it ("4k7Ω").
+        const short = trimmed
+            .replace(/\s/g, "")
+            .replace(/(Ω|\u2126|ohm)$/i, "")
+            .match(/^(\d+)([kKMR])(\d*)$|^(\d+[.,]?\d*)([kKM])$/);
+        if (short) {
+            const letter = (short[2] ?? short[5])!;
+            const factor = letter === "M" ? 1e6 : letter === "R" ? 1 : 1e3;
+            const digits = short[4] ? short[4].replace(",", ".") : `${short[1]}.${short[3] || "0"}`;
+            return { ok: true, value: (Number(digits) * factor) / expected[1] };
+        }
+    }
+    const split = splitUnit(trimmed);
+    if (!split) return { ok: false, reason: "invalid" };
+    const value = readBare(split.rest, allowExpressions, mode);
+    if (value === null) return { ok: false, reason: "invalid" };
+    const typed = UNITS[split.unit]!;
+    if (typed[0] !== expected[0]) return { ok: false, reason: "unit" };
+    return { ok: true, value: (value * typed[1]) / expected[1] };
+}
+
+export function numericCorrect(part: NumericPart, value: number): boolean {
+    return Math.abs(value - part.answer) <= part.tolerance + 1e-9;
+}
+
+/* ── Circuits ── */
+
+export interface Check {
+    id: string;
+    ok: boolean;
+}
+
+/** Each requirement of a circuit exercise, met or not, for the chosen resistor value(s). */
+export function circuitChecks(exercise: CircuitExercise, resistors: readonly number[]): Check[] {
+    const circuit = exercise.circuit;
+    if (circuit.type === "divider") {
+        const result = divider(circuit.vin, resistors[0]!, resistors[1]!);
+        const checks: Check[] = [{ id: "vout", ok: result.vout >= circuit.vout[0] && result.vout <= circuit.vout[1] }];
+        if (circuit.maxCurrentMa !== undefined)
+            checks.push({ id: "current", ok: result.current * 1000 <= circuit.maxCurrentMa + 1e-9 });
+        if (circuit.maxSourceOhms !== undefined)
+            checks.push({ id: "source", ok: result.sourceResistance <= circuit.maxSourceOhms + 1e-9 });
+        return checks;
+    }
+    const result = ledCircuit(circuit.supply, circuit.forward, resistors[0]!);
+    const ma = result.current * 1000;
+    const checks: Check[] = [{ id: "led", ok: ma >= circuit.currentMa[0] - 1e-9 && ma <= circuit.currentMa[1] + 1e-9 }];
+    if (circuit.maxPowerW !== undefined)
+        checks.push({ id: "power", ok: result.resistorPower <= circuit.maxPowerW + 1e-9 });
+    return checks;
+}
+
+export function pwmCorrect(exercise: PwmExercise, dutyPercent: number): boolean {
+    const average = pwmAverage(exercise.supply, dutyPercent / 100);
+    return average >= exercise.target[0] - 1e-9 && average <= exercise.target[1] + 1e-9;
+}
+
+/* ── Frames ── */
+
+export function frameChecks(exercise: FrameExercise, pose: Pose2): Check[] {
+    const landed = transformPoint(pose, exercise.point);
+    const checks: Check[] = [{ id: "point", ok: distance(landed, exercise.target) <= exercise.tolerance + 1e-9 }];
+    if (exercise.heading !== undefined)
+        checks.push({ id: "heading", ok: angleDistance(pose.theta, exercise.heading) <= 1 + 1e-9 });
+    return checks;
+}
+
+/* ── Arms ── */
+
+export function armChecks(exercise: ArmExercise, targetIndex: number, angles: readonly number[]): Check[] {
+    const target = exercise.targets[targetIndex]!;
+    const { points, heading } = forwardKinematics(exercise.links, angles);
+    const tip = points[points.length - 1]!;
+    const checks: Check[] = [{ id: "reach", ok: distance(tip, target.point) <= exercise.tolerance + 1e-9 }];
+    if (target.elbow) checks.push({ id: "elbow", ok: elbowOf(angles) === target.elbow });
+    if (target.heading !== undefined) checks.push({ id: "heading", ok: angleDistance(heading, target.heading) <= 2 });
+    if (exercise.limits)
+        checks.push({
+            id: "limits",
+            ok: exercise.limits.every(
+                ([low, high], index) => (angles[index] ?? 0) >= low - 1e-9 && (angles[index] ?? 0) <= high + 1e-9,
+            ),
+        });
+    return checks;
+}
+
+/* ── Differential drive ── */
+
+/** The drawn robot is a square this many wheel bases wide; the obstacle check uses the circle inside it. */
+export const DRIVE_BODY = 1.2;
+
+/** Distance from a point to an axis-aligned box [x, y, width, height]; 0 inside it. */
+function boxDistance(point: Vec2, box: readonly [number, number, number, number]): number {
+    const dx = Math.max(box[0] - point[0], 0, point[0] - (box[0] + box[2]));
+    const dy = Math.max(box[1] - point[1], 0, point[1] - (box[1] + box[3]));
+    return Math.hypot(dx, dy);
+}
+
+export interface DriveResult {
+    path: Pose2[];
+    end: Pose2;
+    checks: Check[];
+}
+
+export function driveResult(exercise: DriveExercise, segments: readonly DriveSegment[]): DriveResult {
+    const path = simulateDrive(exercise.start, exercise.wheelBase, segments);
+    const end = path[path.length - 1]!;
+    const checks: Check[] = [
+        {
+            id: "position",
+            ok: distance([end.x, end.y], [exercise.goal.x, exercise.goal.y]) <= exercise.tolerance.position + 1e-9,
+        },
+        { id: "heading", ok: angleDistance(end.theta, exercise.goal.theta) <= exercise.tolerance.heading + 1e-9 },
+    ];
+    if (exercise.obstacles?.length)
+        checks.push({
+            id: "obstacles",
+            // The body counts, not only the centre: a path that clips a corner with the chassis fails.
+            ok: !path.some(pose =>
+                exercise.obstacles!.some(
+                    box => boxDistance([pose.x, pose.y], box) < (exercise.wheelBase * DRIVE_BODY) / 2 - 1e-9,
+                ),
+            ),
+        });
+    checks.push({
+        id: "speed",
+        ok: segments.every(
+            s => Math.abs(s.left) <= exercise.maxSpeed + 1e-9 && Math.abs(s.right) <= exercise.maxSpeed + 1e-9,
+        ),
+    });
+    return { path, end, checks };
+}
+
+/* ── PID ── */
+
+export interface PidResult {
+    run: PidRun;
+    metrics: PidMetrics;
+    checks: Check[];
+}
+
+export function pidResult(exercise: PidExercise, gains: Gains): PidResult {
+    const run = simulatePid(exercise.plant, gains, exercise.setpoint, exercise.duration);
+    const metrics = pidMetrics(run);
+    const { criteria } = exercise;
+    const checks: Check[] = [];
+    if (criteria.rise !== undefined) checks.push({ id: "rise", ok: metrics.rise <= criteria.rise });
+    if (criteria.overshoot !== undefined) checks.push({ id: "overshoot", ok: metrics.overshoot <= criteria.overshoot });
+    if (criteria.settling !== undefined) checks.push({ id: "settling", ok: metrics.settling <= criteria.settling });
+    if (criteria.steadyError !== undefined)
+        checks.push({ id: "steadyError", ok: metrics.steadyError <= criteria.steadyError });
+    return { run, metrics, checks };
+}
+
+/* ── Complementary filter ── */
+
+export interface FilterResult {
+    estimate: number[];
+    metrics: FilterMetrics;
+    checks: Check[];
+}
+
+export function filterResult(exercise: FilterExercise, alpha: number): FilterResult {
+    const signals = imuSignals(exercise.imu);
+    const estimate = complementaryFilter(signals, alpha);
+    const metrics = filterMetrics(signals, estimate);
+    return {
+        estimate,
+        metrics,
+        checks: [
+            { id: "rms", ok: metrics.rms <= exercise.maxRms },
+            { id: "drift", ok: metrics.drift <= exercise.maxDrift },
+        ],
+    };
+}
+
+export const allOk = (checks: readonly Check[]) => checks.every(check => check.ok);

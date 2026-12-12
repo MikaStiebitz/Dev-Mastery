@@ -22,6 +22,8 @@ const stashLevel1 = createLevel({
     requirements: [
         {
             id: "stash-save",
+            // `git stash list` is a stash command too, but it saves nothing.
+            checkStashNotEmpty: true,
             command: "git stash",
             description: "stash.level1.requirement1.description",
             successMessage: "stash.level1.requirement1.success",
@@ -30,7 +32,8 @@ const stashLevel1 = createLevel({
             id: "checkout-hotfix",
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["hotfix"],
+            requiresArgs: ["any"],
+            checkCurrentBranch: "hotfix",
             description: "stash.level1.requirement2.description",
             successMessage: "stash.level1.requirement2.success",
         },
@@ -38,7 +41,8 @@ const stashLevel1 = createLevel({
             id: "checkout-feature",
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["feature"],
+            requiresArgs: ["any"],
+            checkCurrentBranch: "feature",
             description: "stash.level1.requirement3.description",
             successMessage: "stash.level1.requirement3.success",
         },
@@ -123,6 +127,7 @@ const stashLevel2 = createLevel({
     requirements: [
         {
             id: "stash-old-work",
+            checkStashNotEmpty: true,
             command: "git stash",
             description: "stash.level2.requirement1.description",
             successMessage: "stash.level2.requirement1.success",
@@ -131,7 +136,8 @@ const stashLevel2 = createLevel({
             id: "checkout-main",
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["main"],
+            requiresArgs: ["any"],
+            checkCurrentBranch: "main",
             description: "stash.level2.requirement2.description",
             successMessage: "stash.level2.requirement2.success",
         },
@@ -139,6 +145,8 @@ const stashLevel2 = createLevel({
             id: "create-new-branch",
             command: "git switch",
             alternativeCommands: ["git checkout"],
+            // Without -c, `git switch main` a second time counted as creating a branch.
+            requiresArgs: ["-c"],
             description: "stash.level2.requirement3.description",
             successMessage: "stash.level2.requirement3.success",
         },
@@ -146,7 +154,8 @@ const stashLevel2 = createLevel({
             id: "return-old-task",
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["feature/old-task"],
+            requiresArgs: ["any"],
+            checkCurrentBranch: "feature/old-task",
             description: "stash.level2.requirement4.description",
             successMessage: "stash.level2.requirement4.success",
         },
@@ -280,6 +289,7 @@ const stashLevel4 = createLevel({
             description: "stash.level4.requirement1.description",
             successMessage: "stash.level4.requirement1.success",
             id: "stash-experiment",
+            checkStashNotEmpty: true,
         }),
         createRequirement({
             command: "git stash",

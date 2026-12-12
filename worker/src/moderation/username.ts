@@ -117,7 +117,14 @@ function hasMatch(matcher: RegExpMatcher, raw: string, normalized: string): bool
     return matcher.hasMatch(raw) || matcher.hasMatch(normalized);
 }
 
-export function checkUsername(raw: unknown): UsernameCheck {
+/**
+ * The shape rules alone: charset, length, and a key long enough to index. No word lists.
+ *
+ * This is all that signing in may ask of a name. The word lists and the reserved names grow over
+ * time, and an account made before a name was added keeps that name (only new claims are refused),
+ * so judging the name again at the door would lock its owner out for good with a "wrong password".
+ */
+function checkShape(raw: unknown): UsernameCheck {
     if (typeof raw !== "string") return { ok: false, reason: "charset" };
 
     const username = raw.trim();
@@ -129,6 +136,24 @@ export function checkUsername(raw: unknown): UsernameCheck {
     // A name of only underscores and dashes normalises to nothing, which would collide with
     // every other such name and index as an empty string.
     if (normalized.length < USERNAME_MIN_LENGTH) return { ok: false, reason: "needs_letter_or_digit" };
+
+    return { ok: true, username, normalized };
+}
+
+/**
+ * The key to look an existing account up by, or null when the input cannot be any account's name.
+ * For signing in; a name someone wants to take goes through `checkUsername`.
+ */
+export function usernameKey(raw: unknown): string | null {
+    const shape = checkShape(raw);
+    return shape.ok ? shape.normalized : null;
+}
+
+/** May this name be taken? The shape rules, then the reserved names and the word lists. */
+export function checkUsername(raw: unknown): UsernameCheck {
+    const shape = checkShape(raw);
+    if (!shape.ok) return shape;
+    const { username, normalized } = shape;
 
     if (leetVariants(normalized).some(variant => reserved.has(variant))) {
         return { ok: false, reason: "reserved" };

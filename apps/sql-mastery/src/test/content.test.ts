@@ -180,8 +180,18 @@ describe.each(ALL_LEVELS.map(entry => [entry.level.id, entry] as const))("level 
 /** Answers a learner could plausibly write. Each must pass or fail as listed. */
 const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     "select-all": {
-        pass: ["select * from products", "SELECT id, name, category, price, stock, released FROM products;"],
-        fail: ["SELECT name FROM products;", "SELECT * FROM customers;", "SELECT * FROM products LIMIT 5;"],
+        pass: [
+            "select * from products",
+            "SELECT id, name, category, price, stock, released FROM products;",
+            // "Every column" names no order.
+            "SELECT name, price, id, category, stock, released FROM products;",
+        ],
+        fail: [
+            "SELECT name FROM products;",
+            "SELECT * FROM customers;",
+            "SELECT * FROM products LIMIT 5;",
+            "SELECT name, price, id, category, stock, stock FROM products;",
+        ],
     },
     "pick-columns": {
         pass: ["SELECT p.name, p.price AS cost FROM products p;"],
@@ -842,6 +852,8 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     transaction: {
         pass: [
             "BEGIN TRANSACTION; INSERT INTO orders VALUES (31, 4, date('now'), 'pending'); INSERT INTO order_items VALUES (31, 4, 1, 20); UPDATE products SET stock = stock - 1 WHERE id = 4; COMMIT;",
+            // Letting SQLite number the order gives 31 as well: the newest order is 30 on both datasets.
+            "BEGIN; INSERT INTO orders (customer_id, ordered_at, status) VALUES (4, '2026-03-02', 'pending'); INSERT INTO order_items VALUES (last_insert_rowid(), 4, 1, 20.00); UPDATE products SET stock = stock - 1 WHERE id = 4; COMMIT;",
         ],
         fail: [
             // Right data, but not as one transaction.
@@ -893,9 +905,16 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     "foreign-key": {
         pass: [
             "CREATE TABLE wishlist (customer_id INTEGER REFERENCES customers, product_id INTEGER REFERENCES products, PRIMARY KEY (customer_id, product_id));",
+            // The task does not fix the order of the pair, and SQL names ignore case.
+            "CREATE TABLE wishlist (customer_id INTEGER NOT NULL REFERENCES customers (id), product_id INTEGER NOT NULL REFERENCES products (id), PRIMARY KEY (product_id, customer_id));",
+            "CREATE TABLE wishlist (Customer_ID INTEGER REFERENCES Customers (ID), Product_ID INTEGER REFERENCES Products (ID), PRIMARY KEY (customer_id, product_id));",
+            "CREATE TABLE wishlist (customer_id INTEGER, product_id INTEGER, FOREIGN KEY (customer_id) REFERENCES customers (id), FOREIGN KEY (product_id) REFERENCES products (id), PRIMARY KEY (customer_id, product_id));",
         ],
         fail: [
             "CREATE TABLE wishlist (customer_id INTEGER, product_id INTEGER, PRIMARY KEY (customer_id, product_id));",
+            // Points at the right table, but not at its key.
+            "CREATE TABLE wishlist (customer_id INTEGER REFERENCES customers (name), product_id INTEGER REFERENCES products (id), PRIMARY KEY (customer_id, product_id));",
+            "CREATE TABLE wishlist (customer_id INTEGER REFERENCES customers (id), product_id INTEGER REFERENCES products (id), PRIMARY KEY (customer_id));",
             "CREATE TABLE wishlist (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers (id), product_id INTEGER REFERENCES products (id));",
             "CREATE TABLE wishlist (customer_id INTEGER REFERENCES products (id), product_id INTEGER REFERENCES customers (id), PRIMARY KEY (customer_id, product_id));",
         ],
@@ -921,6 +940,43 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
         ],
     },
 };
+
+describe("answers given in several runs", () => {
+    // A learner runs one statement, looks at the table, then runs the next. In a level that changes
+    // data everything that ran is the answer, so the level's keyword may sit in an earlier run.
+    const STEP_BY_STEP: Record<string, string[]> = {
+        "alter-table": [
+            "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0;",
+            "SELECT * FROM customers;",
+            "UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';",
+        ],
+        transaction: [
+            "BEGIN;",
+            "INSERT INTO orders (id, customer_id, ordered_at, status) VALUES (31, 4, '2026-03-02', 'pending');",
+            "INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (31, 4, 1, 20.00);",
+            "UPDATE products SET stock = stock - 1 WHERE id = 4;",
+            "COMMIT;",
+        ],
+        rollback: ["BEGIN;", "DELETE FROM order_items;", "SELECT COUNT(*) FROM order_items;", "ROLLBACK;"],
+    };
+
+    for (const [id, history] of Object.entries(STEP_BY_STEP)) {
+        it(`${id} passes when its statements are run one at a time`, async () => {
+            const result = await grade(id, history);
+            expect(result.missingKeywords).toEqual([]);
+            expect(result.passed).toBe(true);
+        });
+    }
+
+    it("still wants the keyword of a query level in the query that answers it", async () => {
+        const result = await grade("distinct", [
+            "SELECT DISTINCT category FROM products;",
+            "SELECT category FROM products GROUP BY category;",
+        ]);
+        expect(result.passed).toBe(false);
+        expect(result.missingKeywords).toEqual(["DISTINCT"]);
+    });
+});
 
 describe("typical answers", () => {
     it("covers every level", () => {

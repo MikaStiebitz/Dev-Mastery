@@ -4,7 +4,7 @@ import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
 import { LayoutGrid } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { appHref, localize, MASTERY_APPS, type MasteryAppEntry } from "../registry";
+import { appHref, groupAppsByCategory, localize, MASTERY_APPS, type MasteryAppEntry } from "../registry";
 import { createAppTranslator, type AppStringKey } from "../strings";
 import { AppIcon } from "./AppIcon";
 import { HubMenuItem } from "./HubButton";
@@ -74,23 +74,31 @@ export function AppSwitcher({
             }>
             <HubMenuItem language={language} hubUrl={hubUrl} messages={messages} />
             <MenuSeparator />
-            <MenuLabel>{t("switcher.title")}</MenuLabel>
-            {live.map(app => {
-                const isCurrent = app.id === current;
+            {groupAppsByCategory(live).map(({ category, apps: group }, index) => {
+                const heading = localize(category.label, language);
                 return (
-                    <MenuItem key={app.id} asChild current={isCurrent}>
-                        <a href={appHref(app, { hubUrl, override: overrides?.[app.id] })}>
-                            <span className="border-gm-line bg-gm-deep text-gm-lime flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.65rem] border-2">
-                                <AppIcon name={app.icon} className="h-4 w-4" />
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col">
-                                <span className="text-gm-ink">{app.name}</span>
-                                <span className="text-gm-ink-dim truncate text-xs font-medium">
-                                    {isCurrent ? t("switcher.current") : localize(app.tagline, language)}
-                                </span>
-                            </span>
-                        </a>
-                    </MenuItem>
+                    <div key={category.id} role="group" aria-label={heading} className="flex flex-col gap-0.5">
+                        {index > 0 && <MenuSeparator />}
+                        <MenuLabel>{heading}</MenuLabel>
+                        {group.map(app => {
+                            const isCurrent = app.id === current;
+                            return (
+                                <MenuItem key={app.id} asChild current={isCurrent}>
+                                    <a href={appHref(app, { hubUrl, override: overrides?.[app.id] })}>
+                                        <span className="border-gm-line bg-gm-deep text-gm-lime flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.65rem] border-2">
+                                            <AppIcon name={app.icon} className="h-4 w-4" />
+                                        </span>
+                                        <span className="flex min-w-0 flex-1 flex-col">
+                                            <span className="text-gm-ink">{app.name}</span>
+                                            <span className="text-gm-ink-dim truncate text-xs font-medium">
+                                                {isCurrent ? t("switcher.current") : localize(app.tagline, language)}
+                                            </span>
+                                        </span>
+                                    </a>
+                                </MenuItem>
+                            );
+                        })}
+                    </div>
                 );
             })}
             {soon.length > 0 && <MenuSeparator />}

@@ -20,11 +20,15 @@ import { applyFix, fillBlanks } from "~/lib/check";
  *
  * (with `rustc` on the PATH, or RUSTC=/path/to/rustc). Without a toolchain it is skipped, and the
  * regular tests do not run it: ~250 compiles take a minute. The curated compiler messages in the course are abridged by
- * hand, so only the error *code* (E0382, …) is compared, not the text.
+ * hand, so the code and the headline (`error[E0382]: borrow of moved value: …`) are compared, not the rest.
+ * It compiles with the edition the Playground links use.
  */
 
 const exec = promisify(execFile);
 const RUSTC = process.env.RUSTC || "rustc";
+const EDITION = "2024";
+/** Compiles run side by side on a busy machine: the first ones can take a while. */
+const TIMEOUT = 120_000;
 
 function hasRustc(): boolean {
     try {
@@ -61,7 +65,7 @@ export function classify(program: string): Kind {
 async function build(program: string, kind: Exclude<Kind, "skip">): Promise<Built> {
     const dir = await mkdtemp(join(tmpdir(), "rust-mastery-"));
     await writeFile(join(dir, "main.rs"), program);
-    const args = ["--edition", "2021", "-A", "warnings", "--out-dir", dir, join(dir, "main.rs")];
+    const args = ["--edition", EDITION, "-A", "warnings", "--out-dir", dir, join(dir, "main.rs")];
     if (kind === "lib") args.unshift("--crate-type", "lib");
     try {
         await exec(RUSTC, args, { timeout: 60_000 });
@@ -86,6 +90,8 @@ async function run(binary: string): Promise<{ code: number; stdout: string; stde
 }
 
 const errorCode = (message: string) => /error\[(E\d{4})\]/.exec(message)?.[1];
+/** The first line of a compiler message, `error[E0382]: borrow of moved value: \`name\``, as rustc prints it. */
+const headline = (message: string) => message.split("\n").find(line => line.startsWith("error"));
 
 async function compiles(program: string): Promise<Built> {
     const kind = classify(program);
@@ -105,7 +111,7 @@ async function withBuild<T>(program: string, check: (built: Built) => Promise<T>
 const same = (a: string, b: string) => a.replace(/\s+$/g, "") === b.replace(/\s+$/g, "");
 
 describe.skipIf(!enabled)("every program of the course, against rustc", () => {
-    describe.concurrent("lessons", () => {
+    describe.concurrent("lessons", { timeout: TIMEOUT }, () => {
         for (const { level } of ALL_LEVELS) {
             level.lesson.forEach((block, index) => {
                 if (block.type !== "code" || classify(block.code) === "skip") return;
@@ -123,7 +129,7 @@ describe.skipIf(!enabled)("every program of the course, against rustc", () => {
         }
     });
 
-    describe.concurrent("tasks", () => {
+    describe.concurrent("tasks", { timeout: TIMEOUT }, () => {
         for (const { level } of ALL_LEVELS) {
             for (const task of level.tasks) {
                 const name = `${level.id}/${task.id} (${task.kind})`;
@@ -134,6 +140,7 @@ describe.skipIf(!enabled)("every program of the course, against rustc", () => {
                             if (expectation.kind === "error") {
                                 expect(built.ok, "should not compile").toBe(false);
                                 if (expectation.code) expect(built.stderr).toContain(`error[${expectation.code}]`);
+                                if (expectation.headline) expect(built.stderr).toContain(expectation.headline);
                                 return;
                             }
                             expect(built.ok, built.stderr).toBe(true);
@@ -154,7 +161,16 @@ describe.skipIf(!enabled)("every program of the course, against rustc", () => {
     });
 });
 
-type Expectation = { kind: "compiles"; output?: string } | { kind: "error"; code?: string } | { kind: "panic" };
+type Expectation =
+    | { kind: "compiles"; output?: string }
+    | { kind: "error"; code?: string; headline?: string }
+    | { kind: "panic" };
+
+const failsWith = (message: string): Expectation => ({
+    kind: "error",
+    code: errorCode(message),
+    headline: headline(message),
+});
 
 /** The programs of a task, with what a real compiler has to say about each. */
 function expectations(task: Task): [label: string, program: string, expectation: Expectation][] {
@@ -176,20 +192,16 @@ function expectations(task: Task): [label: string, program: string, expectation:
             ];
         }
         case "lines":
-            return [["is rejected as the lesson says", task.code, { kind: "error", code: errorCode(task.error) }]];
+            return [["is rejected as the lesson says", task.code, failsWith(task.error)]];
         case "fix": {
             const out: ReturnType<typeof expectations> = [
-                ["is broken as the lesson says", task.code, { kind: "error", code: errorCode(task.error) }],
+                ["is broken as the lesson says", task.code, failsWith(task.error)],
             ];
             task.options.forEach((option, index) => {
                 const patched = applyFix(task.code, task.target, option.code);
                 if (option.ok) out.push([`option ${index} fixes it`, patched, { kind: "compiles" }]);
                 else if (option.message)
-                    out.push([
-                        `option ${index} fails as shown`,
-                        patched,
-                        { kind: "error", code: errorCode(option.message) },
-                    ]);
+                    out.push([`option ${index} fails as shown`, patched, failsWith(option.message)]);
             });
             return out;
         }
@@ -197,16 +209,23 @@ function expectations(task: Task): [label: string, program: string, expectation:
             const program = task.lines.join("\n");
             return [["the right order compiles", program, { kind: "compiles", output: task.output }]];
         }
-        case "blank":
-            return [
-                [
-                    "the filled program compiles",
-                    fillBlanks(
-                        task.code,
-                        task.blanks.map(blank => blank.accept[0] ?? ""),
-                    ),
-                    { kind: "compiles" },
-                ],
+        case "blank": {
+            // Every accepted word has to compile, not only the first one.
+            const first = task.blanks.map(blank => blank.accept[0] ?? "");
+            const out: ReturnType<typeof expectations> = [
+                ["the filled program compiles", fillBlanks(task.code, first), { kind: "compiles" }],
             ];
+            task.blanks.forEach((blank, gap) =>
+                blank.accept.slice(1).forEach(word => {
+                    const values = first.map((value, index) => (index === gap ? word : value));
+                    out.push([
+                        `gap ${gap + 1} also takes ${JSON.stringify(word)}`,
+                        fillBlanks(task.code, values),
+                        { kind: "compiles" },
+                    ]);
+                }),
+            );
+            return out;
+        }
     }
 }

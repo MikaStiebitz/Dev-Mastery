@@ -2,6 +2,7 @@ import { defineApp, type CourseConfig } from "@mastery/app/defineApp";
 
 import { COURSE_LEVELS, type CourseId } from "~/content";
 import type { PythonLevel } from "~/content/types";
+import { PYTHON_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * Python Mastery as the platform sees it: three courses (beginner, advanced, pro), the first-visit
@@ -45,13 +46,14 @@ export const pythonApp = defineApp({
             tier: "pro",
             title: { en: "Python Pro", de: "Python Pro" },
             description: {
-                en: "Closures, decorators, generators, context managers, dataclasses and the algorithms behind fast code.",
-                de: "Closures, Dekoratoren, Generatoren, Context Manager, Dataclasses und die Algorithmen hinter schnellem Code.",
+                en: "Closures, decorators, generators, context managers, dataclasses, pattern matching and caching.",
+                de: "Closures, Decorators, Generatoren, Kontextmanager, Dataclasses, Pattern Matching und Caching.",
             },
             levels: levelsOf("pro"),
         },
     ],
     placement: {
+        quiz: PYTHON_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "slicing",

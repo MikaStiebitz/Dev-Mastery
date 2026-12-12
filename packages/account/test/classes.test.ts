@@ -156,7 +156,7 @@ describe("the role, through the engine", () => {
         expect(result).toEqual({ ok: true, role: "teacher" });
         expect(fetch.mock.calls.some((_, i) => call(fetch, i).url.endsWith("/v1/account/role"))).toBe(true);
         expect(instance.getSnapshot().role).toBe("teacher");
-        expect(localStorage.getItem("sql-mastery-role")).toBe("teacher");
+        expect(localStorage.getItem("dev-mastery-role")).toBe("teacher");
         stop();
         localStorage.clear();
     });
@@ -177,7 +177,7 @@ describe("the role, through the engine", () => {
         const before = fetch.mock.calls.length;
         instance.adoptRole("teacher");
         expect(instance.getSnapshot().role).toBe("teacher");
-        expect(localStorage.getItem("sql-mastery-role")).toBe("teacher");
+        expect(localStorage.getItem("dev-mastery-role")).toBe("teacher");
         expect(fetch.mock.calls.length).toBe(before);
         stop();
         localStorage.clear();

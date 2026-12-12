@@ -1,4 +1,4 @@
-import { asRecord, got, header, L, listIds, loginAs, nextLink, objective, responseHeader, sameList, sameSet, seenIds, tokenOf, truth } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, tokenOf, truth, unchanged } from "./dsl";
 import type { Ctx, ExamDef, ExamTask } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 import type { Exchange } from "~/sim/session";
@@ -44,7 +44,7 @@ const beginnerPool: ExamTask[] = [
     slot(1, 20, {
         id: "b1-author-books",
         title: L("An author's books", "Die Bücher einer Autorin"),
-        story: L("A reader wants everything by author 5.", "Eine Leserin will alles von Autorin 5."),
+        story: L("A reader wants everything by author 5.", "Eine Leserin will alles von Autor 5."),
         goal: L("List exactly the books of author 5.", "Liste genau die Bücher von Autor 5 auf."),
         docs: ["list-books", "authors"],
         starter: { method: "GET", url: "/books" },
@@ -143,12 +143,8 @@ const beginnerPool: ExamTask[] = [
             objective("rating", L("Book 8 has the rating 4.9", "Buch 8 hat die Bewertung 4,9"), c => c.world.books.find(book => book.id === 8)?.rating === 4.9),
             objective(
                 "rest",
-                L("Its title, year and copies are unchanged", "Titel, Jahr und Exemplare sind unverändert"),
-                c => {
-                    const now = c.world.books.find(book => book.id === 8);
-                    const before = c.baseline.books.find(book => book.id === 8);
-                    return Boolean(now && before && now.title === before.title && now.year === before.year && now.copies === before.copies);
-                },
+                L("Everything else about book 8 is unchanged", "Alles andere an Buch 8 ist unverändert"),
+                c => unchanged(c, 8, ["rating"]),
             ),
         ],
         solve: api => void api.send("PATCH", "/books/8", { json: { rating: 4.9 } }),
@@ -196,11 +192,7 @@ const beginnerPool: ExamTask[] = [
             objective(
                 "followed",
                 L("The address from Location was requested (200)", "Die Adresse aus Location wurde angefragt (200)"),
-                c => {
-                    const move = got(c, "GET", "/catalog", 302)[0];
-                    const target = move ? responseHeader(move, "location") : undefined;
-                    return Boolean(move && target) && c.exchanges.some(entry => entry.id > move!.id && entry.status === 200 && entry.path === target);
-                },
+                c => got(c, "GET", "/catalog", 302).some(move => followed(c, move)),
             ),
         ],
         solve: api => {
@@ -221,7 +213,7 @@ const advancedPool: ExamTask[] = [
         docs: ["login", "me"],
         starter: { method: "POST", url: "/auth/login" },
         expected: [401, 422],
-        objectives: [objective("me", L("/me answered 200 for Grace", "/me antwortete mit 200 für Grace"), c => got(c, "GET", "/me", 200).some(entry => asRecord(entry.json)?.email === "grace@example.com" && (header(entry, "authorization") ?? "").startsWith("Bearer ")))],
+        objectives: [objective("me", L("/me answered 200 for Grace", "/me antwortete mit 200 für Grace"), c => got(c, "GET", "/me", 200).some(entry => asRecord(entry.json)?.email === "grace@example.com" && Boolean(bearerOf(entry))))],
         solve: api => void api.send("GET", "/me", { headers: loginAs(api, "grace@example.com", "pages-2") }),
     }),
     slot(1, 20, {
@@ -263,12 +255,10 @@ const advancedPool: ExamTask[] = [
         objectives: [
             objective(
                 "all",
-                L("Every event was read, with limit=5", "Jedes Ereignis wurde gelesen, mit limit=5"),
+                L("Every event came from a request with limit=5", "Jedes Ereignis kam aus einem Request mit limit=5"),
                 c => {
-                    const reads = got(c, "GET", "/events");
-                    const seen = new Set<string>();
-                    for (const entry of reads) for (const item of (asRecord(entry.json)?.data as unknown[]) ?? []) seen.add(String(asRecord(item)?.id));
-                    return reads.length > 0 && reads.every(entry => entry.query.limit === "5") && c.world.events.every(event => seen.has(event.id));
+                    const seen = eventsSeen(c, "5");
+                    return c.world.events.every(event => seen.has(event.id));
                 },
             ),
         ],
@@ -347,7 +337,12 @@ const advancedPool: ExamTask[] = [
         starter: { method: "GET", url: "/flaky" },
         objectives: [
             objective("ok", L("/flaky answered 200", "/flaky antwortete mit 200"), c => got(c, "GET", "/flaky", 200).length > 0),
-            objective("waited", L("You waited after every 503", "Du hast nach jeder 503 gewartet"), c => c.history.every((entry, index) => !(entry.kind === "request" && entry.status === 503 && c.history[index + 1]?.kind === "request"))),
+            objective(
+                "waited",
+                L("After every 503 you waited at least as long as Retry-After says", "Nach jeder 503 hast du mindestens so lange gewartet, wie Retry-After sagt"),
+                c => patientAfter(c, 503),
+                c => rushedAfter(c, 503),
+            ),
         ],
         solve: api => {
             for (let tries = 0; tries < 6; tries += 1) {
@@ -367,7 +362,7 @@ const advancedPool: ExamTask[] = [
         expected: [401, 422],
         objectives: [
             objective("once", L("Grace has exactly one active loan of book 8", "Grace hat genau eine aktive Ausleihe von Buch 8"), c => c.world.loans.filter(loan => loan.user_id === 2 && loan.book_id === 8 && loan.status === "active").length === 1),
-            objective("replayed", L("The repeat was answered with the first answer", "Die Wiederholung wurde mit der ersten Antwort beantwortet"), c => c.exchanges.some(entry => responseHeader(entry, "idempotent-replayed") === "true")),
+            objective("replayed", L("The repeat was answered with the first answer", "Die Wiederholung wurde mit der ersten Antwort beantwortet"), c => c.exchanges.some(entry => entry.status === 201 && responseHeader(entry, "idempotent-replayed") === "true")),
         ],
         solve: api => {
             const options = { headers: { ...loginAs(api, "grace@example.com", "pages-2"), "Idempotency-Key": "grace-8" }, json: { book_id: 8 } };
@@ -386,14 +381,14 @@ const advancedPool: ExamTask[] = [
         expected: [401, 400],
         starter: { method: "POST", url: "/oauth/token" },
         objectives: [
-            objective("expired", L("/me answered 401 after the expiry", "/me antwortete nach dem Ablauf mit 401"), c => got(c, "GET", "/me", 401).length > 0),
+            objective("expired", L("/me answered 401 after the expiry", "/me antwortete nach dem Ablauf mit 401"), c => got(c, "GET", "/me", 401).some(entry => errorCode(entry) === "token_expired")),
             objective(
                 "again",
                 L("/me answered 200 with the refreshed token", "/me antwortete mit 200 mit dem erneuerten Token"),
                 c => {
                     const refresh = got(c, "POST", "/oauth/token", 200).find(entry => entry.request.body.includes("grant_type=refresh_token"));
                     const token = refresh ? tokenOf(refresh) : undefined;
-                    return Boolean(token) && got(c, "GET", "/me", 200).some(entry => entry.id > refresh!.id && header(entry, "authorization") === `Bearer ${token}`);
+                    return Boolean(token) && got(c, "GET", "/me", 200).some(entry => entry.id > refresh!.id && bearerOf(entry) === token);
                 },
             ),
         ],
@@ -542,7 +537,7 @@ const proPool: ExamTask[] = [
 export const EXAMS: Record<"beginner" | "advanced" | "pro", ExamDef> = {
     beginner: {
         course: "beginner",
-        title: L("Final exam: HTTP & REST basics", "Abschlussprüfung: HTTP & REST Grundlagen"),
+        title: L("Final exam: HTTP & REST basics", "Abschlussprüfung: HTTP- & REST-Grundlagen"),
         intro: L("Five tasks, one from each topic. Read the goal, build the request, send it. No lessons, no step list.", "Fünf Aufgaben, je eine pro Thema. Lies das Ziel, bau den Request, schick ihn ab. Keine Lektionen, keine Schrittliste."),
         minutes: 30,
         passPercent: 70,

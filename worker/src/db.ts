@@ -21,6 +21,7 @@ import type {
     TeacherClassSummary,
 } from "./types";
 import { unlockedAchievements } from "./achievements";
+import { allLevelRefs, totalLevelCount } from "./catalog";
 import {
     ARCADE_TOP_COUNT,
     TOP_COUNT,
@@ -33,7 +34,7 @@ import {
     type Profile,
     type Snapshot,
 } from "./leaderboard";
-import { deriveState } from "./ledger";
+import { MAX_UNKNOWN_ROWS, catalogLedgerKeys, deriveState, isCatalogSubject } from "./ledger";
 import { CLASS_LIMITS, CODE_ATTEMPTS, generateCode, parseStoredRules, rulesView, type ClassPatch } from "./classroom";
 import { classLevels, type AttemptReport, type CompletionStats } from "./apps";
 import {
@@ -66,6 +67,8 @@ export interface SessionUser {
     role: Role;
     /** When this session was made: a purchase without a password asks for a recent sign-in. */
     sessionCreatedAt: number;
+    /** When this session ends, unix seconds. Pushed back while the session is in use (`renewSession`). */
+    expiresAt: number;
 }
 
 interface EventRecord {
@@ -166,7 +169,7 @@ export async function findSessionUser(db: D1Database, tokenHash: string): Promis
     const row = await db
         .prepare(
             `SELECT u.id AS userId, u.username, u.created_at AS createdAt, u.egg_awarded_at AS eggAwardedAt,
-                    u.role, s.created_at AS sessionCreatedAt
+                    u.role, s.created_at AS sessionCreatedAt, s.expires_at AS expiresAt
                FROM sessions s JOIN users u ON u.id = s.user_id
               WHERE s.token_hash = ?1 AND s.expires_at > unixepoch()
               LIMIT 1`,
@@ -174,6 +177,19 @@ export async function findSessionUser(db: D1Database, tokenHash: string): Promis
         .bind(tokenHash)
         .first<SessionUser>();
     return row;
+}
+
+/**
+ * Push a session's end back, so someone who keeps using the apps stays signed in instead of being
+ * thrown out a fixed time after signing in. Only a live session: an expired one stays expired.
+ */
+export async function renewSession(db: D1Database, tokenHash: string, expiresAt: number): Promise<void> {
+    await db
+        .prepare(
+            "UPDATE sessions SET expires_at = ?2 WHERE token_hash = ?1 AND expires_at > unixepoch() AND expires_at < ?2",
+        )
+        .bind(tokenHash, expiresAt)
+        .run();
 }
 
 export async function deleteSession(db: D1Database, tokenHash: string): Promise<void> {
@@ -297,11 +313,18 @@ function chunks<T>(items: readonly T[], size: number): T[][] {
     return out;
 }
 
+/**
+ * The overall board: every visible account's score as a histogram, and the top rows in order.
+ *
+ * A tie goes to whoever reached the score first, so `last_at` is when the account last gained score,
+ * not when it last did anything: a theme bought or a minigame played after the last level is a row
+ * too, and counting it moved a player behind everyone who tied with them later.
+ */
 const OVERALL_SQL = `WITH totals AS MATERIALIZED (
          SELECT user_id,
                 SUM(score_delta)        AS score,
                 SUM(kind = 'level')     AS levels,
-                MAX(accepted_at)        AS last_at
+                MAX(CASE WHEN score_delta > 0 THEN accepted_at END) AS last_at
            FROM events
           GROUP BY user_id
          HAVING SUM(score_delta) > 0
@@ -465,7 +488,9 @@ async function loadProfiles(
         for (const [id, f] of facts) {
             const profile = profiles[id]!;
             profile.score = f.score;
-            profile.levels = f.levels.size;
+            // Levels the game has, like the achievements below: a row for a level the catalog does
+            // not know (kept at no reward, see `MAX_UNKNOWN_ROWS`) is not a level cleared.
+            profile.levels = [...f.levels].filter(subject => isCatalogSubject("level", subject)).length;
             profile.bests = f.bests;
             profile.achievements = unlockedAchievements({
                 levels: f.levels,
@@ -516,8 +541,19 @@ export async function loadSnapshot(db: D1Database): Promise<Snapshot> {
     const draft = buildSnapshot(buckets, top, new Date(), 0, { arcade: arcadeData });
     const { profiles, rowsRead } = await loadProfiles(db, listedAccountIds(draft));
 
+    // The aggregate counts every level row, which SQL cannot check against the catalog. Everyone on
+    // the list has a profile built from their own rows, and that count is the one shown: otherwise
+    // an account could claim invented levels at no reward and be listed with more levels than the
+    // game has.
+    const levelCap = totalLevelCount();
+    const listed = draft.top.map(entry => ({
+        ...entry,
+        levels: profiles[entry.id]?.levels ?? Math.min(entry.levels, levelCap),
+    }));
+
     return {
         ...draft,
+        top: listed,
         profiles,
         rowsRead: (overall?.meta?.rows_read ?? 0) + (arcade?.meta?.rows_read ?? 0) + rowsRead,
     };
@@ -545,7 +581,13 @@ export async function loadCurrentAccounts(
     return out;
 }
 
-/** One account's own total and whether it has hidden itself. Cheap: its rows only. */
+/** The catalog's levels as one JSON parameter, for `json_each` (never one bound parameter per level). */
+const LEVEL_REFS_JSON = JSON.stringify(allLevelRefs());
+
+/**
+ * One account's own total and whether it has hidden itself. Cheap: its rows only. Levels are the
+ * ones the game has, counted as the board counts everyone else's.
+ */
 export async function loadOwnStanding(
     db: D1Database,
     userId: number,
@@ -553,11 +595,11 @@ export async function loadOwnStanding(
     const row = await db
         .prepare(
             `SELECT COALESCE(SUM(e.score_delta), 0) AS score,
-                    COALESCE(SUM(e.kind = 'level'), 0) AS levels,
+                    COALESCE(SUM(e.kind = 'level' AND e.subject IN (SELECT value FROM json_each(?2))), 0) AS levels,
                     (SELECT leaderboard_hidden FROM users WHERE id = ?1) AS hidden
                FROM events e WHERE e.user_id = ?1`,
         )
-        .bind(userId)
+        .bind(userId, LEVEL_REFS_JSON)
         .first<{ score: number; levels: number; hidden: number }>();
     return { score: row?.score ?? 0, levels: row?.levels ?? 0, hidden: (row?.hidden ?? 0) === 1 };
 }
@@ -569,6 +611,9 @@ export async function setLeaderboardHidden(db: D1Database, userId: number, hidde
         .bind(userId, hidden ? 1 : 0)
         .run();
 }
+
+/** Every key the catalog defines, as one JSON parameter for `json_each`. */
+const CATALOG_KEYS_JSON = JSON.stringify(catalogLedgerKeys());
 
 export interface CommitInput {
     userId: number;
@@ -623,6 +668,38 @@ export async function commitBatch(db: D1Database, input: CommitInput): Promise<v
                         row.multiplier,
                         row.imported ? 1 : 0,
                         occurredAt,
+                    ),
+            );
+        } else if (!isCatalogSubject(row.kind, row.subject)) {
+            // Content the catalog does not know: the one kind of row whose keys the catalog does not
+            // bound. `foldEvents` already counted them; the count here is the guarantee, as with the
+            // balance above, so requests arriving together cannot grow a ledger past its bound. The
+            // catalog's keys go in as one JSON parameter, and only this rare kind of row pays for
+            // the count: a level the game has is inserted as before.
+            statements.push(
+                db
+                    .prepare(
+                        `INSERT INTO events (user_id, key, seq, kind, subject, score_delta, coins_delta,
+                                             multiplier, imported, occurred_at)
+                         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10
+                          WHERE (SELECT COUNT(*) FROM events
+                                  WHERE user_id = ?1
+                                    AND key NOT IN (SELECT value FROM json_each(?11))) < ?12
+                         ON CONFLICT(user_id, key) DO NOTHING`,
+                    )
+                    .bind(
+                        input.userId,
+                        row.key,
+                        seq,
+                        row.kind,
+                        row.subject,
+                        row.scoreDelta,
+                        row.coinsDelta,
+                        row.multiplier,
+                        row.imported ? 1 : 0,
+                        occurredAt,
+                        CATALOG_KEYS_JSON,
+                        MAX_UNKNOWN_ROWS,
                     ),
             );
         } else {

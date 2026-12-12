@@ -4,7 +4,7 @@ import { newlyEarned } from "@mastery/app/achievements";
 import { starsFor } from "@mastery/app/progress";
 import { ArrowRight, BookOpen, Lock, PartyPopper, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { terminalApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
@@ -52,6 +52,12 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
     const locked = hydrated && !isLevelUnlocked(terminalApp, progress, level.id);
     const next = afterLevel(level.id);
     const total = entry ? terminalApp.courseLevels(entry.course).length : 0;
+    const nextLink = useRef<HTMLAnchorElement>(null);
+    // The banner appears above the task, often out of sight on a phone: bring it into view with the
+    // way on in focus, so Enter goes to the next level.
+    useEffect(() => {
+        if (completion) nextLink.current?.focus();
+    }, [completion]);
 
     if (locked) {
         return (
@@ -107,7 +113,7 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
                                 </p>
                             ) : null}
                         </div>
-                        <Link href={next.href} className="btn-arcade btn-arcade-night">
+                        <Link ref={nextLink} href={next.href} className="btn-arcade btn-arcade-night">
                             {next.kind === "level" ? t("level.next") : next.kind === "exam" ? t("level.takeExam") : t("level.toCourse")}
                             <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         </Link>

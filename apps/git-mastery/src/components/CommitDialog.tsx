@@ -127,14 +127,14 @@ export function CommitDialog({ controller }: CommitDialogProps = {}) {
                     {hasEmojiCommits && emojiSuggestions.length > 0 && (
                         <div className="mt-4">
                             <div className="mb-2 flex items-center justify-between gap-2">
-                                <span className="text-gm-ink-soft text-sm font-semibold">Suggested emojis:</span>
+                                <span className="text-gm-ink-soft text-sm font-semibold">{t("commit.suggestedEmojis")}</span>
                                 <Button
                                     variant="ghost"
                                     size="sm"
                                     aria-pressed={showEmojiSuggestions}
                                     onClick={() => setShowEmojiSuggestions(!showEmojiSuggestions)}>
                                     <Smile className="h-4 w-4" aria-hidden="true" />
-                                    {showEmojiSuggestions ? "Hide" : "Show"}
+                                    {showEmojiSuggestions ? t("commit.hideEmojis") : t("commit.showEmojis")}
                                 </Button>
                             </div>
 

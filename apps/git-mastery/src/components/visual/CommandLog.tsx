@@ -42,6 +42,7 @@ export function CommandLog({
         <div
             ref={scrollRef}
             role="log"
+            dir="ltr"
             aria-label={rest["aria-label"]}
             className={`gm-inset gm-scroll overflow-auto px-3 py-2 [font-family:var(--font-code)] text-[12px] leading-[1.6] text-[var(--term-text)] ${className}`}
             style={
@@ -57,10 +58,12 @@ export function CommandLog({
                 } as CSSProperties
             }>
             {lines.length === 0 && emptyText ? (
-                <p className="text-gm-ink-dim font-sans">{emptyText}</p>
+                <p dir="auto" className="text-gm-ink-dim font-sans">
+                    {emptyText}
+                </p>
             ) : (
                 lines.map((line, i) => (
-                    <div key={i} className="break-words whitespace-pre-wrap">
+                    <div key={i} className="[unicode-bidi:plaintext] break-words whitespace-pre-wrap">
                         {formatter.renderTerminalOutput(line)}
                     </div>
                 ))

@@ -105,8 +105,8 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         id: "user-input",
         title: { en: "Asking the user", de: "Eingaben abfragen" },
         lesson: {
-            en: "`input()` waits for the user to type a line and returns it as **text**, even if it looks like a number. Convert it with `int()` for whole numbers or `float()` for decimals:\n\n```python\nname = input()\nage = int(input())\nheight = float(input())\nprint(f'{name} is {age + 1} next year')\n```\n\nEvery `input()` call reads the next line. Without a conversion `'3' + '4'` would be `'34'`, not `7`. In these tasks, call `input()` without a prompt text: a prompt would be part of the output and the output has to match exactly.",
-            de: "`input()` wartet, bis der Nutzer eine Zeile tippt, und liefert sie als **Text** zurück, auch wenn sie wie eine Zahl aussieht. Mit `int()` wandelst du in eine ganze Zahl um, mit `float()` in eine Dezimalzahl:\n\n```python\nname = input()\nage = int(input())\nheight = float(input())\nprint(f'{name} ist nächstes Jahr {age + 1}')\n```\n\nJeder `input()`-Aufruf liest die nächste Zeile. Ohne Umwandlung wäre `'3' + '4'` gleich `'34'`, nicht `7`. Rufe `input()` in diesen Aufgaben ohne Eingabetext auf: Der Text würde mit ausgegeben, und die Ausgabe muss genau stimmen.",
+            en: "`input()` waits for the user to type a line and returns it as **text**, even if it looks like a number. Convert it with `int()` for whole numbers or `float()` for decimals:\n\n```python\nname = input()\nage = int(input())\nheight = float(input())\nprint(f'{name} is {age + 1} next year')\n```\n\nEvery `input()` call reads the next line. Without a conversion `'3' + '4'` would be `'34'`, not `7`. You can put a question in the brackets, like `input('Your name? ')`. It is shown before the program waits, and the tests ignore it: they only compare what you `print()`.",
+            de: "`input()` wartet, bis der Nutzer eine Zeile tippt, und liefert sie als **Text** zurück, auch wenn sie wie eine Zahl aussieht. Mit `int()` wandelst du in eine ganze Zahl um, mit `float()` in eine Dezimalzahl:\n\n```python\nname = input()\nage = int(input())\nheight = float(input())\nprint(f'{name} ist nächstes Jahr {age + 1}')\n```\n\nJeder `input()`-Aufruf liest die nächste Zeile. Ohne Umwandlung wäre `'3' + '4'` gleich `'34'`, nicht `7`. Du kannst eine Frage in die Klammern schreiben, etwa `input('Wie heißt du? ')`. Sie erscheint, bevor das Programm wartet, und die Tests ignorieren sie: Sie vergleichen nur, was du mit `print()` ausgibst.",
         },
         task: {
             en: "Read a name, then a price (a decimal like `2.5`), then a quantity (a whole number), each on its own line. Print `<name>: <price * quantity>`, for example `Tea: 10.0`.",
@@ -266,8 +266,8 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             de: "Eine `for`-Schleife führt ihren Block einmal für jeden Wert einer Folge aus. `range(n)` liefert 0 bis n-1, und `range(a, b)` liefert a bis b-1:\n\n```python\nfor i in range(3):\n    print(i)          # 0, 1, 2\n\ntotal = 0\nfor i in range(1, 4):\n    total += i        # addiert 1, 2, 3\nprint(total)          # 6\n```\n\nDer Endwert ist nie dabei. Nimm `for`, wenn du weißt, wie viele Runden du brauchst. Mit `total = 0` vor der Schleife zu starten und darin draufzuaddieren ist der klassische Weg, etwas aufzusummieren.",
         },
         task: {
-            en: "Read a whole number `n` and print the sum of all whole numbers from 1 to n, including n. For n = 4 that is 1 + 2 + 3 + 4 = 10, for n = 0 it is 0.",
-            de: "Lies eine ganze Zahl `n` und gib die Summe aller ganzen Zahlen von 1 bis n aus, n eingeschlossen. Für n = 4 sind das 1 + 2 + 3 + 4 = 10, für n = 0 ist es 0.",
+            en: "Read a whole number `n` and, with a `for` loop, add up all whole numbers from 1 to n, including n. Print the sum. For n = 4 that is 1 + 2 + 3 + 4 = 10, for n = 0 it is 0.",
+            de: "Lies eine ganze Zahl `n` und addiere mit einer `for`-Schleife alle ganzen Zahlen von 1 bis n, n eingeschlossen. Gib die Summe aus. Für n = 4 sind das 1 + 2 + 3 + 4 = 10, für n = 0 ist es 0.",
         },
         starter: `# Print 1 + 2 + ... + n\nn = int(input())\ntotal = 0\n`,
         solution: `n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)`,

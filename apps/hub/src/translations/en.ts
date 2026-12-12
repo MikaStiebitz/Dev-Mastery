@@ -1,3 +1,5 @@
+import { overviewEn } from "./overview";
+
 /**
  * The hub's English strings, which are also the fallback and the source of the key type. German
  * (de.ts) must have exactly the same keys; src/test/translations.test.ts checks that.
@@ -6,11 +8,13 @@
  * every language.
  */
 export const en = {
+    ...overviewEn,
     "meta.title": "Dev Mastery: learn Git, SQL and more by playing",
     "meta.description":
         "Browser games that teach real developer tools: type real Git commands, write real SQL against SQLite. Free, no install, no account needed.",
 
     "nav.label": "Main",
+    "nav.skip": "Skip to content",
     "nav.games": "Games",
     "nav.source": "Source code",
     "nav.language": "Language",
@@ -66,13 +70,16 @@ export const en = {
     "hero.allGames": "All games",
 
     "games.title": "Pick your game",
-    "games.intro": "Every game runs on its own, here and on its own domain. Your account works in all of them.",
+    "games.intro": "Every game runs on its own, right here on devmastery.org. Your account works in all of them.",
     "games.play": "Play {game}",
     "games.continue": "Continue {game}",
     "games.ownDomain": "Also at {domain}",
-    "games.progressGit": "{count} levels cleared · {coins} coins",
-    "games.progressSql": "{count} levels cleared · {stars} stars",
-    "games.progressOne": "1 level cleared",
+    "games.levels.one": "1 level cleared",
+    "games.levels.other": "{count} levels cleared",
+    "games.coins.one": "1 coin",
+    "games.coins.other": "{count} coins",
+    "games.stars.one": "1 star",
+    "games.stars.other": "{count} stars",
     "games.fresh": "Not started yet",
 
     "git.pitch":
@@ -90,12 +97,21 @@ export const en = {
     "rust.pitch":
         "Think like the compiler. Predict what a program prints, find the line the borrow checker rejects and pick the fix; every wrong answer shows the real rustc message. No download, it works offline.",
     "rust.facts": "Ownership and borrowing puzzles · rustc messages · 3 courses · exam + certificate",
+    "math.pitch":
+        "From fractions to eigenvalues. Drag points and graphs in real coordinate systems, every task comes with fresh numbers and is checked by computing, and the calculator joins in once the math gets serious.",
+    "math.facts": "Grade 5 to university · interactive graphs · calculator · 10 courses · exams + certificates",
     "python.pitch":
         "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
     "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",
     "agentic.pitch":
         "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
-    "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 3 courses · exam + certificate",
+    "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 4 courses · tool directory · exam + certificate",
+    "robotics.pitch":
+        "The theory behind robots, hands-on: pick resistors for real circuits, drive an H-bridge, rotate coordinate frames, steer a robot arm and solve its inverse kinematics, program a wheeled robot and tune a PID controller on a live simulation. A built-in calculator for the maths.",
+    "robotics.facts": "Electronics to inverse kinematics and PID · live simulations · calculator · 3 courses · exam + certificate",
+    "network.pitch":
+        "Build networks in your browser: type commands into simulated routers and switches, plug in PCs, set up VLANs, trunks, OSPF, DHCP, ACLs and NAT, and watch the topology change. Every lab is checked against the live network, and subnetting drills train the maths until it is quick.",
+    "network.facts": "Simulated router and switch consoles · live topology · subnetting drills · 3 courses · exam + certificate",
     "api.pitch":
         "Send real-looking HTTP requests to a practice server that lives in your browser. Read status codes, headers and JSON, log in with tokens, page through lists, handle retries and webhooks and ask for exactly the data you need with GraphQL. Tasks are checked against the server's data, and a hidden second dataset catches copied answers.",
     "api.facts": "Practice server in the browser · request and response side by side · 3 courses · exam + certificate",
@@ -106,19 +122,18 @@ export const en = {
 
     "progress.title": "Your progress",
     "progress.intro":
-        "Every app in one place. Without an account this is what this browser saved; signed in, your account joins in, on every device.",
-    "progress.total": "{count} levels cleared in {apps} apps",
+        "Every app at a glance: how far you are, per difficulty, and what you played last. Without an account this is what this browser saved; signed in, your account joins in, on every device.",
     "progress.none": "Nothing played yet. Pick an app and type your first command.",
     "progress.fromDevice": "on this device",
     "progress.fromAccount": "in your account",
     "account.title": "Your account",
     "account.intro":
-        "Optional, and one for every Mastery app. Sign in here once: SQL Mastery and the apps to come pick it up on this site.",
-    "account.sharedNote": "Already have an account from Git Mastery or SQL Mastery? Sign in with it here.",
+        "Optional, and one for every Mastery app. Sign in here once and you are signed in to every app on this site.",
+    "account.sharedNote": "Already have an account from one of the apps? Sign in with it here.",
     "account.signedInAs": "Signed in as {name}",
-    "account.adoptNote": "SQL Mastery and the apps to come use this sign-in on devmastery.org automatically.",
+    "account.adoptNote": "Every app on devmastery.org uses this sign-in automatically.",
     "account.gitNote":
-        "Git Mastery asks you to sign in there once more, so it can merge this device's progress with your account.",
+        "If this device has Git Mastery progress that is not in your account yet, Git Mastery asks once how to combine them.",
     "account.refresh": "Refresh",
     "account.loading": "Loading your progress…",
     "account.offline": "Could not reach the server. Showing the progress on this device.",
@@ -146,6 +161,7 @@ export const en = {
     "update.reload": "Reload",
     "update.dismiss": "Later",
 
+    "notFound.meta": "Page not found",
     "notFound.title": "Game over",
     "notFound.body": "This page does not exist. Maybe it is a game that is not in the cabinet yet.",
     "notFound.home": "Back to the arcade",

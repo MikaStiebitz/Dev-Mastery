@@ -102,7 +102,8 @@ export class ResetCommand implements Command {
         if (!result.ok) return result.error;
 
         if (quiet) return [];
-        if (mode === "hard" || mode === "merge" || mode === "keep") return [headIsNowAt(repo)];
+        // Only --hard reports where HEAD ended up; --merge and --keep say nothing.
+        if (mode === "hard") return [headIsNowAt(repo)];
         if (mode === "mixed") return this.unstagedAfterReset(context);
         return [];
     }

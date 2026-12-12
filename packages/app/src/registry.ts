@@ -25,6 +25,9 @@ export type AppIconName =
     | "python"
     | "cog"
     | "bot"
+    | "sigma"
+    | "cpu"
+    | "network"
     | "home";
 
 /**
@@ -38,11 +41,32 @@ export interface ProgressLocation {
     format: "git" | "levels";
 }
 
+/**
+ * The groups the apps are listed under (the app switcher, the hub's apps menu), so eleven apps read
+ * as a few shelves instead of one long row. Few and broad on purpose: a group of one is not a group.
+ */
+export type AppCategoryId = "tools" | "code" | "web" | "science";
+
+export interface AppCategory {
+    id: AppCategoryId;
+    label: Localized;
+}
+
+/** The groups in the order they are listed. Every app belongs to exactly one. */
+export const APP_CATEGORIES: readonly AppCategory[] = [
+    { id: "tools", label: { en: "Tools & infrastructure", de: "Tools & Infrastruktur" } },
+    { id: "code", label: { en: "Programming & AI", de: "Programmieren & KI" } },
+    { id: "web", label: { en: "Web & data", de: "Web & Daten" } },
+    { id: "science", label: { en: "Science & engineering", de: "Wissenschaft & Technik" } },
+];
+
 export interface MasteryAppEntry {
     /** Lowercase, URL-safe; also the path segment under the hub and the Worker's app id. */
     id: string;
     name: string;
     status: "live" | "soon";
+    /** The group it is listed under in menus. */
+    category: AppCategoryId;
     /** The path under the hub, with slashes on both ends: "/git/". */
     path: string;
     /** Its own domain, or null when it only lives under the hub. */
@@ -70,6 +94,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "git",
         name: "Git Mastery",
         status: "live",
+        category: "tools",
         path: "/git/",
         domain: "gitmastery.me",
         icon: "git-branch",
@@ -83,6 +108,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "sql",
         name: "SQL Mastery",
         status: "live",
+        category: "web",
         path: "/sql/",
         domain: "sqlmastery.app",
         icon: "database",
@@ -96,6 +122,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "terminal",
         name: "Terminal Mastery",
         status: "live",
+        category: "tools",
         path: "/terminal/",
         domain: null,
         icon: "terminal",
@@ -112,6 +139,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "api",
         name: "API Mastery",
         status: "live",
+        category: "web",
         path: "/api-mastery/",
         domain: null,
         icon: "plug",
@@ -128,6 +156,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "frontend",
         name: "Frontend Mastery",
         status: "live",
+        category: "web",
         path: "/frontend/",
         domain: null,
         icon: "layout",
@@ -144,6 +173,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "python",
         name: "Python Mastery",
         status: "live",
+        category: "code",
         path: "/python/",
         domain: null,
         icon: "python",
@@ -160,6 +190,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "rust",
         name: "Rust Mastery",
         status: "live",
+        category: "code",
         path: "/rust/",
         domain: null,
         icon: "cog",
@@ -176,6 +207,7 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         id: "agentic",
         name: "Agentic Mastery",
         status: "live",
+        category: "code",
         path: "/agentic/",
         domain: null,
         icon: "bot",
@@ -188,6 +220,57 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         progress: { key: "agentic-mastery-progress", format: "levels" },
         accountApp: "agentic",
     },
+    {
+        id: "math",
+        name: "Math Mastery",
+        status: "live",
+        category: "science",
+        path: "/math/",
+        domain: null,
+        icon: "sigma",
+        palette: "palette-math",
+        tagline: {
+            en: "From grade 5 to university: graphs, equations, calculus and linear algebra, interactive",
+            de: "Von Klasse 5 bis zum Studium: Graphen, Gleichungen, Analysis und lineare Algebra, interaktiv",
+        },
+        prompt: "f'(x) = 3x² − 4",
+        progress: { key: "math-mastery-progress", format: "levels" },
+        accountApp: "math",
+    },
+    {
+        id: "robotics",
+        name: "Robotics Mastery",
+        status: "live",
+        category: "science",
+        path: "/robotics/",
+        domain: null,
+        icon: "cpu",
+        palette: "palette-robotics",
+        tagline: {
+            en: "Electronics, kinematics and control: the theory behind robots, hands-on",
+            de: "Elektronik, Kinematik und Regelung: die Theorie hinter Robotern, zum Anfassen",
+        },
+        prompt: "θ2 = acos((x²+y²−L1²−L2²) / 2L1L2)",
+        progress: { key: "robotics-mastery-progress", format: "levels" },
+        accountApp: "robotics",
+    },
+    {
+        id: "network",
+        name: "Network Mastery",
+        status: "live",
+        category: "tools",
+        path: "/network/",
+        domain: null,
+        icon: "network",
+        palette: "palette-network",
+        tagline: {
+            en: "Subnetting, VLANs, routing and ACLs on simulated routers and switches",
+            de: "Subnetting, VLANs, Routing und ACLs auf simulierten Routern und Switches",
+        },
+        prompt: "R1(config-if)# ip address 10.0.0.1 255.255.255.0",
+        progress: { key: "network-mastery-progress", format: "levels" },
+        accountApp: "network",
+    },
 ];
 
 export function findMasteryApp(id: string): MasteryAppEntry | undefined {
@@ -196,6 +279,24 @@ export function findMasteryApp(id: string): MasteryAppEntry | undefined {
 
 export const LIVE_APPS: readonly MasteryAppEntry[] = MASTERY_APPS.filter(app => app.status === "live");
 export const UPCOMING_APPS: readonly MasteryAppEntry[] = MASTERY_APPS.filter(app => app.status === "soon");
+
+export interface AppGroup<T extends MasteryAppEntry = MasteryAppEntry> {
+    category: AppCategory;
+    apps: T[];
+}
+
+/**
+ * The apps sorted into their groups: groups in `APP_CATEGORIES` order, apps in the order given
+ * (registry order by default). A group with no app in `apps` is left out.
+ */
+export function groupAppsByCategory<T extends MasteryAppEntry = MasteryAppEntry>(
+    apps: readonly T[] = LIVE_APPS as readonly T[],
+): AppGroup<T>[] {
+    return APP_CATEGORIES.map(category => ({
+        category,
+        apps: apps.filter(app => app.category === category.id),
+    })).filter(group => group.apps.length > 0);
+}
 
 /** Picks the text for a language: German for "de", English for everything else. */
 export function localize(text: Localized, language: string): string {

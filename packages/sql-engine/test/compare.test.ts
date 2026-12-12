@@ -153,6 +153,34 @@ describe("compareResultSets", () => {
         });
     });
 
+    it("accepts any column order where the task names none", () => {
+        const swapped = set(
+            ["stadt", "name"],
+            [
+                ["Berlin", "Anna"],
+                ["Berlin", "Anna"],
+                ["Hamburg", "Ben"],
+            ],
+        );
+        expect(compareResultSets(swapped, expected, { ordered: false, anyColumnOrder: true })).toEqual({ equal: true });
+        // Where the rows must be in order, they still must be, also with the columns swapped.
+        expect(compareResultSets(swapped, expected, { ordered: true, anyColumnOrder: true })).toEqual({
+            equal: false,
+            mismatch: { kind: "order" },
+        });
+        const swappedInOrder = set(
+            ["stadt", "name"],
+            [
+                ["Berlin", "Anna"],
+                ["Hamburg", "Ben"],
+                ["Berlin", "Anna"],
+            ],
+        );
+        expect(compareResultSets(swappedInOrder, expected, { ordered: true, anyColumnOrder: true })).toEqual({
+            equal: true,
+        });
+    });
+
     it("reports a missing result", () => {
         expect(compareResultSets(undefined, expected, { ordered: false })).toEqual({
             equal: false,

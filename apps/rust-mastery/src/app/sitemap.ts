@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: "monthly" as const,
             priority: 0.5,
         })),
+        { url: pageUrl("/cheatsheet/"), changeFrequency: "monthly", priority: 0.6 },
         { url: pageUrl("/achievements/"), changeFrequency: "monthly", priority: 0.3 },
         ...ALL_LEVELS.map(entry => ({
             url: pageUrl(levelPath(entry.level.id)),

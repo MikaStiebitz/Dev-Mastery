@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { OfflineRoot } from "~/components/OfflineRoot";
 import { PlacementRoot } from "~/components/PlacementRoot";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <PlacementRoot />
                     <OfflineRoot />
                     <AccountRoot>{children}</AccountRoot>
+                    <SeasonalDecor />
                 </LanguageProvider>
             </body>
         </html>

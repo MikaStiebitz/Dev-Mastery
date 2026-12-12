@@ -1,11 +1,12 @@
+import { parseUrl } from "~/sim/http";
 import type { Exchange } from "~/sim/session";
 import type { Ctx, Localized, Objective, SolverApi } from "./types";
 
 /** `L("English", "Deutsch")` */
 export const L = (en: string, de: string): Localized => ({ en, de });
 
-export function objective(id: string, label: Localized, test: Objective["test"]): Objective {
-    return { id, label, test };
+export function objective(id: string, label: Localized, test: Objective["test"], lost?: Objective["lost"]): Objective {
+    return lost ? { id, label, test, lost } : { id, label, test };
 }
 
 type Matcher = string | RegExp;
@@ -76,4 +77,76 @@ export function seenIds(ctx: Ctx, path: string): Set<number> {
     const ids = new Set<number>();
     for (const entry of got(ctx, "GET", path)) for (const id of listIds(entry)) ids.add(id);
     return ids;
+}
+
+/** The token of an `Authorization: Bearer <token>` header. The scheme name is not case-sensitive. */
+export function bearerOf(entry: Exchange): string | undefined {
+    return /^Bearer\s+(\S+)$/i.exec((header(entry, "authorization") ?? "").trim())?.[1];
+}
+
+/** The `error.code` of an error response. */
+export function errorCode(entry: Exchange): string | undefined {
+    const code = asRecord(asRecord(entry.json)?.error)?.code;
+    return typeof code === "string" ? code : undefined;
+}
+
+/** True when a later GET went to where this redirect points and was answered 200. */
+export function followed(ctx: Ctx, move: Exchange | undefined): boolean {
+    const target = move ? responseHeader(move, "location") : undefined;
+    if (!move || !target) return false;
+    const path = parseUrl(target).path;
+    return ctx.exchanges.some(entry => entry.id > move.id && entry.method === "GET" && entry.status === 200 && entry.path === path);
+}
+
+type Patience = "retry-after" | "any";
+
+/**
+ * For every answer with this status: how long it asked to wait ("retry-after": its `Retry-After`
+ * header, "any": any wait at all), how long the learner did wait, and whether a request followed.
+ */
+function pauses(ctx: Ctx, status: number, patience: Patience): { needed: number; waited: number; moved: boolean }[] {
+    const found: { needed: number; waited: number; moved: boolean }[] = [];
+    ctx.history.forEach((entry, index) => {
+        if (entry.kind !== "request" || entry.status !== status) return;
+        const needed = patience === "any" ? 1 : Math.max(1, Number(responseHeader(entry, "retry-after")) || 0);
+        let waited = 0;
+        let moved = false;
+        for (let next = index + 1; next < ctx.history.length && !moved; next += 1) {
+            const later = ctx.history[next]!;
+            if (later.kind === "wait") waited += later.seconds;
+            else moved = true;
+        }
+        found.push({ needed, waited, moved });
+    });
+    return found;
+}
+
+/** True when a request followed an answer with this status before the learner had waited long enough. */
+export function rushedAfter(ctx: Ctx, status: number, patience: Patience = "retry-after"): boolean {
+    return pauses(ctx, status, patience).some(pause => pause.moved && pause.waited < pause.needed);
+}
+
+/** True when this status came back at least once and every time the learner waited long enough. */
+export function patientAfter(ctx: Ctx, status: number, patience: Patience = "retry-after"): boolean {
+    const all = pauses(ctx, status, patience);
+    return all.length > 0 && all.every(pause => pause.waited >= pause.needed);
+}
+
+/** The ids of the events that list responses to `/events` with this `limit` carried. */
+export function eventsSeen(ctx: Ctx, limit: string): Set<string> {
+    const seen = new Set<string>();
+    for (const entry of got(ctx, "GET", "/events")) {
+        if (entry.query.limit !== limit) continue;
+        const data = asRecord(entry.json)?.data;
+        if (Array.isArray(data)) for (const item of data) seen.add(String(asRecord(item)?.id));
+    }
+    return seen;
+}
+
+/** True when book `id` still has every field it started with, apart from the ones the task changes. */
+export function unchanged(ctx: Ctx, id: number, except: readonly string[]): boolean {
+    const now = ctx.world.books.find(book => book.id === id) as Record<string, unknown> | undefined;
+    const before = ctx.baseline.books.find(book => book.id === id) as Record<string, unknown> | undefined;
+    if (!now || !before) return false;
+    return Object.keys(before).every(key => except.includes(key) || now[key] === before[key]);
 }

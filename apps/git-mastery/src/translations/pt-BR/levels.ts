@@ -515,24 +515,28 @@ const levels: Record<string, string> = {
     "reset.level2.name": "Reset hard — descartando tudo",
     "reset.level2.description": "Volte a um commit anterior e descarte todas as alterações",
     "reset.level2.objective1": "Descarte por completo o último commit problemático",
-    "reset.level2.objective2": "Faça reset para HEAD para entender que isso não faz nada",
+    "reset.level2.objective2": "Faça reset para HEAD e veja o que ele realmente descarta",
     "reset.level2.objective3": "Volte vários commits e descarte tudo",
     "reset.level2.hint1": "⚠️  ATENÇÃO: --hard é DESTRUTIVO! Alterações sem commit são perdidas para sempre!",
     "reset.level2.hint2": "Veja o que você vai perder primeiro: git log --oneline",
     "reset.level2.hint3": "git reset --hard HEAD~1 remove o último commit E todas as alterações",
-    "reset.level2.hint4": "git reset --hard HEAD não faz nada (você já está em HEAD)",
+    "reset.level2.hint4":
+        "git reset --hard HEAD mantém seus commits, mas apaga toda alteração não commitada. Aqui está tudo commitado, então nada visível acontece",
     "reset.level2.hint5": 'git reset --hard HEAD~2 volta 2 commits, até "Add user dashboard"',
     "reset.level2.hint6": "Use isso quando quiser jogar fora código ruim de vez",
     "reset.level2.hint7": "💡 Na vida real: só use --hard em código que você ainda não fez push!",
     "reset.level2.requirement1.description": "Descarte o último commit usando --hard",
-    "reset.level2.requirement1.success": "💥 Commit e todas as alterações destruídos! Não tem volta!",
-    "reset.level2.requirement2.description": "Faça reset para HEAD (didático — não faz nada)",
-    "reset.level2.requirement2.success": "✅ Nada mudou — você já está em HEAD!",
+    "reset.level2.requirement1.success":
+        "💥 Commit fora da branch e suas alterações apagadas dos arquivos! Só o `git reflog` ainda o conhece.",
+    "reset.level2.requirement2.description": "Faça reset para HEAD (apaga alterações não commitadas, mantém commits)",
+    "reset.level2.requirement2.success":
+        "✅ Seus commits continuam lá. --hard HEAD só descarta alterações não commitadas, e não havia nenhuma.",
     "reset.level2.requirement3.description": "Descarte vários commits usando --hard",
-    "reset.level2.requirement3.success": "💥 Vários commits destruídos! O diretório de trabalho está limpo de novo!",
+    "reset.level2.requirement3.success":
+        "💥 Vários commits fora da branch! O diretório de trabalho está limpo de novo!",
     "reset.level2.story.title": "Entendendo o git reset --hard — A OPÇÃO NUCLEAR",
     "reset.level2.story.narrative":
-        '⚠️  **Entendendo o git reset --hard - A OPÇÃO NUCLEAR**\n\n**A situação:**\nÉ sexta-feira à noite. Você passou o dia inteiro experimentando uma nova funcionalidade:\n- Commit 6: "Try experimental algorithm v3" - Completamente quebrado! 💀\n- Commit 5: "Try experimental algorithm v2" - Ainda quebrado! 🐛\n- Commit 4: "Try experimental algorithm v1" - Nada feito! ❌\n- Commit 3: "Add user dashboard" - Esse funcionava! ✅\n- Commit 2: "Add user authentication" - Bom ✅\n- Commit 1: "Initial project" - Bom ✅\n\nVocê percebe: esses experimentos são lixo. Você quer que eles SUMAM. Para sempre. 💣\n\n**O que é o git reset --hard?**\nLembra da metáfora das caixas? 📦📦📦\n\nO `git reset --soft` tirava caixas, mas mantinha os itens na mesa de staging.\n\nO `git reset --hard` tira as caixas E joga todos os itens no lixo! 🗑️\n\n**⚠️  CRÍTICO: isto é DESTRUTIVO!**\n- Os commits somem da sua branch (só o reflog se lembra deles por um tempo)\n- TODAS as alterações em arquivos são apagadas\n- O diretório de trabalho é limpo\n- A área de staging é esvaziada\n- **Alterações sem commit são perdidas para sempre: o Git nunca as guardou!**\n\n**Três jeitos de usar o git reset --hard:**\n\n**1. Destruir o último commit (o mais comum):**\n`git reset --hard HEAD~1`\n- Remove o último commit\n- Apaga todas as alterações desse commit\n- O diretório de trabalho fica igual ao commit anterior\n- ⚠️  Alterações sem commit SOMEM PARA SEMPRE!\n\n**2. Resetar para o HEAD (didático - não faz nada):**\n`git reset --hard HEAD`\n- Significa "deixe meu espaço de trabalho igual ao HEAD"\n- Como você já está no HEAD, nada muda\n- Bom para entender: HEAD = posição atual\n\n**3. Destruir vários commits:**\n`git reset --hard HEAD~4`\n- Volta 4 commits\n- Os 4 commits são APAGADOS do histórico\n- Todas as alterações desses commits são APAGADAS\n- É como se nunca tivessem existido! 👻\n\n**Quando usar o --hard:**\n- ✅ O experimento deu errado, jogue fora\n- ✅ Quebrou tudo, precisa recomeçar\n- ✅ Commitou segredos/senhas por engano\n- ❌ NÃO em commits que você já enviou por push!\n- ❌ NÃO se você puder precisar das alterações depois!\n\n**Sua missão:**\n\n**Passo 1:** Destrua o último commit quebrado\n`git reset --hard HEAD~1`\nConfira com `git status` - o espaço de trabalho está limpo! 🧹\n\n**Passo 2:** Tente resetar para o HEAD (prática segura)\n`git reset --hard HEAD`\nNada acontece - você já está lá!\n\n**Passo 3:** Destrua vários experimentos fracassados\n`git reset --hard HEAD~2`\nOs dois últimos experimentos se foram, e você está de volta em "Add user dashboard". É como se a sexta-feira nunca tivesse acontecido! 😅\n\n**Lembre-se:**\n- 💥 Esta é a OPÇÃO NUCLEAR\n- 🗑️  Tudo é apagado - commits E alterações\n- ⏪ Commits ainda podem ser resgatados com `git reflog`, trabalho sem commit não\n- 🎯 Só use quando tiver 100% de certeza\n- ⚠️  NUNCA use em commits que já foram enviados por push!\n\n**Curiosidade:** Devs profissionais dizem "vou dar um hard reset nisso" quando querem recomeçar do zero! 🔥\n\nPronto para praticar a destruição segura? Vamos lá! 💪',
+        '⚠️  **Entendendo o git reset --hard - A OPÇÃO NUCLEAR**\n\n**A situação:**\nÉ sexta-feira à noite. Você passou o dia inteiro experimentando uma nova funcionalidade:\n- Commit 6: "Try experimental algorithm v3" - Completamente quebrado! 💀\n- Commit 5: "Try experimental algorithm v2" - Ainda quebrado! 🐛\n- Commit 4: "Try experimental algorithm v1" - Nada feito! ❌\n- Commit 3: "Add user dashboard" - Esse funcionava! ✅\n- Commit 2: "Add user authentication" - Bom ✅\n- Commit 1: "Initial project" - Bom ✅\n\nVocê percebe: esses experimentos são lixo. Você quer que eles SUMAM. Para sempre. 💣\n\n**O que é o git reset --hard?**\nLembra da metáfora das caixas? 📦📦📦\n\nO `git reset --soft` tirava caixas, mas mantinha os itens na mesa de staging.\n\nO `git reset --hard` tira as caixas E joga todos os itens no lixo! 🗑️\n\n**⚠️  CRÍTICO: isto é DESTRUTIVO!**\n- Os commits somem da sua branch (só o reflog se lembra deles por um tempo)\n- TODAS as alterações em arquivos são apagadas\n- O diretório de trabalho é limpo\n- A área de staging é esvaziada\n- **Alterações sem commit são perdidas para sempre: o Git nunca as guardou!**\n\n**Três jeitos de usar o git reset --hard:**\n\n**1. Destruir o último commit (o mais comum):**\n`git reset --hard HEAD~1`\n- Remove o último commit\n- Apaga todas as alterações desse commit\n- O diretório de trabalho fica igual ao commit anterior\n- ⚠️  Alterações sem commit SOMEM PARA SEMPRE!\n\n**2. Resetar para o HEAD (mantém os commits, apaga o que não foi commitado):**\n`git reset --hard HEAD`\n- Significa "deixe meu espaço de trabalho igual ao HEAD"\n- Nenhum commit é removido, mas toda alteração não commitada vai embora para sempre\n- Bom para entender: HEAD = posição atual\n\n**3. Destruir vários commits:**\n`git reset --hard HEAD~4`\n- Volta 4 commits\n- Os 4 commits são APAGADOS do histórico\n- Todas as alterações desses commits são APAGADAS\n- É como se nunca tivessem existido! 👻\n\n**Quando usar o --hard:**\n- ✅ O experimento deu errado, jogue fora\n- ✅ Quebrou tudo, precisa recomeçar\n- ✅ Commitou segredos/senhas por engano\n- ❌ NÃO em commits que você já enviou por push!\n- ❌ NÃO se você puder precisar das alterações depois!\n\n**Sua missão:**\n\n**Passo 1:** Destrua o último commit quebrado\n`git reset --hard HEAD~1`\nConfira com `git status` - o espaço de trabalho está limpo! 🧹\n\n**Passo 2:** Tente resetar para o HEAD (prática segura)\n`git reset --hard HEAD`\nEstá tudo commitado, então nada visível acontece. Alterações não commitadas teriam sumido agora!\n\n**Passo 3:** Destrua vários experimentos fracassados\n`git reset --hard HEAD~2`\nOs dois últimos experimentos se foram, e você está de volta em "Add user dashboard". É como se a sexta-feira nunca tivesse acontecido! 😅\n\n**Lembre-se:**\n- 💥 Esta é a OPÇÃO NUCLEAR\n- 🗑️  Tudo é apagado - commits E alterações\n- ⏪ Commits ainda podem ser resgatados com `git reflog`, trabalho sem commit não\n- 🎯 Só use quando tiver 100% de certeza\n- ⚠️  NUNCA use em commits que já foram enviados por push!\n\n**Curiosidade:** Devs profissionais dizem "vou dar um hard reset nisso" quando querem recomeçar do zero! 🔥\n\nPronto para praticar a destruição segura? Vamos lá! 💪',
     "reset.level2.story.realWorldContext":
         "--hard reset é uma ferramenta poderosa, mas perigosa. É usado quando você realmente precisa de um recomeço limpo. Em equipes, tome cuidado com reset em commits já enviados — isso pode confundir os outros.",
     "reset.level2.story.taskIntroduction":
@@ -724,10 +728,14 @@ const levels: Record<string, string> = {
     "workflow.level2.objective2": "Prepare e faça commit da correção",
     "workflow.level2.objective3": "Volte para a main",
     "workflow.level2.objective4": "Faça merge da hotfix branch",
-    "workflow.level2.hint1": "Hotfixes saem direto da main/master",
-    "workflow.level2.hint2": "Use nomes descritivos de hotfix, como 'hotfix/critical-security-patch'",
-    "workflow.level2.hint3": "Hotfixes devem ser mesclados de volta na main e na develop",
-    "workflow.level2.hint4": "Sempre crie tag dos releases de hotfix para rastreamento",
+    "workflow.level2.hint1":
+        "Crie a branch a partir da main e mude para ela de uma vez: `git switch -c hotfix/security-patch`",
+    "workflow.level2.hint2":
+        "Primeiro corrija o bug: abra src/payment.js (clique nele ou use `nano src/payment.js`), altere e salve. Depois `git add .`",
+    "workflow.level2.hint3":
+        'Faça commit da correção com `git commit -m "Validate payment input"` e volte com `git switch main`',
+    "workflow.level2.hint4":
+        "Termine com `git merge hotfix/security-patch`. Num time de verdade você também faria merge na develop e criaria a tag da release",
     "workflow.level2.requirement1.description": "Crie uma hotfix branch para o problema de segurança",
     "workflow.level2.requirement1.success": "Hotfix branch criada!",
     "workflow.level2.requirement2.description": "Prepare suas correções de segurança",
@@ -820,7 +828,7 @@ const levels: Record<string, string> = {
     "teamwork.level2.objective4": "Prepare e faça commit da solução mesclada",
     "teamwork.level2.hint1": "Use 'cat /src/auth/login.js' para ver suas alterações locais ainda não commitadas",
     "teamwork.level2.hint2": "Use 'git status' para confirmar que o arquivo foi modificado",
-    "teamwork.level2.hint3": "Faça commit com 'git add /src/auth/login.js' e depois 'git commit -m \"message\"'",
+    "teamwork.level2.hint3": "Faça commit com 'git add src/auth/login.js' e depois 'git commit -m \"message\"'",
     "teamwork.level2.hint4": "Faça pull com 'git pull origin main' — isso vai disparar o conflito!",
     "teamwork.level2.hint5": "Procure os marcadores de conflito: <<<<<<<, =======, >>>>>>>",
     "teamwork.level2.hint6": "Edite login.js para combinar as melhorias suas e da Sarah",
@@ -840,7 +848,7 @@ const levels: Record<string, string> = {
     "teamwork.level2.requirement5.success": "Conflito de merge resolvido!",
     "teamwork.level2.story.title": "A grande crise do conflito de merge",
     "teamwork.level2.story.narrative":
-        "⚠️ Bem-vindo ao seu primeiro conflito de merge!\n\n**A situação:**\nVocê trabalhou em `/src/auth/login.js` esta manhã. Melhorou a validação de senha para ser mais rígida (mínimo de 5 caracteres para o nome de usuário e 10 para a senha). Bom trabalho!\n\nMas, enquanto você codava, sua colega Sarah também fez push de alterações no MESMO ARQUIVO! Ela adicionou a lógica de validação de e-mail. Agora vocês dois têm versões diferentes das mesmas linhas de código.\n\n**Sua missão:**\n\n**1. Verifique suas alterações locais:** execute `cat /src/auth/login.js` para ver SUAS melhorias (já feitas, mas ainda não commitadas!)\n\n**2. Faça commit das SUAS alterações primeiro:**\n` git add /src/auth/login.js\ngit commit -m \"Improve password validation requirements\"\n`\n\n**3. Agora tente fazer pull das alterações da Sarah:**\n` git pull origin main `\n\n**4. 💥 CONFLITO DE MERGE!** O Git não consegue fazer merge automaticamente porque você e a Sarah modificaram as mesmas linhas! Você verá marcadores de conflito no arquivo:\n`<<<<<<< HEAD\n(your changes)\n=======\n(Sarah's changes)\n>>>>>>> abc1234`\n\n**5. Resolva o conflito:**\n- Edite `/src/auth/login.js` para combinar o melhor das duas versões\n- Remova os marcadores de conflito (`<<<<<<<`, `=======`, `>>>>>>>`)\n- Mantenha tanto seu limite de senha mais rígido QUANTO a validação de e-mail da Sarah!\n\n**6. Conclua o merge:**\n`git add .\ngit commit -m \"Merge Sarah's email validation with my password improvements\"`\n\n**Dica avançada:** a melhor resolução muitas vezes combina as duas alterações! Neste caso, mantenha:\n- A lógica de validação de e-mail da Sarah (`username.includes('@')`)\n- Seus requisitos de tamanho mais rígidos (`username.length >= 5` e `password.length >= 10`)\n\nIsso é totalmente normal no desenvolvimento em time! Conflitos de merge acontecem quando vários desenvolvedores trabalham no mesmo código. O segredo é resolvê-los com cuidado.",
+        "⚠️ Bem-vindo ao seu primeiro conflito de merge!\n\n**A situação:**\nVocê trabalhou em `/src/auth/login.js` esta manhã. Melhorou a validação de senha para ser mais rígida (mínimo de 5 caracteres para o nome de usuário e 10 para a senha). Bom trabalho!\n\nMas, enquanto você codava, sua colega Sarah também fez push de alterações no MESMO ARQUIVO! Ela adicionou a lógica de validação de e-mail. Agora vocês dois têm versões diferentes das mesmas linhas de código.\n\n**Sua missão:**\n\n**1. Verifique suas alterações locais:** execute `cat /src/auth/login.js` para ver SUAS melhorias (já feitas, mas ainda não commitadas!)\n\n**2. Faça commit das SUAS alterações primeiro:**\n` git add src/auth/login.js\ngit commit -m \"Improve password validation requirements\"\n`\n\n**3. Agora tente fazer pull das alterações da Sarah:**\n` git pull origin main `\n\n**4. 💥 CONFLITO DE MERGE!** O Git não consegue fazer merge automaticamente porque você e a Sarah modificaram as mesmas linhas! Você verá marcadores de conflito no arquivo:\n`<<<<<<< HEAD\n(your changes)\n=======\n(Sarah's changes)\n>>>>>>> abc1234`\n\n**5. Resolva o conflito:**\n- Edite `/src/auth/login.js` para combinar o melhor das duas versões\n- Remova os marcadores de conflito (`<<<<<<<`, `=======`, `>>>>>>>`)\n- Mantenha tanto seu limite de senha mais rígido QUANTO a validação de e-mail da Sarah!\n\n**6. Conclua o merge:**\n`git add .\ngit commit -m \"Merge Sarah's email validation with my password improvements\"`\n\n**Dica avançada:** a melhor resolução muitas vezes combina as duas alterações! Neste caso, mantenha:\n- A lógica de validação de e-mail da Sarah (`username.includes('@')`)\n- Seus requisitos de tamanho mais rígidos (`username.length >= 5` e `password.length >= 10`)\n\nIsso é totalmente normal no desenvolvimento em time! Conflitos de merge acontecem quando vários desenvolvedores trabalham no mesmo código. O segredo é resolvê-los com cuidado.",
     "teamwork.level2.story.realWorldContext":
         "Conflitos de merge são inevitáveis no desenvolvimento em time. Aprender a resolvê-los rápido e corretamente é uma habilidade crucial.",
     "teamwork.level2.story.taskIntroduction":
@@ -886,10 +894,13 @@ const levels: Record<string, string> = {
     "mastery.level1.objective2": "Resolva conflitos de merge complexos",
     "mastery.level1.objective3": "Prepare os conflitos resolvidos",
     "mastery.level1.objective4": "Conclua o merge entre várias branches",
-    "mastery.level1.hint1": "Use git merge para fazer merge de várias branches de uma vez",
-    "mastery.level1.hint2": "Analise cada conflito com cuidado - eles podem interagir",
-    "mastery.level1.hint3": "A melhor solução geralmente combina elementos de todas as branches",
-    "mastery.level1.hint4": "Teste o código mesclado antes de fazer commit",
+    "mastery.level1.hint1":
+        "Cite as três branches num só comando: `git merge feature/auth feature/payments feature/ui`",
+    "mastery.level1.hint2":
+        "O Git para num conflito em src/utils/shared.js: payments e ui mudaram formatDate. `git status` mostra o conflito",
+    "mastery.level1.hint3":
+        "Abra src/utils/shared.js, mantenha um formatDate que sirva aos dois times e apague as linhas <<<<<<<, ======= e >>>>>>>",
+    "mastery.level1.hint4": 'Depois `git add src/utils/shared.js` e `git commit -m "Merge auth, payments and ui"`',
     "mastery.level1.requirement1.description": "Faça merge de todas as branches de feature na main",
     "mastery.level1.requirement1.success": "Merge complexo iniciado! Agora resolva os conflitos.",
     "mastery.level1.requirement2.description": "Prepare todos os arquivos resolvidos",
@@ -935,10 +946,12 @@ const levels: Record<string, string> = {
     "mastery.level3.objective2": "Lide com rollbacks de emergência e recuperação",
     "mastery.level3.objective3": "Coordene várias equipes ao mesmo tempo",
     "mastery.level3.objective4": "Demonstre domínio de todas as técnicas",
-    "mastery.level3.hint1": "Este desafio combina tudo o que você aprendeu",
-    "mastery.level3.hint2": "Pense de forma estratégica sobre o gerenciamento de branches",
-    "mastery.level3.hint3": "Comunicação é tão importante quanto habilidade técnica",
-    "mastery.level3.hint4": "Documente suas decisões para o time",
+    "mastery.level3.hint1":
+        '`git log --oneline` mostra o último commit bom, "Working Black Friday preparation (GOOD)", dois abaixo do HEAD',
+    "mastery.level3.hint2": "Comece ali mesmo uma branch limpa: `git switch -c emergency-fix HEAD~2`",
+    "mastery.level3.hint3":
+        "Pegue só a correção do time de checkout: `git cherry-pick hotfix/checkout` (ou o hash dela em `git log --oneline hotfix/checkout`)",
+    "mastery.level3.hint4": 'Crie a tag com `git tag -a v2.1.1 -m "Emergency hotfix"` e publique com `git push --tags`',
     "mastery.level3.requirement1.description": "Crie uma branch de rollback de emergência",
     "mastery.level3.requirement1.success": "Procedimentos de emergência iniciados!",
     "mastery.level3.requirement2.description": "Faça cherry-pick dos fixes críticos",

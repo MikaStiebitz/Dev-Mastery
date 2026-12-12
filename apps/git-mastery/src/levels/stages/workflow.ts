@@ -65,12 +65,17 @@ const workflowLevel1 = createLevel({
             objectiveId: 4,
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["main"],
+            // Where you end up is what counts, so `git switch -` works as well as `git switch main`.
+            requiresArgs: ["any"],
+            checkCurrentBranch: "main",
             description: "workflow.level1.requirement5.description",
             successMessage: "workflow.level1.requirement5.success",
         },
         {
             id: "merge-feature",
+            // `git merge main` on main merges nothing: the branch created in this level has to end up in main.
+            checkHeadContains: "*",
+            checkCurrentBranch: "main",
             objectiveId: 5,
             command: "git merge",
             description: "workflow.level1.requirement6.description",
@@ -154,12 +159,16 @@ const workflowLevel2 = createLevel({
             objectiveId: 3,
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["main"],
+            // Where you end up is what counts, so `git switch -` works as well as `git switch main`.
+            requiresArgs: ["any"],
+            checkCurrentBranch: "main",
             description: "workflow.level2.requirement4.description",
             successMessage: "workflow.level2.requirement4.success",
         },
         {
             id: "merge-hotfix",
+            checkHeadContains: "*",
+            checkCurrentBranch: "main",
             objectiveId: 4,
             command: "git merge",
             requiresArgs: ["any"],
@@ -247,12 +256,16 @@ const workflowLevel3 = createLevel({
             objectiveId: 3,
             command: "git switch",
             alternativeCommands: ["git checkout"],
-            requiresArgs: ["main"],
+            // Where you end up is what counts, so `git switch -` works as well as `git switch main`.
+            requiresArgs: ["any"],
+            checkCurrentBranch: "main",
             description: "workflow.level3.requirement4.description",
             successMessage: "workflow.level3.requirement4.success",
         },
         {
             id: "merge-release",
+            checkHeadContains: "*",
+            checkCurrentBranch: "main",
             objectiveId: 3,
             command: "git merge",
             requiresArgs: ["any"],
@@ -261,6 +274,8 @@ const workflowLevel3 = createLevel({
         },
         {
             id: "tag-release",
+            // `git tag -l` has an argument too, but lists tags instead of creating one.
+            checkTagExists: "*",
             objectiveId: 4,
             command: "git tag",
             requiresArgs: ["any"],

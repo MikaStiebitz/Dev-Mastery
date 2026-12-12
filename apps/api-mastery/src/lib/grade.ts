@@ -37,6 +37,8 @@ export interface Grade {
     /** Solved on both. */
     complete: boolean;
     mistakes: number;
+    /** The objectives (by index) that this run can no longer tick: only a reset of the server helps. */
+    lost: number[];
 }
 
 function evaluate(task: TaskBase, session: Session): boolean[] {
@@ -58,7 +60,15 @@ export function grade(task: TaskBase, session: Session): Grade {
         const other: SeedName = session.seed === "A" ? "B" : "A";
         onlyHere = !evaluate(task, session.replayOn(other)).every(Boolean);
     }
-    return { done, solved, onlyHere, complete: solved && !onlyHere, mistakes: countMistakes(task, session.exchanges) };
+    const ctx = contextOf(session);
+    const lost = task.objectives.flatMap((entry, index) => {
+        try {
+            return !done[index] && entry.lost?.(ctx) ? [index] : [];
+        } catch {
+            return [];
+        }
+    });
+    return { done, solved, onlyHere, complete: solved && !onlyHere, mistakes: countMistakes(task, session.exchanges), lost };
 }
 
 /** A fresh session with the task's server rules. */

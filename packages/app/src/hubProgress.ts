@@ -114,11 +114,16 @@ export function fuller(a: ProgressSnapshot | null, b: ProgressSnapshot | null): 
     return a.points >= b.points ? { ...a, at: Math.max(a.at, b.at) } : { ...b, at: Math.max(a.at, b.at) };
 }
 
+/** Every app's save as stored: Git's `completedLevels` shape or the level-based one, null when absent. */
+export type SavesByApp = Readonly<Record<string, unknown>>;
+
 export interface AccountProgressResult {
     ok: boolean;
     /** True when the server said the session is over (401): the caller should forget it. */
     expired: boolean;
     progress: ProgressByApp;
+    /** The same answers unsummarized, for the hub's detailed overview (per level, with times). */
+    saves: SavesByApp;
 }
 
 /**
@@ -146,19 +151,25 @@ export async function fetchAccountProgress(options: {
                 });
                 if (response.status === 401) {
                     expired = true;
-                    return [app.id, null] as const;
+                    return [app.id, null, null] as const;
                 }
-                if (!response.ok) return [app.id, null] as const;
+                if (!response.ok) return [app.id, null, null] as const;
                 const payload: unknown = await response.json();
                 anyOk = true;
                 if (app.accountApp === "git") {
-                    return [app.id, summarizeGitSave(isObject(payload) ? payload.state : null)] as const;
+                    const state = isObject(payload) ? payload.state : null;
+                    return [app.id, summarizeGitSave(state), state] as const;
                 }
-                return [app.id, summarizeLevelSave(payload)] as const;
+                return [app.id, summarizeLevelSave(payload), payload] as const;
             } catch {
-                return [app.id, null] as const;
+                return [app.id, null, null] as const;
             }
         }),
     );
-    return { ok: anyOk && !expired, expired, progress: Object.fromEntries(entries) };
+    return {
+        ok: anyOk && !expired,
+        expired,
+        progress: Object.fromEntries(entries.map(([id, summary]) => [id, summary])),
+        saves: Object.fromEntries(entries.map(([id, , save]) => [id, save ?? null])),
+    };
 }

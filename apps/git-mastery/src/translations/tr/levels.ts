@@ -614,24 +614,28 @@ Hadi bu üç tekniği deneyelim! 🚀`,
     "reset.level2.name": "Hard Reset - Her Şeyi At",
     "reset.level2.description": "Önceki bir commit'e dön ve tüm değişiklikleri at",
     "reset.level2.objective1": "Hatalı olan son commit'i tamamen at",
-    "reset.level2.objective2": "Hiçbir şey yapmadığını görmek için HEAD'e reset at",
+    "reset.level2.objective2": "HEAD'e reset at ve gerçekte neyi attığını gör",
     "reset.level2.objective3": "Birden fazla commit geriye atla ve her şeyi at",
     "reset.level2.hint1": "⚠️  UYARI: --hard YIKICIDIR! Commit'lenmemiş değişiklikler kalıcı olarak kaybolur!",
     "reset.level2.hint2": "Önce neyi kaybedeceğini kontrol et: git log --oneline",
     "reset.level2.hint3": "git reset --hard HEAD~1 son commit'i VE tüm değişiklikleri kaldırır",
-    "reset.level2.hint4": "git reset --hard HEAD hiçbir şey yapmaz (zaten HEAD'desin)",
+    "reset.level2.hint4":
+        "git reset --hard HEAD commit'lerini korur ama commit edilmemiş her değişikliği siler. Burada her şey commit edilmiş, bu yüzden görünür bir şey olmaz",
     "reset.level2.hint5": 'git reset --hard HEAD~2 2 commit geriye, "Add user dashboard" commit\'ine gider',
     "reset.level2.hint6": "Kötü kodu tamamen çöpe atmak istediğinde bunu kullan",
     "reset.level2.hint7": "💡 Gerçek hayatta: --hard'ı yalnızca push'lamadığın kodda kullan!",
     "reset.level2.requirement1.description": "--hard kullanarak son commit'i at",
-    "reset.level2.requirement1.success": "💥 Commit ve tüm değişiklikler yok oldu! Geri dönüş yok!",
-    "reset.level2.requirement2.description": "HEAD'e reset at (öğretici - hiçbir şey yapmaz)",
-    "reset.level2.requirement2.success": "✅ Hiçbir şey değişmedi - zaten HEAD'desin!",
+    "reset.level2.requirement1.success":
+        "💥 Commit branch'ten çıktı, değişiklikleri dosyalarından silindi! Artık sadece `git reflog` onu biliyor.",
+    "reset.level2.requirement2.description":
+        "HEAD'e reset at (commit edilmemiş değişiklikleri siler, commit'ler kalır)",
+    "reset.level2.requirement2.success":
+        "✅ Commit'lerin yerinde. --hard HEAD sadece commit edilmemiş değişiklikleri atar, hiç yoktu.",
     "reset.level2.requirement3.description": "--hard kullanarak birden fazla commit'i at",
-    "reset.level2.requirement3.success": "💥 Birden fazla commit yok oldu! Çalışma alanın yine tertemiz!",
+    "reset.level2.requirement3.success": "💥 Birden fazla commit branch'ten çıktı! Çalışma alanın yine tertemiz!",
     "reset.level2.story.title": "git reset --hard'ı Anlamak - NÜKLEER SEÇENEK",
     "reset.level2.story.narrative":
-        "⚠️  **git reset --hard'ı Anlamak - NÜKLEER SEÇENEK**\n\n**Durum:**\nCuma akşamı. Bütün gün yeni bir özellik üzerinde deneme yaptın:\n- Commit 6: \"Try experimental algorithm v3\" - Tamamen bozuk! 💀\n- Commit 5: \"Try experimental algorithm v2\" - Hâlâ bozuk! 🐛\n- Commit 4: \"Try experimental algorithm v1\" - Yok, olmadı! ❌\n- Commit 3: \"Add user dashboard\" - Bu çalışıyordu! ✅\n- Commit 2: \"Add user authentication\" - İyi ✅\n- Commit 1: \"Initial project\" - İyi ✅\n\nŞunu fark ediyorsun: Bu denemeler çöp. Onların YOK olmasını istiyorsun. Sonsuza dek. 💣\n\n**git reset --hard nedir?**\nKutu benzetmesini hatırlıyor musun? 📦📦📦\n\n`git reset --soft` kutuları kaldırıyor ama içindekileri hazırlık masasında bırakıyordu.\n\n`git reset --hard` ise kutuları kaldırır VE içindeki her şeyi çöpe atar! 🗑️\n\n**⚠️  KRİTİK: Bu işlem YIKICIDIR!**\n- Commit'ler branch'inden kaybolur (yalnızca reflog onları bir süre hatırlar)\n- TÜM dosya değişiklikleri silinir\n- Çalışma dizini temizlenir\n- Staging alanı boşaltılır\n- **Commit'lenmemiş değişiklikler kalıcı olarak kaybolur: Git onları hiç kaydetmedi!**\n\n**git reset --hard Kullanmanın Üç Yolu:**\n\n**1. Son commit'i yok etmek (en yaygını):**\n`git reset --hard HEAD~1`\n- Son commit'i kaldırır\n- O commit'teki tüm değişiklikleri siler\n- Çalışma dizini bir önceki commit'teki hâline döner\n- ⚠️  Commit'lenmemiş değişiklikler SONSUZA DEK gider!\n\n**2. HEAD'e reset atmak (öğretici - hiçbir şey yapmaz):**\n`git reset --hard HEAD`\n- \"Çalışma alanımı HEAD gibi yap\" demektir\n- Zaten HEAD'de olduğun için hiçbir şey değişmez\n- Şunu anlamak için iyi: HEAD = mevcut konum\n\n**3. Birden fazla commit'i yok etmek:**\n`git reset --hard HEAD~4`\n- 4 commit geriye gider\n- 4 commit'in tamamı geçmişten SİLİNİR\n- O commit'lerdeki tüm değişiklikler SİLİNİR\n- Sanki hiç var olmamışlar gibi! 👻\n\n**--hard Ne Zaman Kullanılır:**\n- ✅ Deneme başarısız oldu, çöpe at\n- ✅ Her şeyi bozdun, sıfırdan başlaman lazım\n- ✅ Yanlışlıkla gizli anahtar/parola commit'ledin\n- ❌ Zaten push'ladığın commit'lerde ASLA!\n- ❌ Değişikliklere ileride ihtiyacın olabilirse ASLA!\n\n**Görevin:**\n\n**1. Adım:** Bozuk olan son commit'i yok et\n`git reset --hard HEAD~1`\n`git status` ile kontrol et - çalışma alanın tertemiz! 🧹\n\n**2. Adım:** HEAD'e reset atmayı dene (güvenli pratik)\n`git reset --hard HEAD`\nHiçbir şey olmaz - zaten oradasın!\n\n**3. Adım:** Başarısız denemelerin hepsini yok et\n`git reset --hard HEAD~2`\nSon iki deneme de gitti ve yeniden \"Add user dashboard\" commit'indesin. Sanki o cuma hiç yaşanmamış gibi! 😅\n\n**Unutma:**\n- 💥 Bu, NÜKLEER SEÇENEKTİR\n- 🗑️  Her şey silinir - hem commit'ler hem değişiklikler\n- ⏪ Commit'ler hâlâ `git reflog` ile kurtarılabilir, commit'lenmemiş iş kurtarılamaz\n- 🎯 Yalnızca %100 eminsen kullan\n- ⚠️  Push'lanmış commit'lerde ASLA kullanma!\n\n**Bir Bilgi:** Profesyonel geliştiriciler her şeye sıfırdan başlamak istediklerinde \"buna hard reset atıyorum\" derler! 🔥\n\nGüvenli yıkım pratiği yapmaya hazır mısın? Hadi başlayalım! 💪",
+        "⚠️  **git reset --hard'ı Anlamak - NÜKLEER SEÇENEK**\n\n**Durum:**\nCuma akşamı. Bütün gün yeni bir özellik üzerinde deneme yaptın:\n- Commit 6: \"Try experimental algorithm v3\" - Tamamen bozuk! 💀\n- Commit 5: \"Try experimental algorithm v2\" - Hâlâ bozuk! 🐛\n- Commit 4: \"Try experimental algorithm v1\" - Yok, olmadı! ❌\n- Commit 3: \"Add user dashboard\" - Bu çalışıyordu! ✅\n- Commit 2: \"Add user authentication\" - İyi ✅\n- Commit 1: \"Initial project\" - İyi ✅\n\nŞunu fark ediyorsun: Bu denemeler çöp. Onların YOK olmasını istiyorsun. Sonsuza dek. 💣\n\n**git reset --hard nedir?**\nKutu benzetmesini hatırlıyor musun? 📦📦📦\n\n`git reset --soft` kutuları kaldırıyor ama içindekileri hazırlık masasında bırakıyordu.\n\n`git reset --hard` ise kutuları kaldırır VE içindeki her şeyi çöpe atar! 🗑️\n\n**⚠️  KRİTİK: Bu işlem YIKICIDIR!**\n- Commit'ler branch'inden kaybolur (yalnızca reflog onları bir süre hatırlar)\n- TÜM dosya değişiklikleri silinir\n- Çalışma dizini temizlenir\n- Staging alanı boşaltılır\n- **Commit'lenmemiş değişiklikler kalıcı olarak kaybolur: Git onları hiç kaydetmedi!**\n\n**git reset --hard Kullanmanın Üç Yolu:**\n\n**1. Son commit'i yok etmek (en yaygını):**\n`git reset --hard HEAD~1`\n- Son commit'i kaldırır\n- O commit'teki tüm değişiklikleri siler\n- Çalışma dizini bir önceki commit'teki hâline döner\n- ⚠️  Commit'lenmemiş değişiklikler SONSUZA DEK gider!\n\n**2. HEAD'e reset atmak (commit'ler kalır, commit edilmemiş iş silinir):**\n`git reset --hard HEAD`\n- \"Çalışma alanımı HEAD gibi yap\" demektir\n- Hiçbir commit silinmez, ama commit edilmemiş her değişiklik kalıcı olarak gider\n- Şunu anlamak için iyi: HEAD = mevcut konum\n\n**3. Birden fazla commit'i yok etmek:**\n`git reset --hard HEAD~4`\n- 4 commit geriye gider\n- 4 commit'in tamamı geçmişten SİLİNİR\n- O commit'lerdeki tüm değişiklikler SİLİNİR\n- Sanki hiç var olmamışlar gibi! 👻\n\n**--hard Ne Zaman Kullanılır:**\n- ✅ Deneme başarısız oldu, çöpe at\n- ✅ Her şeyi bozdun, sıfırdan başlaman lazım\n- ✅ Yanlışlıkla gizli anahtar/parola commit'ledin\n- ❌ Zaten push'ladığın commit'lerde ASLA!\n- ❌ Değişikliklere ileride ihtiyacın olabilirse ASLA!\n\n**Görevin:**\n\n**1. Adım:** Bozuk olan son commit'i yok et\n`git reset --hard HEAD~1`\n`git status` ile kontrol et - çalışma alanın tertemiz! 🧹\n\n**2. Adım:** HEAD'e reset atmayı dene (güvenli pratik)\n`git reset --hard HEAD`\nHer şey commit edilmiş, bu yüzden görünür bir şey olmaz. Commit edilmemiş değişiklikler şimdi gitmiş olurdu!\n\n**3. Adım:** Başarısız denemelerin hepsini yok et\n`git reset --hard HEAD~2`\nSon iki deneme de gitti ve yeniden \"Add user dashboard\" commit'indesin. Sanki o cuma hiç yaşanmamış gibi! 😅\n\n**Unutma:**\n- 💥 Bu, NÜKLEER SEÇENEKTİR\n- 🗑️  Her şey silinir - hem commit'ler hem değişiklikler\n- ⏪ Commit'ler hâlâ `git reflog` ile kurtarılabilir, commit'lenmemiş iş kurtarılamaz\n- 🎯 Yalnızca %100 eminsen kullan\n- ⚠️  Push'lanmış commit'lerde ASLA kullanma!\n\n**Bir Bilgi:** Profesyonel geliştiriciler her şeye sıfırdan başlamak istediklerinde \"buna hard reset atıyorum\" derler! 🔥\n\nGüvenli yıkım pratiği yapmaya hazır mısın? Hadi başlayalım! 💪",
     "reset.level2.story.realWorldContext":
         "--hard reset güçlü ama tehlikeli bir araçtır. Gerçekten temiz bir sayfa açman gerektiğinde kullanılır. Takım çalışmasında push'lanmış commit'lerde reset kullanırken dikkatli ol - başkalarının kafasını karıştırabilir.",
     "reset.level2.story.taskIntroduction":
@@ -958,10 +962,13 @@ Bu seviyede, Git komutlarını öğrenmen için iş akışını doğrudan push v
     "workflow.level2.objective2": "Düzeltmeyi staging'e al ve commit'le",
     "workflow.level2.objective3": "main'e geri dön",
     "workflow.level2.objective4": "hotfix branch'ini merge et",
-    "workflow.level2.hint1": "Hotfix'ler doğrudan main/master'dan dallanır",
-    "workflow.level2.hint2": "'hotfix/critical-security-patch' gibi açıklayıcı hotfix adları kullan",
-    "workflow.level2.hint3": "Hotfix'ler hem main hem de develop branch'lerine geri merge edilmelidir",
-    "workflow.level2.hint4": "Takip edebilmek için hotfix sürümlerini mutlaka tag'le",
+    "workflow.level2.hint1": "Branch'i main'den oluştur ve tek adımda ona geç: `git switch -c hotfix/security-patch`",
+    "workflow.level2.hint2":
+        "Önce hatayı düzelt: src/payment.js dosyasını aç (tıkla ya da `nano src/payment.js`), değiştir ve kaydet. Sonra `git add .`",
+    "workflow.level2.hint3":
+        'Düzeltmeyi `git commit -m "Validate payment input"` ile commit\'le, sonra `git switch main` ile geri dön',
+    "workflow.level2.hint4":
+        "Son olarak `git merge hotfix/security-patch`. Gerçek bir ekipte bunu develop'a da merge eder ve sürümü tag'lerdin",
     "workflow.level2.requirement1.description": "Güvenlik sorunu için bir hotfix branch'i oluştur",
     "workflow.level2.requirement1.success": "Hotfix branch'i oluşturuldu!",
     "workflow.level2.requirement2.description": "Güvenlik düzeltmelerini staging'e al",
@@ -1116,7 +1123,7 @@ Gerçek hayatta takım geliştirmesi işte böyle olur. Hadi ilk katkını yapal
     "teamwork.level2.objective4": "Birleştirilmiş çözümü staging'e al ve commit'le",
     "teamwork.level2.hint1": "Henüz commit'lemediğin değişiklikleri görmek için 'cat /src/auth/login.js' kullan",
     "teamwork.level2.hint2": "Dosyanın değiştiğini doğrulamak için 'git status' kullan",
-    "teamwork.level2.hint3": "'git add /src/auth/login.js' ardından 'git commit -m \"message\"' ile commit'le",
+    "teamwork.level2.hint3": "'git add src/auth/login.js' ardından 'git commit -m \"message\"' ile commit'le",
     "teamwork.level2.hint4": "'git pull origin main' ile pull'la - bu çakışmayı tetikleyecek!",
     "teamwork.level2.hint5": "Çakışma işaretlerini ara: <<<<<<<, =======, >>>>>>>",
     "teamwork.level2.hint6": "Hem senin hem Sarah'nın iyileştirmelerini birleştirmek için login.js dosyasını düzenle",
@@ -1147,7 +1154,7 @@ Ama sen kod yazarken takım arkadaşın Sarah da AYNI DOSYAYA değişiklik push'
 **1. Yerel değişikliklerini kontrol et:** SENİN iyileştirmelerini görmek için \`cat /src/auth/login.js\` çalıştır (yapıldı ama henüz commit'lenmedi!)
 
 **2. Önce KENDİ değişikliklerini commit'le:**
-\` git add /src/auth/login.js
+\` git add src/auth/login.js
 git commit -m "Improve password validation requirements"
 \`
 
@@ -1255,10 +1262,12 @@ Hadi kodunu takım için hazırlayalım! 🚀`,
     "mastery.level1.objective2": "Karmaşık merge çakışmalarını çöz",
     "mastery.level1.objective3": "Çözülen çakışmaları staging'e al",
     "mastery.level1.objective4": "Çok yönlü merge'ü tamamla",
-    "mastery.level1.hint1": "Birden fazla branch'i tek seferde birleştirmek için git merge kullan",
-    "mastery.level1.hint2": "Her çakışmayı dikkatle incele - birbirlerini etkileyebilirler",
-    "mastery.level1.hint3": "En iyi çözüm çoğu zaman tüm branch'lerden parçaları bir araya getirir",
-    "mastery.level1.hint4": "Commit'lemeden önce birleştirdiğin kodu test et",
+    "mastery.level1.hint1": "Üç branch'i tek komutta ver: `git merge feature/auth feature/payments feature/ui`",
+    "mastery.level1.hint2":
+        "Git src/utils/shared.js içindeki bir çakışmada durur: payments ve ui ikisi de formatDate'i değiştirdi. `git status` bunu gösterir",
+    "mastery.level1.hint3":
+        "src/utils/shared.js'i aç, iki ekibe de uyan tek bir formatDate bırak ve <<<<<<<, ======= ve >>>>>>> satırlarını sil",
+    "mastery.level1.hint4": 'Sonra `git add src/utils/shared.js` ve `git commit -m "Merge auth, payments and ui"`',
     "mastery.level1.requirement1.description": "Tüm feature branch'lerini main'e merge et",
     "mastery.level1.requirement1.success": "Karmaşık merge başlatıldı! Şimdi çakışmaları çöz.",
     "mastery.level1.requirement2.description": "Çözülen tüm dosyaları staging'e al",
@@ -1304,10 +1313,13 @@ Hadi kodunu takım için hazırlayalım! 🚀`,
     "mastery.level3.objective2": "Acil geri dönüşleri ve kurtarma işlemlerini yönet",
     "mastery.level3.objective3": "Aynı anda birden fazla takımla koordinasyon kur",
     "mastery.level3.objective4": "Tüm tekniklere hâkim olduğunu göster",
-    "mastery.level3.hint1": "Bu görev, öğrendiğin her şeyi bir araya getiriyor",
-    "mastery.level3.hint2": "Branch yönetimi konusunda stratejik düşün",
-    "mastery.level3.hint3": "İletişim, teknik beceriler kadar önemlidir",
-    "mastery.level3.hint4": "Kararlarını takım için belgelendir",
+    "mastery.level3.hint1":
+        "`git log --oneline` son sağlam commit'i gösterir: \"Working Black Friday preparation (GOOD)\", HEAD'in iki altında",
+    "mastery.level3.hint2": "Tam orada temiz bir branch başlat: `git switch -c emergency-fix HEAD~2`",
+    "mastery.level3.hint3":
+        "Sadece checkout ekibinin düzeltmesini al: `git cherry-pick hotfix/checkout` (ya da `git log --oneline hotfix/checkout` içindeki hash'i)",
+    "mastery.level3.hint4":
+        "`git tag -a v2.1.1 -m \"Emergency hotfix\"` ile tag'le, sonra tag'i `git push --tags` ile yayınla",
     "mastery.level3.requirement1.description": "Acil geri dönüş için bir branch oluştur",
     "mastery.level3.requirement1.success": "Acil durum prosedürleri başlatıldı!",
     "mastery.level3.requirement2.description": "Kritik düzeltmeleri cherry-pick'le",

@@ -22,19 +22,30 @@ import {
     noContent,
     nowSeconds,
     readJson,
+    readJsonBody,
 } from "./http";
 import { foldEvents } from "./ledger";
-import { checkUsername } from "./moderation/username";
+import { checkUsername, usernameKey } from "./moderation/username";
 import { APP_BOARD_PATH, handleAppLeaderboard } from "./appBoard";
 import { getSnapshot, listedAccountIds, presentSnapshot, rankOf, sanitizeBests } from "./leaderboard";
-import { clearFailures, leaderboardGate, loginGate, recordFailure, registerGate, syncGate } from "./ratelimit";
+import {
+    accountWriteGate,
+    clearFailures,
+    leaderboardGate,
+    loginGate,
+    passwordGate,
+    recordFailure,
+    registerGate,
+    syncGate,
+    usernameCheckGate,
+} from "./ratelimit";
 import { isKnownLevel } from "./catalog";
 import { handleTelemetry } from "./telemetry";
 import { validateSyncRequest } from "./validate";
 import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./classes";
 import { routeApps } from "./appRoutes";
 import { routeExtras } from "./extrasRoutes";
-import { RECENT_SIGN_IN_SECONDS, routeAccount, routePublicAccount } from "./accountRoutes";
+import { RECENT_SIGN_IN_SECONDS, deletionNotice, notifyPasswordChanged, routeAccount, routePublicAccount } from "./accountRoutes";
 import { routeBilling, routePublicBilling } from "./billingRoutes";
 import { routeGoogleAccount, routePublicGoogle } from "./googleAuth";
 import { routePages } from "./pages";
@@ -105,16 +116,18 @@ async function handleLogin(request: Request, env: Env, pepper: string): Promise<
     // The same generic answer for a malformed username, an unknown account and a wrong password.
     const generic = () => errorResponse("invalid_credentials", 401, request, env);
 
-    const name = checkUsername(username);
+    // Only the shape of the name is checked, never the word lists: an account whose name was added
+    // to them after it registered keeps the name and must still get in (see `usernameKey`).
+    const key = usernameKey(username);
     const candidate = typeof password === "string" ? password : "";
-    if (!name.ok || candidate.length === 0 || candidate.length > PASSWORD_MAX_LENGTH) return generic();
+    if (key === null || candidate.length === 0 || candidate.length > PASSWORD_MAX_LENGTH) return generic();
 
-    const gate = await loginGate(env, name.normalized, clientIp(request));
+    const gate = await loginGate(env, key, clientIp(request));
     if (!gate.ok) {
         return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
     }
 
-    const user = await db.findUserByKey(env.DB, name.normalized);
+    const user = await db.findUserByKey(env.DB, key);
 
     // Always spend a full verification, even with no user to verify against. Returning early here
     // would make a missing account answer in about a millisecond and a real one in five, which is
@@ -127,7 +140,7 @@ async function handleLogin(request: Request, env: Env, pepper: string): Promise<
     if (!user || !valid) {
         // Recorded for unknown usernames too: a bucket that never locks out would itself reveal
         // that no such account exists.
-        await recordFailure(env, name.normalized);
+        await recordFailure(env, key);
         return generic();
     }
 
@@ -138,7 +151,7 @@ async function handleLogin(request: Request, env: Env, pepper: string): Promise<
     const { token, tokenHash } = await createSessionToken();
     const expiresAt = sessionExpiry(env);
     await db.createSession(env.DB, user.id, tokenHash, expiresAt);
-    await Promise.all([clearFailures(env, name.normalized), db.pruneExpiredSessions(env.DB, user.id)]);
+    await Promise.all([clearFailures(env, key), db.pruneExpiredSessions(env.DB, user.id)]);
 
     const state = await db.loadState(env.DB, user.id);
     return json(
@@ -178,10 +191,12 @@ async function handleSync(request: Request, env: Env, auth: Authed): Promise<Res
         return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
     }
 
-    const body = await readJson(request);
-    if (body === undefined) return errorResponse("payload_too_large", 413, request, env);
+    // A body that is not JSON is malformed, not too large: the same two answers the other sync
+    // routes give, so "413" always means the one thing a client can act on.
+    const body = await readJsonBody(request);
+    if (!body.ok) return errorResponse(body.error, body.error === "payload_too_large" ? 413 : 400, request, env);
 
-    const parsed = validateSyncRequest(body);
+    const parsed = validateSyncRequest(body.value);
     if (!parsed) return errorResponse("malformed", 400, request, env);
 
     const [existing, startSeq] = await Promise.all([
@@ -230,6 +245,7 @@ async function handleChangePassword(request: Request, env: Env, auth: Authed, pe
     // Every session, including this one. A device whose token was stolen must lose it, and the
     // client re-authenticates silently with the new password.
     await db.deleteAllSessions(env.DB, user.id);
+    await notifyPasswordChanged(request, env, user.id);
 
     return noContent(request, env);
 }
@@ -260,15 +276,28 @@ async function handleDeleteAccount(request: Request, env: Env, auth: Authed, pep
     if (!user) return errorResponse("invalid_credentials", 401, request, env);
 
     if (hasPassword(user.password_hash)) {
+        // This asks for the password again, so it is a place to guess one: a stolen token would
+        // otherwise buy unlimited tries at a password its owner may use elsewhere. Guesses here count
+        // with the failed sign-ins for the name and stop at the same lockout.
+        const gate = await passwordGate(env, user.username_key);
+        if (!gate.ok) {
+            return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
+        }
         const { valid } = await verifyPassword(password, user.password_hash, pepper);
-        if (!valid) return errorResponse("invalid_credentials", 401, request, env);
+        if (!valid) {
+            await recordFailure(env, user.username_key);
+            return errorResponse("invalid_credentials", 401, request, env);
+        }
     } else if (nowSeconds() - auth.session.sessionCreatedAt > RECENT_SIGN_IN_SECONDS) {
         // An account that signs in with Google only has no password to confirm; a fresh sign-in
         // stands in for it.
         return errorResponse("reauth_required", 403, request, env);
     }
 
+    const notice = await deletionNotice(env, user.id);
     await db.deleteUser(env.DB, user.id);
+    await clearFailures(env, user.username_key);
+    await notice?.(request);
     return noContent(request, env);
 }
 
@@ -346,6 +375,25 @@ async function handleLeaderboardVisibility(request: Request, env: Env, auth: Aut
     return json({ hidden }, 200, request, env);
 }
 
+async function handleResetProgress(request: Request, env: Env, auth: Authed): Promise<Response> {
+    await db.resetProgress(env.DB, auth.session.userId);
+    return json({ state: await db.loadState(env.DB, auth.session.userId) }, 200, request, env);
+}
+
+/** The routes that change the account itself, by "<method> <path>". The role switch has its own gate. */
+const ACCOUNT_WRITES: ReadonlyMap<
+    string,
+    (request: Request, env: Env, auth: Authed, pepper: string) => Promise<Response>
+> = new Map([
+    ["POST /v1/account/password", handleChangePassword],
+    ["POST /v1/account/username", handleChangeUsername],
+    ["POST /v1/account/leaderboard", handleLeaderboardVisibility],
+    // Git's progress only; another app's is reset under /v1/apps/:app/reset.
+    ["POST /v1/account/reset", handleResetProgress],
+    // Deletes the account for every app at once: its Git ledger and every other app's progress.
+    ["DELETE /v1/account", handleDeleteAccount],
+]);
+
 async function route(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -387,7 +435,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path === "/v1/auth/login" && method === "POST") return handleLogin(request, env, pepper);
 
     if (path === "/v1/auth/check-username" && method === "POST") {
-        const gate = await registerGate(env, clientIp(request));
+        const gate = await usernameCheckGate(env, clientIp(request));
         if (!gate.ok) {
             return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
         }
@@ -420,19 +468,24 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
 
     if (path === "/v1/sync" && method === "POST") return handleSync(request, env, auth);
-    if (path === "/v1/account/password" && method === "POST") return handleChangePassword(request, env, auth, pepper);
-    if (path === "/v1/account/username" && method === "POST") return handleChangeUsername(request, env, auth);
-    if (path === "/v1/account/leaderboard" && method === "POST") {
-        return handleLeaderboardVisibility(request, env, auth);
-    }
     if (path === "/v1/account/role" && method === "POST") return handleSetRole(request, env, auth.session);
     const account = routeAccount(request, env, auth, path, method, pepper);
     if (account) return account;
     const googleAccount = routeGoogleAccount(request, env, auth, path, method);
     if (googleAccount) return googleAccount;
     if (path.startsWith("/v1/billing/")) {
-        const billing = routeBilling(request, env, auth, path, method, pepper, url);
+        const billing = routeBilling(request, env, auth, path, method, url);
         if (billing) return billing;
+    }
+
+    // Every other change to the account itself, each throttled per account (see `accountWriteGate`).
+    const accountWrite = ACCOUNT_WRITES.get(`${method} ${path}`);
+    if (accountWrite) {
+        const gate = await accountWriteGate(env, auth.session.userId);
+        if (!gate.ok) {
+            return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
+        }
+        return accountWrite(request, env, auth, pepper);
     }
 
     if (path === "/v1/classes" || path.startsWith("/v1/classes/")) {
@@ -443,14 +496,6 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path.startsWith("/v1/apps/")) return routeApps(request, env, auth.session, path, method);
     // Exam results, certificates, the SQL shop and arcade, for Git and SQL alike. See extrasRoutes.ts.
     if (path.startsWith("/v1/extras/")) return routeExtras(request, env, auth.session, path, method);
-
-    if (path === "/v1/account/reset" && method === "POST") {
-        await db.resetProgress(env.DB, auth.session.userId);
-        return json({ state: await db.loadState(env.DB, auth.session.userId) }, 200, request, env);
-    }
-
-    // Deletes the account for every app at once: its Git ledger and every other app's progress.
-    if (path === "/v1/account" && method === "DELETE") return handleDeleteAccount(request, env, auth, pepper);
 
     return errorResponse("not_found", 404, request, env);
 }

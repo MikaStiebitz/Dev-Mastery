@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { COURSES, EXAM_CAPSTONES } from "~/content";
 import { contrastRatio, fluidClamp, judgeContrast, parseHex } from "~/lib/color";
 import { drawExam, EXAM_LEVEL_COUNT, isExamCourse, examPercent, shuffle, taskCount } from "~/lib/exam";
+import { describeFailure, paletteName, visibleShadows } from "~/lib/failure";
+import { asHex, emulateStates, neutralMedia } from "~/lib/grade";
 import { battleStars } from "~/lib/scene";
 import { BATTLE_STARS } from "~/content/types";
 
@@ -79,5 +81,119 @@ describe("battle stars", () => {
         expect(battleStars(96, 100, 200, BATTLE_STARS)).toBe(2);
         expect(battleStars(99.5, 200, 200, BATTLE_STARS)).toBe(3);
         expect(battleStars(99.5, 201, 200, BATTLE_STARS)).toBe(2);
+    });
+});
+
+describe("the stylesheet rewrites of the grader", () => {
+    it("turns pseudo-classes into marker classes, but not the colons inside a class name", () => {
+        expect(emulateStates(".btn:hover{color:red}")).toBe(".btn.__fm-hover{color:red}");
+        expect(emulateStates("a:focus-visible,a:focus-within,a:focus,a:active{}")).toBe(
+            "a.__fm-focus-visible,a.__fm-focus-within,a.__fm-focus,a.__fm-active{}",
+        );
+        // Tailwind escapes the colon of a variant: the class name must survive, the real pseudo-class must not.
+        expect(emulateStates(".md\\:hover\\:bg-black:hover{}")).toBe(".md\\:hover\\:bg-black.__fm-hover{}");
+        expect(emulateStates(".hover\\:focus\\:ring:hover:focus{}")).toBe(
+            ".hover\\:focus\\:ring.__fm-hover.__fm-focus{}",
+        );
+        expect(emulateStates("@media (hover: hover){a:hover{}}")).toBe("@media (min-width: 0px){a.__fm-hover{}}");
+    });
+    it("grades as light, with motion, at a 16px root, whatever the device is set to", () => {
+        expect(neutralMedia("@media (prefers-reduced-motion: reduce){a{}}")).toBe("@media (max-width: 0px){a{}}");
+        expect(neutralMedia("@media (prefers-reduced-motion){a{}}")).toBe("@media (max-width: 0px){a{}}");
+        expect(neutralMedia("@media (prefers-reduced-motion: no-preference){a{}}")).toBe(
+            "@media (min-width: 0px){a{}}",
+        );
+        expect(neutralMedia("@media (prefers-color-scheme: dark) and (min-width: 600px){a{}}")).toBe(
+            "@media (max-width: 0px) and (min-width: 600px){a{}}",
+        );
+        expect(neutralMedia("@media (prefers-color-scheme:light){a{}}")).toBe("@media (min-width: 0px){a{}}");
+        expect(neutralMedia("@media (width >= 48rem){.a{padding:2rem}}")).toBe(
+            "@media (width >= 768px){.a{padding:2rem}}",
+        );
+        expect(neutralMedia("@media (min-width: 37.5em){a{}}")).toBe("@media (min-width: 600px){a{}}");
+        const plain = ".a{width:20rem;margin:1em}@container (min-width: 28rem){.a{color:red}}";
+        expect(neutralMedia(plain)).toBe(plain);
+    });
+});
+
+describe("the wording of a failed check", () => {
+    it("names the element, the property, what it is and what is wanted, with the right unit", () => {
+        expect(describeFailure({ code: "num", sel: ".a", prop: "padding-top", got: 0, want: "24" }, "en")).toBe(
+            "`.a`: `padding-top` is 0px, wanted 24px.",
+        );
+        expect(describeFailure({ code: "num", sel: ".a", prop: "opacity", got: 1, want: "0.5" }, "en")).toBe(
+            "`.a`: `opacity` is 1, wanted 0.5.",
+        );
+        expect(
+            describeFailure({ code: "num", sel: ".a", prop: "transition-duration", got: 0, want: "0.2" }, "de"),
+        ).toBe("`.a`: `transition-duration` ist 0s, gewünscht 0.2s.");
+        expect(describeFailure({ code: "unwanted", sel: ".a", prop: "box-shadow", got: "none" }, "en")).toBe(
+            "`.a`: `box-shadow` is still `none`.",
+        );
+        expect(describeFailure({ code: "unwanted", sel: ".a", prop: "display", got: "none" }, "de")).toBe(
+            "`.a`: `display` ist noch `none`.",
+        );
+    });
+    it("says which of several elements, and at which width", () => {
+        expect(
+            describeFailure({ code: "style", sel: "li", prop: "color", got: "red", want: "blue", nth: 3 }, "en"),
+        ).toBe("`li` (no. 3): `color` is `red`, wanted `blue`.");
+        expect(describeFailure({ code: "rel", a: ".c2", b: ".c1", rel: "below", got: "", at: 375 }, "en")).toBe(
+            "At 375px wide: `.c2` should sit below `.c1`.",
+        );
+        expect(describeFailure({ code: "rel", a: ".c2", b: ".c1", rel: "below", got: "", at: 375 }, "de")).toBe(
+            "Bei 375px Breite: `.c2` soll unter `.c1` stehen.",
+        );
+    });
+    it("gives a gap with both numbers", () => {
+        expect(describeFailure({ code: "rel", a: ".b", b: ".a", rel: "gap-x", got: "0", want: "16" }, "en")).toBe(
+            "`.b` and `.a`: the horizontal gap is 0px, wanted 16px.",
+        );
+        expect(describeFailure({ code: "rel", a: ".b", b: ".a", rel: "gap-y", got: "8", want: "24" }, "de")).toBe(
+            "`.b` und `.a`: Der senkrechte Abstand ist 8px, gewünscht 24px.",
+        );
+    });
+});
+
+describe("colours in feedback", () => {
+    it("shows an opaque computed colour in hex, like the tasks name it", () => {
+        expect(asHex("rgb(27, 27, 31)")).toBe("#1b1b1f");
+        expect(asHex("rgb(255, 0, 0)")).toBe("#ff0000");
+        expect(asHex("rgba(0, 0, 0, 0)")).toBe("transparent");
+        expect(asHex("rgba(0, 0, 0, 0.5)")).toBe("rgba(0, 0, 0, 0.5)");
+        expect(asHex("oklch(0.5 0.2 270)")).toBe("oklch(0.5 0.2 270)");
+    });
+});
+
+describe("Tailwind colours in feedback", () => {
+    it("names a palette colour, written or computed, and leaves other colours alone", () => {
+        expect(paletteName("oklch(95.1% 0.026 236.824)")).toBe("sky-100");
+        expect(paletteName("oklch(0.951 0.026 236.824)")).toBe("sky-100");
+        expect(paletteName("oklch(55% 0.2 260)")).toBe("oklch(55% 0.2 260)");
+        expect(paletteName("#1b1b1f")).toBe("#1b1b1f");
+        expect(
+            describeFailure(
+                {
+                    code: "style",
+                    sel: ".alert",
+                    prop: "background-color",
+                    got: "oklch(0.391 0.09 240.876)",
+                    want: "oklch(95.1% 0.026 236.824)",
+                },
+                "en",
+            ),
+        ).toBe("`.alert`: `background-color` is `sky-900`, wanted `sky-100`.");
+    });
+});
+
+describe("shadows in feedback", () => {
+    it("drops Tailwind's invisible shadow layers", () => {
+        const zero = "rgba(0, 0, 0, 0) 0px 0px 0px 0px";
+        expect(visibleShadows("box-shadow", `${zero}, ${zero}, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px`)).toBe(
+            "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px",
+        );
+        expect(visibleShadows("box-shadow", `${zero}, ${zero}`)).toBe("none");
+        expect(visibleShadows("box-shadow", "rgb(0, 0, 0) 0px 8px 24px 0px")).toBe("rgb(0, 0, 0) 0px 8px 24px 0px");
+        expect(visibleShadows("color", zero)).toBe(zero);
     });
 });

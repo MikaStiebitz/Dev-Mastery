@@ -37,7 +37,7 @@ export function HistoryList({
                     return (
                         <li key={`wait-${index}`} className="text-gm-ink-dim flex items-center gap-2 px-2 py-1 text-xs">
                             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t("history.wait", { seconds: entry.seconds })}
+                            {t("history.wait", { count: entry.seconds })}
                         </li>
                     );
                 }
@@ -49,7 +49,7 @@ export function HistoryList({
                             type="button"
                             onClick={() => onSelect(entry.id)}
                             aria-current={selected ? "true" : undefined}
-                            className={`focus-visible:outline-gm-cyan flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 text-start text-xs transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2 ${
+                            className={`focus-visible:outline-gm-cyan flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 text-start text-xs transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2 ${
                                 selected ? "bg-gm-deep" : "hover:bg-gm-night"
                             }`}>
                             <span className="text-gm-ink-dim w-5 shrink-0 tabular-nums">{entry.id}</span>
@@ -63,7 +63,7 @@ export function HistoryList({
                         <button
                             type="button"
                             onClick={() => onRestore(entry)}
-                            className="text-gm-ink-dim hover:text-gm-cyan focus-visible:outline-gm-cyan min-h-9 shrink-0 cursor-pointer rounded-lg px-2 text-xs font-bold focus-visible:outline-3 focus-visible:-outline-offset-2"
+                            className="text-gm-ink-dim hover:text-gm-cyan focus-visible:outline-gm-cyan min-h-10 shrink-0 cursor-pointer rounded-lg px-2 text-xs font-bold focus-visible:outline-3 focus-visible:-outline-offset-2"
                             title={t("history.reuse")}>
                             {t("history.reuseShort")}
                         </button>

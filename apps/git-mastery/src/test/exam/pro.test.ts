@@ -185,7 +185,7 @@ describe("pro-rebase-onto-main", () => {
     });
 
     it("is not solved by pulling origin's main into the branch with a merge", () => {
-        const session = solve(onto, ["git pull origin main"]);
+        const session = solve(onto, ["git pull --no-rebase origin main"]);
         expect(session.isSolved()).toBe(false);
         expect(metGoals(session)).toEqual(["based", "commits"]);
     });

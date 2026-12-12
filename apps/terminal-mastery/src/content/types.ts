@@ -30,7 +30,14 @@ export interface ScriptCase {
 
 export type Goal =
     /** Some command the learner runs prints what the reference command prints, on this folder and on hidden ones. */
-    | { kind: "output"; solution: string; variants?: HomeFs[]; sortLines?: boolean }
+    | {
+          kind: "output";
+          solution: string;
+          /** Other command lines whose output is right as well, like the same search written with `./` in front. */
+          alternatives?: readonly string[];
+          variants?: HomeFs[];
+          sortLines?: boolean;
+      }
     /** The world must look a certain way after a command. `solution` are lines that get there. */
     | { kind: "state"; check: (session: Session) => boolean; solution: readonly string[] }
     /** The learner writes a script; it must give the right output for every case. */
@@ -43,6 +50,12 @@ export type Goal =
           /** A script that passes: written straight into the file system when the content is validated. */
           solution: { content: string; mode?: number };
       };
+
+/** A remark for an attempt that is not right yet: shown when `when` is true for the world after the last command. */
+export interface Note {
+    when: (session: Session, line: string, stdout: string) => boolean;
+    say: Localized;
+}
 
 export interface Level {
     id: string;
@@ -60,6 +73,10 @@ export interface Level {
     goal?: Goal;
     /** Command names the winning command line has to use (so the level teaches what it is about). */
     mustUse?: readonly string[];
+    /** Error-ending command lines the level invites (a hint says "try it and read the error"): they cost no star. */
+    expectedErrors?: readonly RegExp[];
+    /** Feedback for common near misses. The first one that applies is shown. */
+    notes?: readonly Note[];
     /** From a nudge to nearly the answer. */
     hints: readonly Localized[];
     /** Shown once the level is solved. */

@@ -23,9 +23,18 @@ export const useLanguage = i18n.useLanguage;
 
 export type Translate = (key: TranslationKey, values?: Readonly<Record<string, string | number>>) => string;
 
+/** The keys that come as a pair `name.one` / `name.other`, without the ending. */
+export type PluralKey = TranslationKey extends infer Key ? (Key extends `${infer Base}.one` ? Base : never) : never;
+export type TranslatePlural = (
+    key: PluralKey,
+    count: number,
+    values?: Readonly<Record<string, string | number>>,
+) => string;
+
 /**
  * The app's typed view of the shared runtime: `t` only accepts keys that exist and fills
- * placeholders; `pick` reads a level text (translated prose, or code that is shown as it is).
+ * placeholders; `plural` picks the form for a count; `pick` reads a level text (translated prose,
+ * or code that is shown as it is).
  */
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
@@ -33,8 +42,19 @@ export function useI18n() {
         (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
         [raw, language],
     );
+    /** A sentence with a count in it: English and German both only tell one from many. `{n}` is the count. */
+    const plural: TranslatePlural = useCallback(
+        (key, count, values) => t(`${key}.${count === 1 ? "one" : "other"}`, { n: count, ...values }),
+        [t],
+    );
+    /** "2, 3 and 5" in the language of the page. */
+    const list = useCallback(
+        (items: readonly (string | number)[]) =>
+            new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(items.map(String)),
+        [language],
+    );
     const pick = useCallback((text: Text) => textIn(text, language), [language]);
-    return { language, setLanguage, t, pick };
+    return { language, setLanguage, t, plural, list, pick };
 }
 
 /** Keeps `<html lang>` in step with the chosen language. */

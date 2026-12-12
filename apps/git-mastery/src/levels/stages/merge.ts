@@ -18,6 +18,10 @@ const mergeLevel1 = createLevel({
         createRequirement({
             command: "git merge",
             requiresArgs: ["any"],
+            // `git merge main` ("Already up to date.") is a merge that brought nothing in: the
+            // feature has to be part of develop afterwards.
+            checkHeadContains: "feature/user-auth",
+            checkCurrentBranch: "develop",
             description: "merge.level1.requirement1.description",
             successMessage: "merge.level1.requirement1.success",
             id: "git-merge",
@@ -79,6 +83,8 @@ const mergeLevel2 = createLevel({
         createRequirement({
             command: "git merge",
             requiresArgs: ["any"],
+            checkHeadContains: "develop",
+            checkCurrentBranch: "main",
             description: "merge.level2.requirement1.description",
             successMessage: "merge.level2.requirement1.success",
             id: "git-merge-2",
@@ -142,8 +148,8 @@ const mergeLevel3 = createLevel({
     story: createStory({
         title: "merge.level3.story.title",
         narrative: "merge.level3.story.narrative",
-        realWorldContext: "merge.level2.story.realWorldContext",
-        taskIntroduction: "merge.level2.story.taskIntroduction",
+        realWorldContext: "merge.level3.story.realWorldContext",
+        taskIntroduction: "merge.level3.story.taskIntroduction",
     }),
     initialState: createInitialState({
         files: [
@@ -207,6 +213,8 @@ const mergeLevel4 = createLevel({
     requirements: [
         createRequirement({
             command: "git status",
+            // Good practice, but whoever resolves and commits straight away has done the job too.
+            optional: true,
             description: "merge.level4.requirement1.description",
             successMessage: "merge.level4.requirement1.success",
             id: "check-conflict-status",
@@ -214,6 +222,8 @@ const mergeLevel4 = createLevel({
         createRequirement({
             command: "git add",
             requiresArgs: ["any"],
+            // Staging the file with the conflict markers still in it resolves nothing.
+            checkFileNotContains: { path: "/src/api.js", text: "<<<<<<<" },
             description: "merge.level4.requirement2.description",
             successMessage: "merge.level4.requirement2.success",
             id: "stage-resolved-file",
@@ -223,6 +233,7 @@ const mergeLevel4 = createLevel({
             // Concluding the merge with `git merge --continue` commits it just the same.
             alternativeCommands: ["git merge --continue"],
             requiresArgs: ["-m"],
+            checkFileNotContains: { path: "/src/api.js", text: "<<<<<<<" },
             description: "merge.level4.requirement3.description",
             successMessage: "merge.level4.requirement3.success",
             id: "commit-merge-resolution",

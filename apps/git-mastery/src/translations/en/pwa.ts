@@ -20,14 +20,14 @@ const pwa: Record<string, string> = {
     // The strip under the navbar while the device has no connection. A phone shows the title and the
     // short line; wider screens and screen readers get the title and the full body.
     "pwa.offline.title": "You're offline.",
-    "pwa.offline.body": "Keep playing — your progress is saved on this device.",
+    "pwa.offline.body": "Keep playing. Your progress is saved on this device.",
     "pwa.offline.short": "Your progress is saved.",
 
     // Notices in the corner.
     "pwa.ready.title": "Ready for offline",
     "pwa.ready.body": "The whole game is now saved on this device. No Wi-Fi on the train? Just keep playing.",
     "pwa.update.title": "Update available",
-    "pwa.update.body": "Fresh commits just landed on main. Reload to pull them in — your progress stays where it is.",
+    "pwa.update.body": "Fresh commits just landed on main. Reload to pull them in. Your progress stays where it is.",
     "pwa.update.reload": "Reload",
     "pwa.toast.close": "Close notification",
     "pwa.toast.hotkey": "Press F8 to jump to this notice.",

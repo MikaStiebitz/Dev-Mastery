@@ -1,13 +1,14 @@
 /**
  * A small awk: patterns (`BEGIN`, `END`, `/re/`, expressions), `print`, `printf`, fields, variables,
- * arrays with `for (k in a)`, `if`/`while`/`for`, and the usual string functions. No `getline`, no
- * user functions, no output redirection: the part of awk that one-liners use.
+ * arrays with `for (k in a)`, `if`/`while`/`for`, range patterns, `print > "file"` and the usual
+ * string functions. No `getline`, no user functions, no pipes inside the program: the part of awk
+ * that one-liners use.
  */
 
 import { formatPrintf } from "../format";
 import type { NativeCommand } from "../types";
 import { FsError } from "../vfs";
-import { lines, optionError, parseOpts, readInputs, toRegExp } from "./util";
+import { lines, optionError, parseOpts, toRegExp } from "./util";
 
 type Expr =
     | { t: "num"; v: number }
@@ -27,8 +28,8 @@ type Expr =
     | { t: "concat"; l: Expr; r: Expr };
 
 type Stmt =
-    | { t: "print"; args: Expr[] }
-    | { t: "printf"; args: Expr[] }
+    | { t: "print"; args: Expr[]; dest?: Dest }
+    | { t: "printf"; args: Expr[]; dest?: Dest }
     | { t: "if"; c: Expr; a: Stmt; b?: Stmt }
     | { t: "while"; c: Expr; body: Stmt }
     | { t: "for"; init?: Stmt; c?: Expr; step?: Stmt; body: Stmt }
@@ -41,13 +42,23 @@ type Stmt =
     | { t: "break" }
     | { t: "continue" };
 
+/** `print ... > "file"` or `>> "file"`. */
+interface Dest {
+    append: boolean;
+    target: Expr;
+}
+
 interface Rule {
     kind: "begin" | "end" | "main";
     pattern?: Expr;
+    /** The end of a range pattern: `NR==2,NR==4` or `/start/,/stop/`. */
+    until?: Expr;
     body?: Stmt;
 }
 
 class AwkError extends Error {}
+
+const KEYWORDS = new Set(["print", "printf", "if", "while", "for", "else", "do", "in", "return", "exit", "delete", "getline"]);
 
 type Tok = { k: "num" | "str" | "re" | "id" | "fn" | "op" | "nl" | "eof"; v: string };
 
@@ -101,7 +112,8 @@ function tokenize(src: string): Tok[] {
         } else if (/[A-Za-z_]/.test(c)) {
             const match = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i))![0];
             i += match.length;
-            out.push({ k: src[i] === "(" && match !== "print" && match !== "printf" ? "fn" : "id", v: match });
+            // `if(`, `while(` and friends are keywords even without a space before the bracket.
+            out.push({ k: src[i] === "(" && !KEYWORDS.has(match) ? "fn" : "id", v: match });
         } else {
             const ops = ["&&", "||", "==", "!=", "<=", ">=", "++", "--", "+=", "-=", "*=", "/=", "%=", "^=", "!~", "**", ">>"];
             const op = ops.find(candidate => src.startsWith(candidate, i)) ?? c;
@@ -116,6 +128,8 @@ function tokenize(src: string): Tok[] {
 function parseProgram(src: string): Rule[] {
     const tokens = tokenize(src);
     let pos = 0;
+    /** Inside a `print` list a bare `>` starts a redirection, it is not a comparison. */
+    let noGt = false;
     const peek = () => tokens[pos]!;
     const isOp = (v: string) => peek().k === "op" && peek().v === v;
     const eat = (v: string) => {
@@ -183,7 +197,7 @@ function parseProgram(src: string): Rule[] {
     }
     function comparison(): Expr {
         const left = concat();
-        if (peek().k === "op" && ["<", "<=", "==", "!=", ">", ">="].includes(peek().v)) {
+        if (peek().k === "op" && ["<", "<=", "==", "!=", ">", ">="].includes(peek().v) && !(noGt && peek().v === ">")) {
             const op = peek().v;
             pos += 1;
             return { t: "bin", op, l: left, r: concat() };
@@ -257,17 +271,24 @@ function parseProgram(src: string): Rule[] {
             case "fn": {
                 eat("(");
                 const args: Expr[] = [];
+                const outer = noGt;
+                noGt = false;
                 skipOnlyNl();
                 while (!isOp(")")) {
+                    if (peek().k === "eof") throw new AwkError("syntax error at source line 1: missing )");
                     args.push(expr());
                     skipOnlyNl();
                     if (isOp(",")) pos += 1;
                     skipOnlyNl();
                 }
                 eat(")");
+                noGt = outer;
                 return { t: "call", name: token.v, args };
             }
             case "id":
+                if (token.v === "getline") throw new AwkError("getline is not part of this practice awk");
+                // A bare `length` is the length of the whole line.
+                if (token.v === "length" && !isOp("[")) return { t: "call", name: "length", args: [] };
                 if (isOp("[")) {
                     pos += 1;
                     const sub = expr();
@@ -277,8 +298,11 @@ function parseProgram(src: string): Rule[] {
                 return { t: "var", name: token.v };
             case "op":
                 if (token.v === "(") {
+                    const outer = noGt;
+                    noGt = false;
                     const inner = expr();
                     eat(")");
+                    noGt = outer;
                     return inner;
                 }
                 if (token.v === "$") return { t: "field", e: primaryForField() };
@@ -306,7 +330,15 @@ function parseProgram(src: string): Rule[] {
                 case "printf": {
                     pos += 1;
                     const args: Expr[] = [];
+                    const kind = token.v as "print" | "printf";
                     const atEnd = () => peek().k === "nl" || isOp(";") || isOp("}") || peek().k === "eof";
+                    const destination = (): Dest | undefined => {
+                        if (isOp("|")) throw new AwkError("pipes inside the program are not part of this practice awk. Pipe the whole output instead: awk '...' | sort");
+                        if (!isOp(">") && !isOp(">>")) return undefined;
+                        const append = peek().v === ">>";
+                        pos += 1;
+                        return { append, target: concat() };
+                    };
                     if (isOp("(")) {
                         // `print(a, b)` and `printf("%s\n", x)`: a parenthesised list that ends the statement.
                         const save = pos;
@@ -321,16 +353,23 @@ function parseProgram(src: string): Rule[] {
                         }
                         if (isOp(")")) {
                             pos += 1;
-                            if (atEnd()) return { t: token.v as "print" | "printf", args: grouped };
+                            if (atEnd() || isOp(">") || isOp(">>") || isOp("|")) return { t: kind, args: grouped, dest: destination() };
                         }
                         pos = save;
                     }
-                    while (!atEnd()) {
-                        args.push(expr());
-                        if (isOp(",")) pos += 1;
-                        else break;
+                    noGt = true;
+                    try {
+                        while (!atEnd() && !isOp(">") && !isOp(">>") && !isOp("|")) {
+                            args.push(expr());
+                            if (!isOp(",")) break;
+                            pos += 1;
+                            skipOnlyNl();
+                            if (atEnd()) throw new AwkError(`syntax error at source line 1: something is missing after the last comma`);
+                        }
+                    } finally {
+                        noGt = false;
                     }
-                    return { t: token.v as "print" | "printf", args };
+                    return { t: kind, args, dest: destination() };
                 }
                 case "next":
                     pos += 1;
@@ -429,9 +468,16 @@ function parseProgram(src: string): Rule[] {
             skipOnlyNl();
             rule = { kind: token.v === "BEGIN" ? "begin" : "end", body: statement() };
         } else {
+            if (token.k !== "str" && (token.v === "function" || token.v === "func")) throw new AwkError("your own functions are not part of this practice awk");
             const pattern = isOp("{") ? undefined : expr();
+            let until: Expr | undefined;
+            if (pattern && isOp(",")) {
+                pos += 1;
+                skipOnlyNl();
+                until = expr();
+            }
             const body = isOp("{") ? statement() : undefined;
-            rule = { kind: "main", pattern, body };
+            rule = { kind: "main", pattern, until, body };
         }
         rules.push(rule);
         skipNl();
@@ -466,10 +512,19 @@ function looksNumeric(value: Value | undefined): boolean {
 }
 
 const awk: NativeCommand = ctx => {
-    const parsed = parseOpts("awk", ctx.args, { values: "Fvf", flags: "", stopAtOperand: false });
+    const parsed = parseOpts("awk", ctx.args, { values: "Fvf", flags: "", stopAtOperand: true });
     if (parsed.error) return optionError(ctx, parsed);
     const operands = [...parsed.operands];
-    const source = operands.shift();
+    let source: string | undefined;
+    if (parsed.values.f !== undefined) {
+        try {
+            source = ctx.shell.vfs.readFile(ctx.shell.resolve(parsed.values.f));
+        } catch (error) {
+            if (!(error instanceof FsError)) throw error;
+            ctx.io.err(`awk: cannot open "${parsed.values.f}" (${error.message})\n`);
+            return 2;
+        }
+    } else source = operands.shift();
     if (source === undefined) {
         ctx.io.err("usage: awk [-F fs][-v var=value][prog | -f progfile][file ...]\n");
         return 2;
@@ -488,11 +543,34 @@ const awk: NativeCommand = ctx => {
     vars.set("OFS", " ");
     vars.set("ORS", "\n");
     vars.set("NR", 0);
+    vars.set("FNR", 0);
     vars.set("NF", 0);
-    for (const assignment of parsed.all.v ?? []) {
+    const unescape = (text: string) => text.replace(/\\([nt\\])/g, (_, letter: string) => (letter === "n" ? "\n" : letter === "t" ? "\t" : "\\"));
+    const assign = (assignment: string) => {
         const eq = assignment.indexOf("=");
-        if (eq > 0) vars.set(assignment.slice(0, eq), assignment.slice(eq + 1));
-    }
+        if (eq > 0) vars.set(assignment.slice(0, eq), unescape(assignment.slice(eq + 1)));
+    };
+    for (const assignment of parsed.all.v ?? []) assign(assignment);
+    /** Files written with `print > "name"`: the first write empties the file, later ones add to it. */
+    const written = new Map<string, string>();
+    const emit = (text: string, dest: Dest | undefined) => {
+        if (!dest) {
+            ctx.io.out(text);
+            return;
+        }
+        const name = toText(getValue(dest.target));
+        const path = ctx.shell.resolve(name);
+        let content = written.get(path);
+        if (content === undefined) content = dest.append && ctx.shell.vfs.exists(path) ? ctx.shell.vfs.readFile(path) : "";
+        content += text;
+        written.set(path, content);
+        try {
+            ctx.shell.vfs.writeFile(path, content);
+        } catch (error) {
+            if (error instanceof FsError) throw new AwkError(`cannot open "${name}" for output (${error.message})`);
+            throw error;
+        }
+    };
     let record = "";
     let fields: string[] = [];
 
@@ -626,6 +704,9 @@ const awk: NativeCommand = ctx => {
     const callFunction = (name: string, args: Expr[]): Value => {
         const values = () => args.map(arg => getValue(arg));
         switch (name) {
+            case "close":
+                written.delete(ctx.shell.resolve(toText(getValue(args[0]!))));
+                return 0;
             case "length": {
                 if (args.length === 0) return [...record].length;
                 const first = args[0]!;
@@ -702,12 +783,12 @@ const awk: NativeCommand = ctx => {
         switch (stmt.t) {
             case "print": {
                 const text = stmt.args.length === 0 ? record : stmt.args.map(arg => toText(getValue(arg))).join(toText(vars.get("OFS")));
-                ctx.io.out(text + toText(vars.get("ORS")));
+                emit(text + toText(vars.get("ORS")), stmt.dest);
                 break;
             }
             case "printf": {
                 const [format, ...rest] = stmt.args.map(arg => getValue(arg));
-                ctx.io.out(formatPrintf(toText(format), rest.map(toText), true));
+                emit(formatPrintf(toText(format), rest.map(toText), true), stmt.dest);
                 break;
             }
             case "if":
@@ -781,16 +862,43 @@ const awk: NativeCommand = ctx => {
             const mains = rules.filter(rule => rule.kind === "main");
             const hasEnd = rules.some(rule => rule.kind === "end");
             if (mains.length > 0 || hasEnd) {
-                const inputs = readInputs(ctx, operands, "awk");
-                if (!inputs) return 2;
-                outer: for (const input of inputs) {
-                    vars.set("FILENAME", input.name === "-" ? "" : input.name);
-                    for (const row of lines(input.text)) {
+                // An operand like `OFS=-` or `n=3` sets a variable at that point, it is not a file.
+                const isAssignment = (operand: string) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(operand);
+                const sequence = operands.every(isAssignment) ? [...operands, "-"] : operands;
+                const inRange = new Set<Rule>();
+                outer: for (const operand of sequence) {
+                    if (isAssignment(operand)) {
+                        assign(operand);
+                        continue;
+                    }
+                    let text: string;
+                    if (operand === "-") text = ctx.io.stdin;
+                    else {
+                        try {
+                            text = ctx.shell.vfs.readFile(ctx.shell.resolve(operand));
+                        } catch (error) {
+                            if (!(error instanceof FsError)) throw error;
+                            ctx.io.err(`awk: cannot open "${operand}" (${error.message})\n`);
+                            exitCode = 2;
+                            continue;
+                        }
+                    }
+                    vars.set("FILENAME", operand === "-" ? "" : operand);
+                    vars.set("FNR", 0);
+                    for (const row of lines(text)) {
                         vars.set("NR", toNumber(vars.get("NR")) + 1);
+                        vars.set("FNR", toNumber(vars.get("FNR")) + 1);
                         setRecord(row);
                         try {
                             for (const rule of mains) {
-                                if (rule.pattern && !truthy(getValue(rule.pattern))) continue;
+                                if (rule.until) {
+                                    if (inRange.has(rule)) {
+                                        if (truthy(getValue(rule.until))) inRange.delete(rule);
+                                    } else {
+                                        if (!truthy(getValue(rule.pattern!))) continue;
+                                        if (!truthy(getValue(rule.until))) inRange.add(rule);
+                                    }
+                                } else if (rule.pattern && !truthy(getValue(rule.pattern))) continue;
                                 if (rule.body) exec(rule.body);
                                 else ctx.io.out(record + toText(vars.get("ORS")));
                             }

@@ -171,11 +171,11 @@ from_binary = partial(int, base=2)
 `,
         rules: [
             {
-                pattern: String.raw`reduce\(`,
+                pattern: String.raw`\breduce\s*\(`,
                 message: { en: "Use reduce() to build the product.", de: "Benutze reduce(), um das Produkt zu bilden." },
             },
             {
-                pattern: String.raw`partial\(`,
+                pattern: String.raw`\bpartial\s*\(`,
                 message: { en: "Create from_binary with partial().", de: "Erzeuge from_binary mit partial()." },
             },
         ],
@@ -363,7 +363,7 @@ def repeat(times):
 `,
         rules: [
             {
-                pattern: String.raw`@wraps\(`,
+                pattern: String.raw`@\s*(functools\.)?wraps\s*\(`,
                 message: { en: "Use @wraps(func) on the wrapper.", de: "Benutze @wraps(func) für den Wrapper." },
             },
         ],
@@ -513,8 +513,8 @@ print(list(islice(it, 2)))   # ['c', 'd']
 Schneide nie mit \`[:n]\`, wenn die Quelle ein Generator sein könnte: Er hat keine Länge und lässt sich nicht indizieren.`,
         },
         task: {
-            en: "Write the generator `batches(iterable, size)`. It yields lists of `size` consecutive items; the last list may be shorter. It must work lazily, also on endless iterables.",
-            de: "Schreibe den Generator `batches(iterable, size)`. Er liefert Listen mit je `size` aufeinanderfolgenden Elementen; die letzte Liste darf kürzer sein. Er muss lazy arbeiten, auch bei endlosen Iterablen.",
+            en: "Write the generator `batches(iterable, size)`. It yields lists of `size` consecutive items; the last list may be shorter. Take the items with `islice`, so that it works lazily, also on endless iterables.",
+            de: "Schreibe den Generator `batches(iterable, size)`. Er liefert Listen mit je `size` aufeinanderfolgenden Elementen; die letzte Liste darf kürzer sein. Nimm die Elemente mit `islice`, damit er lazy arbeitet, auch bei endlosen Iterablen.",
         },
         starter: py`from itertools import islice
 
@@ -537,7 +537,7 @@ def batches(iterable, size):
                 message: { en: "Write a generator with yield.", de: "Schreibe einen Generator mit yield." },
             },
             {
-                pattern: String.raw`islice`,
+                pattern: String.raw`\bislice\s*\(`,
                 message: { en: "Use islice to take the items.", de: "Nimm die Elemente mit islice." },
             },
         ],
@@ -851,7 +851,7 @@ def temporarily(mapping, key, value):
 `,
         rules: [
             {
-                pattern: String.raw`@contextmanager`,
+                pattern: String.raw`@\s*(contextlib\.)?contextmanager\b`,
                 message: { en: "Decorate the function with @contextmanager.", de: "Dekoriere die Funktion mit @contextmanager." },
             },
         ],
@@ -963,7 +963,7 @@ class Item:
 `,
         rules: [
             {
-                pattern: String.raw`@dataclass`,
+                pattern: String.raw`@\s*(dataclasses\.)?dataclass\b`,
                 message: { en: "Use the @dataclass decorator.", de: "Benutze den Decorator @dataclass." },
             },
             {
@@ -1057,11 +1057,11 @@ def voices(items: list) -> list[str]:
 `,
         rules: [
             {
-                pattern: String.raw`class Speaker\(Protocol\)`,
+                pattern: String.raw`class\s+Speaker\s*\(\s*(typing\.)?Protocol\s*\)`,
                 message: { en: "Speaker must be a Protocol.", de: "Speaker muss ein Protocol sein." },
             },
             {
-                pattern: String.raw`@runtime_checkable`,
+                pattern: String.raw`@\s*(typing\.)?runtime_checkable\b`,
                 message: { en: "Add @runtime_checkable.", de: "Füge @runtime_checkable hinzu." },
             },
             {
@@ -1321,7 +1321,7 @@ class Circle(Shape):
                 message: { en: "Shape must inherit from ABC.", de: "Shape muss von ABC erben." },
             },
             {
-                pattern: String.raw`@abstractmethod`,
+                pattern: String.raw`@\s*(abc\.)?abstractmethod\b`,
                 message: { en: "Mark area() with @abstractmethod.", de: "Markiere area() mit @abstractmethod." },
             },
         ],

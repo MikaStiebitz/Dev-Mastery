@@ -38,7 +38,7 @@ const common = {
     "difficulty.maxPoints": "Max Punkte",
     "difficulty.welcomeTitle": "Willkommen bei Git Mastery! 🚀",
     "difficulty.welcomeDescription":
-        "Bevor wir deine Git-Reise starten, wähle den passenden Schwierigkeitsgrad für dich. Keine Sorge – du kannst das jederzeit ändern!",
+        "Bevor wir deine Git-Reise starten, wähle den passenden Schwierigkeitsgrad für dich. Keine Sorge, du kannst das jederzeit ändern!",
     "difficulty.firstTime": "🎉 Willkommen! Zum ersten Mal hier?",
     "difficulty.beginner.description": "Lerne die Git-Grundlagen",
     "difficulty.advanced.description": "Meistere fortgeschrittene Git-Workflows",
@@ -103,7 +103,7 @@ const common = {
     "minigame.graphPuzzle.tapHint": "Tippe unten auf Befehle, um sie der Reihe nach hinzuzufügen",
     "minigame.graphPuzzle.check": "Reihenfolge prüfen",
     "minigame.graphPuzzle.correct": "Richtig! Sauber sortiert.",
-    "minigame.graphPuzzle.wrong": "Fast — prüfe die Reihenfolge und versuch's nochmal.",
+    "minigame.graphPuzzle.wrong": "Fast. Prüf die Reihenfolge und versuch's nochmal.",
     "minigame.finalScore": "Endpunktzahl",
     "minigame.claimReward": "Belohnung abholen",
     "minigame.claimCoins": "+{coins} Münzen abholen",
@@ -178,7 +178,7 @@ const common = {
     "sponsor.openSource": "Hält jede Zeile quelloffen auf GitHub",
     "sponsor.github": "Auf GitHub sponsern",
     "sponsor.coffee": "Kaffee ausgeben",
-    "sponsor.note": "Völlig freiwillig — Spielen bleibt in jedem Fall kostenlos.",
+    "sponsor.note": "Völlig freiwillig. Spielen bleibt in jedem Fall kostenlos.",
     "sponsor.landingLine": "Kostenlos, quelloffen und von Sponsoren am Leben gehalten.",
     "sponsor.landingCta": "Projekt unterstützen",
 
@@ -187,7 +187,7 @@ const common = {
     "account.account": "Konto",
     "account.title": "Speichere deinen Fortschritt",
     "account.description":
-        "Ein Konto ist freiwillig. Alles, was du gespielt hast, ist schon auf diesem Gerät gespeichert — mit einem Konto kannst du einfach auf einem anderen weitermachen.",
+        "Ein Konto ist freiwillig. Alles, was du gespielt hast, ist schon auf diesem Gerät gespeichert. Mit einem Konto kannst du einfach auf einem anderen weitermachen.",
     "account.tab.signIn": "Anmelden",
     "account.tab.register": "Konto erstellen",
     "account.username": "Benutzername",
@@ -195,7 +195,7 @@ const common = {
     "account.password": "Passwort",
     "account.passwordHint": "Mindestens 8 Zeichen.",
     "account.noRecoveryWarning":
-        "Es gibt keine E-Mail-Adresse und kein Zurücksetzen des Passworts. Wenn du dein Passwort vergisst, lässt sich das Konto nicht wiederherstellen — wähle also eines, das du dir merkst, oder schreib es dir auf.",
+        "Es gibt keine E-Mail-Adresse und kein Zurücksetzen des Passworts. Wenn du dein Passwort vergisst, lässt sich das Konto nicht wiederherstellen. Wähle also eines, das du dir merkst, oder schreib es dir auf.",
     "account.signInAction": "Anmelden",
     "account.registerAction": "Konto erstellen",
     "account.continueWithout": "Ohne Konto weiterspielen",
@@ -235,7 +235,7 @@ const common = {
     "account.status.idle": "Keine Synchronisierung",
     "account.status.syncing": "Wird gespeichert…",
     "account.status.synced": "Gespeichert",
-    "account.status.offline": "Offline — wird später gespeichert",
+    "account.status.offline": "Offline, wird später gespeichert",
     "account.status.paused": "Speichern pausiert, versuch es später nochmal",
     "account.status.pending": "{count} ausstehend",
 
@@ -245,7 +245,7 @@ const common = {
     "account.merge.preview":
         "Dieses Gerät hat {levels} Level, {minigames} Minispiele und {purchases} Käufe, die dein Konto nicht hat.",
     "account.merge.coinsWarning":
-        "Münzen werden daraus neu berechnet, was du tatsächlich verdient hast — die Summe kann also von den hier gezeigten {coins} abweichen.",
+        "Münzen werden daraus neu berechnet, was du tatsächlich verdient hast. Die Summe kann also von den hier gezeigten {coins} abweichen.",
     "account.merge.mergeAction": "Beides zusammenführen",
     "account.merge.mergeHint": "Fügt den Fortschritt dieses Geräts zu deinem Konto hinzu. Es geht nichts verloren.",
     "account.merge.keepCloudAction": "Den Cloud-Stand nehmen",
@@ -290,7 +290,7 @@ const common = {
 
     // Stars: how cleanly a level was solved.
     "stars.label": "Sterne",
-    "stars.perfect": "Makellos – kein Befehl ist fehlgeschlagen!",
+    "stars.perfect": "Makellos: kein Befehl ist fehlgeschlagen!",
     "stars.tryAgain": "Spiel es ohne Fehlbefehle nochmal für 3 Sterne.",
     "stars.improved": "Neue Bestleistung!",
     "stars.legend": "★★★ keine Fehlbefehle · ★★ bis zu 2 · ★ geschafft",
@@ -299,7 +299,7 @@ const common = {
     // Achievements: milestones derived from the save.
     "achievements.title": "Erfolge",
     "achievements.subtitle":
-        "Meilensteine direkt aus deinem Spielstand. Sie schalten sich von selbst frei und geben nichts — nur Prahlrechte.",
+        "Meilensteine direkt aus deinem Spielstand. Sie schalten sich von selbst frei und bringen nichts außer Prahlrechten.",
     "achievements.unlocked": "{count} von {total} freigeschaltet",
     "achievements.state.unlocked": "freigeschaltet",
     "achievements.state.locked": "gesperrt",
@@ -381,6 +381,15 @@ const common = {
     "leaderboard.profile.since": "Spielt seit {date}",
     "leaderboard.profile.achievements": "Erfolge ({count}/{total})",
     "leaderboard.profile.arcade": "Arcade-Bestwerte",
+    "nav.openMenu": "Menü öffnen",
+    "nav.closeMenu": "Menü schließen",
+    "nav.main": "Hauptnavigation",
+    "footer.madeWith": "Mit {heart} gemacht von {author}",
+    "commit.showEmojis": "Anzeigen",
+    "commit.hideEmojis": "Ausblenden",
+    "notFound.title": "Seite nicht gefunden",
+    "notFound.text": "Diesen Pfad gibt es im Repository nicht. Vielleicht ist der Link alt oder es hat sich ein Tippfehler eingeschlichen.",
+    "notFound.home": "Zur Startseite",
 };
 
 export default common;

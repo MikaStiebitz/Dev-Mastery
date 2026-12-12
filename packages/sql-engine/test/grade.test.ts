@@ -174,6 +174,42 @@ describe("gradeAttempt for state tasks", () => {
         expect(result.visible.error).toBe("no such table: nope");
     });
 
+    it("finds a required keyword in any script of a state task, not only the latest", async () => {
+        const twoSteps: SqlTask = {
+            kind: "state",
+            solution:
+                "ALTER TABLE kunden ADD COLUMN vip INTEGER DEFAULT 0; UPDATE kunden SET vip = 1 WHERE punkte >= 20;",
+            checkQuery: "SELECT id, vip FROM kunden ORDER BY id;",
+            ordered: true,
+            requireKeywords: ["ALTER TABLE"],
+        };
+        // Run one after the other, the way a learner checks each step: the ALTER cannot be repeated.
+        const stepByStep = await gradeAttempt({
+            factory,
+            datasets,
+            task: twoSteps,
+            history: [
+                "ALTER TABLE kunden ADD COLUMN vip INTEGER DEFAULT 0;",
+                "UPDATE kunden SET vip = 1 WHERE punkte >= 20;",
+            ],
+        });
+        expect(stepByStep.missingKeywords).toEqual([]);
+        expect(stepByStep.passed).toBe(true);
+
+        // Still required: the right state reached without the keyword does not pass.
+        const without = await gradeAttempt({
+            factory,
+            datasets,
+            task: { ...twoSteps, requireKeywords: ["ALTER TABLE", "CASE"] },
+            history: [
+                "ALTER TABLE kunden ADD COLUMN vip INTEGER DEFAULT 0;",
+                "UPDATE kunden SET vip = 1 WHERE punkte >= 20;",
+            ],
+        });
+        expect(without.passed).toBe(false);
+        expect(without.missingKeywords).toEqual(["CASE"]);
+    });
+
     it("replays a script stopped by the time budget up to the statement that was stopped", async () => {
         // The live console keeps the UPDATE of such a script, so the grader has to as well.
         const runaway = "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c;";

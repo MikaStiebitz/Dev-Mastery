@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountDialogProvider } from "~/components/account/AccountDialog";
 import { HubAccountProvider } from "~/components/account/HubAccountProvider";
 import { Footer } from "~/components/layout/Footer";
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     applicationName: SITE_NAME,
     keywords:
-        "learn git, learn sql, learn python, learn rust, linux terminal, git game, sql game, interactive tutorial, developer tools, browser game",
+        "learn git, learn sql, learn python, learn rust, learn math, linux terminal, git game, sql game, interactive tutorial, developer tools, browser game",
     alternates: { canonical: "/" },
     // Google wants a favicon that is a multiple of 48 px (favicon.ico carries 16, 32 and 48) or an SVG.
     icons: {
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                         </AccountDialogProvider>
                     </HubAccountProvider>
                     <UpdateNotice />
+                    <SeasonalDecor particles />
                 </LanguageProvider>
             </body>
         </html>

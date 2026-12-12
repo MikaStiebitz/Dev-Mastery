@@ -11,6 +11,7 @@
         "./progress": "./src/progress.ts",
         "./store": "./src/store.ts",
         "./placement": "./src/placement.ts",
+        "./quiz": "./src/quiz.ts",
         "./achievements": "./src/achievements.ts",
         "./certificate": "./src/certificate.ts",
         "./hubSession": "./src/hubSession.ts",
@@ -25,9 +26,14 @@
         "./GithubStarChip": "./src/ui/GithubStarChip.tsx",
         "./repoStars": "./src/repoStars.ts",
         "./PlacementCard": "./src/ui/PlacementCard.tsx",
+        "./CheatSheet": "./src/ui/CheatSheet.tsx",
+        "./cheatsheet": "./src/cheatsheet.ts",
         "./PlacementDialog": "./src/ui/PlacementDialog.tsx",
+        "./PlacementQuiz": "./src/ui/PlacementQuiz.tsx",
         "./AppIcon": "./src/ui/AppIcon.tsx",
-        "./updateCheck": "./src/updateCheck.ts"
+        "./updateCheck": "./src/updateCheck.ts",
+        "./seasons": "./src/seasons.ts",
+        "./SeasonalDecor": "./src/ui/SeasonalDecor.tsx"
     },
     "scripts": {
         "test": "vitest",

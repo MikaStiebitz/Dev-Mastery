@@ -7,5 +7,11 @@
  */
 export * from "./types";
 export * from "./grade";
-export { PythonWorkerEngine, TIMEOUT_MESSAGE, type PythonWorkerEngineOptions } from "./client";
-export { OUTPUT_LIMIT } from "./harness";
+export {
+    PythonWorkerEngine,
+    TIMEOUT_MESSAGE,
+    UNAVAILABLE_MESSAGE,
+    type PythonEngineStatus,
+    type PythonWorkerEngineOptions,
+} from "./client";
+export { OUTPUT_LIMIT, TRACE_LIMIT } from "./harness";

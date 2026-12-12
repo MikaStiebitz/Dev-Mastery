@@ -4,7 +4,7 @@ import { newlyEarned } from "@mastery/app/achievements";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, CheckCircle2, Eye, Lightbulb, RotateCcw, Send, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { frontendApp } from "~/app.config";
 import { CodeEditor } from "~/components/editor/CodeEditor";
@@ -13,7 +13,7 @@ import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
 import { BATTLE_COURSE, BATTLES, nextEntry } from "~/content";
-import { BATTLE_STARS, SCENE, type BattleContent } from "~/content/types";
+import { BATTLE_STARS, SCENE, type BattleContent, type Files } from "~/content/types";
 import { useDraft } from "~/lib/drafts";
 import { levelPath } from "~/lib/levels";
 import { progressStore } from "~/lib/progress";
@@ -23,6 +23,11 @@ import { useSceneUrl } from "~/lib/useScene";
 import { PageLayout } from "../layout/PageLayout";
 
 const SOLUTION_AFTER = 2;
+
+/** 96.4 in English, 96,4 in German. */
+function oneDecimal(value: number, language: string): string {
+    return value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
 
 /** One scene as a picture: the real page drawn by the browser, 400 × 300, scaled to fit. */
 function SceneImage({ src, alt }: { src: string; alt: string }) {
@@ -40,7 +45,7 @@ function SceneImage({ src, alt }: { src: string; alt: string }) {
 }
 
 export function BattleView({ battle, number }: { battle: BattleContent; number: number }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const { files, setFiles, reset } = useDraft(battle.id, battle.starter);
     const [tab, setTab] = useState<"html" | "css">("css");
@@ -62,6 +67,23 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
     const previousIndex = BATTLES.findIndex(candidate => candidate.id === battle.id) - 1;
     const previous = previousIndex >= 0 ? BATTLES[previousIndex] : undefined;
 
+    /** The code the shown match belongs to: a Submit right after typing must not judge the old code. */
+    const scoredFor = useRef<Files | null>(null);
+
+    /** Draws both pictures and compares them; null when this browser can not read its own drawing. */
+    const score = useCallback(
+        async (attempt: Files): Promise<number | null> => {
+            const [a, b] = await Promise.all([rasterise(battle.target), rasterise(attempt)]);
+            if (!a || !b) return null;
+            const percent = matchPercent(a, b);
+            scoredFor.current = attempt;
+            setMatch(percent);
+            setDiff(differenceDataUrl(a, b));
+            return percent;
+        },
+        [battle],
+    );
+
     // The match follows the code, a moment after typing stops.
     useEffect(() => {
         let cancelled = false;
@@ -73,6 +95,7 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                 return;
             }
             setUnavailable(false);
+            scoredFor.current = files;
             setMatch(matchPercent(a, b));
             setDiff(differenceDataUrl(a, b));
         }, 350);
@@ -84,14 +107,18 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
 
     const stars = match === null ? 0 : battleStars(match, size, battle.par, BATTLE_STARS);
 
-    const submit = () => {
+    const submit = async () => {
         if (match === null) return;
-        if (stars === 0) {
+        // Typed (or shown the solution) a moment ago: score this code now, not the last one.
+        const current = scoredFor.current === files ? match : await score(files);
+        if (current === null) return;
+        const earnedStars = battleStars(current, size, battle.par, BATTLE_STARS);
+        if (earnedStars === 0) {
             setSolved(null);
             setMisses(count => count + 1);
             return;
         }
-        const earned = solutionShown ? 1 : stars;
+        const earned = solutionShown ? 1 : earnedStars;
         const before = progressStore.read();
         const after = progressStore.complete(battle.id, earned as 1 | 2 | 3);
         setSolved({
@@ -220,20 +247,23 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                                 </figure>
                                 <figure className="grid gap-1.5">
                                     <figcaption className="text-gm-ink-soft flex items-center justify-between gap-2 text-xs font-bold tracking-wide uppercase">
-                                        <span>{showDiff ? t("battle.difference") : t("battle.yours")}</span>
-                                        <label className="flex cursor-pointer items-center gap-1.5 font-semibold tracking-normal normal-case">
-                                            <input
-                                                type="checkbox"
-                                                checked={showDiff}
-                                                onChange={event => setShowDiff(event.target.checked)}
-                                                className="accent-gm-cyan h-4 w-4"
-                                            />
-                                            {t("battle.showDifference")}
-                                        </label>
+                                        <span>{showDiff && diff ? t("battle.difference") : t("battle.yours")}</span>
+                                        {/* Without a score (Safari) there is no difference picture to show either. */}
+                                        {!unavailable && (
+                                            <label className="flex cursor-pointer items-center gap-1.5 font-semibold tracking-normal normal-case">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={showDiff}
+                                                    onChange={event => setShowDiff(event.target.checked)}
+                                                    className="accent-gm-cyan h-4 w-4"
+                                                />
+                                                {t("battle.showDifference")}
+                                            </label>
+                                        )}
                                     </figcaption>
                                     <SceneImage
                                         src={showDiff && diff ? diff : attemptUrl}
-                                        alt={showDiff ? t("battle.differenceAlt") : t("battle.yoursAlt")}
+                                        alt={showDiff && diff ? t("battle.differenceAlt") : t("battle.yoursAlt")}
                                     />
                                 </figure>
                             </div>
@@ -242,7 +272,7 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                                 <div className="gm-inset p-2">
                                     <dt className="text-gm-ink-dim text-xs font-bold uppercase">{t("battle.match")}</dt>
                                     <dd className="font-display text-gm-ink text-2xl tabular-nums">
-                                        {match === null ? "–" : `${match.toFixed(1)}%`}
+                                        {match === null ? "–" : `${oneDecimal(match, language)}%`}
                                     </dd>
                                 </div>
                                 <div className="gm-inset p-2">

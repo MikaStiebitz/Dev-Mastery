@@ -196,7 +196,7 @@ describe("creating an account", () => {
         fireEvent.click(within(dialog()).getByRole("radio", { name: /I'm learning/ }));
         fireEvent.submit(within(dialog()).getByRole("tabpanel"));
         await waitFor(() => expect(screen.getByTestId("who")).toHaveTextContent("neu"));
-        expect(localStorage.getItem("sql-mastery-username")).toBe("neu");
+        expect(localStorage.getItem("dev-mastery-username")).toBe("neu");
     });
 
     it("asks learning or teaching, and sends no request until one is chosen", async () => {
@@ -213,7 +213,7 @@ describe("creating an account", () => {
         expect(within(dialog()).queryByText("Choose whether you are learning or teaching.")).toBeNull();
         fireEvent.submit(within(dialog()).getByRole("tabpanel"));
         await waitFor(() => expect(screen.getByTestId("who")).toHaveTextContent("lehrer"));
-        expect(localStorage.getItem("sql-mastery-role")).toBe("teacher");
+        expect(localStorage.getItem("dev-mastery-role")).toBe("teacher");
     });
 });
 
@@ -285,7 +285,7 @@ describe("managing the account", () => {
         });
         await waitFor(() => expect(screen.getByTestId("who")).toHaveTextContent("nobody"));
         expect(progress.read()).toEqual({ a: { stars: 2, at: T1 } });
-        expect(localStorage.getItem("sql-mastery-token")).toBeNull();
+        expect(localStorage.getItem("dev-mastery-token")).toBeNull();
     });
 });
 

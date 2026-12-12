@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { coursePath, type Course } from "~/content";
@@ -24,14 +25,24 @@ interface ExamResultsProps {
 export function ExamResults({ course, exam, outcome, certificate, onRetry }: ExamResultsProps) {
     const { t, pick } = useI18n();
     const tone = outcome.passed ? "text-gm-lime" : "text-gm-coral";
+    // The button that led here (the last task's "See the result", "Hand in") is gone with the exam.
+    // Without this the keyboard would start again at the top of the page and a screen reader would
+    // say nothing about the result.
+    const heading = useRef<HTMLHeadingElement>(null);
+    useEffect(() => {
+        heading.current?.focus({ preventScroll: true });
+    }, []);
 
     return (
         <div className="flex flex-col gap-4 sm:gap-6">
-            <header aria-live="polite">
+            <header>
                 <p className="level-code w-fit">
                     {pick(course.title)} · {t("exam.title")}
                 </p>
-                <h1 className={`font-display mt-2 text-3xl leading-[1.05] sm:text-4xl ${tone}`}>
+                <h1
+                    ref={heading}
+                    tabIndex={-1}
+                    className={`font-display mt-2 text-3xl leading-[1.05] outline-none sm:text-4xl ${tone}`}>
                     {outcome.passed ? t("exam.result.passed") : t("exam.result.failed")}
                 </h1>
                 <p className="text-gm-ink mt-3 text-base sm:text-lg">

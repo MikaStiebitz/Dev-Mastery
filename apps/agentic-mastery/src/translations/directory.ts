@@ -1,0 +1,143 @@
+/** The directory page (/directory/) and its teaser on the home page. Entry texts live in `content/directory.ts`. */
+
+export const directoryEn = {
+    "nav.directory": "Directory",
+    "directory.kicker": "Directory",
+    "directory.title": "Tools, MCP servers, skills and plugins",
+    "directory.lead":
+        "{count} popular coding agents, MCP servers, skills and plugins: what each one is, what you use it for, and a link to its official source.",
+    "directory.checked": "As of {date}. Within each type, the most used come first.",
+    "directory.caution.title": "Everything here runs with your rights",
+    "directory.caution.text":
+        "Read what a server, skill or plugin installs before you add it, start at the narrowest scope, and give it the narrowest token.",
+    "directory.caution.link": "The course “The agent toolbox” shows how.",
+    "directory.filters": "Filters",
+    "directory.search": "Search by name, publisher or job",
+    "directory.topOnly": "Most used only",
+    "directory.kindLabel": "Type",
+    "directory.topicLabel": "Topic",
+    "directory.kind.all": "All",
+    "directory.kind.agent": "Coding agents",
+    "directory.kind.mcp": "MCP servers",
+    "directory.kind.skill": "Skills",
+    "directory.kind.plugin": "Plugins",
+    "directory.kind.hub": "Find more",
+    "directory.kind.agent.one": "Agent",
+    "directory.kind.mcp.one": "MCP server",
+    "directory.kind.skill.one": "Skill",
+    "directory.kind.plugin.one": "Plugin",
+    "directory.kind.hub.one": "Catalog",
+    "directory.kind.agent.hint":
+        "The agent is the program that plans, edits and runs commands. Most of them read an instruction file (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) and connect MCP servers, so your setup moves with you.",
+    "directory.kind.mcp.hint":
+        "An MCP server gives an agent tools and data from outside: a browser, your issue tracker, current docs. Prefer the vendor's hosted server with OAuth, and connect only what the task needs.",
+    "directory.kind.skill.hint":
+        "A skill is a folder with a `SKILL.md`: instructions, and maybe scripts, that the agent loads only when a task matches its description. Agent Skills is an open standard, so most skills work in several agents.",
+    "directory.kind.plugin.hint":
+        "A plugin bundles skills, subagents, hooks, MCP and LSP servers into one install. The entries here are from Claude Code's official marketplace; Gemini CLI calls the same idea extensions.",
+    "directory.kind.hub.hint":
+        "Catalogs to look up more, and to check who really publishes something before you install it.",
+    "directory.topic.all": "All topics",
+    "directory.topic.coding": "Code",
+    "directory.topic.workflow": "Workflow",
+    "directory.topic.browser": "Browser & testing",
+    "directory.topic.docs": "Docs",
+    "directory.topic.design": "Design & UI",
+    "directory.topic.data": "Data & payments",
+    "directory.topic.teamwork": "Team & tickets",
+    "directory.topic.cloud": "Cloud & deploy",
+    "directory.topic.monitoring": "Errors & analytics",
+    "directory.topic.web": "Web search",
+    "directory.top": "Top",
+    "directory.vendor": "Official",
+    "directory.community": "Community",
+    "directory.openSource": "Open source",
+    "directory.useFor": "Use it for:",
+    "directory.installNote": "Setup, from the official docs:",
+    "directory.copy": "Copy",
+    "directory.copied": "Copied",
+    "directory.source": "Official source",
+    "directory.external": "(opens in a new tab)",
+    "directory.results": "{count} entries",
+    "directory.reset": "Clear filters",
+    "directory.empty": "Nothing matches these filters. Clear them or try another word.",
+    "directory.sources.title": "Where the order comes from",
+    "directory.sources.text":
+        "Install counts on the Claude Marketplace and skills.sh, GitHub stars and how often a tool shows up across current rankings. Popularity says nothing about safety: an official source is the minimum, not a guarantee. Missing something? Open an issue on GitHub.",
+
+    "home.directory.title": "What do people actually use?",
+    "home.directory.text":
+        "The directory lists popular coding agents, MCP servers, skills and plugins, with what each is for and a link to its official source.",
+    "home.directory.button": "Open the directory",
+} as const;
+
+export const directoryDe: Record<keyof typeof directoryEn, string> = {
+    "nav.directory": "Verzeichnis",
+    "directory.kicker": "Verzeichnis",
+    "directory.title": "Tools, MCP-Server, Skills und Plugins",
+    "directory.lead":
+        "{count} beliebte Coding-Agenten, MCP-Server, Skills und Plugins: was sie sind, wofür du sie nutzt, und ein Link zur offiziellen Quelle.",
+    "directory.checked": "Stand: {date}. Innerhalb jeder Art stehen die meistgenutzten oben.",
+    "directory.caution.title": "Alles hier läuft mit deinen Rechten",
+    "directory.caution.text":
+        "Lies, was ein Server, Skill oder Plugin installiert, bevor du es hinzufügst, fang mit dem engsten Geltungsbereich an und gib ihm das engste Token.",
+    "directory.caution.link": "Wie das geht, zeigt der Kurs „Der Agenten-Werkzeugkasten“.",
+    "directory.filters": "Filter",
+    "directory.search": "Suche nach Name, Herausgeber oder Aufgabe",
+    "directory.topOnly": "Nur die meistgenutzten",
+    "directory.kindLabel": "Art",
+    "directory.topicLabel": "Thema",
+    "directory.kind.all": "Alle",
+    "directory.kind.agent": "Coding-Agenten",
+    "directory.kind.mcp": "MCP-Server",
+    "directory.kind.skill": "Skills",
+    "directory.kind.plugin": "Plugins",
+    "directory.kind.hub": "Mehr finden",
+    "directory.kind.agent.one": "Agent",
+    "directory.kind.mcp.one": "MCP-Server",
+    "directory.kind.skill.one": "Skill",
+    "directory.kind.plugin.one": "Plugin",
+    "directory.kind.hub.one": "Katalog",
+    "directory.kind.agent.hint":
+        "Der Agent ist das Programm, das plant, Dateien ändert und Befehle ausführt. Die meisten lesen eine Anweisungsdatei (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) und binden MCP-Server an, dein Setup zieht also mit um.",
+    "directory.kind.mcp.hint":
+        "Ein MCP-Server gibt einem Agenten Werkzeuge und Daten von außen: einen Browser, deinen Issue-Tracker, aktuelle Dokus. Nimm lieber den gehosteten Server des Anbieters mit OAuth und binde nur an, was die Aufgabe braucht.",
+    "directory.kind.skill.hint":
+        "Ein Skill ist ein Ordner mit einer `SKILL.md`: Anweisungen und eventuell Skripte, die der Agent erst lädt, wenn eine Aufgabe zur Beschreibung passt. Agent Skills ist ein offener Standard, die meisten Skills laufen also in mehreren Agenten.",
+    "directory.kind.plugin.hint":
+        "Ein Plugin bündelt Skills, Subagents, Hooks, MCP- und LSP-Server zu einer Installation. Die Einträge hier stammen aus dem offiziellen Marktplatz von Claude Code; bei der Gemini CLI heißt dieselbe Idee Extensions.",
+    "directory.kind.hub.hint":
+        "Kataloge, um mehr zu finden und zu prüfen, wer etwas wirklich herausgibt, bevor du es installierst.",
+    "directory.topic.all": "Alle Themen",
+    "directory.topic.coding": "Code",
+    "directory.topic.workflow": "Arbeitsweise",
+    "directory.topic.browser": "Browser & Tests",
+    "directory.topic.docs": "Dokus",
+    "directory.topic.design": "Design & UI",
+    "directory.topic.data": "Daten & Zahlungen",
+    "directory.topic.teamwork": "Team & Tickets",
+    "directory.topic.cloud": "Cloud & Deploy",
+    "directory.topic.monitoring": "Fehler & Analytics",
+    "directory.topic.web": "Websuche",
+    "directory.top": "Top",
+    "directory.vendor": "Offiziell",
+    "directory.community": "Community",
+    "directory.openSource": "Open Source",
+    "directory.useFor": "Wofür:",
+    "directory.installNote": "Einrichtung laut offizieller Doku:",
+    "directory.copy": "Kopieren",
+    "directory.copied": "Kopiert",
+    "directory.source": "Offizielle Quelle",
+    "directory.external": "(öffnet in neuem Tab)",
+    "directory.results": "{count} Einträge",
+    "directory.reset": "Filter zurücksetzen",
+    "directory.empty": "Nichts passt zu diesen Filtern. Setz sie zurück oder versuch ein anderes Wort.",
+    "directory.sources.title": "Woher die Reihenfolge kommt",
+    "directory.sources.text":
+        "Installationszahlen im Claude Marketplace und auf skills.sh, GitHub-Sterne und wie oft ein Werkzeug in aktuellen Ranglisten auftaucht. Beliebtheit sagt nichts über Sicherheit: Eine offizielle Quelle ist das Minimum, keine Garantie. Fehlt etwas? Eröffne ein Issue auf GitHub.",
+
+    "home.directory.title": "Was nutzen die Leute wirklich?",
+    "home.directory.text":
+        "Das Verzeichnis listet beliebte Coding-Agenten, MCP-Server, Skills und Plugins, mit Zweck und Link zur offiziellen Quelle.",
+    "home.directory.button": "Zum Verzeichnis",
+};

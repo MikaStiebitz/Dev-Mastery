@@ -133,7 +133,7 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                         onClick={() => setIndex(i)}
                                         aria-current={i === index ? "step" : undefined}
                                         aria-label={`${t("exam.task", { n: i + 1, total: tasks.length })}: ${solved.has(task.id) ? t("exam.solved") : t("exam.open")}`}
-                                        className={`focus-visible:outline-gm-cyan h-9 w-9 cursor-pointer rounded-lg border-2 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 ${
+                                        className={`focus-visible:outline-gm-cyan h-10 w-10 cursor-pointer rounded-lg border-2 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 ${
                                             solved.has(task.id) ? "border-gm-lime-edge bg-gm-lime text-gm-void" : i === index ? "border-gm-cyan bg-gm-deep text-gm-ink" : "border-gm-line bg-gm-deep text-gm-ink-soft"
                                         }`}>
                                         {i + 1}
@@ -159,8 +159,15 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                 task={tasks[index]!}
                                 position={t("exam.task", { n: index + 1, total: tasks.length })}
                                 done={solved.has(tasks[index]!.id)}
+                                allDone={solved.size === tasks.length}
                                 onSolved={() => setSolved(previous => new Set(previous).add(tasks[index]!.id))}
-                                onNext={() => setIndex(i => (i + 1) % tasks.length)}
+                                onNext={() => {
+                                    // On to the next open task (wrapping round); with none left, hand in.
+                                    const open = (from: number) => tasks.findIndex((task, i) => i > from && !solvedRef.current.has(task.id));
+                                    const target = open(index) >= 0 ? open(index) : open(-1);
+                                    if (target < 0) finish(false);
+                                    else setIndex(target);
+                                }}
                             />
                         ) : null}
                     </div>
@@ -194,8 +201,27 @@ export function ExamPage({ courseId }: { courseId: string }) {
     );
 }
 
-function ExamTask({ task, position, done, onSolved, onNext }: { task: Level; position: string; done: boolean; onSolved: () => void; onNext: () => void }) {
+function ExamTask({
+    task,
+    position,
+    done,
+    allDone,
+    onSolved,
+    onNext,
+}: {
+    task: Level;
+    position: string;
+    done: boolean;
+    allDone: boolean;
+    onSolved: () => void;
+    onNext: () => void;
+}) {
     const { t, pick } = useI18n();
+    const nextButton = useRef<HTMLButtonElement>(null);
+    // A solved task has nothing left to type: the way on gets the focus, so Enter moves along.
+    useEffect(() => {
+        if (done) nextButton.current?.focus();
+    }, [done]);
     const [session, setSession] = useState(() => newSession(task));
     const [resets, setResets] = useState(0);
     const [version, setVersion] = useState(0);
@@ -211,6 +237,7 @@ function ExamTask({ task, position, done, onSolved, onNext }: { task: Level; pos
                 onSolved();
             } else if (verdict.reason === "must-use") setNote(t("level.verdict.mustUse", { command: verdict.missing ?? "" }));
             else if (verdict.reason === "hidden") setNote(t("level.verdict.hidden"));
+            else if (verdict.reason === "script" && verdict.detail === "mode" && task.goal?.kind === "script") setNote(t("level.verdict.scriptMode", { file: task.goal.path }));
             else setNote(null);
         },
         [done, task, session, onSolved, t],
@@ -228,15 +255,15 @@ function ExamTask({ task, position, done, onSolved, onNext }: { task: Level; pos
                         <RichText text={t("level.script.hint", { file: task.goal.path })} />
                     </p>
                 ) : null}
-                {done ? <p className="text-gm-lime font-semibold">{t("exam.solved")}</p> : null}
+                {done ? <p className="text-gm-lime font-semibold">{allDone ? t("exam.allSolved") : t("exam.solved")}</p> : null}
                 {note ? (
                     <p role="status" className="border-gm-gold-edge bg-gm-gold/10 rounded-[0.85rem] border-2 px-3 py-2 text-sm">
                         <RichText text={note} />
                     </p>
                 ) : null}
                 <div className="mt-auto flex flex-wrap gap-2">
-                    <button type="button" onClick={onNext} className="btn-arcade btn-arcade-night btn-arcade-sm">
-                        {t("exam.skip")}
+                    <button ref={nextButton} type="button" onClick={onNext} className={`btn-arcade btn-arcade-sm ${done ? "btn-arcade-lime" : "btn-arcade-night"}`}>
+                        {done ? (allDone ? t("exam.finish") : t("exam.next")) : t("exam.skip")}
                     </button>
                     <button
                         type="button"

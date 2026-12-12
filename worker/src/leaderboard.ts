@@ -23,6 +23,8 @@ export const TOP_COUNT = 50;
 export const ARCADE_TOP_COUNT = 10;
 
 const DEFAULT_TTL_SECONDS = 3600;
+/** How long the previous snapshot keeps being served after a refresh failed, before the next try. */
+export const STALE_RETRY_SECONDS = 60;
 const DEFAULT_DAILY_READ_BUDGET = 1_000_000;
 
 export interface LeaderboardEntry {
@@ -332,7 +334,10 @@ export async function getSnapshot(
         return { snapshot, maxAge: Math.floor((expiresAt - now) / 1000) };
     } catch (error) {
         const stale = cached.get(board);
-        if (stale) return { snapshot: stale.snapshot, maxAge: 60 };
-        throw error;
+        if (!stale) throw error;
+        // Served for a minute before the next try. Left expired, every request in that minute would
+        // start the scan again, against a database that has just said it cannot answer.
+        cached.set(board, { snapshot: stale.snapshot, expiresAt: now + STALE_RETRY_SECONDS * 1000 });
+        return { snapshot: stale.snapshot, maxAge: STALE_RETRY_SECONDS };
     }
 }

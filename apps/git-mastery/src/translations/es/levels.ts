@@ -617,25 +617,28 @@ Fíjate: ¡nada cambia! Ya estás en HEAD.
     "reset.level2.name": "Hard Reset - Descartar Todo",
     "reset.level2.description": "Volver a un commit anterior y descartar todos los cambios",
     "reset.level2.objective1": "Descartar completamente el último commit con errores",
-    "reset.level2.objective2": "Restablecer a HEAD para entender que no hace nada",
+    "reset.level2.objective2": "Restablecer a HEAD y ver qué descarta de verdad",
     "reset.level2.objective3": "Saltar varios commits atrás y descartar todo",
     "reset.level2.hint1": "⚠️ ADVERTENCIA: ¡--hard es DESTRUCTIVO! ¡Los cambios sin commit se pierden para siempre!",
     "reset.level2.hint2": "Primero comprueba qué perderás: git log --oneline",
     "reset.level2.hint3": "git reset --hard HEAD~1 elimina el último commit Y todos los cambios",
-    "reset.level2.hint4": "git reset --hard HEAD no hace nada (ya estás en HEAD)",
+    "reset.level2.hint4":
+        "git reset --hard HEAD conserva tus commits, pero borra todo cambio sin confirmar. Aquí todo está confirmado, así que no verás ningún cambio",
     "reset.level2.hint5": 'git reset --hard HEAD~2 retrocede 2 commits, hasta "Add user dashboard"',
     "reset.level2.hint6": "Úsalo cuando quieras desechar código malo completamente",
     "reset.level2.hint7": "💡 En la vida real: ¡Solo usa --hard en código que no has subido!",
     "reset.level2.requirement1.description": "Descartar el último commit usando --hard",
-    "reset.level2.requirement1.success": "💥 ¡Commit y todos los cambios destruidos! ¡Sin vuelta atrás!",
-    "reset.level2.requirement2.description": "Restablecer a HEAD (educativo - no hace nada)",
-    "reset.level2.requirement2.success": "✅ ¡Nada cambió: ya estás en HEAD!",
+    "reset.level2.requirement1.success":
+        "💥 ¡Commit fuera de la rama y sus cambios borrados de tus archivos! Solo `git reflog` lo recuerda.",
+    "reset.level2.requirement2.description": "Restablecer a HEAD (borra cambios sin confirmar, conserva commits)",
+    "reset.level2.requirement2.success":
+        "✅ Tus commits siguen ahí. --hard HEAD solo descarta cambios sin confirmar, y no había ninguno.",
     "reset.level2.requirement3.description": "Descartar múltiples commits usando --hard",
     "reset.level2.requirement3.success":
-        "💥 ¡Múltiples commits destruidos! ¡El espacio de trabajo está limpio de nuevo!",
+        "💥 ¡Varios commits fuera de la rama! ¡El espacio de trabajo está limpio de nuevo!",
     "reset.level2.story.title": "Entendiendo git reset --hard - LA OPCIÓN NUCLEAR",
     "reset.level2.story.narrative":
-        '⚠️  **Entendiendo git reset --hard - LA OPCIÓN NUCLEAR**\n\n**La situación:**\nEs viernes por la tarde. Llevas todo el día experimentando con una nueva función:\n- Commit 6: "Try experimental algorithm v3" - ¡Completamente roto! 💀\n- Commit 5: "Try experimental algorithm v2" - ¡Sigue roto! 🐛\n- Commit 4: "Try experimental algorithm v1" - ¡Tampoco! ❌\n- Commit 3: "Add user dashboard" - ¡Esto sí funcionaba! ✅\n- Commit 2: "Add user authentication" - Bien ✅\n- Commit 1: "Initial project" - Bien ✅\n\nTe das cuenta: estos experimentos son basura. Quieres que desaparezcan. Para siempre. 💣\n\n**¿Qué es git reset --hard?**\n¿Recuerdas la metáfora de las cajas? 📦📦📦\n\n`git reset --soft` quitaba cajas pero mantenía los elementos en la mesa de staging.\n\n`git reset --hard` ¡quita las cajas Y tira todos los elementos a la basura! 🗑️\n\n**⚠️  CRÍTICO: ¡Esto es DESTRUCTIVO!**\n- Los commits desaparecen de tu rama (solo el reflog los recuerda durante un tiempo)\n- TODOS los cambios de archivos se eliminan\n- El directorio de trabajo se limpia\n- El área de staging se vacía\n- **¡Los cambios sin commit se pierden para siempre: Git nunca los guardó!**\n\n**Tres formas de usar git reset --hard:**\n\n**1. Destruir el último commit (lo más común):**\n`git reset --hard HEAD~1`\n- Elimina el último commit\n- Borra todos los cambios de ese commit\n- El directorio de trabajo queda como en el commit anterior\n- ⚠️  ¡Los cambios sin commit desaparecen PARA SIEMPRE!\n\n**2. Resetear a HEAD (educativo - no hace nada):**\n`git reset --hard HEAD`\n- Significa "haz que mi espacio de trabajo se vea como HEAD"\n- Como ya estás en HEAD, no cambia nada\n- Bueno para entender: HEAD = posición actual\n\n**3. Destruir varios commits:**\n`git reset --hard HEAD~4`\n- Retrocede 4 commits\n- Los 4 commits se ELIMINAN del historial\n- Todos los cambios de esos commits se ELIMINAN\n- ¡Es como si nunca hubieran existido! 👻\n\n**Cuándo usar --hard:**\n- ✅ El experimento falló, tíralo a la basura\n- ✅ Rompiste todo, necesitas empezar de nuevo\n- ✅ Confirmaste secretos/contraseñas por accidente\n- ❌ ¡NO en commits que ya hayas subido (push)!\n- ❌ ¡NO si es posible que necesites esos cambios más tarde!\n\n**Tu misión:**\n\n**Paso 1:** Destruye el último commit roto\n`git reset --hard HEAD~1`\nCompruébalo con `git status`: ¡el espacio de trabajo está limpio! 🧹\n\n**Paso 2:** Prueba a resetear a HEAD (práctica segura)\n`git reset --hard HEAD`\nNo pasa nada, ¡ya estás ahí!\n\n**Paso 3:** Destruye varios experimentos fallidos\n`git reset --hard HEAD~2`\nLos dos últimos experimentos han desaparecido y vuelves a estar en "Add user dashboard". ¡Es como si el viernes nunca hubiera pasado! 😅\n\n**Recuerda:**\n- 💥 Esta es la OPCIÓN NUCLEAR\n- 🗑️  Se elimina todo: commits Y cambios\n- ⏪ Los commits aún se pueden rescatar con `git reflog`; el trabajo sin commit, no\n- 🎯 Úsala solo cuando estés 100% seguro\n- ⚠️  ¡NUNCA la uses en commits ya subidos (pushed)!\n\n**Dato curioso:** ¡Los desarrolladores profesionales dicen "voy a hacer un hard reset de esto" cuando quieren empezar de cero por completo! 🔥\n\n¿Listo para practicar destrucción segura? ¡Vamos! 💪',
+        '⚠️  **Entendiendo git reset --hard - LA OPCIÓN NUCLEAR**\n\n**La situación:**\nEs viernes por la tarde. Llevas todo el día experimentando con una nueva función:\n- Commit 6: "Try experimental algorithm v3" - ¡Completamente roto! 💀\n- Commit 5: "Try experimental algorithm v2" - ¡Sigue roto! 🐛\n- Commit 4: "Try experimental algorithm v1" - ¡Tampoco! ❌\n- Commit 3: "Add user dashboard" - ¡Esto sí funcionaba! ✅\n- Commit 2: "Add user authentication" - Bien ✅\n- Commit 1: "Initial project" - Bien ✅\n\nTe das cuenta: estos experimentos son basura. Quieres que desaparezcan. Para siempre. 💣\n\n**¿Qué es git reset --hard?**\n¿Recuerdas la metáfora de las cajas? 📦📦📦\n\n`git reset --soft` quitaba cajas pero mantenía los elementos en la mesa de staging.\n\n`git reset --hard` ¡quita las cajas Y tira todos los elementos a la basura! 🗑️\n\n**⚠️  CRÍTICO: ¡Esto es DESTRUCTIVO!**\n- Los commits desaparecen de tu rama (solo el reflog los recuerda durante un tiempo)\n- TODOS los cambios de archivos se eliminan\n- El directorio de trabajo se limpia\n- El área de staging se vacía\n- **¡Los cambios sin commit se pierden para siempre: Git nunca los guardó!**\n\n**Tres formas de usar git reset --hard:**\n\n**1. Destruir el último commit (lo más común):**\n`git reset --hard HEAD~1`\n- Elimina el último commit\n- Borra todos los cambios de ese commit\n- El directorio de trabajo queda como en el commit anterior\n- ⚠️  ¡Los cambios sin commit desaparecen PARA SIEMPRE!\n\n**2. Resetear a HEAD (conserva los commits, borra lo no confirmado):**\n`git reset --hard HEAD`\n- Significa "haz que mi espacio de trabajo se vea como HEAD"\n- No elimina ningún commit, pero tira para siempre todo cambio sin confirmar\n- Bueno para entender: HEAD = posición actual\n\n**3. Destruir varios commits:**\n`git reset --hard HEAD~4`\n- Retrocede 4 commits\n- Los 4 commits se ELIMINAN del historial\n- Todos los cambios de esos commits se ELIMINAN\n- ¡Es como si nunca hubieran existido! 👻\n\n**Cuándo usar --hard:**\n- ✅ El experimento falló, tíralo a la basura\n- ✅ Rompiste todo, necesitas empezar de nuevo\n- ✅ Confirmaste secretos/contraseñas por accidente\n- ❌ ¡NO en commits que ya hayas subido (push)!\n- ❌ ¡NO si es posible que necesites esos cambios más tarde!\n\n**Tu misión:**\n\n**Paso 1:** Destruye el último commit roto\n`git reset --hard HEAD~1`\nCompruébalo con `git status`: ¡el espacio de trabajo está limpio! 🧹\n\n**Paso 2:** Prueba a resetear a HEAD (práctica segura)\n`git reset --hard HEAD`\nTodo está confirmado, así que no verás nada. ¡Unos cambios sin confirmar habrían desaparecido!\n\n**Paso 3:** Destruye varios experimentos fallidos\n`git reset --hard HEAD~2`\nLos dos últimos experimentos han desaparecido y vuelves a estar en "Add user dashboard". ¡Es como si el viernes nunca hubiera pasado! 😅\n\n**Recuerda:**\n- 💥 Esta es la OPCIÓN NUCLEAR\n- 🗑️  Se elimina todo: commits Y cambios\n- ⏪ Los commits aún se pueden rescatar con `git reflog`; el trabajo sin commit, no\n- 🎯 Úsala solo cuando estés 100% seguro\n- ⚠️  ¡NUNCA la uses en commits ya subidos (pushed)!\n\n**Dato curioso:** ¡Los desarrolladores profesionales dicen "voy a hacer un hard reset de esto" cuando quieren empezar de cero por completo! 🔥\n\n¿Listo para practicar destrucción segura? ¡Vamos! 💪',
     "reset.level2.story.realWorldContext":
         "--hard reset es una herramienta poderosa pero peligrosa. Se usa cuando realmente necesitas empezar de cero. En equipos, ten cuidado con reset en commits ya subidos: puede confundir a los demás.",
     "reset.level2.story.taskIntroduction":
@@ -965,10 +968,14 @@ En este nivel, simulamos el flujo de trabajo haciendo que subas y fusiones direc
     "workflow.level2.objective2": "Preparar y confirmar la corrección",
     "workflow.level2.objective3": "Volver a main",
     "workflow.level2.objective4": "Fusionar la rama hotfix",
-    "workflow.level2.hint1": "Los hotfixes se ramifican directamente desde main/master",
-    "workflow.level2.hint2": "Usa nombres descriptivos para hotfix como 'hotfix/parche-seguridad-critico'",
-    "workflow.level2.hint3": "Los hotfixes deben fusionarse de vuelta tanto a main como a las ramas develop",
-    "workflow.level2.hint4": "Siempre etiqueta los lanzamientos de hotfix para el seguimiento",
+    "workflow.level2.hint1":
+        "Crea la rama desde main y cámbiate a ella de una vez: `git switch -c hotfix/security-patch`",
+    "workflow.level2.hint2":
+        "Primero corrige el error: abre src/payment.js (haz clic o usa `nano src/payment.js`), cámbialo y guarda. Luego `git add .`",
+    "workflow.level2.hint3":
+        'Confirma el arreglo con `git commit -m "Validate payment input"` y vuelve con `git switch main`',
+    "workflow.level2.hint4":
+        "Termina con `git merge hotfix/security-patch`. En un equipo real también lo fusionarías en develop y etiquetarías la versión",
     "workflow.level2.requirement1.description": "Crear una rama hotfix para el problema de seguridad",
     "workflow.level2.requirement1.success": "¡Rama hotfix creada!",
     "workflow.level2.requirement2.description": "Preparar tus correcciones de seguridad",
@@ -1124,7 +1131,7 @@ Esto es desarrollo en equipo real. ¡Hagamos tu primera contribución!`,
     "teamwork.level2.objective4": "Preparar y confirmar la solución fusionada",
     "teamwork.level2.hint1": "Usa 'cat /src/auth/login.js' para ver tus cambios locales sin confirmar",
     "teamwork.level2.hint2": "Usa 'git status' para confirmar que el archivo está modificado",
-    "teamwork.level2.hint3": "Confirma con 'git add /src/auth/login.js' luego 'git commit -m \"mensaje\"'",
+    "teamwork.level2.hint3": "Confirma con 'git add src/auth/login.js' luego 'git commit -m \"mensaje\"'",
     "teamwork.level2.hint4": "Descarga con 'git pull origin main': ¡esto generará el conflicto!",
     "teamwork.level2.hint5": "Busca los marcadores de conflicto: <<<<<<<, =======, >>>>>>>",
     "teamwork.level2.hint6": "Edita login.js para combinar tanto tus mejoras como las de Sarah",
@@ -1155,7 +1162,7 @@ Pero mientras codificabas, ¡tu compañera Sarah también subió cambios al MISM
 **1. Comprueba tus cambios locales:** Ejecuta \`cat /src/auth/login.js\` para ver TUS mejoras (¡ya hechas, pero sin confirmar todavía!)
 
 **2. Confirma PRIMERO tus cambios:**
-\` git add /src/auth/login.js
+\` git add src/auth/login.js
 git commit -m "Mejorar los requisitos de validación de contraseña"
 \`
 
@@ -1264,10 +1271,13 @@ Sube tu rama de funcionalidad para que el equipo pueda revisarla. En equipos rea
     "mastery.level1.objective2": "Resolver conflictos de fusión complejos",
     "mastery.level1.objective3": "Preparar los conflictos resueltos",
     "mastery.level1.objective4": "Completar la fusión múltiple",
-    "mastery.level1.hint1": "Usa git merge para fusionar múltiples ramas a la vez",
-    "mastery.level1.hint2": "Analiza cada conflicto con cuidado: pueden interactuar",
-    "mastery.level1.hint3": "La mejor solución a menudo combina elementos de todas las ramas",
-    "mastery.level1.hint4": "Prueba tu código fusionado antes de confirmar",
+    "mastery.level1.hint1":
+        "Nombra las tres ramas en un solo comando: `git merge feature/auth feature/payments feature/ui`",
+    "mastery.level1.hint2":
+        "Git se detiene en un conflicto en src/utils/shared.js: payments y ui cambiaron formatDate. `git status` lo muestra",
+    "mastery.level1.hint3":
+        "Abre src/utils/shared.js, deja un solo formatDate que sirva a ambos equipos y borra las líneas <<<<<<<, ======= y >>>>>>>",
+    "mastery.level1.hint4": 'Luego `git add src/utils/shared.js` y `git commit -m "Merge auth, payments and ui"`',
     "mastery.level1.requirement1.description": "Fusionar todas las ramas de funcionalidad en main",
     "mastery.level1.requirement1.success": "¡Fusión compleja iniciada! Ahora resuelve los conflictos.",
     "mastery.level1.requirement2.description": "Preparar todos los archivos resueltos",
@@ -1316,10 +1326,13 @@ Sube tu rama de funcionalidad para que el equipo pueda revisarla. En equipos rea
     "mastery.level3.objective2": "Gestionar reversiones de emergencia y recuperación",
     "mastery.level3.objective3": "Coordinar con múltiples equipos simultáneamente",
     "mastery.level3.objective4": "Demostrar maestría de todas las técnicas",
-    "mastery.level3.hint1": "Este desafío combina todo lo que has aprendido",
-    "mastery.level3.hint2": "Piensa estratégicamente sobre la gestión de ramas",
-    "mastery.level3.hint3": "La comunicación es tan importante como las habilidades técnicas",
-    "mastery.level3.hint4": "Documenta tus decisiones para el equipo",
+    "mastery.level3.hint1":
+        '`git log --oneline` muestra el último commit bueno, "Working Black Friday preparation (GOOD)", dos por debajo de HEAD',
+    "mastery.level3.hint2": "Crea ahí mismo una rama limpia: `git switch -c emergency-fix HEAD~2`",
+    "mastery.level3.hint3":
+        "Toma solo el arreglo del equipo de checkout: `git cherry-pick hotfix/checkout` (o su hash de `git log --oneline hotfix/checkout`)",
+    "mastery.level3.hint4":
+        'Etiquétalo con `git tag -a v2.1.1 -m "Emergency hotfix"` y publica la etiqueta con `git push --tags`',
     "mastery.level3.requirement1.description": "Crear una rama de reversión de emergencia",
     "mastery.level3.requirement1.success": "¡Procedimientos de emergencia iniciados!",
     "mastery.level3.requirement2.description": "Aplicar correcciones críticas con cherry-pick",

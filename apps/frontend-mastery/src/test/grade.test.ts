@@ -206,6 +206,126 @@ describe("state", () => {
     });
 });
 
+describe("not, want and custom properties", () => {
+    const html = '<p class="a"></p><p class="a b"></p>';
+    async function failureOf(css: string, check: Check, width = 600) {
+        const task: Task = { id: "t", prompt: { en: "", de: "" }, checks: [check] };
+        const out = await harness.gradeLevel("css", { html, css }, [task], width);
+        return out.tasks[0]!.failure;
+    }
+    it("rules a value out with `not`, colours compared as colours", async () => {
+        const check: Check = { kind: "style", sel: ".a", prop: "box-shadow", not: "none" };
+        expect(await failureOf(".a{}", check)).toEqual({
+            code: "unwanted",
+            sel: ".a",
+            prop: "box-shadow",
+            got: "none",
+        });
+        expect(await failureOf(".a{box-shadow:0 0 4px red}", check)).toBeNull();
+        const colour: Check = { kind: "style", sel: ".a", prop: "color", not: "#6b7280" };
+        expect(await failureOf(".a{color:rgb(107 114 128)}", colour)).toMatchObject({ code: "unwanted" });
+        expect(await failureOf(".a{color:#7c3aed}", colour)).toBeNull();
+    });
+    it("words a failed pattern with `want`, never with the pattern", async () => {
+        const check: Check = {
+            kind: "style",
+            sel: ".a",
+            prop: "transform",
+            match: "^matrix\\(1, 0, 0, 1, 0, -4\\)$",
+            want: "translateY(-4px)",
+        };
+        expect(await failureOf(".a{}", check)).toMatchObject({ code: "style", got: "none", want: "translateY(-4px)" });
+        expect(await failureOf(".a{transform:translateY(-4px)}", check)).toBeNull();
+    });
+    it("reads a colour in a custom property in any notation", async () => {
+        const check: Check = { kind: "style", sel: "html", prop: "--accent", is: "#7c3aed" };
+        for (const value of ["#7c3aed", "#7C3AED", "rgb(124 58 237)", "rgb(124, 58, 237)", "hsl(262 83% 58%)"]) {
+            expect(await failureOf(`:root{--accent:${value}}`, check), value).toBeNull();
+        }
+        expect(await failureOf(":root{--accent:#dc2626}", check)).toMatchObject({ code: "style" });
+        expect(
+            await failureOf(":root{--gap:16px}", { kind: "style", sel: "html", prop: "--gap", is: "16px" }),
+        ).toBeNull();
+    });
+    it("says which element and which width a failure is about", async () => {
+        expect(
+            await failureOf(".a{color:red}", { kind: "style", sel: ".a", prop: "color", is: "blue", nth: 1 }),
+        ).toMatchObject({
+            nth: 2,
+        });
+        expect(
+            await failureOf(".a{width:50px}", { kind: "num", sel: ".a", prop: "width", value: 80, at: { width: 375 } }),
+        ).toMatchObject({ at: 375 });
+        const first = await failureOf(".a{color:red}", { kind: "style", sel: ".a", prop: "color", is: "blue" });
+        expect(first).not.toHaveProperty("nth");
+        expect(first).not.toHaveProperty("at");
+    });
+    it("reports a keyword where a number was wanted as the keyword, and gaps with both numbers", async () => {
+        expect(
+            await failureOf(".a{position:static}", { kind: "num", sel: ".a", prop: "z-index", value: { min: 1 } }),
+        ).toEqual({ code: "style", sel: ".a", prop: "z-index", got: "auto", want: "≥ 1" });
+        expect(
+            await failureOf(".a{height:20px;margin:0}", { kind: "rel", a: ".b", b: ".a", rel: "gap-y", value: 16 }),
+        ).toMatchObject({ code: "rel", rel: "gap-y", got: "0", want: "16" });
+    });
+});
+
+describe("the neutral start of the preview", () => {
+    it("loses to the learner's rules, also from inside a layer", async () => {
+        const check: Check = { kind: "style", sel: "p", prop: "color", is: "#dc2626" };
+        expect(await passes("<p>x</p>", "@layer base { html { color: #dc2626; } }", check)).toBe(true);
+        expect(await passes("<p>x</p>", "html { color: #dc2626; }", check)).toBe(true);
+        expect(await passes("<p>x</p>", "", check)).toBe(false);
+    });
+});
+
+describe("the learner's system settings", () => {
+    const html = '<div class="card"></div>';
+    const css =
+        ".card{background:#fff;transition:transform 200ms ease-out}" +
+        "@media (prefers-reduced-motion: reduce){.card{transition:none}}" +
+        "@media (prefers-color-scheme: dark){.card{background:#18181b}}" +
+        "@media (min-width: 30rem){.card{width:100px}}";
+    const checks: Check[] = [
+        { kind: "style", sel: ".card", prop: "transition-property", is: "transform" },
+        { kind: "style", sel: ".card", prop: "background-color", is: "#fff" },
+        { kind: "num", sel: ".card", prop: "width", value: 100, at: { width: 500 } },
+    ];
+    it("grades as light mode with motion allowed, whatever the device asks for", async () => {
+        await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+        try {
+            for (const check of checks) expect(await passes(html, css, check), check.kind).toBe(true);
+            // The other way round still fails: a rule that only applies in dark mode is not the light look.
+            expect(await passes(html, "@media (prefers-color-scheme: dark){.card{background:#fff}}", checks[1]!)).toBe(
+                false,
+            );
+        } finally {
+            await page.emulateMedia({ reducedMotion: null, colorScheme: null });
+        }
+    });
+    it("leaves the stylesheet as the learner wrote it", async () => {
+        const text = await page.evaluate(async source => {
+            const frame = document.createElement("iframe");
+            frame.setAttribute("sandbox", "allow-same-origin");
+            document.body.append(frame);
+            await new Promise<void>(resolve => {
+                frame.addEventListener("load", () => resolve(), { once: true });
+                frame.srcdoc = `<style>${source}</style><div class="card"></div>`;
+            });
+            const { runChecks } = (
+                window as unknown as {
+                    FrontendHarness: { runChecks: (el: HTMLIFrameElement, checks: unknown[]) => unknown };
+                }
+            ).FrontendHarness;
+            runChecks(frame, [{ kind: "style", sel: ".card", prop: "transition-property", is: "transform" }]);
+            const after = frame.contentDocument!.querySelector("style")!.textContent;
+            frame.remove();
+            return after;
+        }, css);
+        expect(text).toBe(css);
+    });
+});
+
 describe("exists, attr, text, class, overflow", () => {
     it("counts", async () => {
         expect(await passes("<li></li><li></li><li></li>", "", { kind: "exists", sel: "li", min: 3, max: 3 })).toBe(
@@ -223,6 +343,8 @@ describe("exists, attr, text, class, overflow", () => {
             true,
         );
         expect(await passes('<p class="a b"></p>', "", { kind: "class", sel: "p", has: ["c"] })).toBe(false);
+        expect(await passes('<p class="a b"></p>', "", { kind: "class", sel: "p", anyOf: ["c", "b"] })).toBe(true);
+        expect(await passes('<p class="a b"></p>', "", { kind: "class", sel: "p", anyOf: ["c", "d"] })).toBe(false);
     });
     it("spots sideways scrolling at a size", async () => {
         const html = '<div class="w"></div>';
@@ -276,6 +398,27 @@ describe("tailwind", () => {
                 { kind: "state", state: "hover", sel: ".btn", prop: "background-color", match: "oklch|rgb" },
                 "tailwind",
             ),
+        ).toBe(true);
+    });
+    it("emulates a state behind another variant (`md:hover:`, `focus:hover:`)", async () => {
+        const html = '<button class="btn bg-pink-200 md:hover:bg-black focus:hover:text-white">x</button>';
+        expect(
+            await passes(
+                html,
+                "",
+                {
+                    kind: "state",
+                    state: "hover",
+                    sel: ".btn",
+                    prop: "background-color",
+                    is: "#000",
+                    at: { width: 900 },
+                },
+                "tailwind",
+            ),
+        ).toBe(true);
+        expect(
+            await passes(html, "", { kind: "style", sel: ".btn", prop: "background-color", not: "#000" }, "tailwind"),
         ).toBe(true);
     });
     it("supports @apply and refuses imports", async () => {

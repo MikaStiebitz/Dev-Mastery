@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { check, newSession, solve } from "~/engine/grade";
+import { check, countsAsMistake, newSession, noteFor, solve } from "~/engine/grade";
 import { Session } from "~/shell/session";
 import { ALL_LEVELS, COURSES } from "./index";
 import { EXAM_TASKS } from "./exams";
@@ -81,4 +81,118 @@ it("sessions are deterministic", () => {
     const a = new Session({ files: { "/home/user/x": "1" } });
     const b = new Session({ files: { "/home/user/x": "1" } });
     expect(a.exec("ls -l").stdout).toBe(b.exec("ls -l").stdout);
+});
+
+describe("grading beyond the reference solution", () => {
+    const level = (id: string) => [...ALL_LEVELS, ...examTasks].find(candidate => candidate.id === id)!;
+    /** Runs the lines; true as soon as the level counts as solved. */
+    const solves = (id: string, lines: string[]) => {
+        const session = newSession(level(id));
+        return lines.some(line => check(level(id), session, session.exec(line)).ok);
+    };
+    const scriptVerdict = (id: string, content: string, mode = 0o755) => {
+        const target = level(id);
+        const session = newSession(target);
+        const goal = target.goal as { path: string };
+        session.vfs.writeFile(`/home/user/${goal.path}`, content);
+        session.vfs.chmod(`/home/user/${goal.path}`, mode);
+        return check(target, session, session.exec("true"));
+    };
+
+    it.each([
+        ["find-name", ["find ./projects -name config.json"]],
+        ["find-name", ["find ~/projects -name 'config.json'"]],
+        ["find-filters", ["find ./src -size +1k -type f"]],
+        ["grep-count", ["grep -c -i error app.log"]],
+        ["grep-count", ["cat app.log | grep -i error | wc -l"]],
+        ["sort-numeric", ["tail -n +2 sales.csv | sort --field-separator=, --key=3 --numeric-sort --reverse | head -n 3"]],
+        ["find-delete", ["find work -name '*.tmp' -exec rm {} +"]],
+        ["env-path", ["export PATH=$PATH:~/bin", "mytool"]],
+        ["env-path", ['export PATH="$PATH:~/bin"', "mytool"]],
+        ["jobs-stop", ["sleep 500 &", "jobs", "kill -9 %1"]],
+        ["permission-denied", ["cat report.txt", "chmod u+r report.txt", "cat report.txt"]],
+        ["chmod-symbolic", ["chmod 744 deploy.sh"]],
+        ["kill-by-name", ["pkill --full worker.py"]],
+        ["ex-a-sed", ["sed -i.bak 's/foo/bar/g' config.ini"]],
+        ["list-files", ["ls -1"]],
+        ["hidden-files", ["ls -la"]],
+        ["grep-recursive", ["grep -rn TODO ./src"]],
+        ["grep-regex", ["egrep '[0-9]{3}-[0-9]{4}' people.txt"]],
+        ["grep-regex", ["grep -P '\\d{3}-\\d{4}' people.txt"]],
+        ["jobs-stop", ["sleep 500 &", "jobs", "kill %%"]],
+        ["kill-pid", ["kill -s TERM 2305"]],
+        ["sort-numeric", ["tail -n+2 sales.csv | sort -t, -nrk3 | head -n3"]],
+        ["awk-sum", ["tail -n +2 sales.csv | awk -F, '{s+=$3} END {print s}'"]],
+        ["tr-case", ["tr '[:lower:]' '[:upper:]' < title.txt"]],
+    ])("%s accepts %j", (id, lines) => {
+        expect(solves(id, lines)).toBe(true);
+    });
+
+    it.each([
+        ["find-delete", ["find work -delete -name '*.tmp'"]],
+        ["chmod-symbolic", ["chmod +x deploy.sh"]],
+        ["permission-denied", ["cat report.txt", "chmod u+r report.txt"]],
+        ["tee-save", ["sort fruit.txt | tee sorted.txt"]],
+        ["env-path", ["export PATH=~/bin", "mytool"]],
+        ["ps-busiest", ["ps aux | sort -k4 -nr | head -n 1"]],
+        ["tr-case", ["tr a-z A-Z title.txt"]],
+        ["grep-recursive", ["grep -rn TODO ."]],
+        ["find-name", ["find . -name config.json"]],
+        ["kill-by-name", ["pkill worker"]],
+        ["list-files", ["ls -a"]],
+        ["grep-count", ["grep -c ERROR app.log"]],
+    ])("%s rejects %j", (id, lines) => {
+        expect(solves(id, lines)).toBe(false);
+    });
+
+    it("a script cannot pass the exam by printing a fixed number", () => {
+        expect(scriptVerdict("ex-p-count", "#!/bin/bash\necho 2\n").ok).toBe(false);
+        expect(scriptVerdict("ex-p-count", '#!/bin/bash\ngrep "$1" "$2" | wc -l\n').ok).toBe(true);
+    });
+
+    it("script verdicts say what is wrong", () => {
+        expect(scriptVerdict("script-args", '#!/bin/bash\necho "Hello, $1!"\n', 0o644)).toMatchObject({ ok: false, detail: "mode" });
+        expect(scriptVerdict("script-args", '#!/bin/bash\necho "Hello, Ana!"\n')).toMatchObject({ ok: false, detail: "output", call: "./greet.sh 'Dr. Who'" });
+        expect(scriptVerdict("script-exit-status", '#!/bin/bash\nif [ $# -eq 0 ]; then echo "usage: need.sh NAME"; else echo "ok $1"; fi\n')).toMatchObject({
+            ok: false,
+            detail: "status",
+            status: 1,
+        });
+        // Scripts written the way people really write them.
+        expect(scriptVerdict("script-fizzbuzz", "#!/bin/bash\nfor ((i=1; i<=$1; i++)); do\n  if (( i % 15 == 0 )); then echo FizzBuzz\n  elif (( i % 3 == 0 )); then echo Fizz\n  elif (( i % 5 == 0 )); then echo Buzz\n  else echo $i\n  fi\ndone\n").ok).toBe(true);
+        expect(scriptVerdict("script-backup", '#!/bin/bash\nset -e\nmkdir -p backup\nn=0\nfor f in *.txt; do\n  cp "$f" backup/\n  n=$((n+1))\ndone\necho "Backed up $n files"\n').ok).toBe(true);
+    });
+
+    it("errors a hint asks for cost no star, other errors do", () => {
+        const dirs = level("nested-dirs");
+        const session = newSession(dirs);
+        expect(countsAsMistake(dirs, session.exec("mkdir work/2026/reports"))).toBe(false);
+        expect(countsAsMistake(dirs, session.exec("mkdir -x work"))).toBe(true);
+        const denied = level("permission-denied");
+        expect(countsAsMistake(denied, newSession(denied).exec("cat report.txt"))).toBe(false);
+        // Every pattern belongs to a line that really fails in its level.
+        for (const candidate of ALL_LEVELS) expect(candidate.expectedErrors?.length ?? 1, candidate.id).toBeGreaterThan(0);
+    });
+
+    it("near misses get a remark, the start and the solution do not", () => {
+        const noteAfter = (id: string, lines: string[]) => {
+            const session = newSession(level(id));
+            let result = session.exec("true");
+            for (const line of lines) result = session.exec(line);
+            return noteFor(level(id), session, result)?.say.en;
+        };
+        expect(noteAfter("append", ['echo "4. Relax" > todo.txt'])).toContain("overwrites");
+        expect(noteAfter("chmod-symbolic", ["chmod +x deploy.sh"])).toContain("group or others");
+        expect(noteAfter("count-lines", ["wc -l server.log"])).toContain("file name");
+        expect(noteAfter("find-delete", ["find work -delete -name '*.tmp'"])).toContain("left to right");
+        expect(noteAfter("redirect-errors", ["ls missing-folder > errors.txt"])).toContain("stream 2");
+        expect(noteAfter("env-path", ["export PATH=~/bin"])).toContain("lost its old folders");
+        for (const candidate of ALL_LEVELS.filter(l => l.notes)) {
+            expect(noteAfter(candidate.id, []), candidate.id).toBeUndefined();
+            for (const note of candidate.notes!) {
+                expect(note.say.en.trim(), candidate.id).not.toBe("");
+                expect(note.say.de.trim(), candidate.id).not.toBe("");
+            }
+        }
+    });
 });

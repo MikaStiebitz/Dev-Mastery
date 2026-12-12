@@ -236,3 +236,195 @@ describe("misc", () => {
         expect(r.editor).toBe("/home/user/new.sh");
     });
 });
+
+describe("matches a real bash and coreutils", () => {
+    const script = (content: string, line = "./s.sh") => run(["chmod +x s.sh", line], { ...FILES, "/home/user/s.sh": content });
+
+    it("(( )) and [[ ]] work as conditions", () => {
+        expect(out("n=7; if (( n > 5 )); then echo big; fi")).toBe("big\n");
+        expect(out("i=0; while (( i < 3 )); do i=$((i + 1)); done; echo $i")).toBe("3\n");
+        expect(out("[[ 10 -gt 9 ]]; echo $?")).toBe("0\n");
+        expect(out("if [[ -f notes.txt && 1 -lt 2 ]]; then echo yes; fi")).toBe("yes\n");
+        expect(out("for ((i = 1; i <= 3; i++)); do echo $i; done")).toBe("1\n2\n3\n");
+        const r = run("if (( 3 > 5 )); then echo x; fi");
+        expect(r.session.vfs.exists("/home/user/5")).toBe(false);
+    });
+    it("set -e stops a script at the first failing command", () => {
+        expect(script("set -e\necho one\nfalse\necho two\n").stdout).toBe("one\n");
+        expect(script("echo one\nfalse\necho two\n").stdout).toBe("one\ntwo\n");
+        // A failure that is tested does not stop the script.
+        expect(script("set -e\nif false; then echo a; fi\nfalse || echo caught\necho end\n").stdout).toBe("caught\nend\n");
+        expect(script("set -u\necho $nope\necho after\n").stderr).toContain("nope: unbound variable");
+    });
+    it("a script sees exported variables only", () => {
+        const child = "echo \"[$A][$B]\"\n";
+        expect(script(child, "A=1; export B=2; ./s.sh").stdout).toBe("[][2]\n");
+        expect(out(["A=1", "export B=2", "bash -c 'echo \"[$A][$B]\"'"])).toBe("[][2]\n");
+        expect(out("A=1 bash -c 'echo $A'")).toBe("1\n");
+    });
+    it("here-documents work in scripts and are explained at the prompt", () => {
+        expect(script("name=Ana\ncat <<EOF\nHello $name\nEOF\ncat <<'EOF'\n$name\nEOF\n").stdout).toBe("Hello Ana\n$name\n");
+        expect(run("cat <<EOF").stderr).toContain("here-document");
+    });
+    it("tilde counts after = and : in assignments", () => {
+        expect(out("export P=$HOME/a:~/bin; echo $P")).toBe("/home/user/a:/home/user/bin\n");
+        expect(out("P=/x:~/bin:~; echo $P")).toBe("/x:/home/user/bin:/home/user\n");
+        expect(out('P="/x:~/bin"; echo $P')).toBe("/x:~/bin\n");
+        expect(out("echo a:~/b")).toBe("a:~/b\n");
+    });
+    it("a literal ~ in PATH still finds the command", () => {
+        const files = { ...FILES, "/home/user/bin/tool": { content: "echo hi from tool\n", mode: 0o755 } };
+        const session = new Session({ files });
+        session.exec('export PATH="$PATH:~/bin"');
+        expect(session.exec("tool").stdout).toBe("hi from tool\n");
+    });
+    it("string and arithmetic details", () => {
+        expect(out("x=$(false); echo $?")).toBe("1\n");
+        expect(out("exit 3 | cat; echo after")).toBe("after\n");
+        expect(out("s=hello; echo ${s^^} ${s^}")).toBe("HELLO Hello\n");
+        expect(out("echo $'a\\tb'")).toBe("a\tb\n");
+        expect(out("mkdir d1 d2; echo */")).toBe("d1/ d2/ projects/\n");
+        expect(out("printf -- '- %s\\n' a b")).toBe("- a\n- b\n");
+        expect(run("arr=(a b c)").stderr).toContain("arrays are not part of this practice shell");
+    });
+    it("test reports its errors like bash", () => {
+        expect(run("[ $nothing = x ]").stderr).toBe("bash: [: =: unary operator expected\n");
+        expect(run("[ abc -gt 1 ]").stderr).toBe("bash: [: abc: integer expression expected\n");
+        expect(run("echo a ; ; echo b").stderr).toBe("bash: syntax error near unexpected token `;'\n");
+    });
+
+    it("cp and mv refuse a target folder that does not exist", () => {
+        const copy = run("cp notes.txt nope/");
+        expect(copy.stderr).toBe("cp: cannot create regular file 'nope/': Not a directory\n");
+        expect(copy.session.vfs.exists("/home/user/nope")).toBe(false);
+        expect(run("mv notes.txt nope/").stderr).toBe("mv: cannot move 'notes.txt' to 'nope/': Not a directory\n");
+        expect(run("cp notes.txt data.csv nope").stderr).toBe("cp: target 'nope': No such file or directory\n");
+    });
+    it("diff -u lists removed lines before added ones", () => {
+        const files = { "/home/user/a": "one\ntwo\nthree\n", "/home/user/b": "one\n2\nthree\n" };
+        expect(run("diff -u a b", files).stdout.split("\n").slice(2).join("\n")).toBe("@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n");
+        expect(run("diff a b", files).stdout).toBe("2c2\n< two\n---\n> 2\n");
+        expect(run("diff -s a a", files).stdout).toBe("Files a and a are identical\n");
+    });
+    it("find runs its actions from left to right", () => {
+        const files = { "/home/user/w/a.txt": "a", "/home/user/w/a.tmp": "t", "/home/user/w/sub/b.tmp": "t" };
+        const careful = run("find w -name '*.tmp' -delete", files).session;
+        expect(careful.vfs.exists("/home/user/w/a.txt")).toBe(true);
+        expect(careful.vfs.exists("/home/user/w/sub/b.tmp")).toBe(false);
+        // The classic accident: -delete first removes everything.
+        expect(run("find w -delete -name '*.tmp'", files).session.vfs.exists("/home/user/w")).toBe(false);
+        expect(run("find w/ -name a.txt", files).stdout).toBe("w/a.txt\n");
+        expect(run("find w -type x", files).stderr).toBe("find: Unknown argument to -type: x\n");
+    });
+    it("grep: Perl syntax, --include and errors", () => {
+        expect(out("grep -P 'a\\w+a' notes.txt")).toBe("alpha\ngamma\n");
+        expect(out("grep -rl --include='*.py' TODO projects")).toBe("projects/app/main.py\n");
+        const bad = run("grep -E '(' notes.txt");
+        expect(bad.stderr).toBe("grep: Unmatched ( or \\(\n");
+        expect(bad.status).toBe(2);
+    });
+    it("tr takes no file names", () => {
+        const r = run("tr a-z A-Z notes.txt");
+        expect(r.stderr).toBe("tr: extra operand ‘notes.txt’\nTry 'tr --help' for more information.\n");
+        expect(r.status).toBe(1);
+        expect(run("tr a-z").stderr).toContain("tr: missing operand after ‘a-z’\nTwo strings must be given when translating.");
+        expect(out("tr a-z A-Z < notes.txt")).toBe("ALPHA\nBETA\nGAMMA\nBETA\n");
+    });
+    it("sed: unterminated s, the Nth match, a backup suffix", () => {
+        const r = run("sed 's/a/b' notes.txt");
+        expect(r.stderr).toBe("sed: -e expression #1, char 5: unterminated `s' command\n");
+        expect(r.status).toBe(1);
+        expect(out("echo aaa | sed 's/a/X/2'")).toBe("aXa\n");
+        const edited = run("sed -i.bak 's/beta/B/' notes.txt").session;
+        expect(edited.vfs.readFile("/home/user/notes.txt")).toBe("alpha\nB\ngamma\nB\n");
+        expect(edited.vfs.readFile("/home/user/notes.txt.bak")).toBe("alpha\nbeta\ngamma\nbeta\n");
+        expect(run("sed p nope.txt").stderr).toBe("sed: can't read nope.txt: No such file or directory\n");
+    });
+    it("sort: long options, -o and -c", () => {
+        expect(out("tail -n +2 data.csv | sort --field-separator=, --key=2 --numeric-sort --reverse | head -n 1")).toBe("pear,10,2\n");
+        expect(run("sort -o sorted.txt notes.txt").session.vfs.readFile("/home/user/sorted.txt")).toBe("alpha\nbeta\nbeta\ngamma\n");
+        const unsorted = run("sort -c notes.txt");
+        expect(unsorted.status).toBe(1);
+        expect(unsorted.stderr).toBe("sort: notes.txt:4: disorder: beta\n");
+    });
+    it("wc pads like GNU wc", () => {
+        expect(out("wc notes.txt")).toBe(" 4  4 22 notes.txt\n");
+        // The width is that of the total byte count (here 2 digits), as `wc -l notes.txt data.csv` prints it.
+        expect(out("wc -l notes.txt data.csv")).toBe(" 4 notes.txt\n 4 data.csv\n 8 total\n");
+        expect(out("wc -l < notes.txt")).toBe("4\n");
+        expect(out("cat notes.txt | wc")).toBe("      4       4      22\n");
+    });
+    it("small tools: seq, expr, cut, xargs, id", () => {
+        expect(out("seq 0")).toBe("");
+        expect(out("expr 1+2")).toBe("1+2\n");
+        expect(out("expr abc = abc")).toBe("1\n");
+        expect(run("cut -d, -f0 data.csv").stderr).toContain("cut: fields are numbered from 1");
+        const r = run("echo a | xargs nosuch");
+        expect(r.stderr).toBe("xargs: nosuch: No such file or directory\n");
+        expect(r.status).toBe(127);
+        expect(out("id -un")).toBe("user\n");
+        expect(out("id -u")).toBe("1000\n");
+    });
+    it("awk: keywords without a space, ranges, files and variables", () => {
+        // The header's "qty" is a string, so `$2>5` compares text there ("qty" > "5"), as in a real awk.
+        expect(out("awk -F, '{if($2>5) print $1}' data.csv")).toBe("name\npear\nfig\n");
+        expect(out("awk -F, 'NR>1 && $2>5 {print $1}' data.csv")).toBe("pear\nfig\n");
+        expect(out("awk 'BEGIN{while(i<3){i++; printf \"%d \", i}; print \"\"}'")).toBe("1 2 3 \n");
+        expect(out("awk 'NR==2,NR==3' notes.txt")).toBe("beta\ngamma\n");
+        expect(out("awk '{print length}' notes.txt")).toBe("5\n4\n5\n4\n");
+        expect(out("awk -F, '{print $1, $2}' OFS=- data.csv | head -n 1")).toBe("name-qty\n");
+        expect(out("awk '{print FNR > \"n.txt\"}' notes.txt; cat n.txt")).toBe("1\n2\n3\n4\n");
+        expect(out("awk '$1 > \"b\"' notes.txt")).toBe("beta\ngamma\nbeta\n");
+        expect(run("awk '{print}' nope.txt").stderr).toBe('awk: cannot open "nope.txt" (No such file or directory)\n');
+    });
+    it("less and more print the file, ps can sort", () => {
+        expect(out("less notes.txt")).toBe("alpha\nbeta\ngamma\nbeta\n");
+        const s = new Session({ files: FILES, procs: [{ pid: 2210, cmd: "python3 server.py", cpu: 3.2 }, { pid: 2305, cmd: "node worker.js", cpu: 41.7 }] });
+        expect(s.exec("ps aux --sort=-%cpu | sed -n 2p").stdout).toContain("node worker.js");
+    });
+    it("chown explains itself", () => {
+        expect(run("chown root notes.txt").stderr).toBe("chown: changing ownership of 'notes.txt': Operation not permitted\n");
+        expect(run("chown user notes.txt").status).toBe(0);
+        expect(run("chgrp nope notes.txt").stderr).toBe("chgrp: invalid group: ‘nope’\n");
+    });
+});
+
+describe("real options this shell does not have", () => {
+    it("are named as such and cost no star", () => {
+        const r = run("ls -Q");
+        expect(r.stderr).toBe("ls: the real ls has -Q, but this practice shell does not. 'ls --help' lists what works here.\n");
+        expect(r.status).toBe(2);
+        expect(r.mistake).toBe(false);
+        expect(run("cut --nonsense data.csv").mistake).toBe(true);
+        expect(run("ls -j").stderr).toBe("ls: invalid option -- 'j'\nTry 'ls --help' for more information.\n");
+    });
+    it("tail -f prints the end and explains why it stops", () => {
+        const r = run("tail -f notes.txt");
+        expect(r.stdout).toBe("alpha\nbeta\ngamma\nbeta\n");
+        expect(r.stderr).toContain("Ctrl+C");
+        expect(r.status).toBe(0);
+        expect(r.mistake).toBe(false);
+    });
+    it("cat -e, cut --complement and sort -k with ties", () => {
+        expect(out("cat -e notes.txt")).toBe("alpha$\nbeta$\ngamma$\nbeta$\n");
+        expect(out("cut -d, -f1 --complement data.csv")).toBe("qty,price\n3,1.5\n10,2\n7,4\n");
+        expect(out("sort -k2 notes.txt")).toBe("alpha\nbeta\nbeta\ngamma\n");
+        expect(out("printf 'b 1\\na 1\\nc 0\\n' | sort -k2")).toBe("c 0\na 1\nb 1\n");
+        expect(out("printf 'b 1\\na 1\\n' | sort -s -k2")).toBe("b 1\na 1\n");
+    });
+});
+
+describe("tab completion", () => {
+    const session = () => new Session({ files: { ...FILES, "/home/user/my file.txt": "spaced\n" } });
+    it("escapes blanks like bash, so the completed line runs", () => {
+        const s = session();
+        const line = s.complete("cat my").line;
+        expect(line).toBe("cat my\\ file.txt ");
+        expect(s.exec(line).stdout).toBe("spaced\n");
+        expect(s.complete("cat my\\ f").line).toBe("cat my\\ file.txt ");
+    });
+    it("marks folders below ~ with a slash", () => {
+        expect(session().complete("cd ~/proj").line).toBe("cd ~/projects/");
+        expect(session().complete("ls projects/a").line).toBe("ls projects/app/");
+    });
+});

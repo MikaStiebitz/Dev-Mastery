@@ -47,12 +47,12 @@ export const pro: CourseDef = {
             ),
             lesson: [
                 L(
-                    "A browser protects you: a page from one **origin** (scheme + host, like `https://shop.example`) may not read answers from another origin, unless that server agrees. The agreement is called **CORS**.",
-                    "Ein Browser schützt dich: Eine Seite von einer **Origin** (Schema + Host, wie `https://shop.example`) darf Antworten einer anderen Origin nicht lesen, wenn dieser Server nicht zustimmt. Die Zustimmung heißt **CORS**.",
+                    "A browser protects you: a page from one **origin** (scheme + host + port, like `https://shop.example`) may not read answers from another origin, unless that server agrees. The agreement is called **CORS**.",
+                    "Ein Browser schützt dich: Eine Seite von einer **Origin** (Schema + Host + Port, wie `https://shop.example`) darf Antworten einer anderen Origin nicht lesen, wenn dieser Server nicht zustimmt. Die Zustimmung heißt **CORS**.",
                 ),
                 L(
-                    "For anything beyond a plain GET, the browser asks first with a **preflight**: an `OPTIONS` request with the headers `Origin` and `Access-Control-Request-Method`. The server's answer lists what it allows (`Access-Control-Allow-Origin`, `-Methods`, `-Headers`). Only if that matches does the browser send the real request.",
-                    "Bei allem außer einem einfachen GET fragt der Browser vorher mit einem **Preflight**: ein `OPTIONS`-Request mit den Headern `Origin` und `Access-Control-Request-Method`. Die Antwort des Servers nennt, was er erlaubt (`Access-Control-Allow-Origin`, `-Methods`, `-Headers`). Nur wenn das passt, schickt der Browser den eigentlichen Request.",
+                    "For anything beyond a simple request (a plain GET or a form POST), the browser asks first with a **preflight**: an `OPTIONS` request with the headers `Origin` and `Access-Control-Request-Method`. The server's answer lists what it allows (`Access-Control-Allow-Origin`, `-Methods`, `-Headers`). Only if that matches does the browser send the real request.",
+                    "Bei allem, was über einen einfachen Request hinausgeht (ein schlichtes GET oder ein Formular-POST), fragt der Browser vorher mit einem **Preflight**: ein `OPTIONS`-Request mit den Headern `Origin` und `Access-Control-Request-Method`. Die Antwort des Servers nennt, was er erlaubt (`Access-Control-Allow-Origin`, `-Methods`, `-Headers`). Nur wenn das passt, schickt der Browser den eigentlichen Request.",
                 ),
             ],
             goal: L("Send the preflight the browser would send for a PATCH from https://shop.example, and read the answer.", "Schick den Preflight, den der Browser für ein PATCH von https://shop.example schicken würde, und lies die Antwort."),
@@ -111,7 +111,7 @@ export const pro: CourseDef = {
                 objective(
                     "stranger",
                     L("The preflight from https://evil.example was sent and got no allow-origin", "Der Preflight von https://evil.example wurde gesendet und bekam kein Allow-Origin"),
-                    c => c.exchanges.some(entry => entry.method === "OPTIONS" && header(entry, "origin") === "https://evil.example" && entry.status === 204 && !responseHeader(entry, "access-control-allow-origin")),
+                    c => c.exchanges.some(entry => entry.method === "OPTIONS" && header(entry, "origin") === "https://evil.example" && Boolean(header(entry, "access-control-request-method")) && entry.status === 204 && !responseHeader(entry, "access-control-allow-origin")),
                 ),
                 objective(
                     "delete",
@@ -213,7 +213,11 @@ export const pro: CourseDef = {
             objectives: [
                 objective("registered", L("A webhook was created (201)", "Ein Webhook wurde angelegt (201)"), c => got(c, "POST", "/webhooks", 201).length > 0),
                 objective("delivered", L("A loan.created event was delivered", "Ein loan.created-Ereignis wurde zugestellt"), c => c.world.deliveries.some(delivery => delivery.event === "loan.created" && delivery.status === "delivered")),
-                objective("looked", L("You looked at the deliveries", "Du hast dir die Zustellungen angesehen"), c => got(c, "GET", "/webhooks/deliveries", 200).length > 0),
+                objective(
+                    "looked",
+                    L("You looked at the delivery of loan.created", "Du hast dir die Zustellung von loan.created angesehen"),
+                    c => got(c, "GET", "/webhooks/deliveries", 200).some(entry => (asRecord(entry.json)?.data as unknown[] | undefined)?.some(item => asRecord(item)?.event === "loan.created") === true),
+                ),
             ],
             solve: api => {
                 api.send("POST", "/webhooks", { json: { url: "https://hooks.example.com/ok", events: ["loan.created"] } });
@@ -500,8 +504,8 @@ export const pro: CourseDef = {
                     "Lesen ist eine **Query**, Ändern eine **Mutation**. Schreib `mutation { addBook(...) { id title } }` und wähle aus, was du vom neuen Buch zurückhaben willst.",
                 ),
                 L(
-                    "Here is the surprise: GraphQL answers **HTTP 200 even when the query is wrong**. Problems are in an `errors` list in the body, with a message that often suggests the fix. So with GraphQL you cannot trust the status code alone: always check the body.",
-                    "Hier die Überraschung: GraphQL antwortet **mit HTTP 200, auch wenn die Query falsch ist**. Probleme stehen in einer Liste `errors` im Body, mit einer Meldung, die oft den Fix vorschlägt. Bei GraphQL kannst du dich also nicht allein auf den Statuscode verlassen: Prüfe immer den Body.",
+                    "Here is the surprise: most GraphQL servers, this one included, answer **HTTP 200 even when the query is wrong**. Problems are in an `errors` list in the body, with a message that often suggests the fix. So with GraphQL you cannot trust the status code alone: always check the body.",
+                    "Hier die Überraschung: Die meisten GraphQL-Server, auch dieser, antworten **mit HTTP 200, auch wenn die Query falsch ist**. Probleme stehen in einer Liste `errors` im Body, mit einer Meldung, die oft den Fix vorschlägt. Bei GraphQL kannst du dich also nicht allein auf den Statuscode verlassen: Prüfe immer den Body.",
                 ),
             ],
             goal: L("Add the book \"Hyperion\" (author 2, SCIFI, 1989) with a mutation. Send the draft first and read the error.", "Leg das Buch \"Hyperion\" (Autor 2, SCIFI, 1989) mit einer Mutation an. Schick erst den Entwurf ab und lies den Fehler."),
@@ -542,13 +546,13 @@ export const pro: CourseDef = {
             questions: [
                 {
                     id: "gql-status",
-                    prompt: L("A GraphQL query asks for a field that does not exist. What does the HTTP status say?", "Eine GraphQL-Query fragt ein Feld ab, das es nicht gibt. Was sagt der HTTP-Status?"),
+                    prompt: L("A GraphQL query asks this server for a field that does not exist. What does the HTTP status say?", "Eine GraphQL-Query fragt bei diesem Server ein Feld ab, das es nicht gibt. Was sagt der HTTP-Status?"),
                     options: [
-                        { text: L("400 or 404", "400 oder 404") },
+                        { text: L("404: the field was not found", "404: das Feld wurde nicht gefunden") },
                         { text: L("200: look into the body for `errors`", "200: schau im Body nach `errors`"), correct: true },
                         { text: L("500", "500") },
                     ],
-                    explain: L("GraphQL reports query errors in the body, with status 200.", "GraphQL meldet Query-Fehler im Body, mit Status 200."),
+                    explain: L("Most GraphQL servers report query errors in the body, with status 200. Some answer 400, so always read the body.", "Die meisten GraphQL-Server melden Query-Fehler im Body, mit Status 200. Manche antworten mit 400, lies also immer den Body."),
                 },
                 {
                     id: "overfetch",
@@ -568,7 +572,7 @@ export const pro: CourseDef = {
                         { text: L("POST for everything, to one URL", "POST für alles, an eine URL"), correct: true },
                         { text: L("PUT", "PUT") },
                     ],
-                    explain: L("The operation is in the body, so the verb is always POST.", "Die Operation steht im Body, das Verb ist also immer POST."),
+                    explain: L("The operation is in the body, so the verb is normally POST.", "Die Operation steht im Body, das Verb ist also normalerweise POST."),
                 },
                 {
                     id: "alias-why",

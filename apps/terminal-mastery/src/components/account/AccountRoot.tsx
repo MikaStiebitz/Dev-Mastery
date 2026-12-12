@@ -4,7 +4,6 @@ import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { createAccountClient } from "@mastery/account/client";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
-import { adoptHubSession } from "@mastery/app/hubSession";
 import { useMemo, type ReactNode } from "react";
 
 import { terminalApp } from "~/app.config";
@@ -12,10 +11,6 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
 import { TERMINAL_EXTRAS_APP, terminalExtrasSource } from "~/lib/extrasSync";
 import { progressStore } from "~/lib/progress";
-
-// Under the hub (devmastery.org/terminal), a sign-in made on the hub carries over before the account
-// engine starts. In development there is no hub session on this origin and this does nothing.
-if (typeof window !== "undefined" && terminalApp.accountApp) adoptHubSession(terminalApp.accountApp, progressStore.session);
 
 /** Keeps the exam results in step with the account while signed in. Renders nothing. */
 function ExtrasSync({ baseUrl }: { baseUrl: string }) {

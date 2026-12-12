@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, X } from "lucide-react";
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 
 import { TIERS, type Tier } from "../defineApp";
 import { coursesToOpen, recommendTier, startCourse } from "../placement";
@@ -30,23 +30,47 @@ const DefaultLink: LinkLike = ({ href, className, onClick, children }) => (
     </a>
 );
 
+const noSubscription = () => () => {};
+
+/** False in the static HTML and while it hydrates, true from the first client render on. */
+function useHydrated(): boolean {
+    return useSyncExternalStore(
+        noSubscription,
+        () => true,
+        () => false,
+    );
+}
+
 /**
  * The first-visit question: where to start. Shown only to a new learner (nothing done, nothing
  * answered) and answered once; skipping it counts as an answer. With questions in the app's config it
  * asks them and recommends a tier; without, it offers the three tiers directly.
+ *
+ * It is not part of the static HTML: the server cannot know the save, and a card that is drawn for
+ * everyone and then taken away again makes the page jump for every returning learner.
  */
-export function PlacementCard({ store, language, levelHref, Link = DefaultLink, messages, className = "" }: PlacementCardProps) {
+export function PlacementCard({
+    store,
+    language,
+    levelHref,
+    Link = DefaultLink,
+    messages,
+    className = "",
+}: PlacementCardProps) {
     const t = createAppTranslator(language, messages);
     const progress = useAppProgress(store);
     const { app } = store;
     const questions = app.placement?.questions ?? [];
     const [answers, setAnswers] = useState<Record<string, number>>({});
 
-    if (!isFresh(progress)) return null;
+    const hydrated = useHydrated();
+
+    if (!hydrated || !isFresh(progress)) return null;
 
     const tiers = TIERS.filter(tier => app.coursesOfTier(tier).length > 0);
     const allAnswered = questions.length > 0 && questions.every(question => answers[question.id] !== undefined);
-    const recommended: Tier | null = questions.length === 0 ? null : allAnswered ? recommendTier(questions, answers) : null;
+    const recommended: Tier | null =
+        questions.length === 0 ? null : allAnswered ? recommendTier(questions, answers) : null;
 
     const choose = (tier: Tier) => {
         for (const id of coursesToOpen(app, tier)) store.openCourse(id);
@@ -94,7 +118,7 @@ export function PlacementCard({ store, language, levelHref, Link = DefaultLink, 
                 <button
                     type="button"
                     onClick={() => store.setPlacement(null)}
-                    className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan -m-1 shrink-0 cursor-pointer rounded p-1 focus-visible:outline-2">
+                    className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan -m-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2">
                     <X className="h-5 w-5" aria-hidden="true" />
                     <span className="sr-only">{t("placement.dismiss")}</span>
                 </button>
@@ -126,7 +150,7 @@ export function PlacementCard({ store, language, levelHref, Link = DefaultLink, 
             <button
                 type="button"
                 onClick={() => store.setPlacement("beginner")}
-                className="text-gm-ink-dim hover:text-gm-ink mt-3 min-h-11 cursor-pointer text-sm underline underline-offset-4">
+                className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan mt-3 min-h-11 cursor-pointer rounded text-sm underline underline-offset-4 focus-visible:outline-2">
                 {t("placement.skip")}
             </button>
         </section>

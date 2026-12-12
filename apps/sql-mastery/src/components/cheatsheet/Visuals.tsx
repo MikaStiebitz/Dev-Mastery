@@ -48,7 +48,7 @@ export function ClauseOrder({ className = "" }: { className?: string }) {
     );
     return (
         <figure className={`${frame} ${className}`}>
-            <div className="grid grid-cols-[auto_3rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[auto_5rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-[auto_2.5rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[auto_5rem_minmax(0,1fr)]">
                 <p className="text-gm-ink-dim pb-2 text-xs font-semibold">{text("cheat.visual.written")}</p>
                 <span />
                 <p className="text-gm-ink-dim pb-2 text-xs font-semibold">{text("cheat.visual.runs")}</p>
@@ -92,9 +92,15 @@ export function ClauseOrder({ className = "" }: { className?: string }) {
                 </svg>
                 <ol className="flex min-w-0 flex-col" style={{ height }}>
                     {RUN.map((word, index) => (
-                        <li key={word} className="flex min-w-0 items-center gap-x-2" style={{ height: ROW }}>
+                        // On a phone the step goes under its clause: beside it there is room for a word at most.
+                        <li
+                            key={word}
+                            className="flex min-w-0 items-center gap-x-2 max-sm:flex-col max-sm:items-start max-sm:justify-center max-sm:leading-tight"
+                            style={{ height: ROW }}>
                             {chip(word, index)}
-                            <span className="text-gm-ink-soft truncate text-xs">{text(STEP[word])}</span>
+                            <span className="text-gm-ink-soft max-w-full truncate text-xs max-sm:ps-5 max-sm:text-[11px]">
+                                {text(STEP[word])}
+                            </span>
                         </li>
                     ))}
                 </ol>

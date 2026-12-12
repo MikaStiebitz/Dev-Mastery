@@ -12,7 +12,7 @@ import { useHydrated, useProgress } from "~/lib/progress";
 
 /** One exam per course, with the best result and whether the certificate is earned. */
 export function ExamIndex() {
-    const { t, pick } = useI18n();
+    const { t, pick, plural } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const results = useExamResults();
@@ -50,7 +50,7 @@ export function ExamIndex() {
                                                 ? t("exam.index.ready")
                                                 : t("exam.index.open")}
                                         {record &&
-                                            ` · ${t("exam.best", { solved: record.bestSolved, total: record.total, attempts: record.attempts })}`}
+                                            ` · ${plural("exam.best", record.attempts, { solved: record.bestSolved, total: record.total })}`}
                                     </span>
                                 </span>
                                 <ArrowRight className="text-gm-cyan h-5 w-5 shrink-0" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import type { Engine, Files, Task } from "~/content/types";
 
 import { DEFAULT_PREVIEW_WIDTH } from "~/content/types";
-import { gradeTasks, type TaskResult } from "./grade";
+import { gradeTasks, runChecks, type TaskResult } from "./grade";
 import { buildDocument, SANDBOX_ATTRIBUTE } from "./sandbox";
 import { matchPercent, rasterise } from "./scene";
 
@@ -26,6 +26,9 @@ async function mount(
     });
     return { frame, error };
 }
+
+/** The grader itself, for the tests that look at what it does to a frame. */
+export { runChecks };
 
 export interface GradeOutcome {
     error: string | null;

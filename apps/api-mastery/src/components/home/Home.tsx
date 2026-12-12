@@ -1,6 +1,7 @@
 "use client";
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, isCourseComplete, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, Eye, FlaskConical, Play, ShieldCheck, Webhook } from "lucide-react";
@@ -15,7 +16,7 @@ import { progressStore, useHydrated } from "~/lib/progress";
 import { CourseMap } from "./CourseMap";
 
 /** A static request and its answer in the hero: what the course is about, in one glance. */
-function ExchangePanel() {
+function ExchangePanel({ note }: { note: string }) {
     return (
         <div className="gm-panel overflow-hidden" aria-hidden="true">
             <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2.5">
@@ -27,7 +28,7 @@ function ExchangePanel() {
             <div className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
                 <p className="border-gm-line bg-gm-void rounded-lg border-2 px-3 py-2">
                     <span className="text-gm-lime font-bold">GET</span>
-                    <span className="text-gm-ink"> /books?genre=scifi&amp;limit=2</span>
+                    <span className="text-gm-ink"> /books?genre=scifi&amp;per_page=1</span>
                     <span className="text-gm-ink-dim block">Accept: application/json</span>
                 </p>
                 <p className="text-gm-ink-dim flex items-center gap-2">
@@ -37,11 +38,11 @@ function ExchangePanel() {
                 </p>
                 <p className="border-gm-lime-edge bg-gm-void rounded-lg border-2 px-3 py-2">
                     <span className="text-gm-lime font-bold">200 OK</span>
-                    <span className="text-gm-ink-dim"> · application/json · 214 B</span>
-                    <span className="text-gm-ink-soft mt-1 block whitespace-pre">{`{ "data": [\n    { "id": 4, "title": "Dune" },\n    { "id": 9, "title": "Hyperion" }\n  ], "next": "?page=2" }`}</span>
+                    <span className="text-gm-ink-dim"> · application/json · 168 B</span>
+                    <span className="text-gm-ink-soft mt-1 block whitespace-pre">{`{ "data": [\n    { "id": 1, "title": "Dune" }\n  ], "meta": { "total": 4 } }`}</span>
                 </p>
                 <p className="text-gm-ink-dim">
-                    <span className="text-gm-cyan">▌</span> Nothing leaves your browser.
+                    <span className="text-gm-cyan">▌</span> {note}
                 </p>
             </div>
         </div>
@@ -111,7 +112,7 @@ export function Home() {
                                 ))}
                             </dl>
                         </div>
-                        <ExchangePanel />
+                        <ExchangePanel note={t("home.demoNote")} />
                     </div>
                 </section>
 
@@ -126,6 +127,7 @@ export function Home() {
                         <h2 className="font-display text-gm-ink max-w-3xl text-[clamp(1.7rem,4.2vw,3.2rem)] leading-[1.04] [text-wrap:balance]">{t("home.pathTitle")}</h2>
                         <p className="text-gm-ink mt-4 max-w-2xl leading-relaxed">{t("home.pathIntro")}</p>
                         <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} className="mt-8 max-w-3xl" />
+                        <QuizDialogButton store={progressStore} language={language} levelHref={levelPath} Link={Link} className="mt-4" />
                         <CourseMap />
                     </div>
                 </section>

@@ -13,15 +13,29 @@ import { grade, starsFor } from "~/lib/grade";
 import { useWorkbench } from "~/lib/useWorkbench";
 
 import { Lesson } from "./Lesson";
+import { TaskStatusBar } from "./TaskStatusBar";
+
+/** The key a level's session is kept under while the tab is open. */
+export const sessionKey = (levelId: string) => `level:${levelId}`;
 
 /**
  * A task on the simulated server: the lesson, the story, the editor and a checklist that ticks as
  * the requests prove each part. Solving is checked against what was sent and what the server holds
  * now, and then again on a second, hidden dataset (so an answer typed from what is on screen fails).
  */
-export function ChallengeView({ level, onSolved }: { level: ChallengeLevel; onSolved: (mistakes: number) => void }) {
+export function ChallengeView({
+    level,
+    onSolved,
+    next,
+}: {
+    level: ChallengeLevel;
+    onSolved: (mistakes: number) => void;
+    /** Where the learner goes after this level. */
+    next?: { href: string; label: string } | null;
+}) {
     const { t, pick } = useI18n();
-    const wb = useWorkbench({ server: level.server, starter: level.starter });
+    // The session is kept for this tab, so a reload in the middle of a task loses nothing.
+    const wb = useWorkbench({ server: level.server, starter: level.starter, persistKey: sessionKey(level.id) });
     const [hints, setHints] = useState(0);
     const reported = useRef(false);
 
@@ -66,7 +80,11 @@ export function ChallengeView({ level, onSolved }: { level: ChallengeLevel; onSo
                         <span className="text-gm-lime font-bold">{t("task.solved")}</span>
                         <StarRow stars={stars} label={t("stars.label", { count: stars })} />
                         <span className="text-gm-ink-soft text-sm">
-                            {result.mistakes === 0 ? t("task.noMistakes") : t("task.mistakes", { count: result.mistakes })}
+                            {result.mistakes === 0
+                                ? t("task.noMistakes")
+                                : result.mistakes === 1
+                                  ? t("task.mistakesOne")
+                                  : t("task.mistakes", { count: result.mistakes })}
                         </span>
                     </div>
                 )}
@@ -91,6 +109,8 @@ export function ChallengeView({ level, onSolved }: { level: ChallengeLevel; onSo
             </section>
 
             <WorkbenchView wb={wb} docIds={level.docs} clock={level.clock} />
+
+            <TaskStatusBar result={result} labels={items.map(item => item.label)} stars={stars} next={next} onReset={wb.reset} />
         </div>
     );
 }

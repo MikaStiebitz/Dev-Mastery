@@ -33,7 +33,7 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "You do not call `rustc` yourself. **Cargo** is Rust's build tool: `cargo new hello` creates a project, `cargo run` builds and runs it, `cargo build` only builds, `cargo check` only checks that it compiles (the fastest way to see compiler errors).",
+                    "You rarely call `rustc` yourself. **Cargo** is Rust's build tool: `cargo new hello` creates a project, `cargo run` builds and runs it, `cargo build` only builds, `cargo check` only checks that it compiles (the fastest way to see compiler errors).",
                     "`rustc` rufst du selten selbst auf. **Cargo** ist Rusts Build-Werkzeug: `cargo new hello` legt ein Projekt an, `cargo run` baut und startet es, `cargo build` baut nur, `cargo check` prüft nur, ob es kompiliert (der schnellste Weg zu den Compilerfehlern).",
                 ),
             },
@@ -73,6 +73,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Compare it with a normal call like `add(1, 2)`. `println!` takes any number of arguments, which no plain function can.",
+                    "Vergleiche mit einem normalen Aufruf wie `add(1, 2)`. `println!` nimmt beliebig viele Argumente, das kann keine normale Funktion.",
+                ),
                 explain: L(
                     "`name!(…)` always calls a macro. Macros run during compilation, which is why `println!` can reject a wrong format string before the program ever starts.",
                     "`name!(…)` ruft immer ein Makro auf. Makros laufen beim Kompilieren, deshalb kann `println!` einen falschen Formatstring ablehnen, bevor das Programm überhaupt startet.",
@@ -114,6 +118,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`{who}` is replaced by the variable of that name, and each `{}` by the next argument after the text.",
+                    "`{who}` wird durch die Variable mit diesem Namen ersetzt, jedes `{}` durch das nächste Argument nach dem Text.",
+                ),
                 explain: L(
                     "`{who}` reads the variable straight from the surrounding code, and the three `{}` are filled from the arguments, the last one with the sum 3.",
                     "`{who}` liest die Variable direkt aus dem Code ringsum, und die drei `{}` werden aus den Argumenten gefüllt, das letzte mit der Summe 3.",
@@ -141,6 +149,12 @@ error: expected §;§, found §println§
 3 |     println!("Hello, {name}");
   |     ------- unexpected token`),
                 hint: L("Statements in Rust end with something.", "Anweisungen in Rust enden mit etwas."),
+                wrong: {
+                    3: L(
+                        "Line 3 is fine by itself. The compiler stumbles over what is missing before it.",
+                        "Zeile 3 ist für sich in Ordnung. Der Compiler stolpert über das, was davor fehlt.",
+                    ),
+                },
                 explain: L(
                     "A `let` statement ends with `;`. The compiler only notices when it meets the next token, but it points at the end of the line where the semicolon belongs.",
                     "Eine `let`-Anweisung endet mit `;`. Der Compiler merkt es erst beim nächsten Token, zeigt aber auf das Zeilenende, an das das Semikolon gehört.",
@@ -173,21 +187,21 @@ help: use §!§ to invoke the macro
                     {
                         code: `    print("Hello, Rust!");`,
                         message: code(r`
-error[E0425]: cannot find function §print§ in this scope
+error[E0423]: expected function, found macro §print§
  --> src/main.rs:2:5
   |
 2 |     print("Hello, Rust!");
-  |     ^^^^^ not found in this scope`),
+  |     ^^^^^ not a function`),
                     },
                     { code: `    println!("Hello, Rust!");`, ok: true },
                     {
                         code: `    println.("Hello, Rust!");`,
                         message: code(r`
-error: expected identifier, found §(§
+error: unexpected token: §(§
  --> src/main.rs:2:13
   |
 2 |     println.("Hello, Rust!");
-  |             ^ expected identifier`),
+  |             ^`),
                     },
                     {
                         code: `    @println("Hello, Rust!");`,
@@ -199,6 +213,10 @@ error: expected expression, found §@§
   |     ^ expected expression`),
                     },
                 ],
+                hint: L(
+                    "The message says `println` is a macro, not a function. How is a macro called?",
+                    "Die Meldung sagt: `println` ist ein Makro, keine Funktion. Wie ruft man ein Makro auf?",
+                ),
                 explain: L(
                     "`println` is a macro, so it is invoked with `!`. The compiler even suggests the fix in its `help:` line.",
                     "`println` ist ein Makro und wird deshalb mit `!` aufgerufen. Der Compiler schlägt die Lösung sogar in der `help:`-Zeile vor.",
@@ -213,6 +231,21 @@ error: expected expression, found §@§
                 ),
                 code: "$ cargo __1__",
                 blanks: [{ accept: ["run"], choices: ["run", "check", "new", "build"] }],
+                wrong: {
+                    build: L(
+                        "`cargo build` compiles the project but does not start it.",
+                        "`cargo build` kompiliert das Projekt, startet es aber nicht.",
+                    ),
+                    check: L(
+                        "`cargo check` only looks for errors. It does not even produce a program.",
+                        "`cargo check` sucht nur nach Fehlern. Es entsteht nicht einmal ein Programm.",
+                    ),
+                    new: L("`cargo new` creates a fresh project.", "`cargo new` legt ein neues Projekt an."),
+                },
+                hint: L(
+                    "`build` only compiles and `check` only checks. One command does both steps: compile and start.",
+                    "`build` kompiliert nur und `check` prüft nur. Ein Befehl macht beide Schritte: kompilieren und starten.",
+                ),
                 explain: L(
                     "`cargo run` builds if needed and then starts the program. `cargo build` only builds, `cargo check` only type-checks (fast, no binary), `cargo new` creates a project.",
                     "`cargo run` baut bei Bedarf und startet dann das Programm. `cargo build` baut nur, `cargo check` prüft nur die Typen (schnell, ohne Programmdatei), `cargo new` legt ein Projekt an.",
@@ -282,6 +315,17 @@ help: consider making this binding mutable
   |
 2 |     let mut count = 1;
   |         +++`),
+                wrong: {
+                    2: L(
+                        "Line 2 only declares `count`. That is allowed; the question is what happens to it later.",
+                        "Zeile 2 deklariert `count` nur. Das ist erlaubt; die Frage ist, was später damit passiert.",
+                    ),
+                    4: L("Reading `count` is always allowed.", "`count` zu lesen ist immer erlaubt."),
+                },
+                hint: L(
+                    "Look at how `count` is declared. May it change afterwards?",
+                    "Sieh dir an, wie `count` deklariert ist. Darf es sich danach ändern?",
+                ),
                 explain: L(
                     "`count` was bound without `mut`, so line 3 may not give it a second value. The compiler even shows where to put the `mut`.",
                     "`count` wurde ohne `mut` gebunden, also darf Zeile 3 ihr keinen zweiten Wert geben. Der Compiler zeigt sogar, wo das `mut` hingehört.",
@@ -327,6 +371,10 @@ fn main() {
                         why: L("Shadowing is allowed on purpose.", "Shadowing ist ausdrücklich erlaubt."),
                     },
                 ],
+                hint: L(
+                    "Each `let x` creates a new `x` that hides the old one. The inner one only lives until its closing brace.",
+                    "Jedes `let x` erzeugt ein neues `x`, das das alte verdeckt. Das innere lebt nur bis zur schließenden Klammer.",
+                ),
                 explain: L(
                     "`x` is 5, then 10 (shadowed). Inside the block a new `x` is 11 and disappears at the closing brace, so the last line sees the 10 again.",
                     "`x` ist 5, dann 10 (Shadowing). Im Block ist ein neues `x` gleich 11 und verschwindet an der schließenden Klammer; die letzte Zeile sieht wieder die 10.",
@@ -374,6 +422,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`spaces` starts as text. What type does `len()` return?",
+                    "`spaces` ist zuerst Text. Welchen Typ liefert `len()`?",
+                ),
                 explain: L(
                     "`spaces` is a `&str`; `len()` gives a `usize`, and assigning it is error E0308 (mismatched types). With shadowing (`let spaces = spaces.len();`) it would work, because that creates a new variable.",
                     "`spaces` ist ein `&str`; `len()` liefert ein `usize`, und die Zuweisung ist der Fehler E0308 (mismatched types). Mit Shadowing (`let spaces = spaces.len();`) ginge es, denn das legt eine neue Variable an.",
@@ -390,6 +442,21 @@ fn main() {
     println!("{MAX_POINTS}");
 }`),
                 blanks: [{ accept: ["const"], choices: ["let", "const", "mut", "var"] }],
+                wrong: {
+                    let: L(
+                        "`let` is not allowed outside a function.",
+                        "`let` ist außerhalb einer Funktion nicht erlaubt.",
+                    ),
+                    mut: L(
+                        "`mut` only goes after `let`. It declares nothing by itself.",
+                        "`mut` steht nur hinter `let`. Allein deklariert es nichts.",
+                    ),
+                    var: L("Rust has no `var` keyword.", "Rust kennt kein Schlüsselwort `var`."),
+                },
+                hint: L(
+                    "`let` belongs inside functions. This line stands outside `main`.",
+                    "`let` gehört in Funktionen. Diese Zeile steht außerhalb von `main`.",
+                ),
                 explain: L(
                     "`const` needs an explicit type and works at the top level too. `let` only exists inside functions, and `var` is not a Rust keyword.",
                     "`const` verlangt einen expliziten Typ und geht auch auf oberster Ebene. `let` gibt es nur in Funktionen, und `var` ist kein Rust-Schlüsselwort.",
@@ -432,21 +499,25 @@ help: consider making this binding mutable
 error[E0384]: cannot assign twice to immutable variable §total§
  --> src/main.rs:4:9
   |
+2 |     let total: i32 = 0;
+  |         ----- first assignment to §total§
+3 |     for n in 1..=3 {
 4 |         total += n;
   |         ^^^^^^^^^^ cannot assign twice to immutable variable`),
                     },
                     { code: "    let mut total = 0;", ok: true },
                     {
-                        code: "    let mut total;",
+                        code: "    mut total = 0;",
                         message: code(r`
-error[E0381]: used binding §total§ isn't initialized
- --> src/main.rs:4:9
+error: invalid variable declaration
+ --> src/main.rs:2:5
   |
-2 |     let mut total;
-  |         --------- binding declared here but left uninitialized
-3 |     for n in 1..=3 {
-4 |         total += n;
-  |         ^^^^^^^^^^ §total§ used here but it isn't initialized`),
+2 |     mut total = 0;
+  |     ^^^`),
+                        why: L(
+                            "`mut` does not declare anything by itself. It only goes after `let`.",
+                            "`mut` deklariert allein nichts. Es steht nur hinter `let`.",
+                        ),
                     },
                     {
                         code: "    let total = 0u32;",
@@ -454,13 +525,20 @@ error[E0381]: used binding §total§ isn't initialized
 error[E0384]: cannot assign twice to immutable variable §total§
  --> src/main.rs:4:9
   |
+2 |     let total = 0u32;
+  |         ----- first assignment to §total§
+3 |     for n in 1..=3 {
 4 |         total += n;
   |         ^^^^^^^^^^ cannot assign twice to immutable variable`),
                     },
                 ],
+                hint: L(
+                    "`total += n` changes `total`. What does a variable need for that?",
+                    "`total += n` ändert `total`. Was braucht eine Variable dafür?",
+                ),
                 explain: L(
-                    "The loop changes `total`, so the binding must be `mut`. Naming the type does not change mutability, and a `mut` without a start value cannot be added to.",
-                    "Die Schleife ändert `total`, also muss die Bindung `mut` sein. Den Typ zu nennen ändert nichts an der Veränderlichkeit, und ein `mut` ohne Startwert lässt sich nicht erhöhen.",
+                    "The loop changes `total`, so the binding must be `let mut`. Naming the type (`: i32`, `0u32`) does not change mutability, and `mut` without `let` is not a declaration.",
+                    "Die Schleife ändert `total`, also muss die Bindung `let mut` sein. Den Typ zu nennen (`: i32`, `0u32`) ändert nichts an der Veränderlichkeit, und `mut` ohne `let` ist keine Deklaration.",
                 ),
             },
         ],
@@ -483,17 +561,15 @@ error[E0384]: cannot assign twice to immutable variable §total§
             {
                 type: "code",
                 play: true,
-                code: code(
-                    r`
+                code: code(r`
 fn main() {
     let tuple: (i32, f64, char) = (500, 6.4, 'x');
     let array = [10, 20, 30];
     let big = 300_i32;
 
     println!("{} {}", tuple.0, array[1]);
-    println!("{}", big as u8); // ` as ` converts on purpose and may wrap
-}`,
-                ),
+    println!("{}", big as u8); // §as§ converts on purpose and may wrap
+}`),
                 output: "500 20\n44",
             },
             {
@@ -501,6 +577,14 @@ fn main() {
                 text: L(
                     "There are **no implicit conversions** between number types: `i32 + i64` is an error. Convert explicitly with `as` (may lose information) or `.into()` / `try_into()` (when it is lossless or checked). Tuples group values of different types, arrays hold a fixed number of values of one type: `[i32; 3]`.",
                     "Zwischen Zahlentypen gibt es **keine impliziten Umwandlungen**: `i32 + i64` ist ein Fehler. Wandle ausdrücklich um, mit `as` (kann Information verlieren) oder `.into()` / `try_into()` (wenn verlustfrei bzw. geprüft). Tupel bündeln Werte verschiedener Typen, Arrays halten eine feste Anzahl Werte eines Typs: `[i32; 3]`.",
+                ),
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "Arithmetic that overflows at run time (a `u8` holding 255, plus 1) **panics** in a debug build (`cargo run`) and **wraps around** to 0 in a release build (`cargo run --release`). Say what you mean instead: `checked_add` returns an `Option`, `wrapping_add` wraps on purpose, `saturating_add` stops at the maximum.",
+                    "Rechnen, das zur Laufzeit überläuft (ein `u8` mit 255, plus 1), **panickt** im Debug-Build (`cargo run`) und **läuft** im Release-Build (`cargo run --release`) auf 0 **über**. Sag lieber, was du meinst: `checked_add` liefert ein `Option`, `wrapping_add` läuft absichtlich über, `saturating_add` bleibt beim Maximum stehen.",
                 ),
             },
         ],
@@ -541,6 +625,10 @@ fn main() {
                         why: L("It can; the problem is the addition.", "Kann es; das Problem ist die Addition."),
                     },
                 ],
+                hint: L(
+                    "Rust never converts between number types by itself.",
+                    "Rust wandelt Zahlentypen nie von allein um.",
+                ),
                 explain: L(
                     "Error E0308 (mismatched types): `a + b` needs two values of the same type. Write `a as i64 + b` or `i64::from(a) + b`.",
                     "Fehler E0308 (mismatched types): `a + b` braucht zwei Werte desselben Typs. Schreibe `a as i64 + b` oder `i64::from(a) + b`.",
@@ -581,6 +669,10 @@ fn main() {
                         why: L("`arr[1]` is 2, the second element.", "`arr[1]` ist 2, das zweite Element."),
                     },
                 ],
+                hint: L(
+                    "Indexes start at 0, for tuples (`t.0`) and for arrays (`arr[1]`).",
+                    "Indizes beginnen bei 0, bei Tupeln (`t.0`) und bei Arrays (`arr[1]`).",
+                ),
                 explain: L(
                     "Destructuring takes the tuple apart (`_` ignores the first part), `t.0` reads a field by position, and arrays are indexed from 0: `arr[1]` is 2, the length is 5.",
                     "Destrukturieren zerlegt das Tupel (`_` ignoriert den ersten Teil), `t.0` liest ein Feld nach Position, und Arrays werden ab 0 indiziert: `arr[1]` ist 2, die Länge ist 5.",
@@ -597,6 +689,10 @@ fn main() {
 }`),
                 blanks: [{ accept: ["u32", "i64", "u64"], choices: ["i32", "u8", "u32", "i64"] }],
                 hint: L("`i32` tops out at about 2.1 billion.", "`i32` endet bei etwa 2,1 Milliarden."),
+                wrong: {
+                    i32: L("`i32` ends at 2 147 483 647.", "`i32` endet bei 2 147 483 647."),
+                    u8: L("`u8` only holds 0 to 255.", "`u8` fasst nur 0 bis 255."),
+                },
                 explain: L(
                     "`i32` holds up to 2 147 483 647 and `u8` only 255; the literal would not fit, which the compiler reports as an error. `u32` (up to about 4.29 billion) and `i64` both fit.",
                     "`i32` reicht bis 2 147 483 647 und `u8` nur bis 255; das Literal passt nicht hinein, was der Compiler als Fehler meldet. `u32` (bis etwa 4,29 Milliarden) und `i64` passen beide.",
@@ -642,6 +738,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`as` neither rounds nor clamps. For the `u8`, think of what is left after 256. For the float, the decimals are cut off.",
+                    "`as` rundet nicht und begrenzt nicht. Überlege beim `u8`, was nach 256 übrig bleibt. Bei der Kommazahl fallen die Nachkommastellen weg.",
+                ),
                 explain: L(
                     "300 does not fit into a `u8`; `as` keeps the low 8 bits: 300 − 256 = 44. Float to integer cuts off the fraction: 7. Use `u8::try_from(x)` when you want to notice that a value does not fit.",
                     "300 passt nicht in ein `u8`; `as` behält die unteren 8 Bit: 300 − 256 = 44. Von Kommazahl zu Ganzzahl wird der Bruch abgeschnitten: 7. Mit `u8::try_from(x)` merkst du, wenn ein Wert nicht passt.",
@@ -671,7 +771,17 @@ error[E0308]: mismatched types
 help: you can convert a §u8§ to an §i32§
   |
 4 |     let total: i32 = (first + 1).into();
-  |                      +         +++++++`),
+  |                      +         ++++++++`),
+                wrong: {
+                    3: L(
+                        "Line 3 works: the literals in the array have no fixed type yet, so they become `u8`.",
+                        "Zeile 3 funktioniert: Die Literale im Array haben noch keinen festen Typ und werden deshalb zu `u8`.",
+                    ),
+                },
+                hint: L(
+                    "Follow the types: what type is `first`, and what type is `total` supposed to be?",
+                    "Verfolge die Typen: Welchen Typ hat `first`, und welchen soll `total` haben?",
+                ),
                 explain: L(
                     "Line 3 makes the whole array `[u8; 3]`, so `first + 1` is a `u8`, and a `u8` is not an `i32`. The fix is `i32::from(first) + 1`.",
                     "Zeile 3 macht das ganze Array zu `[u8; 3]`, also ist `first + 1` ein `u8`, und ein `u8` ist kein `i32`. Die Lösung ist `i32::from(first) + 1`.",
@@ -751,6 +861,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`double` runs twice: once for `x`, once more inside `println!`.",
+                    "`double` läuft zweimal: einmal für `x`, einmal in `println!`.",
+                ),
                 explain: L(
                     "`double(4)` is 8, and `double(8)` is 16. The body has no `return` and no semicolon: its last expression is the result.",
                     "`double(4)` ist 8 und `double(8)` ist 16. Der Rumpf hat weder `return` noch Semikolon: Sein letzter Ausdruck ist das Ergebnis.",
@@ -773,7 +887,7 @@ fn main() {
 }`),
                 error: code(r`
 error[E0308]: mismatched types
- --> src/main.rs:1:23
+ --> src/main.rs:1:22
   |
 1 | fn square(n: i32) -> i32 {
   |    ------            ^^^ expected §i32§, found §()§
@@ -799,16 +913,18 @@ error[E0069]: §return;§ in a function whose return type is not §()§
                         code: "    let result = n * n;",
                         message: code(r`
 error[E0308]: mismatched types
- --> src/main.rs:1:23
+ --> src/main.rs:1:22
   |
 1 | fn square(n: i32) -> i32 {
   |    ------            ^^^ expected §i32§, found §()§
   |    |
-  |    implicitly returns §()§ as its body has no tail or §return§ expression
-2 |     let result = n * n;
-  |                         - help: remove this semicolon to return this value`),
+  |    implicitly returns §()§ as its body has no tail or §return§ expression`),
                     },
                 ],
+                hint: L(
+                    "The last line of a function is its return value, but only as an expression. What turns an expression into a statement?",
+                    "Die letzte Zeile einer Funktion ist ihr Rückgabewert, aber nur als Ausdruck. Was macht aus einem Ausdruck eine Anweisung?",
+                ),
                 explain: L(
                     "Without the semicolon `n * n` is the block's value and so the return value. With it, the body ends in a statement and returns `()`.",
                     "Ohne Semikolon ist `n * n` der Wert des Blocks und damit der Rückgabewert. Mit Semikolon endet der Rumpf in einer Anweisung und gibt `()` zurück.",
@@ -827,6 +943,21 @@ fn main() {
     println!("{}", add(2, 3));
 }`),
                 blanks: [{ accept: ["->"], choices: ["->", "=>", ":", "::"] }],
+                wrong: {
+                    "=>": L(
+                        "`=>` separates pattern and code in a `match` arm.",
+                        "`=>` trennt in einem `match`-Zweig Muster und Code.",
+                    ),
+                    ":": L(
+                        "`:` gives a parameter or a variable its type, not a function its return type.",
+                        "`:` gibt einem Parameter oder einer Variable den Typ, nicht einer Funktion den Rückgabetyp.",
+                    ),
+                    "::": L("`::` is a path, as in `String::from`.", "`::` ist ein Pfad, wie in `String::from`."),
+                },
+                hint: L(
+                    "One of these arrows belongs to `match`, the other to return types.",
+                    "Einer dieser Pfeile gehört zu `match`, der andere zu Rückgabetypen.",
+                ),
                 explain: L(
                     "`->` separates the parameter list from the return type. `=>` belongs to `match`, `:` to type annotations.",
                     "`->` trennt die Parameterliste vom Rückgabetyp. `=>` gehört zu `match`, `:` zu Typangaben.",
@@ -865,6 +996,7 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L("A semicolon at the end throws the value away.", "Ein Semikolon am Ende wirft den Wert weg."),
                 explain: L(
                     "`x + 1` has a value. Adding `;` throws the value away and makes it a statement of type `()`. That is exactly why the last line of a function body decides what it returns.",
                     "`x + 1` hat einen Wert. Mit `;` wird der Wert verworfen und daraus eine Anweisung vom Typ `()`. Genau deshalb entscheidet die letzte Zeile eines Funktionsrumpfs, was zurückgegeben wird.",
@@ -909,6 +1041,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "A block has the value of its last line without a semicolon. `if` is an expression too.",
+                    "Ein Block hat den Wert seiner letzten Zeile ohne Semikolon. Auch `if` ist ein Ausdruck.",
+                ),
                 explain: L(
                     "The block evaluates to `x + 1` = 4, and `if` is an expression too: it yields 40. Both branches of an `if` that is used as a value must have the same type.",
                     "Der Block ergibt `x + 1` = 4, und auch `if` ist ein Ausdruck: Es liefert 40. Beide Zweige eines `if`, das als Wert genutzt wird, müssen denselben Typ haben.",

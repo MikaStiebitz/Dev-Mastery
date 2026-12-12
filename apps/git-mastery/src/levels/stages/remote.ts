@@ -104,6 +104,8 @@ const remoteLevel3 = createLevel({
             description: "remote.level3.requirement1.description",
             successMessage: "remote.level3.requirement1.success",
             id: "git-push-3",
+            // `git push origin main` pushes a branch too, but not the one this level is about.
+            checkRemoteBranchExists: "feature-branch",
         }),
     ],
     story: createStory({
@@ -159,6 +161,9 @@ const remoteLevel4 = createLevel({
             description: "remote.level4.requirement2.description",
             successMessage: "remote.level4.requirement2.success",
             id: "commit-login-polish",
+            // Done once the polish is committed, also when the player committed before publishing the
+            // branch: there is nothing left to commit then, and the step could never be ticked.
+            checkCommitCountAtLeast: 3,
         }),
         createRequirement({
             command: "git push",

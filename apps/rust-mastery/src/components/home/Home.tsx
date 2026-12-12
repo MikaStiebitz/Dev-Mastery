@@ -1,6 +1,7 @@
 "use client";
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -18,6 +19,13 @@ export function Home() {
             <Hero />
             <div className="container mx-auto px-4 pb-12">
                 <PlacementCard store={progressStore} language={language} levelHref={levelPath} Link={Link} />
+                <QuizDialogButton
+                    store={progressStore}
+                    language={language}
+                    levelHref={levelPath}
+                    Link={Link}
+                    className="mt-4"
+                />
             </div>
             <CourseMap />
             <Features />

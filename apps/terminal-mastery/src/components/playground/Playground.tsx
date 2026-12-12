@@ -67,7 +67,7 @@ export function Playground() {
                                                 terminal.current?.run(example.line);
                                                 terminal.current?.focus();
                                             }}
-                                            className="gm-chip focus-visible:outline-gm-cyan hover:border-gm-cyan cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2">
+                                            className="gm-chip focus-visible:outline-gm-cyan hover:border-gm-cyan min-h-10 cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2">
                                             {pick(example.label)}
                                         </button>
                                     </li>

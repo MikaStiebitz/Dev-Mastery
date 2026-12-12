@@ -965,13 +965,20 @@ describe("advanced-pull-before-push", () => {
         expect(metGoals(session)).toEqual(["finished"]);
     });
 
-    it("is solved by pull (merge) and push", () => {
-        const session = solve(pullFirst, ["git push", "git pull", "git push"]);
+    it("is solved by pull (merge) and push, after plain pull asks how to reconcile", () => {
+        // Git 2.27+ refuses a plain `git pull` on diverged branches until merge or rebase is chosen.
+        const session = solve(pullFirst, ["git push", "git pull", "git pull --no-rebase", "git push"]);
+        expect(transcript(session)).toContain("fatal: Need to specify how to reconcile divergent branches.");
         expect(session.isSolved(), transcript(session)).toBe(true);
     });
 
     it("is solved by pulling origin main explicitly and pushing", () => {
-        const session = solve(pullFirst, ["git pull origin main", "git push"]);
+        const session = solve(pullFirst, ["git pull --no-rebase origin main", "git push"]);
+        expect(session.isSolved(), transcript(session)).toBe(true);
+    });
+
+    it("is solved after setting pull.rebase in the config, as Git's hint suggests", () => {
+        const session = solve(pullFirst, ["git pull", "git config pull.rebase false", "git pull", "git push"]);
         expect(session.isSolved(), transcript(session)).toBe(true);
     });
 

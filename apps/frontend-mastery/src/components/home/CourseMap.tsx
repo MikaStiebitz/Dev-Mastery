@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useAppProgress } from "@mastery/app/store";
 
 import { frontendApp } from "~/app.config";
+import { BATTLE_COURSE } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
 import { levelPath, examPath } from "~/lib/levels";
 import { progressStore, useHydrated } from "~/lib/progress";
@@ -40,7 +41,8 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                         aria-labelledby={`course-${course.id}`}
                         className={`gm-panel p-4 sm:p-5 ${open ? "" : "opacity-90"}`}>
                         <header className="flex flex-wrap items-start gap-3">
-                            <div className="min-w-0 flex-1">
+                            {/* Wraps the progress under the text on a phone instead of squeezing the description. */}
+                            <div className="min-w-0 flex-[1_1_18rem]">
                                 <p
                                     className={`inline-block rounded-full border-2 px-2.5 py-0.5 text-xs font-bold ${TIER_TONE[course.tier]}`}>
                                     {t(`tier.${course.tier}`)}
@@ -78,16 +80,29 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                         </header>
 
                         {!open && (
-                            <p className="text-gm-ink-dim mt-3 flex items-center gap-2 text-sm">
-                                <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                {t("course.locked")}
-                            </p>
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                                <p className="text-gm-ink-dim flex min-w-0 items-center gap-2 text-sm">
+                                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    {t("course.locked")}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => progressStore.openCourse(course.id)}
+                                    aria-describedby={`course-${course.id}`}
+                                    className="btn-arcade btn-arcade-night btn-arcade-sm">
+                                    {t("course.open")}
+                                </button>
+                            </div>
                         )}
 
                         <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
                             {levels.map(({ level, index }) => {
                                 const record = hydrated ? progress.levels[level.id] : undefined;
-                                const available = !hydrated || isLevelUnlocked(frontendApp, progress, level.id);
+                                // Battles have no order: every one is open, here as on the battles page.
+                                const available =
+                                    !hydrated ||
+                                    course.id === BATTLE_COURSE.id ||
+                                    isLevelUnlocked(frontendApp, progress, level.id);
                                 const tile = (
                                     <>
                                         <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">

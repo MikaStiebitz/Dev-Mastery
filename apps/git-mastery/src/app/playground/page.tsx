@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -22,16 +22,26 @@ const Terminal = dynamic(() => import("~/components/Terminal").then(mod => ({ de
 });
 
 export default function Playground() {
-    const { resetTerminalForPlayground, isFileEditorOpen, setIsFileEditorOpen, currentFile } = useGameContext();
-    const { t } = useLanguage();
+    const { resetTerminalForPlayground, isFileEditorOpen, setIsFileEditorOpen, currentFile, terminalOutput } =
+        useGameContext();
+    const { t, language } = useLanguage();
+    const greetedIn = useRef<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [terminalCollapsed, setTerminalCollapsed] = useState(false);
     const [cheatSheetCollapsed, setCheatSheetCollapsed] = useState(true);
 
+    // The sandbox is built on mount. The visitor's language arrives a moment later (the page
+    // hydrates in English first), so the greeting is printed again in it, as long as nothing was
+    // typed yet: a reset must never wipe a session that is under way.
     useEffect(() => {
-        // Initial reset when component mounts
-        resetTerminalForPlayground();
+        const firstRun = greetedIn.current === null;
+        if (greetedIn.current === language) return;
+        greetedIn.current = language;
+        if (firstRun || !terminalOutput.some(line => line.startsWith("$ "))) resetTerminalForPlayground();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [language]);
 
+    useEffect(() => {
         // On mobile, default to showing terminal first
         const handleResize = () => {
             if (window.innerWidth <= 768) {

@@ -5,7 +5,10 @@ import { Check, EyeOff, X } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { errorText } from "./Console";
+import { ErrorReport, errorText } from "./Console";
+
+/** Set-up code up to this many lines is shown in full; longer code folds away behind a summary. */
+const SETUP_INLINE_LINES = 4;
 
 /** What one visible test feeds in, in a line: the inputs, or the expression that is evaluated. */
 export function describeTest(test: PythonTest): string {
@@ -34,6 +37,16 @@ export function TestResults({
 
     return (
         <section aria-label={t("tests.title")}>
+            {/* Always in the page, so that a screen reader announces the result when it arrives. */}
+            <p
+                aria-live="polite"
+                className={
+                    grade
+                        ? `mb-2 text-sm font-semibold tabular-nums ${grade.passed ? "text-gm-lime" : "text-gm-ink"}`
+                        : "sr-only"
+                }>
+                {grade ? t("tests.summary", { passed: grade.passedCount, total: grade.total }) : ""}
+            </p>
             {grade?.rules.some(rule => !rule.passed) && (
                 <ul className="mb-3 grid gap-1.5">
                     {grade.rules
@@ -99,38 +112,69 @@ export function TestResults({
                             </div>
                             {!hidden && (
                                 <dl className="mt-2 grid gap-1 [font-family:var(--font-code)] text-xs">
+                                    {test.setup && (
+                                        <div className="flex gap-2">
+                                            <dt className="text-gm-ink-dim w-20 shrink-0">{t("tests.given")}</dt>
+                                            <dd className="text-gm-ink min-w-0 flex-1">
+                                                {test.setup.split("\n").length <= SETUP_INLINE_LINES ? (
+                                                    <pre className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                                                        {test.setup}
+                                                    </pre>
+                                                ) : (
+                                                    <details>
+                                                        <summary className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer focus-visible:outline-2">
+                                                            {t("tests.givenCode", {
+                                                                lines: test.setup.split("\n").length,
+                                                            })}
+                                                        </summary>
+                                                        <pre className="border-gm-line mt-1 overflow-x-auto rounded-[0.4rem] border px-2 py-1.5 leading-relaxed">
+                                                            {test.setup}
+                                                        </pre>
+                                                    </details>
+                                                )}
+                                            </dd>
+                                        </div>
+                                    )}
                                     {describeTest(test) !== "" && (
                                         <div className="flex gap-2">
                                             <dt className="text-gm-ink-dim w-20 shrink-0">
                                                 {test.call !== undefined ? t("tests.call") : t("tests.input")}
                                             </dt>
-                                            <dd className="text-gm-ink min-w-0 [overflow-wrap:anywhere]">{describeTest(test)}</dd>
+                                            <dd className="text-gm-ink min-w-0 [overflow-wrap:anywhere]">
+                                                {describeTest(test)}
+                                            </dd>
                                         </div>
                                     )}
                                     {result && (
                                         <>
                                             <div className="flex gap-2">
                                                 <dt className="text-gm-ink-dim w-20 shrink-0">{t("tests.expected")}</dt>
-                                                <dd className="text-gm-lime min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                                <dd className="text-gm-lime min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
                                                     {result.expected === "" ? t("tests.nothing") : result.expected}
                                                 </dd>
                                             </div>
                                             {!result.passed && (
                                                 <div className="flex gap-2">
-                                                    <dt className="text-gm-ink-dim w-20 shrink-0">{t("tests.actual")}</dt>
-                                                    <dd className="text-gm-coral min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                                        {result.timedOut
-                                                            ? t("console.timedOut")
-                                                            : result.error
-                                                              ? errorText(
-                                                                    result.error,
-                                                                    result.error.line
-                                                                        ? t("console.line", { line: result.error.line })
-                                                                        : "",
-                                                                )
-                                                              : result.actual === ""
-                                                                ? t("tests.nothing")
-                                                                : result.actual}
+                                                    <dt className="text-gm-ink-dim w-20 shrink-0">
+                                                        {t("tests.actual")}
+                                                    </dt>
+                                                    <dd className="text-gm-coral min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                                                        {result.skipped ? (
+                                                            t("tests.skipped")
+                                                        ) : result.timedOut ? (
+                                                            t("console.timedOut")
+                                                        ) : result.error ? (
+                                                            <ErrorReport
+                                                                error={result.error}
+                                                                eofHint={t("tests.eofHint")}
+                                                            />
+                                                        ) : result.truncated ? (
+                                                            t("console.truncated")
+                                                        ) : result.actual === "" ? (
+                                                            t("tests.nothing")
+                                                        ) : (
+                                                            result.actual
+                                                        )}
                                                     </dd>
                                                 </div>
                                             )}
@@ -140,20 +184,23 @@ export function TestResults({
                             )}
                             {hidden && result && !result.passed && (
                                 <p className="text-gm-ink-soft mt-1.5 text-xs">
-                                    {result.timedOut
-                                        ? t("console.timedOut")
-                                        : result.error
-                                          ? `${result.error.type}: ${result.error.message}`
-                                          : t("tests.hiddenFailed")}
+                                    {result.skipped
+                                        ? t("tests.skipped")
+                                        : result.timedOut
+                                          ? t("console.timedOut")
+                                          : result.error
+                                            ? `${errorText(result.error, result.error.line ? t("console.line", { line: result.error.line }) : "")}${
+                                                  result.error.type === "EOFError" ? ` ${t("tests.eofHint")}` : ""
+                                              }`
+                                            : result.truncated
+                                              ? t("console.truncated")
+                                              : t("tests.hiddenFailed")}
                                 </p>
                             )}
                         </li>
                     );
                 })}
             </ol>
-            <span className="sr-only" aria-live="polite">
-                {grade ? t("tests.summary", { passed: grade.passedCount, total: grade.total }) : ""}
-            </span>
         </section>
     );
 }

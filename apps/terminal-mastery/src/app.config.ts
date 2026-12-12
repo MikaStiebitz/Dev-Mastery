@@ -1,6 +1,7 @@
 import { defineApp } from "@mastery/app/defineApp";
 
 import { COURSES } from "~/content";
+import { TERMINAL_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
 /**
  * The shape of the app for the framework: courses in three tiers, the placement question,
@@ -19,6 +20,7 @@ export const terminalApp = defineApp({
         levels: course.levels.map(level => ({ id: level.id, title: level.title, kind: level.kind })),
     })),
     placement: {
+        quiz: TERMINAL_PLACEMENT_QUIZ,
         questions: [
             {
                 id: "pipes",

@@ -54,7 +54,7 @@ export function ExamBriefing({ course, courseTitle, state, record, completedLeve
                 <p className="text-gm-ink-dim [font-family:var(--font-code)] text-sm">
                     {t(`difficulty.${course}`)} · {courseTitle}
                 </p>
-                <h1 className="font-display text-gm-ink mt-2 text-[clamp(2rem,6vw,3.6rem)] leading-[1.02] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.6rem,6vw,3.6rem)] leading-[1.02] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                     {t("exam.title")}
                 </h1>
                 <p className="text-gm-ink-soft mt-4 max-w-[52ch] text-lg leading-relaxed [text-wrap:pretty]">

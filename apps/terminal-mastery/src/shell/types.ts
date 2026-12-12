@@ -36,6 +36,8 @@ export interface World {
     editorRequest: string | null;
     /** Set by `clear`. */
     clearRequested: boolean;
+    /** Set when a command met a real option this practice shell does not have: that is no mistake of the learner's. */
+    notSimulated: boolean;
 }
 
 /** The three streams of one command. Output is pushed as it is produced. */

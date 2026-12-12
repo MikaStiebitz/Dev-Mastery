@@ -9,6 +9,7 @@ import type {
     Question,
     QuizLevel,
 } from "./types";
+import { BRIEF_RULES } from "./rubrics";
 
 /* ── Small authoring helpers (content only; no logic) ─────────────────────────────────────── */
 
@@ -499,8 +500,8 @@ const mcpConfigBuilder: ExerciseLevel = {
         format: "mcp-json",
         filename: ".mcp.json",
         goal: t(
-            "Assemble a project config with a local filesystem server (stdio) and a remote issue tracker (Streamable HTTP). It uses the portable `mcpServers` shape that Claude Code, Cursor, Gemini CLI and the current VS Code `.mcp.json` share; details like `type`, `httpUrl` or `${env:NAME}` differ per client (see the previous lesson). Pick one option per slot; the file is validated as you go.",
-            "Baue eine Projektkonfiguration mit einem lokalen Dateisystem-Server (stdio) und einem Remote-Issue-Tracker (Streamable HTTP). Sie nutzt die portable `mcpServers`-Form, die Claude Code, Cursor, Gemini CLI und die aktuelle VS-Code-`.mcp.json` teilen; Details wie `type`, `httpUrl` oder `${env:NAME}` unterscheiden sich je Client (siehe vorige Lektion). Wähle pro Slot eine Option; die Datei wird laufend geprüft.",
+            "Assemble a project config with a local filesystem server (stdio) and a remote issue tracker (Streamable HTTP). It uses the portable `mcpServers` shape that Claude Code, Cursor, Gemini CLI and the current VS Code `.mcp.json` share; details like `type`, `httpUrl` or `${env:NAME}` differ per client (see the previous lesson). Pick one option for each part. The file preview updates with every pick; “Check my file” runs the validator.",
+            "Baue eine Projektkonfiguration mit einem lokalen Dateisystem-Server (stdio) und einem Remote-Issue-Tracker (Streamable HTTP). Sie nutzt die portable `mcpServers`-Form, die Claude Code, Cursor, Gemini CLI und die aktuelle VS-Code-`.mcp.json` teilen; Details wie `type`, `httpUrl` oder `${env:NAME}` unterscheiden sich je Client (siehe vorige Lektion). Wähle für jeden Teil eine Option. Die Dateivorschau ändert sich mit jeder Wahl; „Meine Datei prüfen“ startet den Validator.",
         ),
         template: lines(
             "{",
@@ -2108,24 +2109,10 @@ const briefRewrite: ExerciseLevel = {
                 id: "goal",
                 label: t("Names the concrete target (path or module)", "Nennt das konkrete Ziel (Pfad oder Modul)"),
                 hint: t(
-                    "Say which tests and where: a path such as `tests/billing/`.",
-                    "Sag, welche Tests und wo: ein Pfad wie `tests/billing/`.",
+                    "Say which tests and where: a path such as `tests/billing/`. The worker starts with an empty context and cannot know which tests you mean.",
+                    "Sag, welche Tests und wo: ein Pfad wie `tests/billing/`. Der Worker startet mit leerem Kontext und kann nicht wissen, welche Tests du meinst.",
                 ),
-                rule: {
-                    kind: "any",
-                    terms: [
-                        "tests/",
-                        "src/",
-                        ".test.",
-                        ".spec.",
-                        "folder",
-                        "directory",
-                        "module",
-                        "ordner",
-                        "verzeichnis",
-                        "modul",
-                    ],
-                },
+                rule: BRIEF_RULES.goal,
             },
             {
                 id: "context",
@@ -2134,24 +2121,10 @@ const briefRewrite: ExerciseLevel = {
                     "Gibt den Kontext: was sich geändert hat und warum es brach",
                 ),
                 hint: t(
-                    "The worker knows nothing: mention the migration that probably caused it.",
-                    "Der Worker weiß nichts: Nenne die Migration, die es wahrscheinlich verursacht hat.",
+                    "The worker knows nothing: mention the migration that probably caused it. That points it at the cause and not at the symptoms.",
+                    "Der Worker weiß nichts: Nenne die Migration, die es wahrscheinlich verursacht hat. Das lenkt ihn auf die Ursache statt auf die Symptome.",
                 ),
-                rule: {
-                    kind: "any",
-                    terms: [
-                        "because",
-                        "after",
-                        "since",
-                        "migrat",
-                        "weil",
-                        "nach ",
-                        "seit",
-                        "umgestellt",
-                        "umstellung",
-                        "upgrade",
-                    ],
-                },
+                rule: BRIEF_RULES.context,
             },
             {
                 id: "scope",
@@ -2160,46 +2133,10 @@ const briefRewrite: ExerciseLevel = {
                     "Begrenzt den Umfang: was angefasst werden darf und was nicht",
                 ),
                 hint: t(
-                    'Name the files or folders that may change, and say "only" or "do not touch".',
-                    "Nenne die Dateien oder Ordner, die sich ändern dürfen, und sag „nur“ oder „fasse nicht an“.",
+                    'Name the files or folders that may change, and say "only" or "do not touch". Without a boundary a worker may fix the tests by changing code you never meant to hand over.',
+                    "Nenne die Dateien oder Ordner, die sich ändern dürfen, und sag „nur“ oder „fasse nicht an“. Ohne Grenze repariert ein Worker die Tests vielleicht, indem er Code ändert, den du nie aus der Hand geben wolltest.",
                 ),
-                rule: {
-                    kind: "and",
-                    rules: [
-                        {
-                            kind: "any",
-                            terms: [
-                                "only",
-                                "do not touch",
-                                "don't touch",
-                                "must not touch",
-                                "nur ",
-                                "fasse",
-                                "nicht anfassen",
-                                "nicht aendern",
-                                "nicht andern",
-                                "keine anderen",
-                            ],
-                        },
-                        {
-                            kind: "any",
-                            terms: [
-                                "files",
-                                "file",
-                                "under",
-                                "folder",
-                                "directory",
-                                "module",
-                                "dateien",
-                                "datei",
-                                "unter",
-                                "ordner",
-                                "verzeichnis",
-                                "modul",
-                            ],
-                        },
-                    ],
-                },
+                rule: BRIEF_RULES.scope,
             },
             {
                 id: "constraints",
@@ -2208,40 +2145,10 @@ const briefRewrite: ExerciseLevel = {
                     "Nennt eine Einschränkung, z. B. Tests nicht abschwächen",
                 ),
                 hint: t(
-                    "Forbid the shortcuts: deleting, skipping or weakening tests.",
-                    "Verbiete die Abkürzungen: Tests löschen, überspringen oder abschwächen.",
+                    "Forbid the shortcuts: deleting, skipping or weakening tests. They are the fastest way to a green run, so a worker may take them unless you say no.",
+                    "Verbiete die Abkürzungen: Tests löschen, überspringen oder abschwächen. Sie sind der schnellste Weg zu einem grünen Lauf, also nimmt ein Worker sie vielleicht, wenn du es nicht verbietest.",
                 ),
-                rule: {
-                    kind: "and",
-                    rules: [
-                        {
-                            kind: "any",
-                            terms: [
-                                "delete",
-                                "remove",
-                                "skip",
-                                "disable",
-                                "weaken",
-                                "comment out",
-                                "loesch",
-                                "losch",
-                                "entfern",
-                                "ueberspring",
-                                "uberspring",
-                                "deaktivier",
-                                "abschwaech",
-                                "abschwach",
-                                "auskommentier",
-                                "entschaerf",
-                                "entscharf",
-                            ],
-                        },
-                        {
-                            kind: "any",
-                            terms: ["not", "never", "don't", "nicht", "nie ", "keine", "kein ", "ohne", "without"],
-                        },
-                    ],
-                },
+                rule: BRIEF_RULES.constraints,
             },
             {
                 id: "report",
@@ -2250,34 +2157,10 @@ const briefRewrite: ExerciseLevel = {
                     "Legt den Bericht fest: was zurückkommt und wie lang",
                 ),
                 hint: t(
-                    "Ask for a short report: root cause, changed files, test output.",
-                    "Verlange einen kurzen Bericht: Ursache, geänderte Dateien, Testausgabe.",
+                    "Ask for a short report: root cause, changed files, test output. The report is all you get back, so it must let you check the work without redoing it.",
+                    "Verlange einen kurzen Bericht: Ursache, geänderte Dateien, Testausgabe. Der Bericht ist alles, was zurückkommt; er muss reichen, um die Arbeit zu prüfen, ohne sie zu wiederholen.",
                 ),
-                rule: {
-                    kind: "and",
-                    rules: [
-                        { kind: "minWords", count: 40 },
-                        {
-                            kind: "count",
-                            terms: [
-                                "report",
-                                "summary",
-                                "root cause",
-                                "files",
-                                "output",
-                                "diff",
-                                "bericht",
-                                "zusammenfassung",
-                                "ursache",
-                                "dateien",
-                                "ausgabe",
-                                "testlauf",
-                                "liste",
-                            ],
-                            min: 3,
-                        },
-                    ],
-                },
+                rule: BRIEF_RULES.report,
             },
             {
                 id: "done",
@@ -2286,48 +2169,10 @@ const briefRewrite: ExerciseLevel = {
                     "Definiert „fertig“ mit einem Befehl, der durchlaufen muss",
                 ),
                 hint: t(
-                    "Name the command and the result that counts as finished.",
-                    "Nenne den Befehl und das Ergebnis, das als fertig gilt.",
+                    "Name the command and the result that counts as finished. A command gives the worker a stop signal it can check itself.",
+                    "Nenne den Befehl und das Ergebnis, das als fertig gilt. Ein Befehl gibt dem Worker ein Stoppsignal, das er selbst prüfen kann.",
                 ),
-                rule: {
-                    kind: "and",
-                    rules: [
-                        {
-                            kind: "any",
-                            terms: [
-                                "done when",
-                                "definition of done",
-                                "finished when",
-                                "green",
-                                "passes",
-                                "pass ",
-                                "fertig",
-                                "erledigt",
-                                "grun",
-                                "gruen",
-                                "bestanden",
-                                "durchlauft",
-                                "durchlaeuft",
-                                "erfolgreich",
-                            ],
-                        },
-                        {
-                            kind: "any",
-                            terms: [
-                                "npm",
-                                "pnpm",
-                                "yarn",
-                                "vitest",
-                                "pytest",
-                                "jest",
-                                "command",
-                                "befehl",
-                                "test run",
-                                "testlauf",
-                            ],
-                        },
-                    ],
-                },
+                rule: BRIEF_RULES.done,
             },
         ],
         passAt: 5,

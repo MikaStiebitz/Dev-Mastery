@@ -83,6 +83,9 @@ export function didCommandFail(output: string[], command?: string): boolean {
             lowerLine.startsWith("nothing specified, nothing added") ||
             lowerLine.startsWith("no stash entries found") ||
             lowerLine.startsWith("should not be doing an octopus") ||
+            // `git pull` / `git rebase` with nothing to pull from or rebase onto.
+            lowerLine.startsWith("there is no tracking information for the current branch") ||
+            lowerLine.startsWith("you are not currently on a branch") ||
             lowerLine.startsWith("you asked to amend the most recent commit") ||
             lowerLine.startsWith("you do not have the initial commit yet") ||
             lowerLine.startsWith("the previous cherry-pick is now empty") ||

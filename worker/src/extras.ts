@@ -72,7 +72,7 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         "agentic",
         {
             id: "agentic",
-            courses: new Set(["beginner", "advanced", "pro"]),
+            courses: new Set(["beginner", "advanced", "pro", "toolbox"]),
             shopItems: new Set<string>(),
             arcadeGames: new Set<string>(),
         },
@@ -117,6 +117,43 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         "rust",
         {
             id: "rust",
+            courses: new Set(["beginner", "advanced", "pro"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],    [
+        "robotics",
+        {
+            id: "robotics",
+            courses: new Set(["beginner", "advanced", "pro"]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
+        "math",
+        {
+            id: "math",
+            courses: new Set([
+                "numbers",
+                "fractions",
+                "geometry-basics",
+                "algebra",
+                "functions",
+                "geometry",
+                "stochastics",
+                "calculus",
+                "linear-algebra",
+                "higher-math",
+            ]),
+            shopItems: new Set<string>(),
+            arcadeGames: new Set<string>(),
+        },
+    ],
+    [
+        "network",
+        {
+            id: "network",
             courses: new Set(["beginner", "advanced", "pro"]),
             shopItems: new Set<string>(),
             arcadeGames: new Set<string>(),

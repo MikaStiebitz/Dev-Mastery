@@ -85,7 +85,7 @@ export function LevelPage({ id }: { id: string }) {
                                 {t("level.minutes", { count: estimateMinutes(level) })}
                             </span>
                         </p>
-                        <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.75rem)] leading-[1.05] [text-wrap:balance]">
+                        <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.75rem)] leading-[1.05] [text-wrap:balance] [overflow-wrap:break-word] hyphens-auto [hyphenate-limit-chars:14_6_6]">
                             {pick(level.title)}
                         </h1>
                         <p className="text-gm-ink-soft mt-2 max-w-2xl">{pick(level.summary)}</p>
@@ -119,7 +119,7 @@ export function LevelPage({ id }: { id: string }) {
                             )}
                             {level.kind === "quiz" && <QuizView level={level} onSolved={solved} />}
                             {level.kind === "exercise" && level.exercise.kind === "rewrite" && (
-                                <RewriteView exercise={level.exercise} onSolved={solved} />
+                                <RewriteView exercise={level.exercise} draftId={level.id} onSolved={solved} />
                             )}
                             {level.kind === "exercise" && level.exercise.kind === "builder" && (
                                 <BuilderView exercise={level.exercise} onSolved={solved} />

@@ -36,6 +36,9 @@ const home = {
     "home.featured.title": "Criadores de conteúdo descobriram o jogo sozinhos",
     "home.featured.note": "Ninguém foi pago por isso — eles simplesmente gostaram do jogo.",
     "home.featured.watch": "Assista ao reel no Instagram",
+    "home.mastered.title": "Curso concluído!",
+    "home.mastered.text": "Você resolveu todos os níveis do curso {course}. Pronto para o próximo?",
+    "home.mastered.next": "Seguir para {course}",
 };
 
 export default home;

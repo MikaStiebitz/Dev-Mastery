@@ -98,7 +98,7 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
                                 <li key={href}>
                                     <Link
                                         href={href}
-                                        className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                                        className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
                                         <Icon className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                         {label}
                                     </Link>
@@ -113,21 +113,21 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
                             href="https://github.com/MikaStiebitz/Dev-Mastery"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
                             <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                             GitHub
                         </a>
                         <button
                             type="button"
                             onClick={openSponsor}
-                            className="text-gm-ink-soft hover:text-gm-gold focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-2 text-start text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                            className="text-gm-ink-soft hover:text-gm-gold focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-2 text-start text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
                             <Heart className="text-gm-gold h-4 w-4" aria-hidden="true" />
                             {t("sponsor.action")}
                         </button>
-                        <InstallAppButton className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-2 text-start text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2" />
+                        <InstallAppButton className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[0.7rem] px-2 text-start text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2" />
                         <Link
                             href="/impressum"
-                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
                             <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                             {t("footer.legalNotice")}
                         </Link>
@@ -136,14 +136,30 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
 
                 <div className="border-gm-line border-t-2">
                     <p className="text-gm-ink-dim container mx-auto flex flex-wrap items-center justify-center gap-1 px-4 py-4 text-center text-xs">
-                        Git Mastery — made with
-                        <Heart className="fill-gm-coral text-gm-coral h-3.5 w-3.5" aria-hidden="true" />
-                        by
-                        <Link
-                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan rounded font-semibold underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2"
-                            href="https://github.com/MikaStiebitz">
-                            Mika Stiebitz
-                        </Link>
+                        <span>Git Mastery</span>
+                        <span aria-hidden="true">·</span>
+                        {/* "Made with {heart} by {author}", in the word order of each language. */}
+                        {t("footer.madeWith")
+                            .split(/(\{heart\}|\{author\})/)
+                            .filter(Boolean)
+                            .map((part, index) =>
+                                part === "{heart}" ? (
+                                    <Heart
+                                        key={index}
+                                        className="fill-gm-coral text-gm-coral h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    />
+                                ) : part === "{author}" ? (
+                                    <Link
+                                        key={index}
+                                        className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan rounded font-semibold underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2"
+                                        href="https://github.com/MikaStiebitz">
+                                        Mika Stiebitz
+                                    </Link>
+                                ) : (
+                                    <span key={index}>{part.trim()}</span>
+                                ),
+                            )}
                     </p>
                 </div>
             </div>

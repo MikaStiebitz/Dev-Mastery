@@ -43,16 +43,22 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                     className={`inline-block rounded-full border-2 px-2.5 py-0.5 text-xs font-bold ${TIER_TONE[course.tier]}`}>
                                     {t(`tier.${course.tier}`)}
                                 </p>
-                                <h3 id={`course-${course.id}`} className="font-display text-gm-ink mt-2 text-xl sm:text-2xl">
+                                <h3
+                                    id={`course-${course.id}`}
+                                    className="font-display text-gm-ink mt-2 text-xl sm:text-2xl">
                                     {localize(course.title, language)}
                                 </h3>
                                 {course.description && (
-                                    <p className="text-gm-ink-soft mt-1 max-w-2xl text-sm">{localize(course.description, language)}</p>
+                                    <p className="text-gm-ink-soft mt-1 max-w-2xl text-sm">
+                                        {localize(course.description, language)}
+                                    </p>
                                 )}
                             </div>
                             <div className="text-end">
                                 <p className="text-gm-ink text-sm font-bold tabular-nums">
-                                    {hydrated ? t("course.progress", { done: stats.done, total: stats.total }) : `0/${stats.total}`}
+                                    {hydrated
+                                        ? t("course.progress", { done: stats.done, total: stats.total })
+                                        : `0/${stats.total}`}
                                 </p>
                                 <div
                                     className="bg-gm-void mt-1.5 h-2 w-32 overflow-hidden rounded-full"
@@ -82,8 +88,10 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 const available = !hydrated || isLevelUnlocked(pythonApp, progress, level.id);
                                 const tile = (
                                     <>
-                                        <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">{index + 1}</span>
-                                        <span className="text-gm-ink line-clamp-2 text-sm leading-snug font-semibold">
+                                        <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">
+                                            {index + 1}
+                                        </span>
+                                        <span className="text-gm-ink line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
                                             {pick(level.title)}
                                         </span>
                                         <span className="mt-auto flex h-4 items-center gap-0.5" aria-hidden="true">
@@ -109,7 +117,9 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                                 href={levelPath(level.id)}
                                                 aria-label={`${index + 1}. ${pick(level.title)}${record ? `, ${t("level.stars", { stars: record.stars })}` : ""}`}
                                                 className={`${base} focus-visible:outline-gm-cyan hover:border-gm-cyan focus-visible:outline-3 ${
-                                                    record ? "border-gm-lime-edge bg-gm-night" : "border-gm-line bg-gm-night"
+                                                    record
+                                                        ? "border-gm-lime-edge bg-gm-night"
+                                                        : "border-gm-line bg-gm-night"
                                                 }`}>
                                                 {tile}
                                             </Link>
@@ -128,7 +138,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                         <footer className="mt-4 flex flex-wrap items-center gap-3">
                             <Link
                                 href={`/exam/${course.id}/`}
-                                className={`inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gm-cyan ${
+                                className={`focus-visible:outline-gm-cyan inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 ${
                                     complete
                                         ? "border-gm-gold-edge bg-gm-night text-gm-gold hover:bg-gm-deep"
                                         : "border-gm-line text-gm-ink-dim hover:text-gm-ink"

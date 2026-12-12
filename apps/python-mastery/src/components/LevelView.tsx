@@ -10,9 +10,10 @@ import { pythonApp } from "~/app.config";
 import { findLevel } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
 import { inputLines, useDraft } from "~/lib/drafts";
-import { usePythonLoading, warmUpPython } from "~/lib/engine";
+import { usePython, warmUpPython } from "~/lib/engine";
 import { levelPath, levelPosition } from "~/lib/levels";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
+import { showResults } from "~/lib/scroll";
 import { useGrading } from "~/lib/useGrading";
 import { useLevelFunnel } from "~/lib/useLevelFunnel";
 
@@ -35,17 +36,19 @@ export function LevelView({ levelId }: { levelId: string }) {
     const progress = useProgress();
     const hydrated = useHydrated();
     const grading = useGrading();
-    const loading = usePythonLoading();
+    const python = usePython();
     const editorHelp = useId();
 
     const { code, setCode, reset } = useDraft(`level:${levelId}`, content?.starter ?? "");
     const firstVisible = content?.tests.find(test => !test.hidden);
     const [stdin, setStdin] = useState("");
     const [expression, setExpression] = useState("");
+    const [tryItOpen, setTryItOpen] = useState(false);
     const [hintShown, setHintShown] = useState(false);
     const [mistakes, setMistakes] = useState(0);
     const [solved, setSolved] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
     const resultRef = useRef<HTMLDivElement>(null);
+    const solvedRef = useRef<HTMLElement>(null);
 
     const { noteAttempt, noteReset } = useLevelFunnel({
         level: position ? { id: levelId, course: position.course.id, number: position.number } : undefined,
@@ -57,6 +60,10 @@ export function LevelView({ levelId }: { levelId: string }) {
     useEffect(() => {
         setStdin(firstVisible?.stdin?.join("\n") ?? "");
         setExpression(firstVisible?.call ?? "");
+        setTryItOpen(
+            Boolean(firstVisible?.stdin?.length) ||
+                Boolean(content?.tests.some(test => !test.hidden && test.call !== undefined)),
+        );
         setHintShown(false);
         setMistakes(0);
         setSolved(null);
@@ -85,7 +92,10 @@ export function LevelView({ levelId }: { levelId: string }) {
             setup: firstVisible?.setup,
             call: usesCall && expression.trim() !== "" ? expression : undefined,
         });
-        if (outcome) noteAttempt(!outcome.ok);
+        if (!outcome || outcome.unavailable) return;
+        noteAttempt(!outcome.ok);
+        // input() ran out of lines: the box to put them in must not stay folded away.
+        if (outcome.error?.type === "EOFError") setTryItOpen(true);
     };
 
     const onCheck = async () => {
@@ -97,10 +107,11 @@ export function LevelView({ levelId }: { levelId: string }) {
             const before = progressStore.read();
             const after = progressStore.complete(levelId, stars);
             setSolved({ stars: after.levels[levelId]?.stars ?? stars, earned: newlyEarned(pythonApp, before, after) });
-            requestAnimationFrame(() => resultRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
         } else {
             setMistakes(count => count + 1);
         }
+        // The tests sit below the console: bring the answer (or the solved panel) into view.
+        requestAnimationFrame(() => showResults(result.passed ? solvedRef.current : resultRef.current));
     };
 
     const onReset = () => {
@@ -135,7 +146,9 @@ export function LevelView({ levelId }: { levelId: string }) {
             <article className="container mx-auto px-4 py-6 sm:py-8">
                 <header className="mb-5">
                     <p className="text-gm-cyan text-xs font-bold tracking-widest uppercase">
-                        <Link href="/#courses" className="hover:underline focus-visible:outline-gm-cyan focus-visible:outline-2">
+                        <Link
+                            href="/#courses"
+                            className="focus-visible:outline-gm-cyan hover:underline focus-visible:outline-2">
                             {localize(course.title, language)}
                         </Link>
                         {" · "}
@@ -151,9 +164,14 @@ export function LevelView({ levelId }: { levelId: string }) {
                     <div className="grid content-start gap-4">
                         <section className="gm-panel p-4 sm:p-5" aria-label={t("level.lesson")}>
                             <h2 className="font-display text-gm-ink mb-2 text-lg">{t("level.lesson")}</h2>
-                            <RichText text={pick(content.lesson)} className="text-gm-ink-soft text-sm leading-relaxed" />
+                            <RichText
+                                text={pick(content.lesson)}
+                                className="text-gm-ink-soft text-sm leading-relaxed"
+                            />
                         </section>
-                        <section className="border-gm-cyan-edge bg-gm-night rounded-[1rem] border-2 p-4 sm:p-5" aria-label={t("level.task")}>
+                        <section
+                            className="border-gm-cyan-edge bg-gm-night rounded-[1rem] border-2 p-4 sm:p-5"
+                            aria-label={t("level.task")}>
                             <h2 className="font-display text-gm-cyan mb-2 text-lg">{t("level.task")}</h2>
                             <RichText text={pick(content.task)} className="text-gm-ink text-sm leading-relaxed" />
                             {hintShown ? (
@@ -186,7 +204,8 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 />
                             </div>
                             <p id={editorHelp} className="text-gm-ink-dim mt-1.5 text-xs">
-                                {t("editor.keys")}
+                                <span className="pointer-coarse:hidden">{t("editor.keys")}</span>
+                                <span className="pointer-fine:hidden">{t("editor.keysTouch")}</span>
                             </p>
 
                             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -216,7 +235,14 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 </button>
                             </div>
 
-                            <details className="mt-3" open={Boolean(firstVisible?.stdin?.length) || usesCall}>
+                            {firstVisible?.setup && (
+                                <p className="text-gm-ink-dim mt-3 text-xs">{t("editor.runGiven")}</p>
+                            )}
+
+                            <details
+                                className="mt-3"
+                                open={tryItOpen}
+                                onToggle={event => setTryItOpen(event.currentTarget.open)}>
                                 <summary className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer text-sm font-semibold focus-visible:outline-2">
                                     {t("editor.tryIt")}
                                 </summary>
@@ -241,23 +267,27 @@ export function LevelView({ levelId }: { levelId: string }) {
                                                 spellCheck={false}
                                                 className="border-gm-line bg-gm-void text-gm-ink focus-visible:outline-gm-cyan min-h-10 rounded-[0.5rem] border-2 px-2 [font-family:var(--font-code)] text-xs focus-visible:outline-2"
                                             />
-                                            <span className="text-gm-ink-dim font-normal">{t("editor.expressionHelp")}</span>
+                                            <span className="text-gm-ink-dim font-normal">
+                                                {t("editor.expressionHelp")}
+                                            </span>
                                         </label>
                                     )}
                                 </div>
                             </details>
                         </section>
 
-                        <Console outcome={grading.outcome} running={grading.running} loading={loading} />
+                        <Console outcome={grading.outcome} running={grading.running} python={python} />
 
-                        <div ref={resultRef} className="grid gap-3">
-                            {grading.failure && (
+                        <div ref={resultRef} className="grid scroll-mt-20 gap-3">
+                            {grading.failure?.kind === "engine" && (
                                 <p role="alert" className="text-gm-coral text-sm">
-                                    {t("level.engineFailure", { message: grading.failure })}
+                                    {t("level.engineFailure", { message: grading.failure.message })}
                                 </p>
                             )}
-                            {grading.checking !== null && loading && (
-                                <p className="text-gm-ink-dim text-sm">{t("console.loading")}</p>
+                            {grading.checking !== null && python.loading && (
+                                <p className="text-gm-ink-dim text-sm">
+                                    {python.restarting ? t("console.restarting") : t("console.loading")}
+                                </p>
                             )}
                             <TestResults tests={visibleTests} grade={grading.grade} checking={grading.checking} />
                             <p className="text-gm-ink-dim text-xs">{t("tests.hiddenNote")}</p>
@@ -265,8 +295,9 @@ export function LevelView({ levelId }: { levelId: string }) {
 
                         {solved && (
                             <section
+                                ref={solvedRef}
                                 role="status"
-                                className="border-gm-lime-edge bg-gm-lime text-gm-void rounded-[1rem] border-2 p-4 sm:p-5">
+                                className="border-gm-lime-edge bg-gm-lime text-gm-void scroll-mt-20 rounded-[1rem] border-2 p-4 sm:p-5">
                                 <div className="flex flex-wrap items-center gap-3">
                                     <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
                                     <h2 className="font-display text-xl">{t("level.solved")}</h2>
@@ -279,7 +310,9 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 </div>
                                 <p className="mt-1 text-sm font-semibold">
                                     {t("level.xp", { xp: pythonApp.xpPerLevel })}
-                                    {mistakes > 0 ? ` · ${t("level.mistakes", { count: mistakes })}` : ""}
+                                    {mistakes > 0
+                                        ? ` · ${mistakes === 1 ? t("level.mistakes.one") : t("level.mistakes.other", { count: mistakes })}`
+                                        : ""}
                                 </p>
                                 {solved.earned.length > 0 && (
                                     <ul className="mt-2 grid gap-1 text-sm font-semibold">
@@ -295,12 +328,16 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 )}
                                 <div className="mt-3 flex flex-wrap gap-2">
                                     {nextLevel ? (
-                                        <Link href={levelPath(nextLevel.level.id)} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                                        <Link
+                                            href={levelPath(nextLevel.level.id)}
+                                            className="btn-arcade btn-arcade-night btn-arcade-sm">
                                             {t("level.next")}
                                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                         </Link>
                                     ) : (
-                                        <Link href={`/exam/${course.id}/`} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                                        <Link
+                                            href={`/exam/${course.id}/`}
+                                            className="btn-arcade btn-arcade-night btn-arcade-sm">
                                             {t("level.toExam")}
                                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                         </Link>
@@ -312,7 +349,9 @@ export function LevelView({ levelId }: { levelId: string }) {
                             </section>
                         )}
                         {!solved && done && nextLevel && (
-                            <Link href={levelPath(nextLevel.level.id)} className="text-gm-cyan inline-flex items-center gap-2 text-sm font-semibold hover:underline">
+                            <Link
+                                href={levelPath(nextLevel.level.id)}
+                                className="text-gm-cyan inline-flex items-center gap-2 text-sm font-semibold hover:underline">
                                 {t("level.next")}
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </Link>

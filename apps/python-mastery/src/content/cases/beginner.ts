@@ -29,6 +29,8 @@ export const BEGINNER_CASES: CaseMap = {
         { name: "only the visible answer", code: `print("Hello, Ada!")\nprint("Ada has 3 letters and is 36 years old.")`, pass: false },
     ],
     "user-input": [
+        { name: "asks with prompts", code: "name = input(\"Name: \")\nprice = float(input(\"Price: \"))\nquantity = int(input(\"How many? \"))\nprint(f\"{name}: {price * quantity}\")", pass: true },
+        { name: "prints the answer inside a prompt", code: "name = input()\nprice = float(input())\nquantity = int(input(f\"{name}: {price}\"))", pass: false },
         { name: "concatenation", code: `name = input()\nprice = float(input())\nquantity = int(input())\nprint(name + ": " + str(price * quantity))`, pass: true },
         { name: "quantity left as text", code: `name = input()\nprice = float(input())\nquantity = input()\nprint(f"{name}: {price * quantity}")`, pass: false },
         { name: "price read as int", code: `name = input()\nprice = int(input())\nquantity = int(input())\nprint(f"{name}: {price * quantity}")`, pass: false },
@@ -65,6 +67,8 @@ export const BEGINNER_CASES: CaseMap = {
         { name: "or instead of and", code: `year = int(input())\nif year % 4 == 0 or year % 400 == 0:\n    print("leap")\nelse:\n    print("common")`, pass: false },
     ],
     "while-loop": [
+        { name: "for loop under a comment that says while", code: "# count down with a while loop\nn = int(input())\nfor i in range(n, 0, -1):\n    print(i)\nprint(\"Liftoff!\")", pass: false },
+        { name: "main() wrapper with type hints", code: "def main() -> None:\n    n: int = int(input())\n    while n > 0:\n        print(n)\n        n -= 1\n    print(\"Liftoff!\")\n\n\nif __name__ == \"__main__\":\n    main()\n", pass: true },
         { name: "while True with break", code: `n = int(input())\nwhile True:\n    if n <= 0:\n        break\n    print(n)\n    n = n - 1\nprint("Liftoff!")`, pass: true },
         { name: "separate counter", code: `n = int(input())\ncurrent = n\nwhile current >= 1:\n    print(current)\n    current -= 1\nprint("Liftoff!")`, pass: true },
         { name: "prints 0 as well", code: `n = int(input())\nwhile n >= 0:\n    print(n)\n    n -= 1\nprint("Liftoff!")`, pass: false },
@@ -95,6 +99,7 @@ export const BEGINNER_CASES: CaseMap = {
         { name: "only two items", code: `numbers.sort()\nprint(numbers[:2])`, pass: false },
     ],
     "loop-over-lists": [
+        { name: "a comment that mentions sum() and max()", code: "# by hand, without sum() or max()\ntotal = 0\nbest = prices[0]\nfor price in prices:\n    total = total + price\n    if price > best:\n        best = price\nprint(total)\nprint(best)", pass: true },
         { name: "loop over the indexes", code: `total = 0\nbest = prices[0]\nfor i in range(len(prices)):\n    total = total + prices[i]\n    if prices[i] > best:\n        best = prices[i]\nprint(total)\nprint(best)`, pass: true },
         { name: "two separate loops", code: `total = 0\nfor price in prices:\n    total += price\nbest = prices[0]\nfor price in prices:\n    if price >= best:\n        best = price\nprint(total)\nprint(best)`, pass: true },
         { name: "starts the maximum at 0", code: `total = 0\nbest = 0\nfor price in prices:\n    total += price\n    if price > best:\n        best = price\nprint(total)\nprint(best)`, pass: false },

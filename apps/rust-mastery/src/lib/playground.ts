@@ -6,6 +6,6 @@
 export const PLAYGROUND_URL = "https://play.rust-lang.org/";
 
 export function playgroundHref(code: string): string {
-    const params = new URLSearchParams({ version: "stable", mode: "debug", edition: "2021", code });
+    const params = new URLSearchParams({ version: "stable", mode: "debug", edition: "2024", code });
     return `${PLAYGROUND_URL}?${params.toString()}`;
 }

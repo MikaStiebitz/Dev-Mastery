@@ -18,8 +18,13 @@ const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-
 /**
  * A neutral start for the page, at zero specificity so any rule of the learner's beats it: a readable
  * font and a little room. Lessons about the default look of the browser reset it themselves.
+ *
+ * Two things keep the page the same on every device, because the checks compare against fixed numbers
+ * and colours: the root font size is 16px whatever the browser's text size setting says (so `1rem` is
+ * 16px for everyone), and a forced-colours mode (Windows contrast themes) does not repaint the page,
+ * which is the learner's own work shown as a picture, not part of the app's interface.
  */
-const BASE = `:where(html){font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45;color:#1b1b1f}:where(body){background:#fff}`;
+const BASE = `:where(html){font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;color:#1b1b1f;forced-color-adjust:none}:where(body){background:#fff}`;
 
 function documentWith(head: string, body: string): string {
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${CSP}">${head}</head><body>${body}</body></html>`;
@@ -39,7 +44,13 @@ export interface BuiltDocument {
 export async function buildDocument(engine: Engine, files: Files): Promise<BuiltDocument> {
     if (engine === "css") {
         return {
-            srcdoc: documentWith(`<style>${BASE}</style><style>${safeCss(files.css)}</style>`, files.html),
+            // In a layer of its own, declared first: the learner's rules win even from inside their own
+            // `@layer` (an unlayered rule beats every layered one, so `@layer base { html { color: red } }`
+            // would otherwise lose to this neutral start).
+            srcdoc: documentWith(
+                `<style>@layer fm-base{${BASE}}</style><style>${safeCss(files.css)}</style>`,
+                files.html,
+            ),
             error: null,
         };
     }
@@ -60,7 +71,7 @@ export async function buildDocument(engine: Engine, files: Files): Promise<Built
  * preview and (as a picture) into the score, so what you see is what is scored.
  */
 export function sceneXhtml(files: Files): string {
-    const base = `:where(html){display:block;width:${SCENE.width}px;height:${SCENE.height}px;overflow:hidden;background:#fff}:where(body){margin:0;width:${SCENE.width}px;height:${SCENE.height}px;overflow:hidden;position:relative}`;
+    const base = `:where(html){display:block;width:${SCENE.width}px;height:${SCENE.height}px;overflow:hidden;background:#fff;font-size:16px;forced-color-adjust:none}:where(body){margin:0;width:${SCENE.width}px;height:${SCENE.height}px;overflow:hidden;position:relative}`;
     return `<html xmlns="http://www.w3.org/1999/xhtml"><head><style>${base}</style><style>${xmlText(files.css)}</style></head>${bodyXhtml(files.html)}</html>`;
 }
 

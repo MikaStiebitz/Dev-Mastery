@@ -1,7 +1,7 @@
 const home = {
     // Home Page
-    "home.title": "खेल के माध्यम से Git में महारत हासिल करें",
-    "home.title2": "खेल",
+    "home.title": "Git में महारत पाएँ,",
+    "home.title2": "खेल-खेल में",
     "home.heroTerminalTitle": "आपका-पहला-repo",
     "home.stats.commits": "महारत हासिल Commits",
     "home.subtitle":
@@ -37,6 +37,9 @@ const home = {
     "home.featured.title": "क्रिएटर्स ने इसे खुद खोजा",
     "home.featured.note": "इसके लिए किसी को पैसे नहीं दिए गए — उन्हें बस यह गेम पसंद आया।",
     "home.featured.watch": "Instagram पर रील देखें",
+    "home.mastered.title": "कोर्स पूरा!",
+    "home.mastered.text": "आपने {course} कोर्स का हर स्तर हल कर लिया है। अगले के लिए तैयार हैं?",
+    "home.mastered.next": "{course} पर आगे बढ़ें",
 };
 
 export default home;

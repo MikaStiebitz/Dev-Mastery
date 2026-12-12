@@ -24,7 +24,9 @@ function load(indexURL: string) {
     pyodide ??= (async () => {
         // The page serves Pyodide from /pyodide/ (apps/python-mastery/scripts/copy-pyodide.mjs). The
         // import is computed at run time on purpose: the bundler must leave it alone.
-        const module = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${indexURL}pyodide.mjs`)) as {
+        const module = (await import(
+            /* webpackIgnore: true */ /* turbopackIgnore: true */ `${indexURL}pyodide.mjs`
+        )) as {
             loadPyodide(options: { indexURL: string; stdout: () => void; stderr: () => void }): Promise<PyodideLike>;
         };
         const api = await module.loadPyodide({ indexURL, stdout: () => {}, stderr: () => {} });
@@ -40,8 +42,10 @@ scope.onmessage = async (event: MessageEvent<ToWorker>) => {
         try {
             const { api } = await load(message.indexURL);
             post({ type: "ready", version: api.version });
-        } catch {
-            // Loading failed: the waiting "run" reports it, and the engine's load timeout ends the wait.
+        } catch (error) {
+            // Offline, or a download that broke off: say so at once, so the page can offer a retry
+            // instead of waiting for the engine's load timeout.
+            post({ type: "loadFailed", error: error instanceof Error ? error.message : String(error) });
         }
         return;
     }
@@ -50,8 +54,16 @@ scope.onmessage = async (event: MessageEvent<ToWorker>) => {
         if (!pyodide) throw new Error("Pyodide was not initialised.");
         const { run } = await pyodide;
         const outcome = JSON.parse(run(JSON.stringify(message.request))) as Omit<RunOutcome, "ms">;
-        post({ type: "outcome", requestId: message.requestId, outcome: { ...outcome, ms: performance.now() - started } });
+        post({
+            type: "outcome",
+            requestId: message.requestId,
+            outcome: { ...outcome, ms: performance.now() - started },
+        });
     } catch (error) {
-        post({ type: "failed", requestId: message.requestId, error: error instanceof Error ? error.message : String(error) });
+        post({
+            type: "failed",
+            requestId: message.requestId,
+            error: error instanceof Error ? error.message : String(error),
+        });
     }
 };

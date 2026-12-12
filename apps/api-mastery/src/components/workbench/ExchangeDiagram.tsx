@@ -3,7 +3,7 @@
 import { Laptop, Server } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { API_HOST, requestTarget, statusClass } from "~/sim/http";
+import { API_HOST, parseUrl, requestTarget, statusClass } from "~/sim/http";
 import type { Exchange } from "~/sim/session";
 
 import { STATUS_STYLE } from "./status";
@@ -52,7 +52,9 @@ export function ExchangeDiagram({ exchange }: { exchange: Exchange | null }) {
                         </span>
                     </span>
                     <span className="text-gm-ink-dim ps-1 text-[0.7rem]">
-                        {t("diagram.to", { host: API_HOST })} · {t("diagram.headers", { count: Object.keys(request.headers).length })}
+                        {t("diagram.to", { host: parseUrl(request.url).host || API_HOST })} · {Object.keys(request.headers).length === 1
+                            ? t("diagram.headersOne")
+                            : t("diagram.headers", { count: Object.keys(request.headers).length })}
                     </span>
                 </li>
                 <li className="grid gap-1">

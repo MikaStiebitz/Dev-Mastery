@@ -411,6 +411,9 @@ export function Terminal({
     return (
         <>
             <div
+                // A terminal runs left to right in every language; a translated line inside it
+                // (the greeting, "level completed") still reads in its own direction.
+                dir="ltr"
                 className={cn(
                     "gm-panel gm-term-frame flex w-full min-w-0 flex-col overflow-hidden shadow-[0_6px_0_var(--color-gm-line)]",
                     className,

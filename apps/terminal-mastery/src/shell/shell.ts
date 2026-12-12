@@ -88,6 +88,7 @@ export function createWorld(spec: SessionSpec = {}): World {
         lastBackground: 0,
         editorRequest: null,
         clearRequested: false,
+        notSimulated: false,
     };
 }
 
@@ -108,6 +109,9 @@ function fsMessage(error: unknown): string | null {
 
 // ── The shell ───────────────────────────────────────────────────────────────
 
+/** Builtins whose `NAME=value` arguments are assignments. */
+const DECLARATIONS = new Set(["export", "declare", "local", "readonly", "typeset"]);
+
 export class Shell {
     cwd: string;
     vars: Map<string, string>;
@@ -118,8 +122,14 @@ export class Shell {
     scriptName = "bash";
     lastStatus = 0;
     interactive = false;
+    /** `set -e`, `set -u`, `set -o pipefail`, `set -x`. */
+    options = { errexit: false, nounset: false, pipefail: false, xtrace: false };
     private locals: Map<string, string | undefined>[] = [];
     private depth = 0;
+    /** Above zero while a condition runs (`if`, `while`, the left side of `&&`): `set -e` is off there. */
+    private condDepth = 0;
+    /** The status of the last `$(...)` of the command being expanded, for `x=$(false)`. */
+    private substStatus: number | null = null;
 
     constructor(
         readonly world: World,
@@ -141,7 +151,7 @@ export class Shell {
         return this.world.vfs;
     }
 
-    /** A child shell: its own variables and directory, the same filesystem and processes. */
+    /** A subshell: a copy of everything (variables, functions, options), the same filesystem and processes. */
     fork(): Shell {
         const child = new Shell(this.world, { cwd: this.cwd });
         child.vars = new Map(this.vars);
@@ -151,6 +161,21 @@ export class Shell {
         child.positional = [...this.positional];
         child.scriptName = this.scriptName;
         child.lastStatus = this.lastStatus;
+        child.depth = this.depth;
+        child.options = { ...this.options };
+        child.condDepth = this.condDepth;
+        return child;
+    }
+
+    /**
+     * A new program (`bash script.sh`, `./script.sh`, `bash -c`): it starts with the exported variables
+     * only. Plain variables, functions, aliases and `set` options stay behind, which is what `export` is for.
+     */
+    spawn(): Shell {
+        const child = new Shell(this.world, { cwd: this.cwd });
+        child.vars = new Map([...this.vars].filter(([name]) => this.exported.has(name)));
+        child.exported = new Set(this.exported);
+        child.aliases = new Map();
         child.depth = this.depth;
         return child;
     }
@@ -179,7 +204,23 @@ export class Shell {
             default:
         }
         if (/^[1-9][0-9]*$/.test(name)) return this.positional[Number(name) - 1];
-        return this.vars.get(name);
+        const value = this.vars.get(name);
+        if (value !== undefined) return value;
+        switch (name) {
+            case "RANDOM":
+                return String(Math.floor(Math.random() * 32768));
+            case "UID":
+            case "EUID":
+                return "1000";
+            case "PPID":
+                return "640";
+            case "SECONDS":
+                return "0";
+            case "BASH_VERSION":
+                return "5.2.21(1)-release";
+            default:
+                return undefined;
+        }
     }
 
     setVar(name: string, value: string) {
@@ -237,7 +278,7 @@ export class Shell {
     }
 
     /** Runs a script file with arguments, in a child shell (like `bash file` or `./file`). */
-    runFile(path: string, args: string[], io: IO): number {
+    runFile(path: string, args: string[], io: IO, options: Partial<Shell["options"]> = {}): number {
         const absolute = this.resolve(path);
         let source: string;
         try {
@@ -246,7 +287,8 @@ export class Shell {
             io.err(`bash: ${path}: ${fsMessage(error) ?? "cannot read"}\n`);
             return error instanceof FsError && error.kind === "ENOENT" ? 127 : 126;
         }
-        const child = this.fork();
+        const child = this.spawn();
+        child.options = { ...child.options, ...options };
         child.positional = args;
         child.scriptName = path;
         child.interactive = false;
@@ -270,6 +312,7 @@ export class Shell {
             err: text => this.currentErr(text),
         });
         this.lastStatus = status;
+        this.substStatus = status;
         return chunks.join("").replace(/\n+$/, "");
     }
 
@@ -289,6 +332,9 @@ export class Shell {
     private paramValue(part: Extract<WordPart, { t: "var" }>): string {
         const value = this.getVar(part.name);
         const op = part.op;
+        if (value === undefined && this.options.nounset && !/^[@*]$/.test(part.name) && (!op || !/^:[-=+?]$/.test(op.kind))) {
+            throw new ShellFault(`${part.name}: unbound variable`);
+        }
         if (!op) return value ?? "";
         const text = value ?? "";
         const argument = () => this.expandOne(parseWord(op.arg));
@@ -331,6 +377,14 @@ export class Shell {
                 const regex = new RegExp(source, op.kind === "//" ? "gs" : "s");
                 return text.replace(regex, () => this.expandOne(parseWord(op.arg2 ?? "")));
             }
+            case "^^":
+                return text.toUpperCase();
+            case "^":
+                return text.slice(0, 1).toUpperCase() + text.slice(1);
+            case ",,":
+                return text.toLowerCase();
+            case ",":
+                return text.slice(0, 1).toLowerCase() + text.slice(1);
             case "slice": {
                 const offset = Number(op.arg);
                 const start = offset < 0 ? Math.max(0, text.length + offset) : offset;
@@ -344,7 +398,8 @@ export class Shell {
             case "lit":
                 return part.s;
             case "tilde":
-                return part.user === "" ? (this.vars.get("HOME") ?? "/home/user") : part.user === "root" ? "/root" : `/home/${part.user}`;
+                // `~name` only means something for a user that exists; otherwise it stays as typed.
+                return part.user === "" ? (this.vars.get("HOME") ?? "/home/user") : part.user === "root" ? "/root" : part.user === "user" ? "/home/user" : `~${part.user}`;
             case "var":
                 return this.paramValue(part);
             case "cmd":
@@ -416,6 +471,8 @@ export class Shell {
     private glob(field: string): string[] {
         if (!hasGlob(field)) return [unescape(field)];
         const absolute = field.startsWith("/");
+        // `*/`: a trailing slash keeps the directories and stays on the names.
+        const dirsOnly = field.endsWith("/");
         const segments = field.split("/").filter(segment => segment !== "");
         let candidates: string[] = [absolute ? "/" : ""];
         const join = (base: string, name: string) => (base === "" ? name : base === "/" ? `/${name}` : `${base}/${name}`);
@@ -450,6 +507,7 @@ export class Shell {
             candidates = next;
             if (candidates.length === 0) break;
         }
+        if (dirsOnly) candidates = candidates.filter(path => this.vfs.isDir(this.resolve(path))).map(path => `${path}/`);
         if (candidates.length === 0) return [unescape(field)];
         return candidates.sort((a, b) => compareNames(a, b));
     }
@@ -478,6 +536,8 @@ export class Shell {
                 }
             } else if (redir.op === "<<<") {
                 stdin = `${target}\n`;
+            } else if (redir.op === "<<") {
+                stdin = target;
             } else if (redir.op === "<") {
                 try {
                     stdin = this.vfs.readFile(this.resolve(target));
@@ -524,11 +584,29 @@ export class Shell {
 
     private execAndOr(entry: AndOr, io: IO): number {
         if (entry.background) return this.runBackground(entry, io);
-        let status = this.execPipeline(entry.first, io);
-        for (const { op, pipeline } of entry.rest) {
-            if (op === "&&" ? status === 0 : status !== 0) status = this.execPipeline(pipeline, io);
+        // `set -e` looks only at the last command of an `&&`/`||` chain: the ones before it are tests.
+        let last = entry.first;
+        let status = this.guarded(entry.rest.length > 0, () => this.execPipeline(entry.first, io));
+        entry.rest.forEach(({ op, pipeline }, index) => {
+            if (op === "&&" ? status !== 0 : status === 0) return;
+            last = pipeline;
+            status = this.guarded(index < entry.rest.length - 1, () => this.execPipeline(pipeline, io));
+        });
+        if (status !== 0 && this.options.errexit && this.condDepth === 0 && !last.negate && !this.interactive) {
+            throw new ExitSignal(status);
         }
         return status;
+    }
+
+    /** Runs `body` as a condition when `isTest` is set, so a failure inside it does not trigger `set -e`. */
+    private guarded<T>(isTest: boolean, body: () => T): T {
+        if (!isTest) return body();
+        this.condDepth += 1;
+        try {
+            return body();
+        } finally {
+            this.condDepth -= 1;
+        }
     }
 
     private runBackground(entry: AndOr, io: IO): number {
@@ -559,6 +637,7 @@ export class Shell {
             status = this.execCmd(pipeline.cmds[0]!, io);
         } else {
             let input = io.stdin;
+            let failed = 0;
             status = 0;
             pipeline.cmds.forEach((cmd, index) => {
                 const last = index === pipeline.cmds.length - 1;
@@ -569,10 +648,19 @@ export class Shell {
                     err: io.err,
                     tty: last ? io.tty : false,
                 };
-                // Each stage is a subshell: `cd` or `read` in a pipe leaves the parent alone.
-                status = this.fork().execCmd(cmd, stage);
+                // Each stage is a subshell: `cd`, `read` or `exit` in a pipe leaves the parent alone.
+                let stageStatus: number;
+                try {
+                    stageStatus = this.fork().execCmd(cmd, stage);
+                } catch (signal) {
+                    if (!(signal instanceof ExitSignal)) throw signal;
+                    stageStatus = signal.status;
+                }
+                if (stageStatus !== 0) failed = stageStatus;
+                status = stageStatus;
                 input = chunks.join("");
             });
+            if (this.options.pipefail && status === 0) status = failed;
         }
         if (pipeline.negate) status = status === 0 ? 1 : 0;
         this.lastStatus = status;
@@ -599,7 +687,7 @@ export class Shell {
                 return this.execSimple(cmd, io);
             case "if": {
                 for (const branch of cmd.branches) {
-                    if (this.execList(branch.cond, io) === 0) return this.execList(branch.body, io);
+                    if (this.guarded(true, () => this.execList(branch.cond, io)) === 0) return this.execList(branch.body, io);
                 }
                 return cmd.otherwise ? this.execList(cmd.otherwise, io) : 0;
             }
@@ -624,7 +712,7 @@ export class Shell {
             case "while": {
                 let status = 0;
                 for (;;) {
-                    const test = this.execList(cmd.cond, io);
+                    const test = this.guarded(true, () => this.execList(cmd.cond, io));
                     if (cmd.until ? test === 0 : test !== 0) break;
                     try {
                         status = this.execList(cmd.body, io);
@@ -636,6 +724,27 @@ export class Shell {
                         }
                         if (signal.kind === "break") break;
                     }
+                    this.world.steps += 1;
+                    if (this.world.steps > MAX_STEPS) throw new ShellFault("stopped: this loop ran too many times (an endless loop?)", 130);
+                }
+                return status;
+            }
+            case "cfor": {
+                if (cmd.init.trim() !== "") this.arith(cmd.init);
+                let status = 0;
+                for (;;) {
+                    if (cmd.cond.trim() !== "" && Number(this.arith(cmd.cond)) === 0) break;
+                    try {
+                        status = this.execList(cmd.body, io);
+                    } catch (signal) {
+                        if (!(signal instanceof LoopSignal)) throw signal;
+                        if (signal.levels > 1) {
+                            signal.levels -= 1;
+                            throw signal;
+                        }
+                        if (signal.kind === "break") break;
+                    }
+                    if (cmd.step.trim() !== "") this.arith(cmd.step);
                     this.world.steps += 1;
                     if (this.world.steps > MAX_STEPS) throw new ShellFault("stopped: this loop ran too many times (an endless loop?)", 130);
                 }
@@ -671,13 +780,44 @@ export class Shell {
         }
     }
 
+    /**
+     * In an assignment `~` also counts after each `:` (`PATH=$PATH:~/bin`), and `export NAME=~/x`
+     * is an assignment too. Quoted text stays as typed.
+     */
+    private assignmentTildes(word: Word, afterEquals: boolean): Word {
+        const out: Word = [];
+        word.forEach((part, index) => {
+            if (part.t !== "lit" || part.q) {
+                out.push(part);
+                return;
+            }
+            const marker = afterEquals && index === 0 ? /[:=]~(?=\/|:|$)/g : /:~(?=\/|:|$)/g;
+            let last = 0;
+            for (let match = marker.exec(part.s); match; match = marker.exec(part.s)) {
+                const end = match.index + match[0].length;
+                if (end === part.s.length && index < word.length - 1) continue;
+                out.push({ ...part, s: part.s.slice(last, match.index + 1) }, { t: "tilde", user: "" });
+                last = end;
+            }
+            out.push({ ...part, s: part.s.slice(last) });
+        });
+        return out;
+    }
+
     private execSimple(cmd: Extract<Cmd, { k: "simple" }>, io: IO): number {
-        const argv = this.expandAliases(cmd.words.flatMap(word => this.expandWord(word)));
+        const first = cmd.words[0]?.[0];
+        const declares = cmd.words[0]?.length === 1 && first?.t === "lit" && !first.q && DECLARATIONS.has(first.s);
+        const words = declares
+            ? cmd.words.map(word => (word[0]?.t === "lit" && !word[0].q && /^[A-Za-z_][A-Za-z0-9_]*=/.test(word[0].s) ? this.assignmentTildes(word, true) : word))
+            : cmd.words;
+        const argv = this.expandAliases(words.flatMap(word => this.expandWord(word)));
         if (argv.length === 0) {
-            // Only assignments (or only redirections): they apply to this shell.
+            // Only assignments (or only redirections): they apply to this shell. `x=$(cmd)` has cmd's status.
+            this.substStatus = null;
             for (const assign of cmd.assigns) this.applyAssign(assign);
-            return cmd.assigns.length > 0 ? 0 : 0;
+            return this.substStatus ?? 0;
         }
+        if (this.options.xtrace) io.err(`+ ${argv.join(" ")}\n`);
         // `NAME=value command`: set for the command only.
         const saved: [string, string | undefined, boolean][] = [];
         for (const assign of cmd.assigns) {
@@ -712,7 +852,7 @@ export class Shell {
     }
 
     private applyAssign(assign: { name: string; value: Word; append: boolean }) {
-        const value = this.expandOne(assign.value);
+        const value = this.expandOne(this.assignmentTildes(assign.value, false));
         this.setVar(assign.name, assign.append ? (this.vars.get(assign.name) ?? "") + value : value);
     }
 
@@ -727,8 +867,10 @@ export class Shell {
 
         if (name.includes("/")) return this.runPath(name, args, io);
 
-        for (const dir of (this.vars.get("PATH") ?? "").split(":")) {
-            if (dir === "") continue;
+        for (const entry of (this.vars.get("PATH") ?? "").split(":")) {
+            if (entry === "") continue;
+            // Like bash: a literal `~` in PATH (from a quoted "$PATH:~/bin") still means the home folder.
+            const dir = entry === "~" || entry.startsWith("~/") ? (this.vars.get("HOME") ?? "/home/user") + entry.slice(1) : entry;
             const path = this.resolve(`${dir}/${name}`);
             let node;
             try {

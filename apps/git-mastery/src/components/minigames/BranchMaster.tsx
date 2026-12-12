@@ -10,14 +10,16 @@ interface BranchMasterProps {
     difficulty?: "beginner" | "advanced" | "pro";
 }
 
-interface Challenge {
+export interface Challenge {
     instruction: string;
     correctAnswer: string;
+    /** Other options that do the same thing in real Git; picking one of them scores too. */
+    alsoCorrect?: string[];
     options: string[];
     difficulty: "beginner" | "advanced" | "pro";
 }
 
-const CHALLENGES: Challenge[] = [
+export const CHALLENGES: Challenge[] = [
     // Beginner questions
     {
         instruction: "Create a new branch called 'feature'",
@@ -34,6 +36,7 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "Create and switch to a new branch 'hotfix'",
         correctAnswer: "git checkout -b hotfix",
+        alsoCorrect: ["git branch hotfix && git checkout hotfix"],
         options: [
             "git checkout -b hotfix",
             "git branch hotfix && git checkout hotfix",
@@ -43,7 +46,7 @@ const CHALLENGES: Challenge[] = [
         difficulty: "beginner",
     },
     {
-        instruction: "List all branches",
+        instruction: "List your local branches",
         correctAnswer: "git branch",
         options: ["git branch", "git branch -a", "git list branches", "git show branches"],
         difficulty: "beginner",
@@ -51,6 +54,7 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "Delete branch 'old-feature'",
         correctAnswer: "git branch -d old-feature",
+        alsoCorrect: ["git branch --delete old-feature"],
         options: [
             "git branch -d old-feature",
             "git delete old-feature",
@@ -74,6 +78,7 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "Add all current changes to the staging area",
         correctAnswer: "git add .",
+        alsoCorrect: ["git add --all"],
         options: ["git add .", "git stage all", "git put .", "git add --all"],
         difficulty: "beginner",
     },
@@ -82,12 +87,14 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "List all remote branches",
         correctAnswer: "git branch -r",
+        alsoCorrect: ["git branch --remote"],
         options: ["git branch -r", "git branch --remote", "git remote branches", "git list remote"],
         difficulty: "advanced",
     },
     {
         instruction: "Create a branch from a specific commit (abc123)",
         correctAnswer: "git branch new-branch abc123",
+        alsoCorrect: ["git checkout -b new-branch abc123"],
         options: [
             "git branch new-branch abc123",
             "git checkout -b new-branch abc123",
@@ -101,9 +108,9 @@ const CHALLENGES: Challenge[] = [
         correctAnswer: "git branch -D unmerged-branch",
         options: [
             "git branch -D unmerged-branch",
-            "git branch -d --force unmerged-branch",
+            "git branch -d unmerged-branch",
             "git branch --delete-force unmerged-branch",
-            "git branch -f -d unmerged-branch",
+            "git branch -r unmerged-branch",
         ],
         difficulty: "advanced",
     },
@@ -121,6 +128,7 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "Set upstream for current branch to origin/main",
         correctAnswer: "git branch --set-upstream-to=origin/main",
+        alsoCorrect: ["git branch -u origin/main"],
         options: [
             "git branch --set-upstream-to=origin/main",
             "git upstream origin/main",
@@ -163,6 +171,7 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "Copy a branch to a new name without checking it out",
         correctAnswer: "git branch new-copy existing-branch",
+        alsoCorrect: ["git branch -c existing-branch new-copy"],
         options: [
             "git branch new-copy existing-branch",
             "git copy-branch existing-branch new-copy",
@@ -174,6 +183,7 @@ const CHALLENGES: Challenge[] = [
     {
         instruction: "Delete remote tracking branch reference locally",
         correctAnswer: "git branch -dr origin/deleted-branch",
+        alsoCorrect: ["git branch -r -d origin/deleted-branch"],
         options: [
             "git branch -dr origin/deleted-branch",
             "git remote prune origin",
@@ -244,6 +254,10 @@ const CHALLENGES: Challenge[] = [
  *   by the algorithm.
  *
  */
+/** True when the option does what the challenge asks, in real Git. */
+export const isCorrectAnswer = (challenge: Challenge | undefined, option: string | null): boolean =>
+    Boolean(challenge && option && (option === challenge.correctAnswer || challenge.alsoCorrect?.includes(option)));
+
 const shuffleArray = <T,>(array: T[]): T[] => {
     const shuffled = [...array];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -352,7 +366,7 @@ export function BranchMaster({ onComplete, onClose, difficulty = "beginner" }: B
         setShowResult(true);
 
         setTimeout(() => {
-            const isCorrect = answer === selectedChallenges[currentChallenge]?.correctAnswer;
+            const isCorrect = isCorrectAnswer(selectedChallenges[currentChallenge], answer);
             if (isCorrect) {
                 scoreRef.current += 10;
                 setScore(scoreRef.current);
@@ -371,7 +385,7 @@ export function BranchMaster({ onComplete, onClose, difficulty = "beginner" }: B
     const challenge = selectedChallenges[currentChallenge];
     // The clock only turns coral once it is genuinely about to run out.
     const timeCritical = timeLeft <= 10;
-    const answeredCorrectly = selectedAnswer === challenge?.correctAnswer;
+    const answeredCorrectly = isCorrectAnswer(challenge, selectedAnswer);
 
     if (!gameStarted) {
         return (
@@ -474,7 +488,7 @@ export function BranchMaster({ onComplete, onClose, difficulty = "beginner" }: B
             {/* Answer keycaps: real buttons that sink onto their edge when pressed. */}
             <div className="grid grid-cols-1 gap-3">
                 {challenge?.options.map((option, index) => {
-                    const isAnswer = showResult && option === challenge.correctAnswer;
+                    const isAnswer = showResult && isCorrectAnswer(challenge, option);
                     const isWrongPick = showResult && !isAnswer && option === selectedAnswer;
 
                     return (

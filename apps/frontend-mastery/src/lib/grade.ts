@@ -13,18 +13,27 @@ import type { Check, Num, PseudoState, Relation, Viewport } from "~/content/type
  */
 
 /** Why a check failed, as data: the page words it in the learner's language. */
-export type Failure =
+type FailureKind =
     | { code: "missing"; sel: string }
     | { code: "count"; sel: string; got: number; min: number; max: number | null }
     | { code: "style"; sel: string; prop: string; got: string; want: string }
+    /** The property has a value the task rules out (`not`): still `none`, still the old colour. */
+    | { code: "unwanted"; sel: string; prop: string; got: string }
     | { code: "num"; sel: string; prop: string; got: number; want: string }
     | { code: "box"; sel: string; part: string; got: number; want: string }
-    | { code: "rel"; a: string; b: string; rel: Relation; got: string }
+    /** `want` is set for the relations that measure a distance (`gap-x`, `gap-y`): then `got` is the distance. */
+    | { code: "rel"; a: string; b: string; rel: Relation; got: string; want?: string }
     | { code: "class"; sel: string; class: string; has: boolean }
     | { code: "attr"; sel: string; attr: string; got: string | null; want: string }
     | { code: "text"; sel: string; contains: string }
     | { code: "overflow"; got: number; max: number }
     | { code: "selector"; sel: string };
+
+/**
+ * `nth` (counted from 1) says which of several matching elements the check looked at, when not the
+ * first; `at` the width in px the check laid the page out at, when it has its own.
+ */
+export type Failure = FailureKind & { nth?: number; at?: number };
 
 export type CheckResult = { ok: true } | { ok: false; failure: Failure };
 
@@ -43,10 +52,18 @@ export function numMatches(got: number, want: Num): boolean {
 
 export function describeNum(want: Num): string {
     if (typeof want === "number") return String(want);
-    if ("approx" in want) return `${want.approx} ±${want.tol ?? DEFAULT_TOL}`;
+    // The tolerance is the grader's business; the learner aims for the value.
+    if ("approx" in want) return String(want.approx);
     if (want.min !== undefined && want.max !== undefined) return `${want.min} – ${want.max}`;
     if (want.min !== undefined) return `≥ ${want.min}`;
     return `≤ ${want.max ?? "?"}`;
+}
+
+/** The unit a computed number is shown with: most are lengths, a few are plain numbers or times. */
+export function unitOf(prop: string): string {
+    if (/^(opacity|z-index|order|flex-grow|flex-shrink|font-weight|aspect-ratio|column-count)$/.test(prop)) return "";
+    if (/(duration|delay)$/.test(prop)) return "s";
+    return "px";
 }
 
 // ── The frame ──────────────────────────────────────────────────────────────────────────────────────
@@ -172,21 +189,68 @@ export function colorsEqual(a: string, b: string): boolean {
     );
 }
 
-function styleMatches(
-    frame: Frame,
-    prop: string,
-    got: string,
-    is: string | readonly string[] | undefined,
-    match: string | undefined,
-): boolean {
-    if (match !== undefined) return new RegExp(match, "i").test(got);
-    if (PLAIN_COLOR.test(prop)) return wants(is).some(candidate => colorsEqual(candidate, got));
-    return wants(is).some(candidate => normalise(frame, prop, candidate) === got || candidate.toLowerCase() === got);
+/** A value that is a colour whatever the property is called: the way to compare custom properties. */
+function isColor(value: string): boolean {
+    return toRgba(value) !== null;
 }
 
-function describeWant(is: string | readonly string[] | undefined, match: string | undefined): string {
-    if (match !== undefined) return `/${match}/`;
-    return wants(is).join(" | ");
+function equalsOne(frame: Frame, prop: string, got: string, values: readonly string[]): boolean {
+    if (PLAIN_COLOR.test(prop)) return values.some(candidate => colorsEqual(candidate, got));
+    return values.some(candidate => {
+        if (normalise(frame, prop, candidate) === got || candidate.toLowerCase() === got) return true;
+        // A custom property keeps the text it was given: `--accent: rgb(124 58 237)` is still `#7c3aed`.
+        return prop.startsWith("--") && isColor(candidate) && isColor(got) && colorsEqual(candidate, got);
+    });
+}
+
+interface Expectation {
+    is?: string | readonly string[];
+    match?: string;
+    not?: string | readonly string[];
+}
+
+/** Null when the value is what the check wants, else which kind of miss it is. */
+function styleMiss(frame: Frame, prop: string, got: string, want: Expectation): "style" | "unwanted" | null {
+    if (want.not !== undefined && equalsOne(frame, prop, got, wants(want.not))) return "unwanted";
+    if (want.match !== undefined) return new RegExp(want.match, "i").test(got) ? null : "style";
+    if (want.is !== undefined) return equalsOne(frame, prop, got, wants(want.is)) ? null : "style";
+    return null;
+}
+
+/** What a failed check asks for, for the message: the check's own wording before a bare pattern. */
+function describeWant(want: Expectation & { want?: string }): string {
+    if (want.want !== undefined) return want.want;
+    if (want.match !== undefined) return `/${want.match}/`;
+    return wants(want.is).join(" | ");
+}
+
+function styleFailure(
+    frame: Frame,
+    sel: string,
+    prop: string,
+    got: string,
+    check: Expectation & { want?: string },
+): CheckResult {
+    const miss = styleMiss(frame, prop, got, check);
+    if (miss === null) return PASS;
+    const shown = PLAIN_COLOR.test(prop) ? asHex(got) : got;
+    if (miss === "unwanted") return fail({ code: "unwanted", sel, prop, got: shown });
+    return fail({ code: "style", sel, prop, got: shown, want: describeWant(check) });
+}
+
+/**
+ * An opaque `rgb(27, 27, 31)` as `#1b1b1f`: tasks name their colours in hex, and the learner should be
+ * able to compare "is" and "wanted" at a glance; no colour at all reads `transparent`. Anything else
+ * (half see-through, oklch, ...) stays as it is.
+ */
+export function asHex(value: string): string {
+    if (value === "rgba(0, 0, 0, 0)") return "transparent";
+    const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(value);
+    if (!rgb) return value;
+    return `#${rgb
+        .slice(1, 4)
+        .map(channel => Number(channel).toString(16).padStart(2, "0"))
+        .join("")}`;
 }
 
 // ── Geometry ───────────────────────────────────────────────────────────────────────────────────────
@@ -276,23 +340,63 @@ const STATE_CLASS: Readonly<Record<PseudoState, string>> = {
     "focus-within": "__fm-focus-within",
 };
 
-/** The stylesheet text with `:hover` and friends turned into classes, and hover-only media made universal. */
+/**
+ * The stylesheet text with `:hover` and friends turned into classes, and hover-only media made universal.
+ * A colon behind a backslash is part of a class name (Tailwind's `.md\:hover\:bg-sky-500`), not a
+ * pseudo-class, and stays as it is.
+ */
 export function emulateStates(css: string): string {
+    const swap = (pattern: RegExp, cls: string) => (text: string) =>
+        text.replace(pattern, (found, escaped: string) => (escaped ? found : cls));
+    return [
+        swap(/(\\?):focus-visible/g, ".__fm-focus-visible"),
+        swap(/(\\?):focus-within/g, ".__fm-focus-within"),
+        swap(/(\\?):focus(?![-\w])/g, ".__fm-focus"),
+        swap(/(\\?):hover(?![-\w])/g, ".__fm-hover"),
+        swap(/(\\?):active(?![-\w])/g, ".__fm-active"),
+    ].reduce((text, apply) => apply(text), css.replace(/\((?:any-)?hover:\s*hover\)/g, ALWAYS));
+}
+
+const ALWAYS = "(min-width: 0px)";
+const NEVER = "(max-width: 0px)";
+
+/**
+ * The stylesheet text with the learner's own system settings taken out: dark mode and "reduce motion"
+ * are graded as light and "no preference", and `em`/`rem` in a media query count 16px, whatever the
+ * device says. Without this a correct answer fails on a phone that asks for less motion (its
+ * `transition: none` rule applies), on a laptop in dark mode (its `dark:` colours apply) or in a
+ * browser set to large text (Tailwind's `md:` at `48rem` moves from 768px to 960px). The preview itself
+ * keeps following the real settings.
+ */
+export function neutralMedia(css: string): string {
     return css
-        .replace(/\((?:any-)?hover:\s*hover\)/g, "(min-width: 0px)")
-        .replace(/:focus-visible/g, ".__fm-focus-visible")
-        .replace(/:focus-within/g, ".__fm-focus-within")
-        .replace(/:focus(?![-\w])/g, ".__fm-focus")
-        .replace(/:hover(?![-\w])/g, ".__fm-hover")
-        .replace(/:active(?![-\w])/g, ".__fm-active");
+        .replace(/@media[^{;]*\{/g, prelude =>
+            prelude.replace(/(\d*\.?\d+)r?em\b/g, (_, value: string) => `${Number(value) * 16}px`),
+        )
+        .replace(/\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/g, NEVER)
+        .replace(/\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/g, ALWAYS)
+        .replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g, NEVER)
+        .replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g, ALWAYS);
+}
+
+/** Runs `read` with every stylesheet of the frame rewritten by `rewrite`, and puts the text back. */
+function withSheets<T>(frame: Frame, rewrite: (css: string) => string, read: () => T): T {
+    const sheets = [...frame.doc.querySelectorAll("style")];
+    const originals = sheets.map(sheet => sheet.textContent ?? "");
+    const changed = originals.map(rewrite);
+    sheets.forEach((sheet, index) => {
+        if (changed[index] !== originals[index]) sheet.textContent = changed[index] ?? "";
+    });
+    try {
+        return read();
+    } finally {
+        sheets.forEach((sheet, index) => {
+            if (changed[index] !== originals[index]) sheet.textContent = originals[index] ?? "";
+        });
+    }
 }
 
 function withState<T>(frame: Frame, state: PseudoState, targets: Element[], read: () => T): T {
-    const sheets = [...frame.doc.querySelectorAll("style")];
-    const originals = sheets.map(sheet => sheet.textContent ?? "");
-    sheets.forEach((sheet, index) => {
-        sheet.textContent = emulateStates(originals[index] ?? "");
-    });
     const cls = STATE_CLASS[state];
     const marked: Element[] = [];
     for (const target of targets) {
@@ -316,12 +420,9 @@ function withState<T>(frame: Frame, state: PseudoState, targets: Element[], read
     // The focus-within marks above need removing by their own class.
     const touched = marked.map(el => [el, [...el.classList].filter(name => name.startsWith("__fm-"))] as const);
     try {
-        return read();
+        return withSheets(frame, emulateStates, read);
     } finally {
         for (const [el, names] of touched) el.classList.remove(...names);
-        sheets.forEach((sheet, index) => {
-            sheet.textContent = originals[index] ?? "";
-        });
     }
 }
 
@@ -363,15 +464,7 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
                 withoutMotion(frame, check.prop, () => {
                     const el = pick(frame, check.sel, check.nth);
                     if (isResult(el)) return el;
-                    const got = styleOf(frame, el, check.prop);
-                    if (styleMatches(frame, check.prop, got, check.is, check.match)) return PASS;
-                    return fail({
-                        code: "style",
-                        sel: check.sel,
-                        prop: check.prop,
-                        got,
-                        want: describeWant(check.is, check.match),
-                    });
+                    return styleFailure(frame, check.sel, check.prop, styleOf(frame, el, check.prop), check);
                 }),
             );
         case "num":
@@ -379,9 +472,21 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
                 withoutMotion(frame, check.prop, () => {
                     const el = pick(frame, check.sel, check.nth);
                     if (isResult(el)) return el;
-                    const got = parsePx(styleOf(frame, el, check.prop));
-                    if (!Number.isNaN(got) && numMatches(got, check.value)) return PASS;
-                    return fail({ code: "num", sel: check.sel, prop: check.prop, got, want: describeNum(check.value) });
+                    const raw = styleOf(frame, el, check.prop);
+                    const got = parsePx(raw);
+                    const want = describeNum(check.value);
+                    // A keyword (`auto`, `normal`, `none`) is not a number: say what it is, not "NaN".
+                    if (Number.isNaN(got)) {
+                        return fail({
+                            code: "style",
+                            sel: check.sel,
+                            prop: check.prop,
+                            got: raw,
+                            want: `${want}${unitOf(check.prop)}`,
+                        });
+                    }
+                    if (numMatches(got, check.value)) return PASS;
+                    return fail({ code: "num", sel: check.sel, prop: check.prop, got, want });
                 }),
             );
         case "box":
@@ -414,9 +519,16 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
                 const b = pick(frame, check.b);
                 if (isResult(b)) return b;
                 const outcome = relationHolds(check.rel, boxOf(frame, a), boxOf(frame, b), check.value);
-                return outcome.ok
-                    ? PASS
-                    : fail({ code: "rel", a: check.a, b: check.b, rel: check.rel, got: outcome.got });
+                if (outcome.ok) return PASS;
+                const measured = check.rel === "gap-x" || check.rel === "gap-y";
+                return fail({
+                    code: "rel",
+                    a: check.a,
+                    b: check.b,
+                    rel: check.rel,
+                    got: outcome.got,
+                    ...(measured && check.value !== undefined ? { want: describeNum(check.value) } : {}),
+                });
             });
         case "state":
             return atViewport(frame, check.at, () => {
@@ -424,15 +536,13 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
                 if (isResult(el)) return el;
                 return withState(frame, check.state, [el], () =>
                     withoutMotion(frame, check.prop, () => {
-                        const got = styleOf(frame, el, check.prop);
-                        if (styleMatches(frame, check.prop, got, check.is, check.match)) return PASS;
-                        return fail({
-                            code: "style",
-                            sel: `${check.sel}:${check.state}`,
-                            prop: check.prop,
-                            got,
-                            want: describeWant(check.is, check.match),
-                        });
+                        return styleFailure(
+                            frame,
+                            `${check.sel}:${check.state}`,
+                            check.prop,
+                            styleOf(frame, el, check.prop),
+                            check,
+                        );
                     }),
                 );
             });
@@ -442,6 +552,10 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
             const names = new Set(el.classList);
             for (const name of check.has ?? []) {
                 if (!names.has(name)) return fail({ code: "class", sel: check.sel, class: name, has: false });
+            }
+            const [first] = check.anyOf ?? [];
+            if (first !== undefined && !check.anyOf?.some(name => names.has(name))) {
+                return fail({ code: "class", sel: check.sel, class: first, has: false });
             }
             for (const name of check.lacks ?? []) {
                 if (names.has(name)) return fail({ code: "class", sel: check.sel, class: name, has: true });
@@ -486,14 +600,25 @@ export function evaluate(frame: Frame, check: Check): CheckResult {
 export function runChecks(el: HTMLIFrameElement, checks: readonly Check[], base?: Viewport): CheckResult[] {
     const frame = frameOf(el);
     if (!frame) return checks.map(() => fail({ code: "missing", sel: "body" }));
-    return checks.map(check => {
-        try {
-            // A check without its own size is laid out at the level's preview width.
-            return atViewport(frame, base, () => evaluate(frame, check));
-        } catch {
-            return fail({ code: "selector", sel: "?" });
-        }
-    });
+    // Graded as light mode with motion allowed, so the learner's own system settings can not fail an answer.
+    return withSheets(frame, neutralMedia, () =>
+        checks.map(check => {
+            try {
+                // A check without its own size is laid out at the level's preview width.
+                const result = atViewport(frame, base, () => evaluate(frame, check));
+                if (result.ok) return result;
+                const nth = "nth" in check ? (check.nth ?? 0) : 0;
+                const at = "at" in check ? check.at?.width : undefined;
+                return fail({
+                    ...result.failure,
+                    ...(nth > 0 ? { nth: nth + 1 } : {}),
+                    ...(at !== undefined && at !== base?.width ? { at } : {}),
+                });
+            } catch {
+                return fail({ code: "selector", sel: "?" });
+            }
+        }),
+    );
 }
 
 export interface TaskResult {

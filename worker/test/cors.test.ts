@@ -158,6 +158,54 @@ describe("reading a JSON body", () => {
         });
     });
 
+    // The limit is in bytes. Counted in characters, a body of three-byte characters passed at three
+    // times the limit whenever it came without a length.
+    it("counts the limit in bytes, not in characters", async () => {
+        const wide = JSON.stringify({ padding: "\u20ac".repeat(Math.ceil(MAX_BODY_BYTES / 3)) });
+        expect(wide.length).toBeLessThan(MAX_BODY_BYTES);
+        expect(new TextEncoder().encode(wide).byteLength).toBeGreaterThan(MAX_BODY_BYTES);
+        expect(await readJsonBody(post(wide))).toEqual({ ok: false, error: "payload_too_large" });
+
+        const fits = JSON.stringify({ padding: "\u20ac".repeat(1000) });
+        expect(await readJsonBody(post(fits))).toEqual({ ok: true, value: JSON.parse(fits) });
+    });
+
+    // A body sent in pieces declares no length. It is measured while it arrives and dropped at the
+    // limit, instead of being buffered whole and measured afterwards.
+    it("stops reading a streamed body at the limit", async () => {
+        let pulled = 0;
+        const endless = new ReadableStream<Uint8Array>({
+            pull(controller) {
+                pulled += 1;
+                controller.enqueue(new Uint8Array(4096).fill(0x20));
+            },
+        });
+        const request = new Request("https://gitmastery-accounts.workers.dev/v1/sync", {
+            method: "POST",
+            body: endless,
+            duplex: "half",
+        } as RequestInit);
+        expect(await readJsonBody(request)).toEqual({ ok: false, error: "payload_too_large" });
+        expect(pulled).toBeLessThan(MAX_BODY_BYTES / 4096 + 4);
+    });
+
+    it("reads a body that arrives in pieces", async () => {
+        const pieces = ['{"lev', 'els":[', "]}"].map(piece => new TextEncoder().encode(piece));
+        const body = new ReadableStream<Uint8Array>({
+            pull(controller) {
+                const next = pieces.shift();
+                if (next) controller.enqueue(next);
+                else controller.close();
+            },
+        });
+        const request = new Request("https://gitmastery-accounts.workers.dev/v1/sync", {
+            method: "POST",
+            body,
+            duplex: "half",
+        } as RequestInit);
+        expect(await readJsonBody(request)).toEqual({ ok: true, value: { levels: [] } });
+    });
+
     it("tells a body that is not JSON from one that is too large", async () => {
         expect(await readJsonBody(post("{levels:"))).toEqual({ ok: false, error: "malformed" });
         expect(await readJsonBody(post(""))).toEqual({ ok: false, error: "malformed" });

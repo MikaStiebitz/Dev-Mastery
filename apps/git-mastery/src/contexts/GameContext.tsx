@@ -38,6 +38,7 @@ import { EXAM_RULES } from "~/lib/exam/rules";
 import { getKeptCertificates } from "~/lib/exam/status";
 import { seasonalBonus } from "~/lib/seasonalEvents";
 import { noteLevelCommand, noteLevelMistake } from "~/lib/levelTelemetry";
+import { toStageKey } from "~/lib/stageIds";
 
 const GameContext = createContext<GameContextProps | undefined>(undefined);
 
@@ -81,14 +82,27 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const hasSoundPack = progressManager.getPurchasedItems().includes("victory-sound");
     const { playSound } = useSoundManager(hasSoundPack);
 
-    const [currentStage, setCurrentStage] = useState<string>(progressManager.getProgress().currentStage);
+    const [currentStage, setCurrentStage] = useState<string>(() =>
+        toStageKey(progressManager.getProgress().currentStage),
+    );
     const [currentLevel, setCurrentLevel] = useState<number>(progressManager.getProgress().currentLevel);
     const [isLevelCompleted, setIsLevelCompleted] = useState<boolean>(
         progressManager.isLevelCompleted(currentStage, currentLevel),
     );
-    const [terminalOutput, setTerminalOutput] = useState<string[]>([
+    // "Level 2 of TeamWork started" printed the storage key; the line names the stage the way the
+    // level header and the stage map do.
+    const levelStartedLine = useCallback(
+        (stage: string, level: number) => {
+            const nameKey = levelManager.getStage(stage)?.name;
+            return t("terminal.levelStarted")
+                .replace("{level}", level.toString())
+                .replace("{stage}", nameKey ? t(nameKey) : stage);
+        },
+        [levelManager, t],
+    );
+    const [terminalOutput, setTerminalOutput] = useState<string[]>(() => [
         t("terminal.welcome"),
-        t("terminal.levelStarted").replace("{level}", currentLevel.toString()).replace("{stage}", currentStage),
+        levelStartedLine(currentStage, currentLevel),
     ]);
     const [isCommitDialogOpen, setIsCommitDialogOpen] = useState<boolean>(false);
 
@@ -217,8 +231,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
      */
     const [patchRequest, setPatchRequest] = useState<{ session: PatchSession; playground: boolean } | null>(null);
 
-    const GIT_SIMULATION_WARNING =
-        "⚠️ Note: This is a simplified Git simulation for learning purposes. Some commands may behave differently than in real Git.";
+    const GIT_SIMULATION_WARNING = t("terminal.simulationNote");
 
     // Combined getter/setter for file editor state
     const isFileEditorOpen = isLevelFileEditorOpen || isPlaygroundFileEditorOpen;
@@ -341,7 +354,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Reset the terminal output
         setTerminalOutput([
             t("terminal.welcome"),
-            t("terminal.levelStarted").replace("{level}", currentLevel.toString()).replace("{stage}", currentStage),
+            levelStartedLine(currentStage, currentLevel),
             GIT_SIMULATION_WARNING,
         ]);
 
@@ -356,9 +369,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Load saved progress on mount
     useEffect(() => {
         const savedProgress = progressManager.getProgress();
-        setCurrentStage(savedProgress.currentStage);
+        // A save written through a lowercase `?stage=teamwork` link holds the id, not the key
+        // progress is stored under; read it as the key, or its levels never count as done.
+        const savedStage = toStageKey(savedProgress.currentStage);
+        setCurrentStage(savedStage);
         setCurrentLevel(savedProgress.currentLevel);
-        setIsLevelCompleted(progressManager.isLevelCompleted(savedProgress.currentStage, savedProgress.currentLevel));
+        setIsLevelCompleted(progressManager.isLevelCompleted(savedStage, savedProgress.currentLevel));
     }, [progressManager]);
 
     // Process a command and update the state
@@ -391,13 +407,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (command.trim() === "next") {
             // Playground mode: next command is disabled
             if (isPlaygroundMode) {
-                setTerminalOutput(prev => [...prev, "The 'next' command is not available in Playground mode."]);
+                setTerminalOutput(prev => [...prev, t("terminal.nextNotInPlayground")]);
                 return;
             }
 
             // Normal mode: level not complete
             if (!isLevelCompleted) {
-                setTerminalOutput(prev => [...prev, "You must complete the level before using 'next'."]);
+                setTerminalOutput(prev => [...prev, t("terminal.nextNeedsCompletion")]);
                 return;
             }
 
@@ -413,7 +429,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 const fileName = args[1] ?? "";
 
                 // Add nano command output
-                setTerminalOutput(prev => [...prev, `Opening ${fileName} in editor...`]);
+                setTerminalOutput(prev => [...prev, t("terminal.openingEditor").replace("{file}", fileName)]);
 
                 // Then open the file editor
                 openEditorFor(command.trim(), fileName, isPlaygroundMode);
@@ -641,7 +657,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                 setTerminalOutput([
                     t("terminal.welcome"),
-                    t("terminal.levelStarted").replace("{level}", levelId.toString()).replace("{stage}", stageId),
+                    levelStartedLine(stageId, levelId),
                 ]);
 
                 // Close any open editor when switching levels
@@ -876,7 +892,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLevelCompleted(false);
         setTerminalOutput([
             t("terminal.levelReset"),
-            t("terminal.levelStarted").replace("{level}", currentLevel.toString()).replace("{stage}", currentStage),
+            levelStartedLine(currentStage, currentLevel),
         ]);
 
         // Close any open editor when resetting the level
@@ -903,7 +919,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setTerminalOutput([
             t("terminal.progressReset"),
-            t("terminal.levelStarted").replace("{level}", defaultLevel.toString()).replace("{stage}", defaultStage),
+            levelStartedLine(defaultStage, defaultLevel),
         ]);
 
         // Close any open editor when resetting all progress
@@ -956,8 +972,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             // If level changed, set up the environment and update state
             if (levelChanged) {
-                console.log(`Loading level from URL: ${stageId}-${levelId}`);
-
                 // First set up the environment
                 levelManager.setupLevel(stageId, levelId, fileSystem, gitRepository);
                 clearGraphStep();
@@ -983,7 +997,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // This fixes the issue where terminal shows previous level after navigation
             setTerminalOutput([
                 t("terminal.welcome"),
-                t("terminal.levelStarted").replace("{level}", levelId.toString()).replace("{stage}", stageId),
+                levelStartedLine(stageId, levelId),
             ]);
         },
         [
@@ -996,6 +1010,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             commandProcessor,
             clearGraphStep,
             t,
+            levelStartedLine,
         ],
     );
 

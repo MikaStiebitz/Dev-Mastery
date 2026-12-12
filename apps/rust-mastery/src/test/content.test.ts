@@ -67,6 +67,15 @@ describe("the course content", () => {
         }
     });
 
+    it("keeps code marks out of titles, which buttons, the course map and the browser tab show as plain text", () => {
+        for (const course of COURSES) {
+            for (const text of [course.title, ...course.levels.map(level => level.title)]) {
+                expect(text.en, text.en).not.toContain("`");
+                expect(text.de, text.de).not.toContain("`");
+            }
+        }
+    });
+
     describe("every task is solvable and checkable", () => {
         for (const { entry, task } of tasks) {
             it(`${entry.level.id}/${task.id} (${task.kind}) accepts its own solution`, () => {

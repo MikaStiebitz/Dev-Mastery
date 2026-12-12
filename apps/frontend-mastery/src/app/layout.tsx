@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { OfflineRoot } from "~/components/OfflineRoot";
 import { PlacementRoot } from "~/components/PlacementRoot";
@@ -25,7 +26,11 @@ export const metadata: Metadata = {
         "css, tailwind, learn css, flexbox, grid, responsive design, css battle, frontend, tailwind v4, container queries",
     icons: [
         { rel: "icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/icon.svg`, type: "image/svg+xml" },
-        { rel: "apple-touch-icon", url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/apple-touch-icon.png`, sizes: "180x180" },
+        {
+            rel: "apple-touch-icon",
+            url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/apple-touch-icon.png`,
+            sizes: "180x180",
+        },
     ],
     openGraph: {
         title: en["meta.title"],
@@ -61,6 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <PlacementRoot />
                     <OfflineRoot />
                     <AccountRoot>{children}</AccountRoot>
+                    <SeasonalDecor />
                 </LanguageProvider>
             </body>
         </html>

@@ -78,6 +78,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`rx.iter()` ends when the sender is dropped, which happens when the thread finishes.",
+                    "`rx.iter()` endet, wenn der Sender freigegeben wird, also wenn der Thread fertig ist.",
+                ),
                 explain: L(
                     "The thread sends 10, 20, 30 and ends, dropping `tx`. `rx.iter()` yields the messages in order and stops once all senders are gone.",
                     "Der Thread sendet 10, 20, 30 und endet, wobei er `tx` freigibt. `rx.iter()` liefert die Nachrichten der Reihe nach und hört auf, sobald alle Sender weg sind.",
@@ -102,17 +106,28 @@ fn main() {
                 answer: [10],
                 error: code(r`
 error[E0382]: borrow of moved value: §text§
-  --> src/main.rs:10:44
+  --> src/main.rs:10:43
    |
-6  |     let text = String::from("hi");
+ 6 |     let text = String::from("hi");
    |         ---- move occurs because §text§ has type §String§, which does not implement the §Copy§ trait
-7  |     thread::spawn(move || {
+ 7 |     thread::spawn(move || {
    |                   ------- value moved into closure here
-8  |         tx.send(text).unwrap();
+ 8 |         tx.send(text).unwrap();
    |                 ---- variable moved due to use in closure
-9  |     });
+ 9 |     });
 10 |     println!("{} {}", rx.recv().unwrap(), text);
    |                                           ^^^^ value borrowed here after move`),
+                wrong: {
+                    7: L(
+                        "The `move` closure is allowed. The error is using `text` after it.",
+                        "Die `move`-Closure ist erlaubt. Der Fehler ist, `text` danach zu benutzen.",
+                    ),
+                    8: L(
+                        "Sending `text` is fine: the closure owns it by then.",
+                        "`text` zu senden ist in Ordnung: Es gehört dann schon der Closure.",
+                    ),
+                },
+                hint: L("The closure is `move`. Where does `text` go?", "Die Closure ist `move`. Wohin geht `text`?"),
                 explain: L(
                     "`send` moves the `String` into the channel, and the `move` closure had already taken `text` into the thread. After that, `main` no longer owns it. That is the design: nobody can use a message after sending it.",
                     "`send` verschiebt den `String` in den Kanal, und die `move`-Closure hatte `text` schon in den Thread genommen. Danach besitzt `main` ihn nicht mehr. Das ist Absicht: Niemand kann eine Nachricht nach dem Senden noch benutzen.",
@@ -159,6 +174,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "The guard `g` unlocks the mutex at the end of the inner block.",
+                    "Der Wächter `g` entsperrt den Mutex am Ende des inneren Blocks.",
+                ),
                 explain: L(
                     "The guard unlocks the mutex when it is dropped, here at the end of the inner block. Then `lock()` succeeds again and prints the new value 2.",
                     "Der Wächter entsperrt den Mutex beim Freigeben, hier am Ende des inneren Blocks. Dann gelingt `lock()` wieder und gibt den neuen Wert 2 aus.",
@@ -188,6 +207,24 @@ fn main() {
                     { accept: ["Arc"], choices: ["Rc", "Arc", "Box", "Cell"] },
                     { accept: ["Arc"], choices: ["Rc", "Arc", "Box", "Cell"] },
                 ],
+                wrong: {
+                    Rc: L(
+                        "`Rc` must not cross threads: its counter is not atomic.",
+                        "`Rc` darf nicht über Threads hinweg: Sein Zähler ist nicht atomar.",
+                    ),
+                    Box: L(
+                        "A `Box` has one owner and no `clone` that shares the value.",
+                        "Ein `Box` hat einen Eigentümer und kein `clone`, das den Wert teilt.",
+                    ),
+                    Cell: L(
+                        "`Cell` is for one thread and does not share ownership.",
+                        "`Cell` ist für einen Thread und teilt kein Eigentum.",
+                    ),
+                },
+                hint: L(
+                    "`Rc` is not `Send`. Look at the `use` line for its thread-safe counterpart.",
+                    "`Rc` ist nicht `Send`. In der `use`-Zeile steht das Gegenstück, das für Threads sicher ist.",
+                ),
                 explain: L(
                     "`Arc` is `Rc` with atomic counting and is `Send`. `Mutex` then gives safe mutable access. `Rc` would be rejected as soon as it crosses into the thread.",
                     "`Arc` ist `Rc` mit atomarem Zählen und ist `Send`. `Mutex` gibt dann sicheren veränderlichen Zugriff. `Rc` würde abgelehnt, sobald es in den Thread übergeht.",
@@ -237,6 +274,10 @@ fn main() {
                         why: L("The compiler enforces it, always.", "Der Compiler erzwingt es, immer."),
                     },
                 ],
+                hint: L(
+                    "Look at the signature: `send(&self, t: T)`. The value is passed by value.",
+                    "Sieh dir die Signatur an: `send(&self, t: T)`. Der Wert wird als Wert übergeben.",
+                ),
                 explain: L(
                     "Ownership transfer is what makes message passing safe: after sending, only the receiver can touch the data, so there is nothing to race on.",
                     "Die Eigentumsübertragung macht Nachrichtenversand sicher: Nach dem Senden kann nur der Empfänger die Daten anfassen, also gibt es nichts, worum ein Rennen stattfinden könnte.",
@@ -306,8 +347,21 @@ error[E0106]: missing lifetime specifier
 help: consider introducing a named lifetime parameter
   |
 1 ~ struct Excerpt<'a> {
-2 ~     part: &'a str,
-  |`),
+2 ~     part: &'a str,`),
+                wrong: {
+                    1: L(
+                        "The struct header is where the fix goes, but the compiler points at the reference without a lifetime.",
+                        "In den Kopf des Structs kommt zwar die Korrektur, der Compiler zeigt aber auf die Referenz ohne Lebensdauer.",
+                    ),
+                    6: L(
+                        "A string literal is a perfectly good `&str`.",
+                        "Ein String-Literal ist ein einwandfreies `&str`.",
+                    ),
+                },
+                hint: L(
+                    "A struct that holds a reference must say how long that reference lives.",
+                    "Ein Struct, das eine Referenz hält, muss sagen, wie lange diese Referenz lebt.",
+                ),
                 explain: L(
                     "A reference stored in a struct needs a name for its lifetime, so the compiler can check that no `Excerpt` outlives the text. Write `struct Excerpt<'a> { part: &'a str }`.",
                     "Eine in einem Struct gespeicherte Referenz braucht einen Namen für ihre Lebensdauer, damit der Compiler prüfen kann, dass kein `Excerpt` den Text überlebt. Schreibe `struct Excerpt<'a> { part: &'a str }`.",
@@ -317,8 +371,8 @@ help: consider introducing a named lifetime parameter
                 id: "t2",
                 kind: "fix",
                 prompt: L(
-                    "Replace lines 1–4 so `make` returns something that stays valid.",
-                    "Ersetze die Zeilen 1–4, sodass `make` etwas zurückgibt, das gültig bleibt.",
+                    "Replace lines 1 to 4 so `make` returns something that stays valid.",
+                    "Ersetze die Zeilen 1 bis 4, sodass `make` etwas zurückgibt, das gültig bleibt.",
                 ),
                 code: code(r`
 fn make() -> &'static str {
@@ -347,7 +401,7 @@ error[E0106]: missing lifetime specifier
   |              ^ expected named lifetime parameter
   |
   = help: this function's return type contains a borrowed value, but there is no value for it to be borrowed from
-help: consider using the §'static§ lifetime, but this is likely not what you want
+help: consider using the §'static§ lifetime, but this is uncommon unless you're returning a borrowed value from a §const§ or a §static§
   |
 1 | fn make() -> &'static String {
   |               +++++++`),
@@ -366,6 +420,10 @@ error[E0515]: cannot return value referencing local variable §s§
                     },
                     { code: 'fn make() -> String {\n    let s = String::from("temp");\n    s\n}', ok: true },
                 ],
+                hint: L(
+                    "`s` is dropped when `make` returns. A reference to it cannot leave the function. What can?",
+                    "`s` wird freigegeben, wenn `make` zurückkehrt. Eine Referenz darauf kann die Funktion nicht verlassen. Was kann es?",
+                ),
                 explain: L(
                     "`s` is dropped when `make` returns, so no reference to it can leave the function. Return the `String` itself: ownership moves to the caller, which is exactly what a move is for.",
                     "`s` wird freigegeben, wenn `make` zurückkehrt, also kann keine Referenz darauf die Funktion verlassen. Gib den `String` selbst zurück: Das Eigentum wandert zum Aufrufer, wofür ein Move gedacht ist.",
@@ -409,6 +467,10 @@ error[E0515]: cannot return value referencing local variable §s§
                         ),
                     },
                 ],
+                hint: L(
+                    "`'static` is a bound on the references inside `T`. An owned `String` has none.",
+                    "`'static` ist ein Bound für die Referenzen in `T`. Ein eigener `String` hat keine.",
+                ),
                 explain: L(
                     "`thread::spawn` requires `'static` closures: they may not borrow from the caller. An owned `String` qualifies, a `&String` borrowed from a local does not.",
                     "`thread::spawn` verlangt `'static`-Closures: Sie dürfen nicht vom Aufrufer borgen. Ein besessener `String` erfüllt das, ein von einer lokalen Variable geborgter `&String` nicht.",
@@ -437,6 +499,24 @@ fn main() {
     println!("{}", e.part());
 }`),
                 blanks: [{ accept: ["<'a>"], choices: ["<'a>", "<a>", "<'static>", "'a"] }],
+                wrong: {
+                    "<a>": L(
+                        "`<a>` would declare a type parameter. Lifetimes start with an apostrophe.",
+                        "`<a>` würde einen Typ-Parameter deklarieren. Lebensdauern beginnen mit einem Apostroph.",
+                    ),
+                    "<'static>": L(
+                        "`'static` is a fixed lifetime and cannot be declared as a parameter.",
+                        "`'static` ist eine feste Lebensdauer und lässt sich nicht als Parameter deklarieren.",
+                    ),
+                    "'a": L(
+                        "The parameters of an `impl` go in angle brackets.",
+                        "Die Parameter eines `impl` stehen in spitzen Klammern.",
+                    ),
+                },
+                hint: L(
+                    "The `impl` uses `'a` in `Excerpt<'a>`. A lifetime has to be declared before it is used.",
+                    "Das `impl` benutzt `'a` in `Excerpt<'a>`. Eine Lebensdauer muss deklariert werden, bevor man sie benutzt.",
+                ),
                 explain: L(
                     "The impl must declare the lifetime it uses: `impl<'a> Excerpt<'a>`. It is a parameter like a generic type, written once after `impl`.",
                     "Das impl muss die verwendete Lifetime deklarieren: `impl<'a> Excerpt<'a>`. Sie ist ein Parameter wie ein generischer Typ und steht einmal hinter `impl`.",
@@ -497,6 +577,10 @@ impl Parser {
                         ),
                     },
                 ],
+                hint: L(
+                    "When a method takes `&self`, the elision rules have a favourite.",
+                    "Wenn eine Methode `&self` nimmt, haben die Elisionsregeln einen Favoriten.",
+                ),
                 explain: L(
                     "Elision rule 3: in a method with `&self` or `&mut self`, every elided output lifetime is the lifetime of `self`. That is why most getters need no annotations.",
                     "Elisionsregel 3: In einer Methode mit `&self` oder `&mut self` ist jede elidierte Ausgabe-Lifetime die von `self`. Darum brauchen die meisten Getter keine Annotationen.",
@@ -577,6 +661,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`unsafe` unlocks a few extra operations. It turns nothing off.",
+                    "`unsafe` schaltet ein paar zusätzliche Operationen frei. Es schaltet nichts ab.",
+                ),
                 explain: L(
                     '`unsafe` means "I, the programmer, promise this is sound" for exactly five operations. Using a moved value or a mismatched type is still an error inside it.',
                     "`unsafe` heißt „ich, der Programmierer, verspreche, dass das korrekt ist“ für genau fünf Operationen. Einen verschobenen Wert oder einen falschen Typ zu nutzen bleibt auch darin ein Fehler.",
@@ -602,6 +690,16 @@ error[E0133]: dereference of raw pointer is unsafe and requires unsafe function 
   |             ^^ dereference of raw pointer
   |
   = note: raw pointers may be null, dangling or unaligned; they can violate aliasing rules and cause data races: all of these are undefined behavior`),
+                wrong: {
+                    3: L(
+                        "Casting a reference to a raw pointer is safe code.",
+                        "Eine Referenz in einen rohen Zeiger umzuwandeln ist sicherer Code.",
+                    ),
+                },
+                hint: L(
+                    "Creating a raw pointer is safe. Something else you do with it is not.",
+                    "Einen rohen Zeiger zu erzeugen ist sicher. Etwas anderes, das man damit tut, ist es nicht.",
+                ),
                 explain: L(
                     "Creating a raw pointer (line 3) is safe; reading through it is not, because the compiler cannot know whether it still points to valid memory. Wrap just that line in `unsafe { … }`.",
                     "Einen rohen Zeiger zu erzeugen (Zeile 3) ist sicher; durch ihn zu lesen nicht, weil der Compiler nicht wissen kann, ob er noch auf gültigen Speicher zeigt. Packe genau diese Zeile in `unsafe { … }`.",
@@ -644,9 +742,13 @@ fn main() {
                         why: L("`expr` is exactly the fragment for that.", "`expr` ist genau das Fragment dafür."),
                     },
                 ],
+                hint: L(
+                    "`$x:expr` takes the whole expression `3 + 1` as one unit. It is not pasted in as text.",
+                    "`$x:expr` nimmt den ganzen Ausdruck `3 + 1` als Einheit. Er wird nicht als Text eingefügt.",
+                ),
                 explain: L(
-                    "`$x:expr` captures `3 + 1` as one expression node, so the expansion is `(3 + 1) * (3 + 1)` = 16. Rust macros are hygienic about grouping, unlike text-substituting C macros.",
-                    "`$x:expr` fängt `3 + 1` als einen Ausdrucksknoten ein, die Expansion ist also `(3 + 1) * (3 + 1)` = 16. Rust-Makros sind bei der Gruppierung hygienisch, anders als textersetzende C-Makros.",
+                    "`$x:expr` captures `3 + 1` as one expression node, so the expansion is `(3 + 1) * (3 + 1)` = 16. A Rust macro works on syntax, not on text, so an argument can never fall apart the way it does in a C macro.",
+                    "`$x:expr` fängt `3 + 1` als einen Ausdrucksknoten ein, die Expansion ist also `(3 + 1) * (3 + 1)` = 16. Ein Rust-Makro arbeitet auf Syntax, nicht auf Text; ein Argument kann also nie zerfallen wie in einem C-Makro.",
                 ),
             },
             {
@@ -666,6 +768,21 @@ fn main() {
     println!("{n}");
 }`),
                 blanks: [{ accept: ["unsafe"], choices: ["unsafe", "mut", "raw", "extern"] }],
+                wrong: {
+                    mut: L(
+                        "`mut` makes a binding changeable. It does not start a block.",
+                        "`mut` macht eine Bindung veränderlich. Es leitet keinen Block ein.",
+                    ),
+                    raw: L("`raw` does not start a block.", "`raw` leitet keinen Block ein."),
+                    extern: L(
+                        "`extern` declares functions from other languages.",
+                        "`extern` deklariert Funktionen aus anderen Sprachen.",
+                    ),
+                },
+                hint: L(
+                    "Dereferencing a raw pointer is one of the operations the compiler cannot check for you.",
+                    "Einen rohen Zeiger zu dereferenzieren gehört zu den Operationen, die der Compiler nicht für dich prüfen kann.",
+                ),
                 explain: L(
                     "`unsafe { … }` marks the few lines whose soundness you vouch for. Here it is sound: `p` points to the live variable `n`.",
                     "`unsafe { … }` kennzeichnet die wenigen Zeilen, für deren Korrektheit du einstehst. Hier ist es korrekt: `p` zeigt auf die lebende Variable `n`.",
@@ -706,6 +823,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Think about who has to uphold the rules: every caller, or one place?",
+                    "Überlege, wer die Regeln einhalten muss: jeder Aufrufer oder eine einzige Stelle?",
+                ),
                 explain: L(
                     "A safe abstraction confines the danger: if the module upholds its invariant, no safe code outside can cause undefined behaviour. `Vec`, `Rc` and `Mutex` are built this way.",
                     "Eine sichere Abstraktion begrenzt die Gefahr: Hält das Modul seine Invariante, kann kein sicherer Code außerhalb undefiniertes Verhalten auslösen. `Vec`, `Rc` und `Mutex` sind so gebaut.",
@@ -778,6 +899,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Ask for the least you need: the function only reads, and a slice also accepts arrays.",
+                    "Verlange nur, was du brauchst: Die Funktion liest nur, und ein Slice nimmt auch Arrays an.",
+                ),
                 explain: L(
                     "`&[i32]` accepts `&vec`, `&array` and `&v[1..]`, borrows read-only and keeps the caller's data. Clippy flags `&Vec<T>` parameters for this reason (`ptr_arg`).",
                     "`&[i32]` akzeptiert `&vec`, `&array` und `&v[1..]`, borgt nur lesend und lässt die Daten des Aufrufers in Ruhe. Clippy beanstandet deshalb `&Vec<T>`-Parameter (`ptr_arg`).",
@@ -792,7 +917,7 @@ fn main() {
                 code: code(r`
 use std::borrow::Cow;
 
-fn clean(s: &str) -> Cow<str> {
+fn clean(s: &str) -> Cow<'_, str> {
     if s.contains(' ') {
         Cow::Owned(s.replace(' ', "_"))
     } else {
@@ -830,6 +955,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`Cow` only allocates when it has to change something. Which input contains a space?",
+                    "`Cow` legt nur dann neuen Speicher an, wenn es etwas ändern muss. Welche Eingabe enthält ein Leerzeichen?",
+                ),
                 explain: L(
                     '`Cow` allocates only when it must: `"a b"` needs a new `String` (`Owned`), `"ab"` is passed through (`Borrowed`).',
                     '`Cow` allokiert nur, wenn nötig: `"a b"` braucht einen neuen `String` (`Owned`), `"ab"` wird durchgereicht (`Borrowed`).',
@@ -872,6 +1001,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "`max_by_key` returns an `Option` with a reference to the element.",
+                    "`max_by_key` liefert ein `Option` mit einer Referenz auf das Element.",
+                ),
                 explain: L(
                     "`map(|w| w.len())` collects the lengths; `max_by_key` finds the element with the greatest key, wrapped in `Some`.",
                     "`map(|w| w.len())` sammelt die Längen; `max_by_key` findet das Element mit dem größten Schlüssel, in `Some` verpackt.",
@@ -907,6 +1040,10 @@ fn main() {
                         ),
                     },
                 ],
+                hint: L(
+                    "Reading should not move the vector, and an index is one more thing to get wrong.",
+                    "Lesen soll den Vektor nicht verschieben, und ein Index ist eine Fehlerquelle mehr.",
+                ),
                 explain: L(
                     "`for x in &v` borrows each element without index arithmetic: no off-by-one errors and no bounds checks to optimise away.",
                     "`for x in &v` borgt jedes Element ohne Index-Rechnung: keine Off-by-one-Fehler und keine Grenzprüfungen, die wegoptimiert werden müssten.",
@@ -921,6 +1058,18 @@ fn main() {
                 ),
                 code: "$ cargo __1__",
                 blanks: [{ accept: ["clippy"], choices: ["fmt", "clippy", "doc", "lint"] }],
+                wrong: {
+                    fmt: L(
+                        "`cargo fmt` formats the code. It suggests nothing.",
+                        "`cargo fmt` formatiert den Code. Vorschläge macht es nicht.",
+                    ),
+                    doc: L("`cargo doc` builds the documentation.", "`cargo doc` baut die Dokumentation."),
+                    lint: L("There is no `cargo lint`.", "`cargo lint` gibt es nicht."),
+                },
+                hint: L(
+                    "`cargo fmt` only formats the code. The linter is a separate tool.",
+                    "`cargo fmt` formatiert den Code nur. Der Linter ist ein eigenes Werkzeug.",
+                ),
                 explain: L(
                     "`cargo clippy` runs hundreds of lints (needless clones, `&Vec` parameters, manual loops …). `cargo fmt` only formats, `cargo doc` builds documentation, and `cargo lint` does not exist.",
                     "`cargo clippy` führt hunderte Lints aus (überflüssige Clones, `&Vec`-Parameter, manuelle Schleifen …). `cargo fmt` formatiert nur, `cargo doc` baut Doku, und `cargo lint` gibt es nicht.",

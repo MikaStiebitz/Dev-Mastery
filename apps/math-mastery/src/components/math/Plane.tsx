@@ -1,0 +1,462 @@
+"use client";
+
+import { useId, useMemo, useRef, type PointerEvent, type ReactNode } from "react";
+
+import type { FigureItem, Pt, Tone } from "~/content/types";
+import { evaluate, tryParse, type Node } from "~/lib/math/expr";
+
+/**
+ * The coordinate plane every figure, graph task and the plotter draw on: an SVG with one unit the
+ * same length on both axes, a grid, numbered axes and the figure items on top. Optionally clickable:
+ * a click reports the grid point under the pointer (snapped).
+ */
+
+export type View = readonly [number, number, number, number];
+
+const WIDTH = 600;
+/**
+ * Height over width. Inside these bounds one unit is equally long on both axes; a flatter or
+ * taller view (a probability chart, a graph with large values) is squeezed into them instead.
+ */
+const MIN_RATIO = 0.4;
+const MAX_RATIO = 1.25;
+
+export const TONE_COLOR: Record<Tone, string> = {
+    cyan: "var(--color-gm-cyan)",
+    lime: "var(--color-gm-lime)",
+    gold: "var(--color-gm-gold)",
+    coral: "var(--color-gm-coral)",
+    grape: "var(--color-gm-grape-hi)",
+    ink: "var(--color-gm-ink)",
+};
+
+/** A step for the axis numbers so that about 10 fit: 1, 2, 5, 10, 0.5 … */
+export function labelStep(span: number): number {
+    const raw = span / 10;
+    const power = 10 ** Math.floor(Math.log10(raw));
+    for (const factor of [1, 2, 5, 10]) if (raw <= factor * power) return factor * power;
+    return 10 * power;
+}
+
+function niceNumber(value: number): string {
+    return String(Number(value.toFixed(6)));
+}
+
+export interface PlaneGeometry {
+    width: number;
+    height: number;
+    /** Whether one unit is the same length on both axes. */
+    equal: boolean;
+    toPx: (x: number, y: number) => [number, number];
+    fromPx: (px: number, py: number) => [number, number];
+}
+
+export function geometry(view: View): PlaneGeometry {
+    const [xmin, xmax, ymin, ymax] = view;
+    const natural = (ymax - ymin) / (xmax - xmin);
+    const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, natural));
+    const height = Math.round(WIDTH * ratio);
+    return {
+        width: WIDTH,
+        height,
+        equal: ratio === natural,
+        toPx: (x, y) => [((x - xmin) / (xmax - xmin)) * WIDTH, ((ymax - y) / (ymax - ymin)) * height],
+        fromPx: (px, py) => [xmin + (px / WIDTH) * (xmax - xmin), ymax - (py / height) * (ymax - ymin)],
+    };
+}
+
+/** The SVG path of y = f(x) across the view, broken where f is undefined or jumps (asymptotes). */
+export function graphPath(
+    f: Node | ((x: number) => number),
+    view: View,
+    vars: Readonly<Record<string, number>> = {},
+    domain?: readonly [number, number],
+): string {
+    const [xmin, xmax, ymin, ymax] = view;
+    const { toPx } = geometry(view);
+    const from = Math.max(xmin, domain?.[0] ?? xmin);
+    const to = Math.min(xmax, domain?.[1] ?? xmax);
+    const steps = 480;
+    const span = ymax - ymin;
+    const at = typeof f === "function" ? f : (x: number) => evaluate(f, { ...vars, x });
+    let path = "";
+    let previous: number | null = null;
+    for (let index = 0; index <= steps; index += 1) {
+        const x = from + ((to - from) * index) / steps;
+        const y = at(x);
+        if (!Number.isFinite(y) || Math.abs(y) > 1e6) {
+            previous = null;
+            continue;
+        }
+        const clamped = Math.max(ymin - span, Math.min(ymax + span, y));
+        const [px, py] = toPx(x, clamped);
+        const jump = previous !== null && Math.abs(y - previous) > span * 1.5;
+        path += `${previous === null || jump ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`;
+        previous = y;
+    }
+    return path;
+}
+
+function Arrowheads({ prefix }: { prefix: string }) {
+    return (
+        <defs>
+            {(Object.keys(TONE_COLOR) as Tone[]).map(tone => (
+                <marker
+                    key={tone}
+                    id={`${prefix}-arrow-${tone}`}
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse">
+                    <path d="M0,0 L10,5 L0,10 z" fill={TONE_COLOR[tone]} />
+                </marker>
+            ))}
+        </defs>
+    );
+}
+
+function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefix: string }) {
+    const { toPx } = geometry(view);
+    const color = TONE_COLOR[item.tone ?? "cyan"];
+    switch (item.kind) {
+        case "fn": {
+            const node = tryParse(item.expr);
+            if (!node) return null;
+            return (
+                <path
+                    d={graphPath(node, view, {}, item.domain)}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2.75}
+                    strokeDasharray={item.dashed ? "8 6" : undefined}
+                    strokeLinejoin="round"
+                />
+            );
+        }
+        case "point": {
+            const [px, py] = toPx(...item.at);
+            return (
+                <g>
+                    <circle
+                        cx={px}
+                        cy={py}
+                        r={6}
+                        fill={item.hollow ? "var(--color-gm-void)" : color}
+                        stroke={color}
+                        strokeWidth={2.5}
+                    />
+                    {item.label && (
+                        <text x={px + 9} y={py - 9} className="plane-label" fill={color}>
+                            {item.label}
+                        </text>
+                    )}
+                </g>
+            );
+        }
+        case "segment": {
+            const [x1, y1] = toPx(...item.from);
+            const [x2, y2] = toPx(...item.to);
+            return (
+                <g>
+                    <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={color}
+                        strokeWidth={2.5}
+                        strokeDasharray={item.dashed ? "7 5" : undefined}
+                    />
+                    {item.label && (
+                        <text x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 - 6} className="plane-label" fill={color}>
+                            {item.label}
+                        </text>
+                    )}
+                </g>
+            );
+        }
+        case "polygon": {
+            const corners = item.points.map(point => toPx(...point));
+            const cx = corners.reduce((sum, [x]) => sum + x, 0) / corners.length;
+            const cy = corners.reduce((sum, [, y]) => sum + y, 0) / corners.length;
+            return (
+                <g>
+                    <polygon
+                        points={corners.map(([x, y]) => `${x},${y}`).join(" ")}
+                        fill={item.fill ? color : "none"}
+                        fillOpacity={0.18}
+                        stroke={color}
+                        strokeWidth={2.5}
+                        strokeLinejoin="round"
+                    />
+                    {item.labels?.map((label, index) => {
+                        const [x, y] = corners[index]!;
+                        const dx = x - cx;
+                        const dy = y - cy;
+                        const length = Math.hypot(dx, dy) || 1;
+                        return (
+                            <text
+                                key={index}
+                                x={x + (dx / length) * 16}
+                                y={y + (dy / length) * 16 + 5}
+                                textAnchor="middle"
+                                className="plane-label"
+                                fill={color}>
+                                {label}
+                            </text>
+                        );
+                    })}
+                </g>
+            );
+        }
+        case "vector": {
+            const [x1, y1] = toPx(...(item.from ?? [0, 0]));
+            const [x2, y2] = toPx(...item.to);
+            return (
+                <g>
+                    <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={color}
+                        strokeWidth={2.75}
+                        markerEnd={`url(#${prefix}-arrow-${item.tone ?? "cyan"})`}
+                    />
+                    {item.label && (
+                        <text x={(x1 + x2) / 2 + 8} y={(y1 + y2) / 2 - 8} className="plane-label" fill={color}>
+                            {item.label}
+                        </text>
+                    )}
+                </g>
+            );
+        }
+        case "circle": {
+            const [cx, cy] = toPx(...item.center);
+            const [rx] = toPx(item.center[0] + item.r, item.center[1]);
+            return (
+                <circle
+                    cx={cx}
+                    cy={cy}
+                    r={Math.abs(rx - cx)}
+                    fill={item.fill ? color : "none"}
+                    fillOpacity={0.15}
+                    stroke={color}
+                    strokeWidth={2.5}
+                />
+            );
+        }
+        case "area": {
+            const upper = tryParse(item.expr);
+            const lower = item.lower ? tryParse(item.lower) : null;
+            if (!upper) return null;
+            const steps = 160;
+            const top: string[] = [];
+            const bottom: string[] = [];
+            for (let index = 0; index <= steps; index += 1) {
+                const x = item.from + ((item.to - item.from) * index) / steps;
+                const y1 = evaluate(upper, { x });
+                const y0 = lower ? evaluate(lower, { x }) : 0;
+                if (!Number.isFinite(y1) || !Number.isFinite(y0)) continue;
+                top.push(toPx(x, y1).join(","));
+                bottom.unshift(toPx(x, y0).join(","));
+            }
+            return <polygon points={[...top, ...bottom].join(" ")} fill={color} fillOpacity={0.25} stroke="none" />;
+        }
+        case "text": {
+            const [px, py] = toPx(...item.at);
+            return (
+                <text x={px} y={py} textAnchor="middle" className="plane-label" fill={color}>
+                    {item.text}
+                </text>
+            );
+        }
+        case "vline": {
+            const [px] = toPx(item.x, 0);
+            const { height } = geometry(view);
+            return (
+                <line
+                    x1={px}
+                    x2={px}
+                    y1={0}
+                    y2={height}
+                    stroke={color}
+                    strokeWidth={2}
+                    strokeDasharray={item.dashed ? "7 5" : undefined}
+                />
+            );
+        }
+    }
+}
+
+export interface PlaneProps {
+    view: View;
+    grid?: number;
+    axes?: boolean;
+    items?: readonly FigureItem[];
+    /** Extra SVG drawn on top (in pixel coordinates; use `geometry(view)`). */
+    children?: ReactNode;
+    /** Makes the plane clickable: called with the snapped point. */
+    onPick?: (point: Pt) => void;
+    snap?: number;
+    label: string;
+    className?: string;
+}
+
+export function Plane({
+    view,
+    grid = 1,
+    axes = true,
+    items = [],
+    children,
+    onPick,
+    snap = 1,
+    label,
+    className,
+}: PlaneProps) {
+    const prefix = useId().replace(/:/g, "");
+    const svgRef = useRef<SVGSVGElement>(null);
+    const [xmin, xmax, ymin, ymax] = view;
+    const { width, height, equal, toPx, fromPx } = geometry(view);
+
+    const gridLines = useMemo(() => {
+        if (!grid) return [];
+        const lines: { key: string; x1: number; y1: number; x2: number; y2: number; major: boolean }[] = [];
+        const step = grid * Math.max(1, Math.ceil((xmax - xmin) / grid / 40));
+        // With unequal units a square grid makes no sense: one line per axis number instead.
+        const stepX = equal ? step : labelStep(xmax - xmin);
+        const stepY = equal ? step : labelStep(ymax - ymin);
+        for (let x = Math.ceil(xmin / stepX) * stepX; x <= xmax + 1e-9; x += stepX) {
+            const [px] = toPx(x, 0);
+            lines.push({ key: `x${x}`, x1: px, y1: 0, x2: px, y2: height, major: Math.abs(x) < 1e-9 });
+        }
+        for (let y = Math.ceil(ymin / stepY) * stepY; y <= ymax + 1e-9; y += stepY) {
+            const [, py] = toPx(0, y);
+            lines.push({ key: `y${y}`, x1: 0, y1: py, x2: width, y2: py, major: Math.abs(y) < 1e-9 });
+        }
+        return lines;
+    }, [grid, equal, xmin, xmax, ymin, ymax, toPx, width, height]);
+
+    const ticks = useMemo(() => {
+        if (!axes) return { x: [] as number[], y: [] as number[] };
+        const common = labelStep(Math.max(xmax - xmin, ymax - ymin));
+        const stepX = equal ? common : labelStep(xmax - xmin);
+        const stepY = equal ? common : labelStep(ymax - ymin);
+        const x: number[] = [];
+        const y: number[] = [];
+        for (let value = Math.ceil(xmin / stepX) * stepX; value <= xmax; value += stepX)
+            if (Math.abs(value) > 1e-9 && value < xmax - stepX * 0.3) x.push(Number(value.toFixed(9)));
+        for (let value = Math.ceil(ymin / stepY) * stepY; value <= ymax; value += stepY)
+            if (Math.abs(value) > 1e-9 && value < ymax - stepY * 0.3) y.push(Number(value.toFixed(9)));
+        return { x, y };
+    }, [axes, equal, xmin, xmax, ymin, ymax]);
+
+    const [originX, originY] = toPx(0, 0);
+    const axisX = Math.min(Math.max(originY, 0), height);
+    const axisY = Math.min(Math.max(originX, 0), width);
+
+    const pick = (event: PointerEvent<SVGSVGElement>) => {
+        if (!onPick || !svgRef.current) return;
+        const matrix = svgRef.current.getScreenCTM();
+        if (!matrix) return;
+        const point = svgRef.current.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        const local = point.matrixTransform(matrix.inverse());
+        const [x, y] = fromPx(local.x, local.y);
+        const snapped: Pt = [
+            Number((Math.round(x / snap) * snap).toFixed(6)),
+            Number((Math.round(y / snap) * snap).toFixed(6)),
+        ];
+        if (snapped[0] < xmin || snapped[0] > xmax || snapped[1] < ymin || snapped[1] > ymax) return;
+        onPick(snapped);
+    };
+
+    return (
+        <svg
+            ref={svgRef}
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label={label}
+            onPointerDown={onPick ? pick : undefined}
+            className={`bg-gm-void border-gm-line block h-auto w-full touch-manipulation rounded-[0.85rem] border-2 ${
+                onPick ? "cursor-crosshair" : ""
+            } ${className ?? ""}`}>
+            <Arrowheads prefix={prefix} />
+            <clipPath id={`${prefix}-clip`}>
+                <rect x={0} y={0} width={width} height={height} />
+            </clipPath>
+            <g stroke="var(--color-gm-line)" strokeWidth={1} opacity={0.55}>
+                {gridLines.map(line => (
+                    <line key={line.key} x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} />
+                ))}
+            </g>
+            {axes && (
+                <g>
+                    <line
+                        x1={0}
+                        y1={axisX}
+                        x2={width}
+                        y2={axisX}
+                        stroke="var(--color-gm-ink-dim)"
+                        strokeWidth={1.5}
+                        markerEnd={`url(#${prefix}-arrow-ink)`}
+                    />
+                    <line
+                        x1={axisY}
+                        y1={height}
+                        x2={axisY}
+                        y2={0}
+                        stroke="var(--color-gm-ink-dim)"
+                        strokeWidth={1.5}
+                        markerEnd={`url(#${prefix}-arrow-ink)`}
+                    />
+                    <text x={width - 14} y={axisX - 8} className="plane-axis" textAnchor="end">
+                        x
+                    </text>
+                    <text x={axisY + 9} y={16} className="plane-axis">
+                        y
+                    </text>
+                    {ticks.x.map(value => {
+                        const [px] = toPx(value, 0);
+                        return (
+                            <g key={`tx${value}`}>
+                                <line x1={px} x2={px} y1={axisX - 4} y2={axisX + 4} stroke="var(--color-gm-ink-dim)" />
+                                <text
+                                    x={px}
+                                    y={Math.min(axisX + 18, height - 4)}
+                                    textAnchor="middle"
+                                    className="plane-tick">
+                                    {niceNumber(value)}
+                                </text>
+                            </g>
+                        );
+                    })}
+                    {ticks.y.map(value => {
+                        const [, py] = toPx(0, value);
+                        return (
+                            <g key={`ty${value}`}>
+                                <line x1={axisY - 4} x2={axisY + 4} y1={py} y2={py} stroke="var(--color-gm-ink-dim)" />
+                                <text
+                                    x={axisY > 30 ? axisY - 8 : axisY + 8}
+                                    y={py + 4}
+                                    textAnchor={axisY > 30 ? "end" : "start"}
+                                    className="plane-tick">
+                                    {niceNumber(value)}
+                                </text>
+                            </g>
+                        );
+                    })}
+                </g>
+            )}
+            <g clipPath={`url(#${prefix}-clip)`}>
+                {items.map((item, index) => (
+                    <ItemShape key={index} item={item} view={view} prefix={prefix} />
+                ))}
+                {children}
+            </g>
+        </svg>
+    );
+}

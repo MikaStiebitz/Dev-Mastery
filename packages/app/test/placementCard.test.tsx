@@ -11,7 +11,7 @@ describe("PlacementCard", () => {
         render(<PlacementCard store={store} language="en" levelHref={id => `/levels/${id}/`} />);
         fireEvent.click(screen.getByRole("button", { name: "Daily" }));
         fireEvent.click(screen.getByRole("button", { name: "Yes" }));
-        expect(screen.getByText("We suggest the Pro course.")).toBeInTheDocument();
+        expect(screen.getByText("Our suggestion: Pro.")).toBeInTheDocument();
         const start = screen.getByRole("link", { name: /Start Orchestration/ });
         expect(start).toHaveAttribute("href", "/levels/orch-1/");
         fireEvent.click(start);

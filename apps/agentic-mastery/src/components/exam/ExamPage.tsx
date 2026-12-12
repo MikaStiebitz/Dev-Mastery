@@ -4,7 +4,7 @@ import { isCourseComplete, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowLeft, Award, Lock, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 
 import { agenticApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
@@ -12,7 +12,9 @@ import { QuestionCard } from "~/components/level/QuestionCard";
 import { RichText } from "~/components/RichText";
 import { EXAM_PASS_PERCENT, EXAM_QUESTIONS, findCourseContent, type Question } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
+import { attemptFits, clearAttempt, loadAttempt, saveAttempt } from "~/lib/examAttempt";
 import { isAnswerCorrect, shuffled } from "~/lib/exercises";
+import { firstControl, reveal } from "~/lib/focus";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 type Phase =
@@ -43,6 +45,40 @@ export function ExamPage({ courseId }: { courseId: string }) {
     const [phase, setPhase] = useState<Phase>({ name: "intro" });
     const [index, setIndex] = useState(0);
     const [answers, setAnswers] = useState<number[][]>([]);
+    const panel = useRef<HTMLFormElement>(null);
+    const result = useRef<HTMLDivElement>(null);
+    // What the last action left behind: a new question or the result.
+    const after = useRef<"question" | "result" | null>(null);
+    const pool = course?.exam;
+    const complete = Boolean(config) && hydrated && isCourseComplete(agenticApp, progress, config!);
+
+    // A reload in the middle of the exam comes back to the same question with the answers so far.
+    useEffect(() => {
+        if (!complete || !pool) return;
+        const stored = loadAttempt(courseId);
+        if (!stored) return;
+        const questions = drawExam(pool, stored.seed);
+        if (!attemptFits(stored, questions)) {
+            clearAttempt();
+            return;
+        }
+        setPhase(current => (current.name === "intro" ? { name: "running", questions, seed: stored.seed } : current));
+        setIndex(stored.index);
+        setAnswers(stored.answers);
+    }, [complete, pool, courseId]);
+
+    useEffect(() => {
+        if (phase.name === "running") saveAttempt({ courseId, seed: phase.seed, index, answers });
+    }, [phase, index, answers, courseId]);
+
+    // "Next" turns disabled for the new question and "Start" disappears, which would drop focus to
+    // the top of the page. Put it on the new question, or on the result once the exam is handed in.
+    useEffect(() => {
+        const step = after.current;
+        after.current = null;
+        if (step === "question") reveal(panel.current, firstControl(panel.current));
+        else if (step === "result") reveal(result.current);
+    }, [phase, index]);
 
     if (!course || !config) {
         return (
@@ -52,12 +88,12 @@ export function ExamPage({ courseId }: { courseId: string }) {
         );
     }
 
-    const complete = hydrated && isCourseComplete(agenticApp, progress, config);
     const left = summarize(agenticApp, progress, config);
     const best = progress.exams?.[courseId];
 
     const start = () => {
         const seed = `${Date.now()}-${Math.random()}`;
+        after.current = "question";
         setPhase({ name: "running", questions: drawExam(course.exam, seed), seed });
         setIndex(0);
         setAnswers([]);
@@ -66,14 +102,23 @@ export function ExamPage({ courseId }: { courseId: string }) {
     const answer = (picked: number[]) => setAnswers(current => Object.assign([...current], { [index]: picked }));
 
     const next = () => {
-        if (phase.name !== "running") return;
+        if (phase.name !== "running" || (answers[index] ?? []).length === 0) return;
         if (index < phase.questions.length - 1) {
+            after.current = "question";
             setIndex(index + 1);
             return;
         }
         const score = scoreExam(phase.questions, answers);
         progressStore.recordExam(courseId, score.percent);
+        clearAttempt();
+        after.current = "result";
         setPhase({ name: "result", questions: phase.questions, answers, seed: phase.seed });
+    };
+
+    // A form, so Enter on a choice goes on to the next question.
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        next();
     };
 
     return (
@@ -86,7 +131,7 @@ export function ExamPage({ courseId }: { courseId: string }) {
                         <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         {pick(course.title)}
                     </Link>
-                    <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.6rem)] leading-[1.05] [text-wrap:balance]">
+                    <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.6rem)] leading-[1.05] [text-wrap:balance] [overflow-wrap:break-word] hyphens-auto [hyphenate-limit-chars:14_6_6]">
                         {t("exam.title", { course: pick(course.title) })}
                     </h1>
 
@@ -122,7 +167,7 @@ export function ExamPage({ courseId }: { courseId: string }) {
                             </button>
                         </div>
                     ) : phase.name === "running" ? (
-                        <div className="gm-panel mt-6 p-5 sm:p-7">
+                        <form ref={panel} onSubmit={submit} className="gm-panel mt-6 scroll-mt-24 p-5 sm:p-7">
                             <div className="mb-4 flex items-center justify-between gap-3">
                                 <p className="text-gm-ink-dim text-sm font-semibold tabular-nums">
                                     {t("exam.progress", { index: index + 1, count: phase.questions.length })}
@@ -155,16 +200,16 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                     <span className="text-gm-ink-dim text-sm">{t("exam.unanswered")}</span>
                                 )}
                                 <button
-                                    type="button"
-                                    onClick={next}
+                                    type="submit"
                                     disabled={(answers[index] ?? []).length === 0}
                                     className="btn-arcade btn-arcade-lime btn-arcade-sm">
                                     {index === phase.questions.length - 1 ? t("exam.submit") : t("exam.next")}
                                 </button>
                             </div>
-                        </div>
+                        </form>
                     ) : (
                         <ExamResult
+                            panel={result}
                             courseId={courseId}
                             questions={phase.questions}
                             answers={phase.answers}
@@ -179,12 +224,14 @@ export function ExamPage({ courseId }: { courseId: string }) {
 }
 
 function ExamResult({
+    panel,
     courseId,
     questions,
     answers,
     seed,
     onRetry,
 }: {
+    panel: RefObject<HTMLDivElement | null>;
     courseId: string;
     questions: Question[];
     answers: number[][];
@@ -197,7 +244,9 @@ function ExamResult({
     return (
         <div className="mt-6 grid gap-6">
             <div
-                className={`gm-panel p-6 text-center ${passed ? "border-gm-lime-edge" : "border-gm-coral-edge"}`}
+                ref={panel}
+                tabIndex={-1}
+                className={`gm-panel focus-visible:outline-gm-cyan scroll-mt-24 p-6 text-center focus-visible:outline-3 focus-visible:outline-offset-2 ${passed ? "border-gm-lime-edge" : "border-gm-coral-edge"}`}
                 role="status">
                 <p className={`font-display text-3xl ${passed ? "text-gm-lime" : "text-gm-coral"}`}>
                     {passed ? t("exam.result.passed") : t("exam.result.failed")}

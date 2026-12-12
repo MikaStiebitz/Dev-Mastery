@@ -26,7 +26,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "even_squares([10, 11, 12, 13, 14])", hidden: true },
         ],
         rules: [
-            { pattern: "\\[[^\\]]*\\bfor\\b", message: { en: "Build the list with a list comprehension: [... for ... in ...].", de: "Baue die Liste mit einer List Comprehension: [... for ... in ...]." } },
+            { pattern: "\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\bfor\\b", message: { en: "Build the list with a list comprehension: [... for ... in ...].", de: "Baue die Liste mit einer List Comprehension: [... for ... in ...]." } },
         ],
         hint: {
             en: "Start from [n * n for n in numbers] and add an if at the end that checks n % 2 == 0.",
@@ -100,8 +100,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "Ein **Set** (eine Menge) enthält eindeutige Elemente ohne feste Reihenfolge. `set([1, 2, 2, 3])` ergibt `{1, 2, 3}`, und die Prüfung `x in some_set` ist sehr schnell. Mengen kennen die Operationen aus dem Mathe-Unterricht:\n\n```python\na = {1, 2, 3}\nb = {2, 3, 4}\na & b    # {2, 3}        in beiden (Schnittmenge)\na | b    # {1, 2, 3, 4}  in mindestens einer (Vereinigung)\na - b    # {1}           nur in a (Differenz)\na ^ b    # {1, 4}        in genau einer von beiden\n```\n\nEine leere Menge ist `set()`, denn `{}` ist ein leeres Dict. Weil ein Set keine Reihenfolge hat, packst du es in `sorted(...)`, wenn du eine Liste in vorhersehbarer Reihenfolge brauchst. `set(some_list)` ist außerdem der schnellste Weg, Duplikate zu entfernen.",
         },
         task: {
-            en: "Write `compare(a, b)` for two lists. Return a tuple of three **sorted lists**: the items in both, the items only in `a`, and the items only in `b`. Each item appears at most once.",
-            de: "Schreibe `compare(a, b)` für zwei Listen. Gib ein Tupel aus drei **sortierten Listen** zurück: die Elemente in beiden, die Elemente nur in `a` und die Elemente nur in `b`. Jedes Element kommt höchstens einmal vor.",
+            en: "Write `compare(a, b)` for two lists. Return a tuple of three **sorted lists**: the items in both, the items only in `a`, and the items only in `b`. Each item appears at most once. Turn the lists into sets with `set()` first.",
+            de: "Schreibe `compare(a, b)` für zwei Listen. Gib ein Tupel aus drei **sortierten Listen** zurück: die Elemente in beiden, die Elemente nur in `a` und die Elemente nur in `b`. Jedes Element kommt höchstens einmal vor. Wandle die Listen zuerst mit `set()` in Sets um.",
         },
         starter: "# compare(a, b) -> (in both, only in a, only in b), each a sorted list\ndef compare(a, b):\n    pass\n",
         solution: "def compare(a, b):\n    sa, sb = set(a), set(b)\n    return sorted(sa & sb), sorted(sa - sb), sorted(sb - sa)\n",
@@ -129,8 +129,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "`enumerate()` liefert dir die Position **und** das Element gleichzeitig, du brauchst also kein `range(len(...))`. `zip()` läuft gleichzeitig durch zwei (oder mehr) Listen.\n\n```python\nnames = [\"Ana\", \"Ben\"]\nscores = [90, 75]\n\nfor i, name in enumerate(names, start=1):\n    print(i, name)               # 1 Ana, dann 2 Ben\n\nfor name, score in zip(names, scores):\n    print(name, score)           # Ana 90, dann Ben 75\n```\n\nMit `start=1` beginnt der Zähler bei 1 statt bei 0. `zip` hört bei der kürzeren Liste auf. Beide liefern Tupel, die du direkt in der `for`-Zeile entpackst. Du kannst sie kombinieren, mit zusätzlichen Klammern um das innere Paar:\n\n```python\nfor i, (name, score) in enumerate(zip(names, scores)):\n    ...\n```",
         },
         task: {
-            en: "Write `ranking(names, scores)` that returns a list of strings like `\"1. Ana: 90\"`, one per pair, numbered from 1, in the given order. If the lists differ in length, stop at the shorter one.",
-            de: "Schreibe `ranking(names, scores)`, das eine Liste von Strings wie `\"1. Ana: 90\"` zurückgibt, einen pro Paar, ab 1 nummeriert, in der gegebenen Reihenfolge. Sind die Listen unterschiedlich lang, hörst du bei der kürzeren auf.",
+            en: "Write `ranking(names, scores)` that returns a list of strings like `\"1. Ana: 90\"`, one per pair, numbered from 1, in the given order. If the lists differ in length, stop at the shorter one. Use `enumerate` and `zip`.",
+            de: "Schreibe `ranking(names, scores)`, das eine Liste von Strings wie `\"1. Ana: 90\"` zurückgibt, einen pro Paar, ab 1 nummeriert, in der gegebenen Reihenfolge. Sind die Listen unterschiedlich lang, hörst du bei der kürzeren auf. Verwende `enumerate` und `zip`.",
         },
         starter: "# ranking(names, scores) -> [\"1. Ana: 90\", ...]\ndef ranking(names, scores):\n    pass\n",
         solution: "def ranking(names, scores):\n    return [f\"{i}. {name}: {score}\" for i, (name, score) in enumerate(zip(names, scores), start=1)]\n",
@@ -159,8 +159,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "`sorted(items)` gibt eine neue sortierte Liste zurück; `items.sort()` sortiert an Ort und Stelle. Für jede andere Reihenfolge übergibst du eine `key`-Funktion, die jedes Element in den Wert verwandelt, nach dem verglichen wird. Ein **Lambda** ist eine winzige einzeilige Funktion ohne Namen:\n\n```python\nwords = [\"pear\", \"fig\", \"banana\"]\nsorted(words, key=len)                  # ['fig', 'pear', 'banana']\nsorted(words, key=lambda w: w[-1])      # nach dem letzten Buchstaben\nsorted(words, key=len, reverse=True)    # längste zuerst\n```\n\nUm nach mehreren Dingen zu sortieren, gibst du im Key ein Tupel zurück: Python vergleicht Tupel Element für Element. Ein Minuszeichen kehrt die Reihenfolge einer Zahl um:\n\n```python\nsorted(people, key=lambda p: (-p[1], p[0]))\n```\n\nDas heißt: nach dem zweiten Wert absteigend, bei Gleichstand nach dem ersten aufsteigend.",
         },
         task: {
-            en: "Write `sort_players(players)`. `players` is a list of `(name, points)` tuples. Return a **new** list sorted by points, highest first; players with equal points are ordered by name from A to Z. The original list must stay unchanged.",
-            de: "Schreibe `sort_players(players)`. `players` ist eine Liste von `(name, points)`-Tupeln. Gib eine **neue** Liste zurück, sortiert nach Punkten, höchste zuerst; bei gleichen Punkten nach Namen von A bis Z. Die ursprüngliche Liste muss unverändert bleiben.",
+            en: "Write `sort_players(players)`. `players` is a list of `(name, points)` tuples. Return a **new** list sorted by points, highest first; players with equal points are ordered by name from A to Z. The original list must stay unchanged. Sort with a `key`.",
+            de: "Schreibe `sort_players(players)`. `players` ist eine Liste von `(name, points)`-Tupeln. Gib eine **neue** Liste zurück, sortiert nach Punkten, höchste zuerst; bei gleichen Punkten nach Namen von A bis Z. Die ursprüngliche Liste muss unverändert bleiben. Sortiere mit einem `key`.",
         },
         starter: "# sort_players(players): by points descending, then name ascending\ndef sort_players(players):\n    pass\n",
         solution: "def sort_players(players):\n    return sorted(players, key=lambda p: (-p[1], p[0]))\n",
@@ -279,8 +279,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "Wenn Code scheitern kann, steckst du den riskanten Teil in `try` und sagst in `except`, was dann passieren soll. Ohne das bricht das Programm mit einer Fehlermeldung ab.\n\n```python\ntry:\n    n = int(text)\nexcept ValueError:\n    n = 0\nelse:\n    print(\"parsed\", n)      # nur wenn nichts schiefging\nfinally:\n    print(\"done\")          # läuft immer\n```\n\n- `except ValueError:` fängt nur diese Fehlerart. Nenne sie immer: Ein nacktes `except:` versteckt auch echte Bugs.\n- `else` läuft, wenn der `try`-Block fehlerfrei war.\n- `finally` läuft in jedem Fall, praktisch zum Aufräumen.\n\nHäufige Fehler: `ValueError` (falsche Umwandlung), `ZeroDivisionError`, `KeyError`, `IndexError`, `TypeError`. Halte den `try`-Block klein, damit du weißt, welche Zeile gescheitert ist.",
         },
         task: {
-            en: "Read lines with `input()` until a line is `done`. Convert every other line with `int()` and add it to a total; lines that cannot be converted are skipped. Print `Sum: <total>` and then `Ignored: <count>`, where the count is how many lines were skipped.",
-            de: "Lies mit `input()` Zeilen, bis eine Zeile `done` lautet. Wandle jede andere Zeile mit `int()` um und addiere sie zu einer Summe; Zeilen, die sich nicht umwandeln lassen, werden übersprungen. Gib `Sum: <summe>` und dann `Ignored: <anzahl>` aus, wobei die Anzahl die übersprungenen Zeilen sind.",
+            en: "Read lines with `input()` until a line is `done`. Convert every other line with `int()` and add it to a total; lines that cannot be converted are skipped with `try` and `except ValueError`. Print `Sum: <total>` and then `Ignored: <count>`, where the count is how many lines were skipped.",
+            de: "Lies mit `input()` Zeilen, bis eine Zeile `done` lautet. Wandle jede andere Zeile mit `int()` um und addiere sie zu einer Summe; Zeilen, die sich nicht umwandeln lassen, überspringst du mit `try` und `except ValueError`. Gib `Sum: <summe>` und dann `Ignored: <anzahl>` aus, wobei die Anzahl die übersprungenen Zeilen sind.",
         },
         starter: "# Read lines until \"done\"; add up what int() accepts, count the rest.\ntotal = 0\nignored = 0\n",
         solution: "total = 0\nignored = 0\nwhile True:\n    line = input()\n    if line == \"done\":\n        break\n    try:\n        total += int(line)\n    except ValueError:\n        ignored += 1\nprint(\"Sum:\", total)\nprint(\"Ignored:\", ignored)\n",
@@ -352,7 +352,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "read_scores(\"   \\n  # indented comment\\nzoe: 100\\n\")", hidden: true },
         ],
         rules: [
-            { pattern: "io\\.StringIO\\s*\\(", message: { en: "Open the text with io.StringIO(...).", de: "Öffne den Text mit io.StringIO(...)." } },
+            { pattern: "\\bStringIO\\s*\\(", message: { en: "Open the text with io.StringIO(...).", de: "Öffne den Text mit io.StringIO(...)." } },
             { pattern: "\\bwith\\b", message: { en: "Use a with block.", de: "Verwende einen with-Block." } },
         ],
         hint: {
@@ -368,8 +368,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "Pythons Standardbibliothek bringt viele fertige Werkzeuge mit; du musst sie nur `import`ieren. `collections.Counter` zählt Dinge für dich:\n\n```python\nfrom collections import Counter\n\ncounts = Counter(\"banana\")    # Counter({'a': 3, 'n': 2, 'b': 1})\ncounts[\"a\"]                   # 3 (und 0 für alles Fehlende)\ncounts.most_common(2)         # [('a', 3), ('n', 2)]\n```\n\nElemente mit gleicher Anzahl behalten die Reihenfolge ihres ersten Auftretens. Nützlich im selben Werkzeugkasten:\n\n- `defaultdict(list)` ist ein Dict, das für einen neuen Schlüssel eine leere Liste anlegt\n- `deque` ist eine Liste mit schnellem Einfügen und Entfernen an beiden Enden\n- `math` hat `sqrt`, `gcd`, `ceil` und `pi`\n- `itertools` hat `combinations`, `permutations` und `chain`\n\nSchau in die Dokumentation, bevor du dir selbst einen Helfer schreibst.",
         },
         task: {
-            en: "Write `top_words(text, n)` that lowercases `text`, splits it on whitespace and returns the `n` most common words as a list of `(word, count)` tuples, most frequent first. Words with equal counts keep their order of first appearance.",
-            de: "Schreibe `top_words(text, n)`, das `text` in Kleinbuchstaben umwandelt, an Leerraum teilt und die `n` häufigsten Wörter als Liste von `(word, count)`-Tupeln zurückgibt, häufigstes zuerst. Wörter mit gleicher Anzahl behalten die Reihenfolge ihres ersten Auftretens.",
+            en: "Write `top_words(text, n)` that lowercases `text`, splits it on whitespace and returns the `n` most common words as a list of `(word, count)` tuples, most frequent first. Words with equal counts keep their order of first appearance. Count with `Counter`.",
+            de: "Schreibe `top_words(text, n)`, das `text` in Kleinbuchstaben umwandelt, an Leerraum teilt und die `n` häufigsten Wörter als Liste von `(word, count)`-Tupeln zurückgibt, häufigstes zuerst. Wörter mit gleicher Anzahl behalten die Reihenfolge ihres ersten Auftretens. Zähle mit `Counter`.",
         },
         starter: "from collections import Counter\n\n# top_words(text, n) -> [(word, count), ...]\ndef top_words(text, n):\n    pass\n",
         solution: "from collections import Counter\n\ndef top_words(text, n):\n    return Counter(text.lower().split()).most_common(n)\n",
@@ -382,7 +382,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "top_words(\"b a\", 2)", hidden: true },
         ],
         rules: [
-            { pattern: "\\bCounter\\b", message: { en: "Use collections.Counter.", de: "Verwende collections.Counter." } },
+            { pattern: "\\bCounter\\s*\\(", message: { en: "Use collections.Counter.", de: "Verwende collections.Counter." } },
         ],
         hint: {
             en: "Counter(words) counts them, and its most_common(n) method already returns the right list of tuples.",
@@ -410,8 +410,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "summarize('[{\"age\": 10, \"name\": \"m\"}, {\"age\": 11, \"name\": \"k\"}, {\"age\": 11, \"name\": \"l\"}]')", hidden: true },
         ],
         rules: [
-            { pattern: "json\\.loads\\s*\\(", message: { en: "Parse the input with json.loads.", de: "Parse die Eingabe mit json.loads." } },
-            { pattern: "json\\.dumps\\s*\\(", message: { en: "Produce the output with json.dumps.", de: "Erzeuge die Ausgabe mit json.dumps." } },
+            { pattern: "\\bloads\\s*\\(", message: { en: "Parse the input with json.loads.", de: "Parse die Eingabe mit json.loads." } },
+            { pattern: "\\bdumps\\s*\\(", message: { en: "Produce the output with json.dumps.", de: "Erzeuge die Ausgabe mit json.dumps." } },
         ],
         hint: {
             en: "Parse with json.loads, build the result dict, and finish with json.dumps(result, sort_keys=True).",
@@ -426,8 +426,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "Das Modul `re` findet Muster in Text. Ein **regulärer Ausdruck** beschreibt das Muster; schreibe ihn als Raw-String `r\"...\"`, damit Backslashes erhalten bleiben.\n\n```python\nimport re\n\nre.findall(r\"\\d+\", \"a1 b22 c333\")                # ['1', '22', '333']\nre.search(r\"(\\w+)@(\\w+)\\.com\", \"ana@mail.com\")   # ein Match-Objekt oder None\nre.sub(r\"\\s+\", \" \", \"too   many   spaces\")       # 'too many spaces'\n```\n\n- `\\d` eine Ziffer, `\\w` ein Buchstabe, eine Ziffer oder Unterstrich, `\\s` Leerraum\n- `+` eins oder mehr, `*` null oder mehr, `?` optional, `{4}` genau vier\n- `[abc]` eines dieser Zeichen; `( )` markiert eine **Gruppe** zum Herausholen\n- Mit Gruppen liefert `findall` Tupel der Gruppen; `match.group(1)` ist die erste Gruppe\n- Ein echter Punkt muss maskiert werden: `\\.`",
         },
         task: {
-            en: "Write `find_dates(text)` that finds every date written as `DD.MM.YYYY` (two digits, two digits, four digits) and returns them in order as a list of `(year, month, day)` tuples of ints.",
-            de: "Schreibe `find_dates(text)`, das jedes als `TT.MM.JJJJ` geschriebene Datum (zwei Ziffern, zwei Ziffern, vier Ziffern) findet und der Reihe nach als Liste von `(Jahr, Monat, Tag)`-Tupeln aus ints zurückgibt.",
+            en: "Write `find_dates(text)` that finds every date written as `DD.MM.YYYY` (two digits, two digits, four digits) and returns them in order as a list of `(year, month, day)` tuples of ints. Use the `re` module.",
+            de: "Schreibe `find_dates(text)`, das jedes als `TT.MM.JJJJ` geschriebene Datum (zwei Ziffern, zwei Ziffern, vier Ziffern) findet und der Reihe nach als Liste von `(Jahr, Monat, Tag)`-Tupeln aus ints zurückgibt. Verwende das Modul `re`.",
         },
         starter: "import re\n\n# find_dates(\"Born 07.03.2024\") -> [(2024, 3, 7)]\ndef find_dates(text):\n    pass\n",
         solution: "import re\n\ndef find_dates(text):\n    found = re.findall(r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\", text)\n    return [(int(year), int(month), int(day)) for day, month, year in found]\n",
@@ -440,7 +440,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "find_dates(\"01.01.2000 and 02.02.2002 and 03.03.2003\")", hidden: true },
         ],
         rules: [
-            { pattern: "\\bre\\.\\w+\\s*\\(", message: { en: "Use the re module, e.g. re.findall(...).", de: "Verwende das Modul re, z. B. re.findall(...)." } },
+            { pattern: "\\bre\\.\\w+\\s*\\(|\\bfrom\\s+re\\s+import\\b", message: { en: "Use the re module, e.g. re.findall(...).", de: "Verwende das Modul re, z. B. re.findall(...)." } },
         ],
         hint: {
             en: "The pattern r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\" with findall gives (day, month, year) strings; convert and reorder them.",
@@ -530,7 +530,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "(Square(3).width, Square(3).height, Square(3).area())", hidden: true },
         ],
         rules: [
-            { pattern: "super\\s*\\(\\s*\\)", message: { en: "Call the parent's __init__ with super().", de: "Rufe das __init__ der Elternklasse mit super() auf." } },
+            { pattern: "\\bsuper\\s*\\(", message: { en: "Call the parent's __init__ with super().", de: "Rufe das __init__ der Elternklasse mit super() auf." } },
             { pattern: "class\\s+Square\\s*\\(\\s*Rectangle\\s*\\)", message: { en: "Square must be a subclass of Rectangle.", de: "Square muss eine Unterklasse von Rectangle sein." } },
         ],
         hint: {
@@ -595,7 +595,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         ],
         rules: [
             { pattern: "def\\s+__len__", message: { en: "Define __len__ so len(inventory) works.", de: "Definiere __len__, damit len(inventory) funktioniert." } },
-            { pattern: "json\\.dumps\\s*\\(", message: { en: "Build to_json with json.dumps.", de: "Baue to_json mit json.dumps." } },
+            { pattern: "\\bdumps\\s*\\(", message: { en: "Build to_json with json.dumps.", de: "Baue to_json mit json.dumps." } },
         ],
         hint: {
             en: "Store items as {name: {\"quantity\": q, \"price\": p}}: then to_json is one json.dumps call and __len__ is len(self.items).",

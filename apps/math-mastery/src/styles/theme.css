@@ -1,0 +1,40 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Math Mastery's palette: "Tafel" (chalkboard).
+
+   The arcade system (shapes, buttons, panels, motion) and the meaning of each colour role come from
+   @mastery/ui; this file only changes the values:
+
+     role in tokens.css     meaning                                   Math Mastery tone
+     gm-void/night/deep     page, panels, insets                      school-board green, wiped clean
+     gm-line                borders, the grid of the plane            dusty board green
+     gm-grape (+hi, edge)   the main line, secondary buttons, hints   blue chalk
+     gm-cyan (+edge)        the app's signature, focus, graphs        yellow chalk
+     gm-lime (+edge)        go, success, the primary button           mint chalk
+     gm-coral (+edge)       errors, danger                            red chalk
+     gm-gold (+edge)        points and rewards                        amber
+     gm-ink (soft, dim)     text                                      chalk white
+
+   Keep app/layout.tsx themeColor, public/icon.svg and the hub's .palette-math in step with void
+   and yellow chalk.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+    --color-gm-void: oklch(0.185 0.03 150);
+    --color-gm-night: oklch(0.23 0.036 150);
+    --color-gm-deep: oklch(0.285 0.042 150);
+    --color-gm-line: oklch(0.4 0.045 150);
+    --color-gm-grape: oklch(0.55 0.12 250);
+    --color-gm-grape-hi: oklch(0.78 0.1 240);
+    --color-gm-grape-edge: oklch(0.36 0.09 252);
+    --color-gm-cyan: oklch(0.9 0.14 100);
+    --color-gm-cyan-edge: oklch(0.66 0.12 95);
+    --color-gm-lime: oklch(0.87 0.14 165);
+    --color-gm-lime-edge: oklch(0.62 0.12 168);
+    --color-gm-coral: oklch(0.74 0.16 18);
+    --color-gm-coral-edge: oklch(0.54 0.15 20);
+    --color-gm-gold: oklch(0.82 0.15 68);
+    --color-gm-gold-edge: oklch(0.6 0.13 60);
+    --color-gm-ink: oklch(0.97 0.01 130);
+    --color-gm-ink-soft: oklch(0.88 0.02 135);
+    --color-gm-ink-dim: oklch(0.76 0.03 140);
+}

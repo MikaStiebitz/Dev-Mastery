@@ -65,7 +65,8 @@ afterEach(() => {
 });
 
 async function openEditor(name: string = en["console.input"]) {
-    const content = await screen.findByRole("textbox", { name });
+    // The editor loads on demand: on a busy machine the first one takes longer than the default second.
+    const content = await screen.findByRole("textbox", { name }, { timeout: 10_000 });
     await waitFor(() => expect(content).toHaveAttribute("contenteditable", "true"), { timeout: 10_000 });
     return { content, view: EditorView.findFromDOM(content)! };
 }

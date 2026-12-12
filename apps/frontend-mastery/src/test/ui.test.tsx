@@ -93,8 +93,11 @@ describe("a lesson page", () => {
         expect(screen.getByRole("button", { name: "Check" })).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: /Hint/ }));
+        // The hint list is rendered next to the editor (wide) and under the buttons (phone); CSS shows one.
         await waitFor(() =>
-            expect(screen.getByText(first.hints[0]!.en.split("`")[0]!.trim(), { exact: false })).toBeInTheDocument(),
+            expect(
+                screen.getAllByText(first.hints[0]!.en.split("`")[0]!.trim(), { exact: false }).length,
+            ).toBeGreaterThan(0),
         );
     });
 

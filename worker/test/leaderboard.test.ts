@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { commitBatch, loadCurrentAccounts, loadOwnStanding, loadSnapshot, setLeaderboardHidden } from "../src/db";
 import { MINIGAME_SCORE_CEILING } from "../src/catalog";
 import {
+    STALE_RETRY_SECONDS,
     TOP_COUNT,
     emptyArcade,
     presentSnapshot,
@@ -228,6 +229,25 @@ describe("snapshot cache", () => {
         expect(result.snapshot.total).toBe(3);
     });
 
+    // A failed refresh used to leave the snapshot expired, so every request after it ran the whole
+    // scan again, against a database that had just refused it.
+    it("waits a minute before trying a failed refresh again", async () => {
+        await getSnapshot(env(), 0, async () => snapshot(3));
+        const failing = vi.fn(async (): Promise<Snapshot> => {
+            throw new Error("D1_ERROR: quota");
+        });
+        const first = await getSnapshot(env(), 4_000_000, failing);
+        expect(first.maxAge).toBe(STALE_RETRY_SECONDS);
+        await getSnapshot(env(), 4_001_000, failing);
+        await getSnapshot(env(), 4_000_000 + STALE_RETRY_SECONDS * 1000 - 1, failing);
+        expect(failing).toHaveBeenCalledTimes(1);
+
+        const recovered = vi.fn(async () => snapshot(4));
+        const next = await getSnapshot(env(), 4_000_000 + STALE_RETRY_SECONDS * 1000, recovered);
+        expect(recovered).toHaveBeenCalledTimes(1);
+        expect(next.snapshot.total).toBe(4);
+    });
+
     it("fails when there is nothing stale to fall back on", async () => {
         await expect(
             getSnapshot(env(), 0, async () => {
@@ -309,12 +329,13 @@ describe.skipIf(sqlite === null)("leaderboard SQL", () => {
                     "INSERT INTO users (id, username, username_key, password_hash, leaderboard_hidden) VALUES (?, ?, ?, 'x', ?)",
                 )
                 .run(id, name, name.toLowerCase(), hidden);
+        // The subject as the ledger spells it: "intro/1" for the key "level:intro:1".
         const addEvent = (user: number, key: string, kind: string, score: number, accepted: number) =>
             database
                 .prepare(
                     "INSERT INTO events (user_id, key, seq, kind, subject, score_delta, coins_delta, occurred_at, accepted_at) VALUES (?, ?, 1, ?, ?, ?, 0, 1, ?)",
                 )
-                .run(user, key, kind, key, score, accepted);
+                .run(user, key, kind, key.slice(kind.length + 1).replace(":", "/"), score, accepted);
 
         addUser(1, "Ada");
         addUser(2, "Linus");
@@ -323,14 +344,19 @@ describe.skipIf(sqlite === null)("leaderboard SQL", () => {
         addUser(5, "Newbie"); // never scored
 
         // Ada and Linus tie at 30; Ada got there first.
-        for (const [i, at] of [100, 110, 120].entries()) addEvent(1, `level:a:${i}`, "level", 10, at);
-        for (const [i, at] of [200, 210, 220].entries()) addEvent(2, `level:b:${i}`, "level", 10, at);
-        addEvent(3, "level:c:0", "level", 10, 50);
+        for (const [i, at] of [100, 110, 120].entries()) addEvent(1, `level:intro:${i + 1}`, "level", 10, at);
+        for (const [i, at] of [200, 210, 220].entries()) addEvent(2, `level:files:${i + 1}`, "level", 10, at);
+        addEvent(3, "level:branches:1", "level", 10, 50);
         addEvent(3, "egg:gitgud", "egg", 50, 60);
         // The hidden account has the highest score of all.
-        for (const i of [0, 1, 2, 3, 4]) addEvent(4, `level:d:${i}`, "level", 10, 10 + i);
+        for (const i of [1, 2, 3, 4, 5]) addEvent(4, `level:rebase:${i}`, "level", 10, 10 + i);
         // Purchases carry no score and must not count as levels.
         addEvent(2, "purchase:x", "purchase", 0, 230);
+        // Ada bought something long after her last level. A tie is about who reached the score
+        // first, so spending coins later must not move her behind Linus.
+        addEvent(1, "purchase:z", "purchase", 0, 300);
+        // Nor do levels the game does not have, which the ledger keeps at no reward.
+        for (const i of [1, 2, 3, 4]) addEvent(2, `level:invented:${i}`, "level", 0, 240 + i);
         // An account that only spent: total score zero, so excluded.
         addEvent(5, "purchase:y", "purchase", 0, 5);
 
@@ -474,6 +500,8 @@ describe.skipIf(sqlite === null)("leaderboard SQL", () => {
         const db = asD1(sqlite!);
 
         expect(await loadOwnStanding(db, 1)).toEqual({ score: 30, levels: 3, hidden: false });
+        // Linus also holds four rows for levels the game does not have.
+        expect(await loadOwnStanding(db, 2)).toEqual({ score: 30, levels: 3, hidden: false });
         expect(await loadOwnStanding(db, 4)).toEqual({ score: 50, levels: 5, hidden: true });
         expect(await loadOwnStanding(db, 5)).toEqual({ score: 0, levels: 0, hidden: false });
     });

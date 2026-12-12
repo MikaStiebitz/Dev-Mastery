@@ -124,10 +124,12 @@ html {
 
 /* A game's cabinet rests a little tilted and straightens when you reach for it. */
 @utility cabinet {
+    /* How far the sticker (the offset block in the game's colour) reaches out. */
+    --sticker: 12px;
     border-radius: 1.6rem;
     border: 2px solid var(--color-gm-line);
     background: var(--color-gm-night);
-    box-shadow: 12px 12px 0 0 var(--cabinet-accent, var(--color-gm-grape));
+    box-shadow: var(--sticker) var(--sticker) 0 0 var(--cabinet-accent, var(--color-gm-grape));
     transform: rotate(var(--tilt, 0deg));
     transition:
         transform 500ms var(--ease-out-expo),
@@ -136,7 +138,15 @@ html {
     &:hover,
     &:focus-within {
         transform: rotate(0deg) translateY(-4px);
-        box-shadow: 14px 16px 0 0 var(--cabinet-accent, var(--color-gm-grape));
+        box-shadow: calc(var(--sticker) + 2px) calc(var(--sticker) + 4px) 0 0
+            var(--cabinet-accent, var(--color-gm-grape));
+    }
+    /* On a phone the cabinet is as wide as the screen: the full tilt and a 12px sticker ran past
+       the right edge and were cut off. A lighter tilt and a shorter sticker stay inside the gutter. */
+    @media (max-width: 40rem) {
+        --sticker: 8px;
+        margin-inline-end: 0.5rem;
+        transform: rotate(calc(var(--tilt, 0deg) * 0.3));
     }
     @media (prefers-reduced-motion: reduce) {
         transform: none;
@@ -144,7 +154,7 @@ html {
         &:hover,
         &:focus-within {
             transform: none;
-            box-shadow: 12px 12px 0 0 var(--cabinet-accent, var(--color-gm-grape));
+            box-shadow: var(--sticker) var(--sticker) 0 0 var(--cabinet-accent, var(--color-gm-grape));
         }
     }
 }
@@ -219,6 +229,8 @@ html {
     width: max-content;
     @media (prefers-reduced-motion: no-preference) {
         animation: var(--animate-marquee);
+        /* Fourteen commands, not the ten the shared 38s was timed for: the same reading speed. */
+        animation-duration: 54s;
     }
 }
 

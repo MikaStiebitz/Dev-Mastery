@@ -20,9 +20,9 @@ describe("Agentic Mastery in the account Worker", () => {
         expect(findClassApp("sql")?.isKnownLevel("mcp-basics")).toBe(false);
     });
 
-    it("has exams and certificates for its three courses and no shop or arcade", () => {
+    it("has exams and certificates for its four courses and no shop or arcade", () => {
         const extras = findExtrasApp("agentic")!;
-        expect([...extras.courses]).toEqual(["beginner", "advanced", "pro"]);
+        expect([...extras.courses]).toEqual(["beginner", "advanced", "pro", "toolbox"]);
         expect(extras.shopItems.size).toBe(0);
         expect(extras.arcadeGames.size).toBe(0);
     });

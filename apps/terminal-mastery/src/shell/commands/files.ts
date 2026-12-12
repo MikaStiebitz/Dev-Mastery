@@ -158,6 +158,9 @@ const ls: NativeCommand = ctx => {
         }
     }
     if (files.length > 0) ctx.io.out(render(sorted(files), false));
+    // Several folders are listed in name order, whatever order they were typed in.
+    if (!flags.has("U")) dirs.sort(compareNames);
+    if (flags.has("r")) dirs.reverse();
     const header = operands.length > 1 || flags.has("R");
     dirs.forEach((dir, index) => listDir(ctx.shell.resolve(dir), dir, header, index === 0 && files.length === 0));
     return status;
@@ -166,11 +169,13 @@ const ls: NativeCommand = ctx => {
 // ── reading ─────────────────────────────────────────────────────────────────
 
 const cat: NativeCommand = ctx => {
-    const parsed = parseOpts("cat", ctx.args, { flags: "nbsEA", long: { number: "n" } });
+    const parsed = parseOpts("cat", ctx.args, { flags: "nbsEATve", long: { number: "n", "show-all": "A", "show-ends": "E", "show-tabs": "T" } });
     if (parsed.error) return optionError(ctx, parsed);
     let status = 0;
     let counter = 0;
     const number = parsed.flags.has("n") || parsed.flags.has("b");
+    const ends = parsed.flags.has("E") || parsed.flags.has("A") || parsed.flags.has("e");
+    const tabs = parsed.flags.has("T") || parsed.flags.has("A");
     const targets = parsed.operands.length > 0 ? parsed.operands : ["-"];
     for (const name of targets) {
         let text: string;
@@ -184,7 +189,8 @@ const cat: NativeCommand = ctx => {
                 continue;
             }
         }
-        if (!number && !parsed.flags.has("E")) {
+        if (tabs) text = text.replace(/\t/g, "^I");
+        if (!number && !ends) {
             ctx.io.out(text);
             continue;
         }
@@ -194,9 +200,9 @@ const cat: NativeCommand = ctx => {
         const rendered = rows.map(row => {
             const skip = parsed.flags.has("b") && row === "";
             const prefix = number && !skip ? `${String(++counter).padStart(6)}\t` : "";
-            return `${prefix}${row}${parsed.flags.has("E") ? "$" : ""}`;
+            return `${prefix}${row}`;
         });
-        ctx.io.out(rendered.join("\n") + (ended ? "\n" : ""));
+        ctx.io.out(rendered.join(ends ? "$\n" : "\n") + (ended ? (ends ? "$\n" : "\n") : ""));
     }
     return status;
 };
@@ -204,10 +210,10 @@ const cat: NativeCommand = ctx => {
 function headTail(which: "head" | "tail"): NativeCommand {
     return ctx => {
         const parsed = parseOpts(which, ctx.args, {
-            flags: "qv",
+            flags: which === "tail" ? "qvfF" : "qv",
             values: "nc",
             numeric: "n",
-            long: { lines: "n", bytes: "c", quiet: "q" },
+            long: which === "tail" ? { lines: "n", bytes: "c", quiet: "q", follow: "f" } : { lines: "n", bytes: "c", quiet: "q" },
         });
         if (parsed.error) return optionError(ctx, parsed);
         const bytes = parsed.values.c;
@@ -215,12 +221,16 @@ function headTail(which: "head" | "tail"): NativeCommand {
         const fromStart = which === "tail" && countText.startsWith("+");
         const count = Number(countText.replace(/^[+-]/, ""));
         if (Number.isNaN(count)) {
-            ctx.io.err(`${which}: invalid number of lines: '${countText}'\n`);
+            ctx.io.err(`${which}: invalid number of lines: ‘${countText}’\n`);
             return 1;
         }
-        const inputs = readInputs(ctx, parsed.operands);
+        const failedBefore = { any: false };
+        const inputs = readInputs(ctx, parsed.operands, which, (name, message) => {
+            failedBefore.any = true;
+            return message === "Is a directory" ? `error reading '${name}': ${message}` : `cannot open '${name}' for reading: ${message}`;
+        });
         if (!inputs) return 1;
-        const showNames = inputs.length > 1 && !parsed.flags.has("q");
+        const showNames = (inputs.length > 1 || (failedBefore.any && parsed.operands.length > 1)) && !parsed.flags.has("q");
         inputs.forEach((input, index) => {
             if (showNames) ctx.io.out(`${index > 0 ? "\n" : ""}==> ${input.name === "-" ? "standard input" : input.name} <==\n`);
             if (bytes !== undefined) {
@@ -238,9 +248,15 @@ function headTail(which: "head" | "tail"): NativeCommand {
                       : count === 0
                         ? []
                         : all.slice(-count);
-            ctx.io.out(joinLines(picked));
+            // A last line without a newline stays that way.
+            const keepsEnd = picked.length > 0 && picked[picked.length - 1] === all[all.length - 1] && !input.text.endsWith("\n") && (which === "tail" || picked.length === all.length);
+            ctx.io.out(keepsEnd ? picked.join("\n") : joinLines(picked));
         });
-        return 0;
+        // `tail -f` would now wait for new lines until Ctrl+C. Nothing writes to a file while it waits here.
+        if (parsed.flags.has("f") || parsed.flags.has("F")) {
+            ctx.io.err("tail: (practice shell) here -f stops at once: no program adds lines to the file. On a real system it keeps watching until you press Ctrl+C.\n");
+        }
+        return failedBefore.any ? 1 : 0;
     };
 }
 
@@ -301,7 +317,7 @@ const mkdir: NativeCommand = ctx => {
             if (parsed.flags.has("v")) ctx.io.out(`mkdir: created directory '${name}'\n`);
         } catch (error) {
             status = 1;
-            ctx.io.err(`mkdir: cannot create directory '${name}': ${error instanceof FsError ? error.message : "error"}\n`);
+            ctx.io.err(`mkdir: cannot create directory ‘${name}’: ${error instanceof FsError ? error.message : "error"}\n`);
         }
     }
     return status;
@@ -404,7 +420,7 @@ const cp: NativeCommand = ctx => {
     }
     const vfs = ctx.shell.vfs;
     if (sources.length > 1 && !vfs.isDir(ctx.shell.resolve(destination))) {
-        ctx.io.err(`cp: target '${destination}' is not a directory\n`);
+        ctx.io.err(`cp: target '${destination}': ${vfs.exists(ctx.shell.resolve(destination)) ? "Not a directory" : "No such file or directory"}\n`);
         return 1;
     }
     let status = 0;
@@ -413,6 +429,12 @@ const cp: NativeCommand = ctx => {
             const from = ctx.shell.resolve(source);
             const node = vfs.need(from);
             const { path: to, shown } = target(ctx, source, destination);
+            // `cp file nope/`: the slash says "a folder", and there is none.
+            if (destination.endsWith("/") && !vfs.isDir(ctx.shell.resolve(destination)) && node.type !== "dir") {
+                ctx.io.err(`cp: cannot create regular file '${destination}': Not a directory\n`);
+                status = 1;
+                continue;
+            }
             if (node.type === "dir" && !recursive) {
                 ctx.io.err(`cp: -r not specified; omitting directory '${source}'\n`);
                 status = 1;
@@ -467,7 +489,7 @@ const mv: NativeCommand = ctx => {
     }
     const vfs = ctx.shell.vfs;
     if (sources.length > 1 && !vfs.isDir(ctx.shell.resolve(destination))) {
-        ctx.io.err(`mv: target '${destination}' is not a directory\n`);
+        ctx.io.err(`mv: target '${destination}': ${vfs.exists(ctx.shell.resolve(destination)) ? "Not a directory" : "No such file or directory"}\n`);
         return 1;
     }
     let status = 0;
@@ -480,6 +502,12 @@ const mv: NativeCommand = ctx => {
                 continue;
             }
             const { path: to, shown } = target(ctx, source, destination);
+            // `mv file nope/`: the slash says "a folder", and there is none.
+            if (destination.endsWith("/") && !vfs.isDir(ctx.shell.resolve(destination)) && !vfs.isDir(from)) {
+                ctx.io.err(`mv: cannot move '${source}' to '${destination}': Not a directory\n`);
+                status = 1;
+                continue;
+            }
             if (to === from) {
                 ctx.io.err(`mv: '${source}' and '${shown}' are the same file\n`);
                 status = 1;
@@ -596,12 +624,12 @@ const chmod: NativeCommand = ctx => {
         ctx.io.err(
             operands.length === 0
                 ? "chmod: missing operand\nTry 'chmod --help' for more information.\n"
-                : `chmod: invalid mode: '${operands[0]}'\nTry 'chmod --help' for more information.\n`,
+                : `chmod: invalid mode: ‘${operands[0]}’\nTry 'chmod --help' for more information.\n`,
         );
         return 1;
     }
     if (operands.length === 0) {
-        ctx.io.err(`chmod: missing operand after '${spec}'\nTry 'chmod --help' for more information.\n`);
+        ctx.io.err(`chmod: missing operand after ‘${spec}’\nTry 'chmod --help' for more information.\n`);
         return 1;
     }
     const vfs = ctx.shell.vfs;
@@ -629,16 +657,51 @@ const chmod: NativeCommand = ctx => {
             } else apply(path, name);
         } catch (error) {
             status = 1;
-            if (error instanceof FsError && error.kind === "EINVAL") ctx.io.err(`chmod: invalid mode: '${spec}'\nTry 'chmod --help' for more information.\n`);
+            if (error instanceof FsError && error.kind === "EINVAL") ctx.io.err(`chmod: invalid mode: ‘${spec}’\nTry 'chmod --help' for more information.\n`);
             else ctx.io.err(`chmod: changing permissions of '${name}': ${error instanceof FsError ? error.message : "error"}\n`);
         }
     }
     return status;
 };
 
+/** `chown` and `chgrp`: a normal user may not give files away, so only "no change" succeeds. */
 const chown: NativeCommand = ctx => {
-    ctx.io.err(`chown: changing ownership of '${ctx.args[ctx.args.length - 1] ?? ""}': Operation not permitted\n`);
-    return 1;
+    const group = ctx.name === "chgrp";
+    const operands = ctx.args.filter(arg => !/^-[RvcfhH]+$/.test(arg) && arg !== "--recursive");
+    const [spec, ...files] = operands;
+    if (spec === undefined || files.length === 0) {
+        ctx.io.err(`${ctx.name}: missing operand${spec === undefined ? "" : ` after ‘${spec}’`}\nTry '${ctx.name} --help' for more information.\n`);
+        return 1;
+    }
+    const [owner, owningGroup] = group ? ["", spec] : (spec.split(/[:.]/, 2) as [string, string | undefined]);
+    if (owner !== "" && !["user", "root", "1000", "0"].includes(owner)) {
+        ctx.io.err(`chown: invalid user: ‘${spec}’\n`);
+        return 1;
+    }
+    if (owningGroup !== undefined && owningGroup !== "" && !["user", "root", "sudo", "1000", "0", "27"].includes(owningGroup)) {
+        ctx.io.err(`${ctx.name}: invalid group: ‘${spec}’\n`);
+        return 1;
+    }
+    let status = 0;
+    for (const file of files) {
+        let node;
+        try {
+            node = ctx.shell.vfs.lookup(ctx.shell.resolve(file));
+        } catch {
+            node = undefined;
+        }
+        if (!node) {
+            ctx.io.err(`${ctx.name}: cannot access '${file}': No such file or directory\n`);
+            status = 1;
+            continue;
+        }
+        const sameOwner = owner === "" || owner === node.owner || (owner === "1000" && node.owner === "user");
+        const sameGroup = owningGroup === undefined || owningGroup === "" || owningGroup === node.group || (owningGroup === "1000" && node.group === "user");
+        if (sameOwner && sameGroup) continue;
+        ctx.io.err(`${ctx.name}: changing ${group ? "group" : "ownership"} of '${file}': Operation not permitted\n`);
+        status = 1;
+    }
+    return status;
 };
 
 // ── looking at things ───────────────────────────────────────────────────────
@@ -837,7 +900,7 @@ const realpath: NativeCommand = ctx => {
 const nano: NativeCommand = ctx => {
     const name = ctx.args.find(arg => !arg.startsWith("-"));
     if (!name) {
-        ctx.io.err("Usage: nano FILE\n");
+        ctx.io.err(`${ctx.name}: give the file to edit, for example: ${ctx.name} notes.txt\n`);
         return 1;
     }
     const path = ctx.shell.resolve(name);
@@ -851,7 +914,7 @@ const nano: NativeCommand = ctx => {
 
 // ── find ────────────────────────────────────────────────────────────────────
 
-type Test = (path: string, node: Node, depth: number) => boolean;
+type Test = (path: string, node: Node, depth: number, real: string) => boolean;
 
 const find: NativeCommand = ctx => {
     const vfs = ctx.shell.vfs;
@@ -862,7 +925,20 @@ const find: NativeCommand = ctx => {
     if (starts.length === 0) starts.push(".");
     let maxDepth = Infinity;
     let minDepth = 0;
-    const actions: { kind: "print" | "delete" | "exec" | "print0"; command?: string[]; plus?: boolean }[] = [];
+    /**
+     * Actions sit in the expression like any test and see a file only when everything to their left
+     * matched: `-name '*.tmp' -delete` deletes the temp files, `-delete -name '*.tmp'` deletes it all.
+     */
+    type Action = { kind: "print" | "delete" | "exec" | "print0"; command?: string[]; plus?: boolean; hits: { shown: string; path: string }[] };
+    const actions: Action[] = [];
+    const act = (action: Omit<Action, "hits">): Test => {
+        const entry: Action = { ...action, hits: [] };
+        actions.push(entry);
+        return (shown, _node, _depth, path) => {
+            entry.hits.push({ shown, path });
+            return true;
+        };
+    };
     let status = 0;
 
     const fail = (message: string): never => {
@@ -877,7 +953,7 @@ const find: NativeCommand = ctx => {
             i += 1;
             const right = parseAnd();
             const l = left;
-            left = (p, n, d) => l(p, n, d) || right(p, n, d);
+            left = (p, n, d, r) => l(p, n, d, r) || right(p, n, d, r);
         }
         return left;
     };
@@ -887,7 +963,7 @@ const find: NativeCommand = ctx => {
             if (args[i] === "-a" || args[i] === "-and") i += 1;
             const right = parseNot();
             const l = left;
-            left = (p, n, d) => l(p, n, d) && right(p, n, d);
+            left = (p, n, d, r) => l(p, n, d, r) && right(p, n, d, r);
         }
         return left;
     }
@@ -895,7 +971,7 @@ const find: NativeCommand = ctx => {
         if (args[i] === "!" || args[i] === "-not") {
             i += 1;
             const inner = parseNot();
-            return (p, n, d) => !inner(p, n, d);
+            return (p, n, d, r) => !inner(p, n, d, r);
         }
         return parsePrimary();
     }
@@ -930,8 +1006,17 @@ const find: NativeCommand = ctx => {
             }
             case "-type": {
                 const kind = value();
-                return (_p, node) => (kind === "f" ? node.type === "file" : kind === "d" ? node.type === "dir" : kind === "l" ? node.type === "link" : false);
+                if (!["f", "d", "l"].includes(kind)) return fail(`Unknown argument to -type: ${kind}`);
+                return (_p, node) => (kind === "f" ? node.type === "file" : kind === "d" ? node.type === "dir" : node.type === "link");
             }
+            case "-newer": {
+                const reference = value();
+                const other = vfs.lookup(ctx.shell.resolve(reference));
+                if (!other) return fail(`‘${reference}’: No such file or directory`);
+                return (_p, node) => node.mtime > other.mtime;
+            }
+            case "-depth":
+                return () => true;
             case "-empty":
                 return (_p, node) => (node.type === "dir" ? Object.keys(node.children).length === 0 : node.type === "file" && node.content === "");
             case "-size": {
@@ -976,14 +1061,11 @@ const find: NativeCommand = ctx => {
                 minDepth = Number(value());
                 return () => true;
             case "-print":
-                actions.push({ kind: "print" });
-                return () => true;
+                return act({ kind: "print" });
             case "-print0":
-                actions.push({ kind: "print0" });
-                return () => true;
+                return act({ kind: "print0" });
             case "-delete":
-                actions.push({ kind: "delete" });
-                return () => true;
+                return act({ kind: "delete" });
             case "-exec":
             case "-ok": {
                 const command: string[] = [];
@@ -998,8 +1080,7 @@ const find: NativeCommand = ctx => {
                     }
                     command.push(part);
                 }
-                actions.push({ kind: "exec", command, plus });
-                return () => true;
+                return act({ kind: "exec", command, plus });
             }
             default:
                 return fail(`unknown predicate \`${word}'`);
@@ -1019,30 +1100,31 @@ const find: NativeCommand = ctx => {
     for (const start of starts) {
         const path = ctx.shell.resolve(start);
         if (!vfs.exists(path)) {
-            ctx.io.err(`find: '${start}': No such file or directory\n`);
+            ctx.io.err(`find: ‘${start}’: No such file or directory\n`);
             status = 1;
             continue;
         }
         const walkShown = (current: string, shown: string, depth: number) => {
             const node = vfs.lookup(current, false);
             if (!node || depth > maxDepth) return;
-            if (depth >= minDepth && test(shown, node, depth)) matches.push({ shown, path: current });
+            if (depth >= minDepth && test(shown, node, depth, current)) matches.push({ shown, path: current });
             if (node.type !== "dir" || depth >= maxDepth) return;
             let names: string[];
             try {
                 names = vfs.readDir(current);
             } catch {
-                ctx.io.err(`find: '${shown}': Permission denied\n`);
+                ctx.io.err(`find: ‘${shown}’: Permission denied\n`);
                 status = 1;
                 return;
             }
-            for (const name of names) walkShown(joinPath(current, name), `${shown === "/" ? "" : shown}/${name}`, depth + 1);
+            for (const name of names) walkShown(joinPath(current, name), `${shown.endsWith("/") ? shown : `${shown}/`}${name}`, depth + 1);
         };
-        walkShown(path, start === "/" ? "/" : start.replace(/(.)\/$/, "$1"), 0);
+        walkShown(path, start, 0);
     }
 
-    const todo = actions.length === 0 ? [{ kind: "print" as const }] : actions;
+    const todo: Action[] = actions.length === 0 ? [{ kind: "print", hits: matches }] : actions;
     for (const action of todo) {
+        const matches = action.hits;
         if (action.kind === "print") for (const match of matches) ctx.io.out(`${match.shown}\n`);
         else if (action.kind === "print0") for (const match of matches) ctx.io.out(`${match.shown}\0`);
         else if (action.kind === "delete") {
@@ -1083,10 +1165,13 @@ class FindError extends Error {}
 // ── diff ────────────────────────────────────────────────────────────────────
 
 const diff: NativeCommand = ctx => {
-    const parsed = parseOpts("diff", ctx.args, { flags: "uqrib", long: { unified: "u", brief: "q" } });
+    const parsed = parseOpts("diff", ctx.args, { flags: "uqribswBN", long: { unified: "u", brief: "q", "report-identical-files": "s", "ignore-case": "i" } });
     if (parsed.error) return optionError(ctx, parsed);
     if (parsed.operands.length !== 2) {
-        ctx.io.err("diff: missing operand\nTry 'diff --help' for more information.\n");
+        const [first, , third] = parsed.operands;
+        ctx.io.err(
+            `diff: ${first === undefined ? "missing operand after 'diff'" : third === undefined ? `missing operand after '${first}'` : `extra operand '${third}'`}\ndiff: Try 'diff --help' for more information.\n`,
+        );
         return 2;
     }
     const [aName, bName] = parsed.operands as [string, string];
@@ -1095,37 +1180,55 @@ const diff: NativeCommand = ctx => {
     if (!a || !b) return 2;
     const left = lines(a[0]!.text);
     const right = lines(b[0]!.text);
+    const fold = parsed.flags.has("i") ? (text: string) => text.toLowerCase() : (text: string) => text;
+    const same = (x: number, y: number) => fold(left[x]!) === fold(right[y]!);
     // Longest common subsequence.
     const table = Array.from({ length: left.length + 1 }, () => new Array<number>(right.length + 1).fill(0));
     for (let x = left.length - 1; x >= 0; x -= 1) {
         for (let y = right.length - 1; y >= 0; y -= 1) {
-            table[x]![y] = left[x] === right[y] ? table[x + 1]![y + 1]! + 1 : Math.max(table[x + 1]![y]!, table[x]![y + 1]!);
+            table[x]![y] = same(x, y) ? table[x + 1]![y + 1]! + 1 : Math.max(table[x + 1]![y]!, table[x]![y + 1]!);
         }
     }
-    const ops: { op: " " | "-" | "+"; text: string }[] = [];
+    // Removed lines come before the added ones of the same change, as in the real output.
+    const ops: { op: " " | "-" | "+"; text: string; last: boolean }[] = [];
     let x = 0;
     let y = 0;
     while (x < left.length || y < right.length) {
-        if (x < left.length && y < right.length && left[x] === right[y]) {
-            ops.push({ op: " ", text: left[x]! });
+        if (x < left.length && y < right.length && same(x, y)) {
+            ops.push({ op: " ", text: left[x]!, last: x === left.length - 1 });
             x += 1;
             y += 1;
-        } else if (y < right.length && (x === left.length || table[x]![y + 1]! >= table[x + 1]![y]!)) {
-            ops.push({ op: "+", text: right[y]! });
-            y += 1;
+        } else if (x < left.length && (y === right.length || table[x + 1]![y]! >= table[x]![y + 1]!)) {
+            ops.push({ op: "-", text: left[x]!, last: x === left.length - 1 });
+            x += 1;
         } else {
-            ops.push({ op: "-", text: left[x]! });
-            x += 1;
+            ops.push({ op: "+", text: right[y]!, last: y === right.length - 1 });
+            y += 1;
         }
     }
-    if (!ops.some(op => op.op !== " ")) return 0;
+    // A file whose last line has no newline differs from one that has it.
+    const openEndA = a[0]!.text !== "" && !a[0]!.text.endsWith("\n");
+    const openEndB = b[0]!.text !== "" && !b[0]!.text.endsWith("\n");
+    if (openEndA !== openEndB && ops.length > 0 && ops[ops.length - 1]!.op === " ") {
+        const tail = ops.pop()!;
+        ops.push({ op: "-", text: tail.text, last: true }, { op: "+", text: right[right.length - 1]!, last: true });
+    }
+    const NO_NEWLINE = "\\ No newline at end of file\n";
+    if (!ops.some(op => op.op !== " ")) {
+        if (parsed.flags.has("s")) ctx.io.out(`Files ${aName} and ${bName} are identical\n`);
+        return 0;
+    }
     if (parsed.flags.has("q")) {
         ctx.io.out(`Files ${aName} and ${bName} differ\n`);
         return 1;
     }
     if (parsed.flags.has("u")) {
-        ctx.io.out(`--- ${aName}\n+++ ${bName}\n@@ -1,${left.length} +1,${right.length} @@\n`);
-        for (const op of ops) ctx.io.out(`${op.op}${op.text}\n`);
+        const span = (count: number) => (count === 0 ? "0,0" : count === 1 ? "1" : `1,${count}`);
+        ctx.io.out(`--- ${aName}\n+++ ${bName}\n@@ -${span(left.length)} +${span(right.length)} @@\n`);
+        for (const op of ops) {
+            ctx.io.out(`${op.op}${op.text}\n`);
+            if (op.last && ((op.op !== "+" && openEndA) || (op.op === "+" && openEndB))) ctx.io.out(NO_NEWLINE);
+        }
         return 1;
     }
     // Normal format: group consecutive changes.
@@ -1151,8 +1254,10 @@ const diff: NativeCommand = ctx => {
         const rightRange = kind === "d" ? String(lineRight - 1) : range(lineRight, added.length);
         ctx.io.out(`${leftRange}${kind}${rightRange}\n`);
         for (const text of removed) ctx.io.out(`< ${text}\n`);
+        if (openEndA && removed.length > 0 && lineLeft + removed.length - 1 === left.length) ctx.io.out(NO_NEWLINE);
         if (kind === "c") ctx.io.out("---\n");
         for (const text of added) ctx.io.out(`> ${text}\n`);
+        if (openEndB && added.length > 0 && lineRight + added.length - 1 === right.length) ctx.io.out(NO_NEWLINE);
         lineLeft += removed.length;
         lineRight += added.length;
     }

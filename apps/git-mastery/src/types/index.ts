@@ -101,6 +101,12 @@ export type GitState = {
      * pre-empted by a remote that already exists.
      */
     remotes?: Record<string, string>;
+    /**
+     * Git settings the repository starts with, as key -> value (stored with `git config`, so
+     * `git config --list` shows them). For a level whose flow depends on a setting, such as
+     * `pull.rebase false` on a team that merges on pull.
+     */
+    config?: Record<string, string>;
 };
 
 // Initial state for a level
@@ -162,6 +168,28 @@ export type LevelRequirement = {
     // State-based check: every one of these paths is ignored by .gitignore (completes on its own,
     // like checkFileChanged, as soon as the player has written the patterns).
     checkPathsIgnored?: string[];
+
+    // State-based check: this branch is gone. Completes on its own however the branch was deleted
+    // (-d, -D, --delete --force, several names in one command, in any order), so a player who took
+    // another valid route is never left with a task that can no longer be done.
+    checkBranchNotExists?: string;
+
+    // More result guards (see above): what the repository must look like for the command to count.
+    // HEAD's history contains this branch's tip ("*": a branch created in this level; a list: all of them)
+    checkHeadContains?: string | string[];
+    checkStashNotEmpty?: boolean; // There is at least one stash entry
+    checkCommitCountAtMost?: number; // Current branch has at most N commits (a reset really went back)
+    checkRemoteBranchExists?: string; // Some remote has this branch
+    checkCommitMessageAbsent?: string; // No commit on the current branch contains this substring
+    checkLinearHistory?: boolean; // No merge commit in the current branch's history
+    checkPushed?: boolean; // The current branch's tip is on a remote
+    checkTagPushed?: boolean; // Some remote has at least one tag
+    checkNotStaged?: string; // This path has no staged change
+    checkNotModified?: string; // This path has no unstaged change in the working tree
+
+    // A step that is good practice but not needed to get the task done ("look at git status first").
+    // When the player goes straight to the next step, this one is ticked along with it.
+    optional?: boolean;
 };
 
 export type StoryContext = {

@@ -95,7 +95,7 @@ describe("case: merge conflict in the pull request (Sofia)", () => {
     });
 
     it("accepts aborting the merge and starting it again (also with pull)", () => {
-        for (const again of ["git merge origin/main", "git pull origin main"]) {
+        for (const again of ["git merge origin/main", "git pull --no-rebase origin main"]) {
             const session = sit(mergeConflict);
             const aborted = play(session, "git merge --abort");
             expect(said(aborted)).toContain("sim.mergeConflict.r.mergeUndone");

@@ -28,6 +28,7 @@ const en = {
     "achievements.certs.exam": "Take the final exam",
     "achievements.certs.continue": "Continue course",
     "achievements.certs.start": "Start course",
+    "achievements.certs.locked": "View course",
 
     "achievement.first-query.name": "First query",
     "achievement.first-query.desc": "Finish your first level.",
@@ -129,6 +130,7 @@ const de: Record<keyof typeof en, string> = {
     "achievements.certs.exam": "Zur Abschlussprüfung",
     "achievements.certs.continue": "Kurs fortsetzen",
     "achievements.certs.start": "Kurs starten",
+    "achievements.certs.locked": "Kurs ansehen",
 
     "achievement.first-query.name": "Erste Abfrage",
     "achievement.first-query.desc": "Schaffe dein erstes Level.",

@@ -1,9 +1,10 @@
 "use client";
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
+import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
-import { ArrowRight, Blocks, GitCompareArrows, PencilLine, Play, ShieldAlert } from "lucide-react";
+import { ArrowRight, Blocks, GitCompareArrows, LibraryBig, PencilLine, Play, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
 import { agenticApp } from "~/app.config";
@@ -152,7 +153,36 @@ export function Home() {
                             Link={Link}
                             className="mt-8 max-w-3xl"
                         />
+                        <QuizDialogButton
+                            store={progressStore}
+                            language={language}
+                            levelHref={levelPath}
+                            Link={Link}
+                            className="mt-4"
+                        />
                         <CourseMap />
+                    </div>
+                </section>
+
+                <section className="container mx-auto px-4 pt-20 sm:pt-24">
+                    <div className="gm-panel flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+                        <span className="border-gm-gold-edge bg-gm-gold text-gm-void flex h-12 w-12 shrink-0 items-center justify-center rounded-[0.8rem] border-2">
+                            <LibraryBig className="h-6 w-6" aria-hidden="true" />
+                        </span>
+                        <div className="flex-1">
+                            <h2 className="font-display text-gm-ink text-[clamp(1.4rem,3vw,2rem)] leading-tight">
+                                {t("home.directory.title")}
+                            </h2>
+                            <p className="text-gm-ink-soft mt-2 max-w-2xl leading-relaxed">
+                                {t("home.directory.text")}
+                            </p>
+                        </div>
+                        <Link
+                            href="/directory/"
+                            className="btn-arcade btn-arcade-night shrink-0 self-start sm:self-center">
+                            {t("home.directory.button")}
+                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                        </Link>
                     </div>
                 </section>
 

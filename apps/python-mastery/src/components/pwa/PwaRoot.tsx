@@ -17,8 +17,14 @@ import {
 import "~/lib/pwa/installStore";
 import { IosInstallDialog } from "./IosInstallDialog";
 
-/** Remembers that the one-time "ready for offline" notice was shown. */
-const OFFLINE_READY_KEY = "pythonmastery-offline-ready-shown";
+/**
+ * Remembers that the one-time "ready for offline" notice was shown. Same key as @mastery/pwa: all apps
+ * on devmastery.org share localStorage, so the notice appears once per device, not once per app.
+ */
+const OFFLINE_READY_KEY = "mastery-offline-ready-shown";
+
+/** Keys of the per-app notice from earlier builds ("pythonmastery-offline-ready-shown"): already seen counts as seen. */
+const LEGACY_OFFLINE_READY_SUFFIX = "-offline-ready-shown";
 
 /** A tab left open for hours still learns about a deploy, without asking more often than this. */
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -32,7 +38,11 @@ let offlineNoticeShownThisPage = false;
 function offlineReadyNoticeDue(): boolean {
     if (offlineNoticeShownThisPage) return false;
     try {
-        return localStorage.getItem(OFFLINE_READY_KEY) === null;
+        if (localStorage.getItem(OFFLINE_READY_KEY) !== null) return false;
+        for (let i = 0; i < localStorage.length; i++) {
+            if (localStorage.key(i)?.endsWith(LEGACY_OFFLINE_READY_SUFFIX)) return false;
+        }
+        return true;
     } catch {
         return true;
     }

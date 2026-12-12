@@ -35,6 +35,10 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
  * themselves instead of escaping the screen on a phone.
  *
  * `closeLabel` names the X button for screen readers; pass it translated.
+ *
+ * Closing hands the focus back to whatever had it when the dialog opened. Radix only does that for
+ * its own `<DialogTrigger>`; most dialogs here are opened from state (the account button, a card, a
+ * menu entry), and without this a keyboard user was dropped at the top of the page every time.
  */
 const DialogContent = React.forwardRef<
     React.ElementRef<typeof DialogPrimitive.Content>,
@@ -42,27 +46,52 @@ const DialogContent = React.forwardRef<
         showClose?: boolean;
         closeLabel?: string;
     }
->(({ className, children, showClose = true, closeLabel = "Close", ...props }, ref) => (
-    <DialogPortal>
-        <DialogOverlay />
-        <DialogPrimitive.Content
-            ref={ref}
-            className={cn(
-                "gm-panel gm-scroll data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-(--z-modal) flex max-h-[92svh] w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto p-5 shadow-[0_0_0_4px_var(--color-gm-void),10px_10px_0_0_var(--color-gm-grape)] duration-200 sm:p-6",
-                className,
-            )}
-            {...props}>
-            {children}
-            {showClose && (
-                <DialogPrimitive.Close
-                    className="border-gm-line bg-gm-void text-gm-ink-soft hover:border-gm-coral hover:text-gm-coral focus-visible:outline-gm-cyan absolute end-4 top-4 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[0.7rem] border-2 transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:pointer-events-none"
-                    aria-label={closeLabel}>
-                    <X className="h-4 w-4" aria-hidden="true" />
-                </DialogPrimitive.Close>
-            )}
-        </DialogPrimitive.Content>
-    </DialogPortal>
-));
+>(
+    (
+        { className, children, showClose = true, closeLabel = "Close", onOpenAutoFocus, onCloseAutoFocus, ...props },
+        ref,
+    ) => {
+        const openerRef = React.useRef<HTMLElement | null>(null);
+        return (
+            <DialogPortal>
+                <DialogOverlay />
+                <DialogPrimitive.Content
+                    ref={ref}
+                    onOpenAutoFocus={event => {
+                        // Still the opener: the focus moves into the dialog after this event.
+                        const active = document.activeElement;
+                        openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+                        onOpenAutoFocus?.(event);
+                    }}
+                    onCloseAutoFocus={event => {
+                        onCloseAutoFocus?.(event);
+                        const opener = openerRef.current;
+                        openerRef.current = null;
+                        if (event.defaultPrevented || !opener?.isConnected) return;
+                        event.preventDefault();
+                        opener.focus();
+                    }}
+                    className={cn(
+                        // No ring on the panel itself: it holds the focus only in passing (on opening, or when
+                        // the control that had it is gone), and a ring around the whole dialog says nothing.
+                        "gm-panel gm-scroll data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-(--z-modal) flex max-h-[92svh] w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto p-5 shadow-[0_0_0_4px_var(--color-gm-void),10px_10px_0_0_var(--color-gm-grape)] duration-200 outline-none sm:p-6",
+                        className,
+                    )}
+                    {...props}>
+                    {children}
+                    {showClose && (
+                        // The pseudo-element makes the 36px square a 44px target, as on the toasts.
+                        <DialogPrimitive.Close
+                            className="border-gm-line bg-gm-void text-gm-ink-soft hover:border-gm-coral hover:text-gm-coral focus-visible:outline-gm-cyan absolute end-4 top-4 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[0.7rem] border-2 transition-colors duration-150 after:absolute after:-inset-1 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:pointer-events-none"
+                            aria-label={closeLabel}>
+                            <X className="h-4 w-4" aria-hidden="true" />
+                        </DialogPrimitive.Close>
+                    )}
+                </DialogPrimitive.Content>
+            </DialogPortal>
+        );
+    },
+);
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

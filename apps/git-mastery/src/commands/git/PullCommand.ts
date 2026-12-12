@@ -130,19 +130,74 @@ export class PullCommand implements Command {
 
         const theirs = repo.getRemoteBranches(remote)[remoteBranch]!;
         const url = repo.getRemotes()[remote]!.replace(/\.git$/, "");
-        // `--rebase`, or `pull.rebase = true` in the config (what many teams set once with git config).
-        const rebaseByConfig = repo.getConfig("pull.rebase")?.toLowerCase() === "true";
+        // How to integrate: the command line first, then the config (`pull.rebase`, `pull.ff`).
+        const rebaseConfig = repo.getConfig("pull.rebase")?.toLowerCase();
+        const ffConfig = repo.getConfig("pull.ff")?.toLowerCase();
+        const rebaseFlag = flags.rebase !== undefined || flags.r !== undefined;
+        const rebaseChosen = rebaseFlag || flags["no-rebase"] !== undefined || rebaseConfig !== undefined;
         const useRebase =
-            (flags.rebase !== undefined || flags.r !== undefined || rebaseByConfig) && flags["no-rebase"] === undefined;
+            flags["no-rebase"] === undefined &&
+            (rebaseFlag || (rebaseConfig !== undefined && rebaseConfig !== "false"));
+        const ffMode: "ff-only" | "no-ff" | "auto" | undefined =
+            flags["ff-only"] !== undefined
+                ? "ff-only"
+                : flags["no-ff"] !== undefined
+                  ? "no-ff"
+                  : flags.ff !== undefined
+                    ? "auto"
+                    : ffConfig === "only"
+                      ? "ff-only"
+                      : ffConfig === "false"
+                        ? "no-ff"
+                        : ffConfig === "true"
+                          ? "auto"
+                          : undefined;
 
         if (useRebase) {
             return [...lines, ...this.pullRebase(context, theirs, `${remote}/${remoteBranch}`)];
         }
 
+        // Both sides have commits the other lacks. Git no longer guesses what to do then: it wants
+        // to be told once whether to merge, rebase or only ever fast-forward.
         const before = repo.getHeadCommitId();
+        const divergent = before !== null && !repo.isAncestor(before, theirs) && !repo.isAncestor(theirs, before);
+        if (divergent && ffMode === "ff-only") {
+            return [
+                ...lines,
+                "hint: Diverging branches can't be fast-forwarded, you need to either:",
+                "hint:",
+                "hint: \tgit merge --no-ff",
+                "hint:",
+                "hint: or:",
+                "hint:",
+                "hint: \tgit rebase",
+                "hint:",
+                'hint: Disable this message with "git config advice.diverging false"',
+                "fatal: Not possible to fast-forward, aborting.",
+            ];
+        }
+        if (divergent && ffMode === undefined && !rebaseChosen) {
+            return [
+                ...lines,
+                "hint: You have divergent branches and need to specify how to reconcile them.",
+                "hint: You can do so by running one of the following commands sometime before",
+                "hint: your next pull:",
+                "hint:",
+                "hint:   git config pull.rebase false  # merge",
+                "hint:   git config pull.rebase true   # rebase",
+                "hint:   git config pull.ff only       # fast-forward only",
+                "hint:",
+                'hint: You can replace "git config" with "git config --global" to set a default',
+                "hint: preference for all repositories. You can also pass --rebase, --no-rebase,",
+                "hint: or --ff-only on the command line to override the configured default per",
+                "hint: invocation.",
+                "fatal: Need to specify how to reconcile divergent branches.",
+            ];
+        }
+
         const outcome = repo.mergeCommit(theirs, {
             label: `${remote}/${remoteBranch}`,
-            ff: flags["ff-only"] !== undefined ? "ff-only" : flags["no-ff"] !== undefined ? "no-ff" : "auto",
+            ff: ffMode ?? "auto",
             message: `Merge branch '${remoteBranch}' of ${url}`,
             squash: flags.squash !== undefined,
             noCommit: flags["no-commit"] !== undefined,

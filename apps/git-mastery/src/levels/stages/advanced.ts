@@ -31,6 +31,8 @@ const advancedLevel1 = createLevel({
         },
         {
             id: "push-tags",
+            // `git push origin v1.0.1` publishes the tag as well: what counts is that a tag reached the remote.
+            checkTagPushed: true,
             command: "git push",
             requiresArgs: ["--tags"],
             description: "advanced.level1.requirement3.description",
@@ -279,13 +281,17 @@ const advancedLevel5 = createLevel({
             // Only the rounding fix belongs on main, and it has to land on main.
             checkCurrentBranch: "main",
             checkCommitMessageContains: "Fix rounding in order total",
+            // Merging the whole branch would bring the unfinished work along.
+            checkCommitMessageAbsent: "animated buttons",
             description: "advanced.level5.requirement2.description",
             successMessage: "advanced.level5.requirement2.success",
         }),
         createRequirement({
             id: "push-fix",
             command: "git push",
-            requiresArgs: ["origin", "main"],
+            // A plain `git push` ships main just as well: what counts is that the fix is on the remote.
+            checkPushed: true,
+            checkCurrentBranch: "main",
             description: "advanced.level5.requirement3.description",
             successMessage: "advanced.level5.requirement3.success",
         }),

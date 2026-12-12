@@ -122,7 +122,7 @@ export function MasteryNavbar({
     const [fit, setFit] = useState<number | null>(null);
 
     return (
-        <header className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
+        <header data-mastery-nav className="border-gm-line bg-gm-void sticky top-0 z-(--z-sticky) border-b-2">
             {skipLink}
             <nav className="container mx-auto flex min-h-16 items-center gap-2 px-4 sm:gap-3" aria-label={label}>
                 <HubButton language={language} hubUrl={hubUrl} className="max-sm:hidden" />
@@ -178,7 +178,8 @@ export function MasteryNavbar({
                                 aria-pressed={language === option.code}
                                 title={option.nativeName}
                                 onClick={() => onLanguageChange(option.code)}
-                                className={`focus-visible:outline-gm-cyan h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 sm:min-w-9 ${
+                                // The pseudo-element gives the 32px key the bar's full 40px to tap.
+                                className={`focus-visible:outline-gm-cyan relative h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 sm:min-w-9 ${
                                     language === option.code
                                         ? "bg-gm-grape text-gm-ink"
                                         : "text-gm-ink-dim hover:text-gm-ink"

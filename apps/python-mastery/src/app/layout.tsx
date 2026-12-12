@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { Bungee } from "next/font/google";
 import Script from "next/script";
 
+import { SeasonalDecor } from "@mastery/app/SeasonalDecor";
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { PlacementRoot } from "~/components/PlacementRoot";
 import { PwaRoot } from "~/components/pwa/PwaRoot";
@@ -47,7 +48,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
     return (
-        <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${bungee.variable}`} suppressHydrationWarning>
+        <html
+            lang="en"
+            className={`${GeistSans.variable} ${GeistMono.variable} ${bungee.variable}`}
+            suppressHydrationWarning>
             <body className="dark bg-gm-void overflow-x-hidden">
                 {CLOUDFLARE_ANALYTICS_TOKEN ? (
                     // Cloudflare Web Analytics: cookie-free page views, no personal data. Only in a
@@ -63,6 +67,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <PlacementRoot />
                     <PwaRoot />
                     <AccountRoot>{children}</AccountRoot>
+                    <SeasonalDecor />
                 </LanguageProvider>
             </body>
         </html>

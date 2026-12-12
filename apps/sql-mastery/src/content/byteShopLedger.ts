@@ -24,6 +24,8 @@ import type { Dataset } from "./types";
  * - customer 8 bought two consoles, so a plain join lists him twice;
  * - an order on 2026-01-31, exactly 30 days before the pinned date, and no orders in December;
  * - a staff tree one level deeper, and Mara Schulz on both lists.
+ * The newest order has id 30 in both variants, so an order added without an id becomes number 31 on
+ * either (the transaction level asks for "order 31").
  * Names are invented; any resemblance to real products or people is accidental.
  */
 
@@ -279,7 +281,7 @@ INSERT INTO orders (id, customer_id, ordered_at, status) VALUES
     (16, 4, '2026-02-22', 'pending'),
     (17, 11, '2026-02-26', 'shipped'),
     (18, 5, '2026-02-28', 'pending'),
-    (19, 8, '2026-03-02', 'pending');
+    (30, 8, '2026-03-02', 'pending');
 
 INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
     (1, 1, 2, 17.50),
@@ -300,7 +302,7 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
     (16, 2, 1, 44.00), (16, 5, 1, 7.75),
     (17, 4, 3, 10.00),
     (18, 9, 1, 9.50),
-    (19, 1, 1, 17.50);
+    (30, 1, 1, 17.50);
 
 INSERT INTO reviews (id, product_id, customer_id, rating, reviewed_at) VALUES
     (1, 1, 1, 5, '2025-11-05'),

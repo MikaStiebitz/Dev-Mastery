@@ -3,7 +3,7 @@
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
 import { ArrowRight, BookOpen, Home, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { rustApp } from "~/app.config";
 import { CodeBlock } from "~/components/code/CodeBlock";
@@ -60,18 +60,75 @@ function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
 
 type Stage = "lesson" | "tasks" | "done";
 
+/** A level in progress, kept for this tab so a reload does not send the learner back to the lesson. */
+const RUN_KEY = "rust-mastery-level-run";
+
+interface SavedRun {
+    level: string;
+    taskIndex: number;
+    mistakes: number;
+    hinted: boolean;
+    startedAt: number;
+}
+
+function readRun(levelId: string, taskCount: number): SavedRun | null {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(RUN_KEY) ?? "null") as Partial<SavedRun> | null;
+        if (!saved || saved.level !== levelId) return null;
+        const { taskIndex, mistakes, startedAt } = saved;
+        if (!Number.isInteger(taskIndex) || taskIndex! < 0 || taskIndex! >= taskCount) return null;
+        if (!Number.isInteger(mistakes) || mistakes! < 0 || typeof startedAt !== "number") return null;
+        return { level: levelId, taskIndex: taskIndex!, mistakes: mistakes!, hinted: saved.hinted === true, startedAt };
+    } catch {
+        return null;
+    }
+}
+
+function writeRun(run: SavedRun | null) {
+    try {
+        if (run) sessionStorage.setItem(RUN_KEY, JSON.stringify(run));
+        else sessionStorage.removeItem(RUN_KEY);
+    } catch {
+        // Storage can be off (private mode); the level still works, only a reload starts it over.
+    }
+}
+
 /** One level: its lesson, then its tasks one by one, then the result and the way on. */
 export function LevelView({ levelId }: { levelId: string }) {
-    const { t, pick } = useI18n();
+    const { t, plural, pick } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const entry = findLevelContent(levelId);
     const resolved = rustApp.findLevel(levelId);
     const [stage, setStage] = useState<Stage>("lesson");
     const [taskIndex, setTaskIndex] = useState(0);
+    /** The tasks were opened: from then on the current task stays alive while the lesson is read again. */
+    const [started, setStarted] = useState(false);
     const [override, setOverride] = useState(false);
     const totals = useRef({ mistakes: 0, hinted: false, startedAt: Date.now() });
     const [result, setResult] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
+    /** True once the learner pressed something here: only then may a new part take the keyboard focus. */
+    const moved = useRef(false);
+    const lessonHeading = useRef<HTMLHeadingElement>(null);
+    const doneHeading = useRef<HTMLHeadingElement>(null);
+    const taskCount = entry?.level.tasks.length ?? 0;
+
+    // After a reload: back to the task the learner was on, with the mistakes made so far.
+    useEffect(() => {
+        const saved = readRun(levelId, taskCount);
+        if (!saved) return;
+        totals.current = { mistakes: saved.mistakes, hinted: saved.hinted, startedAt: saved.startedAt };
+        setTaskIndex(saved.taskIndex);
+        setStarted(true);
+        setOverride(true);
+        setStage("tasks");
+    }, [levelId, taskCount]);
+
+    useEffect(() => {
+        if (!moved.current) return;
+        if (stage === "lesson") lessonHeading.current?.focus();
+        if (stage === "done") doneHeading.current?.focus();
+    }, [stage]);
 
     if (!entry || !resolved) return null;
     const { level, course } = entry;
@@ -103,7 +160,20 @@ export function LevelView({ levelId }: { levelId: string }) {
         );
     }
 
+    const saveRun = (index: number) => writeRun({ level: levelId, taskIndex: index, ...totals.current });
+
+    const openTasks = () => {
+        moved.current = true;
+        if (!started) {
+            totals.current = { mistakes: 0, hinted: false, startedAt: Date.now() };
+            saveRun(0);
+        }
+        setStarted(true);
+        setStage("tasks");
+    };
+
     const finish = () => {
+        writeRun(null);
         const before = progressStore.read();
         const stars = starsFor(totals.current.mistakes);
         const after = progressStore.complete(levelId, stars, {
@@ -129,7 +199,12 @@ export function LevelView({ levelId }: { levelId: string }) {
                         <StarRow stars={done.stars} size="h-3.5 w-3.5" label={t("level.stars", { n: done.stars })} />
                     )}
                 </p>
-                <h1 className="font-display text-gm-ink text-2xl sm:text-3xl">{pick(level.title)}</h1>
+                <h1
+                    ref={lessonHeading}
+                    tabIndex={-1}
+                    className="font-display text-gm-ink text-2xl outline-none sm:text-3xl">
+                    {pick(level.title)}
+                </h1>
                 <p className="text-gm-ink-soft">
                     <RichText text={pick(level.summary)} />
                 </p>
@@ -139,16 +214,18 @@ export function LevelView({ levelId }: { levelId: string }) {
                 <>
                     <Lesson blocks={level.lesson} />
                     <div>
-                        <button type="button" className="btn-arcade btn-arcade-lime" onClick={() => setStage("tasks")}>
-                            {t("level.startTasks", { n: level.tasks.length })}
+                        <button type="button" className="btn-arcade btn-arcade-lime" onClick={openTasks}>
+                            {started
+                                ? t("level.resumeTasks", { n: taskIndex + 1 })
+                                : t("level.startTasks", { n: level.tasks.length })}
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
                 </>
             )}
 
-            {stage === "tasks" && (
-                <>
+            {started && stage !== "done" && (
+                <div className={stage === "tasks" ? "flex flex-col gap-6" : "hidden"}>
                     <div
                         role="progressbar"
                         aria-valuemin={0}
@@ -167,33 +244,43 @@ export function LevelView({ levelId }: { levelId: string }) {
                         number={taskIndex + 1}
                         count={level.tasks.length}
                         last={taskIndex === level.tasks.length - 1}
+                        focusOnMount={moved.current}
                         onDone={({ mistakes, hinted }) => {
+                            moved.current = true;
                             totals.current.mistakes += mistakes;
                             totals.current.hinted ||= hinted;
                             if (taskIndex === level.tasks.length - 1) finish();
-                            else setTaskIndex(taskIndex + 1);
+                            else {
+                                saveRun(taskIndex + 1);
+                                setTaskIndex(taskIndex + 1);
+                            }
                         }}
                     />
                     <button
                         type="button"
-                        onClick={() => setStage("lesson")}
+                        onClick={() => {
+                            moved.current = true;
+                            setStage("lesson");
+                        }}
                         className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 self-start rounded text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
                         <BookOpen className="h-4 w-4" aria-hidden="true" />
                         {t("level.backToLesson")}
                     </button>
-                </>
+                </div>
             )}
 
             {stage === "done" && result && (
                 <section
                     className="gm-panel flex flex-col items-center gap-4 rounded-[1rem] p-8 text-center"
                     aria-live="polite">
-                    <h2 className="font-display text-gm-lime text-2xl">{t("level.done.title")}</h2>
+                    <h2 ref={doneHeading} tabIndex={-1} className="font-display text-gm-lime text-2xl outline-none">
+                        {t("level.done.title")}
+                    </h2>
                     <StarRow stars={result.stars} size="h-9 w-9" label={t("level.stars", { n: result.stars })} />
                     <p className="text-gm-ink-soft text-sm">
                         {result.stars === 3
                             ? t("level.done.perfect")
-                            : t("level.done.mistakes", { n: totals.current.mistakes })}
+                            : plural("level.done.mistakes", totals.current.mistakes)}
                     </p>
                     {result.earned.length > 0 && (
                         <ul className="flex flex-col gap-2">
