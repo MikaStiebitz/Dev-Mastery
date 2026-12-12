@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@mastery/ui/tokens.css";
 @import "./theme.css";
+@import "@mastery/ui/pro-skins.css";
 
 /* The shared primitives live in packages; Tailwind only scans this app by default. */
 @source "../../../../packages/ui/src";

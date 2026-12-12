@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { networkApp } from "~/app.config";
+import { ProFrame } from "~/components/account/ProFrame";
 import { LevelPage } from "~/components/level/LevelPage";
 import { ALL_LEVELS, findLevelContent } from "~/content";
 
@@ -20,5 +22,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    return <LevelPage id={id} />;
+    return (
+        <ProFrame locked={networkApp.isProLevel(id)}>
+            <LevelPage id={id} />
+        </ProFrame>
+    );
 }

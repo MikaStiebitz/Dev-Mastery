@@ -11,6 +11,8 @@ import { TERMINAL_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 export const terminalApp = defineApp({
     id: "terminal",
     name: "Terminal Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "pro", freeLevels: 3 }],
     brand: { icon: "terminal", palette: "palette-terminal" },
     courses: COURSES.map(course => ({
         id: course.id,

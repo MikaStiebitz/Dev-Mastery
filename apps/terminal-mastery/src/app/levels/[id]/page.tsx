@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { terminalApp } from "~/app.config";
+import { ProFrame } from "~/components/account/ProFrame";
 import { LevelView } from "~/components/level/LevelView";
 import { ALL_LEVELS, COURSES, findLevel } from "~/content";
 
@@ -28,5 +30,9 @@ export async function generateMetadata({ params }: LevelPageProps): Promise<Meta
 export default async function LevelPage({ params }: LevelPageProps) {
     const { id } = await params;
     if (!findLevel(id)) notFound();
-    return <LevelView levelId={id} />;
+    return (
+        <ProFrame locked={terminalApp.isProLevel(id)}>
+            <LevelView levelId={id} />
+        </ProFrame>
+    );
 }

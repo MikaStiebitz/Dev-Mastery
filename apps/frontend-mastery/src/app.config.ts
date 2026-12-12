@@ -21,6 +21,11 @@ const lessonCourses: AppConfig["courses"] = COURSES.map(course => ({
 export const frontendApp = defineApp({
     id: "frontend",
     name: "Frontend Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [
+        { course: "css-modern", freeLevels: 3 },
+        { course: "battles", freeLevels: 6 },
+    ],
     brand: { icon: "layout", palette: "palette-frontend" },
     courses: [
         ...lessonCourses,

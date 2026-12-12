@@ -3,6 +3,7 @@
 import { isCourseUnlocked, isLevelUnlocked, summarize } from "@mastery/app";
 import { Award, Check, Lock } from "lucide-react";
 import Link from "next/link";
+import { ProCourseNote } from "@mastery/account/Pro";
 
 import { rustApp } from "~/app.config";
 import { RichText } from "~/components/RichText";
@@ -42,6 +43,7 @@ export function CourseMap() {
                                 {course.description && (
                                     <p className="text-gm-ink-soft mt-1 text-sm">{pick(course.description)}</p>
                                 )}
+                                <ProCourseNote freeLevels={rustApp.proFreeLevels(course.id)} className="mt-2" />
                             </div>
                             <div className="flex items-center gap-3 text-sm">
                                 <span className="text-gm-ink-dim tabular-nums">

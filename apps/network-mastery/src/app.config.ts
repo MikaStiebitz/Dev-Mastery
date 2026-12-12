@@ -93,6 +93,8 @@ const achievements: readonly AchievementConfig[] = [
 export const networkApp = defineApp({
     id: "network",
     name: "Network Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "pro", freeLevels: 3 }],
     brand: { icon: "network", palette: "palette-network" },
     courses: COURSES.map(course => ({
         id: course.id,

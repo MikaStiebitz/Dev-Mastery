@@ -91,6 +91,8 @@ const achievements: readonly AchievementConfig[] = [
 export const apiApp = defineApp({
     id: "api",
     name: "API Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "pro", freeLevels: 3 }],
     brand: { icon: "plug", palette: "palette-api" },
     courses: COURSES.map(course => ({
         id: course.id,
