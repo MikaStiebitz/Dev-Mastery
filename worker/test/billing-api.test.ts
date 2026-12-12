@@ -162,7 +162,7 @@ describe.skipIf(sqlite === null)("billing", () => {
         expect(reply.body).toMatchObject({
             enabled: true,
             currency: "eur",
-            pro: { amount: 1500, regularAmount: 1500, earlyBird: false },
+            pro: { amount: 1500, regularAmount: 1500, earlyBird: false, earlyBirdUntil: null },
         });
     });
 

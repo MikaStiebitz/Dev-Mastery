@@ -49,11 +49,22 @@ export function skuId(_sku: Sku): string {
     return PRO_SKU;
 }
 
-/** Is the launch price still on? `until` is an ISO date from config. */
+/**
+ * When the launch price ends, from config. A plain date ("2027-01-31") is the last day of the launch
+ * price, so it ends at midnight after it, Berlin winter time; a full ISO time is taken as it is.
+ */
+export function earlyBirdEnd(until: string | undefined): number | null {
+    if (!until) return null;
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(until)
+        ? Date.parse(`${until}T00:00:00+01:00`) + 24 * 60 * 60 * 1000
+        : Date.parse(until);
+    return Number.isFinite(end) ? end : null;
+}
+
+/** Is the launch price still on? */
 export function earlyBirdActive(until: string | undefined, now: number): boolean {
-    if (!until) return false;
-    const end = Date.parse(until);
-    return Number.isFinite(end) && now < end;
+    const end = earlyBirdEnd(until);
+    return end !== null && now < end;
 }
 
 export interface Offer {
@@ -106,6 +117,16 @@ export function publicCatalog(options: { earlyBirdUntil?: string; now: number })
     const pro = offerFor({ kind: "pro" }, options);
     return {
         currency: CURRENCY,
-        pro: { amount: pro.amount, regularAmount: PRICE_PRO, earlyBird: pro.amount < PRICE_PRO },
+        pro: {
+            amount: pro.amount,
+            regularAmount: PRICE_PRO,
+            earlyBird: pro.amount < PRICE_PRO,
+            // When the launch price ends (an ISO time), so the page can say "until 31 January"
+            // instead of striking through a price nobody has paid yet.
+            earlyBirdUntil:
+                pro.amount < PRICE_PRO && earlyBirdEnd(options.earlyBirdUntil) !== null
+                    ? new Date(earlyBirdEnd(options.earlyBirdUntil)!).toISOString()
+                    : null,
+        },
     };
 }

@@ -54,6 +54,9 @@ export function ProPage() {
 
     const apps = GAMES.filter(game => PRO_APPS[game.id] !== undefined);
     const [helpBefore, helpAfter] = t("pro.help", { email: "\u0000" }).split("\u0000");
+    const [legalBefore, legalMiddle, legalAfter] = t("pro.legal", { terms: "\u0000", privacy: "\u0000" }).split(
+        "\u0000",
+    );
 
     return (
         <div className="mx-auto max-w-6xl px-4 pt-10 pb-24 sm:px-6 sm:pt-14">
@@ -74,7 +77,7 @@ export function ProPage() {
             )}
 
             <p className="text-gm-gold mt-6 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
-                <Gem className="h-4 w-4" aria-hidden="true" />
+                <Gem className="pro-float h-4 w-4" aria-hidden="true" />
                 {t("pro.kicker")}
             </p>
             <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,6vw,3.6rem)] leading-[1.02] text-balance">
@@ -90,8 +93,8 @@ export function ProPage() {
                     <p className="text-gm-ink-dim mt-1 text-sm">{t("pro.unlocks.note")}</p>
                     <ul className="mt-5 grid gap-3">
                         {apps.map(app => (
-                            <li key={app.id} className={`${app.palette} flex items-start gap-3`}>
-                                <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.7rem] border-2">
+                            <li key={app.id} className={`${app.palette} pro-lift group flex items-start gap-3`}>
+                                <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.7rem] border-2 transition-transform duration-200 group-hover:-rotate-6 motion-reduce:transition-none">
                                     <AppIcon name={app.icon} className="h-4 w-4" />
                                 </span>
                                 <span className="min-w-0">
@@ -110,16 +113,27 @@ export function ProPage() {
                 </section>
 
                 <div className="grid gap-6">
-                    <section aria-labelledby="pro-buy" className="gm-panel border-gm-gold-edge p-5 sm:p-7">
+                    <section aria-labelledby="pro-buy" className="gm-panel pro-aura border-transparent p-5 sm:p-7">
                         <h2 id="pro-buy" className="font-display text-gm-ink flex items-center gap-2 text-xl">
                             {pro ? (
                                 <BadgeCheck className="text-gm-lime h-5 w-5" aria-hidden="true" />
                             ) : (
-                                <Sparkles className="text-gm-gold h-5 w-5" aria-hidden="true" />
+                                <Sparkles className="text-gm-gold pro-float h-5 w-5" aria-hidden="true" />
                             )}
                             {t("pro.buy.title")}
                         </h2>
-                        <ProCheckout className="mt-4" onSignIn={() => dialog?.openAccount()} />
+                        <ProCheckout className="mt-4" onSignIn={() => dialog?.openAccount()} continueHref={back} />
+                        <p className="text-gm-ink-dim mt-4 text-xs leading-relaxed">
+                            {legalBefore}
+                            <a href="/pro/bedingungen/" className="text-gm-cyan underline-offset-4 hover:underline">
+                                {t("footer.proTerms")}
+                            </a>
+                            {legalMiddle}
+                            <a href="/datenschutz/" className="text-gm-cyan underline-offset-4 hover:underline">
+                                {t("footer.privacy")}
+                            </a>
+                            {legalAfter}
+                        </p>
                     </section>
 
                     <section aria-labelledby="pro-extras" className="gm-panel p-5 sm:p-7">
@@ -150,7 +164,7 @@ export function ProPage() {
                 <h2 id="pro-skins" className="sr-only">
                     {t("pro.skins.title")}
                 </h2>
-                <ProSkinPicker enabled={pro} t={services.t} language={language} />
+                <ProSkinPicker enabled={pro} preview t={services.t} language={language} />
             </section>
 
             <p className="text-gm-ink-dim mt-6 text-sm">

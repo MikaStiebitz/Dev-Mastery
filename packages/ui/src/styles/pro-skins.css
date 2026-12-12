@@ -115,3 +115,182 @@
     --color-gm-ink-soft: oklch(0.87 0.03 85);
     --color-gm-ink-dim: oklch(0.74 0.04 85);
 }
+
+/*
+ * Pro motion: the few moving parts of the Pro page and the thank-you after a purchase. Every one of
+ * them stands still for anyone who asked for reduced motion; the layout is the same either way.
+ */
+
+@property --pro-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+/* A slowly turning gold edge around the buying card, and a soft glow that breathes. */
+.pro-aura {
+    position: relative;
+    /* The panel's own 2px border turns transparent so the turning ring can take its place. */
+    border-color: transparent;
+    box-shadow: 0 0 48px -14px color-mix(in oklch, var(--color-gm-gold) 55%, transparent);
+}
+.pro-aura::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+        from var(--pro-angle),
+        var(--color-gm-gold-edge),
+        var(--color-gm-gold),
+        var(--color-gm-cyan),
+        var(--color-gm-grape-hi),
+        var(--color-gm-gold-edge)
+    );
+    /* Only the ring: the content box is cut out of the gradient. */
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+}
+
+/* A light sweeping over the buy button now and then. */
+.pro-shine {
+    position: relative;
+    overflow: hidden;
+}
+.pro-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+}
+
+/* The big gem of the thank-you: a ring of colour turning around it. */
+.pro-gem-ring {
+    background: conic-gradient(
+        from var(--pro-angle),
+        var(--color-gm-gold),
+        var(--color-gm-coral),
+        var(--color-gm-grape-hi),
+        var(--color-gm-cyan),
+        var(--color-gm-lime),
+        var(--color-gm-gold)
+    );
+}
+
+.pro-rise {
+    animation: pro-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--pro-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .pro-aura::before,
+    .pro-gem-ring {
+        animation: pro-spin 6s linear infinite;
+    }
+    .pro-aura {
+        animation: pro-breathe 4s ease-in-out infinite;
+    }
+    .pro-shine::after {
+        animation: pro-sweep 3.6s ease-in-out 1.2s infinite;
+    }
+    .pro-float {
+        animation: pro-float 3.2s ease-in-out infinite;
+    }
+    .pro-pop {
+        animation: pro-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    }
+    .pro-beat {
+        animation: pro-beat 1.4s ease-in-out infinite;
+    }
+    .pro-lift {
+        transition:
+            transform 0.2s ease,
+            border-color 0.2s ease;
+    }
+    .pro-lift:hover {
+        transform: translateY(-2px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pro-rise {
+        animation: none;
+    }
+}
+
+@keyframes pro-spin {
+    to {
+        --pro-angle: 360deg;
+    }
+}
+@keyframes pro-breathe {
+    0%,
+    100% {
+        box-shadow: 0 0 40px -16px color-mix(in oklch, var(--color-gm-gold) 40%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 56px -10px color-mix(in oklch, var(--color-gm-gold) 65%, transparent);
+    }
+}
+@keyframes pro-sweep {
+    0% {
+        transform: translateX(-120%);
+    }
+    40%,
+    100% {
+        transform: translateX(120%);
+    }
+}
+@keyframes pro-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-4deg);
+    }
+    50% {
+        transform: translateY(-6px) rotate(4deg);
+    }
+}
+@keyframes pro-pop {
+    0% {
+        transform: scale(0.3) rotate(-30deg);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+    }
+}
+@keyframes pro-beat {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    15% {
+        transform: scale(1.18);
+    }
+    30% {
+        transform: scale(1);
+    }
+    45% {
+        transform: scale(1.12);
+    }
+}
+@keyframes pro-rise {
+    from {
+        transform: translateY(10px);
+        opacity: 0;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}

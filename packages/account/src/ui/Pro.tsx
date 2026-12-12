@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { BadgeCheck, Check, Gem, Loader2, Lock, Palette } from "lucide-react";
+import { Check, Gem, Heart, Loader2, Lock, Palette } from "lucide-react";
 
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
@@ -10,10 +10,11 @@ import { currentReturnTo, formatPrice, type Catalog } from "../billing";
 import { PRO_SKU } from "../entitlements";
 import { useOptionalAccountServices, type AccountServices } from "../services";
 import { useShopOpen } from "../shopOpen";
-import { PRO_SKINS, readProSkin, writeProSkin } from "../skins";
+import { applyProSkin, PRO_SKINS, readProSkin, writeProSkin } from "../skins";
 import { describeAccountError } from "../strings";
 import { useEntitlements } from "../useEntitlements";
 import { useOptionalAccountDialog } from "./AccountDialog";
+import { ProCelebration } from "./ProCelebration";
 
 /**
  * Dev Mastery Pro in the apps: the lock in front of a pro level, the small "Pro" mark in lists, the
@@ -177,17 +178,33 @@ export function ProSkinPicker({
     enabled,
     t,
     language,
+    preview = false,
 }: {
     enabled: boolean;
     t: AccountServices["t"];
     language: string;
+    /** Without Pro: let the skins be tried on this page (not saved, gone on leaving). */
+    preview?: boolean;
 }) {
     const [current, setCurrent] = useState<string | null>(null);
+    const [previewing, setPreviewing] = useState<string | null>(null);
     useEffect(() => setCurrent(readProSkin()), []);
+    const canPreview = preview && !enabled;
+    // A preview never outlives the picker, and stops the moment Pro (and the real skin) arrives.
+    useEffect(() => {
+        if (!canPreview || previewing === null) return;
+        applyProSkin(previewing);
+        return () => applyProSkin(null);
+    }, [canPreview, previewing]);
     const choose = (id: string | null) => {
+        if (canPreview) {
+            setPreviewing(id);
+            return;
+        }
         writeProSkin(id);
         setCurrent(id);
     };
+    const selected = canPreview ? previewing : current;
     const name = (skin: (typeof PRO_SKINS)[number]) => (language === "de" ? skin.name.de : skin.name.en);
 
     return (
@@ -199,8 +216,8 @@ export function ProSkinPicker({
             <div role="radiogroup" aria-label={t("proSkins")} className="flex flex-wrap gap-2">
                 <SkinButton
                     label={t("proSkinDefault")}
-                    selected={current === null}
-                    disabled={!enabled}
+                    selected={selected === null}
+                    disabled={!enabled && !canPreview}
                     onSelect={() => choose(null)}
                 />
                 {PRO_SKINS.map(skin => (
@@ -208,13 +225,17 @@ export function ProSkinPicker({
                         key={skin.id}
                         label={name(skin)}
                         swatch={skin.swatch}
-                        selected={current === skin.id}
-                        disabled={!enabled}
+                        selected={selected === skin.id}
+                        disabled={!enabled && !canPreview}
                         onSelect={() => choose(skin.id)}
                     />
                 ))}
             </div>
-            {!enabled && <p className="text-gm-ink-dim text-xs">{t("proSkinLocked")}</p>}
+            {!enabled && (
+                <p className="text-gm-ink-dim text-xs" aria-live="polite">
+                    {canPreview ? (previewing ? t("proSkinPreviewing") : t("proSkinPreview")) : t("proSkinLocked")}
+                </p>
+            )}
         </div>
     );
 }
@@ -240,10 +261,10 @@ function SkinButton({
             disabled={disabled}
             onClick={onSelect}
             className={cn(
-                "border-gm-line bg-gm-deep text-gm-ink-soft flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                "border-gm-line bg-gm-deep text-gm-ink-soft pro-lift flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
                 "focus-visible:outline-gm-cyan hover:border-gm-ink-dim focus-visible:outline-2 focus-visible:outline-offset-2",
                 "disabled:cursor-not-allowed disabled:opacity-50",
-                selected && "border-gm-cyan text-gm-ink",
+                selected && "border-gm-cyan text-gm-ink shadow-[0_0_0_1px_var(--color-gm-cyan)]",
             )}>
             <span className="flex" aria-hidden="true">
                 {(swatch ?? ["var(--color-gm-void)", "var(--color-gm-cyan)", "var(--color-gm-lime)"]).map(
@@ -300,18 +321,43 @@ function Notice({ tone, children }: { tone: "ok" | "bad"; children: string }) {
     );
 }
 
+/** "31 January 2027": the last day of the launch price, from the moment it ends. */
+function launchEndDate(iso: string | null | undefined, language: string): string | null {
+    if (!iso) return null;
+    const end = Date.parse(iso);
+    if (!Number.isFinite(end)) return null;
+    try {
+        return new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric" }).format(
+            new Date(end - 1),
+        );
+    } catch {
+        return null;
+    }
+}
+
 /**
  * The buying card of the Pro page: the price, then sign in or straight to Stripe. `onSignIn` opens
- * the page's own sign-in (the hub has its own dialog).
+ * the page's own sign-in (the hub has its own dialog). Back from a purchase it opens the thank-you;
+ * `continueHref` is where that sends the buyer on (the level they came from).
  */
-export function ProCheckout({ onSignIn, className }: { onSignIn: () => void; className?: string }) {
+export function ProCheckout({
+    onSignIn,
+    className,
+    continueHref,
+}: {
+    onSignIn: () => void;
+    className?: string;
+    continueHref?: string | null;
+}) {
     const services = useOptionalAccountServices();
     const { pro, loading } = useProAccess();
     const [catalog, setCatalog] = useState<Catalog | null | "failed">(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [celebrating, setCelebrating] = useState(false);
     const billing = services?.billing;
     const enabled = services?.enabled ?? false;
+    const purchase = services?.returnSignal?.kind === "purchase" ? services.returnSignal.outcome : null;
 
     useEffect(() => {
         if (!enabled || !billing) return;
@@ -324,9 +370,12 @@ export function ProCheckout({ onSignIn, className }: { onSignIn: () => void; cla
         };
     }, [enabled, billing]);
 
+    useEffect(() => {
+        if (purchase === "done") setCelebrating(true);
+    }, [purchase]);
+
     if (!services) return null;
-    const { t, language, signedIn, returnSignal } = services;
-    const purchase = returnSignal?.kind === "purchase" ? returnSignal.outcome : null;
+    const { t, language, signedIn } = services;
 
     const buy = async () => {
         setBusy(true);
@@ -340,8 +389,19 @@ export function ProCheckout({ onSignIn, className }: { onSignIn: () => void; cla
         setError(describeAccountError(t, result.code));
     };
 
+    const regular =
+        catalog && catalog !== "failed" ? formatPrice(catalog.pro.regularAmount, catalog.currency, language) : "";
+    const until = catalog && catalog !== "failed" ? launchEndDate(catalog.pro.earlyBirdUntil, language) : null;
+
     return (
         <div className={cn("space-y-4", className)}>
+            <ProCelebration
+                open={celebrating}
+                onClose={() => setCelebrating(false)}
+                t={t}
+                continueHref={continueHref}
+                skins={<ProSkinPicker enabled={pro} t={t} language={language} />}
+            />
             <div aria-live="polite">
                 {purchase === "done" && <Notice tone="ok">{pro ? t("purchaseDone") : t("purchasePending")}</Notice>}
                 {purchase === "cancelled" && <Notice tone="bad">{t("purchaseCancelled")}</Notice>}
@@ -355,42 +415,56 @@ export function ProCheckout({ onSignIn, className }: { onSignIn: () => void; cla
                 />
             ) : (
                 <>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="text-gm-ink font-display text-3xl">
-                            {formatPrice(catalog.pro.amount, catalog.currency, language)}
-                        </span>
-                        {catalog.pro.earlyBird && (
-                            <span className="text-gm-ink-dim text-sm line-through">
-                                {t("proPriceRegular", {
-                                    price: formatPrice(catalog.pro.regularAmount, catalog.currency, language),
-                                })}
+                    <div className="space-y-1">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <span className="text-gm-ink font-display text-4xl">
+                                {formatPrice(catalog.pro.amount, catalog.currency, language)}
                             </span>
+                            <span className="text-gm-ink-dim text-sm">{t("inclVat")}</span>
+                            {catalog.pro.earlyBird && <ProBadge label={t("earlyBird")} />}
+                        </div>
+                        {catalog.pro.earlyBird && (
+                            <p className="text-gm-ink-soft text-sm">
+                                {until
+                                    ? t("proPriceUntil", { date: until, price: regular })
+                                    : t("proPriceLater", { price: regular })}
+                            </p>
                         )}
-                        {catalog.pro.earlyBird && <ProBadge label={t("earlyBird")} />}
+                        <p className="text-gm-ink-dim text-sm">{t("oneTime")}</p>
                     </div>
-                    <p className="text-gm-ink-dim text-sm">{t("oneTime")}</p>
                     {pro ? (
-                        <p className="text-gm-lime flex items-center gap-2 text-sm font-semibold">
-                            <BadgeCheck className="h-4 w-4" aria-hidden="true" />
-                            {t("owned")}
-                        </p>
+                        <div className="border-gm-gold-edge bg-gm-gold/10 space-y-1 rounded-xl border p-4">
+                            <p className="text-gm-gold flex items-center gap-2 text-sm font-semibold">
+                                <Heart className="pro-beat fill-gm-coral text-gm-coral h-4 w-4" aria-hidden="true" />
+                                {t("owned")}
+                            </p>
+                            <p className="text-gm-ink-soft text-sm leading-relaxed">{t("ownedThanks")}</p>
+                        </div>
                     ) : !signedIn ? (
                         <div className="space-y-2">
-                            <Button type="button" size="lg" onClick={onSignIn}>
+                            <Button type="button" size="lg" className="pro-shine" onClick={onSignIn}>
                                 {t("signInToBuy")}
                             </Button>
                             <p className="text-gm-ink-dim text-xs leading-relaxed">{t("signInToBuyHint")}</p>
                         </div>
                     ) : (
                         <div className="space-y-2">
-                            <Button type="button" size="lg" disabled={busy || loading} onClick={buy}>
+                            <Button
+                                type="button"
+                                size="lg"
+                                className="pro-shine group"
+                                disabled={busy || loading}
+                                onClick={buy}>
                                 {busy ? (
                                     <Loader2
                                         className="h-4 w-4 animate-spin motion-reduce:animate-none"
                                         aria-hidden="true"
                                     />
                                 ) : (
-                                    <Gem className="h-4 w-4" aria-hidden="true" />
+                                    <Gem
+                                        className="h-4 w-4 transition-transform group-hover:scale-125 group-hover:rotate-12"
+                                        aria-hidden="true"
+                                    />
                                 )}
                                 {t("toCheckout")}
                             </Button>

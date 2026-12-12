@@ -5,7 +5,7 @@ import { AccountServicesProvider } from "../src/services";
 import { PRO_SKIN_ATTRIBUTE, PRO_SKIN_KEY } from "../src/skins";
 import { resetShopOpenForTests } from "../src/shopOpen";
 import { ENTITLEMENTS_CACHE_PREFIX, resetEntitlementsForTests } from "../src/useEntitlements";
-import { ProCheckout, ProGate, ProSection, safeBackPath } from "../src/ui/Pro";
+import { ProCheckout, ProGate, ProSection, ProSkinPicker, safeBackPath } from "../src/ui/Pro";
 import { ProSkinEffect } from "../src/ui/ProSkinEffect";
 
 /**
@@ -31,7 +31,7 @@ function fakeWorker(answers: { entitlements?: unknown[]; checkoutUrl?: string; s
             return reply({
                 enabled: answers.shopOpen ?? true,
                 currency: "eur",
-                pro: { amount: 500, regularAmount: 1500, earlyBird: true },
+                pro: { amount: 500, regularAmount: 1500, earlyBird: true, earlyBirdUntil: "2027-02-01T00:00:00.000Z" },
             });
         if (path === "/v1/billing/checkout") return reply({ url: answers.checkoutUrl ?? "https://checkout.test/1" });
         return reply({ error: "not_found" }, 404);
@@ -188,7 +188,9 @@ describe("buying Pro", () => {
         expect(asked).toBe(1);
         expect(screen.getByText("Launch-Preis")).toBeTruthy();
         expect(screen.getByText(/^5\s€$/)).toBeTruthy();
-        expect(screen.getByText(/15\s€/)).toBeTruthy();
+        // No struck-through "instead of" price: the launch price says when it ends and what comes after.
+        expect(screen.getByText(/Launch-Preis bis 31\. Januar 2027, danach 15\s€\./)).toBeTruthy();
+        expect(screen.getByText("inkl. MwSt.")).toBeTruthy();
     });
 
     it("sends a signed-in account to Stripe with only the product and the way back", async () => {
@@ -215,6 +217,51 @@ describe("buying Pro", () => {
         } finally {
             if (assign) Object.defineProperty(window, "location", assign);
         }
+    });
+});
+
+describe("after buying Pro", () => {
+    it("says thank you, waits for the webhook, then shows what is unlocked", async () => {
+        window.location.hash = "#mastery-purchase=done";
+        let owned = false;
+        const base = fakeWorker({});
+        const fetch = (async (url: string, init?: RequestInit) => {
+            if (new URL(url).pathname === "/v1/billing/entitlements")
+                return new Response(JSON.stringify({ entitlements: owned ? [{ sku: "pro", expiresAt: null }] : [] }), {
+                    headers: { "Content-Type": "application/json" },
+                });
+            return base.fetch(url, init);
+        }) as typeof globalThis.fetch;
+        render(
+            <Harness username="ida" fetch={fetch}>
+                <ProCheckout onSignIn={() => {}} continueHref="/python/level/pro-1" />
+            </Harness>,
+        );
+        const dialog = await screen.findByRole("dialog");
+        expect(dialog.textContent).toContain("unlocking Pro for you");
+        owned = true;
+        expect(
+            await screen.findByRole("heading", { name: "Thank you! You're Pro now." }, { timeout: 6000 }),
+        ).toBeTruthy();
+        expect(screen.getByText(/I build Dev Mastery on my own/)).toBeTruthy();
+        expect(screen.getByRole("link", { name: /Back to my level/ }).getAttribute("href")).toBe("/python/level/pro-1");
+        fireEvent.click(screen.getByRole("button", { name: "Let's go" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(screen.getByText("You have Pro")).toBeTruthy();
+    }, 10000);
+
+    it("lets a visitor without Pro try a skin on the page, without keeping it", async () => {
+        const { fetch } = fakeWorker({ entitlements: [] });
+        const { unmount } = render(
+            <Harness username="finn" fetch={fetch}>
+                <ProSkinPicker enabled={false} preview t={key => key} language="en" />
+            </Harness>,
+        );
+        fireEvent.click(screen.getByRole("radio", { name: /Synthwave/ }));
+        await waitFor(() => expect(document.documentElement.getAttribute(PRO_SKIN_ATTRIBUTE)).toBe("synthwave"));
+        expect(window.localStorage.getItem(PRO_SKIN_KEY)).toBeNull();
+        unmount();
+        expect(document.documentElement.getAttribute(PRO_SKIN_ATTRIBUTE)).toBeNull();
     });
 });
 

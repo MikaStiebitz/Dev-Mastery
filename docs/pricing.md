@@ -13,8 +13,9 @@ never every month.
 
 ## Dev Mastery Pro (one product, one-time)
 
-`pro`: **15 €**, launch price **5 €** while the Worker var `PRO_EARLY_BIRD_UNTIL` (ISO date) is in
-the future. Prices include VAT. It unlocks, in every app:
+`pro`: **15 €**, launch price **5 €** through the day in the Worker var `PRO_EARLY_BIRD_UNTIL` (for example
+`2027-01-31`, the last launch day). The Pro page shows "launch price until …, then 15 €" and no struck-through
+price. Prices include VAT. It unlocks, in every app:
 
 | App      | Pro part (`pro` in the app's `app.config.ts`)          | Free levels |
 | -------- | ------------------------------------------------------ | ----------- |

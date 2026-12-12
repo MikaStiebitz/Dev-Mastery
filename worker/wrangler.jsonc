@@ -127,7 +127,8 @@
         // Production sells only with a live key (sk_live_). "true" lets a sandbox key sell too:
         // only in .dev.vars or a staging Worker, never here, or the test card buys real Pro.
         "STRIPE_ALLOW_TEST_MODE": "",
-        // Pro sells at the launch price (src/billing.ts) until this ISO date. Empty = regular price.
+        // Pro sells at the launch price (src/billing.ts) through this day ("2027-01-31" = last launch
+        // day, Berlin time) or until a full ISO time. Empty = regular price.
         "PRO_EARLY_BIRD_UNTIL": "",
         // The hub: the Pro thank-you mail links to <HUB_URL>/pro.
         "HUB_URL": "https://devmastery.org",

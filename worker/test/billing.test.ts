@@ -40,6 +40,9 @@ describe("the catalogue", () => {
         expect(earlyBirdActive("2027-02-01", after)).toBe(false);
         expect(earlyBirdActive("", before)).toBe(false);
         expect(earlyBirdActive("not a date", before)).toBe(false);
+        // A plain date is the last launch day, in Berlin: still on that evening, over the next morning.
+        expect(earlyBirdActive("2027-02-01", Date.parse("2027-02-01T22:30:00Z"))).toBe(true);
+        expect(earlyBirdActive("2027-02-01", Date.parse("2027-02-01T23:30:00Z"))).toBe(false);
         expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "2027-02-01", now: before }).amount).toBe(
             PRICE_PRO_EARLY_BIRD,
         );
@@ -48,6 +51,7 @@ describe("the catalogue", () => {
             amount: PRICE_PRO_EARLY_BIRD,
             regularAmount: PRICE_PRO,
             earlyBird: true,
+            earlyBirdUntil: "2027-02-01T23:00:00.000Z",
         });
         expect(publicCatalog({ now: after }).pro.earlyBird).toBe(false);
     });
