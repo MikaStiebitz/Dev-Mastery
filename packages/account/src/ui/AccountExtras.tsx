@@ -8,16 +8,18 @@ import { cn } from "@mastery/ui/cn";
 import { Input } from "@mastery/ui/input";
 import { Label } from "@mastery/ui/label";
 
-import { useAccount } from "../AuthProvider";
+import { useAccountServices, useOptionalAccountServices } from "../services";
 import { currentReturnTo, type AccountProfile } from "../billing";
 import { describeAccountError } from "../strings";
 import { useEntitlements } from "../useEntitlements";
 import { PasswordInput } from "./PasswordInput";
+import { ProSection } from "./Pro";
 
 /**
  * The newer parts of the account dialog: Google sign-in, "forgot password", and in the signed-in
- * view the email, Google and purchases sections. Kept apart from AccountDialog.tsx so that file
- * stays about the username-and-password account it was built around.
+ * view the email, Google, Pro and purchases sections. Kept apart from AccountDialog.tsx so that file
+ * stays about the username-and-password account it was built around, and written against the
+ * account services only, so Git Mastery and the hub show the very same sections in their dialogs.
  */
 
 function GoogleMark() {
@@ -51,8 +53,8 @@ function Notice({ tone, children }: { tone: "ok" | "bad"; children: string }) {
 }
 
 /** What came back from Google, said once in the dialog: an error, or that linking worked. */
-export function ReturnNotice() {
-    const { returnSignal, t } = useAccount();
+function ReturnNoticeBody() {
+    const { returnSignal, t } = useAccountServices();
     if (returnSignal?.kind === "auth-error")
         return <Notice tone="bad">{describeAccountError(t, returnSignal.code)}</Notice>;
     if (returnSignal?.kind === "linked") return <Notice tone="ok">{t("googleLinkedNotice")}</Notice>;
@@ -60,8 +62,8 @@ export function ReturnNotice() {
 }
 
 /** "Continue with Google", and an "or" under it. */
-export function GoogleSignIn() {
-    const { signInWithGoogle, t } = useAccount();
+function GoogleSignInBody() {
+    const { signInWithGoogle, t } = useAccountServices();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -100,8 +102,8 @@ export function GoogleSignIn() {
 }
 
 /** "Forgot your password?": asks for the confirmed address and sends a link. */
-export function ForgotPassword() {
-    const { billing, t } = useAccount();
+function ForgotPasswordBody() {
+    const { billing, t } = useAccountServices();
     const ids = useId();
     const [open, setOpen] = useState(false);
     const [email, setEmail] = useState("");
@@ -162,17 +164,20 @@ export function ForgotPassword() {
 
 /** Loads the account's profile (email, Google, password) for the signed-in view. */
 export function useProfile(): { profile: AccountProfile | null; reload: () => Promise<void> } {
-    const account = useAccount();
+    const account = useOptionalAccountServices();
     const [profile, setProfile] = useState<AccountProfile | null>(null);
-    const { username, authed, billing } = account;
+    const username = account?.enabled ? account.username : null;
+    const authed = account?.authed;
+    const billing = account?.billing;
 
     const reload = async () => {
+        if (!authed || !billing) return;
         const result = await authed(token => billing.profile(token));
         if (result.ok) setProfile(result);
     };
 
     useEffect(() => {
-        if (!username) return;
+        if (!username || !authed || !billing) return;
         let live = true;
         void authed(token => billing.profile(token)).then(result => {
             if (live && result.ok) setProfile(result);
@@ -186,8 +191,8 @@ export function useProfile(): { profile: AccountProfile | null; reload: () => Pr
 }
 
 /** The signed-in view's email, Google and purchases sections. */
-export function AccountSecurity() {
-    const account = useAccount();
+function AccountSecurityBody() {
+    const account = useAccountServices();
     const { t, billing, authed } = account;
     const { profile, reload } = useProfile();
     const { restore } = useEntitlements();
@@ -324,6 +329,8 @@ export function AccountSecurity() {
                 )}
             </div>
 
+            <ProSection />
+
             <div className="space-y-2">
                 <p className="text-gm-ink text-sm font-semibold">{t("purchasesSection")}</p>
                 <div className="flex flex-wrap gap-2">
@@ -360,4 +367,28 @@ export function AccountSecurity() {
             </div>
         </div>
     );
+}
+
+/** {@link ReturnNoticeBody}, or nothing outside an account provider (or in a build without accounts). */
+export function ReturnNotice() {
+    const services = useOptionalAccountServices();
+    return services?.enabled ? <ReturnNoticeBody /> : null;
+}
+
+/** {@link GoogleSignInBody}, or nothing outside an account provider (or in a build without accounts). */
+export function GoogleSignIn() {
+    const services = useOptionalAccountServices();
+    return services?.enabled ? <GoogleSignInBody /> : null;
+}
+
+/** {@link ForgotPasswordBody}, or nothing outside an account provider (or in a build without accounts). */
+export function ForgotPassword() {
+    const services = useOptionalAccountServices();
+    return services?.enabled ? <ForgotPasswordBody /> : null;
+}
+
+/** {@link AccountSecurityBody}, or nothing outside an account provider (or in a build without accounts). */
+export function AccountSecurity() {
+    const services = useOptionalAccountServices();
+    return services?.enabled ? <AccountSecurityBody /> : null;
 }

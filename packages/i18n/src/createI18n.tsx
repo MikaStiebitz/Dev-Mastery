@@ -112,5 +112,10 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
         return context;
     }
 
-    return { LanguageProvider, useLanguage, translate };
+    /** The same, or null outside a provider: for shared code that also renders in a bare test. */
+    function useOptionalLanguage(): LanguageContextType<Code> | null {
+        return useContext(LanguageContext) ?? null;
+    }
+
+    return { LanguageProvider, useLanguage, useOptionalLanguage, translate };
 }

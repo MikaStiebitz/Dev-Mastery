@@ -1,37 +1,29 @@
 /**
  * What an account's purchases unlock, decided the same way the Worker decides it.
  *
- * A copy of `covers` and `hasAccess` in `worker/src/billing.ts` (the Worker bundles nothing from the
- * apps), kept equal by `test/entitlements-parity.test.ts`. The Worker's answer is the one that
- * counts for anything it serves; this one decides what the app shows, offline too.
+ * There is one product, Dev Mastery Pro (`pro`). A copy of `covers` and `hasAccess` in
+ * `worker/src/billing.ts` (the Worker bundles nothing from the apps), kept equal by
+ * `test/entitlements-parity.test.ts`. The Worker's answer is the one that counts for anything it
+ * serves; this one decides what the app shows, offline too.
  */
 
 export interface Entitlement {
-    /** 'hub-pass', 'pro:sql', 'cert:sql:sql-pro', 'teacher'. */
+    /** "pro"; an old hand-made grant may still read "hub-pass". */
     sku: string;
     /** ISO time it ends, or null for good. */
     expiresAt: string | null;
 }
 
-/** The product that unlocks an app's pro course. */
-export function proSku(app: string): string {
-    return `pro:${app}`;
-}
+/** The one product: Pro in every app. */
+export const PRO_SKU = "pro";
 
-/** The product that makes one course's certificate verifiable. */
-export function certSku(app: string, course: string): string {
-    return `cert:${app}:${course}`;
-}
+/** Grants made before Pro was the only product. They still count as Pro. */
+const LEGACY_PRO_SKUS = new Set(["hub-pass"]);
 
-/**
- * Does holding `held` give access to `wanted`? The Hub-Pass covers every pro course and every
- * verified certificate, in every app; the teacher plan covers every pro course.
- */
+/** Does holding `held` give access to `wanted`? */
 export function covers(held: string, wanted: string): boolean {
     if (held === wanted) return true;
-    if (held === "hub-pass") return wanted.startsWith("pro:") || wanted.startsWith("cert:");
-    if (held === "teacher") return wanted.startsWith("pro:");
-    return false;
+    return wanted === PRO_SKU && LEGACY_PRO_SKUS.has(held);
 }
 
 export function hasAccess(entitlements: readonly Entitlement[], wanted: string, now: number = Date.now()): boolean {
@@ -40,6 +32,11 @@ export function hasAccess(entitlements: readonly Entitlement[], wanted: string, 
             (entitlement.expiresAt === null || Date.parse(entitlement.expiresAt) > now) &&
             covers(entitlement.sku, wanted),
     );
+}
+
+/** Does this account have Pro? */
+export function isPro(entitlements: readonly Entitlement[], now: number = Date.now()): boolean {
+    return hasAccess(entitlements, PRO_SKU, now);
 }
 
 /** Only well-formed entries of an untrusted list (an API answer, a cached copy). */

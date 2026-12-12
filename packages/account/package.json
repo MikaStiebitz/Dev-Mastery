@@ -23,7 +23,9 @@
         "./entitlements": "./src/entitlements.ts",
         "./useEntitlements": "./src/useEntitlements.ts",
         "./AccountExtras": "./src/ui/AccountExtras.tsx",
-        "./Paywall": "./src/ui/Paywall.tsx"
+        "./Pro": "./src/ui/Pro.tsx",
+        "./services": "./src/services.tsx",
+        "./skins": "./src/skins.ts"
     },
     "scripts": {
         "test": "vitest",

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { covers as workerCovers, hasAccess as workerHasAccess } from "../../../worker/src/billing";
-import { certSku, covers, hasAccess, proSku, sanitizeEntitlements, type Entitlement } from "../src/entitlements";
+import { PRO_SKU as WORKER_PRO_SKU } from "../../../worker/src/billing";
+import { PRO_SKU, covers, hasAccess, isPro, sanitizeEntitlements, type Entitlement } from "../src/entitlements";
 
 /**
  * The Worker decides what an account owns; the app decides what to show from the same list. The
@@ -9,16 +10,7 @@ import { certSku, covers, hasAccess, proSku, sanitizeEntitlements, type Entitlem
  * Worker already unlocked (or the other way round).
  */
 
-const SKUS = [
-    "hub-pass",
-    "teacher",
-    "pro:sql",
-    "pro:git",
-    "cert:sql:sql-pro",
-    "cert:git:pro",
-    "cert:python:advanced",
-    "pro:",
-];
+const SKUS = ["pro", "hub-pass", "teacher", "pro:sql", "cert:sql:sql-pro", "pro:", ""];
 
 describe("entitlements parity with the Worker", () => {
     it("covers agrees on every pair", () => {
@@ -34,12 +26,10 @@ describe("entitlements parity with the Worker", () => {
         const lists: Entitlement[][] = [
             [],
             [{ sku: "hub-pass", expiresAt: null }],
-            [{ sku: "teacher", expiresAt: "2026-12-31T00:00:00.000Z" }],
-            [{ sku: "teacher", expiresAt: "2027-06-01T00:00:00.000Z" }],
-            [
-                { sku: "pro:sql", expiresAt: null },
-                { sku: "cert:git:pro", expiresAt: null },
-            ],
+            [{ sku: "pro", expiresAt: "2026-12-31T00:00:00.000Z" }],
+            [{ sku: "pro", expiresAt: "2027-06-01T00:00:00.000Z" }],
+            [{ sku: "pro", expiresAt: null }],
+            [{ sku: "pro:sql", expiresAt: null }],
         ];
         for (const list of lists) {
             for (const wanted of SKUS) {
@@ -48,9 +38,11 @@ describe("entitlements parity with the Worker", () => {
         }
     });
 
-    it("names products the way the Worker parses them", () => {
-        expect(proSku("sql")).toBe("pro:sql");
-        expect(certSku("sql", "sql-pro")).toBe("cert:sql:sql-pro");
+    it("names the one product the way the Worker does", () => {
+        expect(PRO_SKU).toBe(WORKER_PRO_SKU);
+        expect(isPro([{ sku: "pro", expiresAt: null }])).toBe(true);
+        expect(isPro([{ sku: "hub-pass", expiresAt: null }])).toBe(true);
+        expect(isPro([{ sku: "pro:sql", expiresAt: null }])).toBe(false);
     });
 });
 

@@ -32,7 +32,7 @@ describe("createBillingClient", () => {
     it("sends the token, the body and the right method to each route", async () => {
         const { fetch, calls } = recorder(() => json({ url: "https://checkout.stripe.test/x" }));
         const client = createBillingClient({ baseUrl: "https://api.test/", fetch });
-        await client.checkout("tok", "pro:sql", "pw", "https://sql.test/learn");
+        await client.checkout("tok", "pro", "https://sql.test/learn");
         await client.setEmail("tok", "a@b.test", "pw");
         await client.startGoogle("https://sql.test/", { link: true, token: "tok" });
         await client.receipt("tok", "cs_1&x");
@@ -41,7 +41,7 @@ describe("createBillingClient", () => {
                 path: "/v1/billing/checkout",
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: "Bearer tok" },
-                body: { sku: "pro:sql", password: "pw", returnTo: "https://sql.test/learn" },
+                body: { sku: "pro", returnTo: "https://sql.test/learn" },
             },
             {
                 path: "/v1/account/email",
@@ -68,13 +68,13 @@ describe("createBillingClient", () => {
         let mode: "error" | "rate" | "throw" = "error";
         const { fetch } = recorder(() => {
             if (mode === "throw") throw new TypeError("offline");
-            return mode === "rate" ? json({ error: "rate_limited" }, 429) : json({ error: "email_required" }, 403);
+            return mode === "rate" ? json({ error: "rate_limited" }, 429) : json({ error: "already_owned" }, 409);
         });
         const client = createBillingClient({ baseUrl: "https://api.test", fetch });
-        expect(await client.checkout("t", "hub-pass", "pw", "")).toEqual({
+        expect(await client.checkout("t", "pro", "")).toEqual({
             ok: false,
-            code: "email_required",
-            status: 403,
+            code: "already_owned",
+            status: 409,
             retryable: false,
         });
         mode = "rate";

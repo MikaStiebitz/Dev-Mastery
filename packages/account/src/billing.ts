@@ -22,10 +22,8 @@ export interface AccountProfile {
 export interface Catalog {
     enabled: boolean;
     currency: string;
-    hubPass: { amount: number; regularAmount: number; earlyBird: boolean };
-    proCourse: { amount: number };
-    verifiedCertificate: { amount: number };
-    teacher: { amount: number; days: number };
+    /** Dev Mastery Pro, the one product: its price now, the regular price, and whether a launch price is on. */
+    pro: { amount: number; regularAmount: number; earlyBird: boolean };
 }
 
 export interface Purchase {
@@ -54,7 +52,8 @@ export interface BillingClient {
     exchangeGoogleCode(code: string): Promise<ApiResult<AuthSuccess>>;
     unlinkGoogle(token: string): Promise<ApiResult<Empty>>;
     entitlements(token: string): Promise<ApiResult<{ entitlements: Entitlement[] }>>;
-    checkout(token: string, sku: string, password: string, returnTo: string): Promise<ApiResult<{ url: string }>>;
+    /** Open Stripe Checkout for a product (only "pro" exists) and return its address. */
+    checkout(token: string, sku: string, returnTo: string): Promise<ApiResult<{ url: string }>>;
     portal(token: string, returnTo: string): Promise<ApiResult<{ url: string }>>;
     restore(token: string): Promise<ApiResult<{ restored: number; entitlements: Entitlement[] }>>;
     purchases(token: string): Promise<ApiResult<{ purchases: Purchase[] }>>;
@@ -147,8 +146,8 @@ export function createBillingClient(options: {
         unlinkGoogle: token => call<Empty>("/v1/account/google/unlink", { method: "POST", token }),
         entitlements: async token =>
             withEntitlements(await call<{ entitlements: Entitlement[] }>("/v1/billing/entitlements", { token })),
-        checkout: (token, sku, password, returnTo) =>
-            call("/v1/billing/checkout", { method: "POST", token, body: { sku, password, returnTo } }),
+        checkout: (token, sku, returnTo) =>
+            call("/v1/billing/checkout", { method: "POST", token, body: { sku, returnTo } }),
         portal: (token, returnTo) => call("/v1/billing/portal", { method: "POST", token, body: { returnTo } }),
         restore: async token =>
             withEntitlements(
