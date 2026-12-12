@@ -5,24 +5,39 @@ never every month.
 
 ## The free tier (for good)
 
-- Every **beginner and advanced course** in every app, with its levels, hints, exam and achievements.
+- **Git Mastery and SQL Mastery**, every level.
+- Every **beginner and advanced course** in every other app, with its levels, hints, exam,
+  certificate and achievements.
+- The first levels of every Pro course, to try it.
 - The **account**: progress sync across devices, leaderboard, classrooms for teachers and students.
-- The **printable certificate** after an exam (the one the apps already make).
-- Supporter cosmetics stay a thank-you for sponsors, as today.
 
-## Paid, one-time
+## Dev Mastery Pro (one product, one-time)
 
-| Product                                      | Price                  | What it unlocks                                                                      |
-| -------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
-| Pro course (`pro:<app>`)                     | 12 €                   | The pro course of one app, with its exam                                             |
-| Verified certificate (`cert:<app>:<course>`) | 6 €                    | A certificate with a public check link, per course                                   |
-| **Hub-Pass** (`hub-pass`)                    | 29 € (19 € early bird) | Every pro course and every verified certificate, in every app, including future apps |
-| Teacher plan (`teacher`)                     | 49 € per school year   | Every pro course for the teacher, plus the teacher extras that come later            |
+`pro`: **19 €**, launch price **12 €** while the Worker var `PRO_EARLY_BIRD_UNTIL` (ISO date) is in
+the future. Prices include VAT. It unlocks, in every app:
 
-GitHub sponsors from $8 a month get the Hub-Pass granted by hand (worker/README.md, "Granting by hand").
+| App      | Pro part (`pro` in the app's `app.config.ts`)          | Free levels |
+| -------- | ------------------------------------------------------ | ----------- |
+| Terminal | Processes and scripts                                  | 3           |
+| Python   | Python Pro                                             | 3           |
+| Rust     | Systems Rust                                           | 2           |
+| Agentic  | MCP, skills and orchestration (the toolbox stays free) | 3           |
+| Frontend | Modern CSS, and CSS battles 7 to 12                    | 3 / 6       |
+| API      | Webhooks, GraphQL and the browser                      | 3           |
+| Math     | University mathematics                                 | 2           |
+| Robotics | Control, dynamics, planning                            | 3           |
+| Network  | Services and security                                  | 3           |
 
-The clear limits of the free tier: pro courses, their exams, and certificates someone else can verify.
-Nothing a learner already has today moves behind the paywall.
+That is about a fifth of all levels. A Pro course's exam needs Pro too. On top: five Pro skins that
+recolor every app (`packages/ui/src/styles/pro-skins.css`), the supporter badge in the hub, and every
+supporter perk in Git and SQL Mastery (Barista look, coffee command), as if a supporter code was
+redeemed.
+
+GitHub sponsors from $8 a month get Pro granted by hand (worker/README.md, "Granting by hand"). The
+old `hub-pass` grant still counts as Pro.
+
+Nothing a learner already had for free before Pro moved behind it except the hardest course of the
+apps above, and those apps were days old when Pro launched.
 
 ## Why one-time and not a subscription
 
@@ -33,17 +48,16 @@ Nothing a learner already has today moves behind the paywall.
 | Scrimba Pro            | subscription         | about $24.50/month billed yearly, $49 monthly |
 | DataCamp               | subscription         | from about $14/month billed yearly (promo)    |
 | freeCodeCamp, Exercism | free, donations      | 0                                             |
-| **Dev Mastery**        | free tier + one-time | 12 € per pro course, 29 € for everything      |
+| **Dev Mastery**        | free tier + one-time | 19 € once for everything (12 € at launch)     |
 
 - The subscription platforms sell a whole curriculum and career path; Dev Mastery is a set of focused,
   game-like apps. A monthly fee for that would feel like a toll, and the audience (students, school
   classes, hobbyists) is the most subscription-averse there is.
 - The fully free platforms prove people will learn here without paying, which is why the beginner and
   advanced courses must stay free: they are what brings people in and what schools use.
-- One price for everything (the Hub-Pass) at about one month of a competitor's subscription is the
-  simple "yes" for anyone who likes the apps. The single course at 12 € is the small yes for someone
-  who only wants SQL. The early-bird price rewards the first buyers and creates a launch moment.
-- Schools budget per year and need an invoice, hence the teacher plan as a yearly one-time payment.
+- One price for everything, below one month of a competitor's subscription, is the simple "yes"
+  for anyone who likes the apps. One product also means one page to explain it and no question
+  about which pack covers what. The launch price rewards the first buyers.
 
 ## How it is sold
 

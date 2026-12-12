@@ -135,27 +135,27 @@ The engine uploads what the store queued, merges the account's levels into the d
 (higher stars, earlier time) and never deletes anything silently.
 
 The account dialog already brings Google sign-in, "forgot password", the email address and
-"restore purchases". Paid content goes behind the shared paywall, never a paywall of the app's own,
-so every app sells the same way (prices and the free tier: [pricing.md](pricing.md)):
+"restore purchases". Paid content is Dev Mastery Pro, one product for every app (prices and the free
+tier: [pricing.md](pricing.md)). Mark the app's Pro course in `app.config.ts`; its first levels stay
+free to try:
 
-```tsx
-import { Paywall } from "@mastery/account/Paywall";
-
-// The app's pro course: shows the offer (course or Hub-Pass) until the account owns it.
-<Paywall product={{ kind: "pro" }}>
-    <ProCourse />
-</Paywall>
-
-// A course's verified certificate.
-<Paywall product={{ kind: "cert", course: "pro" }}>
-    <VerifiedCertificate />
-</Paywall>
+```ts
+pro: [{ course: "pro", freeLevels: 3 }],
 ```
 
-Beginner and advanced courses stay free; only an app's pro course and verified certificates sit
-behind it. For your own checks, `useEntitlements().has(proSku(app))` from
-`@mastery/account/useEntitlements`. A course id must exist in the Worker's `extras.ts` registry, or
-Checkout refuses it.
+Then put the level and exam routes behind the shared lock, inside the app's page frame (see
+`src/components/account/ProFrame.tsx` in any app), and show the note under the course:
+
+```tsx
+<ProFrame locked={terminalApp.isProLevel(id)}>
+    <LevelView levelId={id} />
+</ProFrame>
+
+<ProCourseNote freeLevels={terminalApp.proFreeLevels(course.id)} />
+```
+
+The lock links to devmastery.org/pro, where Pro is bought. Git and SQL Mastery have no Pro levels.
+For your own checks, `useProAccess()` from `@mastery/account/Pro`.
 
 ## 5. Navigation, placement, achievements
 

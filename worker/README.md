@@ -629,8 +629,13 @@ every address and mails only a verified one. Links open `/account/verify-email` 
 button press, because mail scanners open every link. Tokens are SHA-256-hashed and single-use;
 mails are capped at five an hour per account (exact, in D1) on top of the `RL_MAIL_*` limiters.
 
+Mails sent: confirm address, reset password, password changed, address changed (to the old address),
+account deleted, and the Pro thank-you. Notices go only to a verified address. Replies go to
+`EMAIL_REPLY_TO` (support@devmastery.org), so that address needs Email Routing to a real inbox.
+
 Setup: onboard `devmastery.org` under Cloudflare Email Service > Email Sending (it adds the DNS
-records), keep `EMAIL_FROM` on that domain. Without the `send_email` binding the routes answer
+records), keep `EMAIL_FROM` on that domain. Email Sending works on the Workers Free plan (a daily
+quota shows in the dashboard). Without the `send_email` binding the routes answer
 `email_unavailable`.
 
 **Google** (`src/googleAuth.ts`). Authorization code flow with PKCE, state and nonce, run by the
@@ -643,8 +648,10 @@ application") with the redirect URI `https://api.devmastery.org/v1/auth/google/c
 
 **Buying** (`src/billing.ts`, `src/billingRoutes.ts`, `src/stripe.ts`). Stripe Checkout with inline
 prices from `src/billing.ts`, one-time payments, Managed Payments (Stripe as merchant of record) when
-`STRIPE_MANAGED_PAYMENTS` is `"true"`. Checkout needs a verified address and the password again (a
-recent sign-in for Google-only accounts). Only the signed webhook or "restore purchases" grants: both
+`STRIPE_MANAGED_PAYMENTS` is `"true"`. One product, `pro` (19 €, 12 € while `PRO_EARLY_BIRD_UNTIL`
+is in the future); the old `hub-pass` grant counts as Pro. Checkout needs only a signed-in account:
+Stripe asks for the receipt address itself (a verified address is filled in). After the first paid
+webhook the buyer gets a thank-you mail. Only the signed webhook or "restore purchases" grants: both
 read the session from Stripe, and both move the purchase row from `open` to `paid` once, which is the
 only thing that writes an entitlement. A full refund or a dispute revokes it.
 
@@ -673,11 +680,11 @@ webhook endpoint `https://api.devmastery.org/v1/billing/webhook` with API versio
 portal (Settings > Billing > Customer portal). Locally, `stripe listen --forward-to
 localhost:8787/v1/billing/webhook` prints a `whsec_` for `.dev.vars`.
 
-Granting by hand (a GitHub sponsor of $8 or more gets the Hub-Pass, a school paid by invoice):
+Granting by hand (a GitHub sponsor of $8 or more gets Pro, a school paid by invoice):
 
 ```bash
 npx wrangler d1 execute gitmastery-accounts --remote --command \
-  "INSERT INTO entitlements (user_id, sku, source, ref) SELECT id, 'hub-pass', 'sponsor', 'github:<login>' FROM users WHERE username_key = '<folded username>' ON CONFLICT(user_id, sku) DO UPDATE SET revoked_at = NULL"
+  "INSERT INTO entitlements (user_id, sku, source, ref) SELECT id, 'pro', 'sponsor', 'github:<login>' FROM users WHERE username_key = '<folded username>' ON CONFLICT(user_id, sku) DO UPDATE SET revoked_at = NULL"
 ```
 
 ## Things that will cost you an afternoon if you do not know them
