@@ -7,8 +7,8 @@
 export const SITE_URL = (process.env.HUB_SITE_URL?.trim() || "https://devmastery.org").replace(/\/+$/, "");
 
 export const REPOSITORY_URL = "https://github.com/MikaStiebitz/Dev-Mastery";
-/** One person runs every game, so the legal notice is Git Mastery's. */
-export const IMPRINT_URL = "https://gitmastery.me/impressum/";
+/** One person runs every app, so the legal notice lives once on the hub. */
+export const IMPRINT_URL = "https://devmastery.org/impressum/";
 
 /** An absolute URL on the hub, for a path such as "/". */
 export function pageUrl(path = "/"): string {

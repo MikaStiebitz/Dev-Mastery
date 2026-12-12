@@ -12,7 +12,7 @@ const support = {
         "{count} Level gelöst, stark! Damit GitMastery für alle kostenlos bleibt, brauchen Domain, Server und neue Level Rückhalt. Schon ein Kaffee im Monat hält das Projekt am Laufen.",
     "support.nudge.later": "Später erinnern",
     "support.nudge.already": "Ich unterstütze schon",
-    "support.nudge.note": "Lerne einfach weiter: Alles bleibt kostenlos, mit oder ohne Sponsoring.",
+    "support.nudge.note": "Lerne einfach weiter: GitMastery bleibt komplett kostenlos, mit oder ohne Sponsoring.",
 
     // The small ask under a solved level
     "support.card.title": "GitMastery bleibt nur mit Sponsoren kostenlos",

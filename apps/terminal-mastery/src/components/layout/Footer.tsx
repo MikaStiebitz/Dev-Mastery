@@ -1,6 +1,7 @@
 "use client";
 
 import { HubLink } from "@mastery/app/HubLink";
+import { LegalLinks } from "@mastery/app/LegalLinks";
 import { Github, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
@@ -55,6 +56,7 @@ export function Footer() {
                         <Github className="h-4 w-4" aria-hidden="true" />
                         {t("footer.source")}
                     </a>
+                    <LegalLinks language={language} className={linkClass} />
                 </div>
             </div>
         </footer>

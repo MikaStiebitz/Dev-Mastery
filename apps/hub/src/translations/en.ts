@@ -38,7 +38,7 @@ export const en = {
         "Almost everything here is free and has no ads. One person builds the apps and pays for the domains and servers. If they helped you, a coffee keeps them going.",
     "support.hosting": "**Hosting:** domains, servers and the account backend for every app",
     "support.development": "**New apps and levels:** time to build the next one",
-    "support.openSource": "**Open source:** all the code stays on GitHub",
+    "support.openSource": "**Source-available:** all the code stays readable on GitHub",
     "support.github": "GitHub Sponsors",
     "support.coffee": "Buy me a coffee",
     "support.note": "Entirely optional. Git and SQL Mastery and the beginner and advanced courses stay free either way.",
@@ -148,12 +148,17 @@ export const en = {
     "rules.1": "Ad-free, and almost everything is free. Pro is an optional one-time purchase.",
     "rules.2": "No account needed. Your progress stays in your browser.",
     "rules.3": "One optional account for every game, synced across devices.",
-    "rules.4": "Open source: all the code is on GitHub.",
+    "rules.4": "Source-available: all the code is readable on GitHub.",
     "rules.repo": "View the code",
 
     "footer.tagline": "Learn developer tools by playing them.",
     "footer.nav": "Footer",
     "footer.imprint": "Legal notice",
+    "legal.imprint.meta": "Legal notice",
+    "legal.privacy.meta": "Privacy policy",
+    "legal.terms.meta": "Pro terms",
+    "footer.privacy": "Privacy",
+    "footer.proTerms": "Pro terms",
     "footer.source": "Source code",
 
     "update.title": "New version available",
@@ -187,7 +192,7 @@ export const en = {
     "pro.app.math": "University mathematics, from level 3, and its exam",
     "pro.app.robotics": "Control, dynamics and planning, from level 4, and its exam",
     "pro.app.network": "Services and security, from level 4, and its exam",
-    "pro.free.title": "Free, always",
+    "pro.free.title": "Free without Pro",
     "pro.free.git": "Git Mastery and SQL Mastery, every level",
     "pro.free.courses": "The beginner and advanced courses in every app, with their exams and certificates",
     "pro.free.account": "Your account, progress sync and the leaderboards",
@@ -197,6 +202,7 @@ export const en = {
     "pro.extras.perks": "The supporter perks in Git and SQL Mastery: the Barista look, the coffee command and the rest",
     "pro.skins.title": "The skins",
     "pro.help": "Questions about a purchase? Write to {email}.",
+    "pro.legal": "The {terms} apply to the purchase. How we handle data: {privacy}.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

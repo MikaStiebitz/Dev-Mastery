@@ -9,7 +9,6 @@ import {
     Github,
     GraduationCap,
     Home,
-    Scale,
     ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,8 +16,9 @@ import Link from "next/link";
 import { useI18n } from "~/contexts/LanguageContext";
 import { useEngineVersion } from "~/lib/engine";
 import { InstallAppButton } from "~/components/pwa/InstallAppButton";
-import { HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL, REPOSITORY_URL } from "~/lib/site";
 import { hubHref } from "@mastery/app/registry";
+import { LegalLinks } from "@mastery/app/LegalLinks";
 
 import { useCheatText } from "~/components/cheatsheet/useCheatText";
 import { useErrorText } from "~/components/errors/useErrorText";
@@ -30,7 +30,7 @@ const linkClass =
     "text-gm-ink-soft hover:text-gm-cyan focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2";
 
 export function Footer() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const finder = useErrorText().text;
     const cheat = useCheatText().text;
     // The SQLite version is only known once a page has started the engine.
@@ -104,10 +104,7 @@ export function Footer() {
                         {t("footer.source")}
                     </a>
                     <SupportFooterLink className={linkClass} />
-                    <a href={IMPRINT_URL} className={linkClass}>
-                        <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                        Impressum
-                    </a>
+                    <LegalLinks language={language} className={linkClass} />
                     <InstallAppButton className={linkClass} />
                 </div>
             </div>

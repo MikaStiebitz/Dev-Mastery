@@ -1,13 +1,13 @@
 "use client";
 
 import { AppIcon } from "@mastery/app/AppIcon";
-import { Github, Heart, Scale } from "lucide-react";
+import { FileText, Github, Heart, Scale, ShieldCheck } from "lucide-react";
 
 import { useSponsor } from "~/components/support/SupportRoot";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
-import { IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { REPOSITORY_URL } from "~/lib/site";
 
 import { Mark } from "./Mark";
 
@@ -60,9 +60,21 @@ export function Footer() {
                         </li>
                     )}
                     <li>
-                        <a href={IMPRINT_URL} className={linkClass}>
+                        <a href="/impressum/" className={linkClass}>
                             <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                             {t("footer.imprint")}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/datenschutz/" className={linkClass}>
+                            <ShieldCheck className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                            {t("footer.privacy")}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/pro/bedingungen/" className={linkClass}>
+                            <FileText className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                            {t("footer.proTerms")}
                         </a>
                     </li>
                 </ul>
