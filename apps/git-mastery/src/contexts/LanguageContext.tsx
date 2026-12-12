@@ -27,7 +27,7 @@ const i18n = createI18n<Language>({
     legacyGuessedLanguages: ["hi"],
 });
 
-const { useLanguage } = i18n;
+const { useLanguage, useOptionalLanguage } = i18n;
 
 /**
  * Keeps `<html lang>` in step with the chosen language, as every Mastery app does.
@@ -54,4 +54,4 @@ function LanguageProvider({ children }: { children: ReactNode }) {
     );
 }
 
-export { LanguageProvider, useLanguage };
+export { LanguageProvider, useLanguage, useOptionalLanguage };

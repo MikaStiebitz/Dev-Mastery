@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createSessionStore, GIT_LINKED_TOKEN_KEY, type Session } from "@mastery/account/session";
+import { AccountServicesProvider } from "@mastery/account/services";
 
 import * as api from "~/lib/accountApi";
 import * as classroomApi from "~/lib/classroomApi";
@@ -10,6 +11,7 @@ import { toStageId } from "~/lib/stageIds";
 import { setActiveClass } from "~/lib/classroom";
 import { forgetPendingJoin } from "~/components/classroom/student/pendingJoin";
 import { useGameContext } from "~/contexts/GameContext";
+import { useOptionalLanguage } from "~/contexts/LanguageContext";
 
 /**
  * The optional account layer.
@@ -155,6 +157,7 @@ function writeStored(key: string, value: string | null): void {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const { progressManager } = useGameContext();
+    const language = useOptionalLanguage()?.language ?? "en";
 
     const [username, setUsername] = useState<string | null>(null);
     const [role, setRoleState] = useState<api.Role | null>(null);
@@ -502,6 +505,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         [accept, dropLocalSession, flush],
     );
 
+    /**
+     * A session that came back from Google: stored for the whole origin, then matched with this save
+     * like any session that is new to Git (the merge question included).
+     */
+    const acceptExternal = useCallback(
+        (auth: { token: string; username: string; role?: string | null }) => {
+            const stored: Session = { token: auth.token, username: auth.username, role: asRole(auth.role) ?? null };
+            session.write(stored);
+            void takeSession(stored, { pull: false });
+        },
+        [takeSession],
+    );
+
     // Restore the session after mount rather than during render: this is a static export, so the
     // server-rendered HTML has no idea whether anyone is signed in, and reading localStorage while
     // rendering would produce markup that does not match what hydration expects. Then follow it: a
@@ -684,5 +700,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         resolveMerge,
     };
 
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return (
+        <AuthContext.Provider value={value}>
+            {/* Google sign-in, password reset, email and Dev Mastery Pro, on this same session. */}
+            <AccountServicesProvider
+                baseUrl={api.ACCOUNT_API_URL}
+                language={language}
+                session={username === null || tokenRef.current === null ? null : { token: tokenRef.current, username }}
+                onSession={acceptExternal}
+                authed={authed}>
+                {children}
+            </AccountServicesProvider>
+        </AuthContext.Provider>
+    );
 }
