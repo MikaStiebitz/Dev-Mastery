@@ -3,7 +3,7 @@
  *
  *   GET  /v1/billing/catalog        public: what is on sale, at what price
  *   GET  /v1/billing/entitlements   what this account holds
- *   POST /v1/billing/checkout       open a Checkout Session; verified email and password required
+ *   POST /v1/billing/checkout       open a Checkout Session for Pro; a signed-in account is enough
  *   POST /v1/billing/portal         Stripe's customer portal: invoices, receipts, payment methods
  *   POST /v1/billing/restore        ask Stripe again and grant whatever was paid and is missing
  *   GET  /v1/billing/purchases      this account's paid and refunded purchases
@@ -16,8 +16,8 @@
  */
 
 import { type Authed } from "./authCore";
-import { confirmIdentity } from "./accountRoutes";
 import { hasAccess, offerFor, parseSku, publicCatalog, skuId } from "./billing";
+import { proThanksMail, requestLanguage, sendMail, type MailLanguage } from "./mail";
 import { safeReturnTo } from "./googleAuth";
 import { errorResponse, json, nowSeconds, readJson } from "./http";
 import { billingGate } from "./ratelimit";
@@ -63,7 +63,7 @@ function withFragment(url: string, fragment: string): string {
 async function handleCatalog(request: Request, env: Env): Promise<Response> {
     return json(
         {
-            ...publicCatalog({ earlyBirdUntil: env.HUB_PASS_EARLY_BIRD_UNTIL, now: Date.now() }),
+            ...publicCatalog({ earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() }),
             enabled: Boolean(env.STRIPE_SECRET_KEY),
         },
         200,
@@ -76,7 +76,7 @@ async function handleEntitlements(request: Request, env: Env, auth: Authed): Pro
     return json({ entitlements: await accounts.listEntitlements(env.DB, auth.session.userId) }, 200, request, env);
 }
 
-async function handleCheckout(request: Request, env: Env, auth: Authed, pepper: string): Promise<Response> {
+async function handleCheckout(request: Request, env: Env, auth: Authed): Promise<Response> {
     const stripe = stripeFor(env);
     if (!stripe) return errorResponse("billing_unavailable", 503, request, env);
     const gate = await billingGate(env, auth.session.userId);
@@ -84,11 +84,7 @@ async function handleCheckout(request: Request, env: Env, auth: Authed, pepper: 
 
     const body = await readJson(request);
     if (typeof body !== "object" || body === null) return errorResponse("malformed", 400, request, env);
-    const {
-        sku: rawSku,
-        password,
-        returnTo: rawReturn,
-    } = body as { sku?: unknown; password?: unknown; returnTo?: unknown };
+    const { sku: rawSku, returnTo: rawReturn } = body as { sku?: unknown; returnTo?: unknown };
     const sku = parseSku(rawSku);
     if (!sku) return errorResponse("unknown_product", 400, request, env);
     const returnTo = safeReturnTo(request, env, rawReturn);
@@ -96,23 +92,21 @@ async function handleCheckout(request: Request, env: Env, auth: Authed, pepper: 
 
     const account = await accounts.findAccount(env.DB, auth.session.userId);
     if (!account) return errorResponse("unauthorized", 401, request, env);
-    // A receipt, a refund and "restore purchases" all need an address that is really the buyer's.
-    if (!account.email || account.email_verified_at === 0) {
-        return json({ error: "email_required", email: account.email }, 403, request, env);
-    }
-    const identity = await confirmIdentity(account, auth, password, pepper);
-    if (!identity.ok)
-        return errorResponse(identity.code, identity.code === "reauth_required" ? 403 : 401, request, env);
+    // No password and no confirmed address first: paying needs a card the buyer holds, so a stolen
+    // session buys nothing for anyone, and Stripe asks for the address the receipt goes to. A
+    // confirmed address of the account is filled in for them.
+    const verifiedEmail = account.email && account.email_verified_at > 0 ? account.email : null;
 
     const id = skuId(sku);
     const held = await accounts.listEntitlements(env.DB, account.id);
-    // A lifetime product is bought once. The teacher plan can be renewed while it runs.
-    if (sku.kind !== "teacher" && hasAccess(held, id, Date.now()))
+    // Pro holds for good: buying it twice would only take money for nothing.
+    if (hasAccess(held, id, Date.now()))
         return errorResponse("already_owned", 409, request, env);
 
-    const offer = offerFor(sku, { earlyBirdUntil: env.HUB_PASS_EARLY_BIRD_UNTIL, now: Date.now() });
+    const offer = offerFor(sku, { earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() });
     const managed = env.STRIPE_MANAGED_PAYMENTS === "true";
-    const metadata = { user_id: String(account.id), sku: id };
+    // The language the thank-you mail is written in: the one this request came in.
+    const metadata = { user_id: String(account.id), sku: id, lang: requestLanguage(request) };
     const created = await stripe.post<CheckoutSession>("/v1/checkout/sessions", {
         mode: "payment",
         line_items: [
@@ -123,7 +117,12 @@ async function handleCheckout(request: Request, env: Env, auth: Authed, pepper: 
                     unit_amount: offer.amount,
                     // The price a learner sees is the price they pay; VAT comes out of it.
                     tax_behavior: "inclusive",
-                    product_data: { name: offer.name, tax_code: offer.taxCode, metadata: { sku: id } },
+                    product_data: {
+                        name: offer.name,
+                        description: offer.description,
+                        tax_code: offer.taxCode,
+                        metadata: { sku: id },
+                    },
                 },
             },
         ],
@@ -132,7 +131,7 @@ async function handleCheckout(request: Request, env: Env, auth: Authed, pepper: 
         payment_intent_data: { metadata },
         ...(account.stripe_customer_id
             ? { customer: account.stripe_customer_id }
-            : { customer_email: account.email, customer_creation: "always" }),
+            : { ...(verifiedEmail ? { customer_email: verifiedEmail } : {}), customer_creation: "always" }),
         // Managed Payments issues its own invoices and receipts; plain Stripe needs asking for one.
         ...(managed ? { managed_payments: { enabled: true } } : { invoice_creation: { enabled: true } }),
         success_url: withFragment(returnTo, "mastery-purchase=done"),
@@ -191,7 +190,7 @@ function readPaidSession(session: CheckoutSession): ParsedSession | null {
 
 function fulfilment(env: Env, parsed: ParsedSession, userId = parsed.userId) {
     const sku = parseSku(parsed.sku)!;
-    const offer = offerFor(sku, { earlyBirdUntil: env.HUB_PASS_EARLY_BIRD_UNTIL, now: Date.now() });
+    const offer = offerFor(sku, { earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() });
     return accounts.fulfilmentStatements(env.DB, {
         sessionId: parsed.session.id,
         userId,
@@ -354,7 +353,11 @@ async function handleWebhook(request: Request, env: Env): Promise<Response> {
         case "checkout.session.async_payment_succeeded": {
             const parsed = readPaidSession(object as unknown as CheckoutSession);
             // Completed but not yet paid (a bank transfer): the async event will bring it.
+            const before = parsed ? await accounts.findPurchase(env.DB, parsed.session.id) : null;
             await env.DB.batch(parsed ? [...fulfilment(env, parsed), record] : [record]);
+            // A thank-you once, for the purchase this event just turned into Pro. Stripe sends the
+            // receipt itself; this only says what Pro unlocks and where.
+            if (parsed && (!before || before.status === "open")) await thankBuyer(env, parsed);
             break;
         }
         case "checkout.session.expired":
@@ -382,6 +385,19 @@ async function handleWebhook(request: Request, env: Env): Promise<Response> {
     return plain(200, "ok");
 }
 
+/** The language a buyer read the checkout page in, as far as Stripe says. */
+function sessionLanguage(session: CheckoutSession): MailLanguage {
+    return session.metadata?.lang === "de" ? "de" : "en";
+}
+
+async function thankBuyer(env: Env, parsed: ParsedSession): Promise<void> {
+    const to = parsed.session.customer_details?.email;
+    if (!to) return;
+    const account = await accounts.findAccount(env.DB, parsed.userId);
+    if (!account) return;
+    await sendMail(env, to, proThanksMail(sessionLanguage(parsed.session), account.username, env.HUB_URL));
+}
+
 /** Routes that need no session. Null when not one of them. */
 export function routePublicBilling(request: Request, env: Env, path: string, method: string) {
     if (path === "/v1/billing/catalog" && method === "GET") return handleCatalog(request, env);
@@ -395,11 +411,10 @@ export function routeBilling(
     auth: Authed,
     path: string,
     method: string,
-    pepper: string,
     url: URL,
 ) {
     if (path === "/v1/billing/entitlements" && method === "GET") return handleEntitlements(request, env, auth);
-    if (path === "/v1/billing/checkout" && method === "POST") return handleCheckout(request, env, auth, pepper);
+    if (path === "/v1/billing/checkout" && method === "POST") return handleCheckout(request, env, auth);
     if (path === "/v1/billing/portal" && method === "POST") return handlePortal(request, env, auth);
     if (path === "/v1/billing/restore" && method === "POST") return handleRestore(request, env, auth);
     if (path === "/v1/billing/purchases" && method === "GET") return handlePurchases(request, env, auth);

@@ -1,97 +1,102 @@
 import { describe, expect, it } from "vitest";
 
 import {
-    PRICE_HUB_PASS,
-    PRICE_HUB_PASS_EARLY_BIRD,
+    PRICE_PRO,
+    PRICE_PRO_EARLY_BIRD,
+    PRO_SKU,
     covers,
     earlyBirdActive,
     hasAccess,
-    appDisplayName,
     offerFor,
     parseSku,
     publicCatalog,
     skuId,
 } from "../src/billing";
 import { pkceChallenge, readIdToken, usernameCandidates } from "../src/googleAuth";
-import { normalizeEmail, resetMail, verificationMail } from "../src/mail";
+import {
+    accountDeletedMail,
+    emailChangedMail,
+    normalizeEmail,
+    passwordChangedMail,
+    proThanksMail,
+    resetMail,
+    verificationMail,
+} from "../src/mail";
 import { formEncode, hmacSha256, verifyStripeSignature } from "../src/stripe";
 
 describe("the catalogue", () => {
-    it("parses only products that name a real app and course", () => {
-        expect(parseSku("hub-pass")).toEqual({ kind: "hub-pass" });
-        expect(parseSku("teacher")).toEqual({ kind: "teacher" });
-        expect(parseSku("pro:sql")).toEqual({ kind: "pro", app: "sql" });
-        expect(parseSku("cert:sql:sql-pro")).toEqual({ kind: "cert", app: "sql", course: "sql-pro" });
-        for (const bad of [
-            "pro:",
-            "pro:nope",
-            "cert:sql:pro",
-            "cert:sql",
-            "pro:SQL",
-            "pro:sql:extra",
-            "__proto__",
-            "",
-            42,
-            null,
-        ]) {
+    it("knows exactly one product, Pro", () => {
+        expect(parseSku("pro")).toEqual({ kind: "pro" });
+        expect(skuId(parseSku("pro")!)).toBe(PRO_SKU);
+        for (const bad of ["hub-pass", "teacher", "pro:sql", "cert:sql:sql-pro", "PRO", "__proto__", "", 42, null]) {
             expect(parseSku(bad), String(bad)).toBeNull();
         }
     });
 
-    it("round-trips ids", () => {
-        for (const id of ["hub-pass", "teacher", "pro:git", "cert:git:advanced"]) expect(skuId(parseSku(id)!)).toBe(id);
-    });
-
-    it("prices the Hub-Pass at the early-bird price until the configured date", () => {
+    it("sells Pro at the launch price until the configured date", () => {
         const before = Date.parse("2027-01-01T00:00:00Z");
         const after = Date.parse("2027-03-01T00:00:00Z");
         expect(earlyBirdActive("2027-02-01", before)).toBe(true);
         expect(earlyBirdActive("2027-02-01", after)).toBe(false);
         expect(earlyBirdActive("", before)).toBe(false);
         expect(earlyBirdActive("not a date", before)).toBe(false);
-        expect(offerFor({ kind: "hub-pass" }, { earlyBirdUntil: "2027-02-01", now: before }).amount).toBe(
-            PRICE_HUB_PASS_EARLY_BIRD,
+        expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "2027-02-01", now: before }).amount).toBe(
+            PRICE_PRO_EARLY_BIRD,
         );
-        expect(offerFor({ kind: "hub-pass" }, { earlyBirdUntil: "2027-02-01", now: after }).amount).toBe(
-            PRICE_HUB_PASS,
-        );
-        expect(publicCatalog({ earlyBirdUntil: "2027-02-01", now: before }).hubPass.earlyBird).toBe(true);
+        expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "2027-02-01", now: after }).amount).toBe(PRICE_PRO);
+        expect(publicCatalog({ earlyBirdUntil: "2027-02-01", now: before }).pro).toEqual({
+            amount: PRICE_PRO_EARLY_BIRD,
+            regularAmount: PRICE_PRO,
+            earlyBird: true,
+        });
+        expect(publicCatalog({ now: after }).pro.earlyBird).toBe(false);
     });
 
-    it("gives every product a Managed-Payments tax code and only the teacher plan an end", () => {
-        const now = Date.now();
-        for (const id of ["hub-pass", "teacher", "pro:sql", "cert:sql:beginner"]) {
-            const offer = offerFor(parseSku(id)!, { now });
-            expect(offer.taxCode).toMatch(/^txcd_\d{8}$/);
-            expect(offer.currency).toBe("eur");
-            expect(offer.duration === null).toBe(id !== "teacher");
-        }
+    it("gives Pro a Managed-Payments tax code and no end", () => {
+        const offer = offerFor({ kind: "pro" }, { now: Date.now() });
+        expect(offer.taxCode).toMatch(/^txcd_\d{8}$/);
+        expect(offer.currency).toBe("eur");
+        expect(offer.duration).toBeNull();
+        expect(offer.name).toBe("Dev Mastery Pro");
     });
 
-    it("names products after the app, as learners know it", () => {
-        expect(appDisplayName("sql")).toBe("SQL Mastery");
-        expect(appDisplayName("api")).toBe("API Mastery");
-        expect(appDisplayName("python")).toBe("Python Mastery");
-        expect(offerFor({ kind: "cert", app: "git", course: "pro" }, { now: 0 }).name).toBe(
-            "Git Mastery verified certificate (pro)",
-        );
-    });
-
-    it("lets the Hub-Pass cover pro courses and certificates, the teacher plan only pro courses", () => {
-        expect(covers("hub-pass", "pro:rust")).toBe(true);
-        expect(covers("hub-pass", "cert:rust:pro")).toBe(true);
-        expect(covers("hub-pass", "teacher")).toBe(false);
-        expect(covers("teacher", "pro:sql")).toBe(true);
-        expect(covers("teacher", "cert:sql:beginner")).toBe(false);
-        expect(covers("pro:sql", "pro:git")).toBe(false);
-        expect(covers("pro:sql", "cert:sql:sql-pro")).toBe(false);
+    it("counts an old hand-granted Hub-Pass as Pro", () => {
+        expect(covers("pro", "pro")).toBe(true);
+        expect(covers("hub-pass", "pro")).toBe(true);
+        expect(covers("pro", "hub-pass")).toBe(false);
+        expect(covers("pro:sql", "pro")).toBe(false);
     });
 
     it("ignores entitlements that have ended", () => {
         const now = Date.parse("2027-06-01T00:00:00Z");
-        expect(hasAccess([{ sku: "teacher", expiresAt: "2027-05-01T00:00:00Z" }], "pro:sql", now)).toBe(false);
-        expect(hasAccess([{ sku: "teacher", expiresAt: "2027-07-01T00:00:00Z" }], "pro:sql", now)).toBe(true);
-        expect(hasAccess([{ sku: "pro:sql", expiresAt: null }], "pro:sql", now)).toBe(true);
+        expect(hasAccess([{ sku: "pro", expiresAt: "2027-05-01T00:00:00Z" }], "pro", now)).toBe(false);
+        expect(hasAccess([{ sku: "pro", expiresAt: "2027-07-01T00:00:00Z" }], "pro", now)).toBe(true);
+        expect(hasAccess([{ sku: "pro", expiresAt: null }], "pro", now)).toBe(true);
+    });
+});
+
+describe("account mail", () => {
+    it("writes the security notices and the Pro thank-you in both languages, without a button where none fits", () => {
+        for (const language of ["en", "de"] as const) {
+            for (const mail of [
+                passwordChangedMail(language, "ada"),
+                emailChangedMail(language, "ada"),
+                accountDeletedMail(language, "ada"),
+            ]) {
+                expect(mail.subject.length).toBeGreaterThan(10);
+                expect(mail.text).toContain("ada");
+                expect(mail.html).not.toContain("<a ");
+            }
+            const thanks = proThanksMail(language, "ada", "https://devmastery.org/");
+            expect(thanks.text).toContain("https://devmastery.org/pro");
+            expect(thanks.html).toContain('href="https://devmastery.org/pro"');
+            expect(proThanksMail(language, "ada", undefined).html).not.toContain("<a ");
+        }
+        expect(passwordChangedMail("de", "ada").subject).toContain("Passwort");
+    });
+
+    it("escapes a name in the HTML", () => {
+        expect(passwordChangedMail("en", "<b>x</b>").html).not.toContain("<b>x</b>");
     });
 });
 

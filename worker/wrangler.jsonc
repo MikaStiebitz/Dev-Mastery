@@ -124,8 +124,12 @@
         // "true" sells through Stripe Managed Payments (Stripe is the merchant of record and
         // handles VAT); anything else is plain Stripe, where VAT is the seller's job.
         "STRIPE_MANAGED_PAYMENTS": "true",
-        // The Hub-Pass sells at the early-bird price until this ISO date. Empty = regular price.
-        "HUB_PASS_EARLY_BIRD_UNTIL": "",
+        // Pro sells at the launch price (src/billing.ts) until this ISO date. Empty = regular price.
+        "PRO_EARLY_BIRD_UNTIL": "",
+        // The hub: the Pro thank-you mail links to <HUB_URL>/pro.
+        "HUB_URL": "https://devmastery.org",
+        // Replies to account mail land here (an Email Routing address that forwards to a person).
+        "EMAIL_REPLY_TO": "support@devmastery.org",
     },
 
     // Names, never values. `wrangler deploy` refuses to ship without these set.

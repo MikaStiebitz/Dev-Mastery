@@ -58,6 +58,8 @@ export interface Env {
     EMAIL?: SendEmail;
     /** The sender, an address on a domain onboarded to Email Service, e.g. no-reply@devmastery.org. */
     EMAIL_FROM?: string;
+    /** Where replies to account mail go, e.g. a real inbox. Optional. */
+    EMAIL_REPLY_TO?: string;
     /** Where links in mails point: this Worker's public origin, e.g. https://api.devmastery.org. */
     PUBLIC_API_URL?: string;
 
@@ -70,8 +72,10 @@ export interface Env {
     STRIPE_WEBHOOK_SECRET?: string;
     /** "true" to sell through Stripe Managed Payments (merchant of record). Anything else: plain Stripe. */
     STRIPE_MANAGED_PAYMENTS?: string;
-    /** ISO date until which the Hub-Pass sells at the early-bird price. Optional. */
-    HUB_PASS_EARLY_BIRD_UNTIL?: string;
+    /** ISO date until which Pro sells at the launch price. Optional. */
+    PRO_EARLY_BIRD_UNTIL?: string;
+    /** The hub, e.g. https://devmastery.org: where the Pro thank-you mail links to. */
+    HUB_URL?: string;
 }
 
 /**

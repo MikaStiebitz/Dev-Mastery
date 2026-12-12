@@ -16,8 +16,20 @@
 import { type Authed, isAcceptablePassword } from "./authCore";
 import { hashPassword, verifyPassword } from "./crypto";
 import { clientIp, errorResponse, json, nowSeconds, readJson } from "./http";
-import { mailConfigured, normalizeEmail, requestLanguage, resetMail, sendMail, verificationMail } from "./mail";
-import { clearFailures, mailGate } from "./ratelimit";
+import {
+    accountDeletedMail,
+    emailChangedMail,
+    mailConfigured,
+    normalizeEmail,
+    passwordChangedMail,
+    requestLanguage,
+    resetMail,
+    sendMail,
+    verificationMail,
+    type Mail,
+    type MailLanguage,
+} from "./mail";
+import { clearFailures, mailGate, passwordGate, recordFailure } from "./ratelimit";
 import type { Env } from "./types";
 import * as accounts from "./accountDb";
 import * as db from "./db";
@@ -35,7 +47,18 @@ export function publicBase(request: Request, env: Env): string {
     return configured || new URL(request.url).origin;
 }
 
-export type IdentityCheck = { ok: true } | { ok: false; code: "invalid_credentials" | "reauth_required" };
+export type IdentityCheck =
+    | { ok: true }
+    | { ok: false; code: "invalid_credentials" | "reauth_required" }
+    | { ok: false; code: "rate_limited"; retryAfter: number };
+
+/** The answer for a failed `confirmIdentity`, the same in every route that asks. */
+export function identityError(identity: Exclude<IdentityCheck, { ok: true }>, request: Request, env: Env): Response {
+    if (identity.code === "rate_limited") {
+        return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(identity.retryAfter) });
+    }
+    return errorResponse(identity.code, identity.code === "reauth_required" ? 403 : 401, request, env);
+}
 
 /**
  * Prove it is really the account's owner at the keyboard, not someone at an unlocked laptop or
@@ -43,6 +66,7 @@ export type IdentityCheck = { ok: true } | { ok: false; code: "invalid_credentia
  * fifteen minutes for one that signs in with Google only.
  */
 export async function confirmIdentity(
+    env: Env,
     account: accounts.AccountRow,
     auth: Authed,
     password: unknown,
@@ -50,8 +74,16 @@ export async function confirmIdentity(
 ): Promise<IdentityCheck> {
     if (accounts.hasPassword(account.password_hash)) {
         if (typeof password !== "string" || password.length === 0) return { ok: false, code: "invalid_credentials" };
+        // A place to guess the password, like signing in: guesses count with the failed sign-ins
+        // for the name and stop at the same lockout.
+        const gate = await passwordGate(env, account.username_key);
+        if (!gate.ok) return { ok: false, code: "rate_limited", retryAfter: gate.retryAfter };
         const { valid } = await verifyPassword(password, account.password_hash, pepper);
-        return valid ? { ok: true } : { ok: false, code: "invalid_credentials" };
+        if (!valid) {
+            await recordFailure(env, account.username_key);
+            return { ok: false, code: "invalid_credentials" };
+        }
+        return { ok: true };
     }
     return nowSeconds() - auth.session.sessionCreatedAt <= RECENT_SIGN_IN_SECONDS
         ? { ok: true }
@@ -89,6 +121,40 @@ async function sendVerification(
     return sent ? "sent" : "failed";
 }
 
+/** The account's confirmed address, or null: notices go only where the owner proved they read. */
+export function verifiedAddress(account: accounts.AccountRow): string | null {
+    return account.email && account.email_verified_at > 0 ? account.email : null;
+}
+
+/**
+ * A security notice (password changed, address changed, account deleted) to the confirmed address.
+ * Never blocks or fails the change it reports: without mail, or with a send that fails, the change
+ * stands and simply goes unannounced.
+ */
+export async function notifyAccount(
+    request: Request,
+    env: Env,
+    to: string | null,
+    build: (language: MailLanguage) => Mail,
+): Promise<void> {
+    if (!to || !mailConfigured(env)) return;
+    await sendMail(env, to, build(requestLanguage(request)));
+}
+
+/** "Your password was changed", for the routes in index.ts that change it. */
+export async function notifyPasswordChanged(request: Request, env: Env, userId: number): Promise<void> {
+    const account = await accounts.findAccount(env.DB, userId);
+    if (account) await notifyAccount(request, env, verifiedAddress(account), lang => passwordChangedMail(lang, account.username));
+}
+
+/** Read before the account is gone: the address and the name for the "account deleted" notice. */
+export async function deletionNotice(env: Env, userId: number) {
+    const account = await accounts.findAccount(env.DB, userId);
+    if (!account) return null;
+    const to = verifiedAddress(account);
+    return (request: Request) => notifyAccount(request, env, to, lang => accountDeletedMail(lang, account.username));
+}
+
 async function handleProfile(request: Request, env: Env, auth: Authed): Promise<Response> {
     const account = await accounts.findAccount(env.DB, auth.session.userId);
     if (!account) return errorResponse("unauthorized", 401, request, env);
@@ -104,15 +170,18 @@ async function handleSetEmail(request: Request, env: Env, auth: Authed, pepper: 
     if (!account) return errorResponse("unauthorized", 401, request, env);
 
     // An address is where a password reset goes, so changing it is as sensitive as the password.
-    const identity = await confirmIdentity(account, auth, password, pepper);
-    if (!identity.ok)
-        return errorResponse(identity.code, identity.code === "reauth_required" ? 403 : 401, request, env);
+    const identity = await confirmIdentity(env, account, auth, password, pepper);
+    if (!identity.ok) return identityError(identity, request, env);
+
+    const previous = verifiedAddress(account);
+    const tellPrevious = () => notifyAccount(request, env, previous, lang => emailChangedMail(lang, account.username));
 
     if (raw === null || raw === "") {
         await env.DB.prepare("UPDATE users SET email = NULL, email_verified_at = 0 WHERE id = ?1")
             .bind(account.id)
             .run();
         await accounts.deleteTokens(env.DB, account.id, "verify-email");
+        await tellPrevious();
         return json({ email: null, emailVerified: false, sent: false }, 200, request, env);
     }
 
@@ -133,6 +202,7 @@ async function handleSetEmail(request: Request, env: Env, auth: Authed, pepper: 
     await accounts.setEmail(env.DB, account.id, email);
     // A new address makes every confirmation link for an old one worthless.
     if (email !== account.email) await accounts.deleteTokens(env.DB, account.id, "verify-email");
+    if (previous && previous !== email) await tellPrevious();
     const sent = await sendVerification(request, env, account, email);
     if (sent === "limited") return errorResponse("mail_limit", 429, request, env, { "Retry-After": "3600" });
     return json({ email, emailVerified: false, sent: sent === "sent" }, 200, request, env);
@@ -219,6 +289,7 @@ async function handleResetConfirm(request: Request, env: Env, pepper: string): P
         accounts.deleteTokens(env.DB, account.id, "reset-password"),
         clearFailures(env, account.username_key),
     ]);
+    await notifyAccount(request, env, verifiedAddress(account), lang => passwordChangedMail(lang, account.username));
     return json({ username: account.username }, 200, request, env);
 }
 

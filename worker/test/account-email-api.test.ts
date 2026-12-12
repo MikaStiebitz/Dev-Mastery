@@ -152,6 +152,35 @@ describe.skipIf(sqlite === null)("email and password reset", () => {
         expect((await profile(ada)).body.email).toBeNull();
     });
 
+    it("tells the old confirmed address when the address changes or goes", async () => {
+        await setEmail(ada, "ada-old@example.org");
+        await verify(tokenFromMail(box.sent.at(-1)));
+        box.sent.length = 0;
+
+        await setEmail(ada, "ada-new@example.org");
+        expect(box.sent.map(mail => [mail.to, mail.subject])).toEqual([
+            ["ada-old@example.org", "Your Dev Mastery email address was changed"],
+            ["ada-new@example.org", "Confirm your email for Dev Mastery"],
+        ]);
+
+        // The new one is not confirmed yet, so removing it tells nobody.
+        box.sent.length = 0;
+        await setEmail(ada, null);
+        expect(box.sent).toEqual([]);
+    });
+
+    it("says goodbye at the confirmed address when the account is deleted", async () => {
+        const gone = await register(env, sqlite!, "gone_mail");
+        await setEmail(gone, "gone@example.org");
+        await verify(tokenFromMail(box.sent.at(-1)));
+        box.sent.length = 0;
+        const reply = await call("DELETE", "/v1/account", { env, token: gone.token, body: { password: PASSWORD } });
+        expect(reply.status).toBe(204);
+        expect(box.sent.map(mail => [mail.to, mail.subject])).toEqual([
+            ["gone@example.org", "Your Dev Mastery account was deleted"],
+        ]);
+    });
+
     describe("password reset", () => {
         const request = (email: string) => call("POST", "/v1/auth/password-reset/request", { env, body: { email } });
         const confirm = (token: string, newPassword: string) =>
@@ -204,8 +233,14 @@ describe.skipIf(sqlite === null)("email and password reset", () => {
             expect(login.status).toBe(200);
             ada = { ...ada, token: login.body.token };
 
-            // Put the shared password back for the other tests.
+            // The owner hears about it at the confirmed address: once for the reset.
+            expect(box.sent.slice(1).map(mail => [mail.to, mail.subject])).toEqual([
+                ["ada@example.org", "Your Dev Mastery password was changed"],
+            ]);
+
+            // Put the shared password back for the other tests: a change in the account says so too.
             await call("POST", "/v1/account/password", { env, token: ada.token, body: { newPassword: PASSWORD } });
+            expect(box.sent.at(-1)?.subject).toBe("Your Dev Mastery password was changed");
             const back = await call("POST", "/v1/auth/login", {
                 env,
                 body: { username: "ada_mail", password: PASSWORD },

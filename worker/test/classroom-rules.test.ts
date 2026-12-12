@@ -29,6 +29,7 @@ const MIGRATIONS = [
     "0006_apps.sql",
     "0007_class_rules_and_stats.sql",
     "0008_app_extras.sql",
+    "0009_email_oauth_billing.sql",
 ];
 
 async function openDatabase(files: string[] = MIGRATIONS): Promise<SqliteDb | null> {
