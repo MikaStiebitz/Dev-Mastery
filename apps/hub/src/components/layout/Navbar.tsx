@@ -2,11 +2,12 @@
 
 import { AppIcon } from "@mastery/app/AppIcon";
 import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
+import { useProAccess } from "@mastery/account/Pro";
 import { NavTip } from "@mastery/app/NavTip";
 import { groupAppsByCategory, localize } from "@mastery/app/registry";
 import { REPOSITORY_URL } from "@mastery/app/repoStars";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@mastery/ui/menu";
-import { ChevronDown, Github, Heart, LayoutGrid, UserRound } from "lucide-react";
+import { ChevronDown, Gem, Github, Heart, LayoutGrid, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 
@@ -141,6 +142,36 @@ function SupportButton() {
 }
 
 /**
+ * Dev Mastery Pro: a way to the offer, and for an account that has it the supporter badge, in gold.
+ */
+function ProChip() {
+    const { t } = useI18n();
+    const account = useAccount();
+    const { pro } = useProAccess();
+    const owned = pro && account.session !== null;
+    const tip = owned ? t("nav.pro.owned") : t("nav.pro.tip");
+    // Not on the narrowest phones, where the bar has no room: the locks and the account dialog lead there too.
+    return (
+        <span className="hidden sm:inline-flex">
+            <NavTip label={tip}>
+                <Link
+                    href="/pro"
+                    aria-label={tip}
+                    className={`${CHIP} hover:border-gm-gold-edge w-10 justify-center lg:w-auto lg:px-3 ${
+                        owned ? "border-gm-gold-edge text-gm-gold" : ""
+                    }`}>
+                    <Gem
+                        className={`text-gm-gold h-4 w-4 shrink-0 ${owned ? "fill-current" : ""}`}
+                        aria-hidden="true"
+                    />
+                    <span className="hidden lg:inline">{t("nav.pro")}</span>
+                </Link>
+            </NavTip>
+        </span>
+    );
+}
+
+/**
  * The account chip: "Sign in" while nobody is, the username once someone is. It opens the account
  * dialog; without one around it (a test) it falls back to the account panel on the home page.
  */
@@ -215,6 +246,8 @@ export function Navbar() {
                             <AccountChip tip={accountTip} />
                         </NavTip>
                     ) : null}
+
+                    {account.enabled ? <ProChip /> : null}
 
                     <SupportButton />
 

@@ -17,6 +17,7 @@ const DICTIONARIES: Readonly<Record<Language, Readonly<Record<TranslationKey, st
 const PAGE_TITLES: readonly { key: TranslationKey; suffix: boolean }[] = [
     { key: "meta.title", suffix: false },
     { key: "progress.page.meta", suffix: true },
+    { key: "pro.page.meta", suffix: true },
     { key: "notFound.meta", suffix: true },
 ];
 

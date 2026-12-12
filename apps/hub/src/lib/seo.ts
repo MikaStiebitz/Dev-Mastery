@@ -41,7 +41,7 @@ export function appSitemapUrl(app: MasteryAppEntry): string {
 
 /** The hub's own sitemap: its home page and the front page of every indexable app. */
 export function hubSitemapUrls(): string[] {
-    return [pageUrl("/"), ...indexableApps().map(app => pageUrl(app.path))];
+    return [pageUrl("/"), pageUrl("/pro/"), ...indexableApps().map(app => pageUrl(app.path))];
 }
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
