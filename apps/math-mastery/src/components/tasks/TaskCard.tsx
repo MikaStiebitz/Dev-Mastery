@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Eye, Lightbulb, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, Lightbulb, X } from "lucide-react";
 import { useState } from "react";
 
 import { FigureView } from "~/components/math/FigureView";
@@ -21,6 +21,13 @@ export interface TaskCardProps {
     last?: boolean;
     /** What the level teaches in a few lines: the hint for a task that brings none of its own. */
     notes?: readonly Localized[];
+    /** Called the moment the task is solved (or its solution was shown), so it can be looked at again later. */
+    onSolved?: (result: { answer: Answer; revealed: boolean }) => void;
+    /** Shows an earlier, already solved task read-only; "Next" then calls `onForward`. */
+    review?: { answer: Answer; revealed: boolean };
+    onForward?: () => void;
+    /** Goes to the task before this one. Left out on the first task. */
+    onBack?: () => void;
 }
 
 const KIND_KEY = {
@@ -64,17 +71,30 @@ const FORMAT_REASONS: ReadonlySet<string> = new Set([
  * read as right, and the worked solution once it is solved. A wrong check counts as a mistake
  * (stars); the same wrong answer checked twice counts once.
  */
-export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardProps) {
+export function TaskCard({
+    task,
+    number,
+    count,
+    onDone,
+    last,
+    notes,
+    onSolved,
+    review,
+    onForward,
+    onBack,
+}: TaskCardProps) {
     const { t, pick } = useI18n();
-    const [answer, setAnswer] = useState<Answer>(() => emptyAnswer(task));
-    const [grade, setGrade] = useState<Grade | null>(null);
-    const [solved, setSolved] = useState(false);
-    const [revealed, setRevealed] = useState(false);
+    const [answer, setAnswer] = useState<Answer>(() => review?.answer ?? emptyAnswer(task));
+    const [grade, setGrade] = useState<Grade | null>(() => (review ? { correct: true } : null));
+    const [solved, setSolved] = useState(review !== undefined);
+    const [revealed, setRevealed] = useState(review?.revealed ?? false);
     const [mistakes, setMistakes] = useState(0);
     const [hint, setHint] = useState(false);
     const [checked, setChecked] = useState<string | null>(null);
     const [unread, setUnread] = useState(0);
 
+    // A reviewed copy of a task sits next to the live one (hidden), so its heading needs its own id.
+    const headingId = review ? `task-${task.id}-review` : `task-${task.id}`;
     const key = JSON.stringify(answer);
     const ready = isAnswered(task, answer);
 
@@ -89,6 +109,7 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
         setGrade(result);
         if (result.correct) {
             setSolved(true);
+            onSolved?.({ answer, revealed: false });
         } else if (checked !== key) {
             if (result.reason && FORMAT_REASONS.has(result.reason)) setUnread(value => value + 1);
             else setMistakes(value => value + 1);
@@ -101,18 +122,25 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
         setGrade({ correct: true });
         setRevealed(true);
         setSolved(true);
+        onSolved?.({ answer: solutionOf(task), revealed: true });
     };
 
     const reason = grade && !grade.correct ? reasonText(t, grade) : null;
 
     return (
-        <section aria-labelledby={`task-${task.id}`} className="gm-panel rounded-[1rem] p-4 sm:p-6">
+        <section aria-labelledby={headingId} className="gm-panel rounded-[1rem] p-4 sm:p-6">
             <p className="text-gm-ink-dim mb-1 flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase">
                 <span>{t("task.number", { n: number, total: count })}</span>
                 <span aria-hidden="true">·</span>
                 <span className="text-gm-cyan">{t(KIND_KEY[task.kind])}</span>
+                {review && (
+                    <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-gm-lime">{t("task.reviewing")}</span>
+                    </>
+                )}
             </p>
-            <h2 id={`task-${task.id}`} className="text-gm-ink mb-4 text-lg leading-relaxed font-semibold">
+            <h2 id={headingId} tabIndex={-1} className="text-gm-ink mb-4 text-lg leading-relaxed font-semibold">
                 <RichText text={pick(task.prompt)} />
             </h2>
 
@@ -125,7 +153,7 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
             <TaskWidget task={task} answer={answer} onChange={change} locked={solved} grade={grade} onSubmit={check} />
 
             <div aria-live="polite" className="mt-4 flex flex-col gap-3">
-                {grade && !grade.correct && (
+                {grade && !grade.correct && !solved && (
                     <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-2 rounded-[0.85rem] border-2 p-4">
                         <p className="text-gm-coral flex items-center gap-2 font-bold">
                             <X className="h-4 w-4" aria-hidden="true" />
@@ -186,9 +214,15 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
                         type="button"
                         className="btn-arcade btn-arcade-lime"
                         onClick={() =>
-                            onDone({ mistakes: revealed ? Math.max(mistakes, 3) : mistakes, hinted: hint, revealed })
+                            review
+                                ? onForward?.()
+                                : onDone({
+                                      mistakes: revealed ? Math.max(mistakes, 3) : mistakes,
+                                      hinted: hint,
+                                      revealed,
+                                  })
                         }>
-                        {last ? t("task.finish") : t("task.next")}
+                        {last && !review ? t("task.finish") : t("task.next")}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                 ) : (
@@ -210,6 +244,12 @@ export function TaskCard({ task, number, count, onDone, last, notes }: TaskCardP
                     <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={reveal}>
                         <Eye className="h-4 w-4" aria-hidden="true" />
                         {t("task.reveal")}
+                    </button>
+                )}
+                {onBack && (
+                    <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={onBack}>
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        {t("task.back")}
                     </button>
                 )}
                 {mistakes > 0 && !solved && (
