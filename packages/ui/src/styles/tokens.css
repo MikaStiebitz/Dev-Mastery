@@ -349,3 +349,29 @@
         scroll-behavior: smooth;
     }
 }
+
+/*
+ * No focus zoom on touch devices. iOS Safari zooms the page when a field with a font size below 16px
+ * gets focus, and never zooms back. Fields set their size with utilities such as `text-sm` or
+ * `text-xs`, so this rule sits outside every @layer (unlayered rules beat layered ones) and puts
+ * every text field at 16px on touch screens. The CodeMirror editor is a contenteditable, not an
+ * input, and zooms the same way. Pinch-to-zoom stays on: the viewport sets no maximum-scale.
+ */
+@media (pointer: coarse) {
+    input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="color"],
+        [type="file"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"]
+    ),
+    textarea,
+    select,
+    .cm-editor.cm-editor {
+        font-size: 16px;
+    }
+}
