@@ -461,6 +461,13 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (method === "OPTIONS") return handlePreflight(request, env);
 
+    // Nothing here is a page: tell crawlers so, instead of leaving them to find 401 and 404 answers.
+    if (path === "/robots.txt" && method === "GET") {
+        return new Response("User-agent: *\nDisallow: /\n", {
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
+        });
+    }
+
     if (path === "/v1/health" && method === "GET") {
         return json({ ok: true, time: new Date().toISOString() }, 200, request, env);
     }

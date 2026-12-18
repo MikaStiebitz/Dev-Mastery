@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { LIVE_APPS } from "@mastery/app/registry";
+
 import { GAMES } from "~/lib/games";
 
 import { hubHeaders } from "../../scripts/stage-subpath.mjs";
@@ -47,9 +49,9 @@ describe("how the games are served under the hub", () => {
         expect(workflow).toContain("PYTHON_MASTERY_BASE_PATH: /python");
         expect(workflow).toContain("stage-subpath.mjs apps/python-mastery python --indexable");
         expect(workflow).toContain("AGENTIC_MASTERY_BASE_PATH: /agentic");
-        expect(workflow).toContain("stage-subpath.mjs apps/agentic-mastery agentic");
+        expect(workflow).toContain("stage-subpath.mjs apps/agentic-mastery agentic --indexable");
         expect(workflow).toContain("API_MASTERY_BASE_PATH: /api-mastery");
-        expect(workflow).toContain("stage-subpath.mjs apps/api-mastery api-mastery");
+        expect(workflow).toContain("stage-subpath.mjs apps/api-mastery api-mastery --indexable");
         expect(workflow).toContain("TERMINAL_MASTERY_BASE_PATH: /terminal");
         expect(workflow).toContain("stage-subpath.mjs apps/terminal-mastery terminal --indexable");
         expect(workflow).toContain("RUST_MASTERY_BASE_PATH: /rust");
@@ -60,6 +62,21 @@ describe("how the games are served under the hub", () => {
         expect(workflow).toContain("stage-subpath.mjs apps/robotics-mastery robotics --indexable");
         expect(workflow).toContain("NETWORK_MASTERY_BASE_PATH: /network");
         expect(workflow).toContain("stage-subpath.mjs apps/network-mastery network --indexable");
+    });
+
+    // An app without a domain of its own is only reachable here, so its copy must be indexable; the
+    // ones with a domain (Git, SQL) send people there. Agentic and API Mastery were once staged noindex
+    // while listed in the sitemap: Search Console reported all their pages as excluded.
+    it("stages an app indexable exactly when it has no domain of its own", () => {
+        const workflow = read(".github/workflows/deploy-hub.yml");
+        for (const app of LIVE_APPS) {
+            const prefix = app.path.replace(/^\/|\/$/g, "");
+            const line = workflow
+                .split("\n")
+                .find(text => new RegExp(`stage-subpath\\.mjs apps/\\S+ ${prefix}( |$)`).test(text));
+            expect(line, `staging line for ${app.id}`).toBeDefined();
+            expect(line!.includes("--indexable"), `${app.id} (domain ${app.domain})`).toBe(app.domain === null);
+        }
     });
 
     it("staged headers carry the prefix and keep the copy out of search results", () => {
@@ -81,9 +98,24 @@ describe("how the games are served under the hub", () => {
             expect.arrayContaining(["apps/hub/public/_headers", "apps/api-mastery/public/_headers"]),
         );
         // The copy of every game staged under devmastery.org/<prefix>/ gets its _headers from hubHeaders.
-        const staged = ["git", "sql", "python", "terminal", "frontend", "agentic", "rust", "math", "robotics", "network", "api-mastery"].map(
+        const staged = [
+            "git",
+            "sql",
+            "python",
+            "terminal",
+            "frontend",
+            "agentic",
+            "rust",
+            "math",
+            "robotics",
+            "network",
+            "api-mastery",
+        ].map(
             prefix =>
-                [`hubHeaders(${prefix})`, hubHeaders(prefix, { indexable: ["rust", "math", "robotics", "network"].includes(prefix) })] as const,
+                [
+                    `hubHeaders(${prefix})`,
+                    hubHeaders(prefix, { indexable: ["rust", "math", "robotics", "network"].includes(prefix) }),
+                ] as const,
         );
         for (const [name, headers] of [...own, ...staged]) {
             expect(headers, name).not.toMatch(/immutable|max-age=[1-9]/);

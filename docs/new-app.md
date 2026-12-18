@@ -5,22 +5,22 @@ export in `apps/<id>-mastery`, served on its own path under the hub (`devmastery
 they all do the same way lives in **`@mastery/app`** (`packages/app`). What makes an app that app
 (the engine that checks a command, or the lesson and quiz screens of a content app) stays in the app.
 
-| Need                                             | Where it comes from                                         |
-| ------------------------------------------------ | ----------------------------------------------------------- |
-| Listed on the hub, in every app switcher         | `packages/app/src/registry.ts` (`MASTERY_APPS`)             |
-| Courses in three tiers, levels, unlocking        | `defineApp` (`@mastery/app/defineApp`) + `progress.ts`      |
-| Progress on the device, queued for the account   | `createProgressStore` (`@mastery/app/store`)                |
-| Account: sign-in dialog, background sync         | `@mastery/account` (`AuthProvider`, `AccountDialog`)        |
-| One sign-in under the hub                        | `adoptHubSession` (`@mastery/app/hubSession`)               |
-| Level question on the first visit, on any page   | `<PlacementDialog>` (`@mastery/app/PlacementDialog`)        |
-| Offline and install                              | `@mastery/pwa` (see its README)                             |
-| Achievements, certificates                       | `achievementStates`, `courseCertificate` (`@mastery/app`)   |
-| Share cards                                      | `@mastery/ui/share` (`ShareDialog`, `ShareTrigger`)         |
-| Classes                                          | `@mastery/account/classes` (`?app=<id>` on the class routes) |
-| Way back to the hub, app switcher                | `<AppSwitcher>`, `<HubLink>` (`@mastery/app`)               |
-| Arcade look, buttons, menus, dialogs             | `@mastery/ui` (`tokens.css`, `button`, `menu`, `dialog`)    |
-| Translations (en + de first)                     | `@mastery/i18n/createI18n`; framework strings are built in  |
-| "New version" notice without a service worker    | `useUpdateAvailable` (`@mastery/app/updateCheck`)           |
+| Need                                           | Where it comes from                                          |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| Listed on the hub, in every app switcher       | `packages/app/src/registry.ts` (`MASTERY_APPS`)              |
+| Courses in three tiers, levels, unlocking      | `defineApp` (`@mastery/app/defineApp`) + `progress.ts`       |
+| Progress on the device, queued for the account | `createProgressStore` (`@mastery/app/store`)                 |
+| Account: sign-in dialog, background sync       | `@mastery/account` (`AuthProvider`, `AccountDialog`)         |
+| One sign-in under the hub                      | `adoptHubSession` (`@mastery/app/hubSession`)                |
+| Level question on the first visit, on any page | `<PlacementDialog>` (`@mastery/app/PlacementDialog`)         |
+| Offline and install                            | `@mastery/pwa` (see its README)                              |
+| Achievements, certificates                     | `achievementStates`, `courseCertificate` (`@mastery/app`)    |
+| Share cards                                    | `@mastery/ui/share` (`ShareDialog`, `ShareTrigger`)          |
+| Classes                                        | `@mastery/account/classes` (`?app=<id>` on the class routes) |
+| Way back to the hub, app switcher              | `<AppSwitcher>`, `<HubLink>` (`@mastery/app`)                |
+| Arcade look, buttons, menus, dialogs           | `@mastery/ui` (`tokens.css`, `button`, `menu`, `dialog`)     |
+| Translations (en + de first)                   | `@mastery/i18n/createI18n`; framework strings are built in   |
+| "New version" notice without a service worker  | `useUpdateAvailable` (`@mastery/app/updateCheck`)            |
 
 SQL Mastery is the reference app: its save format is the framework's, and its account wiring
 (`src/lib/accountSync.ts`, `src/components/account/AccountRoot.tsx`) is what the steps below
@@ -66,8 +66,22 @@ export const terminalApp = defineApp({
                 { id: "cd", title: { en: "Moving around", de: "Navigieren" } },
             ],
         },
-        { id: "advanced", tier: "advanced", title: { en: "Pipes", de: "Pipes" }, levels: [/* ... */] },
-        { id: "pro", tier: "pro", title: { en: "Scripting", de: "Skripte" }, levels: [/* ... */] },
+        {
+            id: "advanced",
+            tier: "advanced",
+            title: { en: "Pipes", de: "Pipes" },
+            levels: [
+                /* ... */
+            ],
+        },
+        {
+            id: "pro",
+            tier: "pro",
+            title: { en: "Scripting", de: "Skripte" },
+            levels: [
+                /* ... */
+            ],
+        },
     ],
     placement: {
         questions: [
@@ -82,8 +96,18 @@ export const terminalApp = defineApp({
         ],
     },
     achievements: [
-        { id: "first-command", title: { en: "Hello, shell", de: "Hallo, Shell" }, description: { en: "…", de: "…" }, rule: { kind: "levels", count: 1 } },
-        { id: "beginner-done", title: { en: "…", de: "…" }, description: { en: "…", de: "…" }, rule: { kind: "course", course: "beginner" } },
+        {
+            id: "first-command",
+            title: { en: "Hello, shell", de: "Hallo, Shell" },
+            description: { en: "…", de: "…" },
+            rule: { kind: "levels", count: 1 },
+        },
+        {
+            id: "beginner-done",
+            title: { en: "…", de: "…" },
+            description: { en: "…", de: "…" },
+            rule: { kind: "course", course: "beginner" },
+        },
     ],
     exams: [{ course: "beginner", passPercent: 70 }],
 });
@@ -125,10 +149,15 @@ import { adoptHubSession } from "@mastery/app/hubSession";
 // Under the hub, a sign-in made on devmastery.org carries over.
 if (typeof window !== "undefined") adoptHubSession("terminal", progressStore.session);
 
-<AuthProvider baseUrl={ACCOUNT_API_URL} app="terminal" appName="Terminal Mastery"
-    progress={progressStore.source} outbox={progressStore.outbox} language={language}>
+<AuthProvider
+    baseUrl={ACCOUNT_API_URL}
+    app="terminal"
+    appName="Terminal Mastery"
+    progress={progressStore.source}
+    outbox={progressStore.outbox}
+    language={language}>
     <AccountDialogProvider>{children}</AccountDialogProvider>
-</AuthProvider>
+</AuthProvider>;
 ```
 
 The engine uploads what the store queued, merges the account's levels into the device on sign-in
@@ -142,9 +171,8 @@ The engine uploads what the store queued, merges the account's levels into the d
   links to https://devmastery.org).
 - Keep the bar to labelled destinations; put everything else in a `Menu` from `@mastery/ui/menu`
   with labelled entries (see Git Mastery's "More" menu).
-- First visit: mount `<PlacementDialog store={progressStore} language={language} levelHref={id => \`/levels/${id}/\`} Link={Link} />`
-  once in the root layout (a small client component, like `PlacementRoot` in Rust Mastery), so it asks "what is your
-  level?" on whatever page a new learner lands on. `<PlacementCard>` is the same question inline.
+- First visit: mount `<PlacementDialog store={progressStore} language={language} levelHref={id => \`/levels/${id}/\`} Link={Link} />`once in the root layout (a small client component, like`PlacementRoot`in Rust Mastery), so it asks "what is your
+level?" on whatever page a new learner lands on.`<PlacementCard>` is the same question inline.
 - Achievements: `achievementStates(app, progress)`; after a completion, `newlyEarned(app, before, after)`
   says what to celebrate. Certificates: `courseCertificate(app, progress, course)`; draw the card with
   `@mastery/ui/share`.
@@ -169,8 +197,11 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
 1. Build with a base path: `TERMINAL_MASTERY_BASE_PATH=/terminal` (copy `apps/sql-mastery/next.config.js`).
 2. `apps/terminal-mastery/wrangler.hub.jsonc` with routes `devmastery.org/terminal` and
    `devmastery.org/terminal/*` (copy SQL's; `apps/hub/src/test/deploy.test.ts` checks every live app).
-3. A job in `.github/workflows/deploy-hub.yml` (build, `stage-subpath.mjs apps/terminal-mastery terminal`,
-   deploy), the app in `.github/scripts/changed-areas.sh` and a CI job in `ci.yml`.
+3. A job in `.github/workflows/deploy-hub.yml` (build, `stage-subpath.mjs apps/terminal-mastery terminal --indexable`,
+   deploy). Add `--indexable` for an app without a domain of its own: without it the copy sends `noindex`
+   and Google drops every page (a test checks this against the registry). Also put
+   `alternates: { canonical: "./" }` in the root layout, so each page names itself as canonical.
+   Also the app in `.github/scripts/changed-areas.sh` and a CI job in `ci.yml`.
 4. A palette for its cabinet in `apps/hub/src/styles/palettes.css` (`.palette-terminal`), and
    optionally a pitch and an attract screen in `apps/hub/src/lib/games.ts` / `HomePage.tsx`. Without
    them the hub shows the registry tagline and the app's command prompt.

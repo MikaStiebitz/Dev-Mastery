@@ -19,6 +19,9 @@ const bungee = Bungee({ weight: "400", subsets: ["latin", "latin-ext"], display:
 
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
+    // Each page names itself as its canonical address (with the trailing slash it is served at), so a
+    // variant such as ?utm=… or a missing slash is folded into it. Pages that set their own keep theirs.
+    alternates: { canonical: "./" },
     title: en["meta.title"],
     description: en["meta.description"],
     keywords:
@@ -28,7 +31,6 @@ export const metadata: Metadata = {
         { rel: "apple-touch-icon", url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180" },
     ],
     appleWebApp: { capable: true, title: "Agentic Mastery", statusBarStyle: "black-translucent" },
-    // The copy under the hub is not indexed (stage-subpath.mjs sends noindex); the canonical home is the hub.
     openGraph: {
         title: en["meta.title"],
         description: en["meta.description"],
