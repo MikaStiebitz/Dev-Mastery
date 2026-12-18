@@ -2,20 +2,20 @@
 
 The hub and the games under it are three Cloudflare Workers with static assets, no Worker script:
 
-| Worker            | Serves                        | Config                                        | Built from                          |
-| ----------------- | ----------------------------- | --------------------------------------------- | ----------------------------------- |
-| `dev-mastery-hub` | `devmastery.org` (everything) | `apps/hub/wrangler.jsonc` (custom domain)     | `apps/hub`                          |
-| `git-mastery-hub` | `devmastery.org/git/*`        | `apps/git-mastery/wrangler.hub.jsonc` (route) | `apps/git-mastery`, basePath `/git` |
-| `sql-mastery-hub` | `devmastery.org/sql/*`        | `apps/sql-mastery/wrangler.hub.jsonc` (route) | `apps/sql-mastery`, basePath `/sql` |
-| `frontend-mastery-hub` | `devmastery.org/frontend/*` | `apps/frontend-mastery/wrangler.hub.jsonc` (route) | `apps/frontend-mastery`, basePath `/frontend` |
-| `python-mastery-hub` | `devmastery.org/python/*` | `apps/python-mastery/wrangler.hub.jsonc` (route) | `apps/python-mastery`, basePath `/python` |
-| `agentic-mastery-hub` | `devmastery.org/agentic/*` | `apps/agentic-mastery/wrangler.hub.jsonc` (route) | `apps/agentic-mastery`, basePath `/agentic` |
-| `api-mastery-hub` | `devmastery.org/api-mastery/*` | `apps/api-mastery/wrangler.hub.jsonc` (route) | `apps/api-mastery`, basePath `/api-mastery` |
-| `terminal-mastery-hub` | `devmastery.org/terminal/*` | `apps/terminal-mastery/wrangler.hub.jsonc` (route) | `apps/terminal-mastery`, basePath `/terminal` |
-| `rust-mastery-hub` | `devmastery.org/rust/*` | `apps/rust-mastery/wrangler.hub.jsonc` (route) | `apps/rust-mastery`, basePath `/rust` |
-| `math-mastery-hub` | `devmastery.org/math/*` | `apps/math-mastery/wrangler.hub.jsonc` (route) | `apps/math-mastery`, basePath `/math` |
-| `robotics-mastery-hub` | `devmastery.org/robotics/*` | `apps/robotics-mastery/wrangler.hub.jsonc` (route) | `apps/robotics-mastery`, basePath `/robotics` |
-| `network-mastery-hub` | `devmastery.org/network/*` | `apps/network-mastery/wrangler.hub.jsonc` (route) | `apps/network-mastery`, basePath `/network` |
+| Worker                 | Serves                         | Config                                             | Built from                                    |
+| ---------------------- | ------------------------------ | -------------------------------------------------- | --------------------------------------------- |
+| `dev-mastery-hub`      | `devmastery.org` (everything)  | `apps/hub/wrangler.jsonc` (custom domain)          | `apps/hub`                                    |
+| `git-mastery-hub`      | `devmastery.org/git/*`         | `apps/git-mastery/wrangler.hub.jsonc` (route)      | `apps/git-mastery`, basePath `/git`           |
+| `sql-mastery-hub`      | `devmastery.org/sql/*`         | `apps/sql-mastery/wrangler.hub.jsonc` (route)      | `apps/sql-mastery`, basePath `/sql`           |
+| `frontend-mastery-hub` | `devmastery.org/frontend/*`    | `apps/frontend-mastery/wrangler.hub.jsonc` (route) | `apps/frontend-mastery`, basePath `/frontend` |
+| `python-mastery-hub`   | `devmastery.org/python/*`      | `apps/python-mastery/wrangler.hub.jsonc` (route)   | `apps/python-mastery`, basePath `/python`     |
+| `agentic-mastery-hub`  | `devmastery.org/agentic/*`     | `apps/agentic-mastery/wrangler.hub.jsonc` (route)  | `apps/agentic-mastery`, basePath `/agentic`   |
+| `api-mastery-hub`      | `devmastery.org/api-mastery/*` | `apps/api-mastery/wrangler.hub.jsonc` (route)      | `apps/api-mastery`, basePath `/api-mastery`   |
+| `terminal-mastery-hub` | `devmastery.org/terminal/*`    | `apps/terminal-mastery/wrangler.hub.jsonc` (route) | `apps/terminal-mastery`, basePath `/terminal` |
+| `rust-mastery-hub`     | `devmastery.org/rust/*`        | `apps/rust-mastery/wrangler.hub.jsonc` (route)     | `apps/rust-mastery`, basePath `/rust`         |
+| `math-mastery-hub`     | `devmastery.org/math/*`        | `apps/math-mastery/wrangler.hub.jsonc` (route)     | `apps/math-mastery`, basePath `/math`         |
+| `robotics-mastery-hub` | `devmastery.org/robotics/*`    | `apps/robotics-mastery/wrangler.hub.jsonc` (route) | `apps/robotics-mastery`, basePath `/robotics` |
+| `network-mastery-hub`  | `devmastery.org/network/*`     | `apps/network-mastery/wrangler.hub.jsonc` (route)  | `apps/network-mastery`, basePath `/network`   |
 
 A Workers route wins over a custom domain on the same host, so `/git/...` and `/sql/...` reach the
 games and every other path reaches the hub. Each one deploys on its own:
@@ -52,7 +52,8 @@ domains and deploys (gitmastery.me via `deploy.yml`, sqlmastery.app via `deploy-
   game uses its own keys) and the hub can show what you played there. Progress on gitmastery.me or
   sqlmastery.app is a different origin and does not show up here; signing in carries it over.
 - **Search engines.** The copies under `/git` and `/sql` send `X-Robots-Tag: noindex`, so the games'
-  own domains stay the indexed ones. The hub's sitemap lists only its home page.
+  own domains stay the indexed ones (Search Console lists those pages as "excluded by noindex": intended).
+  Apps without a domain of their own are staged with `--indexable`; every page carries a canonical link.
 - **New version.** The hub writes `version.json` on each build; an open page checks it when the tab
   comes back and every 10 minutes and then offers a reload. The games use their service worker notice.
 

@@ -401,6 +401,14 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (method === "OPTIONS") return handlePreflight(request, env);
 
+    // Nothing here should be indexed (the mail-link pages included): tell crawlers so, instead of
+    // leaving them to find 401 and 404 answers.
+    if (path === "/robots.txt" && method === "GET") {
+        return new Response("User-agent: *\nDisallow: /\n", {
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" },
+        });
+    }
+
     // The pages mail links open, and the public billing routes (catalogue, Stripe's webhook). None
     // reads a session or hashes a password, so none needs the pepper.
     const page = routePages(request, path, method);

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Lightbulb, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Lightbulb, Play, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CodeBlock } from "~/components/code/CodeBlock";
@@ -26,6 +26,13 @@ export interface TaskCardProps {
      * task": the button that was pressed is gone by then, and focus would fall back to the page.
      */
     focusOnMount?: boolean;
+    /** Called with the answer the moment the task is solved, so it can be shown again later. */
+    onSolved?: (answer: Answer) => void;
+    /** Shows an earlier, already solved task read-only with this answer; "Next" then calls `onForward`. */
+    review?: Answer;
+    onForward?: () => void;
+    /** Goes to the task before this one. Left out on the first task. */
+    onBack?: () => void;
 }
 
 const KIND_KEY = {
@@ -66,11 +73,22 @@ function WrongDetail({ task, grade }: { task: Task; grade: Grade }) {
  * saying no, and the explanation once it is solved. A wrong check counts as a mistake (stars); the same
  * wrong answer checked twice counts once.
  */
-export function TaskCard({ task, number, count, onDone, last, focusOnMount }: TaskCardProps) {
+export function TaskCard({
+    task,
+    number,
+    count,
+    onDone,
+    last,
+    focusOnMount,
+    onSolved,
+    review,
+    onForward,
+    onBack,
+}: TaskCardProps) {
     const { t, pick } = useI18n();
-    const [answer, setAnswer] = useState<Answer>(() => emptyAnswer(task));
-    const [grade, setGrade] = useState<Grade | null>(null);
-    const [solved, setSolved] = useState(false);
+    const [answer, setAnswer] = useState<Answer>(() => review ?? emptyAnswer(task));
+    const [grade, setGrade] = useState<Grade | null>(() => (review ? gradeTask(task, review) : null));
+    const [solved, setSolved] = useState(review !== undefined);
     const [mistakes, setMistakes] = useState(0);
     const [hint, setHint] = useState(false);
     const [checked, setChecked] = useState<string | null>(null);
@@ -88,6 +106,8 @@ export function TaskCard({ task, number, count, onDone, last, focusOnMount }: Ta
         if (hint) hintText.current?.focus();
     }, [hint]);
 
+    // A reviewed copy of a task sits next to the live one (hidden), so its heading needs its own id.
+    const headingId = review ? `task-${task.id}-review` : `task-${task.id}`;
     const key = JSON.stringify(answer);
     const ready = isAnswered(task, answer);
     const program = useMemo(() => (solved ? solvedProgram(task, answer) : null), [solved, task, answer]);
@@ -102,6 +122,7 @@ export function TaskCard({ task, number, count, onDone, last, focusOnMount }: Ta
         setGrade(result);
         if (result.correct) {
             setSolved(true);
+            onSolved?.(answer);
         } else if (checked !== key) {
             setMistakes(count => count + 1);
         }
@@ -109,14 +130,20 @@ export function TaskCard({ task, number, count, onDone, last, focusOnMount }: Ta
     };
 
     return (
-        <section aria-labelledby={`task-${task.id}`} className="gm-panel rounded-[1rem] p-4 sm:p-6">
+        <section aria-labelledby={headingId} className="gm-panel rounded-[1rem] p-4 sm:p-6">
             <p className="text-gm-ink-dim mb-1 flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide uppercase">
                 <span>{t("task.number", { n: number, total: count })}</span>
                 <span aria-hidden="true">·</span>
                 <span className="text-gm-cyan">{t(KIND_KEY[task.kind])}</span>
+                {review && (
+                    <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-gm-lime">{t("task.reviewing")}</span>
+                    </>
+                )}
             </p>
             <h2
-                id={`task-${task.id}`}
+                id={headingId}
                 ref={heading}
                 tabIndex={-1}
                 className="text-gm-ink mb-4 text-lg leading-snug font-semibold outline-none">
@@ -135,11 +162,11 @@ export function TaskCard({ task, number, count, onDone, last, focusOnMount }: Ta
                 onChange={change}
                 locked={solved}
                 grade={grade}
-                labelledBy={`task-${task.id}`}
+                labelledBy={headingId}
             />
 
             <div aria-live="polite" className="mt-4 flex flex-col gap-3">
-                {grade && !grade.correct && (
+                {grade && !grade.correct && !solved && (
                     <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-3 rounded-[0.85rem] border-2 p-4">
                         <p className="text-gm-coral flex items-center gap-2 font-bold">
                             <X className="h-4 w-4" aria-hidden="true" />
@@ -200,8 +227,8 @@ export function TaskCard({ task, number, count, onDone, last, focusOnMount }: Ta
                     <button
                         type="button"
                         className="btn-arcade btn-arcade-lime"
-                        onClick={() => onDone({ mistakes, hinted: hint })}>
-                        {last ? t("task.finish") : t("task.next")}
+                        onClick={() => (review ? onForward?.() : onDone({ mistakes, hinted: hint }))}>
+                        {last && !review ? t("task.finish") : t("task.next")}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                 ) : (
@@ -226,6 +253,12 @@ export function TaskCard({ task, number, count, onDone, last, focusOnMount }: Ta
                         onClick={() => change(emptyAnswer(task))}>
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
                         {t("task.reset")}
+                    </button>
+                )}
+                {onBack && (
+                    <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={onBack}>
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        {t("task.back")}
                     </button>
                 )}
                 {mistakes > 0 && !solved && (

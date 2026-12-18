@@ -26,6 +26,18 @@ describe("which apps are indexed under the hub", () => {
         for (const app of indexableApps()) expect(app.domain).toBeNull();
     });
 
+    // Without a canonical link Google has to guess which of two similar pages is the real one, and
+    // reported 14 of them as "duplicate, user did not select a canonical" (2026-12-18).
+    it("gives every indexable app a canonical link on each page, and keeps certificates out of search", () => {
+        const repo = join(__dirname, "../../../..");
+        for (const app of indexableApps()) {
+            const dir = join(repo, "apps", app.id === "api" ? "api-mastery" : `${app.id}-mastery`, "src/app");
+            expect(readFileSync(join(dir, "layout.tsx"), "utf8"), app.id).toContain('canonical: "./"');
+            const certificate = join(dir, "certificate/[course]/page.tsx");
+            if (existsSync(certificate)) expect(readFileSync(certificate, "utf8"), app.id).toContain("index: false");
+        }
+    });
+
     it("puts the hub and every indexable app front page in the hub sitemap, with https and a trailing slash", () => {
         const urls = hubSitemapUrls();
         expect(urls[0]).toBe("https://devmastery.org/");
@@ -50,7 +62,10 @@ describe("structured data", () => {
         const website = graph.find(node => node["@type"] === "WebSite");
         const organization = graph.find(node => node["@type"] === "Organization");
         expect(website).toMatchObject({ name: "Dev Mastery", url: "https://devmastery.org/" });
-        expect(organization).toMatchObject({ name: "Dev Mastery", logo: { url: `https://devmastery.org${LOGO_PATH}` } });
+        expect(organization).toMatchObject({
+            name: "Dev Mastery",
+            logo: { url: `https://devmastery.org${LOGO_PATH}` },
+        });
     });
 
     it("cannot close its script tag", () => {

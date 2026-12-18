@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mathApp } from "~/app.config";
@@ -93,6 +93,46 @@ describe("a level", () => {
             "href",
             expect.stringMatching(new RegExp(`/levels/${ALL_LEVELS[1]!.level.id}/?$`)),
         );
+        vi.restoreAllMocks();
+    });
+
+    it("lets the learner go back to a solved task, read-only, and forward again, also after a reload", () => {
+        const entry = ALL_LEVELS[0]!;
+        fixSeed(4242);
+        const tasks = resolveTasks(entry.level.tasks, 4242, entry.level.id);
+        const view = renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        fireEvent.click(screen.getByRole("button", { name: /Start the \d+ tasks/ }));
+        expect(screen.queryByRole("button", { name: "Previous task" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "View task 2" })).toBeDisabled();
+        for (const task of tasks.slice(0, 2)) {
+            solveInUi(task);
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            fireEvent.click(screen.getByRole("button", { name: "Next task" }));
+        }
+
+        fireEvent.click(screen.getByRole("button", { name: "Previous task" }));
+        const review = screen.getByText("Already solved").closest("section")!;
+        expect(within(review).getByText(`Task 2 of ${tasks.length}`)).toBeInTheDocument();
+        expect(within(review).queryByRole("button", { name: "Check" })).not.toBeInTheDocument();
+        fireEvent.click(within(review).getByRole("button", { name: "Previous task" }));
+        expect(screen.getByText("Already solved").closest("section")).toHaveTextContent("Task 1 of");
+        fireEvent.click(screen.getByRole("button", { name: "View task 3" }));
+        expect(screen.queryByText("Already solved")).not.toBeInTheDocument();
+
+        // After a reload the solved tasks can still be looked at.
+        view.unmount();
+        renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        fireEvent.click(screen.getByRole("button", { name: "View task 1" }));
+        expect(screen.getByText("Already solved").closest("section")).toHaveTextContent("Task 1 of");
+
+        // Going back and forth changed nothing about the run: finishing it still gives three stars.
+        fireEvent.click(screen.getByRole("button", { name: "View task 3" }));
+        for (const task of tasks.slice(2)) {
+            solveInUi(task);
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            fireEvent.click(screen.getByRole("button", { name: /Next task|Finish level/ }));
+        }
+        expect(progressStore.read().levels[entry.level.id]?.stars).toBe(3);
         vi.restoreAllMocks();
     });
 

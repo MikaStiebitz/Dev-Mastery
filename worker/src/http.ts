@@ -103,8 +103,10 @@ export function json(
             ...corsHeaders(request, env),
             ...extra,
             "Content-Type": "application/json; charset=utf-8",
-            // This API is never a browsing target and never cached.
+            // This API is never a browsing target and never cached; Search Console reported its
+            // address (api.devmastery.org belongs to the devmastery.org property) as an excluded page.
             "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex",
             "X-Content-Type-Options": "nosniff",
         },
     });

@@ -1,7 +1,7 @@
 "use client";
 
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
-import { ArrowLeft, ArrowRight, BookOpen, Home, Lock, NotebookText, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Home, Lock, NotebookText, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,6 +14,7 @@ import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import { calculatorAllowed, findLevelContent, findSection, levelPath } from "~/content/courses";
 import type { Task } from "~/content/types";
+import { gradeTask, type Answer } from "~/lib/check";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 import { freshSeed, resolveTasks } from "~/lib/tasks";
 
@@ -28,6 +29,14 @@ interface SavedRun {
     startedAt: number;
     override: boolean;
     stage: "lesson" | "tasks";
+    /** The solved answers so far by task id, so earlier tasks can be looked at again after a reload. */
+    answers?: Record<string, Solved>;
+}
+
+/** A solved task as it can be shown again: the answer, and whether the solution was shown instead. */
+interface Solved {
+    answer: Answer;
+    revealed: boolean;
 }
 
 const runKey = (levelId: string) => `math-mastery-run-${levelId}`;
@@ -65,6 +74,10 @@ export function LevelView({ levelId }: { levelId: string }) {
     const [notes, setNotes] = useState(false);
     const totals = useRef({ mistakes: 0, hinted: false, startedAt: Date.now() });
     const seed = useRef(0);
+    /** Solved answers by task id. Looking at an earlier task shows its answer again, read-only. */
+    const answers = useRef<Record<string, Solved>>({});
+    /** The earlier task being looked at, or null while the learner is on the task they are working on. */
+    const [viewing, setViewing] = useState<number | null>(null);
     const [restored, setRestored] = useState(false);
     const [result, setResult] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
     const entryForRun = findLevelContent(levelId);
@@ -79,6 +92,19 @@ export function LevelView({ levelId }: { levelId: string }) {
             if (saved.index < again.length) {
                 seed.current = saved.seed;
                 totals.current = { mistakes: saved.mistakes, hinted: saved.hinted, startedAt: saved.startedAt };
+                // Keep only answers that still grade as right, so a stale entry can never break the card.
+                const kept: Record<string, Solved> = {};
+                for (const task of again) {
+                    const entry = saved.answers?.[task.id];
+                    if (!entry?.answer) continue;
+                    try {
+                        if (entry.revealed === true || gradeTask(task, entry.answer).correct)
+                            kept[task.id] = { answer: entry.answer, revealed: entry.revealed === true };
+                    } catch {
+                        // A malformed entry is dropped; that task is then simply not offered for review.
+                    }
+                }
+                answers.current = kept;
                 setTasks(again);
                 setTaskIndex(saved.index);
                 setStage(saved.stage);
@@ -99,6 +125,7 @@ export function LevelView({ levelId }: { levelId: string }) {
             ...totals.current,
             override,
             stage: tasks.length === 0 ? "lesson" : stage,
+            answers: answers.current,
         });
     }, [restored, stage, taskIndex, tasks, override, levelId]);
 
@@ -139,10 +166,25 @@ export function LevelView({ levelId }: { levelId: string }) {
             seed.current = freshSeed();
             setTasks(resolveTasks(level.tasks, seed.current, level.id));
             setTaskIndex(0);
+            answers.current = {};
             totals.current = { mistakes: 0, hinted: false, startedAt: Date.now() };
             setRun(value => value + 1);
         }
+        setViewing(null);
         setStage("tasks");
+    };
+
+    const shown = viewing ?? taskIndex;
+    const reviewing = stage === "tasks" && shown < taskIndex;
+    const reviewSolved = reviewing ? answers.current[tasks[shown]!.id] : undefined;
+    /** Show another task of this level; the one in progress is reached again with `null`. */
+    const goTo = (index: number) => {
+        setViewing(index >= taskIndex ? null : index);
+        // The heading of the task now shown takes the focus, once it is on screen.
+        requestAnimationFrame(() => {
+            const id = tasks[index]!.id;
+            document.getElementById(index >= taskIndex ? `task-${id}` : `task-${id}-review`)?.focus();
+        });
     };
 
     const finish = () => {
@@ -266,20 +308,66 @@ export function LevelView({ levelId }: { levelId: string }) {
                             style={{ width: `${(taskIndex / tasks.length) * 100}%` }}
                         />
                     </div>
-                    <TaskCard
-                        key={`${run}-${tasks[taskIndex]!.id}`}
-                        task={tasks[taskIndex]!}
-                        number={taskIndex + 1}
-                        count={tasks.length}
-                        last={taskIndex === tasks.length - 1}
-                        notes={level.guide?.recap}
-                        onDone={({ mistakes, hinted }) => {
-                            totals.current.mistakes += mistakes;
-                            totals.current.hinted ||= hinted;
-                            if (taskIndex === tasks.length - 1) finish();
-                            else setTaskIndex(taskIndex + 1);
-                        }}
-                    />
+                    <nav aria-label={t("level.taskNav")} className="flex flex-wrap gap-2">
+                        {tasks.map((task, index) => {
+                            const reachable = index === taskIndex || (index < taskIndex && !!answers.current[task.id]);
+                            const current = index === shown;
+                            return (
+                                <button
+                                    key={task.id}
+                                    type="button"
+                                    disabled={!reachable}
+                                    aria-current={current ? "step" : undefined}
+                                    aria-label={t("level.taskGo", { n: index + 1 })}
+                                    onClick={() => goTo(index)}
+                                    className={`focus-visible:outline-gm-cyan flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border-2 px-2 text-sm font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                                        current
+                                            ? "border-gm-cyan bg-gm-cyan/10 text-gm-ink"
+                                            : index < taskIndex
+                                              ? "border-gm-lime-edge text-gm-lime hover:bg-gm-lime/10"
+                                              : "border-gm-line text-gm-ink-dim disabled:cursor-default"
+                                    }`}>
+                                    {index < taskIndex && !current ? (
+                                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                    ) : null}
+                                    {index + 1}
+                                </button>
+                            );
+                        })}
+                    </nav>
+                    {reviewing && reviewSolved && (
+                        <TaskCard
+                            key={`review-${run}-${tasks[shown]!.id}`}
+                            task={tasks[shown]!}
+                            number={shown + 1}
+                            count={tasks.length}
+                            review={reviewSolved}
+                            onDone={() => undefined}
+                            onForward={() => goTo(shown + 1)}
+                            onBack={shown > 0 ? () => goTo(shown - 1) : undefined}
+                        />
+                    )}
+                    {/* Stays mounted while an earlier task is shown, so its answer and mistakes are kept. */}
+                    <div className={reviewing ? "hidden" : undefined}>
+                        <TaskCard
+                            key={`${run}-${tasks[taskIndex]!.id}`}
+                            task={tasks[taskIndex]!}
+                            number={taskIndex + 1}
+                            count={tasks.length}
+                            last={taskIndex === tasks.length - 1}
+                            notes={level.guide?.recap}
+                            onBack={taskIndex > 0 ? () => goTo(taskIndex - 1) : undefined}
+                            onSolved={solved => {
+                                answers.current[tasks[taskIndex]!.id] = solved;
+                            }}
+                            onDone={({ mistakes, hinted }) => {
+                                totals.current.mistakes += mistakes;
+                                totals.current.hinted ||= hinted;
+                                if (taskIndex === tasks.length - 1) finish();
+                                else setTaskIndex(taskIndex + 1);
+                            }}
+                        />
+                    </div>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                         {level.guide && (
                             <button

@@ -1,7 +1,7 @@
 "use client";
 
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
-import { ArrowRight, BookOpen, Home, Lock, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Home, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,6 +14,7 @@ import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findLevelContent, levelPath } from "~/content/courses";
 import type { LessonBlock } from "~/content/types";
+import { gradeTask, type Answer } from "~/lib/check";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 
 function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
@@ -69,6 +70,8 @@ interface SavedRun {
     mistakes: number;
     hinted: boolean;
     startedAt: number;
+    /** The solved answers so far by task id, so earlier tasks can be looked at again after a reload. */
+    answers?: Record<string, Answer>;
 }
 
 function readRun(levelId: string, taskCount: number): SavedRun | null {
@@ -78,7 +81,14 @@ function readRun(levelId: string, taskCount: number): SavedRun | null {
         const { taskIndex, mistakes, startedAt } = saved;
         if (!Number.isInteger(taskIndex) || taskIndex! < 0 || taskIndex! >= taskCount) return null;
         if (!Number.isInteger(mistakes) || mistakes! < 0 || typeof startedAt !== "number") return null;
-        return { level: levelId, taskIndex: taskIndex!, mistakes: mistakes!, hinted: saved.hinted === true, startedAt };
+        return {
+            level: levelId,
+            taskIndex: taskIndex!,
+            mistakes: mistakes!,
+            hinted: saved.hinted === true,
+            startedAt,
+            answers: saved.answers && typeof saved.answers === "object" ? saved.answers : {},
+        };
     } catch {
         return null;
     }
@@ -106,6 +116,10 @@ export function LevelView({ levelId }: { levelId: string }) {
     const [started, setStarted] = useState(false);
     const [override, setOverride] = useState(false);
     const totals = useRef({ mistakes: 0, hinted: false, startedAt: Date.now() });
+    /** Solved answers by task id. Looking at an earlier task shows its answer again, read-only. */
+    const answers = useRef<Record<string, Answer>>({});
+    /** The earlier task being looked at, or null while the learner is on the task they are working on. */
+    const [viewing, setViewing] = useState<number | null>(null);
     const [result, setResult] = useState<{ stars: 1 | 2 | 3; earned: readonly string[] } | null>(null);
     /** True once the learner pressed something here: only then may a new part take the keyboard focus. */
     const moved = useRef(false);
@@ -118,6 +132,18 @@ export function LevelView({ levelId }: { levelId: string }) {
         const saved = readRun(levelId, taskCount);
         if (!saved) return;
         totals.current = { mistakes: saved.mistakes, hinted: saved.hinted, startedAt: saved.startedAt };
+        // Keep only answers that still grade as right, so a stale entry can never break the card.
+        const kept: Record<string, Answer> = {};
+        for (const task of entry?.level.tasks ?? []) {
+            const answer = saved.answers?.[task.id];
+            if (!answer) continue;
+            try {
+                if (gradeTask(task, answer).correct) kept[task.id] = answer;
+            } catch {
+                // A malformed entry is dropped; that task is then simply not offered for review.
+            }
+        }
+        answers.current = kept;
         setTaskIndex(saved.taskIndex);
         setStarted(true);
         setOverride(true);
@@ -129,6 +155,16 @@ export function LevelView({ levelId }: { levelId: string }) {
         if (stage === "lesson") lessonHeading.current?.focus();
         if (stage === "done") doneHeading.current?.focus();
     }, [stage]);
+
+    // Going back or forward between tasks: the heading of the task now shown takes the focus.
+    useEffect(() => {
+        if (!moved.current || stage !== "tasks") return;
+        const task = entry?.level.tasks[viewing ?? taskIndex];
+        if (!task) return;
+        document.getElementById(viewing === null ? `task-${task.id}` : `task-${task.id}-review`)?.focus();
+        // Only when the viewed task changes; the lesson / done stages manage their own focus above.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewing]);
 
     if (!entry || !resolved) return null;
     const { level, course } = entry;
@@ -160,7 +196,8 @@ export function LevelView({ levelId }: { levelId: string }) {
         );
     }
 
-    const saveRun = (index: number) => writeRun({ level: levelId, taskIndex: index, ...totals.current });
+    const saveRun = (index: number) =>
+        writeRun({ level: levelId, taskIndex: index, ...totals.current, answers: answers.current });
 
     const openTasks = () => {
         moved.current = true;
@@ -169,7 +206,17 @@ export function LevelView({ levelId }: { levelId: string }) {
             saveRun(0);
         }
         setStarted(true);
+        setViewing(null);
         setStage("tasks");
+    };
+
+    const shown = viewing ?? taskIndex;
+    const reviewing = shown < taskIndex;
+    const reviewAnswer = reviewing ? answers.current[level.tasks[shown]!.id] : undefined;
+    /** Show another task of this level; the one in progress is reached again with `null`. */
+    const goTo = (index: number) => {
+        moved.current = true;
+        setViewing(index >= taskIndex ? null : index);
     };
 
     const finish = () => {
@@ -238,24 +285,70 @@ export function LevelView({ levelId }: { levelId: string }) {
                             style={{ width: `${(taskIndex / level.tasks.length) * 100}%` }}
                         />
                     </div>
-                    <TaskCard
-                        key={level.tasks[taskIndex]!.id}
-                        task={level.tasks[taskIndex]!}
-                        number={taskIndex + 1}
-                        count={level.tasks.length}
-                        last={taskIndex === level.tasks.length - 1}
-                        focusOnMount={moved.current}
-                        onDone={({ mistakes, hinted }) => {
-                            moved.current = true;
-                            totals.current.mistakes += mistakes;
-                            totals.current.hinted ||= hinted;
-                            if (taskIndex === level.tasks.length - 1) finish();
-                            else {
-                                saveRun(taskIndex + 1);
-                                setTaskIndex(taskIndex + 1);
-                            }
-                        }}
-                    />
+                    <nav aria-label={t("level.taskNav")} className="flex flex-wrap gap-2">
+                        {level.tasks.map((task, index) => {
+                            const reachable = index === taskIndex || (index < taskIndex && !!answers.current[task.id]);
+                            const current = index === shown;
+                            return (
+                                <button
+                                    key={task.id}
+                                    type="button"
+                                    disabled={!reachable}
+                                    aria-current={current ? "step" : undefined}
+                                    aria-label={t("level.taskGo", { n: index + 1 })}
+                                    onClick={() => goTo(index)}
+                                    className={`focus-visible:outline-gm-cyan flex h-9 min-w-9 items-center justify-center gap-1 rounded-full border-2 px-2 text-sm font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                                        current
+                                            ? "border-gm-cyan bg-gm-cyan/10 text-gm-ink"
+                                            : index < taskIndex
+                                              ? "border-gm-lime-edge text-gm-lime hover:bg-gm-lime/10"
+                                              : "border-gm-line text-gm-ink-dim disabled:cursor-default"
+                                    }`}>
+                                    {index < taskIndex && !current ? (
+                                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                    ) : null}
+                                    {index + 1}
+                                </button>
+                            );
+                        })}
+                    </nav>
+                    {reviewing && reviewAnswer && (
+                        <TaskCard
+                            key={`review-${level.tasks[shown]!.id}`}
+                            task={level.tasks[shown]!}
+                            number={shown + 1}
+                            count={level.tasks.length}
+                            review={reviewAnswer}
+                            onDone={() => undefined}
+                            onForward={() => goTo(shown + 1)}
+                            onBack={shown > 0 ? () => goTo(shown - 1) : undefined}
+                        />
+                    )}
+                    {/* Stays mounted while an earlier task is shown, so its answer and mistakes are kept. */}
+                    <div className={reviewing ? "hidden" : undefined}>
+                        <TaskCard
+                            key={level.tasks[taskIndex]!.id}
+                            task={level.tasks[taskIndex]!}
+                            number={taskIndex + 1}
+                            count={level.tasks.length}
+                            last={taskIndex === level.tasks.length - 1}
+                            focusOnMount={moved.current}
+                            onBack={taskIndex > 0 ? () => goTo(taskIndex - 1) : undefined}
+                            onSolved={answer => {
+                                answers.current[level.tasks[taskIndex]!.id] = answer;
+                            }}
+                            onDone={({ mistakes, hinted }) => {
+                                moved.current = true;
+                                totals.current.mistakes += mistakes;
+                                totals.current.hinted ||= hinted;
+                                if (taskIndex === level.tasks.length - 1) finish();
+                                else {
+                                    saveRun(taskIndex + 1);
+                                    setTaskIndex(taskIndex + 1);
+                                }
+                            }}
+                        />
+                    </div>
                     <button
                         type="button"
                         onClick={() => {

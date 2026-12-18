@@ -206,6 +206,70 @@ describe("a level", () => {
         expect(screen.getByText("1 wrong so far")).toBeInTheDocument();
     });
 
+    it("lets the learner go back to a solved task, read-only, and forward again without losing the task in progress", () => {
+        const entry = ALL_LEVELS[0]!;
+        const [first, second] = entry.level.tasks;
+        if (first?.kind !== "choice" || second?.kind !== "choice") throw new Error("expected two choice tasks first");
+        renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        fireEvent.click(screen.getByRole("button", { name: /Start the \d+ tasks/ }));
+        // Nothing to go back to on the first task, and later tasks cannot be jumped to.
+        expect(screen.queryByRole("button", { name: "Previous task" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "View task 2" })).toBeDisabled();
+        solveInUi(first);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        fireEvent.click(screen.getByRole("button", { name: "Next task" }));
+
+        // A wrong check on task 2, then back to task 1.
+        fireEvent.click(screen.getAllByRole("radio")[second.options.findIndex(option => !option.correct)]!);
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+        expect(screen.getByText("1 wrong so far")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Previous task" }));
+        const review = screen.getByText("Already solved").closest("section")!;
+        expect(within(review).getByText("Task 1 of 5")).toBeInTheDocument();
+        expect(within(review).getByText("Correct!")).toBeInTheDocument();
+        // The solved answer is shown and cannot be changed or checked again.
+        const radios = within(review).getAllByRole("radio");
+        expect(radios[first.options.findIndex(option => option.correct)]).toHaveAttribute("aria-checked", "true");
+        expect(within(review).queryByRole("button", { name: "Check" })).not.toBeInTheDocument();
+        expect(document.activeElement?.id).toBe(`task-${first.id}-review`);
+
+        // Forward again: task 2 is as it was, with its wrong check still counted.
+        fireEvent.click(within(review).getByRole("button", { name: "Next task" }));
+        expect(screen.queryByText("Already solved")).not.toBeInTheDocument();
+        expect(document.activeElement?.id).toBe(`task-${second.id}`);
+        expect(screen.getByText("1 wrong so far")).toBeInTheDocument();
+        for (const task of entry.level.tasks.slice(1)) {
+            solveInUi(task);
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            fireEvent.click(screen.getByRole("button", { name: /Next task|Finish level/ }));
+        }
+        // Looking back changed neither the mistakes nor the stars.
+        expect(screen.getByText("One wrong answer on the way. Replay for three stars.")).toBeInTheDocument();
+        expect(progressStore.read().levels[entry.level.id]?.stars).toBe(2);
+    });
+
+    it("can still go back to solved tasks after a reload", () => {
+        const entry = ALL_LEVELS[0]!;
+        const [first, second] = entry.level.tasks;
+        const view = renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        fireEvent.click(screen.getByRole("button", { name: /Start the \d+ tasks/ }));
+        for (const task of [first!, second!]) {
+            solveInUi(task);
+            fireEvent.click(screen.getByRole("button", { name: "Check" }));
+            fireEvent.click(screen.getByRole("button", { name: "Next task" }));
+        }
+        view.unmount();
+
+        renderWithLanguage(<LevelView levelId={entry.level.id} />);
+        expect(screen.getByText("Task 3 of 5")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "View task 4" })).toBeDisabled();
+        fireEvent.click(screen.getByRole("button", { name: "View task 2" }));
+        const review = screen.getByText("Already solved").closest("section")!;
+        expect(within(review).getByText("Task 2 of 5")).toBeInTheDocument();
+        fireEvent.click(within(review).getByRole("button", { name: "Previous task" }));
+        expect(screen.getByText("Already solved").closest("section")).toHaveTextContent("Task 1 of 5");
+    });
+
     it("shows a lock for a level whose predecessor is not done, and opens it on request", () => {
         const locked = ALL_LEVELS[3]!;
         renderWithLanguage(<LevelView levelId={locked.level.id} />);
