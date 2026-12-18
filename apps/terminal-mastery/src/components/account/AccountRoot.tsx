@@ -4,6 +4,7 @@ import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { createAccountClient } from "@mastery/account/client";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
+import { AiAssistant } from "@mastery/account/AiAssistant";
 import { useMemo, type ReactNode } from "react";
 
 import { terminalApp } from "~/app.config";
@@ -15,7 +16,10 @@ import { progressStore } from "~/lib/progress";
 /** Keeps the exam results in step with the account while signed in. Renders nothing. */
 function ExtrasSync({ baseUrl }: { baseUrl: string }) {
     const { signedIn, authed } = useAccount();
-    const { call } = useMemo(() => createAccountClient({ baseUrl, app: terminalApp.accountApp ?? terminalApp.id }), [baseUrl]);
+    const { call } = useMemo(
+        () => createAccountClient({ baseUrl, app: terminalApp.accountApp ?? terminalApp.id }),
+        [baseUrl],
+    );
     useExtrasSync({ app: TERMINAL_EXTRAS_APP, source: terminalExtrasSource, call, authed, signedIn });
     return null;
 }
@@ -38,6 +42,7 @@ export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children:
             <AccountDialogProvider>
                 <ExtrasSync baseUrl={baseUrl} />
                 {children}
+                <AiAssistant app="terminal" />
             </AccountDialogProvider>
         </AuthProvider>
     );

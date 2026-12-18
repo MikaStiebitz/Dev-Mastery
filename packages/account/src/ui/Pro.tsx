@@ -83,7 +83,7 @@ export function ProCourseNote({ freeLevels, className }: { freeLevels: number | 
 }
 
 function PerkList({ t }: { t: AccountServices["t"] }) {
-    const perks = [t("proPerkCourses"), t("proPerkSkins"), t("proPerkBadge"), t("proPerkSupport")];
+    const perks = [t("proPerkCourses"), t("proPerkAi"), t("proPerkSkins"), t("proPerkBadge"), t("proPerkSupport")];
     return (
         <ul className="space-y-1.5">
             {perks.map(perk => (

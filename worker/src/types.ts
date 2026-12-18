@@ -54,6 +54,20 @@ export interface Env {
     /** Checkout, portal and restore calls, per account: each one is a Stripe API request. */
     RL_BILLING_USER?: RateLimit;
 
+    /** The AI tutor, per account: answers and transcriptions. */
+    RL_AI_USER?: RateLimit;
+    /** Workers AI, for the Pro tutor. Optional: without it the tutor answers `ai_unavailable`. */
+    AI?: Ai;
+    /** The model the tutor runs on. Empty = `DEFAULT_MODEL` in `src/ai.ts`. */
+    AI_MODEL?: string;
+    /** Tutor answers per Pro account and UTC day. */
+    AI_DAILY_MESSAGES_PER_USER?: string;
+    /** Tutor answers for everybody together per UTC day: the brake on the bill. */
+    AI_DAILY_MESSAGES_TOTAL?: string;
+    /** Seconds of dictation sent to speech-to-text, per account and day (browsers without their own). */
+    AI_DAILY_AUDIO_SECONDS_PER_USER?: string;
+    AI_DAILY_AUDIO_SECONDS_TOTAL?: string;
+
     /** Cloudflare Email Service. Optional: without it the mail routes answer `email_unavailable`. */
     EMAIL?: SendEmail;
     /** The sender, an address on a domain onboarded to Email Service, e.g. no-reply@devmastery.org. */

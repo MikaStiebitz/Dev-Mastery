@@ -15,6 +15,7 @@ import { ShopProvider } from "~/components/Shop";
 import { ExtrasSyncRoot } from "~/components/account/ExtrasSyncRoot";
 import { AuthProvider } from "~/contexts/AuthContext";
 import { AccountProvider } from "~/components/account/AccountDialog";
+import { GitAiAssistant } from "~/components/account/GitAiAssistant";
 import { ReflogDialog } from "~/components/ReflogDialog";
 import { PwaRoot } from "~/components/pwa/PwaRoot";
 import { APP_BACKGROUND } from "~/lib/pwa/webManifest";
@@ -128,7 +129,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                                 <ShopProvider>
                                     <AuthProvider>
                                         <ExtrasSyncRoot />
-                                        <AccountProvider>{children}</AccountProvider>
+                                        <AccountProvider>
+                                            {children}
+                                            <GitAiAssistant />
+                                        </AccountProvider>
                                     </AuthProvider>
                                 </ShopProvider>
                                 <SupportNudge />
