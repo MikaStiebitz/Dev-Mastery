@@ -41,7 +41,8 @@ export const en = {
     "support.openSource": "**Source-available:** all the code stays readable on GitHub",
     "support.github": "GitHub Sponsors",
     "support.coffee": "Buy me a coffee",
-    "support.note": "Entirely optional. Git and SQL Mastery and the beginner and advanced courses stay free either way.",
+    "support.note":
+        "Entirely optional. Git and SQL Mastery and the beginner and advanced courses stay free either way.",
     "support.dialog.close": "Close",
     "support.redeem.toggle": "I already support: enter my code",
     "support.redeem.label": "Your supporter code",
@@ -57,7 +58,8 @@ export const en = {
     "support.thanks.more": "Want to give again?",
     "support.thanks.forget": "Forget my code on this device",
     "support.nudge.title": "Enjoying Dev Mastery?",
-    "support.nudge.body.early": "You have solved {count} levels so far. If the apps help you, a small coffee keeps them going.",
+    "support.nudge.body.early":
+        "You have solved {count} levels so far. If the apps help you, a small coffee keeps them going.",
     "support.nudge.body.late": "{count} solved levels: you clearly like it here. A small coffee keeps the apps going.",
     "support.nudge.later": "Maybe later",
     "support.nudge.already": "I already support",
@@ -93,7 +95,8 @@ export const en = {
     "frontend.facts": "Live preview · CSS and Tailwind v4 · CSS battles · exam + certificate",
     "terminal.pitch":
         "Learn the Linux shell in a terminal that lives in your browser. Navigate folders, chain commands with pipes, search with grep and find, set permissions, manage processes and write scripts. Every level checks what your commands did, not what you typed.",
-    "terminal.facts": "Simulated Bash in the browser · files, pipes, permissions, scripts · 3 courses · exam + certificate",
+    "terminal.facts":
+        "Simulated Bash in the browser · files, pipes, permissions, scripts · 3 courses · exam + certificate",
     "rust.pitch":
         "Think like the compiler. Predict what a program prints, find the line the borrow checker rejects and pick the fix; every wrong answer shows the real rustc message. No download, it works offline.",
     "rust.facts": "Ownership and borrowing puzzles · rustc messages · 3 courses · exam + certificate",
@@ -105,13 +108,16 @@ export const en = {
     "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",
     "agentic.pitch":
         "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
-    "agentic.facts": "Prompting to orchestration · rubric and builder exercises · 4 courses · tool directory · exam + certificate",
+    "agentic.facts":
+        "Prompting to orchestration · rubric and builder exercises · 4 courses · tool directory · exam + certificate",
     "robotics.pitch":
         "The theory behind robots, hands-on: pick resistors for real circuits, drive an H-bridge, rotate coordinate frames, steer a robot arm and solve its inverse kinematics, program a wheeled robot and tune a PID controller on a live simulation. A built-in calculator for the maths.",
-    "robotics.facts": "Electronics to inverse kinematics and PID · live simulations · calculator · 3 courses · exam + certificate",
+    "robotics.facts":
+        "Electronics to inverse kinematics and PID · live simulations · calculator · 3 courses · exam + certificate",
     "network.pitch":
         "Build networks in your browser: type commands into simulated routers and switches, plug in PCs, set up VLANs, trunks, OSPF, DHCP, ACLs and NAT, and watch the topology change. Every lab is checked against the live network, and subnetting drills train the maths until it is quick.",
-    "network.facts": "Simulated router and switch consoles · live topology · subnetting drills · 3 courses · exam + certificate",
+    "network.facts":
+        "Simulated router and switch consoles · live topology · subnetting drills · 3 courses · exam + certificate",
     "api.pitch":
         "Send real-looking HTTP requests to a practice server that lives in your browser. Read status codes, headers and JSON, log in with tokens, page through lists, handle retries and webhooks and ask for exactly the data you need with GraphQL. Tasks are checked against the server's data, and a hidden second dataset catches copied answers.",
     "api.facts": "Practice server in the browser · request and response side by side · 3 courses · exam + certificate",
@@ -197,6 +203,8 @@ export const en = {
     "pro.free.courses": "The beginner and advanced courses in every app, with their exams and certificates",
     "pro.free.account": "Your account, progress sync and the leaderboards",
     "pro.extras.title": "Also with Pro",
+    "pro.extras.ai":
+        "An AI tutor in every app: hints that fit your attempt, never the finished solution. With a chat on every page, dictation and voice chat (30 questions a day)",
     "pro.extras.skins": "Five skins that recolor every app. Pick one below or in your account.",
     "pro.extras.badge": "A supporter badge on your account in the hub",
     "pro.extras.perks": "The supporter perks in Git and SQL Mastery: the Barista look, the coffee command and the rest",

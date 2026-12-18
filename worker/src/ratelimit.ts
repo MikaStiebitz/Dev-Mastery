@@ -243,3 +243,13 @@ export async function accountWriteGate(env: Env, userId: number): Promise<Gate> 
     const allowed = await perLocation(env.RL_CLASS_WRITE, `account:write:${userId}`);
     return allowed ? ALLOWED : { ok: false, retryAfter: 60 };
 }
+
+/**
+ * The AI tutor, per account: answers and transcriptions together. The daily allowance in D1 is what
+ * bounds the cost; this only stops a script from spending a whole day's allowance in seconds, or a
+ * held-down button from sending ten questions at once.
+ */
+export async function aiGate(env: Env, userId: number): Promise<Gate> {
+    const allowed = await perLocation(env.RL_AI_USER, `ai:${userId}`);
+    return allowed ? ALLOWED : { ok: false, retryAfter: 30 };
+}

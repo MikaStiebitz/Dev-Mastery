@@ -73,7 +73,7 @@ function PrivacyDe() {
                 Du brauchst keinen echten Namen. Wähle am besten einen Benutzernamen, der nicht auf dich schließen
                 lässt. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Die Daten
                 bleiben, bis du dein Konto löschst. Das geht jederzeit im Konto-Dialog und entfernt alles außer den
-                Kaufbelegen, die wir aus Steuergründen aufbewahren müssen (siehe Abschnitt 9).
+                Kaufbelegen, die wir aus Steuergründen aufbewahren müssen (siehe Abschnitt 10).
             </p>
             <h3>Bestenliste</h3>
             <p>
@@ -114,7 +114,25 @@ function PrivacyDe() {
                 b DSGVO, für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO.
             </p>
 
-            <h2>9. Speicherdauer</h2>
+            <h2>9. KI-Tutor (Pro)</h2>
+            <p>
+                Wer Pro hat, kann den KI-Tutor fragen. Dann gehen deine Frage, der bisherige Verlauf des Gesprächs, der
+                sichtbare Text der Seite, auf der du gerade bist, und was du dort eingetippt hast (zum Beispiel deine
+                Abfrage oder deinen Befehl) an unseren Server und von dort an Cloudflare Workers AI (Cloudflare, Inc.),
+                wo ein Sprachmodell die Antwort erzeugt. Cloudflare verarbeitet das als unser Auftragsverarbeiter und
+                nutzt es nicht zum Trainieren von Modellen. Wir speichern weder deine Fragen noch die Antworten, nur wie
+                viele Fragen dein Konto an einem Tag gestellt hat. Erklärungen, die nicht von deiner Eingabe abhängen,
+                speichern wir bis zu 30 Tage für alle, damit nicht jede dieselbe Erklärung neu erzeugt wird.
+            </p>
+            <p>
+                Diktieren und Sprachchat nutzen die Spracherkennung deines Browsers. Je nach Browser schickt der Browser
+                deine Aufnahme dafür an seinen Anbieter (zum Beispiel Google bei Chrome, Apple bei Safari); das
+                geschieht nach dessen Datenschutzerklärung. Kann dein Browser das nicht (zum Beispiel Firefox), geht die
+                Aufnahme an unseren Server und wird bei Cloudflare Workers AI in Text umgewandelt und danach verworfen.
+                Vorlesen erledigt dein Browser auf dem Gerät. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+            </p>
+
+            <h2>10. Speicherdauer</h2>
             <ul>
                 <li>Kontodaten: bis zur Löschung des Kontos.</li>
                 <li>Anmeldesitzungen: bis zur Abmeldung, längstens 90 Tage nach der letzten Nutzung.</li>
@@ -126,10 +144,11 @@ function PrivacyDe() {
                     Kaufdaten: so lange, wie steuer- und handelsrechtliche Pflichten es verlangen, in der Regel bis zu
                     zehn Jahre.
                 </li>
+                <li>KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, gemeinsame Erklärungen 30 Tage.</li>
                 <li>Server-Protokolle bei Cloudflare: wenige Tage.</li>
             </ul>
 
-            <h2>10. Deine Rechte</h2>
+            <h2>11. Deine Rechte</h2>
             <p>
                 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
                 Datenübertragbarkeit und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 15
@@ -140,10 +159,10 @@ function PrivacyDe() {
                 Landesamt für Datenschutzaufsicht, Promenade 18, 91522 Ansbach.
             </p>
 
-            <h2>11. Keine automatisierten Entscheidungen</h2>
+            <h2>12. Keine automatisierten Entscheidungen</h2>
             <p>Wir treffen keine automatisierten Entscheidungen und bilden keine Profile über dich.</p>
 
-            <h2>12. Änderungen</h2>
+            <h2>13. Änderungen</h2>
             <p>
                 Ändern sich die Apps oder die eingesetzten Dienste, passen wir diese Erklärung an. Es gilt die Fassung,
                 die hier steht.
@@ -211,7 +230,7 @@ function PrivacyEn() {
                 You do not need a real name; best pick a username that does not identify you. The legal basis is the
                 performance of the contract of use (Art. 6 (1) (b) GDPR). The data stays until you delete your account,
                 which you can do at any time in the account dialog. That removes everything except the purchase records
-                we have to keep for tax reasons (see section 9).
+                we have to keep for tax reasons (see section 10).
             </p>
             <h3>Leaderboards</h3>
             <p>
@@ -250,7 +269,25 @@ function PrivacyEn() {
                 6 (1) (c) GDPR.
             </p>
 
-            <h2>9. How long we keep data</h2>
+            <h2>9. AI tutor (Pro)</h2>
+            <p>
+                With Pro you can ask the AI tutor. Your question, the conversation so far, the visible text of the page
+                you are on and what you typed there (your query or command, for example) then go to our server and on to
+                Cloudflare Workers AI (Cloudflare, Inc.), where a language model writes the answer. Cloudflare processes
+                this as our processor and does not use it to train models. We store neither your questions nor the
+                answers, only how many questions your account asked on a day. Explanations that do not depend on what
+                you typed are kept for up to 30 days for everyone, so the same explanation is not generated again for
+                each person.
+            </p>
+            <p>
+                Dictation and voice chat use your browser's speech recognition. Depending on the browser, it sends the
+                recording to its maker for that (Google for Chrome, Apple for Safari, for example), under their privacy
+                policy. If your browser cannot do it (Firefox, for example), the recording goes to our server, is turned
+                into text at Cloudflare Workers AI and then discarded. Reading answers aloud happens in your browser on
+                the device. The legal basis is Art. 6 (1) (b) GDPR.
+            </p>
+
+            <h2>10. How long we keep data</h2>
             <ul>
                 <li>Account data: until the account is deleted.</li>
                 <li>Sign-in sessions: until you sign out, at most 90 days after the last use.</li>
@@ -258,10 +295,11 @@ function PrivacyEn() {
                     Password reset links: one hour, email confirmation links: 48 hours. After that they no longer work.
                 </li>
                 <li>Purchase records: as long as tax and commercial law require, usually up to ten years.</li>
+                <li>AI tutor: the count of questions per day until the next day, shared explanations 30 days.</li>
                 <li>Server logs at Cloudflare: a few days.</li>
             </ul>
 
-            <h2>10. Your rights</h2>
+            <h2>11. Your rights</h2>
             <p>
                 You have the right of access, rectification, erasure, restriction of processing, data portability and to
                 object to processing based on legitimate interests (Art. 15 to 21 GDPR). Write to <Mail />; we answer
@@ -272,10 +310,10 @@ function PrivacyEn() {
                 Protection Supervision (BayLDA), Promenade 18, 91522 Ansbach, Germany.
             </p>
 
-            <h2>11. No automated decisions</h2>
+            <h2>12. No automated decisions</h2>
             <p>We make no automated decisions and build no profiles about you.</p>
 
-            <h2>12. Changes</h2>
+            <h2>13. Changes</h2>
             <p>
                 When the apps or the services they use change, we update this policy. The version on this page applies.
             </p>
