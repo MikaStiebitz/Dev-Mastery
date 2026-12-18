@@ -21,6 +21,7 @@
         "./MasteryNavbar": "./src/ui/MasteryNavbar.tsx",
         "./navFit": "./src/navFit.ts",
         "./HubLink": "./src/ui/HubLink.tsx",
+        "./LegalLinks": "./src/ui/LegalLinks.tsx",
         "./HubButton": "./src/ui/HubButton.tsx",
         "./NavTip": "./src/ui/NavTip.tsx",
         "./GithubStarChip": "./src/ui/GithubStarChip.tsx",

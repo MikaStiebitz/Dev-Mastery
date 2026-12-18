@@ -5,6 +5,7 @@ import { useAppProgress } from "@mastery/app/store";
 import { createAppTranslator } from "@mastery/app/strings";
 import { Award, Check, ClipboardCheck, Lock } from "lucide-react";
 import Link from "next/link";
+import { ProCourseNote } from "@mastery/account/Pro";
 
 import { agenticApp } from "~/app.config";
 import { StarRow } from "~/components/StarRow";
@@ -55,6 +56,7 @@ export function CourseMap() {
                             {pick(course.title)}
                         </h3>
                         <p className="text-gm-ink-soft mt-2 text-sm leading-relaxed">{pick(course.description)}</p>
+                        <ProCourseNote freeLevels={agenticApp.proFreeLevels(course.id)} className="mt-2" />
 
                         <div className="mt-4">
                             <div className="text-gm-ink-dim flex items-center justify-between text-xs font-semibold tabular-nums">

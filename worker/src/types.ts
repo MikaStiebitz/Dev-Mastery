@@ -44,6 +44,40 @@ export interface Env {
      * Changes to the account itself (password, name, reset, delete) are counted on it separately.
      */
     RL_CLASS_WRITE?: RateLimit;
+
+    /** Mails sent for an account (confirmations, resets), per account. Exact cap: `auth_tokens`. */
+    RL_MAIL_USER?: RateLimit;
+    /** Password-reset requests and email confirmations, per IP: the unauthenticated mail routes. */
+    RL_MAIL_IP?: RateLimit;
+    /** Google sign-in starts and code exchanges, per IP. */
+    RL_OAUTH_IP?: RateLimit;
+    /** Checkout, portal and restore calls, per account: each one is a Stripe API request. */
+    RL_BILLING_USER?: RateLimit;
+
+    /** Cloudflare Email Service. Optional: without it the mail routes answer `email_unavailable`. */
+    EMAIL?: SendEmail;
+    /** The sender, an address on a domain onboarded to Email Service, e.g. no-reply@devmastery.org. */
+    EMAIL_FROM?: string;
+    /** Where replies to account mail go, e.g. a real inbox. Optional. */
+    EMAIL_REPLY_TO?: string;
+    /** Where links in mails point: this Worker's public origin, e.g. https://api.devmastery.org. */
+    PUBLIC_API_URL?: string;
+
+    /** Google OAuth client. The id is public; the secret is set with `wrangler secret put`. */
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
+
+    /** Stripe. The secret key and the webhook secret are secrets; test keys (sk_test_) in test mode. */
+    STRIPE_SECRET_KEY?: string;
+    STRIPE_WEBHOOK_SECRET?: string;
+    /** "true" to sell through Stripe Managed Payments (merchant of record). Anything else: plain Stripe. */
+    STRIPE_MANAGED_PAYMENTS?: string;
+    /** "true" lets a test-mode Stripe key sell (local, staging). Never in production. */
+    STRIPE_ALLOW_TEST_MODE?: string;
+    /** ISO date until which Pro sells at the launch price. Optional. */
+    PRO_EARLY_BIRD_UNTIL?: string;
+    /** The hub, e.g. https://devmastery.org: where the Pro thank-you mail links to. */
+    HUB_URL?: string;
 }
 
 /**

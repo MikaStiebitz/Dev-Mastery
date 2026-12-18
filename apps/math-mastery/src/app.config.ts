@@ -128,6 +128,8 @@ const achievements: readonly AchievementConfig[] = [
 export const mathApp = defineApp({
     id: "math",
     name: "Math Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "higher-math", freeLevels: 2 }],
     brand: { icon: "sigma", palette: "palette-math" },
     courses: COURSES.map(course => ({
         id: course.id,

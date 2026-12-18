@@ -90,6 +90,16 @@ export interface ExamConfig {
     passPercent: number;
 }
 
+/**
+ * One course's share of Dev Mastery Pro: its levels from `freeLevels` on need Pro (the first ones
+ * stay free to try), and so does its exam. Git and SQL Mastery have none.
+ */
+export interface ProRule {
+    course: string;
+    /** How many of the course's first levels stay free. 0 locks the whole course. */
+    freeLevels: number;
+}
+
 export interface AppConfig {
     /** The app's id in the registry (`registry.ts`), the hub path and localStorage keys. */
     id: string;
@@ -107,6 +117,8 @@ export interface AppConfig {
     exams?: readonly ExamConfig[];
     /** Points per completed level, for the XP readout. Git and SQL use 10. */
     xpPerLevel?: number;
+    /** Which courses are (partly) Dev Mastery Pro. Left out, everything is free. */
+    pro?: readonly ProRule[];
 }
 
 export interface ResolvedLevel {
@@ -137,6 +149,12 @@ export interface MasteryApp extends Readonly<AppConfig> {
     /** The course a course requires, after defaults: the one before it unless it says otherwise. */
     requiredCourse(course: CourseConfig): CourseConfig | undefined;
     coursesOfTier(tier: Tier): readonly CourseConfig[];
+    /** Does this level need Dev Mastery Pro? */
+    isProLevel(levelId: string): boolean;
+    /** How many levels of this course stay free, or null when the course has no Pro part. */
+    proFreeLevels(courseId: string): number | null;
+    /** Does this course's exam need Pro? (Its course has a Pro part.) */
+    isProExam(courseId: string): boolean;
 }
 
 const SLUG = /^[a-z][a-z0-9-]{0,31}$/;
@@ -208,6 +226,17 @@ export function defineApp(config: AppConfig): MasteryApp {
         fail(id, problem);
     }
 
+    const proByCourse = new Map<string, number>();
+    for (const rule of config.pro ?? []) {
+        if (!courseById.has(rule.course)) fail(id, `a Pro rule names an unknown course "${rule.course}"`);
+        if (proByCourse.has(rule.course)) fail(id, `course "${rule.course}" has two Pro rules`);
+        if (!Number.isInteger(rule.freeLevels) || rule.freeLevels < 0)
+            fail(id, `the Pro rule of "${rule.course}" needs freeLevels as a whole number from 0`);
+        if (rule.freeLevels >= (courseById.get(rule.course)?.levels.length ?? 0))
+            fail(id, `the Pro rule of "${rule.course}" leaves every level free`);
+        proByCourse.set(rule.course, rule.freeLevels);
+    }
+
     const accountApp = config.accountApp === undefined ? id : config.accountApp;
     if (accountApp === "git") fail(id, `"git" is Git Mastery's ledger and cannot be another app's account id`);
 
@@ -227,5 +256,13 @@ export function defineApp(config: AppConfig): MasteryApp {
         courseLevels: (course: CourseConfig) => byCourse.get(course.id) ?? [],
         requiredCourse: (course: CourseConfig) => requiredById.get(course.id),
         coursesOfTier: (tier: Tier) => config.courses.filter(course => course.tier === tier),
+        isProLevel: (levelId: string) => {
+            const found = levelById.get(levelId);
+            if (!found) return false;
+            const free = proByCourse.get(found.course.id);
+            return free !== undefined && found.index >= free;
+        },
+        proFreeLevels: (courseId: string) => proByCourse.get(courseId) ?? null,
+        isProExam: (courseId: string) => proByCourse.has(courseId),
     });
 }

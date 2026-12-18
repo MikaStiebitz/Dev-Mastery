@@ -184,12 +184,14 @@ function SponsorContent() {
                 </DialogHeader>
                 <p className="text-gm-ink mt-6 mb-2 text-sm font-semibold">{t("support.thanks.more")}</p>
                 <SupportLinks />
-                <button
-                    type="button"
-                    onClick={forgetSupporter}
-                    className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan mt-4 cursor-pointer self-start rounded text-xs underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
-                    {t("support.thanks.forget")}
-                </button>
+                {!supporter.pro && (
+                    <button
+                        type="button"
+                        onClick={forgetSupporter}
+                        className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan mt-4 cursor-pointer self-start rounded text-xs underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
+                        {t("support.thanks.forget")}
+                    </button>
+                )}
             </>
         );
     }

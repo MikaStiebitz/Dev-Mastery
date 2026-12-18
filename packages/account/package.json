@@ -18,7 +18,14 @@
         "./strings": "./src/strings.ts",
         "./AuthProvider": "./src/AuthProvider.tsx",
         "./AccountDialog": "./src/ui/AccountDialog.tsx",
-        "./PasswordInput": "./src/ui/PasswordInput.tsx"
+        "./PasswordInput": "./src/ui/PasswordInput.tsx",
+        "./billing": "./src/billing.ts",
+        "./entitlements": "./src/entitlements.ts",
+        "./useEntitlements": "./src/useEntitlements.ts",
+        "./AccountExtras": "./src/ui/AccountExtras.tsx",
+        "./Pro": "./src/ui/Pro.tsx",
+        "./services": "./src/services.tsx",
+        "./skins": "./src/skins.ts"
     },
     "scripts": {
         "test": "vitest",

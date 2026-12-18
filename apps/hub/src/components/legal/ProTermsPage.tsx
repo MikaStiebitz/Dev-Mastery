@@ -1,0 +1,161 @@
+"use client";
+
+import { useI18n } from "~/contexts/LanguageContext";
+
+import { LEGAL_UPDATED, LegalShell, Mail, OPERATOR } from "./LegalShell";
+
+/**
+ * devmastery.org/pro/bedingungen: what a Pro purchase is. Written for Stripe Managed Payments, where
+ * Stripe sells to the buyer (merchant of record) and Dev Mastery provides Pro. If the Worker is
+ * switched to plain Stripe (STRIPE_MANAGED_PAYMENTS=false), these terms need a full withdrawal
+ * notice and a consent step before checkout; see docs/pricing.md.
+ */
+export function ProTermsPage() {
+    const { language } = useI18n();
+    return language === "de" ? <TermsDe /> : <TermsEn />;
+}
+
+function TermsDe() {
+    return (
+        <LegalShell title="Bedingungen für Dev Mastery Pro" updated={LEGAL_UPDATED.de}>
+            <h2>1. Worum es geht</h2>
+            <p>
+                Dev Mastery Pro ist ein einmaliger Kauf für dein Dev-Mastery-Konto. Angeboten wird Pro von{" "}
+                {OPERATOR.name}({OPERATOR.business}), siehe <a href="/impressum/">Impressum</a>. Die Apps selbst bleiben
+                ohne Pro nutzbar: Git Mastery und SQL Mastery komplett, die anderen Apps bis auf die als Pro markierten
+                Kurse.
+            </p>
+
+            <h2>2. Kauf und Bezahlung</h2>
+            <p>
+                Bezahlt wird über Stripe. Im Bezahlvorgang tritt Stripe (über seinen Dienst Link) als Verkäufer auf,
+                berechnet den Preis einschließlich Umsatzsteuer, stellt den Beleg aus und informiert dich dort über
+                Widerrufs- und Erstattungsrechte. Dafür gelten zusätzlich die Bedingungen von Stripe, die du im
+                Bezahlvorgang siehst. Der Preis steht auf der <a href="/pro/">Pro-Seite</a> und enthält die
+                Umsatzsteuer. Es ist kein Abo: Es fällt nur der eine Betrag an.
+            </p>
+
+            <h2>3. Was Pro enthält</h2>
+            <ul>
+                <li>die als Pro markierten Kurse, Level und Prüfungen in den Apps unter devmastery.org,</li>
+                <li>die Pro-Skins für alle Apps,</li>
+                <li>ein Supporter-Abzeichen an deinem Konto,</li>
+                <li>kleine Extras in Git Mastery und SQL Mastery (zum Beispiel Looks und Befehle).</li>
+            </ul>
+            <p>
+                Neue Pro-Kurse, die später dazukommen, sind ohne Aufpreis enthalten. Inhalte können wir überarbeiten,
+                verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
+            </p>
+
+            <h2>4. Konto und Dauer</h2>
+            <p>
+                Pro gehört zu dem Konto, mit dem du kaufst, und gilt auf jedem Gerät, auf dem du angemeldet bist. Es ist
+                nicht übertragbar. Pro gilt ohne zeitliche Begrenzung, solange Dev Mastery betrieben wird. Sollten wir
+                Dev Mastery einstellen, kündigen wir das mindestens drei Monate vorher auf dieser Seite und per E-Mail
+                an die hinterlegte Adresse an.
+            </p>
+            <p>
+                Löschst du dein Konto, endet auch Pro. Die Kaufbelege bewahren wir aus Steuergründen auf, siehe{" "}
+                <a href="/datenschutz/">Datenschutz</a>.
+            </p>
+
+            <h2>5. Widerruf und Erstattung</h2>
+            <p>
+                Dein gesetzliches Widerrufsrecht und wann es bei digitalen Inhalten erlischt, erklärt dir Stripe im
+                Bezahlvorgang und auf dem Beleg. Unabhängig davon: Passt Pro nicht für dich, schreib uns innerhalb von
+                14 Tagen nach dem Kauf an <Mail />, und du bekommst den vollen Preis zurück, ohne Begründung.
+            </p>
+            <p>Mit einer vollen Erstattung oder einer Rückbuchung endet Pro am Konto.</p>
+
+            <h2>6. Minderjährige</h2>
+            <p>
+                Kaufen dürfen Volljährige. Bist du jünger als 18, frag bitte vorher deine Eltern oder
+                Erziehungsberechtigten. Sie müssen dem Kauf zustimmen.
+            </p>
+
+            <h2>7. Verfügbarkeit</h2>
+            <p>
+                Wir halten die Apps so gut es geht erreichbar, können aber keine ununterbrochene Verfügbarkeit
+                versprechen, etwa bei Wartung oder Störungen bei unseren Dienstleistern. Gesetzliche Rechte bei Mängeln
+                bleiben unberührt.
+            </p>
+
+            <h2>8. Kontakt</h2>
+            <p>
+                Fragen zu Pro, zu einem Kauf oder einer Erstattung: <Mail />.
+            </p>
+        </LegalShell>
+    );
+}
+
+function TermsEn() {
+    return (
+        <LegalShell
+            title="Dev Mastery Pro terms"
+            updated={LEGAL_UPDATED.en}
+            note="A translation of the German terms; the German text is the binding one.">
+            <h2>1. What this is about</h2>
+            <p>
+                Dev Mastery Pro is a one-time purchase for your Dev Mastery account. Pro is offered by {OPERATOR.name} (
+                {OPERATOR.business}), see the <a href="/impressum/">legal notice</a>. The apps stay usable without Pro:
+                Git Mastery and SQL Mastery completely, the other apps except for the courses marked Pro.
+            </p>
+
+            <h2>2. Buying and paying</h2>
+            <p>
+                Payment is handled by Stripe. In the checkout Stripe (through its Link service) acts as the seller,
+                charges the price including VAT, issues the receipt and tells you there about your rights of withdrawal
+                and refunds. Stripe's terms, shown in the checkout, apply to that as well. The price is on the{" "}
+                <a href="/pro/">Pro page</a> and includes VAT. It is not a subscription: you pay the one amount only.
+            </p>
+
+            <h2>3. What Pro includes</h2>
+            <ul>
+                <li>the courses, levels and exams marked Pro in the apps under devmastery.org,</li>
+                <li>the Pro skins for every app,</li>
+                <li>a supporter badge on your account,</li>
+                <li>small extras in Git Mastery and SQL Mastery (such as looks and commands).</li>
+            </ul>
+            <p>
+                New Pro courses added later are included at no extra cost. We may revise, improve or replace content as
+                long as Pro as a whole stays of equal value.
+            </p>
+
+            <h2>4. Account and duration</h2>
+            <p>
+                Pro belongs to the account you buy it with and works on every device where you are signed in. It cannot
+                be transferred. Pro has no time limit and lasts as long as Dev Mastery runs. Should we shut Dev Mastery
+                down, we announce it at least three months ahead on this page and by email to the address on file.
+            </p>
+            <p>
+                Deleting your account ends Pro too. We keep the purchase records for tax reasons, see{" "}
+                <a href="/datenschutz/">privacy</a>.
+            </p>
+
+            <h2>5. Withdrawal and refunds</h2>
+            <p>
+                Stripe explains your statutory right of withdrawal, and when it ends for digital content, in the
+                checkout and on the receipt. Apart from that: if Pro is not right for you, write to <Mail /> within 14
+                days of the purchase and you get the full price back, no reason needed.
+            </p>
+            <p>A full refund or a chargeback ends Pro on the account.</p>
+
+            <h2>6. Minors</h2>
+            <p>
+                Adults may buy Pro. If you are under 18, please ask your parents or guardians first; they have to agree
+                to the purchase.
+            </p>
+
+            <h2>7. Availability</h2>
+            <p>
+                We keep the apps available as well as we can, but cannot promise uninterrupted service, for example
+                during maintenance or outages at our providers. Statutory rights in case of defects remain unaffected.
+            </p>
+
+            <h2>8. Contact</h2>
+            <p>
+                Questions about Pro, a purchase or a refund: <Mail />.
+            </p>
+        </LegalShell>
+    );
+}

@@ -1,11 +1,12 @@
 "use client";
 
 import { HubLink } from "@mastery/app/HubLink";
-import { Award, BookOpen, Github, Home, Scale, ShieldCheck, Trophy } from "lucide-react";
+import { Award, BookOpen, Github, Home, ShieldCheck, Trophy } from "lucide-react";
+import { LegalLinks } from "@mastery/app/LegalLinks";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { Brand } from "./Brand";
 
@@ -61,10 +62,7 @@ export function Footer() {
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         {t("footer.source")}
                     </a>
-                    <a href={IMPRINT_URL} className={linkClass}>
-                        <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                        Impressum
-                    </a>
+                    <LegalLinks language={language} className={linkClass} />
                     <p className="text-gm-ink-dim mt-2 text-xs leading-relaxed">{t("footer.trademark")}</p>
                 </div>
             </div>

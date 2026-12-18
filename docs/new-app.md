@@ -163,6 +163,29 @@ if (typeof window !== "undefined") adoptHubSession("terminal", progressStore.ses
 The engine uploads what the store queued, merges the account's levels into the device on sign-in
 (higher stars, earlier time) and never deletes anything silently.
 
+The account dialog already brings Google sign-in, "forgot password", the email address and
+"restore purchases". Paid content is Dev Mastery Pro, one product for every app (prices and the free
+tier: [pricing.md](pricing.md)). Mark the app's Pro course in `app.config.ts`; its first levels stay
+free to try:
+
+```ts
+pro: [{ course: "pro", freeLevels: 3 }],
+```
+
+Then put the level and exam routes behind the shared lock, inside the app's page frame (see
+`src/components/account/ProFrame.tsx` in any app), and show the note under the course:
+
+```tsx
+<ProFrame locked={terminalApp.isProLevel(id)}>
+    <LevelView levelId={id} />
+</ProFrame>
+
+<ProCourseNote freeLevels={terminalApp.proFreeLevels(course.id)} />
+```
+
+The lock links to devmastery.org/pro, where Pro is bought. Git and SQL Mastery have no Pro levels.
+For your own checks, `useProAccess()` from `@mastery/account/Pro`.
+
 ## 5. Navigation, placement, achievements
 
 - Navbar: `<AppSwitcher current="terminal" language={language} hubUrl={HUB_URL} />` next to the

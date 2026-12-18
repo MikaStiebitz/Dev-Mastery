@@ -115,12 +115,14 @@ function SponsorContent() {
                     <div data-sponsor-cta className="mt-3 flex flex-col gap-3 sm:flex-row">
                         <SponsorLinkButtons />
                     </div>
-                    <button
-                        type="button"
-                        onClick={forgetSupporter}
-                        className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan mx-auto mt-4 block cursor-pointer rounded text-xs underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
-                        {t("support.thanks.forget")}
-                    </button>
+                    {!supporter.pro && (
+                        <button
+                            type="button"
+                            onClick={forgetSupporter}
+                            className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan mx-auto mt-4 block cursor-pointer rounded text-xs underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2">
+                            {t("support.thanks.forget")}
+                        </button>
+                    )}
                 </>
             ) : (
                 <>

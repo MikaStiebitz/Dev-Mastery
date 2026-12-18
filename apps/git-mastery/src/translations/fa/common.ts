@@ -170,11 +170,11 @@ const common = {
         "بدون تبلیغ، بدون حساب کاربری، بدون پرداخت اجباری. حامیان هزینه‌ها را می‌پردازند تا همین‌طور بماند.",
     "sponsor.hosting": "دامنه و سرورها را سرپا نگه می‌دارد",
     "sponsor.development": "هزینه مراحل تازه، بازی‌های کوچک و رفع اشکال را تأمین می‌کند",
-    "sponsor.openSource": "همه کد را روی گیت‌هاب متن‌باز نگه می‌دارد",
+    "sponsor.openSource": "همه کد را روی گیت‌هاب قابل مشاهده نگه می‌دارد",
     "sponsor.github": "حمایت در گیت‌هاب",
     "sponsor.coffee": "برایم یک قهوه بخر",
     "sponsor.note": "کاملاً اختیاری — بازی در هر صورت رایگان می‌ماند.",
-    "sponsor.landingLine": "رایگان، متن‌باز و زنده به لطف حامیانش.",
+    "sponsor.landingLine": "رایگان، با کد قابل مشاهده و زنده به لطف حامیانش.",
     "sponsor.landingCta": "حمایت از پروژه",
 
     // Optional account. The game works without one; this only carries progress between devices.

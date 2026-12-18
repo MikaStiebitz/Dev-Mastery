@@ -1,6 +1,7 @@
 # GitMastery accounts
 
-The optional account API. Username and password, no email, no recovery.
+The optional account API. Username and password; an email address is optional and only needed for
+a password reset and for buying something. Google sign-in on top (see "Email, Google and buying").
 
 The game does not need this. GitMastery is a static export on GitHub Pages and stores progress in
 `localStorage`; an account only lets someone pick that progress up on another device. If this
@@ -614,6 +615,84 @@ pushes.
   Deleting the account removes the rows (cascade).
 - **Deploy order is the usual one:** migration, then Worker, then the sites. A site deployed first just
   gets 404 from the route and carries on; it syncs once the Worker is there.
+
+## Email, Google and buying
+
+Migration `0009` adds four things to the account, all optional and all off until configured. Pricing
+and the free tier are explained in `docs/pricing.md` at the repository root.
+
+**Email** (`src/accountRoutes.ts`, `src/mail.ts`, `src/pages.ts`). An account may add an address
+(password re-confirmed); a mail with a link confirms it. Verified addresses are unique, unverified
+ones are not, so nobody can block an address by typing it. "Forgot password" answers the same for
+every address and mails only a verified one. Links open `/account/verify-email` and
+`/account/reset-password` on this Worker; the token is in the fragment, and the page acts only on a
+button press, because mail scanners open every link. Tokens are SHA-256-hashed and single-use;
+mails are capped at five an hour per account (exact, in D1) on top of the `RL_MAIL_*` limiters.
+
+Mails sent: confirm address, reset password, password changed, address changed (to the old address),
+account deleted, and the Pro thank-you. Notices go only to a verified address. Replies go to
+`EMAIL_REPLY_TO` (support@devmastery.org), so that address needs Email Routing to a real inbox.
+
+Setup: onboard `devmastery.org` under Cloudflare Email Service > Email Sending (it adds the DNS
+records), keep `EMAIL_FROM` on that domain. Email Sending works on the Workers Free plan (a daily
+quota shows in the dashboard). Without the `send_email` binding the routes answer
+`email_unavailable`.
+
+**Google** (`src/googleAuth.ts`). Authorization code flow with PKCE, state and nonce, run by the
+Worker for every app; the app gets a two-minute one-time code in the URL fragment and posts it to
+`/v1/auth/google/exchange` for a normal session. An address match never signs into an existing
+account: linking happens from a signed-in account. Setup: a Google Cloud OAuth client (type "Web
+application") with the redirect URI `https://api.devmastery.org/v1/auth/google/callback` (and
+`http://localhost:8787/v1/auth/google/callback` for `wrangler dev`), its id in `GOOGLE_CLIENT_ID`
+(a var, it is public) and `npx wrangler secret put GOOGLE_CLIENT_SECRET`.
+
+**Buying** (`src/billing.ts`, `src/billingRoutes.ts`, `src/stripe.ts`). Stripe Checkout with inline
+prices from `src/billing.ts`, one-time payments, Managed Payments (Stripe as merchant of record) when
+`STRIPE_MANAGED_PAYMENTS` is `"true"`. One product, `pro` (15 €, 5 € while `PRO_EARLY_BIRD_UNTIL`
+is in the future); the old `hub-pass` grant counts as Pro. Checkout needs only a signed-in account:
+Stripe asks for the receipt address itself (a verified address is filled in). After the first paid
+webhook the buyer gets a thank-you mail. Only the signed webhook or "restore purchases" grants: both
+read the session from Stripe, and both move the purchase row from `open` to `paid` once, which is the
+only thing that writes an entitlement. A full refund or a dispute revokes it.
+
+**Test keys never sell in production.** The Worker sells only with a live key (`sk_live_`), unless
+the var `STRIPE_ALLOW_TEST_MODE` is `"true"` (set it in `.dev.vars` or on a staging Worker, never in
+`wrangler.jsonc`). With a sandbox key in production the catalog says `enabled: false`, Checkout
+answers `billing_unavailable`, and sandbox webhook events (`livemode: false`) are ignored, so
+Stripe's test card cannot buy real Pro. While the shop is closed, the apps lock nothing: the Pro
+locks switch on only once the catalog says `enabled: true`.
+
+All three new secrets are listed under `secrets.required` in `wrangler.jsonc`, so `wrangler dev`
+reads them from `.dev.vars` and `wrangler deploy` refuses to run until each is set. Set them before
+the first deploy of this code.
+
+Already set up (2026-12-09): Stripe account "Dev Mastery" in the Mikkon Studios organisation
+(sandbox with Managed Payments, the webhook below, customer portal), Google Cloud project
+`dev-mastery-517200` with the OAuth client (publishing status "Test": only listed test users can
+sign in until the app is published, which needs a privacy policy link), and Email Sending for
+`devmastery.org`.
+
+Setup, in test mode first:
+
+```bash
+npx wrangler secret put STRIPE_SECRET_KEY        # sk_test_...
+npx wrangler secret put STRIPE_WEBHOOK_SECRET    # whsec_... of the endpoint below
+```
+
+In the Stripe dashboard (test mode): accept Managed Payments under Settings > Managed Payments, add a
+webhook endpoint `https://api.devmastery.org/v1/billing/webhook` with API version
+`2026-08-26.dahlia` (the one `src/stripe.ts` pins) and the events `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+`checkout.session.expired`, `charge.refunded` and `charge.dispute.created`, and turn on the customer
+portal (Settings > Billing > Customer portal). Locally, `stripe listen --forward-to
+localhost:8787/v1/billing/webhook` prints a `whsec_` for `.dev.vars`.
+
+Granting by hand (a GitHub sponsor of $8 or more gets Pro, a school paid by invoice):
+
+```bash
+npx wrangler d1 execute gitmastery-accounts --remote --command \
+  "INSERT INTO entitlements (user_id, sku, source, ref) SELECT id, 'pro', 'sponsor', 'github:<login>' FROM users WHERE username_key = '<folded username>' ON CONFLICT(user_id, sku) DO UPDATE SET revoked_at = NULL"
+```
 
 ## Things that will cost you an afternoon if you do not know them
 

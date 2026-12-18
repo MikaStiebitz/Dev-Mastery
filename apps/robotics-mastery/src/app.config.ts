@@ -93,6 +93,8 @@ const achievements: readonly AchievementConfig[] = [
 export const roboticsApp = defineApp({
     id: "robotics",
     name: "Robotics Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "pro", freeLevels: 3 }],
     brand: { icon: "cpu", palette: "palette-robotics" },
     courses: COURSES.map(course => ({
         id: course.id,

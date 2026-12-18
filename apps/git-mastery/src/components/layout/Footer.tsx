@@ -12,6 +12,7 @@ import {
     MessagesSquare,
     Scale,
     School,
+    ShieldCheck,
 } from "lucide-react";
 import { useSponsor } from "../SponsorDialog";
 import Link from "next/link";
@@ -21,6 +22,7 @@ import { InstallAppButton } from "../pwa/InstallAppButton";
 import { accountsEnabled } from "~/lib/accountApi";
 import { textDirection } from "~/lib/languages";
 import { hubHref } from "@mastery/app/registry";
+import { legalLabels, PRIVACY_URL } from "@mastery/app/LegalLinks";
 
 import { HUB_URL } from "~/lib/site";
 
@@ -131,6 +133,12 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
                             <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                             {t("footer.legalNotice")}
                         </Link>
+                        <a
+                            href={PRIVACY_URL}
+                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                            <ShieldCheck className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                            {legalLabels(language).privacy}
+                        </a>
                     </div>
                 </div>
 

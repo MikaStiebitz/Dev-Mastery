@@ -16,7 +16,7 @@ export function pageUrl(path = "/"): string {
 export const GIT_MASTERY_URL = process.env.NEXT_PUBLIC_GIT_MASTERY_URL?.trim() || "https://gitmastery.me";
 export const REPOSITORY_URL = "https://github.com/MikaStiebitz/Dev-Mastery";
 /** Both games are run by the same person, so the legal notice is shared. */
-export const IMPRINT_URL = "https://gitmastery.me/impressum/";
+export const IMPRINT_URL = "https://devmastery.org/impressum/";
 
 /**
  * The Dev Mastery hub (https://devmastery.org) when this build is the copy served under it, else "".

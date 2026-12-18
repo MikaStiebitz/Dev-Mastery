@@ -175,11 +175,11 @@ const common = {
         "Sin anuncios, sin cuenta, sin muro de pago. Los patrocinadores pagan las facturas para que siga así.",
     "sponsor.hosting": "Mantiene el dominio y los servidores en línea",
     "sponsor.development": "Financia nuevos niveles, minijuegos y correcciones",
-    "sponsor.openSource": "Mantiene todo el código abierto en GitHub",
+    "sponsor.openSource": "Mantiene todo el código visible en GitHub",
     "sponsor.github": "Patrocinar en GitHub",
     "sponsor.coffee": "Invítame a un café",
     "sponsor.note": "Totalmente opcional: jugar seguirá siendo gratis.",
-    "sponsor.landingLine": "Gratis, de código abierto y vivo gracias a sus patrocinadores.",
+    "sponsor.landingLine": "Gratis, con el código a la vista y vivo gracias a sus patrocinadores.",
     "sponsor.landingCta": "Apoyar el proyecto",
 
     // Cuenta opcional. El juego funciona sin ella; esto solo lleva tu progreso de un dispositivo a otro.

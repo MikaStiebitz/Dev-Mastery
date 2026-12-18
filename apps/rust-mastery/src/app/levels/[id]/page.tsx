@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ProGate } from "@mastery/account/Pro";
 
+import { rustApp } from "~/app.config";
 import { LevelView } from "~/components/LevelView";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { ALL_LEVELS, findLevelContent } from "~/content/courses";
@@ -29,7 +31,9 @@ export default async function LevelPage({ params }: { params: Promise<{ id: stri
     return (
         <PageLayout>
             <div className="container mx-auto px-4 py-8 sm:py-12">
-                <LevelView key={id} levelId={id} />
+                <ProGate locked={rustApp.isProLevel(id)}>
+                    <LevelView key={id} levelId={id} />
+                </ProGate>
             </div>
         </PageLayout>
     );

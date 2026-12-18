@@ -12,7 +12,7 @@ const support = {
         "{count} levels solved, impressive! For GitMastery to stay free for everyone, the domain, the servers and new levels need backing. One coffee a month already keeps the project going.",
     "support.nudge.later": "Remind me later",
     "support.nudge.already": "I already support it",
-    "support.nudge.note": "Keep learning either way: everything stays free, with or without sponsoring.",
+    "support.nudge.note": "Keep learning either way: GitMastery stays completely free, with or without sponsoring.",
 
     // The small ask under a solved level
     "support.card.title": "GitMastery stays free only with sponsors",

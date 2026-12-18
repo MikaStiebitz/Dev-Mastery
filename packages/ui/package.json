@@ -6,6 +6,7 @@
     "description": "The arcade design system shared by every Mastery app: tokens, Tailwind utilities and React primitives.",
     "exports": {
         "./tokens.css": "./src/styles/tokens.css",
+        "./pro-skins.css": "./src/styles/pro-skins.css",
         "./cn": "./src/cn.ts",
         "./share/ShareDialog": "./src/share/ShareDialog.tsx",
         "./share/ShareTrigger": "./src/share/ShareTrigger.tsx",

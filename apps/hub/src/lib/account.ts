@@ -33,6 +33,10 @@ export interface HubAccount {
     changePassword(newPassword: string): Promise<ApiResult<Empty>>;
     deleteAccount(password: string): Promise<ApiResult<Empty>>;
     refresh(): Promise<void>;
+    /** A session that came back from elsewhere (a Google sign-in): store it like a sign-in. */
+    acceptSession(result: AuthSuccess): void;
+    /** The Worker refused the token: forget the session on this device. */
+    expire(): void;
 }
 
 export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
@@ -142,5 +146,7 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
             return result;
         },
         refresh: () => load(session),
+        acceptSession: result => accept({ ...result, ok: true }),
+        expire: forget,
     };
 }
