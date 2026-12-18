@@ -465,7 +465,7 @@ jobs:
                   NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
                   NEXT_PUBLIC_HUB_URL: /
               run: npm run build
-            - run: node apps/hub/scripts/stage-subpath.mjs apps/agentic-mastery agentic
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/agentic-mastery agentic --indexable
             - name: Note the missing Cloudflare token
               if: env.HAS_CLOUDFLARE_TOKEN != 'true'
               run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /agentic was built but not deployed. See apps/hub/DEPLOY.md."
@@ -668,7 +668,7 @@ jobs:
                   NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.HUB_CLOUDFLARE_ANALYTICS_TOKEN }}
                   NEXT_PUBLIC_HUB_URL: /
               run: npm run build
-            - run: node apps/hub/scripts/stage-subpath.mjs apps/api-mastery api-mastery
+            - run: node apps/hub/scripts/stage-subpath.mjs apps/api-mastery api-mastery --indexable
             - name: Note the missing Cloudflare token
               if: env.HAS_CLOUDFLARE_TOKEN != 'true'
               run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /api-mastery was built but not deployed. See apps/hub/DEPLOY.md."

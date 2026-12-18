@@ -21,6 +21,9 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
+    // Each page names itself as its canonical address (with the trailing slash it is served at), so a
+    // variant such as ?utm=… or a missing slash is folded into it. Pages that set their own keep theirs.
+    alternates: { canonical: "./" },
     title: en["meta.title"],
     description: en["meta.description"],
     keywords:

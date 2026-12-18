@@ -20,6 +20,9 @@ const bungee = Bungee({ weight: "400", subsets: ["latin", "latin-ext"], display:
 
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
+    // Each page names itself as its canonical address (with the trailing slash it is served at), so a
+    // variant such as ?utm=… or a missing slash is folded into it. Pages that set their own keep theirs.
+    alternates: { canonical: "./" },
     title: en["meta.title"],
     description: en["meta.description"],
     keywords: "python, learn python, python tutorial, python exercises, python for beginners, interactive python",
