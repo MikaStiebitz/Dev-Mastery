@@ -16,7 +16,7 @@ export const CERTIFICATE_ISSUER = "GitMastery";
 /** localStorage: course id → ISO date its certificate was first issued on this device. */
 export const CERTIFICATE_ISSUED_STORAGE_KEY = "gitmastery-certificate-issued";
 export const CERTIFICATE_SIGNATORY = "Mika Stiebitz";
-export const CERTIFICATE_SIGNATORY_ROLE = "Founder, GitMastery";
+export const CERTIFICATE_SIGNATORY_ROLE = "Founder, Mikkon Studios";
 
 export const CERTIFICATE_SIZE = { width: 2000, height: 1414 } as const; // A4 landscape — the shape people expect of a certificate
 

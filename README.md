@@ -207,10 +207,10 @@ fighting their first merge conflict or their first `JOIN` helps even more.
 
 ## 📜 License
 
-Restricted Use License, see [LICENSE](./LICENSE).
+Restricted Use License, see [LICENSE](./LICENSE). © Mikkon Studios. Legal notice and privacy: [devmastery.org/impressum](https://devmastery.org/impressum/), [devmastery.org/datenschutz](https://devmastery.org/datenschutz/).
 
 ---
 
 <p align="center">
-  Made with ❤️ by <a href="https://github.com/MikaStiebitz">Mika Stiebitz</a>
+  Made with ❤️ by <a href="https://github.com/MikaStiebitz">Mika Stiebitz</a> · Mikkon Studios
 </p>

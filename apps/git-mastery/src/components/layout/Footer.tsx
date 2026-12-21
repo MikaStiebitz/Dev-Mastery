@@ -144,6 +144,8 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
 
                 <div className="border-gm-line border-t-2">
                     <p className="text-gm-ink-dim container mx-auto flex flex-wrap items-center justify-center gap-1 px-4 py-4 text-center text-xs">
+                        <span>© Mikkon Studios</span>
+                        <span aria-hidden="true">·</span>
                         <span>Git Mastery</span>
                         <span aria-hidden="true">·</span>
                         {/* "Made with {heart} by {author}", in the word order of each language. */}

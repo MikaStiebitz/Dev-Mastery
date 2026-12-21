@@ -30,7 +30,7 @@ export const de: Record<TranslationKey, string> = {
     "tier.pro": "Profi",
 
     "footer.tagline": "Lerne Python, indem du es schreibst. Echtes Python, direkt in deinem Browser.",
-    "footer.privacy": "Jedes Programm läuft auf deinem Gerät. Nichts, was du tippst, wird irgendwohin gesendet.",
+    "footer.privacy": "Jedes Programm läuft auf deinem Gerät. Nichts, was du tippst, wird irgendwohin gesendet, außer an den KI-Tutor (Pro), wenn du ihn fragst.",
     "footer.nav": "Fußnavigation",
     "footer.source": "Quellcode",
 

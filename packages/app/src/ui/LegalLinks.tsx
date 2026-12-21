@@ -1,4 +1,4 @@
-import { Scale, ShieldCheck } from "lucide-react";
+import { FileText, Scale, ShieldCheck } from "lucide-react";
 
 /**
  * The legal notice and the privacy policy, for every app's footer. One person runs every app, so
@@ -8,13 +8,15 @@ import { Scale, ShieldCheck } from "lucide-react";
 export const IMPRINT_URL = "https://devmastery.org/impressum/";
 export const PRIVACY_URL = "https://devmastery.org/datenschutz/";
 export const PRO_TERMS_URL = "https://devmastery.org/pro/bedingungen/";
+/** The business behind every app, named in each footer next to the legal links. */
+export const OPERATOR_NAME = "Mikkon Studios";
 
 const LABELS = {
-    en: { imprint: "Legal notice", privacy: "Privacy" },
-    de: { imprint: "Impressum", privacy: "Datenschutz" },
+    en: { imprint: "Legal notice", privacy: "Privacy", proTerms: "Pro terms" },
+    de: { imprint: "Impressum", privacy: "Datenschutz", proTerms: "Pro-Bedingungen" },
 } as const;
 
-export function legalLabels(language: string): { imprint: string; privacy: string } {
+export function legalLabels(language: string): { imprint: string; privacy: string; proTerms: string } {
     return language === "de" ? LABELS.de : LABELS.en;
 }
 
@@ -40,6 +42,11 @@ export function LegalLinks({
                 <ShieldCheck className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                 {labels.privacy}
             </a>
+            <a href={PRO_TERMS_URL} className={className}>
+                <FileText className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                {labels.proTerms}
+            </a>
+            <span className="text-gm-ink-dim mt-1 text-xs">© {OPERATOR_NAME}</span>
         </>
     );
 }

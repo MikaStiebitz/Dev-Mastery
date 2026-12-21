@@ -33,7 +33,7 @@ export const en = {
     "nav.xp": "{xp} XP",
 
     "footer.tagline": "Learn SQL by writing it. Real SQLite, right in your browser.",
-    "footer.privacy": "Every query runs on your device. Nothing you type is sent anywhere.",
+    "footer.privacy": "Every query runs on your device. Nothing you type is sent anywhere, except to the AI tutor (Pro) when you ask it.",
     "footer.source": "Source code",
     "footer.engine": "SQLite {version} (WebAssembly)",
     "footer.nav": "Footer",

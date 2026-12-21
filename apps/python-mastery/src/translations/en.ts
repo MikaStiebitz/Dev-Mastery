@@ -29,7 +29,7 @@ export const en = {
     "tier.pro": "Pro",
 
     "footer.tagline": "Learn Python by writing it. Real Python, right in your browser.",
-    "footer.privacy": "Every program runs on your device. Nothing you type is sent anywhere.",
+    "footer.privacy": "Every program runs on your device. Nothing you type is sent anywhere, except to the AI tutor (Pro) when you ask it.",
     "footer.nav": "Footer navigation",
     "footer.source": "Source code",
 
