@@ -43,6 +43,8 @@ export interface Purchase {
 
 export interface BillingClient {
     readonly enabled: boolean;
+    /** The Worker's address, without a trailing slash; empty without accounts. */
+    readonly baseUrl: string;
     catalog(): Promise<ApiResult<Catalog>>;
     profile(token: string): Promise<ApiResult<AccountProfile>>;
     /** Set or change the address (null removes it). The password re-confirms who is asking. */
@@ -118,6 +120,7 @@ export function createBillingClient(options: {
 
     return {
         enabled,
+        baseUrl,
         catalog: () => call<Catalog>("/v1/billing/catalog"),
         profile: async token => withEntitlements(await call<AccountProfile>("/v1/account/profile", { token })),
         setEmail: (token, email, password) =>

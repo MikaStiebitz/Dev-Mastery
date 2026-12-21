@@ -696,6 +696,27 @@ npx wrangler d1 execute gitmastery-accounts --remote --command \
   "INSERT INTO entitlements (user_id, sku, source, ref) SELECT id, 'pro', 'sponsor', 'github:<login>' FROM users WHERE username_key = '<folded username>' ON CONFLICT(user_id, sku) DO UPDATE SET revoked_at = NULL"
 ```
 
+## The AI tutor (Pro)
+
+`src/ai.ts` (prompt, limits, cache key) and `src/aiRoutes.ts` (routes). Only accounts with Pro get answers.
+
+    GET  /v1/ai/status       Pro?, today's allowance and what is left
+    POST /v1/ai/chat         { app, mode: chat|hint|explain, language, page, messages } -> server-sent events
+    POST /v1/ai/transcribe   raw audio (WebM/Ogg/MP4) -> { text }, only for browsers without speech recognition
+
+- Model: Workers AI, `AI_MODEL` (empty = Gemma 4 26B). Its thinking is switched off; a measured answer costs about
+  8 neurons, so the free 10,000 neurons a day cover roughly 1,000 answers. Past that, Workers Paid bills
+  $0.011 per 1,000 neurons.
+- Limits (vars): `AI_DAILY_MESSAGES_PER_USER` (30), `AI_DAILY_MESSAGES_TOTAL` (2000, the brake for everybody),
+  `AI_DAILY_AUDIO_SECONDS_PER_USER` / `_TOTAL`. Both counts are reserved before the model runs and given back if
+  it fails. Set the total to 0 to switch the tutor off without a deploy of the apps.
+- The system prompt is the server's alone; page text and the learner's attempt go in as fenced material. The rule
+  that matters: in a level the tutor never gives the solution.
+- "Explain this task" for a page nobody typed into is cached in `ai_cache` for 30 days and costs nothing.
+- Nothing a learner asks or is told is stored or logged, only the daily counts (`ai_usage`, swept daily).
+- Migration `0010_ai_tutor.sql` must be applied (`npm run migrate:remote`) before the Worker with these routes
+  serves traffic; without it only the AI routes fail.
+
 ## Things that will cost you an afternoon if you do not know them
 
 - **PBKDF2 is capped at 100,000 iterations in production, and the cap is not enforced locally.**

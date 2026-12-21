@@ -80,7 +80,15 @@
         { "name": "RL_OAUTH_IP", "namespace_id": "1012", "simple": { "limit": 90, "period": 60 } },
         // Checkout, portal, restore and receipts per account: each is a Stripe API call.
         { "name": "RL_BILLING_USER", "namespace_id": "1013", "simple": { "limit": 10, "period": 60 } },
+        // The Pro AI tutor per account: answers and dictation. A person asks a few times a minute;
+        // the daily allowance (AI_DAILY_MESSAGES_PER_USER) is what bounds the cost.
+        { "name": "RL_AI_USER", "namespace_id": "1014", "simple": { "limit": 12, "period": 60 } },
     ],
+
+    // Workers AI, for the Pro tutor (src/aiRoutes.ts). Works on Workers Free with 10,000 neurons a day
+    // (roughly 1,000 tutor answers, measured at about 8 neurons each); past that, Workers Paid bills $0.011 per 1,000 neurons. Remove
+    // this block and the tutor answers `ai_unavailable`; nothing else changes.
+    "ai": { "binding": "AI" },
 
     // Cloudflare Email Service, for confirmation and password-reset mails only. The sender domain
     // (devmastery.org) must be onboarded under Email Service > Email Sending first. Remove this
@@ -134,6 +142,15 @@
         "HUB_URL": "https://devmastery.org",
         // Replies to account mail land here (an Email Routing address that forwards to a person).
         "EMAIL_REPLY_TO": "support@devmastery.org",
+        // The Pro AI tutor (src/ai.ts). Empty model = the default there (Gemma 4 26B, about 0.01 cents
+        // an answer). Answers per Pro account and UTC day; and for everybody together, the brake that
+        // keeps one bad day from costing more than about 20 cents. Dictation in browsers without their
+        // own speech recognition is counted in seconds.
+        "AI_MODEL": "",
+        "AI_DAILY_MESSAGES_PER_USER": "30",
+        "AI_DAILY_MESSAGES_TOTAL": "2000",
+        "AI_DAILY_AUDIO_SECONDS_PER_USER": "600",
+        "AI_DAILY_AUDIO_SECONDS_TOTAL": "21600",
     },
 
     // Names, never values. `wrangler deploy` refuses to ship without these set.

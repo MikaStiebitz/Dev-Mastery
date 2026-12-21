@@ -1,0 +1,913 @@
+"use client";
+
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+    AudioLines,
+    BookOpen,
+    Gem,
+    Lightbulb,
+    Loader2,
+    Mic,
+    RotateCcw,
+    SendHorizontal,
+    Sparkles,
+    Square,
+    Volume2,
+    VolumeX,
+    X,
+} from "lucide-react";
+
+import { Button } from "@mastery/ui/button";
+import { cn } from "@mastery/ui/cn";
+
+import { createAiClient, type AiChatMessage, type AiMode } from "../ai";
+import { isExamPath, looksLikeLevelPath, pageContext, useAiPageState } from "../aiContext";
+import { AI_SUBJECT_LABELS, createAiTranslator, type AiTranslate } from "../aiStrings";
+import { useOptionalAccountServices } from "../services";
+import { useShopOpen } from "../shopOpen";
+import {
+    canRecognizeSpeech,
+    canRecord,
+    canSpeak,
+    speak,
+    startDictation,
+    startRecording,
+    stopSpeaking,
+    type Recording,
+} from "../speech";
+import { useEntitlements } from "../useEntitlements";
+import { useOptionalAccountDialog } from "./AccountDialog";
+import { proPageHref } from "./Pro";
+
+/**
+ * The AI tutor of Dev Mastery Pro: a button in the corner of every page of every app, and a chat
+ * panel behind it. On a level it offers "give me a hint" and "explain it differently" and reads the
+ * page (and what the learner typed) so its hints fit; everywhere else it answers questions about the
+ * app's subject. It never hands out a solution: that rule is the Worker's, in its system prompt.
+ *
+ * Speaking: the microphone button dictates into the field, and "voice chat" reads each answer aloud
+ * and then listens for the next question, so a learner can talk to it hands-free.
+ *
+ * Without Pro the panel says what the tutor is and links to Pro; the Worker refuses anyway.
+ */
+
+interface Entry extends AiChatMessage {
+    id: number;
+    /** A quick action the learner pressed instead of typing: shown as its label. */
+    action?: AiMode;
+    cached?: boolean;
+    error?: boolean;
+}
+
+const HISTORY_KEY = (app: string) => `dev-mastery-ai-chat:${app}`;
+const MAX_KEPT = 24;
+
+function readHistory(app: string): Entry[] {
+    try {
+        const raw = JSON.parse(window.sessionStorage.getItem(HISTORY_KEY(app)) ?? "[]") as unknown;
+        if (!Array.isArray(raw)) return [];
+        return raw
+            .filter(
+                (entry): entry is Entry =>
+                    typeof entry === "object" &&
+                    entry !== null &&
+                    (entry.role === "user" || entry.role === "assistant") &&
+                    typeof entry.content === "string",
+            )
+            .slice(-MAX_KEPT);
+    } catch {
+        return [];
+    }
+}
+
+function writeHistory(app: string, entries: Entry[]): void {
+    try {
+        const kept = entries.filter(entry => !entry.error).slice(-MAX_KEPT);
+        window.sessionStorage.setItem(HISTORY_KEY(app), JSON.stringify(kept));
+    } catch {
+        // Storage refused: the conversation just does not survive a reload.
+    }
+}
+
+/** The path, kept current across client-side navigation (which fires no event of its own). */
+function usePathname(): string {
+    const [path, setPath] = useState("");
+    useEffect(() => {
+        const read = () => setPath(window.location.pathname);
+        read();
+        const timer = window.setInterval(read, 800);
+        window.addEventListener("popstate", read);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener("popstate", read);
+        };
+    }, []);
+    return path;
+}
+
+/* ---------- A small, safe Markdown: code, bold, lists, paragraphs. No HTML is ever injected. ---------- */
+
+function inline(text: string, key: string): ReactNode[] {
+    const out: ReactNode[] = [];
+    const pattern = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+    let last = 0;
+    let match: RegExpExecArray | null;
+    let i = 0;
+    while ((match = pattern.exec(text))) {
+        if (match.index > last) out.push(text.slice(last, match.index));
+        const token = match[0];
+        if (token.startsWith("`")) {
+            out.push(
+                <code
+                    key={`${key}-${i}`}
+                    className="bg-gm-void text-gm-cyan rounded px-1 py-0.5 font-mono text-[0.85em]">
+                    {token.slice(1, -1)}
+                </code>,
+            );
+        } else {
+            out.push(
+                <strong key={`${key}-${i}`} className="text-gm-ink font-semibold">
+                    {token.slice(2, -2)}
+                </strong>,
+            );
+        }
+        last = match.index + token.length;
+        i += 1;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+}
+
+export function AiMarkdown({ text }: { text: string }) {
+    const blocks: ReactNode[] = [];
+    const parts = text.split(/```[a-zA-Z0-9-]*\n?/);
+    parts.forEach((part, index) => {
+        if (index % 2 === 1) {
+            blocks.push(
+                <pre
+                    key={`c${index}`}
+                    className="gm-inset gm-scroll overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed">
+                    {part.replace(/\n$/, "")}
+                </pre>,
+            );
+            return;
+        }
+        const lines = part.split("\n");
+        let list: { ordered: boolean; items: string[] } | null = null;
+        let paragraph: string[] = [];
+        const flushParagraph = () => {
+            if (paragraph.length) {
+                const key = `p${index}-${blocks.length}`;
+                blocks.push(
+                    <p key={key}>
+                        {paragraph.map((line, n) => (
+                            <Fragment key={n}>
+                                {n > 0 && <br />}
+                                {inline(line, `${key}-${n}`)}
+                            </Fragment>
+                        ))}
+                    </p>,
+                );
+                paragraph = [];
+            }
+        };
+        const flushList = () => {
+            if (list) {
+                const key = `l${index}-${blocks.length}`;
+                const items = list.items.map((item, n) => <li key={n}>{inline(item, `${key}-${n}`)}</li>);
+                blocks.push(
+                    list.ordered ? (
+                        <ol key={key} className="list-decimal space-y-1 ps-5">
+                            {items}
+                        </ol>
+                    ) : (
+                        <ul key={key} className="list-disc space-y-1 ps-5">
+                            {items}
+                        </ul>
+                    ),
+                );
+                list = null;
+            }
+        };
+        for (const raw of lines) {
+            const line = raw.trimEnd();
+            const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
+            const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+            if (bullet || numbered) {
+                flushParagraph();
+                const ordered = Boolean(numbered);
+                if (!list || list.ordered !== ordered) {
+                    flushList();
+                    list = { ordered, items: [] };
+                }
+                list.items.push((bullet ?? numbered)![1]!.replace(/^#+\s*/, ""));
+            } else if (line.trim() === "") {
+                flushParagraph();
+                flushList();
+            } else {
+                flushList();
+                paragraph.push(line.replace(/^#+\s*/, ""));
+            }
+        }
+        flushParagraph();
+        flushList();
+    });
+    return <div className="space-y-2">{blocks}</div>;
+}
+
+/* ---------- The panel ---------- */
+
+interface ChatProps {
+    app: string;
+    language: string;
+    t: AiTranslate;
+    onClose(): void;
+    inLevel: boolean;
+}
+
+function errorText(t: AiTranslate, code: string, limit: number | null): string {
+    switch (code) {
+        case "ai_quota_exhausted":
+            return t("errorQuota", { limit: limit ?? 30 });
+        case "ai_busy":
+        case "ai_unavailable":
+            return t("errorBusy");
+        case "pro_required":
+            return t("errorPro");
+        case "rate_limited":
+            return t("errorRate");
+        case "network_error":
+            return t("errorNetwork");
+        default:
+            return t("errorGeneric");
+    }
+}
+
+function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
+    const services = useOptionalAccountServices()!;
+    const { level } = useAiPageState();
+    const client = useMemo(() => createAiClient({ baseUrl: services.billing.baseUrl }), [services.billing.baseUrl]);
+    const [entries, setEntries] = useState<Entry[]>(() => readHistory(app));
+    const [draft, setDraft] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [remaining, setRemaining] = useState<number | null>(null);
+    const [limit, setLimit] = useState<number | null>(null);
+    const [listening, setListening] = useState<"off" | "speech" | "recording" | "transcribing">("off");
+    const [interim, setInterim] = useState("");
+    const [voiceMode, setVoiceMode] = useState(false);
+    const [reading, setReading] = useState<number | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const abort = useRef<AbortController | null>(null);
+    const stopDictation = useRef<(() => void) | null>(null);
+    const recording = useRef<Recording | null>(null);
+    const list = useRef<HTMLDivElement>(null);
+    const field = useRef<HTMLTextAreaElement>(null);
+    const nextId = useRef(entries.reduce((max, entry) => Math.max(max, entry.id), 0) + 1);
+    const voiceRef = useRef(voiceMode);
+    voiceRef.current = voiceMode;
+    const subject = (AI_SUBJECT_LABELS[app] ?? AI_SUBJECT_LABELS.hub!)[language.startsWith("de") ? "de" : "en"];
+    const speechInput = canRecognizeSpeech() || canRecord();
+    const logId = useId();
+
+    useEffect(() => writeHistory(app, entries), [app, entries]);
+    useEffect(() => {
+        list.current?.scrollTo({ top: list.current.scrollHeight });
+    }, [entries, busy]);
+    useEffect(() => field.current?.focus(), []);
+
+    useEffect(() => {
+        let live = true;
+        void services
+            .authed(token => client.status(token))
+            .then(result => {
+                if (!live || !result.ok) return;
+                setRemaining(result.remaining.messages);
+                setLimit(result.limits.messages);
+            });
+        return () => {
+            live = false;
+        };
+    }, [client, services]);
+
+    // Closing the panel stops everything it started.
+    useEffect(
+        () => () => {
+            abort.current?.abort();
+            stopDictation.current?.();
+            recording.current?.cancel();
+            stopSpeaking();
+        },
+        [],
+    );
+
+    const listenRef = useRef<() => void>(() => undefined);
+
+    const readAloud = useCallback(
+        (entry: Entry, thenListen: boolean) => {
+            if (!canSpeak()) return;
+            setReading(entry.id);
+            speak(entry.content, language, () => {
+                setReading(current => (current === entry.id ? null : current));
+                if (thenListen && voiceRef.current) listenRef.current();
+            });
+        },
+        [language],
+    );
+
+    const send = useCallback(
+        async (mode: AiMode, text?: string) => {
+            const question = (text ?? "").trim();
+            if (busy || (mode === "chat" && !question)) return;
+            stopSpeaking();
+            setReading(null);
+            setNotice(null);
+            const page = pageContext(level);
+            const userEntry: Entry = {
+                id: nextId.current++,
+                role: "user",
+                content: question,
+                action: mode === "chat" ? undefined : mode,
+            };
+            if (mode !== "chat") {
+                userEntry.content =
+                    mode === "hint" ? (page.attempt ? t("actionCheck") : t("actionHint")) : t("actionExplain");
+            }
+            const answerId = nextId.current++;
+            const history: AiChatMessage[] = [...entries, userEntry]
+                .filter(entry => !entry.error)
+                .map(({ role, content }) => ({ role, content }));
+            setEntries(current => [...current, userEntry, { id: answerId, role: "assistant", content: "" }]);
+            setDraft("");
+            setBusy(true);
+            const controller = new AbortController();
+            abort.current = controller;
+            let streamed = "";
+            const result = await services.authed(token =>
+                client.ask(
+                    token,
+                    { app, mode, language, page, messages: mode === "chat" ? history : [] },
+                    delta => {
+                        streamed += delta;
+                        setEntries(current =>
+                            current.map(entry => (entry.id === answerId ? { ...entry, content: streamed } : entry)),
+                        );
+                    },
+                    controller.signal,
+                ),
+            );
+            abort.current = null;
+            setBusy(false);
+            if (result.ok) {
+                setRemaining(result.remaining);
+                const done: Entry = { id: answerId, role: "assistant", content: result.text, cached: result.cached };
+                setEntries(current => current.map(entry => (entry.id === answerId ? done : entry)));
+                if (voiceRef.current) readAloud(done, true);
+                return;
+            }
+            if (result.code === "aborted") {
+                setEntries(current =>
+                    current
+                        .map(entry => (entry.id === answerId ? { ...entry, content: streamed } : entry))
+                        .filter(entry => entry.id !== answerId || entry.content),
+                );
+                return;
+            }
+            if (result.code === "ai_quota_exhausted") setRemaining(0);
+            const message = errorText(t, result.code, limit);
+            setEntries(current =>
+                current.map(entry =>
+                    entry.id === answerId ? { ...entry, content: streamed || message, error: !streamed } : entry,
+                ),
+            );
+        },
+        [busy, client, entries, language, level, limit, readAloud, services, t, app],
+    );
+
+    const sendRef = useRef(send);
+    sendRef.current = send;
+
+    const listen = useCallback(async () => {
+        stopSpeaking();
+        setReading(null);
+        setNotice(null);
+        if (canRecognizeSpeech()) {
+            let heard = "";
+            setInterim("");
+            const stop = startDictation(language, {
+                onInterim: text => setInterim(text),
+                onFinal: text => {
+                    heard = `${heard} ${text}`.trim();
+                    setInterim("");
+                    if (!voiceRef.current) setDraft(current => `${current} ${text}`.trim());
+                },
+                onError: code => {
+                    if (code === "not-allowed" || code === "service-not-allowed") setNotice(t("errorMic"));
+                    else if (code === "no-speech") setNotice(t("errorNoSpeech"));
+                },
+                onEnd: () => {
+                    stopDictation.current = null;
+                    setListening("off");
+                    setInterim("");
+                    if (voiceRef.current && heard) void sendRef.current("chat", heard);
+                },
+            });
+            if (stop) {
+                stopDictation.current = stop;
+                setListening("speech");
+                return;
+            }
+        }
+        if (!canRecord()) return;
+        try {
+            recording.current = await startRecording(() => void finishRecording());
+            setListening("recording");
+        } catch {
+            setNotice(t("errorMic"));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [language, t]);
+    listenRef.current = () => void listen();
+
+    const finishRecording = useCallback(async () => {
+        const active = recording.current;
+        recording.current = null;
+        if (!active) return;
+        setListening("transcribing");
+        const audio = await active.stop();
+        if (!audio) {
+            setListening("off");
+            return;
+        }
+        const result = await services.authed(token => client.transcribe(token, audio, language));
+        setListening("off");
+        if (!result.ok) {
+            setNotice(errorText(t, result.code, limit));
+            return;
+        }
+        if (!result.text) {
+            setNotice(t("errorNoSpeech"));
+            return;
+        }
+        if (voiceRef.current) void sendRef.current("chat", result.text);
+        else setDraft(current => `${current} ${result.text}`.trim());
+    }, [client, language, limit, services, t]);
+
+    const toggleMic = () => {
+        if (listening === "speech") {
+            stopDictation.current?.();
+            return;
+        }
+        if (listening === "recording") {
+            void finishRecording();
+            return;
+        }
+        if (listening === "off") void listen();
+    };
+
+    const toggleVoice = () => {
+        const next = !voiceMode;
+        setVoiceMode(next);
+        voiceRef.current = next;
+        if (next) {
+            setNotice(t("voiceModeOn"));
+            if (!busy && listening === "off") void listen();
+        } else {
+            stopSpeaking();
+            setReading(null);
+            stopDictation.current?.();
+        }
+    };
+
+    const clear = () => {
+        abort.current?.abort();
+        stopSpeaking();
+        setEntries([]);
+        setNotice(null);
+    };
+
+    const showRemaining = remaining !== null && limit !== null && limit > 0;
+
+    return (
+        <>
+            <header className="border-gm-line flex items-start gap-3 border-b-2 px-4 py-3">
+                <span className="bg-gm-grape border-gm-grape-edge mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2">
+                    <Sparkles className="text-gm-ink h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <h2 className="text-gm-ink text-base leading-tight font-semibold">{t("title")}</h2>
+                    <p className="text-gm-ink-dim mt-0.5 text-xs leading-snug">
+                        {showRemaining
+                            ? remaining === 1
+                                ? t("remainingOne")
+                                : t("remaining", { count: remaining })
+                            : t("subtitle")}
+                    </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5">
+                    {speechInput && canSpeak() && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className={cn("h-9 w-9", voiceMode && "bg-gm-deep text-gm-lime")}
+                            aria-pressed={voiceMode}
+                            title={t("voiceMode")}
+                            aria-label={t("voiceMode")}
+                            onClick={toggleVoice}>
+                            <AudioLines className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                    )}
+                    {entries.length > 0 && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9"
+                            title={t("clear")}
+                            aria-label={t("clear")}
+                            onClick={clear}>
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                    )}
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        title={t("close")}
+                        aria-label={t("close")}
+                        onClick={onClose}>
+                        <X className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                </div>
+            </header>
+
+            <div
+                ref={list}
+                id={logId}
+                role="log"
+                aria-live="polite"
+                aria-busy={busy}
+                className="gm-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4">
+                {entries.length === 0 && (
+                    <p className="text-gm-ink-soft text-sm leading-relaxed">
+                        {inLevel ? t("emptyLevel") : t("emptyGeneral", { subject })}
+                    </p>
+                )}
+                {entries.map(entry =>
+                    entry.role === "user" ? (
+                        <div key={entry.id} className="flex justify-end">
+                            <p
+                                className={cn(
+                                    "bg-gm-grape text-gm-ink max-w-[85%] rounded-2xl rounded-ee-md px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                                    entry.action && "bg-gm-deep border-gm-line border-2 italic",
+                                )}>
+                                <span className="sr-only">{t("you")}: </span>
+                                {entry.content}
+                            </p>
+                        </div>
+                    ) : (
+                        <div key={entry.id} className="flex flex-col items-start gap-1">
+                            <div
+                                className={cn(
+                                    "gm-inset text-gm-ink-soft max-w-[92%] rounded-ss-md px-3.5 py-2.5 text-sm leading-relaxed",
+                                    entry.error && "border-gm-coral-edge text-gm-coral",
+                                )}>
+                                <span className="sr-only">{t("tutor")}: </span>
+                                {entry.content ? (
+                                    <AiMarkdown text={entry.content} />
+                                ) : (
+                                    <span className="text-gm-ink-dim inline-flex items-center gap-2">
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                        {t("thinking")}
+                                    </span>
+                                )}
+                            </div>
+                            {entry.content && !entry.error && (busy ? entry.id !== entries.at(-1)?.id : true) && (
+                                <div className="text-gm-ink-dim flex items-center gap-2 ps-1 text-[0.7rem]">
+                                    {canSpeak() && (
+                                        <button
+                                            type="button"
+                                            className="hover:text-gm-ink inline-flex items-center gap-1 rounded focus-visible:outline-2"
+                                            onClick={() => {
+                                                if (reading === entry.id) {
+                                                    stopSpeaking();
+                                                    setReading(null);
+                                                } else readAloud(entry, false);
+                                            }}>
+                                            {reading === entry.id ? (
+                                                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                                            ) : (
+                                                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                            )}
+                                            {reading === entry.id ? t("stopReading") : t("readAloud")}
+                                        </button>
+                                    )}
+                                    {entry.cached && <span>· {t("cachedNote")}</span>}
+                                </div>
+                            )}
+                        </div>
+                    ),
+                )}
+            </div>
+
+            <div className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
+                {(inLevel || entries.length === 0) && (
+                    <div className="gm-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
+                        {inLevel ? (
+                            <>
+                                <QuickAction
+                                    icon={Lightbulb}
+                                    label={t("actionHint")}
+                                    disabled={busy}
+                                    onClick={() => void send("hint")}
+                                />
+                                <QuickAction
+                                    icon={BookOpen}
+                                    label={t("actionExplain")}
+                                    disabled={busy}
+                                    onClick={() => void send("explain")}
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <QuickAction
+                                    icon={BookOpen}
+                                    label={t("suggestionWhat")}
+                                    disabled={busy}
+                                    onClick={() => void send("chat", t("suggestionWhat"))}
+                                />
+                                <QuickAction
+                                    icon={Lightbulb}
+                                    label={t("suggestionStart")}
+                                    disabled={busy}
+                                    onClick={() => void send("chat", t("suggestionStart"))}
+                                />
+                            </>
+                        )}
+                    </div>
+                )}
+                {(notice || listening !== "off") && (
+                    <p className="text-gm-ink-dim flex items-center gap-2 px-1 text-xs" role="status">
+                        {listening === "speech" || listening === "recording" ? (
+                            <>
+                                <span className="bg-gm-coral h-2 w-2 animate-pulse rounded-full" aria-hidden="true" />
+                                {interim || t("listening")}
+                            </>
+                        ) : listening === "transcribing" ? (
+                            <>
+                                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                {t("transcribing")}
+                            </>
+                        ) : (
+                            notice
+                        )}
+                    </p>
+                )}
+                <form
+                    className="flex items-end gap-2"
+                    onSubmit={event => {
+                        event.preventDefault();
+                        void send("chat", draft);
+                    }}>
+                    <label className="sr-only" htmlFor={`${logId}-field`}>
+                        {inLevel ? t("placeholderLevel") : t("placeholder", { subject })}
+                    </label>
+                    <textarea
+                        id={`${logId}-field`}
+                        ref={field}
+                        rows={1}
+                        value={draft}
+                        maxLength={1500}
+                        onChange={event => setDraft(event.target.value)}
+                        onKeyDown={event => {
+                            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                                event.preventDefault();
+                                void send("chat", draft);
+                            }
+                        }}
+                        placeholder={inLevel ? t("placeholderLevel") : t("placeholder", { subject })}
+                        className="gm-field gm-scroll max-h-32 min-h-11 flex-1 resize-none py-2.5 text-sm"
+                    />
+                    {speechInput && (
+                        <Button
+                            type="button"
+                            variant={listening === "speech" || listening === "recording" ? "destructive" : "outline"}
+                            size="icon"
+                            className="shrink-0"
+                            disabled={busy || listening === "transcribing"}
+                            title={listening === "off" ? t("dictate") : t("dictateStop")}
+                            aria-label={listening === "off" ? t("dictate") : t("dictateStop")}
+                            aria-pressed={listening !== "off"}
+                            onClick={toggleMic}>
+                            {listening === "transcribing" ? (
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                                <Mic className="h-4 w-4" aria-hidden="true" />
+                            )}
+                        </Button>
+                    )}
+                    {busy ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="shrink-0"
+                            title={t("stop")}
+                            aria-label={t("stop")}
+                            onClick={() => abort.current?.abort()}>
+                            <Square className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                    ) : (
+                        <Button
+                            type="submit"
+                            size="icon"
+                            className="shrink-0"
+                            disabled={!draft.trim()}
+                            title={t("send")}
+                            aria-label={t("send")}>
+                            <SendHorizontal className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                    )}
+                </form>
+                <p className="text-gm-ink-dim px-1 text-[0.68rem] leading-snug">{t("privacy")}</p>
+            </div>
+        </>
+    );
+}
+
+function QuickAction({
+    icon: Icon,
+    label,
+    onClick,
+    disabled,
+}: {
+    icon: typeof Lightbulb;
+    label: string;
+    onClick(): void;
+    disabled?: boolean;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            className="border-gm-line bg-gm-void text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 disabled:opacity-50">
+            <Icon className="text-gm-gold h-3.5 w-3.5" aria-hidden="true" />
+            {label}
+        </button>
+    );
+}
+
+/** What someone without Pro (or signed out) sees in the panel. */
+function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onSignIn?: () => void }) {
+    const services = useOptionalAccountServices()!;
+    const dialog = useOptionalAccountDialog();
+    const signIn = onSignIn ?? (dialog ? () => dialog.openAccount() : null);
+    const shop = useShopOpen();
+    const [href, setHref] = useState("https://devmastery.org/pro");
+    useEffect(() => setHref(proPageHref(window.location.pathname + window.location.search)), []);
+    const perks = [
+        { icon: Lightbulb, text: t("actionHint") },
+        { icon: BookOpen, text: t("actionExplain") },
+        { icon: Mic, text: `${t("dictate")} · ${t("voiceMode")}` },
+    ];
+    return (
+        <>
+            <header className="flex items-start justify-end px-3 pt-3">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9"
+                    aria-label={t("close")}
+                    onClick={onClose}>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+            </header>
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-5">
+                <span className="bg-gm-grape border-gm-grape-edge grid h-12 w-12 place-items-center rounded-2xl border-2">
+                    <Sparkles className="text-gm-ink h-6 w-6" aria-hidden="true" />
+                </span>
+                <h2 className="text-gm-ink text-lg leading-snug font-semibold">{t("lockedTitle")}</h2>
+                <p className="text-gm-ink-soft text-sm leading-relaxed">{t("lockedBody")}</p>
+                <ul className="space-y-2">
+                    {perks.map(({ icon: Icon, text }) => (
+                        <li key={text} className="text-gm-ink-soft flex items-center gap-2 text-sm">
+                            <Icon className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                            {text}
+                        </li>
+                    ))}
+                </ul>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {shop.open === false ? (
+                        <p className="text-gm-ink-dim text-sm">{t("lockedSoon")}</p>
+                    ) : (
+                        <Button asChild>
+                            <a href={href}>
+                                <Gem className="h-4 w-4" aria-hidden="true" />
+                                {t("getPro")}
+                            </a>
+                        </Button>
+                    )}
+                    {!services.signedIn && signIn && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => {
+                                onClose();
+                                signIn();
+                            }}>
+                            {t("signIn")}
+                        </Button>
+                    )}
+                </div>
+                {!services.signedIn && <p className="text-gm-ink-dim text-xs">{t("signInBody")}</p>}
+            </div>
+        </>
+    );
+}
+
+export interface AiAssistantProps {
+    /** The app's id: `git`, `sql`, …, or `hub` on devmastery.org itself. */
+    app: string;
+    /** Overrides the services' language. */
+    language?: string;
+    /** Opens the app's own sign-in dialog, where it has one apart from the shared dialog (Git, the hub). */
+    onSignIn?: () => void;
+}
+
+/** The tutor's button and panel. Mount once per app, inside the account services. */
+export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssistantProps) {
+    const services = useOptionalAccountServices();
+    const { pro } = useEntitlements();
+    const { level, off } = useAiPageState();
+    const path = usePathname();
+    const [open, setOpen] = useState(false);
+    const [mounted, setMounted] = useState(false);
+    const panelId = useId();
+    const launcher = useRef<HTMLButtonElement>(null);
+    const language = languageProp ?? services?.language ?? "en";
+    const t = useMemo(() => createAiTranslator(language), [language]);
+    useEffect(() => setMounted(true), []);
+
+    const hidden = off > 0 || isExamPath(path);
+    const inLevel = level !== null || looksLikeLevelPath(path);
+
+    useEffect(() => {
+        if (hidden) setOpen(false);
+    }, [hidden]);
+
+    useEffect(() => {
+        if (!open) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setOpen(false);
+                launcher.current?.focus();
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [open]);
+
+    if (!mounted || !services?.enabled || hidden) return null;
+
+    return (
+        <div data-ai-ignore="" className="contents">
+            {!open && (
+                <div className="fixed end-4 bottom-4 z-(--z-dropdown) sm:end-6 sm:bottom-6">
+                    <button
+                        ref={launcher}
+                        type="button"
+                        onClick={() => setOpen(true)}
+                        aria-expanded={false}
+                        aria-controls={panelId}
+                        className="btn-arcade btn-arcade-grape btn-arcade-sm">
+                        <Sparkles className="h-4 w-4" aria-hidden="true" />
+                        <span className="max-sm:sr-only">{inLevel ? t("launcherLevel") : t("launcher")}</span>
+                        {pro && inLevel && (
+                            <span
+                                className="bg-gm-lime absolute -end-1 -top-1 h-2.5 w-2.5 rounded-full"
+                                aria-hidden="true"
+                            />
+                        )}
+                    </button>
+                </div>
+            )}
+            {open && (
+                <section
+                    id={panelId}
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label={t("title")}
+                    className="gm-panel fixed inset-x-2 bottom-2 z-(--z-overlay) flex h-[min(42rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-[1.2rem] shadow-[0_18px_60px_rgb(0_0_0/0.5)] sm:inset-x-auto sm:end-6 sm:bottom-6 sm:h-[min(40rem,calc(100dvh-3rem))] sm:w-[25rem]">
+                    {pro ? (
+                        <Chat app={app} language={language} t={t} inLevel={inLevel} onClose={() => setOpen(false)} />
+                    ) : (
+                        <Locked t={t} onSignIn={onSignIn} onClose={() => setOpen(false)} />
+                    )}
+                </section>
+            )}
+        </div>
+    );
+}

@@ -3,7 +3,7 @@
 import { ProCheckout, ProSkinPicker, safeBackPath, useProAccess } from "@mastery/account/Pro";
 import { useAccountServices } from "@mastery/account/services";
 import { AppIcon } from "@mastery/app/AppIcon";
-import { ArrowLeft, BadgeCheck, Check, Gem, Heart, Palette, Sparkles } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Bot, Check, Gem, Heart, Palette, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -141,6 +141,7 @@ export function ProPage() {
                             {t("pro.extras.title")}
                         </h2>
                         <ul className="mt-4 grid gap-2.5">
+                            <Bullet icon={Bot}>{t("pro.extras.ai")}</Bullet>
                             <Bullet icon={Palette}>{t("pro.extras.skins")}</Bullet>
                             <Bullet icon={Gem}>{t("pro.extras.badge")}</Bullet>
                             <Bullet icon={Heart}>{t("pro.extras.perks")}</Bullet>
