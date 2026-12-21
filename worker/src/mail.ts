@@ -1,7 +1,7 @@
 /**
  * Account mail: confirming an address, resetting a password, the security notices that go with
  * them (password changed, address changed, account deleted) and a thank-you when Pro is bought.
- * Nothing else is ever sent: receipts come from Stripe, and there is no newsletter.
+ * Nothing else is ever sent: receipts come from Stripe's Link, and there is no newsletter.
  *
  * Sent through Cloudflare Email Service's `send_email` binding (`EMAIL`), from an address on a
  * domain onboarded there (`EMAIL_FROM`). Both are optional: without them the routes that need mail
@@ -38,6 +38,10 @@ function escapeHtml(value: string): string {
     return value.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 }
 
+/** Who sends every mail, with the address of the legal notice: the operator of Dev Mastery. */
+const OPERATOR_LINE =
+    "Dev Mastery · Mikkon Studios, Mika Stiebitz, Harmoniestraße 10, 90489 Nürnberg · https://devmastery.org/impressum/";
+
 function layout(lines: string[], action: { label: string; url: string } | null, footer: string): string {
     const body = lines.map(line => `<p style="margin:0 0 14px">${escapeHtml(line)}</p>`).join("");
     const button = action
@@ -45,15 +49,21 @@ function layout(lines: string[], action: { label: string; url: string } | null, 
         : "";
     return `<!doctype html><html><body style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#18181b;line-height:1.5;max-width:520px;margin:0 auto;padding:24px">
 <p style="font-weight:600;margin:0 0 20px">Dev Mastery</p>${body}${button}
-<p style="font-size:13px;color:#71717a;margin:0">${escapeHtml(footer)}</p></body></html>`;
+<p style="font-size:13px;color:#71717a;margin:0">${escapeHtml(footer)}</p>
+<p style="font-size:12px;color:#71717a;margin:16px 0 0">${escapeHtml(OPERATOR_LINE)}</p></body></html>`;
 }
 
 /** A mail of lines, an optional button and a footer, as text and HTML. */
-function compose(subject: string, lines: string[], action: { label: string; url: string } | null, footer: string): Mail {
+function compose(
+    subject: string,
+    lines: string[],
+    action: { label: string; url: string } | null,
+    footer: string,
+): Mail {
     const actionText = action ? `${action.label}: ${action.url}\n\n` : "";
     return {
         subject,
-        text: `${lines.join("\n\n")}\n\n${actionText}${footer}\n`,
+        text: `${lines.join("\n\n")}\n\n${actionText}${footer}\n\n${OPERATOR_LINE}\n`,
         html: layout(lines, action, footer),
     };
 }
@@ -95,7 +105,7 @@ const COPY = {
         proLines: (username: string) => [
             `Hi ${username},`,
             "thank you for buying Dev Mastery Pro. It is unlocked on your account now, in every app: the pro courses, the pro skins and your supporter badge in the hub.",
-            "Sign in with this account on any device and it is there. Your receipt comes from Stripe in a separate mail.",
+            "Sign in with this account on any device and it is there. Your receipt comes from Link, the service that sold it to you, in a separate mail.",
         ],
         proAction: "Open Dev Mastery",
         proFooter: "Questions or problems? Just reply to this mail.",
@@ -136,7 +146,7 @@ const COPY = {
         proLines: (username: string) => [
             `Hallo ${username},`,
             "danke, dass du Dev Mastery Pro gekauft hast. Es ist jetzt in deinem Konto freigeschaltet, in jeder App: die Pro-Kurse, die Pro-Skins und dein Supporter-Abzeichen im Hub.",
-            "Melde dich auf jedem Gerät mit diesem Konto an, dann ist es da. Den Beleg schickt dir Stripe in einer eigenen Mail.",
+            "Melde dich auf jedem Gerät mit diesem Konto an, dann ist es da. Den Beleg schickt dir Link, der Verkäufer, in einer eigenen Mail.",
         ],
         proAction: "Dev Mastery öffnen",
         proFooter: "Fragen oder Probleme? Antworte einfach auf diese Mail.",
@@ -149,7 +159,7 @@ export function verificationMail(language: MailLanguage, username: string, url: 
     const footer = copy.footer(hours);
     return {
         subject: copy.verifySubject,
-        text: `${lines.join("\n\n")}\n\n${copy.verifyAction}: ${url}\n\n${footer}\n`,
+        text: `${lines.join("\n\n")}\n\n${copy.verifyAction}: ${url}\n\n${footer}\n\n${OPERATOR_LINE}\n`,
         html: layout([...lines], { label: copy.verifyAction, url }, footer),
     };
 }
@@ -160,7 +170,7 @@ export function resetMail(language: MailLanguage, username: string, url: string,
     const footer = copy.footer(hours);
     return {
         subject: copy.resetSubject,
-        text: `${lines.join("\n\n")}\n\n${copy.resetAction}: ${url}\n\n${footer}\n`,
+        text: `${lines.join("\n\n")}\n\n${copy.resetAction}: ${url}\n\n${footer}\n\n${OPERATOR_LINE}\n`,
         html: layout([...lines], { label: copy.resetAction, url }, footer),
     };
 }
@@ -202,7 +212,7 @@ export async function sendMail(env: Env, to: string, mail: Mail): Promise<boolea
     try {
         await env.EMAIL.send({
             to,
-            from: { email: env.EMAIL_FROM, name: "Dev Mastery" },
+            from: { email: env.EMAIL_FROM, name: "Dev Mastery (Mikkon Studios)" },
             // Replies reach a person: the sender address itself takes no mail.
             ...(env.EMAIL_REPLY_TO?.includes("@") ? { replyTo: env.EMAIL_REPLY_TO } : {}),
             subject: mail.subject,

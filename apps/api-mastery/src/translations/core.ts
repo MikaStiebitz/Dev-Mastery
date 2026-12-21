@@ -30,7 +30,7 @@ export const coreEn = {
 
     "footer.tagline": "Learn how APIs talk: read requests and responses, then write your own.",
     "footer.privacy":
-        "Everything runs in your browser, including the practice server. No request leaves your device, and your progress stays here unless you sign in.",
+        "Everything runs in your browser, including the practice server. No request leaves your device (the AI tutor in Pro is the one exception, and only when you ask it), and your progress stays here unless you sign in.",
     "footer.nav": "Footer navigation",
     "footer.source": "Source code",
     "footer.imprint": "Imprint",
@@ -124,7 +124,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
 
     "footer.tagline": "Lerne, wie APIs miteinander reden: Requests und Antworten lesen, dann selbst schreiben.",
     "footer.privacy":
-        "Alles läuft in deinem Browser, auch der Übungsserver. Kein Request verlässt dein Gerät, und dein Fortschritt bleibt hier, solange du dich nicht anmeldest.",
+        "Alles läuft in deinem Browser, auch der Übungsserver. Kein Request verlässt dein Gerät (Ausnahme ist der KI-Tutor in Pro, und nur, wenn du ihn fragst), und dein Fortschritt bleibt hier, solange du dich nicht anmeldest.",
     "footer.nav": "Navigation im Fußbereich",
     "footer.source": "Quellcode",
     "footer.imprint": "Impressum",

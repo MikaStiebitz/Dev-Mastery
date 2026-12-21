@@ -143,7 +143,7 @@ describe.skipIf(sqlite === null)("Google sign-in", () => {
     it("creates an account on first sign-in, with Google's verified address, and signs in again", async () => {
         const first = await signIn();
         expect(first.status).toBe(200);
-        expect(first.body.username).toBe("Grace");
+        expect(first.body.username).toBe("learner");
         expect(typeof first.body.token).toBe("string");
 
         // The verifier went to Google, and the secret, and the same redirect URI.
@@ -159,21 +159,22 @@ describe.skipIf(sqlite === null)("Google sign-in", () => {
         });
 
         const second = await signIn();
-        expect(second.body.username).toBe("Grace");
+        expect(second.body.username).toBe("learner");
         expect(count(sqlite!, "SELECT COUNT(*) FROM users WHERE google_sub = 'g-1'")).toBe(1);
     });
 
     it("cannot be signed into with a password", async () => {
         await signIn();
-        const login = await call("POST", "/v1/auth/login", { env, body: { username: "Grace", password: "!none" } });
+        const login = await call("POST", "/v1/auth/login", { env, body: { username: "learner", password: "!none" } });
         expect(login.status).toBe(401);
     });
 
     it("picks another username when the name is taken", async () => {
+        await signIn(); // takes "learner"
         nextUser = { sub: "g-2", email: "other@example.org", given_name: "ada_google" };
         const reply = await signIn();
         expect(reply.status).toBe(200);
-        expect(reply.body.username).toMatch(/^ada_google\d{4}$/);
+        expect(reply.body.username).toMatch(/^learner\d{4}$/);
     });
 
     it("never signs into an existing account just because the address matches", async () => {
@@ -233,7 +234,7 @@ describe.skipIf(sqlite === null)("Google sign-in", () => {
         });
 
         it("refuses a Google account that already belongs to someone else", async () => {
-            await signIn(); // Grace, g-1
+            await signIn(); // learner, g-1
             const { fragment } = await roundTrip({ link: true, token: ada.token });
             expect(fragment.get("mastery-auth-error")).toBe("google_in_use");
         });

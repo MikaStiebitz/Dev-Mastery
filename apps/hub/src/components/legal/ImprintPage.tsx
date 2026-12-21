@@ -21,7 +21,9 @@ export function ImprintPage() {
                 </p>
                 <p>This notice covers devmastery.org with every app under it, gitmastery.me and sqlmastery.app.</p>
                 <h3>Responsible for the content according to § 18 (2) MStV</h3>
-                <p>{OPERATOR.name}, address as above.</p>
+                <p>
+                    {OPERATOR.name} ({OPERATOR.business}), address as above.
+                </p>
 
                 <h2>Consumer dispute resolution</h2>
                 <p>
@@ -75,7 +77,9 @@ export function ImprintPage() {
                 Dieses Impressum gilt für devmastery.org mit allen Apps darunter, für gitmastery.me und sqlmastery.app.
             </p>
             <h3>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h3>
-            <p>{OPERATOR.name}, Anschrift wie oben.</p>
+            <p>
+                {OPERATOR.name} ({OPERATOR.business}), Anschrift wie oben.
+            </p>
 
             <h2>Verbraucherstreitbeilegung</h2>
             <p>
