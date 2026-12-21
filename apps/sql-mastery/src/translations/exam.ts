@@ -74,7 +74,7 @@ const en = {
     "cert.img.completed": "has successfully completed",
     "cert.img.scope": "a course of {levels} hands-on SQL levels in {stages} stages, written in real SQLite,",
     "cert.img.exam": "and passed its timed final exam without hints, solving {solved} of {total} tasks.",
-    "cert.img.role": "Founder, SQL Mastery",
+    "cert.img.role": "Founder, Mikkon Studios",
     "cert.img.id": "Certificate ID {id}  ·  sqlmastery.app",
     "cert.img.badge1": "COURSE",
     "cert.img.badge2": "CERTIFICATE",
@@ -177,7 +177,7 @@ const de: Record<ExamKey, string> = {
     "cert.img.scope":
         "einen Kurs mit {levels} praktischen SQL-Leveln in {stages} Stufen, geschrieben in echtem SQLite,",
     "cert.img.exam": "und die Abschlussprüfung auf Zeit ohne Hinweise bestanden: {solved} von {total} Aufgaben gelöst.",
-    "cert.img.role": "Gründer, SQL Mastery",
+    "cert.img.role": "Gründer, Mikkon Studios",
     "cert.img.id": "Zertifikats-ID {id}  ·  sqlmastery.app",
     "cert.img.badge1": "KURS",
     "cert.img.badge2": "ZERTIFIKAT",

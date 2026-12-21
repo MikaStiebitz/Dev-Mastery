@@ -27,9 +27,9 @@ export default function ImpressumPage() {
                                 {language === "de" ? "Verantwortlich für den Inhalt:" : "Responsible for content:"}
                             </strong>
                             <br />
-                            Mika Stiebitz
-                            <br />
                             Mikkon Studios
+                            <br />
+                            {language === "de" ? "Inhaber" : "Owner"}: Mika Stiebitz
                             <br />
                             Harmoniestraße 10
                             <br />
@@ -46,6 +46,17 @@ export default function ImpressumPage() {
                             E-Mail: <a href="mailto:support@devmastery.org">support@devmastery.org</a>
                         </p>
                         <p>
+                            {language === "de"
+                                ? "Dieses Impressum gilt für gitmastery.me. Für devmastery.org und sqlmastery.app gilt dasselbe, siehe "
+                                : "This notice covers gitmastery.me. The same applies to devmastery.org and sqlmastery.app, see "}
+                            <a
+                                href="https://devmastery.org/impressum/"
+                                className="text-gm-cyan underline-offset-4 hover:underline">
+                                devmastery.org/impressum
+                            </a>
+                            .
+                        </p>
+                        <p>
                             <a href={PRIVACY_URL} className="text-gm-cyan underline-offset-4 hover:underline">
                                 {language === "de" ? "Datenschutzerklärung" : "Privacy policy"}
                             </a>
@@ -57,6 +68,12 @@ export default function ImpressumPage() {
                 <div className="text-gm-ink-soft mt-12 max-w-[68ch] space-y-5 leading-relaxed">
                     {language === "de" ? (
                         <>
+                            <h2 className="text-gm-ink text-xl font-bold sm:text-2xl">Verbraucherstreitbeilegung</h2>
+                            <p>
+                                Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer
+                                Verbraucherschlichtungsstelle teilzunehmen.
+                            </p>
+
                             <h2 className="text-gm-ink text-xl font-bold sm:text-2xl">Haftungsausschluss</h2>
 
                             <h3 className="text-gm-ink pt-3 text-lg font-bold">Haftung für Inhalte</h3>
@@ -90,6 +107,12 @@ export default function ImpressumPage() {
                         </>
                     ) : (
                         <>
+                            <h2 className="text-gm-ink text-xl font-bold sm:text-2xl">Consumer dispute resolution</h2>
+                            <p>
+                                We are neither willing nor obliged to take part in dispute resolution before a consumer
+                                arbitration board.
+                            </p>
+
                             <h2 className="text-gm-ink text-xl font-bold sm:text-2xl">Disclaimer</h2>
 
                             <h3 className="text-gm-ink pt-3 text-lg font-bold">Liability for Content</h3>

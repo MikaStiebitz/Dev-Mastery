@@ -217,13 +217,11 @@ describe("Google ID tokens", () => {
         expect(readIdToken(token({ ...base, email_verified: false }), clientId, "n0nce", now)?.email).toBeNull();
     });
 
-    it("derives usernames from the name, then the address, then a fallback", () => {
-        const names = usernameCandidates({ sub: "s", email: "zoë.k@example.org", name: "Zoë" }, () => 0.5);
-        expect(names[0]).toBe("Zoe");
-        expect(names[1]).toBe("Zoe5500");
-        expect(names).toContain("zoek");
-        expect(names.at(-1)).toMatch(/^learner\d{4}$/);
-        expect(usernameCandidates({ sub: "s", email: null, name: "李" })[0]).toBe("learner");
+    it("never derives a username from the Google name or address", () => {
+        const names = usernameCandidates(() => 0.5);
+        expect(names[0]).toBe("learner");
+        expect(names[1]).toBe("learner5500");
+        expect(names.every(name => /^learner\d{0,4}$/.test(name))).toBe(true);
     });
 
     it("makes the S256 challenge of RFC 7636's example", async () => {
