@@ -50,9 +50,9 @@ export function LegalShell({
 export function Address({ language }: { language: "de" | "en" }) {
     return (
         <p>
-            {OPERATOR.name}
-            <br />
             {OPERATOR.business}
+            <br />
+            {language === "de" ? "Inhaber" : "Owner"}: {OPERATOR.name}
             <br />
             {OPERATOR.street}
             <br />

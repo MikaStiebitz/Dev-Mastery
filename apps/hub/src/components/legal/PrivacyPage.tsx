@@ -21,9 +21,14 @@ function PrivacyDe() {
                 Diese Erklärung gilt für devmastery.org mit allen Apps darunter (zum Beispiel /git, /sql, /python), für
                 gitmastery.me und für sqlmastery.app. Kurz gesagt: Du kannst alles ohne Konto nutzen, dein Fortschritt
                 bleibt dann in deinem Browser, es gibt keine Werbung, keine Cookies und keine Tracker von Dritten.
+                Anbieter aller Apps ist Mikkon Studios.
             </p>
 
             <h2>1. Verantwortlicher</h2>
+            <p>
+                Verantwortlich ist Mika Stiebitz, der Dev Mastery als Kleingewerbe unter dem Namen Mikkon Studios
+                betreibt.
+            </p>
             <Address language="de" />
             <p>
                 E-Mail: <Mail />
@@ -37,6 +42,12 @@ function PrivacyDe() {
                 auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einem
                 sicheren, schnellen Angebot (Art. 6 Abs. 1 lit. f DSGVO). Beide Anbieter sind nach dem EU-US Data
                 Privacy Framework zertifiziert; zusätzlich gelten die EU-Standardvertragsklauseln.
+            </p>
+            <p>
+                Gegen Missbrauch begrenzen wir, wie oft von einer IP-Adresse aus Konten angelegt oder Anmeldungen
+                versucht werden. Das erledigt Cloudflare im Moment der Anfrage, die IP-Adresse wird dafür nicht bei uns
+                gespeichert. Gespeichert wird nur ein Zähler fehlgeschlagener Anmeldungen je Benutzername, ohne
+                IP-Adresse, bis eine erfolgreiche Anmeldung ihn löscht.
             </p>
 
             <h2>3. Speicher in deinem Browser</h2>
@@ -73,7 +84,7 @@ function PrivacyDe() {
                 Du brauchst keinen echten Namen. Wähle am besten einen Benutzernamen, der nicht auf dich schließen
                 lässt. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Die Daten
                 bleiben, bis du dein Konto löschst. Das geht jederzeit im Konto-Dialog und entfernt alles außer den
-                Kaufbelegen, die wir aus Steuergründen aufbewahren müssen (siehe Abschnitt 9).
+                Kaufbelegen, die wir aus Steuergründen aufbewahren müssen (siehe Abschnitt 10).
             </p>
             <h3>Bestenliste</h3>
             <p>
@@ -94,6 +105,13 @@ function PrivacyDe() {
                 eines Pro-Kaufs. Kein Newsletter, keine Werbung. Versendet werden die Mails über Cloudflare Email
                 Service. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, bei Sicherheitshinweisen auch lit. f.
             </p>
+            <h3>Schreibst du uns</h3>
+            <p>
+                Mails an <Mail /> leitet Cloudflare Email Routing an ein Postfach bei Google (Google Ireland Limited,
+                Gmail) weiter, das Mikkon Studios gehört. Wir nutzen deine Adresse und deine Nachricht nur, um zu
+                antworten, und löschen den Verlauf, wenn die Sache erledigt ist und keine Aufbewahrungspflicht besteht.
+                Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
+            </p>
 
             <h2>7. Anmeldung mit Google (freiwillig)</h2>
             <p>
@@ -106,15 +124,40 @@ function PrivacyDe() {
 
             <h2>8. Kauf von Pro</h2>
             <p>
-                Bezahlt wird über Stripe (Stripe Payments Europe, Ltd., Irland). Im Bezahlvorgang tritt Stripe als
-                Verkäufer auf und verarbeitet Zahlungsdaten, Rechnungsadresse und E-Mail für den Beleg in eigener
-                Verantwortung nach der Datenschutzerklärung von Stripe. Wir sehen keine Kartendaten. Wir speichern die
-                Stripe-Kundennummer, Betrag, Währung, Datum und Status des Kaufs, damit Pro an deinem Konto
-                freigeschaltet bleibt und Erstattungen zugeordnet werden können. Rechtsgrundlage ist Art. 6 Abs. 1 lit.
-                b DSGVO, für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO.
+                Bezahlt wird über Stripe Managed Payments (Stripe Payments Europe, Ltd., Irland, und verbundene
+                Unternehmen der Stripe-Gruppe, auch in den USA). Im Bezahlvorgang tritt Link, ein Dienst von Stripe, als
+                Verkäufer auf und verarbeitet Zahlungsdaten, Rechnungsadresse und E-Mail für Beleg und Support in
+                eigener Verantwortung nach der Datenschutzerklärung von Stripe und Link. Wir sehen keine Kartendaten.
+                Wir speichern die Stripe-Kundennummer, Betrag, Währung, Datum und Status des Kaufs, damit Pro an deinem
+                Konto freigeschaltet bleibt und Erstattungen zugeordnet werden können. Rechtsgrundlage ist Art. 6 Abs. 1
+                lit. b DSGVO, für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO.
+            </p>
+            <p>
+                Was Stripe und Link über dich speichern, kannst du dort einsehen und löschen lassen; wende dich dafür an
+                Link (link.com) oder Stripe. Löschst du dein Dev-Mastery-Konto, bleibt von deinem Kauf bei uns nur eine
+                Zeile ohne Bezug zu dir (Betrag, Datum, Status).
             </p>
 
-            <h2>9. Speicherdauer</h2>
+            <h2>9. KI-Tutor (Pro)</h2>
+            <p>
+                Wer Pro hat, kann den KI-Tutor fragen. Dann gehen deine Frage, der bisherige Verlauf des Gesprächs, der
+                sichtbare Text der Seite, auf der du gerade bist, und was du dort eingetippt hast (zum Beispiel deine
+                Abfrage oder deinen Befehl) an unseren Server und von dort an Cloudflare Workers AI (Cloudflare, Inc.),
+                wo ein Sprachmodell die Antwort erzeugt. Cloudflare verarbeitet das als unser Auftragsverarbeiter und
+                nutzt es nicht zum Trainieren von Modellen. Gib bitte keine persönlichen Daten in den Chat ein. Wir
+                speichern weder deine Fragen noch die Antworten, nur wie viele Fragen dein Konto an einem Tag gestellt
+                hat. Erklärungen, die nicht von deiner Eingabe abhängen, speichern wir bis zu 30 Tage für alle, damit
+                nicht jede dieselbe Erklärung neu erzeugt wird.
+            </p>
+            <p>
+                Diktieren und Sprachchat nutzen die Spracherkennung deines Browsers. Je nach Browser schickt der Browser
+                deine Aufnahme dafür an seinen Anbieter (zum Beispiel Google bei Chrome, Apple bei Safari); das
+                geschieht nach dessen Datenschutzerklärung. Kann dein Browser das nicht (zum Beispiel Firefox), geht die
+                Aufnahme an unseren Server und wird bei Cloudflare Workers AI in Text umgewandelt und danach verworfen.
+                Vorlesen erledigt dein Browser auf dem Gerät. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+            </p>
+
+            <h2>10. Speicherdauer</h2>
             <ul>
                 <li>Kontodaten: bis zur Löschung des Kontos.</li>
                 <li>Anmeldesitzungen: bis zur Abmeldung, längstens 90 Tage nach der letzten Nutzung.</li>
@@ -126,10 +169,11 @@ function PrivacyDe() {
                     Kaufdaten: so lange, wie steuer- und handelsrechtliche Pflichten es verlangen, in der Regel bis zu
                     zehn Jahre.
                 </li>
+                <li>KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, gemeinsame Erklärungen 30 Tage.</li>
                 <li>Server-Protokolle bei Cloudflare: wenige Tage.</li>
             </ul>
 
-            <h2>10. Deine Rechte</h2>
+            <h2>11. Deine Rechte</h2>
             <p>
                 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung,
                 Datenübertragbarkeit und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 15
@@ -140,10 +184,17 @@ function PrivacyDe() {
                 Landesamt für Datenschutzaufsicht, Promenade 18, 91522 Ansbach.
             </p>
 
-            <h2>11. Keine automatisierten Entscheidungen</h2>
+            <h2>12. Keine automatisierten Entscheidungen</h2>
             <p>Wir treffen keine automatisierten Entscheidungen und bilden keine Profile über dich.</p>
 
-            <h2>12. Änderungen</h2>
+            <h2>13. Links zu anderen Anbietern</h2>
+            <p>
+                Die Apps verlinken auf GitHub (Quellcode, GitHub Sponsors), Buy Me a Coffee und, im Rust-Kurs, auf den
+                Rust Playground. Erst wenn du einen dieser Links öffnest, bekommt der Anbieter Daten von dir, und dann
+                gilt dessen Datenschutzerklärung.
+            </p>
+
+            <h2>14. Änderungen</h2>
             <p>
                 Ändern sich die Apps oder die eingesetzten Dienste, passen wir diese Erklärung an. Es gilt die Fassung,
                 die hier steht.
@@ -161,10 +212,14 @@ function PrivacyEn() {
             <p>
                 This policy covers devmastery.org with every app under it (for example /git, /sql, /python),
                 gitmastery.me and sqlmastery.app. In short: you can use everything without an account, your progress
-                then stays in your browser, and there are no ads, no cookies and no third-party trackers.
+                then stays in your browser, and there are no ads, no cookies and no third-party trackers. Every app is
+                offered by Mikkon Studios.
             </p>
 
             <h2>1. Controller</h2>
+            <p>
+                The controller is Mika Stiebitz, who runs Dev Mastery as a small business under the name Mikkon Studios.
+            </p>
             <Address language="en" />
             <p>
                 Email: <Mail />
@@ -177,6 +232,11 @@ function PrivacyEn() {
                 process technical data such as IP address, time, requested address and browser identification. The legal
                 basis is our legitimate interest in a secure, fast service (Art. 6 (1) (f) GDPR). Both providers are
                 certified under the EU-US Data Privacy Framework; the EU standard contractual clauses apply as well.
+            </p>
+            <p>
+                To prevent abuse we limit how often accounts are created or sign-ins are tried from one IP address.
+                Cloudflare does this at the moment of the request; we do not store the IP address for it. We only store
+                a counter of failed sign-ins per username, without an IP address, until a successful sign-in clears it.
             </p>
 
             <h2>3. Storage in your browser</h2>
@@ -211,7 +271,7 @@ function PrivacyEn() {
                 You do not need a real name; best pick a username that does not identify you. The legal basis is the
                 performance of the contract of use (Art. 6 (1) (b) GDPR). The data stays until you delete your account,
                 which you can do at any time in the account dialog. That removes everything except the purchase records
-                we have to keep for tax reasons (see section 9).
+                we have to keep for tax reasons (see section 10).
             </p>
             <h3>Leaderboards</h3>
             <p>
@@ -231,6 +291,13 @@ function PrivacyEn() {
                 advertising. The mails are sent with Cloudflare Email Service. The legal basis is Art. 6 (1) (b) GDPR,
                 for security notices also (f).
             </p>
+            <h3>When you write to us</h3>
+            <p>
+                Mails to <Mail /> are forwarded by Cloudflare Email Routing to a mailbox at Google (Google Ireland
+                Limited, Gmail) that belongs to Mikkon Studios. We use your address and your message only to reply, and
+                delete the conversation when the matter is settled and no retention duty applies. The legal basis is
+                Art. 6 (1) (b) and (f) GDPR.
+            </p>
 
             <h2>7. Sign in with Google (optional)</h2>
             <p>
@@ -242,15 +309,39 @@ function PrivacyEn() {
 
             <h2>8. Buying Pro</h2>
             <p>
-                Payment is handled by Stripe (Stripe Payments Europe, Ltd., Ireland). In the checkout Stripe acts as the
-                seller and processes payment details, billing address and the email for the receipt under its own
-                responsibility, as described in Stripe's privacy policy. We never see card details. We store the Stripe
-                customer number and the amount, currency, date and status of the purchase, so Pro stays unlocked on your
-                account and refunds can be matched. The legal basis is Art. 6 (1) (b) GDPR, for keeping the records Art.
-                6 (1) (c) GDPR.
+                Payment is handled by Stripe Managed Payments (Stripe Payments Europe, Ltd., Ireland, and affiliated
+                companies of the Stripe group, also in the USA). In the checkout, Link, a Stripe service, acts as the
+                seller and processes payment details, billing address and the email for receipt and support under its
+                own responsibility, as described in the privacy policy of Stripe and Link. We never see card details. We
+                store the Stripe customer number and the amount, currency, date and status of the purchase, so Pro stays
+                unlocked on your account and refunds can be matched. The legal basis is Art. 6 (1) (b) GDPR, for keeping
+                the records Art. 6 (1) (c) GDPR.
+            </p>
+            <p>
+                You can see and have deleted what Stripe and Link hold about you with them (link.com) or Stripe. If you
+                delete your Dev Mastery account, all that stays of your purchase with us is one row with no link to you
+                (amount, date, status).
             </p>
 
-            <h2>9. How long we keep data</h2>
+            <h2>9. AI tutor (Pro)</h2>
+            <p>
+                With Pro you can ask the AI tutor. Your question, the conversation so far, the visible text of the page
+                you are on and what you typed there (your query or command, for example) then go to our server and on to
+                Cloudflare Workers AI (Cloudflare, Inc.), where a language model writes the answer. Cloudflare processes
+                this as our processor and does not use it to train models. Please do not type personal data into the
+                chat. We store neither your questions nor the answers, only how many questions your account asked on a
+                day. Explanations that do not depend on what you typed are kept for up to 30 days for everyone, so the
+                same explanation is not generated again for each person.
+            </p>
+            <p>
+                Dictation and voice chat use your browser's speech recognition. Depending on the browser, it sends the
+                recording to its maker for that (Google for Chrome, Apple for Safari, for example), under their privacy
+                policy. If your browser cannot do it (Firefox, for example), the recording goes to our server, is turned
+                into text at Cloudflare Workers AI and then discarded. Reading answers aloud happens in your browser on
+                the device. The legal basis is Art. 6 (1) (b) GDPR.
+            </p>
+
+            <h2>10. How long we keep data</h2>
             <ul>
                 <li>Account data: until the account is deleted.</li>
                 <li>Sign-in sessions: until you sign out, at most 90 days after the last use.</li>
@@ -258,10 +349,11 @@ function PrivacyEn() {
                     Password reset links: one hour, email confirmation links: 48 hours. After that they no longer work.
                 </li>
                 <li>Purchase records: as long as tax and commercial law require, usually up to ten years.</li>
+                <li>AI tutor: the count of questions per day until the next day, shared explanations 30 days.</li>
                 <li>Server logs at Cloudflare: a few days.</li>
             </ul>
 
-            <h2>10. Your rights</h2>
+            <h2>11. Your rights</h2>
             <p>
                 You have the right of access, rectification, erasure, restriction of processing, data portability and to
                 object to processing based on legitimate interests (Art. 15 to 21 GDPR). Write to <Mail />; we answer
@@ -272,10 +364,17 @@ function PrivacyEn() {
                 Protection Supervision (BayLDA), Promenade 18, 91522 Ansbach, Germany.
             </p>
 
-            <h2>11. No automated decisions</h2>
+            <h2>12. No automated decisions</h2>
             <p>We make no automated decisions and build no profiles about you.</p>
 
-            <h2>12. Changes</h2>
+            <h2>13. Links to other providers</h2>
+            <p>
+                The apps link to GitHub (source code, GitHub Sponsors), Buy Me a Coffee and, in the Rust course, the
+                Rust Playground. Only when you open one of these links does that provider receive data from you, and its
+                own privacy policy applies then.
+            </p>
+
+            <h2>14. Changes</h2>
             <p>
                 When the apps or the services they use change, we update this policy. The version on this page applies.
             </p>

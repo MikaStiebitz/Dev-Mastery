@@ -36,7 +36,8 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "support.openSource": "**Quelloffen:** der ganze Code bleibt auf GitHub einsehbar",
     "support.github": "GitHub Sponsors",
     "support.coffee": "Einen Kaffee spendieren",
-    "support.note": "Ganz freiwillig. Git und SQL Mastery und die Einsteiger- und Fortgeschrittenen-Kurse bleiben so oder so kostenlos.",
+    "support.note":
+        "Ganz freiwillig. Git und SQL Mastery und die Einsteiger- und Fortgeschrittenen-Kurse bleiben so oder so kostenlos.",
     "support.dialog.close": "Schließen",
     "support.redeem.toggle": "Ich unterstütze schon: Code eingeben",
     "support.redeem.label": "Dein Unterstützer-Code",
@@ -44,16 +45,20 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "support.redeem.checking": "Wird geprüft…",
     "support.redeem.hint": "Der Code aus deiner Dankes-Mail. Er gilt in jeder Mastery-App.",
     "support.redeem.error.invalid": "Der Code sieht nicht richtig aus. Kopier ihn noch einmal aus der Mail.",
-    "support.redeem.error.unsupported": "Dieser Browser kann den Code nicht prüfen. Versuch es mit einem aktuellen Chrome, Firefox oder Safari.",
-    "support.redeem.error.storage": "Der Code stimmt, aber dieser Browser lässt uns ihn nicht speichern (privater Modus?).",
+    "support.redeem.error.unsupported":
+        "Dieser Browser kann den Code nicht prüfen. Versuch es mit einem aktuellen Chrome, Firefox oder Safari.",
+    "support.redeem.error.storage":
+        "Der Code stimmt, aber dieser Browser lässt uns ihn nicht speichern (privater Modus?).",
     "support.thanks.title": "Danke für deine Unterstützung!",
     "support.thanks.title.named": "Danke, {name}!",
     "support.thanks.lead": "Du hältst Dev Mastery am Laufen. Dein Code gilt in jeder Mastery-App.",
     "support.thanks.more": "Magst du noch einmal geben?",
     "support.thanks.forget": "Meinen Code auf diesem Gerät vergessen",
     "support.nudge.title": "Gefällt dir Dev Mastery?",
-    "support.nudge.body.early": "Du hast schon {count} Level gelöst. Wenn dir die Apps helfen, hält ein kleiner Kaffee sie am Laufen.",
-    "support.nudge.body.late": "{count} gelöste Level: Dir gefällt es hier offensichtlich. Ein kleiner Kaffee hält die Apps am Laufen.",
+    "support.nudge.body.early":
+        "Du hast schon {count} Level gelöst. Wenn dir die Apps helfen, hält ein kleiner Kaffee sie am Laufen.",
+    "support.nudge.body.late":
+        "{count} gelöste Level: Dir gefällt es hier offensichtlich. Ein kleiner Kaffee hält die Apps am Laufen.",
     "support.nudge.later": "Vielleicht später",
     "support.nudge.already": "Ich unterstütze schon",
     "support.nudge.note": "Diese Frage kommt selten wieder, und nie, während du spielst.",
@@ -100,19 +105,23 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",
     "agentic.pitch":
         "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
-    "agentic.facts": "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 4 Kurse · Tool-Verzeichnis · Prüfung + Zertifikat",
+    "agentic.facts":
+        "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 4 Kurse · Tool-Verzeichnis · Prüfung + Zertifikat",
     "robotics.pitch":
         "Die Theorie hinter Robotern zum Anfassen: Widerstände für echte Schaltungen wählen, eine H-Brücke schalten, Koordinatensysteme drehen, einen Roboterarm steuern und seine inverse Kinematik lösen, einen Radroboter programmieren und einen PID-Regler an einer Live-Simulation einstellen. Mit eingebautem Taschenrechner für die Mathe.",
-    "robotics.facts": "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",
+    "robotics.facts":
+        "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",
     "network.pitch":
         "Baue Netzwerke im Browser: Tippe Befehle in simulierte Router und Switches, schließe PCs an, richte VLANs, Trunks, OSPF, DHCP, ACLs und NAT ein und sieh, wie sich die Topologie ändert. Jedes Lab wird am laufenden Netz geprüft, und Subnetting-Drills üben die Rechnerei, bis sie sitzt.",
-    "network.facts": "Simulierte Router- und Switch-Konsolen · Live-Topologie · Subnetting-Drills · 3 Kurse · Prüfung + Zertifikat",
+    "network.facts":
+        "Simulierte Router- und Switch-Konsolen · Live-Topologie · Subnetting-Drills · 3 Kurse · Prüfung + Zertifikat",
     "api.pitch":
         "Schicke echt wirkende HTTP-Requests an einen Übungsserver, der in deinem Browser läuft. Lies Statuscodes, Header und JSON, melde dich mit Tokens an, blättere durch Listen, gehe mit Retries und Webhooks um und frage mit GraphQL genau die Daten ab, die du brauchst. Aufgaben werden gegen die Daten des Servers geprüft, ein versteckter zweiter Datensatz entlarvt abgeschriebene Antworten.",
     "api.facts": "Übungsserver im Browser · Request und Antwort nebeneinander · 3 Kurse · Prüfung + Zertifikat",
 
     "next.title": "Bald im Automaten",
-    "next.intro": "Die nächsten Apps sind unterwegs. Sie kommen genau hierher, auf devmastery.org, mit demselben Konto.",
+    "next.intro":
+        "Die nächsten Apps sind unterwegs. Sie kommen genau hierher, auf devmastery.org, mit demselben Konto.",
     "next.idea": "Kommt",
 
     "progress.title": "Dein Fortschritt",
@@ -124,8 +133,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "account.title": "Dein Konto",
     "account.intro":
         "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an, dann bist du in jeder App auf dieser Seite angemeldet.",
-    "account.sharedNote":
-        "Du hast schon ein Konto aus einer der Apps? Melde dich hier einfach damit an.",
+    "account.sharedNote": "Du hast schon ein Konto aus einer der Apps? Melde dich hier einfach damit an.",
     "account.signedInAs": "Angemeldet als {name}",
     "account.adoptNote": "Jede App auf devmastery.org nutzt diese Anmeldung automatisch.",
     "account.gitNote":
@@ -193,6 +201,8 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.free.courses": "Die Einsteiger- und Fortgeschrittenen-Kurse in jeder App, mit Prüfungen und Zertifikaten",
     "pro.free.account": "Dein Konto, der Fortschritts-Sync und die Bestenlisten",
     "pro.extras.title": "Außerdem mit Pro",
+    "pro.extras.ai":
+        "Ein KI-Tutor in jeder App: Tipps passend zu deinem Versuch, nie die fertige Lösung. Mit Chat auf jeder Seite, Diktieren und Sprachchat (30 Fragen am Tag)",
     "pro.extras.skins": "Fünf Skins, die jede App umfärben. Such dir unten oder im Konto einen aus.",
     "pro.extras.badge": "Ein Supporter-Abzeichen an deinem Konto im Hub",
     "pro.extras.perks": "Die Supporter-Extras in Git und SQL Mastery: der Barista-Look, der Kaffee-Befehl und der Rest",

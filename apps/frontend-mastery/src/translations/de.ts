@@ -62,7 +62,7 @@ export const de: Record<TranslationKey, string> = {
         "Baue ein Bild nur mit CSS nach. Pixel-Treffer, eine Größe zum Unterbieten und bis zu drei Sterne.",
     "home.feature.local.title": "Gehört dir",
     "home.feature.local.text":
-        "Der Fortschritt wird zuerst auf deinem Gerät gespeichert. Ein Konto hältst du jederzeit nachträglich synchron. Dein Code verlässt die Seite nie.",
+        "Der Fortschritt wird zuerst auf deinem Gerät gespeichert. Ein Konto hältst du jederzeit nachträglich synchron. Dein Code bleibt auf der Seite, außer du fragst den KI-Tutor (Pro).",
 
     "course.progress": "{done} von {total}",
     "course.locked": "Schließe zuerst den Kurs davor ab oder öffne diesen vorzeitig.",

@@ -25,7 +25,11 @@
         "./AccountExtras": "./src/ui/AccountExtras.tsx",
         "./Pro": "./src/ui/Pro.tsx",
         "./services": "./src/services.tsx",
-        "./skins": "./src/skins.ts"
+        "./skins": "./src/skins.ts",
+        "./ai": "./src/ai.ts",
+        "./aiContext": "./src/aiContext.ts",
+        "./AiAssistant": "./src/ui/AiAssistant.tsx",
+        "./speech": "./src/speech.ts"
     },
     "scripts": {
         "test": "vitest",

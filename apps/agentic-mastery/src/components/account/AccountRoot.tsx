@@ -5,6 +5,7 @@ import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { useAccount } from "@mastery/account/AuthProvider";
 import { createAccountClient } from "@mastery/account/client";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
+import { AiAssistant } from "@mastery/account/AiAssistant";
 import { useMemo, type ReactNode } from "react";
 
 import { agenticApp } from "~/app.config";
@@ -41,6 +42,7 @@ export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children:
             <AccountDialogProvider>
                 <ExtrasSync baseUrl={baseUrl} />
                 {children}
+                <AiAssistant app="agentic" />
             </AccountDialogProvider>
         </AuthProvider>
     );

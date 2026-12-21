@@ -4,6 +4,7 @@ import { createAccountClient, type LevelProgressSource } from "@mastery/account"
 import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
+import { AiAssistant } from "@mastery/account/AiAssistant";
 import { useMemo, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -51,6 +52,7 @@ export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children:
             <AccountDialogProvider>
                 <ExtrasSync baseUrl={baseUrl} />
                 {children}
+                <AiAssistant app="sql" />
             </AccountDialogProvider>
         </AuthProvider>
     );
