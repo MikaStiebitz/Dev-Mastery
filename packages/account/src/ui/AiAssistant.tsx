@@ -1,6 +1,17 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+    Fragment,
+    useCallback,
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type CSSProperties,
+    type ReactNode,
+} from "react";
 import {
     AudioLines,
     BookOpen,
@@ -274,7 +285,19 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
     useEffect(() => {
         list.current?.scrollTo({ top: list.current.scrollHeight });
     }, [entries, busy]);
-    useEffect(() => field.current?.focus(), []);
+    // Phones get the keyboard only when they tap the field, not as soon as the panel opens.
+    useEffect(() => {
+        if (window.matchMedia?.("(min-width: 640px)").matches) field.current?.focus();
+    }, []);
+    // The field grows with what is typed (up to its max height) and drops back to one line when empty.
+    useLayoutEffect(() => {
+        const el = field.current;
+        if (!el) return;
+        el.style.height = "";
+        if (!draft) return;
+        const border = el.offsetHeight - el.clientHeight;
+        el.style.height = `${el.scrollHeight + border}px`;
+    }, [draft]);
 
     useEffect(() => {
         let live = true;
@@ -560,7 +583,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                         <div key={entry.id} className="flex justify-end">
                             <p
                                 className={cn(
-                                    "bg-gm-grape text-gm-ink max-w-[85%] rounded-2xl rounded-ee-md px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                                    "bg-gm-grape text-gm-ink max-w-[85%] min-w-0 rounded-2xl rounded-ee-md px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
                                     entry.action && "bg-gm-deep border-gm-line border-2 italic",
                                 )}>
                                 <span className="sr-only">{t("you")}: </span>
@@ -571,7 +594,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                         <div key={entry.id} className="flex flex-col items-start gap-1">
                             <div
                                 className={cn(
-                                    "gm-inset text-gm-ink-soft max-w-[92%] rounded-ss-md px-3.5 py-2.5 text-sm leading-relaxed",
+                                    "gm-inset text-gm-ink-soft max-w-[92%] min-w-0 rounded-ss-md px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]",
                                     entry.error && "border-gm-coral-edge text-gm-coral",
                                 )}>
                                 <span className="sr-only">{t("tutor")}: </span>
@@ -614,7 +637,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
 
             <div className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
                 {(inLevel || entries.length === 0) && (
-                    <div className="gm-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
+                    <div className="flex flex-wrap gap-2">
                         {inLevel ? (
                             <>
                                 <QuickAction
@@ -672,7 +695,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                         void send("chat", draft);
                     }}>
                     <label className="sr-only" htmlFor={`${logId}-field`}>
-                        {inLevel ? t("placeholderLevel") : t("placeholder", { subject })}
+                        {inLevel ? t("placeholderLevel") : t("fieldLabel", { subject })}
                     </label>
                     <textarea
                         id={`${logId}-field`}
@@ -687,8 +710,8 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                                 void send("chat", draft);
                             }
                         }}
-                        placeholder={inLevel ? t("placeholderLevel") : t("placeholder", { subject })}
-                        className="gm-field gm-scroll max-h-32 min-h-11 flex-1 resize-none py-2.5 text-sm"
+                        placeholder={inLevel ? t("placeholderLevel") : t("placeholder")}
+                        className="gm-field gm-scroll h-11 max-h-32 min-h-11 min-w-0 flex-1 resize-none py-2.5 text-base leading-5 placeholder:truncate"
                     />
                     {speechInput && (
                         <Button
@@ -753,8 +776,8 @@ function QuickAction({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="border-gm-line bg-gm-void text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 disabled:opacity-50">
-            <Icon className="text-gm-gold h-3.5 w-3.5" aria-hidden="true" />
+            className="border-gm-line bg-gm-void text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-start text-xs font-semibold transition-colors focus-visible:outline-2 disabled:opacity-50">
+            <Icon className="text-gm-gold h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {label}
         </button>
     );
@@ -852,6 +875,40 @@ export interface AiAssistantProps {
 }
 
 /** The tutor's button and panel. Mount once per app, inside the account services. */
+/**
+ * On phones the on-screen keyboard shrinks only the visual viewport, so a panel pinned to the
+ * layout viewport ends up behind the keyboard. Keep it inside the visible part instead.
+ */
+function usePhonePanelBox(active: boolean): CSSProperties | undefined {
+    const [box, setBox] = useState<CSSProperties>();
+    useEffect(() => {
+        const viewport = window.visualViewport;
+        if (!active || !viewport || !window.matchMedia) {
+            setBox(undefined);
+            return;
+        }
+        const phone = window.matchMedia("(max-width: 639px)");
+        const update = () => {
+            if (!phone.matches || viewport.scale > 1.01) {
+                setBox(undefined);
+                return;
+            }
+            const height = Math.min(viewport.height - 16, 672);
+            setBox({ top: viewport.offsetTop + viewport.height - 8 - height, bottom: "auto", height });
+        };
+        update();
+        viewport.addEventListener("resize", update);
+        viewport.addEventListener("scroll", update);
+        phone.addEventListener("change", update);
+        return () => {
+            viewport.removeEventListener("resize", update);
+            viewport.removeEventListener("scroll", update);
+            phone.removeEventListener("change", update);
+        };
+    }, [active]);
+    return box;
+}
+
 export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssistantProps) {
     const services = useOptionalAccountServices();
     const { pro } = useEntitlements();
@@ -867,6 +924,7 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
 
     const hidden = off > 0 || isExamPath(path);
     const inLevel = level !== null || looksLikeLevelPath(path);
+    const phoneBox = usePhonePanelBox(open);
 
     useEffect(() => {
         if (hidden) setOpen(false);
@@ -919,6 +977,7 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                     role="dialog"
                     aria-modal="false"
                     aria-label={t("title")}
+                    style={phoneBox}
                     className="gm-panel fixed inset-x-2 bottom-2 z-(--z-overlay) flex h-[min(42rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-[1.2rem] shadow-[0_18px_60px_rgb(0_0_0/0.5)] sm:inset-x-auto sm:end-6 sm:bottom-6 sm:h-[min(40rem,calc(100dvh-3rem))] sm:w-[25rem]">
                     {pro ? (
                         <Chat app={app} language={language} t={t} inLevel={inLevel} onClose={() => setOpen(false)} />
