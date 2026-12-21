@@ -83,6 +83,7 @@ export function Footer() {
                 <p className="font-code text-gm-ink-dim text-xs" suppressHydrationWarning>
                     <span className="text-gm-cyan">$</span> devmastery --version {new Date().getFullYear()}
                 </p>
+                <p className="text-gm-ink-dim mt-2 text-xs">© Mikkon Studios</p>
             </div>
         </footer>
     );

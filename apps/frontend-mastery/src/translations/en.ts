@@ -59,7 +59,7 @@ export const en = {
     "home.feature.battles.text": "Rebuild a picture with CSS alone. Pixel match, a size to beat and up to three stars.",
     "home.feature.local.title": "Yours to keep",
     "home.feature.local.text":
-        "Progress is saved on your device first. Add an account any time to keep it in sync. Your code never leaves the page.",
+        "Progress is saved on your device first. Add an account any time to keep it in sync. Your code stays on the page, unless you ask the AI tutor (Pro).",
 
     "course.progress": "{done} of {total}",
     "course.locked": "Finish the course before it first, or open this one early.",

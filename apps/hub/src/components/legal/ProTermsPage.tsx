@@ -21,18 +21,19 @@ function TermsDe() {
             <h2>1. Worum es geht</h2>
             <p>
                 Dev Mastery Pro ist ein einmaliger Kauf für dein Dev-Mastery-Konto. Angeboten wird Pro von{" "}
-                {OPERATOR.name}({OPERATOR.business}), siehe <a href="/impressum/">Impressum</a>. Die Apps selbst bleiben
-                ohne Pro nutzbar: Git Mastery und SQL Mastery komplett, die anderen Apps bis auf die als Pro markierten
-                Kurse.
+                {OPERATOR.business} (Inhaber: {OPERATOR.name}), siehe <a href="/impressum/">Impressum</a>. Die Apps
+                selbst bleiben ohne Pro nutzbar: Git Mastery und SQL Mastery komplett, die anderen Apps bis auf die als
+                Pro markierten Kurse.
             </p>
 
             <h2>2. Kauf und Bezahlung</h2>
             <p>
-                Bezahlt wird über Stripe. Im Bezahlvorgang tritt Stripe (über seinen Dienst Link) als Verkäufer auf,
-                berechnet den Preis einschließlich Umsatzsteuer, stellt den Beleg aus und informiert dich dort über
-                Widerrufs- und Erstattungsrechte. Dafür gelten zusätzlich die Bedingungen von Stripe, die du im
-                Bezahlvorgang siehst. Der Preis steht auf der <a href="/pro/">Pro-Seite</a> und enthält die
-                Umsatzsteuer. Es ist kein Abo: Es fällt nur der eine Betrag an.
+                Bezahlt wird über Stripe Managed Payments. Im Bezahlvorgang tritt Link, ein Dienst von Stripe, als
+                Verkäufer auf, berechnet den Preis einschließlich Umsatzsteuer, stellt den Beleg aus und informiert dich
+                dort über Widerrufs- und Erstattungsrechte. Dafür gelten zusätzlich die Bedingungen von Stripe und Link,
+                die du im Bezahlvorgang siehst. Auf dem Kontoauszug steht die Buchung als „LINK.COM*“ mit unserem Namen.
+                Der Preis steht auf der <a href="/pro/">Pro-Seite</a> und enthält die Umsatzsteuer. Es ist kein Abo: Es
+                fällt nur der eine Betrag an.
             </p>
 
             <h2>3. Was Pro enthält</h2>
@@ -57,8 +58,8 @@ function TermsDe() {
             <p>
                 Pro gehört zu dem Konto, mit dem du kaufst, und gilt auf jedem Gerät, auf dem du angemeldet bist. Es ist
                 nicht übertragbar. Pro gilt ohne zeitliche Begrenzung, solange Dev Mastery betrieben wird. Sollten wir
-                Dev Mastery einstellen, kündigen wir das mindestens drei Monate vorher auf dieser Seite und per E-Mail
-                an die hinterlegte Adresse an.
+                Dev Mastery einstellen, kündigen wir das mindestens drei Monate vorher auf dieser Seite und, wenn du
+                eine E-Mail-Adresse hinterlegt hast, per E-Mail an.
             </p>
             <p>
                 Löschst du dein Konto, endet auch Pro. Die Kaufbelege bewahren wir aus Steuergründen auf, siehe{" "}
@@ -67,9 +68,10 @@ function TermsDe() {
 
             <h2>5. Widerruf und Erstattung</h2>
             <p>
-                Dein gesetzliches Widerrufsrecht und wann es bei digitalen Inhalten erlischt, erklärt dir Stripe im
+                Dein gesetzliches Widerrufsrecht und wann es bei digitalen Inhalten erlischt, erklärt dir Link im
                 Bezahlvorgang und auf dem Beleg. Unabhängig davon: Passt Pro nicht für dich, schreib uns innerhalb von
-                14 Tagen nach dem Kauf an <Mail />, und du bekommst den vollen Preis zurück, ohne Begründung.
+                14 Tagen nach dem Kauf an <Mail />, und du bekommst den vollen Preis zurück, ohne Begründung. Du kannst
+                dich auch an den Support von Link wenden (link.com).
             </p>
             <p>Mit einer vollen Erstattung oder einer Rückbuchung endet Pro am Konto.</p>
 
@@ -88,7 +90,7 @@ function TermsDe() {
 
             <h2>8. Kontakt</h2>
             <p>
-                Fragen zu Pro, zu einem Kauf oder einer Erstattung: <Mail />.
+                Fragen zu Pro, zu einem Kauf oder einer Erstattung: <Mail /> ({OPERATOR.business}).
             </p>
         </LegalShell>
     );
@@ -102,16 +104,18 @@ function TermsEn() {
             note="A translation of the German terms; the German text is the binding one.">
             <h2>1. What this is about</h2>
             <p>
-                Dev Mastery Pro is a one-time purchase for your Dev Mastery account. Pro is offered by {OPERATOR.name} (
-                {OPERATOR.business}), see the <a href="/impressum/">legal notice</a>. The apps stay usable without Pro:
-                Git Mastery and SQL Mastery completely, the other apps except for the courses marked Pro.
+                Dev Mastery Pro is a one-time purchase for your Dev Mastery account. Pro is offered by{" "}
+                {OPERATOR.business} ( owner: {OPERATOR.name}), see the <a href="/impressum/">legal notice</a>. The apps
+                stay usable without Pro: Git Mastery and SQL Mastery completely, the other apps except for the courses
+                marked Pro.
             </p>
 
             <h2>2. Buying and paying</h2>
             <p>
-                Payment is handled by Stripe. In the checkout Stripe (through its Link service) acts as the seller,
-                charges the price including VAT, issues the receipt and tells you there about your rights of withdrawal
-                and refunds. Stripe's terms, shown in the checkout, apply to that as well. The price is on the{" "}
+                Payment is handled by Stripe Managed Payments. In the checkout, Link, a Stripe service, acts as the
+                seller, charges the price including VAT, issues the receipt and tells you there about your rights of
+                withdrawal and refunds. The terms of Stripe and Link, shown in the checkout, apply to that as well. On
+                your bank statement the charge appears as “LINK.COM*” followed by our name. The price is on the{" "}
                 <a href="/pro/">Pro page</a> and includes VAT. It is not a subscription: you pay the one amount only.
             </p>
 
@@ -137,7 +141,8 @@ function TermsEn() {
             <p>
                 Pro belongs to the account you buy it with and works on every device where you are signed in. It cannot
                 be transferred. Pro has no time limit and lasts as long as Dev Mastery runs. Should we shut Dev Mastery
-                down, we announce it at least three months ahead on this page and by email to the address on file.
+                down, we announce it at least three months ahead on this page and, if you added an email address, by
+                email.
             </p>
             <p>
                 Deleting your account ends Pro too. We keep the purchase records for tax reasons, see{" "}
@@ -146,9 +151,10 @@ function TermsEn() {
 
             <h2>5. Withdrawal and refunds</h2>
             <p>
-                Stripe explains your statutory right of withdrawal, and when it ends for digital content, in the
-                checkout and on the receipt. Apart from that: if Pro is not right for you, write to <Mail /> within 14
-                days of the purchase and you get the full price back, no reason needed.
+                Link explains your statutory right of withdrawal, and when it ends for digital content, in the checkout
+                and on the receipt. Apart from that: if Pro is not right for you, write to <Mail /> within 14 days of
+                the purchase and you get the full price back, no reason needed. You can also contact Link's support
+                (link.com).
             </p>
             <p>A full refund or a chargeback ends Pro on the account.</p>
 
@@ -166,7 +172,7 @@ function TermsEn() {
 
             <h2>8. Contact</h2>
             <p>
-                Questions about Pro, a purchase or a refund: <Mail />.
+                Questions about Pro, a purchase or a refund: <Mail /> ({OPERATOR.business}).
             </p>
         </LegalShell>
     );

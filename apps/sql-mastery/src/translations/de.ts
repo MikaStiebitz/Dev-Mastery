@@ -34,7 +34,7 @@ export const de: Record<TranslationKey, string> = {
     "nav.xp": "{xp} XP",
 
     "footer.tagline": "Lerne SQL, indem du es schreibst. Echtes SQLite, direkt im Browser.",
-    "footer.privacy": "Jede Abfrage läuft auf deinem Gerät. Nichts, was du tippst, wird verschickt.",
+    "footer.privacy": "Jede Abfrage läuft auf deinem Gerät. Nichts, was du tippst, wird verschickt, außer an den KI-Tutor (Pro), wenn du ihn fragst.",
     "footer.source": "Quellcode",
     "footer.engine": "SQLite {version} (WebAssembly)",
     "footer.nav": "Fußzeile",

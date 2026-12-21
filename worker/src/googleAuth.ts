@@ -181,26 +181,18 @@ export function readIdToken(idToken: unknown, clientId: string, nonce: string, n
     return { sub: claims.sub, email: email && email.length <= 254 ? email : null, name };
 }
 
-/** Username candidates for a new account: the given name, then the address, then "learner". */
-export function usernameCandidates(identity: GoogleIdentity, random: () => number = Math.random): string[] {
-    const clean = (raw: string | null) =>
-        (raw ?? "")
-            .normalize("NFKD")
-            .replace(/[̀-ͯ]/g, "")
-            .replace(/[^A-Za-z0-9_-]+/g, "")
-            .slice(0, 15);
-    const bases = [clean(identity.name), clean(identity.email?.split("@")[0] ?? null)].filter(base => base.length >= 3);
-    bases.push("learner");
+/**
+ * Username candidates for a new account: "learner", then "learner" with four digits. Never the
+ * Google name or the address: the username is shown on public leaderboards, and a first name or the
+ * start of an email address does not belong there. The account dialog lets a person pick their own.
+ */
+export function usernameCandidates(random: () => number = Math.random): string[] {
     const digits = () => String(1000 + Math.floor(random() * 9000));
-    const out: string[] = [];
-    for (const base of bases) {
-        out.push(base, `${base}${digits()}`, `${base}${digits()}`);
-    }
-    return out;
+    return ["learner", `learner${digits()}`, `learner${digits()}`, `learner${digits()}`, `learner${digits()}`];
 }
 
 async function createAccountFor(env: Env, identity: GoogleIdentity): Promise<number> {
-    for (const candidate of usernameCandidates(identity)) {
+    for (const candidate of usernameCandidates()) {
         const name = checkUsername(candidate);
         if (!name.ok) continue;
         if (await db.findUserByKey(env.DB, name.normalized)) continue;
