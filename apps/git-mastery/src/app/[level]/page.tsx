@@ -9,6 +9,7 @@ import { PatchDialog } from "~/components/PatchDialog";
 import { ProgressBar } from "~/components/ProgressBar";
 import { RequirementChecklist } from "~/components/RequirementChecklist";
 import { useGameContext } from "~/contexts/GameContext";
+import { useScrollFade } from "~/hooks/useScrollFade";
 import { type LevelType, type FileStatus } from "~/types";
 import { highlightGitCommands } from "~/lib/textHighlighting";
 import {
@@ -57,7 +58,7 @@ import { useAiLevel } from "@mastery/account/aiContext";
 // Dynamically import Terminal component with SSR disabled
 const Terminal = dynamic(() => import("~/components/Terminal").then(mod => ({ default: mod.Terminal })), {
     ssr: false,
-    loading: () => <TerminalSkeleton className="h-[580px]" />,
+    loading: () => <TerminalSkeleton className="h-[640px]" />,
 });
 
 // File tree node type definition
@@ -120,6 +121,8 @@ function LevelPageContent() {
     const graphPolicy = useClassGraphPolicy();
     const isVisualMode = prefersVisualMode && graphPolicy.visualMode;
     const activePanel = graphPolicy.visible ? selectedPanel : "challenge";
+    // The challenge panel has a fixed height from lg: fade its bottom edge while more is hidden below.
+    const panelScroll = useScrollFade<HTMLDivElement>();
     // Anonymous level funnel: where players give up and where they need the hints. A no-op unless
     // the build has the account Worker and the browser does not ask not to be tracked.
     const { noteReset } = useLevelTelemetry({ ready: urlParamsProcessed, hintsOpen: showHints });
@@ -528,7 +531,7 @@ function LevelPageContent() {
 
         return (
             <ClientOnly>
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                     {/* Header Section — the level title itself lives in the page header above */}
                     <p className="text-gm-ink-soft max-w-[52ch] text-sm leading-relaxed [text-wrap:pretty] sm:text-base">
                         {levelData.description}
@@ -708,7 +711,7 @@ function LevelPageContent() {
                     {/* Challenge Card - Always show first on mobile for context */}
                     <Card
                         className={`order-1 flex min-w-0 flex-col overflow-hidden lg:order-2 ${
-                            isVisualMode ? "lg:h-[760px]" : "lg:h-[580px]"
+                            isVisualMode ? "lg:h-[760px]" : "lg:h-[640px]"
                         }`}>
                         <CardHeader className="shrink-0 p-3 pb-3 sm:p-5 sm:pb-4">
                             <div className="flex items-center justify-between gap-2">
@@ -791,6 +794,8 @@ function LevelPageContent() {
                             </div>
                         </CardHeader>
                         <CardContent
+                            ref={panelScroll.ref}
+                            style={panelScroll.style}
                             className={`min-h-0 flex-grow p-3 pt-0 sm:p-5 sm:pt-0 ${
                                 activePanel === "side" ? "flex flex-col overflow-hidden" : "gm-scroll overflow-auto"
                             }`}>
@@ -836,7 +841,7 @@ function LevelPageContent() {
 
                     {/* Terminal (or the visual board) - Second on mobile, optimized height */}
                     {!urlParamsProcessed ? (
-                        <TerminalSkeleton className="order-2 h-[450px] min-w-0 sm:h-[500px] lg:order-1 lg:h-[580px]" />
+                        <TerminalSkeleton className="order-2 h-[450px] min-w-0 sm:h-[500px] lg:order-1 lg:h-[640px]" />
                     ) : isVisualMode ? (
                         <VisualBoard
                             className="order-2 lg:order-1 lg:h-[760px]"
@@ -846,7 +851,7 @@ function LevelPageContent() {
                         />
                     ) : (
                         <Terminal
-                            className="order-2 h-[450px] min-w-0 sm:h-[500px] lg:order-1 lg:h-[580px]"
+                            className="order-2 h-[450px] min-w-0 sm:h-[500px] lg:order-1 lg:h-[640px]"
                             onResetClick={openResetDialog}
                         />
                     )}
@@ -921,7 +926,7 @@ function LevelPageContent() {
 
 export default function LevelPage() {
     return (
-        <Suspense fallback={<TerminalSkeleton className="h-[580px]" />}>
+        <Suspense fallback={<TerminalSkeleton className="h-[640px]" />}>
             <LevelPageContent />
         </Suspense>
     );
