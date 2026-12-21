@@ -25,6 +25,8 @@ npx wrangler secret put PASSWORD_PEPPER
 
 Paste the value at the prompt. Do not pass it with `--value=`; that puts it in your shell history.
 
+The Worker is called `dev-mastery-accounts` (renamed from `gitmastery-accounts` in December 2026; the
+D1 database keeps its old name `gitmastery-accounts`, because D1 cannot be renamed).
 The database already exists (`gitmastery-accounts`, id in `wrangler.jsonc`). Apply the schema and
 deploy (a push to `main` also deploys the Worker through Cloudflare Workers Builds; migrations stay manual):
 
