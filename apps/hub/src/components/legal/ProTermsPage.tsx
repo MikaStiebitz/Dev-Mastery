@@ -38,6 +38,7 @@ function TermsDe() {
             <h2>3. Was Pro enthält</h2>
             <ul>
                 <li>die als Pro markierten Kurse, Level und Prüfungen in den Apps unter devmastery.org,</li>
+                <li>den KI-Tutor in allen Apps, mit einem Tageskontingent an Fragen (siehe unten),</li>
                 <li>die Pro-Skins für alle Apps,</li>
                 <li>ein Supporter-Abzeichen an deinem Konto,</li>
                 <li>kleine Extras in Git Mastery und SQL Mastery (zum Beispiel Looks und Befehle).</li>
@@ -45,6 +46,11 @@ function TermsDe() {
             <p>
                 Neue Pro-Kurse, die später dazukommen, sind ohne Aufpreis enthalten. Inhalte können wir überarbeiten,
                 verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
+            </p>
+            <p>
+                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und Konto. Er ist eine Lernhilfe: Antworten eines
+                Sprachmodells können falsch sein. Das Kontingent und das Modell dahinter können wir anpassen, und an
+                einzelnen Tagen kann der Tutor wegen hoher Last pausieren.
             </p>
 
             <h2>4. Konto und Dauer</h2>
@@ -112,6 +118,7 @@ function TermsEn() {
             <h2>3. What Pro includes</h2>
             <ul>
                 <li>the courses, levels and exams marked Pro in the apps under devmastery.org,</li>
+                <li>the AI tutor in every app, with a daily allowance of questions (see below),</li>
                 <li>the Pro skins for every app,</li>
                 <li>a supporter badge on your account,</li>
                 <li>small extras in Git Mastery and SQL Mastery (such as looks and commands).</li>
@@ -119,6 +126,11 @@ function TermsEn() {
             <p>
                 New Pro courses added later are included at no extra cost. We may revise, improve or replace content as
                 long as Pro as a whole stays of equal value.
+            </p>
+            <p>
+                The AI tutor answers up to 30 questions per day and account. It is a learning aid: a language model's
+                answers can be wrong. We may adjust the allowance and the model behind it, and on some days the tutor
+                may pause under heavy load.
             </p>
 
             <h2>4. Account and duration</h2>

@@ -52,6 +52,7 @@ import { useClassGraphPolicy } from "~/hooks/useClassGraphPolicy";
 import { ShareLevelButton } from "~/components/share/ShareButtons";
 import { SupportCard } from "~/components/support/SupportCard";
 import { resolveLevelTarget } from "~/lib/levelTarget";
+import { useAiLevel } from "@mastery/account/aiContext";
 
 // Dynamically import Terminal component with SSR disabled
 const Terminal = dynamic(() => import("~/components/Terminal").then(mod => ({ default: mod.Terminal })), {
@@ -364,6 +365,8 @@ function LevelPageContent() {
 
     // Get the current level data with translation
     const levelData: LevelType | null = levelManager.getLevel(currentStage, currentLevel, t);
+    // The Pro AI tutor reads the page; this tells it that it is a level, and which one.
+    useAiLevel(levelData ? { id: `${currentStage}/${currentLevel}`, title: levelData.name } : null);
     const progress = progressManager.getProgress();
 
     // Stage label for the level header. getStage without a translate function hands back the

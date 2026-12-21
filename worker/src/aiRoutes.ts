@@ -1,0 +1,404 @@
+/**
+ * The AI tutor's routes, for accounts with Dev Mastery Pro.
+ *
+ *     GET  /v1/ai/status       is the tutor on for this account, and how much of today is left
+ *     POST /v1/ai/chat         an answer, streamed as server-sent events (see `streamAnswer`)
+ *     POST /v1/ai/transcribe   speech to text, for browsers without speech recognition of their own
+ *
+ * What it costs is bounded three ways: a daily allowance per account (`AI_DAILY_MESSAGES_PER_USER`),
+ * a daily total for everybody (`AI_DAILY_MESSAGES_TOTAL`, the emergency brake), and a per-minute
+ * limiter against a script. Both daily counts are reserved before the model runs, in one statement
+ * each that cannot go over the limit, and given back if the model fails. An answer served from the
+ * cache costs nothing and is not counted.
+ *
+ * Nothing a learner asks or is told is stored or logged; only the counts are.
+ */
+
+import {
+    DEFAULT_DAILY_AUDIO_SECONDS_PER_USER,
+    DEFAULT_DAILY_AUDIO_SECONDS_TOTAL,
+    DEFAULT_DAILY_MESSAGES_PER_USER,
+    DEFAULT_DAILY_MESSAGES_TOTAL,
+    DEFAULT_MODEL,
+    MAX_ANSWER_TOKENS,
+    buildMessages,
+    cacheKey,
+    configNumber,
+    deltaFromEvent,
+    isCacheable,
+    parseAiRequest,
+    usageDay,
+    type AiRequest,
+} from "./ai";
+import { listEntitlements } from "./accountDb";
+import { hasAccess, PRO_SKU } from "./billing";
+import { corsHeaders, errorResponse, json, readCapped, TOO_LARGE } from "./http";
+import { aiGate } from "./ratelimit";
+import type { Env } from "./types";
+import type { SessionUser } from "./db";
+
+/** A chat request: the page text, the attempt and the history, with room for JSON around them. */
+const MAX_CHAT_BYTES = 48 * 1024;
+/** About a minute of speech as Opus in WebM, with plenty of room. */
+const MAX_AUDIO_BYTES = 1536 * 1024;
+const SPEECH_MODEL = "@cf/openai/whisper-large-v3-turbo";
+/** Cached explanations are kept this long, so a page whose text changed stops being served. */
+const CACHE_DAYS = 30;
+
+interface Limits {
+    messages: number;
+    messagesTotal: number;
+    audioSeconds: number;
+    audioSecondsTotal: number;
+}
+
+function limits(env: Env): Limits {
+    return {
+        messages: configNumber(env.AI_DAILY_MESSAGES_PER_USER, DEFAULT_DAILY_MESSAGES_PER_USER),
+        messagesTotal: configNumber(env.AI_DAILY_MESSAGES_TOTAL, DEFAULT_DAILY_MESSAGES_TOTAL),
+        audioSeconds: configNumber(env.AI_DAILY_AUDIO_SECONDS_PER_USER, DEFAULT_DAILY_AUDIO_SECONDS_PER_USER),
+        audioSecondsTotal: configNumber(env.AI_DAILY_AUDIO_SECONDS_TOTAL, DEFAULT_DAILY_AUDIO_SECONDS_TOTAL),
+    };
+}
+
+function model(env: Env): string {
+    return env.AI_MODEL?.trim() || DEFAULT_MODEL;
+}
+
+async function hasPro(env: Env, userId: number): Promise<boolean> {
+    return hasAccess(await listEntitlements(env.DB, userId), PRO_SKU, Date.now());
+}
+
+async function usage(env: Env, userId: number, day: string): Promise<{ messages: number; audioSeconds: number }> {
+    const row = await env.DB.prepare("SELECT messages, audio_seconds FROM ai_usage WHERE user_id = ?1 AND day = ?2")
+        .bind(userId, day)
+        .first<{ messages: number; audio_seconds: number }>();
+    return { messages: row?.messages ?? 0, audioSeconds: row?.audio_seconds ?? 0 };
+}
+
+/**
+ * Count one answer for the account, unless that would pass `limit`. Returns the new count, or null
+ * when the allowance is used up. One statement, so two tabs asking at once cannot both slip through.
+ */
+async function reserveMessage(env: Env, userId: number, day: string, limit: number): Promise<number | null> {
+    if (limit <= 0) return null;
+    const row = await env.DB.prepare(
+        `INSERT INTO ai_usage (user_id, day, messages) VALUES (?1, ?2, 1)
+         ON CONFLICT(user_id, day) DO UPDATE SET messages = messages + 1 WHERE messages < ?3
+         RETURNING messages`,
+    )
+        .bind(userId, day, limit)
+        .first<{ messages: number }>();
+    return row?.messages ?? null;
+}
+
+async function reserveTotal(env: Env, day: string, limit: number): Promise<number | null> {
+    if (limit <= 0) return null;
+    const row = await env.DB.prepare(
+        `INSERT INTO ai_usage_total (day, messages) VALUES (?1, 1)
+         ON CONFLICT(day) DO UPDATE SET messages = messages + 1 WHERE messages < ?2
+         RETURNING messages`,
+    )
+        .bind(day, limit)
+        .first<{ messages: number }>();
+    return row?.messages ?? null;
+}
+
+async function releaseMessage(env: Env, userId: number, day: string, total: boolean): Promise<void> {
+    const statements = [
+        env.DB.prepare("UPDATE ai_usage SET messages = MAX(messages - 1, 0) WHERE user_id = ?1 AND day = ?2").bind(
+            userId,
+            day,
+        ),
+    ];
+    if (total) {
+        statements.push(
+            env.DB.prepare("UPDATE ai_usage_total SET messages = MAX(messages - 1, 0) WHERE day = ?1").bind(day),
+        );
+    }
+    await env.DB.batch(statements);
+}
+
+/** Once a day, with the day's first answer: old counts and old cached answers go. */
+async function sweep(env: Env, day: string): Promise<void> {
+    await env.DB.batch([
+        env.DB.prepare("DELETE FROM ai_usage WHERE day < ?1").bind(day),
+        env.DB.prepare("DELETE FROM ai_usage_total WHERE day < date(?1, '-60 days')").bind(day),
+        env.DB.prepare("DELETE FROM ai_cache WHERE created_at < unixepoch() - ?1").bind(CACHE_DAYS * 86400),
+    ]);
+}
+
+async function handleStatus(request: Request, env: Env, session: SessionUser): Promise<Response> {
+    const pro = await hasPro(env, session.userId);
+    const limit = limits(env);
+    const used = await usage(env, session.userId, usageDay(Date.now()));
+    return json(
+        {
+            enabled: Boolean(env.AI),
+            pro,
+            limits: { messages: limit.messages, audioSeconds: limit.audioSeconds },
+            used,
+            remaining: {
+                messages: Math.max(limit.messages - used.messages, 0),
+                audioSeconds: Math.max(limit.audioSeconds - used.audioSeconds, 0),
+            },
+        },
+        200,
+        request,
+        env,
+    );
+}
+
+/** Refusals every AI route shares: no model bound, no Pro, too many requests a minute. */
+async function precheck(request: Request, env: Env, session: SessionUser): Promise<Response | null> {
+    if (!env.AI) return errorResponse("ai_unavailable", 503, request, env);
+    const gate = await aiGate(env, session.userId);
+    if (!gate.ok) return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
+    if (!(await hasPro(env, session.userId))) return errorResponse("pro_required", 403, request, env);
+    return null;
+}
+
+function eventStreamHeaders(request: Request, env: Env): Record<string, string> {
+    return {
+        ...corsHeaders(request, env),
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex",
+        "X-Content-Type-Options": "nosniff",
+    };
+}
+
+const encoder = new TextEncoder();
+const event = (payload: unknown) => encoder.encode(`data: ${JSON.stringify(payload)}\n\n`);
+
+/** A whole answer as the same stream a generated one is: one piece of text, then the end. */
+function answerAsStream(text: string, remaining: number, cached: boolean, request: Request, env: Env): Response {
+    const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+            controller.enqueue(event({ d: text }));
+            controller.enqueue(event({ done: true, remaining, cached }));
+            controller.close();
+        },
+    });
+    return new Response(body, { status: 200, headers: eventStreamHeaders(request, env) });
+}
+
+/**
+ * The model's stream, passed on as `data: {"d": "…"}` events and closed with
+ * `data: {"done": true, "remaining": n}` (or `{"error": "…"}`). Our own shape, not the model's, so the
+ * app never depends on which model answers. `onEnd` gets the whole text, for the cache and refunds.
+ */
+function streamAnswer(
+    source: ReadableStream<Uint8Array>,
+    remaining: number,
+    onEnd: (text: string) => Promise<void>,
+): ReadableStream<Uint8Array> {
+    const decoder = new TextDecoder();
+    const reader = source.getReader();
+    let buffer = "";
+    let text = "";
+    return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+            try {
+                const { done, value } = await reader.read();
+                if (!done) {
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split("\n");
+                    buffer = lines.pop() ?? "";
+                    for (const line of lines) {
+                        const delta = deltaFromEvent(line.trim());
+                        if (delta) {
+                            text += delta;
+                            controller.enqueue(event({ d: delta }));
+                        }
+                    }
+                    return;
+                }
+                const last = deltaFromEvent(buffer.trim());
+                if (last) {
+                    text += last;
+                    controller.enqueue(event({ d: last }));
+                }
+                await onEnd(text);
+                controller.enqueue(text ? event({ done: true, remaining }) : event({ error: "ai_unavailable" }));
+                controller.close();
+            } catch {
+                await onEnd("").catch(() => undefined);
+                controller.enqueue(event({ error: "ai_unavailable" }));
+                controller.close();
+            }
+        },
+        async cancel() {
+            await reader.cancel().catch(() => undefined);
+        },
+    });
+}
+
+async function readAiRequest(request: Request): Promise<AiRequest | "too_large" | null> {
+    const bytes = await readCapped(request, MAX_CHAT_BYTES);
+    if (bytes === TOO_LARGE) return "too_large";
+    if (bytes === null) return null;
+    try {
+        return parseAiRequest(JSON.parse(new TextDecoder().decode(bytes)));
+    } catch {
+        return null;
+    }
+}
+
+async function handleChat(request: Request, env: Env, session: SessionUser): Promise<Response> {
+    const refused = await precheck(request, env, session);
+    if (refused) return refused;
+    const parsed = await readAiRequest(request);
+    if (parsed === "too_large") return errorResponse("payload_too_large", 413, request, env);
+    if (!parsed) return errorResponse("malformed", 400, request, env);
+
+    const ai = env.AI!;
+    const chosen = model(env);
+    const limit = limits(env);
+    const day = usageDay(Date.now());
+
+    // The same explanation for everybody on the same page: answered from the cache, free of charge.
+    const key = isCacheable(parsed) ? await cacheKey(parsed, chosen) : null;
+    if (key) {
+        // Read only: a hit costs no write, so a popular page spends nothing of the daily write quota.
+        const hit = await env.DB.prepare("SELECT answer FROM ai_cache WHERE key = ?1")
+            .bind(key)
+            .first<{ answer: string }>();
+        if (hit) {
+            const used = await usage(env, session.userId, day);
+            return answerAsStream(hit.answer, Math.max(limit.messages - used.messages, 0), true, request, env);
+        }
+    }
+
+    const mine = await reserveMessage(env, session.userId, day, limit.messages);
+    if (mine === null) return errorResponse("ai_quota_exhausted", 429, request, env);
+    const total = await reserveTotal(env, day, limit.messagesTotal);
+    if (total === null) {
+        await releaseMessage(env, session.userId, day, false);
+        return errorResponse("ai_busy", 503, request, env, { "Retry-After": "3600" });
+    }
+    if (total === 1) await sweep(env, day).catch(() => undefined);
+
+    let source: ReadableStream<Uint8Array>;
+    try {
+        source = (await ai.run(
+            chosen as Parameters<Ai["run"]>[0],
+            {
+                messages: buildMessages(parsed),
+                stream: true,
+                max_completion_tokens: MAX_ANSWER_TOKENS[parsed.mode],
+                temperature: 0.4,
+                // Gemma 4 thinks out loud by default, which would spend most of the answer on reasoning
+                // nobody sees. A model that does not know the option ignores it.
+                chat_template_kwargs: { enable_thinking: false },
+            } as never,
+        )) as unknown as ReadableStream<Uint8Array>;
+    } catch (error) {
+        console.error("ai run failed", error instanceof Error ? error.message : String(error));
+        await releaseMessage(env, session.userId, day, true);
+        return errorResponse("ai_unavailable", 503, request, env);
+    }
+
+    const remaining = Math.max(limit.messages - mine, 0);
+    const body = streamAnswer(source, remaining, async text => {
+        if (!text) {
+            await releaseMessage(env, session.userId, day, true);
+            return;
+        }
+        if (key) {
+            await env.DB.prepare("INSERT OR IGNORE INTO ai_cache (key, answer) VALUES (?1, ?2)")
+                .bind(key, text)
+                .run()
+                .catch(() => undefined);
+        }
+    });
+    return new Response(body, { status: 200, headers: eventStreamHeaders(request, env) });
+}
+
+function toBase64(bytes: Uint8Array): string {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+}
+
+/**
+ * Speech to text for a browser that has no speech recognition of its own (Firefox). The body is the
+ * recording as it is (WebM/Opus, Ogg, MP4 or WAV). Counted in seconds of audio, after the fact, since
+ * only the model knows how long the recording was; refused up front once today's seconds are used up.
+ */
+async function handleTranscribe(request: Request, env: Env, session: SessionUser, url: URL): Promise<Response> {
+    const refused = await precheck(request, env, session);
+    if (refused) return refused;
+    const limit = limits(env);
+    const day = usageDay(Date.now());
+    const used = await usage(env, session.userId, day);
+    if (used.audioSeconds >= limit.audioSeconds) return errorResponse("ai_quota_exhausted", 429, request, env);
+    const total = await env.DB.prepare("SELECT audio_seconds FROM ai_usage_total WHERE day = ?1")
+        .bind(day)
+        .first<{ audio_seconds: number }>();
+    if ((total?.audio_seconds ?? 0) >= limit.audioSecondsTotal) {
+        return errorResponse("ai_busy", 503, request, env, { "Retry-After": "3600" });
+    }
+
+    const bytes = await readCapped(request, MAX_AUDIO_BYTES);
+    if (bytes === TOO_LARGE) return errorResponse("payload_too_large", 413, request, env);
+    if (bytes === null || bytes.byteLength < 100) return errorResponse("malformed", 400, request, env);
+
+    const language = url.searchParams.get("language") ?? "";
+    let result: { text?: unknown; transcription_info?: { duration?: unknown } };
+    try {
+        result = (await env.AI!.run(
+            SPEECH_MODEL as Parameters<Ai["run"]>[0],
+            {
+                audio: toBase64(bytes),
+                ...(/^[a-z]{2}$/.test(language) ? { language } : {}),
+                vad_filter: true,
+            } as never,
+        )) as typeof result;
+    } catch (error) {
+        console.error("transcribe failed", error instanceof Error ? error.message : String(error));
+        return errorResponse("ai_unavailable", 503, request, env);
+    }
+
+    // Whisper reports the length; without it, about 16 kB a second of Opus is a fair estimate.
+    const reported = Number(result.transcription_info?.duration);
+    const seconds = Math.max(
+        1,
+        Math.ceil(Number.isFinite(reported) && reported > 0 ? reported : bytes.byteLength / 16000),
+    );
+    await env.DB.batch([
+        env.DB.prepare(
+            `INSERT INTO ai_usage (user_id, day, audio_seconds) VALUES (?1, ?2, ?3)
+             ON CONFLICT(user_id, day) DO UPDATE SET audio_seconds = audio_seconds + ?3`,
+        ).bind(session.userId, day, seconds),
+        env.DB.prepare(
+            `INSERT INTO ai_usage_total (day, audio_seconds) VALUES (?1, ?2)
+             ON CONFLICT(day) DO UPDATE SET audio_seconds = audio_seconds + ?2`,
+        ).bind(day, seconds),
+    ]);
+    const text = typeof result.text === "string" ? result.text.trim() : "";
+    return json(
+        { text, seconds, remainingSeconds: Math.max(limit.audioSeconds - used.audioSeconds - seconds, 0) },
+        200,
+        request,
+        env,
+    );
+}
+
+/** Answers every path under /v1/ai/. Called only with an authenticated session. */
+export function routeAi(
+    request: Request,
+    env: Env,
+    session: SessionUser,
+    path: string,
+    method: string,
+    url: URL,
+): Promise<Response> {
+    if (path === "/v1/ai/status" && method === "GET") return handleStatus(request, env, session);
+    if (path === "/v1/ai/chat" && method === "POST") return handleChat(request, env, session);
+    if (path === "/v1/ai/transcribe" && method === "POST") return handleTranscribe(request, env, session, url);
+    return Promise.resolve(errorResponse("not_found", 404, request, env));
+}

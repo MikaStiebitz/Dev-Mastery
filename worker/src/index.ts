@@ -45,6 +45,7 @@ import { validateSyncRequest } from "./validate";
 import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./classes";
 import { routeApps } from "./appRoutes";
 import { routeExtras } from "./extrasRoutes";
+import { routeAi } from "./aiRoutes";
 import { RECENT_SIGN_IN_SECONDS, deletionNotice, notifyPasswordChanged, routeAccount, routePublicAccount } from "./accountRoutes";
 import { routeBilling, routePublicBilling } from "./billingRoutes";
 import { routeGoogleAccount, routePublicGoogle } from "./googleAuth";
@@ -504,6 +505,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path.startsWith("/v1/apps/")) return routeApps(request, env, auth.session, path, method);
     // Exam results, certificates, the SQL shop and arcade, for Git and SQL alike. See extrasRoutes.ts.
     if (path.startsWith("/v1/extras/")) return routeExtras(request, env, auth.session, path, method);
+    // The Pro AI tutor: answers, today's allowance, speech to text. See aiRoutes.ts.
+    if (path.startsWith("/v1/ai/")) return routeAi(request, env, auth.session, path, method, url);
 
     return errorResponse("not_found", 404, request, env);
 }
