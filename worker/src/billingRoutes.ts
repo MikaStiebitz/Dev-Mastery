@@ -113,14 +113,15 @@ async function handleCheckout(request: Request, env: Env, auth: Authed): Promise
     const id = skuId(sku);
     const held = await accounts.listEntitlements(env.DB, account.id);
     // Pro holds for good: buying it twice would only take money for nothing.
-    if (hasAccess(held, id, Date.now()))
-        return errorResponse("already_owned", 409, request, env);
+    if (hasAccess(held, id, Date.now())) return errorResponse("already_owned", 409, request, env);
 
     const offer = offerFor(sku, { earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() });
     const managed = env.STRIPE_MANAGED_PAYMENTS === "true";
     // The language the thank-you mail is written in: the one this request came in.
     const metadata = { user_id: String(account.id), sku: id, lang: requestLanguage(request) };
-    const created = await stripe.post<CheckoutSession>("/v1/checkout/sessions", {
+    // The Dev Mastery mark: next to the product and as the icon of the checkout page.
+    const logo = `${(env.HUB_URL || "https://devmastery.org").replace(/\/$/, "")}/logo-512.png`;
+    const session = {
         mode: "payment",
         line_items: [
             {
@@ -134,6 +135,7 @@ async function handleCheckout(request: Request, env: Env, auth: Authed): Promise
                         name: offer.name,
                         description: offer.description,
                         tax_code: offer.taxCode,
+                        images: [logo],
                         metadata: { sku: id },
                     },
                 },
@@ -151,7 +153,15 @@ async function handleCheckout(request: Request, env: Env, auth: Authed): Promise
         cancel_url: withFragment(returnTo, "mastery-purchase=cancelled"),
         expires_at: nowSeconds() + CHECKOUT_TTL_SECONDS + 60,
         locale: "auto",
+    };
+    let created = await stripe.post<CheckoutSession>("/v1/checkout/sessions", {
+        ...session,
+        branding_settings: checkoutBranding(logo),
     });
+    // The look must never cost a sale: should Stripe refuse it, open the plain checkout instead.
+    if (!created.ok && created.status === 400) {
+        created = await stripe.post<CheckoutSession>("/v1/checkout/sessions", session);
+    }
     if (!created.ok || !created.value.url) return errorResponse("checkout_failed", 502, request, env);
 
     await accounts.recordOpenPurchase(env.DB, {
@@ -162,6 +172,19 @@ async function handleCheckout(request: Request, env: Env, auth: Authed): Promise
         currency: offer.currency,
     });
     return json({ url: created.value.url }, 200, request, env);
+}
+
+/** Stripe's hosted checkout in Dev Mastery's colours (apps/hub/src/styles/theme.css). */
+function checkoutBranding(logo: string) {
+    return {
+        // The seller stays in the name: Mikkon Studios sells Dev Mastery.
+        display_name: "Dev Mastery · Mikkon Studios",
+        background_color: "#0d0911",
+        button_color: "#b7f652",
+        border_style: "rounded",
+        font_family: "inter",
+        icon: { type: "url", url: logo },
+    };
 }
 
 async function handlePortal(request: Request, env: Env, auth: Authed): Promise<Response> {
@@ -420,14 +443,7 @@ export function routePublicBilling(request: Request, env: Env, path: string, met
     return null;
 }
 
-export function routeBilling(
-    request: Request,
-    env: Env,
-    auth: Authed,
-    path: string,
-    method: string,
-    url: URL,
-) {
+export function routeBilling(request: Request, env: Env, auth: Authed, path: string, method: string, url: URL) {
     if (path === "/v1/billing/entitlements" && method === "GET") return handleEntitlements(request, env, auth);
     if (path === "/v1/billing/checkout" && method === "POST") return handleCheckout(request, env, auth);
     if (path === "/v1/billing/portal" && method === "POST") return handlePortal(request, env, auth);

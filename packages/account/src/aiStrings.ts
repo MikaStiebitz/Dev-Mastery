@@ -39,6 +39,10 @@ export const aiStringsEn = {
     lockedBody:
         "Hints that fit your attempt, explanations in other words, a chat on every page, dictation and voice chat. In every Dev Mastery app.",
     lockedSoon: "Pro opens soon.",
+    lockedDemoQuestion: "Why doesn't my command work?",
+    lockedDemoAnswer: "Look at the last line of the output. It names what is still missing. What would you try?",
+    lockedMore: "Also in Pro: the hardest course of nine apps, five skins and the supporter badge.",
+    lockedPrice: "{price} once, no subscription",
     getPro: "Get Pro",
     signIn: "Sign in",
     signInBody: "Already have Pro? Sign in to use your tutor.",
@@ -94,6 +98,10 @@ export const aiStringsDe: Readonly<Record<AiStringKey, string>> = {
     lockedBody:
         "Tipps passend zu deinem Versuch, Erklärungen in anderen Worten, ein Chat auf jeder Seite, Diktieren und Sprachchat. In jeder Dev-Mastery-App.",
     lockedSoon: "Pro startet bald.",
+    lockedDemoQuestion: "Warum klappt mein Befehl nicht?",
+    lockedDemoAnswer: "Schau dir die letzte Zeile der Ausgabe an. Da steht, was noch fehlt. Was würdest du probieren?",
+    lockedMore: "Außerdem in Pro: der schwerste Kurs in neun Apps, fünf Skins und das Supporter-Abzeichen.",
+    lockedPrice: "Einmalig {price}, kein Abo",
     getPro: "Pro holen",
     signIn: "Anmelden",
     signInBody: "Du hast Pro schon? Melde dich an, um deinen Tutor zu nutzen.",

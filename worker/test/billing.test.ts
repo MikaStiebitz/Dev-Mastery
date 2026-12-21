@@ -56,6 +56,18 @@ describe("the catalogue", () => {
         expect(publicCatalog({ now: after }).pro.earlyBird).toBe(false);
     });
 
+    it("keeps an open launch price on with no end date until one is set", () => {
+        const now = Date.parse("2030-01-01T00:00:00Z");
+        expect(earlyBirdActive("open", now)).toBe(true);
+        expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "open", now }).amount).toBe(PRICE_PRO_EARLY_BIRD);
+        expect(publicCatalog({ earlyBirdUntil: "open", now }).pro).toEqual({
+            amount: PRICE_PRO_EARLY_BIRD,
+            regularAmount: PRICE_PRO,
+            earlyBird: true,
+            earlyBirdUntil: null,
+        });
+    });
+
     it("gives Pro a Managed-Payments tax code and no end", () => {
         const offer = offerFor({ kind: "pro" }, { now: Date.now() });
         expect(offer.taxCode).toMatch(/^txcd_\d{8}$/);

@@ -49,12 +49,16 @@ export function skuId(_sku: Sku): string {
     return PRO_SKU;
 }
 
+/** `PRO_EARLY_BIRD_UNTIL` for a launch price with no end date yet ("Launch price for now, later 15 €"). */
+export const EARLY_BIRD_OPEN = "open";
+
 /**
  * When the launch price ends, from config. A plain date ("2027-01-31") is the last day of the launch
  * price, so it ends at midnight after it, Berlin winter time; a full ISO time is taken as it is.
+ * "open" (a launch price whose end is not decided yet) has no end.
  */
 export function earlyBirdEnd(until: string | undefined): number | null {
-    if (!until) return null;
+    if (!until || until === EARLY_BIRD_OPEN) return null;
     const end = /^\d{4}-\d{2}-\d{2}$/.test(until)
         ? Date.parse(`${until}T00:00:00+01:00`) + 24 * 60 * 60 * 1000
         : Date.parse(until);
@@ -63,6 +67,7 @@ export function earlyBirdEnd(until: string | undefined): number | null {
 
 /** Is the launch price still on? */
 export function earlyBirdActive(until: string | undefined, now: number): boolean {
+    if (until === EARLY_BIRD_OPEN) return true;
     const end = earlyBirdEnd(until);
     return end !== null && now < end;
 }
@@ -85,7 +90,8 @@ export function offerFor(_sku: Sku, options: { earlyBirdUntil?: string; now: num
         amount: earlyBirdActive(options.earlyBirdUntil, options.now) ? PRICE_PRO_EARLY_BIRD : PRICE_PRO,
         currency: CURRENCY,
         name: "Dev Mastery Pro",
-        description: "One-time purchase: the pro courses, pro skins and the supporter badge in every Dev Mastery app.",
+        description:
+            "One-time purchase for every Dev Mastery app: the AI tutor, the pro courses, the skins and the supporter badge.",
         taxCode: TAX_CODE_COURSE,
         duration: null,
     };

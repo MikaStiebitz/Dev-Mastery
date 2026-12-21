@@ -30,6 +30,11 @@ function remembered(): boolean | null {
     }
 }
 
+/** Did an earlier answer say Pro is not on sale? Reads the device's memory only, asks nothing. */
+export function shopKnownClosed(): boolean {
+    return known === false || (known === null && remembered() === false);
+}
+
 /**
  * `open`: true (selling), false (closed: no locks), or null while nothing is known yet.
  * `settled`: the page has its answer (or gave up asking, offline), so a lock may show.
