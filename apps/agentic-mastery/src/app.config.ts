@@ -109,6 +109,8 @@ const achievements: readonly AchievementConfig[] = [
 export const agenticApp = defineApp({
     id: "agentic",
     name: "Agentic Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "pro", freeLevels: 3 }],
     brand: { icon: "bot", palette: "palette-agentic" },
     courses: COURSES.map(course => ({
         id: course.id,

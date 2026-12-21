@@ -8,6 +8,7 @@ import { Award, GraduationCap, Lock, Star } from "lucide-react";
 import Link from "next/link";
 
 import { useAppProgress } from "@mastery/app/store";
+import { ProCourseNote } from "@mastery/account/Pro";
 
 import { frontendApp } from "~/app.config";
 import { BATTLE_COURSE } from "~/content";
@@ -57,6 +58,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                         {localize(course.description, language)}
                                     </p>
                                 )}
+                                <ProCourseNote freeLevels={frontendApp.proFreeLevels(course.id)} className="mt-2" />
                             </div>
                             <div className="text-end">
                                 <p className="text-gm-ink text-sm font-bold tabular-nums">

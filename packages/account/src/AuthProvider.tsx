@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
-import { createAccountClient, normalizeBaseUrl } from "./client";
+import { createBillingClient, type BillingClient, type ReturnSignal } from "./billing";
+import { createAccountClient, normalizeBaseUrl, type ApiResult } from "./client";
 import {
     createAccountEngine,
     SIGNED_OUT,
@@ -12,7 +13,9 @@ import {
 } from "./engine";
 import type { LevelEntry } from "./levels";
 import type { Outbox } from "./outbox";
+import { AccountServicesContext, useGoogleStart, useReturnSignal, type AccountServices } from "./services";
 import { createSessionStore } from "./session";
+import { ProSkinEffect } from "./ui/ProSkinEffect";
 import { createAccountTranslator, type AccountStringKey, type AccountTranslate } from "./strings";
 
 /**
@@ -28,10 +31,24 @@ export interface AccountContextValue
     /** Whether this build has an account API at all. */
     enabled: boolean;
     signedIn: boolean;
+    /** This app's id on the Worker, e.g. "sql". */
+    app: string;
     /** The app's name as people know it, e.g. "SQL Mastery". */
     appName: string;
+    /** The active language, for prices and dates. */
+    language: string;
     /** The account UI's strings in the active language. */
     t: AccountTranslate;
+    /** Email, password reset, Google and buying: the routes every app shares. */
+    billing: BillingClient;
+    /**
+     * What the Worker said when it sent the browser back here (Google, Checkout), read once on load.
+     * A Google sign-in code is already exchanged by the time this is set; it shows up as `login`.
+     */
+    returnSignal: ReturnSignal;
+    clearReturnSignal(): void;
+    /** Send the browser to Google. With `link`, adds Google to the signed-in account instead. */
+    signInWithGoogle(options?: { link?: boolean }): Promise<ApiResult<{ url: string }>>;
 }
 
 export interface AuthProviderProps {
@@ -91,6 +108,9 @@ export function AuthProvider({
         [baseUrl, app, fetch, outbox, progress, debounceMs, backoffMs],
     );
     const enabled = normalizeBaseUrl(baseUrl).length > 0;
+    const billing = useMemo(() => createBillingClient({ baseUrl, fetch }), [baseUrl, fetch]);
+    const { returnSignal, clearReturnSignal } = useReturnSignal(enabled, billing, engine.acceptSession);
+    const signInWithGoogle = useGoogleStart(billing, engine.authed);
 
     // Restored after mount rather than during render: these apps are static exports, so the
     // server-rendered HTML cannot know whether anyone is signed in, and reading localStorage while
@@ -105,7 +125,9 @@ export function AuthProvider({
             ...snapshot,
             enabled,
             signedIn: snapshot.username !== null,
+            app,
             appName,
+            language,
             t,
             register: engine.register,
             signIn: engine.signIn,
@@ -119,9 +141,49 @@ export function AuthProvider({
             authed: engine.authed,
             setRole: engine.setRole,
             adoptRole: engine.adoptRole,
+            acceptSession: engine.acceptSession,
+            billing,
+            returnSignal,
+            clearReturnSignal,
+            signInWithGoogle,
         }),
-        [snapshot, enabled, appName, t, engine],
+        [
+            snapshot,
+            enabled,
+            app,
+            appName,
+            language,
+            t,
+            engine,
+            billing,
+            returnSignal,
+            clearReturnSignal,
+            signInWithGoogle,
+        ],
     );
 
-    return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+    const services = useMemo<AccountServices>(
+        () => ({
+            enabled,
+            username: snapshot.username,
+            signedIn: snapshot.username !== null,
+            language,
+            t,
+            billing,
+            authed: engine.authed,
+            returnSignal,
+            clearReturnSignal,
+            signInWithGoogle,
+        }),
+        [enabled, snapshot.username, language, t, billing, engine, returnSignal, clearReturnSignal, signInWithGoogle],
+    );
+
+    return (
+        <AccountContext.Provider value={value}>
+            <AccountServicesContext value={services}>
+                <ProSkinEffect />
+                {children}
+            </AccountServicesContext>
+        </AccountContext.Provider>
+    );
 }

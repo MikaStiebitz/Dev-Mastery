@@ -1,5 +1,7 @@
 "use client";
 
+import { PRIVACY_URL } from "@mastery/app/LegalLinks";
+
 import { PageLayout } from "~/components/layout/PageLayout";
 import { Card } from "~/components/ui/card";
 import { useLanguage } from "~/contexts/LanguageContext";
@@ -17,7 +19,7 @@ export default function ImpressumPage() {
                 {/* The legally required contact details: the one discrete object on the page. */}
                 <Card className="mt-8 p-5 sm:p-7">
                     <h2 className="text-gm-ink text-lg font-bold sm:text-xl">
-                        {language === "de" ? "Angaben gemäß § 5 TMG" : "Information according to § 5 TMG"}
+                        {language === "de" ? "Angaben gemäß § 5 DDG" : "Information according to § 5 DDG"}
                     </h2>
                     <div className="text-gm-ink-soft mt-4 space-y-4 leading-relaxed">
                         <p>
@@ -26,6 +28,8 @@ export default function ImpressumPage() {
                             </strong>
                             <br />
                             Mika Stiebitz
+                            <br />
+                            Mikkon Studios
                             <br />
                             Harmoniestraße 10
                             <br />
@@ -39,8 +43,12 @@ export default function ImpressumPage() {
                                 {language === "de" ? "Kontakt:" : "Contact:"}
                             </strong>
                             <br />
-                            E-Mail: mika.stiebitz@gmail.com
-                            <br />
+                            E-Mail: <a href="mailto:support@devmastery.org">support@devmastery.org</a>
+                        </p>
+                        <p>
+                            <a href={PRIVACY_URL} className="text-gm-cyan underline-offset-4 hover:underline">
+                                {language === "de" ? "Datenschutzerklärung" : "Privacy policy"}
+                            </a>
                         </p>
                     </div>
                 </Card>
@@ -55,8 +63,8 @@ export default function ImpressumPage() {
                             <p>
                                 Die Inhalte unserer Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit,
                                 Vollständigkeit und Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen.
-                                Als Diensteanbieter sind wir gemäß § 7 Abs.1 TMG für eigene Inhalte auf diesen Seiten
-                                nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als
+                                Als Diensteanbieter sind wir gemäß § 7 Abs. 1 DDG für eigene Inhalte auf diesen Seiten
+                                nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 DDG sind wir als
                                 Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde
                                 Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige
                                 Tätigkeit hinweisen.
@@ -76,9 +84,8 @@ export default function ImpressumPage() {
                             <p>
                                 Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen
                                 dem deutschen Urheberrecht. Die Vervielfältigung, Bearbeitung, Verbreitung und jede Art
-                                der Verwertung außerhalb der Grenzen des Urheberrechtes bedürfen der schriftlichen
-                                Zustimmung des jeweiligen Autors bzw. Erstellers. Downloads und Kopien dieser Seite sind
-                                nur für den privaten, nicht kommerziellen Gebrauch gestattet.
+                                der Verwertung außerhalb der Grenzen des Urheberrechtes und der Lizenz im Repository
+                                bedürfen der schriftlichen Zustimmung des jeweiligen Autors bzw. Erstellers.
                             </p>
                         </>
                     ) : (
@@ -90,8 +97,8 @@ export default function ImpressumPage() {
                                 The contents of our pages were created with the utmost care. However, we cannot
                                 guarantee the accuracy, completeness, and timeliness of the content. As a service
                                 provider, we are responsible for our own content on these pages in accordance with § 7
-                                Sec. 1 of the German Telemedia Act (TMG). According to §§ 8 to 10 TMG, however, we as a
-                                service provider are not obligated to monitor transmitted or stored third-party
+                                Sec. 1 of the German Digital Services Act (DDG). According to §§ 8 to 10 DDG, however,
+                                we as a service provider are not obligated to monitor transmitted or stored third-party
                                 information or to investigate circumstances that indicate illegal activity.
                             </p>
 
@@ -108,9 +115,8 @@ export default function ImpressumPage() {
                             <p>
                                 The content and works created by the site operators on these pages are subject to German
                                 copyright law. Duplication, processing, distribution, and any form of commercialization
-                                of such material beyond the scope of the copyright law require the written consent of
-                                its respective author or creator. Downloads and copies of this site are only permitted
-                                for private, non-commercial use.
+                                of such material beyond the scope of the copyright law and the licence in the repository
+                                require the written consent of its respective author or creator.
                             </p>
                         </>
                     )}

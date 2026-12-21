@@ -45,4 +45,4 @@ export const CLOUDFLARE_ANALYTICS_TOKEN = parseAnalyticsToken(process.env.NEXT_P
 export const REPOSITORY_URL = "https://github.com/MikaStiebitz/Dev-Mastery";
 export const SITE_URL = (process.env.API_MASTERY_SITE_URL?.trim() || "https://devmastery.org/api-mastery").replace(/\/+$/, "");
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-export const IMPRINT_URL = "https://gitmastery.me/impressum/";
+export const IMPRINT_URL = "https://devmastery.org/impressum/";

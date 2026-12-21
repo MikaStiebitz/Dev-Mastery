@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ProFrame } from "~/components/account/ProFrame";
 import { pythonApp } from "~/app.config";
 import { ExamRunner } from "~/components/exam/ExamRunner";
 
@@ -22,5 +23,9 @@ export async function generateMetadata({ params }: ExamPageProps): Promise<Metad
 export default async function ExamCoursePage({ params }: ExamPageProps) {
     const { course } = await params;
     if (!pythonApp.findCourse(course)) notFound();
-    return <ExamRunner courseId={course} />;
+    return (
+        <ProFrame locked={pythonApp.isProExam(course)}>
+            <ExamRunner courseId={course} />
+        </ProFrame>
+    );
 }

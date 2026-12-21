@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { terminalApp } from "~/app.config";
+import { ProFrame } from "~/components/account/ProFrame";
 import { ExamPage } from "~/components/exam/ExamPage";
 import { COURSES } from "~/content";
 
@@ -27,5 +29,9 @@ export async function generateMetadata({ params }: ExamRouteProps): Promise<Meta
 export default async function ExamRoute({ params }: ExamRouteProps) {
     const { course } = await params;
     if (!COURSES.some(entry => entry.id === course)) notFound();
-    return <ExamPage courseId={course} />;
+    return (
+        <ProFrame locked={terminalApp.isProExam(course)}>
+            <ExamPage courseId={course} />
+        </ProFrame>
+    );
 }

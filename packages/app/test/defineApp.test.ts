@@ -52,4 +52,32 @@ describe("defineApp", () => {
         });
         expect(app.accountApp).toBeNull();
     });
+
+    it("marks the Pro part of a course, its first levels staying free", () => {
+        const base = { name: "X", brand: { icon: "bot" as const, palette: "p" } };
+        const app = defineApp({
+            ...base,
+            id: "x",
+            courses: [course("free", ["f-1", "f-2"]), course("deep", ["d-1", "d-2", "d-3"])],
+            pro: [{ course: "deep", freeLevels: 1 }],
+        });
+        expect(["f-1", "f-2", "d-1", "d-2", "d-3"].map(app.isProLevel)).toEqual([false, false, false, true, true]);
+        expect(app.isProLevel("unknown")).toBe(false);
+        expect(app.proFreeLevels("deep")).toBe(1);
+        expect(app.proFreeLevels("free")).toBeNull();
+        expect(app.isProExam("deep")).toBe(true);
+        expect(app.isProExam("free")).toBe(false);
+        expect(demoApp.isProLevel("orch-2")).toBe(false);
+
+        const courses = [course("deep", ["d-1", "d-2"])];
+        expect(() => defineApp({ ...base, id: "x", courses, pro: [{ course: "nope", freeLevels: 0 }] })).toThrow(
+            /unknown course/,
+        );
+        expect(() => defineApp({ ...base, id: "x", courses, pro: [{ course: "deep", freeLevels: 2 }] })).toThrow(
+            /every level free/,
+        );
+        expect(() => defineApp({ ...base, id: "x", courses, pro: [{ course: "deep", freeLevels: -1 }] })).toThrow(
+            /whole number/,
+        );
+    });
 });

@@ -172,11 +172,11 @@ const common = {
     "sponsor.lead": "Reklam yok, hesap yok, ödeme duvarı yok. Sponsorlar böyle kalması için faturaları ödüyor.",
     "sponsor.hosting": "Alan adını ve sunucuları ayakta tutar",
     "sponsor.development": "Yeni bölümleri, mini oyunları ve düzeltmeleri finanse eder",
-    "sponsor.openSource": "Her satırı GitHub'da açık kaynak tutar",
+    "sponsor.openSource": "Her satırı GitHub'da okunabilir tutar",
     "sponsor.github": "GitHub'da sponsor ol",
     "sponsor.coffee": "Bana bir kahve ısmarla",
     "sponsor.note": "Tamamen isteğe bağlı — oynamak her durumda ücretsiz kalır.",
-    "sponsor.landingLine": "Ücretsiz, açık kaynak ve sponsorları sayesinde ayakta.",
+    "sponsor.landingLine": "Ücretsiz, kodu GitHub'da okunabilir ve sponsorları sayesinde ayakta.",
     "sponsor.landingCta": "Projeye destek ol",
 
     // Optional account. The game works without one; this only carries progress between devices.

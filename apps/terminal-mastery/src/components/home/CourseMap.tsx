@@ -4,6 +4,7 @@ import { courseCertificate } from "@mastery/app/certificate";
 import { isCourseComplete, isCourseUnlocked, isLevelUnlocked, nextOpenLevel, summarize } from "@mastery/app/progress";
 import { Award, Check, ClipboardCheck, Lock, Play, Unlock } from "lucide-react";
 import Link from "next/link";
+import { ProCourseNote } from "@mastery/account/Pro";
 
 import { terminalApp } from "~/app.config";
 import { StarRow } from "~/components/StarRow";
@@ -43,6 +44,7 @@ export function CourseMap() {
                                         {pick(course.title)}
                                     </h3>
                                     {course.description ? <p className="text-gm-ink-soft mt-1 max-w-xl text-sm">{pick(course.description)}</p> : null}
+                                    <ProCourseNote freeLevels={terminalApp.proFreeLevels(course.id)} className="mt-2" />
                                 </div>
                                 <div className="flex flex-col items-end gap-1 text-sm">
                                     <span className="text-gm-ink-soft font-semibold">{t("course.done", { done: stats.done, total: stats.total })}</span>

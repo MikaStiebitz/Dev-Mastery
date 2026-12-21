@@ -37,6 +37,7 @@ import { useAccount } from "../AuthProvider";
 import type { ApiResult, Role } from "../client";
 import { passwordProblem, usernameProblem, USERNAME_MAX_LENGTH } from "../rules";
 import { describeAccountError, type AccountTranslate } from "../strings";
+import { AccountSecurity, ForgotPassword, GoogleSignIn, ReturnNotice } from "./AccountExtras";
 import { PasswordInput } from "./PasswordInput";
 
 /**
@@ -463,6 +464,11 @@ function SignedOut({ initialMode, onDone }: { initialMode: Mode; onDone: () => v
                     );
                 })}
             </div>
+            <div className="mt-3">
+                <ReturnNotice />
+            </div>
+            {/* Google signs in an existing account and makes a new one alike, so it sits above both. */}
+            <GoogleSignIn />
             {/* Keyed so switching starts the other form fresh rather than carrying half an entry over. */}
             <AuthForm
                 key={mode}
@@ -471,6 +477,11 @@ function SignedOut({ initialMode, onDone }: { initialMode: Mode; onDone: () => v
                 panelId={`${ids}-panel-${mode}`}
                 tabId={`${ids}-tab-${mode}`}
             />
+            {mode === "signIn" && (
+                <div className="mt-4">
+                    <ForgotPassword />
+                </div>
+            )}
         </div>
     );
 }
@@ -588,6 +599,9 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
                 {/* Signing out is not a reset, and people assume it might be. */}
                 <p className="text-gm-ink-dim text-xs leading-relaxed">{t("signOutHint")}</p>
             </div>
+
+            <ReturnNotice />
+            <AccountSecurity />
 
             <div aria-live="polite">
                 {notice && (

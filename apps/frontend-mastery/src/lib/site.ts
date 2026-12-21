@@ -13,7 +13,7 @@ export function pageUrl(path = "/"): string {
 }
 
 export const REPOSITORY_URL = "https://github.com/MikaStiebitz/Dev-Mastery";
-export const IMPRINT_URL = "https://gitmastery.me/impressum/";
+export const IMPRINT_URL = "https://devmastery.org/impressum/";
 
 /** The hub when this build is the copy served under it ("/"), else "" (the app then links to https://devmastery.org). */
 export const HUB_URL = process.env.NEXT_PUBLIC_HUB_URL?.trim() ?? "";

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { networkApp } from "~/app.config";
+import { ProFrame } from "~/components/account/ProFrame";
 import { ExamPage } from "~/components/exam/ExamPage";
 import { COURSES, findCourseContent } from "~/content";
 
@@ -16,5 +18,9 @@ export async function generateMetadata({ params }: { params: Promise<{ course: s
 
 export default async function Page({ params }: { params: Promise<{ course: string }> }) {
     const { course } = await params;
-    return <ExamPage courseId={course} />;
+    return (
+        <ProFrame locked={networkApp.isProExam(course)}>
+            <ExamPage courseId={course} />
+        </ProFrame>
+    );
 }

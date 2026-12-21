@@ -1,6 +1,13 @@
 "use client";
 
 import { createAccountTranslator, describeAccountError, type ApiResult } from "@mastery/account";
+import {
+    AccountSecurity,
+    ForgotPassword,
+    GoogleSignIn,
+    ReturnNotice,
+    useProfile,
+} from "@mastery/account/AccountExtras";
 import { PasswordInput } from "@mastery/account/PasswordInput";
 import { LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
@@ -37,6 +44,9 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
     const [newPassword, setNewPassword] = useState("");
     const [deletePassword, setDeletePassword] = useState("");
     const ids = useId();
+    // A Google-only account has no password to type: deleting it needs a fresh sign-in instead.
+    const { profile } = useProfile();
+    const needsPassword = profile?.hasPassword !== false;
 
     if (!account.enabled) {
         return (
@@ -80,6 +90,10 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                 <p className={`text-gm-ink-soft text-sm leading-relaxed ${embedded ? "" : "mt-2"}`}>
                     {t("account.intro")}
                 </p>
+                <div className="mt-3">
+                    <ReturnNotice />
+                </div>
+                <GoogleSignIn />
 
                 <div role="group" aria-label={ta("tabsLabel")} className="gm-inset mt-4 grid grid-cols-2 gap-1 p-1">
                     {(["signIn", "register"] as const).map(option => (
@@ -158,6 +172,11 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                         {ta(mode === "signIn" ? "signInAction" : "registerAction")}
                     </button>
                 </form>
+                {mode === "signIn" ? (
+                    <div className="mt-3">
+                        <ForgotPassword />
+                    </div>
+                ) : null}
             </div>
         );
     }
@@ -203,6 +222,11 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                 </p>
             ) : null}
 
+            <div className="mt-5">
+                <ReturnNotice />
+                <AccountSecurity />
+            </div>
+
             <details className="gm-inset mt-4 p-3">
                 <summary className="text-gm-ink-soft cursor-pointer text-sm leading-9 font-semibold">
                     {ta("changePassword")}
@@ -246,17 +270,19 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                     }}>
                     <p className="text-gm-ink text-sm font-semibold">{ta("deleteWarningTitle")}</p>
                     <p className="text-gm-ink-soft text-xs leading-relaxed">{ta("deleteWarningBody")}</p>
-                    <label className="flex flex-col gap-1.5" htmlFor={`${ids}-delete`}>
-                        <span className={label}>{ta("deletePasswordLabel")}</span>
-                        <PasswordInput
-                            id={`${ids}-delete`}
-                            autoComplete="current-password"
-                            value={deletePassword}
-                            onChange={event => setDeletePassword(event.target.value)}
-                            labels={passwordLabels}
-                            required
-                        />
-                    </label>
+                    {needsPassword ? (
+                        <label className="flex flex-col gap-1.5" htmlFor={`${ids}-delete`}>
+                            <span className={label}>{ta("deletePasswordLabel")}</span>
+                            <PasswordInput
+                                id={`${ids}-delete`}
+                                autoComplete="current-password"
+                                value={deletePassword}
+                                onChange={event => setDeletePassword(event.target.value)}
+                                labels={passwordLabels}
+                                required
+                            />
+                        </label>
+                    ) : null}
                     <button
                         type="submit"
                         disabled={busy}

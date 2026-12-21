@@ -16,6 +16,13 @@ import {
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import {
+    AccountSecurity,
+    ForgotPassword,
+    GoogleSignIn,
+    ReturnNotice,
+    useProfile,
+} from "@mastery/account/AccountExtras";
+import {
     AlertTriangle,
     ArrowLeftRight,
     Check,
@@ -458,6 +465,9 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
     const [newUsername, setNewUsername] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [deletePassword, setDeletePassword] = useState("");
+    // A Google-only account has no password: deleting it needs a recent sign-in instead.
+    const { profile } = useProfile();
+    const needsPassword = profile?.hasPassword !== false;
 
     const run = async (
         action: () => Promise<{ ok: true } | { ok: false; code: string; reason?: string }>,
@@ -507,6 +517,11 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
             )}
 
             <RoleSetting onClose={onClose} />
+
+            <div className="border-gm-line space-y-3 border-t pt-5">
+                <ReturnNotice />
+                <AccountSecurity />
+            </div>
 
             <form
                 className="space-y-3"
@@ -581,13 +596,15 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
                             if (ok) onClose();
                         }}>
                         <p className="text-gm-ink text-sm">{t("account.deleteConfirm")}</p>
-                        <PasswordInput
-                            value={deletePassword}
-                            onChange={event => setDeletePassword(event.target.value)}
-                            placeholder={t("account.password")}
-                            autoComplete="current-password"
-                            required
-                        />
+                        {needsPassword && (
+                            <PasswordInput
+                                value={deletePassword}
+                                onChange={event => setDeletePassword(event.target.value)}
+                                placeholder={t("account.password")}
+                                autoComplete="current-password"
+                                required
+                            />
+                        )}
                         <div className="flex gap-2">
                             <Button type="submit" variant="destructive" size="sm" disabled={busy}>
                                 <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -645,6 +662,9 @@ function AccountDialogBody({ onClose, request }: { onClose: () => void; request:
 
             {/* Keyed by the request, so opening the dialog again for a different purpose (the
                 classroom's "create a teacher account") starts on that tab, not the last one. */}
+            <ReturnNotice />
+            <GoogleSignIn />
+
             <Tabs key={request.id} defaultValue={request.tab}>
                 <TabsList className="w-full">
                     <TabsTrigger value="signIn" className="flex-1">
@@ -657,6 +677,9 @@ function AccountDialogBody({ onClose, request }: { onClose: () => void; request:
 
                 <TabsContent value="signIn" className="pt-4">
                     <SignInForm mode="signIn" onDone={onClose} />
+                    <div className="pt-3">
+                        <ForgotPassword />
+                    </div>
                 </TabsContent>
                 <TabsContent value="register" className="pt-4">
                     <SignInForm mode="register" onDone={onClose} initialRole={request.role} />

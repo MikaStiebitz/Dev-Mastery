@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { frontendApp } from "~/app.config";
+import { ProFrame } from "~/components/account/ProFrame";
 import { LevelPage } from "~/components/level/LevelPage";
 import { ALL_LEVEL_IDS, findEntry } from "~/content";
 
@@ -33,5 +35,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
     const { id } = await params;
     if (!findEntry(id)) notFound();
-    return <LevelPage id={id} />;
+    return (
+        <ProFrame locked={frontendApp.isProLevel(id)}>
+            <LevelPage id={id} />
+        </ProFrame>
+    );
 }

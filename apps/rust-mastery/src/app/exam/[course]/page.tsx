@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ProGate } from "@mastery/account/Pro";
 
+import { rustApp } from "~/app.config";
 import { ExamRunner } from "~/components/exam/ExamRunner";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { COURSES, findCourseContent } from "~/content/courses";
@@ -22,7 +24,9 @@ export default async function ExamPage({ params }: { params: Promise<{ course: s
     return (
         <PageLayout>
             <div className="container mx-auto px-4 py-8 sm:py-12">
-                <ExamRunner key={course} courseId={course} />
+                <ProGate locked={rustApp.isProExam(course)}>
+                    <ExamRunner key={course} courseId={course} />
+                </ProGate>
             </div>
         </PageLayout>
     );

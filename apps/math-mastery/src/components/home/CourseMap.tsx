@@ -14,6 +14,7 @@ import {
 import { Award, Check, ChevronDown, Lock, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ProCourseNote } from "@mastery/account/Pro";
 
 import { mathApp } from "~/app.config";
 import { RichText } from "~/components/RichText";
@@ -177,6 +178,7 @@ function CourseRow({
                             {complete && <Check className="text-gm-lime h-5 w-5" aria-hidden="true" />}
                         </span>
                         <span className="text-gm-ink-dim block text-sm">{content ? pick(content.stage) : ""}</span>
+                        <ProCourseNote freeLevels={mathApp.proFreeLevels(course.id)} className="mt-1.5" />
                         {!expanded && (
                             <span className="text-gm-ink-soft mt-1 block text-sm">
                                 {sections.map(section => pick(section.title)).join(", ")}

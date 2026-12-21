@@ -18,6 +18,8 @@ export interface SupporterRecord {
     name?: string;
     /** ISO time the code was redeemed on this device. */
     since: string;
+    /** Set when the perks come from Dev Mastery Pro on the account, not from a code on this device. */
+    pro?: boolean;
 }
 
 export type RedeemResult =

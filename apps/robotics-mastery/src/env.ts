@@ -48,4 +48,4 @@ export const SITE_URL = (process.env.ROBOTICS_MASTERY_SITE_URL?.trim() || "https
     "",
 );
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-export const IMPRINT_URL = "https://gitmastery.me/impressum/";
+export const IMPRINT_URL = "https://devmastery.org/impressum/";

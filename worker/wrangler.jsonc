@@ -70,7 +70,22 @@
         // through the settings does, far below what would dent the daily write quota. Changes to
         // the account itself (password, name, reset, delete) use it too, with a counter of their own.
         { "name": "RL_CLASS_WRITE", "namespace_id": "1007", "simple": { "limit": 30, "period": 60 } },
+        // Mail per account: confirmation and reset mails. The exact cap (5 an hour) is counted in
+        // D1; this only turns a burst away before it costs a row.
+        { "name": "RL_MAIL_USER", "namespace_id": "1010", "simple": { "limit": 3, "period": 60 } },
+        // The unauthenticated mail routes per IP: "forgot password", confirming and resetting.
+        { "name": "RL_MAIL_IP", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
+        // Google sign-in starts and code exchanges per IP. A class signing in with Google at the
+        // start of a lesson is two calls per student.
+        { "name": "RL_OAUTH_IP", "namespace_id": "1012", "simple": { "limit": 90, "period": 60 } },
+        // Checkout, portal, restore and receipts per account: each is a Stripe API call.
+        { "name": "RL_BILLING_USER", "namespace_id": "1013", "simple": { "limit": 10, "period": 60 } },
     ],
+
+    // Cloudflare Email Service, for confirmation and password-reset mails only. The sender domain
+    // (devmastery.org) must be onboarded under Email Service > Email Sending first. Remove this
+    // block and the mail routes answer `email_unavailable`; nothing else changes.
+    "send_email": [{ "name": "EMAIL" }],
 
     // Where `POST /v1/telemetry` writes: one data point per level event (start, hint, reset,
     // complete, abandon), with no user, session, IP or user agent in it. Analytics Engine rather
@@ -98,10 +113,37 @@
         // origin signs in too; www only redirects, like the others.
         "ALLOWED_ORIGINS": "https://gitmastery.me,https://www.gitmastery.me,https://sqlmastery.app,https://www.sqlmastery.app,https://devmastery.org,https://www.devmastery.org",
         "SESSION_TTL_DAYS": "90",
+        // The sender of account mails, on the onboarded domain.
+        "EMAIL_FROM": "no-reply@devmastery.org",
+        // Where links in mails and the Google redirect point. The Google OAuth client must list
+        // <PUBLIC_API_URL>/v1/auth/google/callback as an authorised redirect URI.
+        "PUBLIC_API_URL": "https://api.devmastery.org",
+        // The Google OAuth client id is public (it is in every sign-in URL). Empty = no Google
+        // sign-in; the secret is GOOGLE_CLIENT_SECRET, set with `wrangler secret put`.
+        "GOOGLE_CLIENT_ID": "702222061510-b6a3dvckf1nofaakumeli6as8hgmicpt.apps.googleusercontent.com",
+        // "true" sells through Stripe Managed Payments (Stripe is the merchant of record and
+        // handles VAT); anything else is plain Stripe, where VAT is the seller's job.
+        "STRIPE_MANAGED_PAYMENTS": "true",
+        // Production sells only with a live key (sk_live_). "true" lets a sandbox key sell too:
+        // only in .dev.vars or a staging Worker, never here, or the test card buys real Pro.
+        "STRIPE_ALLOW_TEST_MODE": "",
+        // Pro sells at the launch price (src/billing.ts) through this day ("2027-01-31" = last launch
+        // day, Berlin time) or until a full ISO time. Empty = regular price.
+        "PRO_EARLY_BIRD_UNTIL": "",
+        // The hub: the Pro thank-you mail links to <HUB_URL>/pro.
+        "HUB_URL": "https://devmastery.org",
+        // Replies to account mail land here (an Email Routing address that forwards to a person).
+        "EMAIL_REPLY_TO": "support@devmastery.org",
     },
 
     // Names, never values. `wrangler deploy` refuses to ship without these set.
+    //
+    // Set with `wrangler secret put`; locally in .dev.vars. Wrangler loads only the secrets listed
+    // here in `wrangler dev`, and refuses to deploy while one is missing. GOOGLE_CLIENT_SECRET
+    // switches on Google sign-in, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET buying (the code still
+    // answers 503 without them). In production a test-mode key keeps the shop closed (see
+    // STRIPE_ALLOW_TEST_MODE), so a placeholder is fine until the live keys exist.
     "secrets": {
-        "required": ["PASSWORD_PEPPER"],
+        "required": ["PASSWORD_PEPPER", "GOOGLE_CLIENT_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
     },
 }

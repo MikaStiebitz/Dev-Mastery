@@ -1,12 +1,13 @@
 "use client";
 
 import { hubHref } from "@mastery/app/registry";
-import { FlaskConical, Github, Home, Scale, ShieldCheck, Trophy, Gamepad2, GraduationCap } from "lucide-react";
+import { FlaskConical, Github, Home, ShieldCheck, Trophy, Gamepad2, GraduationCap } from "lucide-react";
+import { LegalLinks } from "@mastery/app/LegalLinks";
 import Link from "next/link";
 
 import { InstallAppButton } from "~/components/pwa/InstallAppButton";
 import { useI18n } from "~/contexts/LanguageContext";
-import { HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { Brand } from "./Brand";
 
@@ -14,7 +15,7 @@ const linkClass =
     "text-gm-ink-soft hover:text-gm-cyan focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-9 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2";
 
 export function Footer() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
 
     return (
         <footer className="bg-gm-void border-gm-line mt-auto border-t-2">
@@ -67,10 +68,7 @@ export function Footer() {
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         {t("footer.source")}
                     </a>
-                    <a href={IMPRINT_URL} className={linkClass}>
-                        <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                        Impressum
-                    </a>
+                    <LegalLinks language={language} className={linkClass} />
                     <InstallAppButton className={linkClass} />
                 </div>
             </div>

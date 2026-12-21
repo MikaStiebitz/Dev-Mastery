@@ -16,7 +16,7 @@ const en = {
     "support.lead": "No ads, no paywall. Sponsors pay the bills that keep it that way.",
     "support.hosting": "Keeps the domain and the servers online",
     "support.development": "Funds new levels and fixes",
-    "support.openSource": "Keeps every line open source on GitHub",
+    "support.openSource": "Keeps every line readable on GitHub",
     "support.github": "Sponsor on GitHub",
     "support.coffee": "Buy me a coffee",
     "support.note": "Entirely optional. Learning stays free either way.",
@@ -29,7 +29,7 @@ const en = {
         "{count} levels solved, impressive! To keep SQL Mastery free for everyone, the domain, the servers and new levels need backing. One coffee a month already helps.",
     "support.nudge.later": "Remind me later",
     "support.nudge.already": "I already support it",
-    "support.nudge.note": "Keep learning either way: everything stays free, with or without sponsoring.",
+    "support.nudge.note": "Keep learning either way: SQL Mastery stays completely free, with or without sponsoring.",
 
     // The small ask under a solved level
     "support.card.title": "SQL Mastery stays free only with sponsors",
@@ -86,7 +86,7 @@ const de: Record<keyof typeof en, string> = {
     "support.lead": "Keine Werbung, keine Bezahlschranke. Sponsoren zahlen die Rechnungen, die das möglich machen.",
     "support.hosting": "Hält Domain und Server online",
     "support.development": "Bezahlt neue Level und Fehlerkorrekturen",
-    "support.openSource": "Hält jede Zeile Open Source auf GitHub",
+    "support.openSource": "Hält jede Zeile auf GitHub einsehbar",
     "support.github": "Auf GitHub unterstützen",
     "support.coffee": "Spendier mir einen Kaffee",
     "support.note": "Ganz freiwillig. Lernen bleibt in jedem Fall kostenlos.",
@@ -98,7 +98,7 @@ const de: Record<keyof typeof en, string> = {
         "{count} Level gelöst, stark! Damit SQL Mastery für alle kostenlos bleibt, brauchen Domain, Server und neue Level Rückendeckung. Ein Kaffee im Monat hilft schon.",
     "support.nudge.later": "Später erinnern",
     "support.nudge.already": "Ich unterstütze schon",
-    "support.nudge.note": "Lern ruhig weiter: Alles bleibt kostenlos, mit oder ohne Unterstützung.",
+    "support.nudge.note": "Lern ruhig weiter: SQL Mastery bleibt komplett kostenlos, mit oder ohne Unterstützung.",
 
     "support.card.title": "SQL Mastery bleibt nur mit Sponsoren kostenlos",
     "support.card.body": "Domain, Server und neue Level bezahlt allein die Unterstützung. Ein Kaffee im Monat reicht.",

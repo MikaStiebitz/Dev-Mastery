@@ -1,10 +1,11 @@
 "use client";
 
 import { HubLink } from "@mastery/app/HubLink";
-import { ShieldCheck, Github, Scale } from "lucide-react";
+import { ShieldCheck, Github } from "lucide-react";
+import { LegalLinks } from "@mastery/app/LegalLinks";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { HUB_URL, IMPRINT_URL, REPOSITORY_URL } from "~/lib/site";
+import { HUB_URL, REPOSITORY_URL } from "~/lib/site";
 
 import { Brand } from "./Brand";
 
@@ -30,10 +31,7 @@ export function Footer() {
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         {t("footer.source")}
                     </a>
-                    <a href={IMPRINT_URL} className={linkClass}>
-                        <Scale className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
-                        Impressum
-                    </a>
+                    <LegalLinks language={language} className={linkClass} />
                 </div>
             </div>
         </footer>

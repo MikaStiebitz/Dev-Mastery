@@ -14,7 +14,7 @@ export function pageUrl(path = "/"): string {
 
 export const REPOSITORY_URL = "https://github.com/MikaStiebitz/Dev-Mastery";
 /** The legal notice is shared by all Mastery apps. */
-export const IMPRINT_URL = "https://gitmastery.me/impressum/";
+export const IMPRINT_URL = "https://devmastery.org/impressum/";
 
 /**
  * The Dev Mastery hub ("/" in the copy under devmastery.org, empty on an own domain, which links to

@@ -19,6 +19,8 @@ const levelsOf = (id: CourseId): CourseConfig["levels"] =>
 export const pythonApp = defineApp({
     id: "python",
     name: "Python Mastery",
+    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
+    pro: [{ course: "pro", freeLevels: 3 }],
     brand: { icon: "python", palette: "palette-python" },
     courses: [
         {
