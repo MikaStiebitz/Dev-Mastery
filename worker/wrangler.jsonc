@@ -10,7 +10,7 @@
     // `wrangler secret put PASSWORD_PEPPER`. Its value must never appear in this file, in
     // `vars`, or anywhere else in the repo. See worker/README.md.
     "$schema": "./node_modules/wrangler/config-schema.json",
-    "name": "gitmastery-accounts",
+    "name": "dev-mastery-accounts",
     "main": "src/index.ts",
 
     // Public address of the API, used by every Dev Mastery app (repo variable ACCOUNT_API_URL).
