@@ -13,6 +13,7 @@ import { useShopOpen } from "../shopOpen";
 import { applyProSkin, PRO_SKINS, readProSkin, writeProSkin } from "../skins";
 import { describeAccountError } from "../strings";
 import { useEntitlements } from "../useEntitlements";
+import { useProPrice } from "../useProPrice";
 import { useOptionalAccountDialog } from "./AccountDialog";
 import { ProCelebration } from "./ProCelebration";
 
@@ -104,6 +105,7 @@ export function ProLock({ className, href }: { className?: string; href?: string
     const services = useOptionalAccountServices();
     const dialog = useOptionalAccountDialog();
     const titleId = useId();
+    const price = useProPrice();
     const [target, setTarget] = useState(href ?? HUB_PRO_URL);
     useEffect(() => {
         if (!href) setTarget(proPageHref(window.location.pathname + window.location.search));
@@ -122,6 +124,7 @@ export function ProLock({ className, href }: { className?: string; href?: string
                 <p className="text-gm-ink-dim text-sm leading-relaxed">{t("proBody")}</p>
             </div>
             <PerkList t={t} />
+            {price && <p className="text-gm-gold text-sm font-semibold">{t("proPriceLine", { price })}</p>}
             <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Button asChild>
                     <a href={target}>

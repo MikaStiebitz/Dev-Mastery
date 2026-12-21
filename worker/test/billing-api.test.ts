@@ -32,6 +32,7 @@ interface FakeStripe {
     sessions: CheckoutSession[];
     customersByEmail: Record<string, string[]>;
     fail: boolean;
+    refuseBranding?: boolean;
 }
 
 function fakeStripe(state: FakeStripe): StripeClient {
@@ -40,6 +41,8 @@ function fakeStripe(state: FakeStripe): StripeClient {
         async post<T>(path: string, body: Record<string, unknown>) {
             state.posts.push({ path, body });
             if (state.fail) return { ok: false as const, status: 500, code: "api_error" };
+            if (state.refuseBranding && body.branding_settings)
+                return { ok: false as const, status: 400, code: "parameter_unknown" };
             if (path === "/v1/checkout/sessions") {
                 next += 1;
                 return {
@@ -220,6 +223,22 @@ describe.skipIf(sqlite === null)("billing", () => {
             ).toBe(1);
             // Opening a session grants nothing.
             expect(await entitlements(ada)).toEqual([]);
+        });
+
+        it("dresses the checkout page in Dev Mastery's look, and sells without it if Stripe refuses", async () => {
+            await checkout(ada, "pro");
+            expect(stripe.posts[0]!.body.branding_settings).toMatchObject({
+                display_name: "Dev Mastery · Mikkon Studios",
+                background_color: "#0d0911",
+                icon: { type: "url", url: expect.stringContaining("/logo-512.png") },
+            });
+
+            stripe.refuseBranding = true;
+            stripe.posts.length = 0;
+            const reply = await checkout(ben, "pro");
+            expect(reply.status).toBe(200);
+            expect(stripe.posts).toHaveLength(2);
+            expect(stripe.posts[1]!.body.branding_settings).toBeUndefined();
         });
 
         it("says when Stripe fails", async () => {

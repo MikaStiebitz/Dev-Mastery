@@ -24,7 +24,7 @@ import { createAiClient, type AiChatMessage, type AiMode } from "../ai";
 import { isExamPath, looksLikeLevelPath, pageContext, useAiPageState } from "../aiContext";
 import { AI_SUBJECT_LABELS, createAiTranslator, type AiTranslate } from "../aiStrings";
 import { useOptionalAccountServices } from "../services";
-import { useShopOpen } from "../shopOpen";
+import { shopKnownClosed, useShopOpen } from "../shopOpen";
 import {
     canRecognizeSpeech,
     canRecord,
@@ -36,6 +36,7 @@ import {
     type Recording,
 } from "../speech";
 import { useEntitlements } from "../useEntitlements";
+import { useProPrice } from "../useProPrice";
 import { useOptionalAccountDialog } from "./AccountDialog";
 import { proPageHref } from "./Pro";
 
@@ -765,6 +766,7 @@ function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onS
     const dialog = useOptionalAccountDialog();
     const signIn = onSignIn ?? (dialog ? () => dialog.openAccount() : null);
     const shop = useShopOpen();
+    const price = useProPrice();
     const [href, setHref] = useState("https://devmastery.org/pro");
     useEffect(() => setHref(proPageHref(window.location.pathname + window.location.search)), []);
     const perks = [
@@ -791,6 +793,14 @@ function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onS
                 </span>
                 <h2 className="text-gm-ink text-lg leading-snug font-semibold">{t("lockedTitle")}</h2>
                 <p className="text-gm-ink-soft text-sm leading-relaxed">{t("lockedBody")}</p>
+                <div className="space-y-2" aria-hidden="true">
+                    <p className="bg-gm-deep border-gm-line text-gm-ink ms-auto w-fit max-w-[85%] rounded-2xl rounded-ee-md border px-3 py-2 text-sm">
+                        {t("lockedDemoQuestion")}
+                    </p>
+                    <p className="border-gm-grape-edge bg-gm-grape/15 text-gm-ink w-fit max-w-[90%] rounded-2xl rounded-es-md border px-3 py-2 text-sm leading-relaxed">
+                        {t("lockedDemoAnswer")}
+                    </p>
+                </div>
                 <ul className="space-y-2">
                     {perks.map(({ icon: Icon, text }) => (
                         <li key={text} className="text-gm-ink-soft flex items-center gap-2 text-sm">
@@ -799,6 +809,10 @@ function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onS
                         </li>
                     ))}
                 </ul>
+                <p className="text-gm-ink-dim text-sm leading-relaxed">{t("lockedMore")}</p>
+                {shop.open !== false && price && (
+                    <p className="text-gm-gold text-sm font-semibold">{t("lockedPrice", { price })}</p>
+                )}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                     {shop.open === false ? (
                         <p className="text-gm-ink-dim text-sm">{t("lockedSoon")}</p>
@@ -885,6 +899,11 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                         className="btn-arcade btn-arcade-grape btn-arcade-sm">
                         <Sparkles className="h-4 w-4" aria-hidden="true" />
                         <span className="max-sm:sr-only">{inLevel ? t("launcherLevel") : t("launcher")}</span>
+                        {!pro && !shopKnownClosed() && (
+                            <span className="border-gm-gold-edge bg-gm-void text-gm-gold rounded-full border px-1.5 py-px text-[0.65rem] leading-tight font-bold uppercase">
+                                Pro
+                            </span>
+                        )}
                         {pro && inLevel && (
                             <span
                                 className="bg-gm-lime absolute -end-1 -top-1 h-2.5 w-2.5 rounded-full"
