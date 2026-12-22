@@ -41,7 +41,7 @@ ${indexable ? "# This app has no domain of its own, so this copy is its home and
 ${base}/*
 ${indexable ? "" : "  X-Robots-Tag: noindex\n"}  X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
 `;
 }
 

@@ -40,6 +40,9 @@ import {
     canRecognizeSpeech,
     canRecord,
     canSpeak,
+    disableNativeRecognition,
+    primeSpeech,
+    RECOGNITION_FALLBACK_ERRORS,
     speak,
     startDictation,
     startRecording,
@@ -330,9 +333,10 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
         (entry: Entry, thenListen: boolean) => {
             if (!canSpeak()) return;
             setReading(entry.id);
-            speak(entry.content, language, () => {
+            speak(entry.content, language, finished => {
                 setReading(current => (current === entry.id ? null : current));
-                if (thenListen && voiceRef.current) listenRef.current();
+                // Only a reading that ran to its end hands over to listening; a stopped one does not.
+                if (finished && thenListen && voiceRef.current) listenRef.current();
             });
         },
         [language],
@@ -410,47 +414,61 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
     const sendRef = useRef(send);
     sendRef.current = send;
 
-    const listen = useCallback(async () => {
-        stopSpeaking();
-        setReading(null);
-        setNotice(null);
-        if (canRecognizeSpeech()) {
-            let heard = "";
-            setInterim("");
-            const stop = startDictation(language, {
-                onInterim: text => setInterim(text),
-                onFinal: text => {
-                    heard = `${heard} ${text}`.trim();
-                    setInterim("");
-                    if (!voiceRef.current) setDraft(current => `${current} ${text}`.trim());
-                },
-                onError: code => {
-                    if (code === "not-allowed" || code === "service-not-allowed") setNotice(t("errorMic"));
-                    else if (code === "no-speech") setNotice(t("errorNoSpeech"));
-                },
-                onEnd: () => {
-                    stopDictation.current = null;
-                    setListening("off");
-                    setInterim("");
-                    if (voiceRef.current && heard) void sendRef.current("chat", heard);
-                },
-            });
-            if (stop) {
-                stopDictation.current = stop;
-                setListening("speech");
-                return;
-            }
-        }
+    const record = useCallback(async () => {
         if (!canRecord()) return;
         try {
-            recording.current = await startRecording(() => void finishRecording());
+            recording.current = await startRecording(() => void finishRecordingRef.current());
             setListening("recording");
         } catch {
             setNotice(t("errorMic"));
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [language, t]);
-    listenRef.current = () => void listen();
+    }, [t]);
+
+    /** `auto`: voice chat starts listening by itself after reading an answer, without a tap. */
+    const listen = useCallback(
+        async (auto = false) => {
+            stopSpeaking();
+            setReading(null);
+            setNotice(null);
+            if (canRecognizeSpeech()) {
+                let heard = "";
+                let fallBack = false;
+                setInterim("");
+                const stop = startDictation(language, {
+                    onInterim: text => setInterim(text),
+                    onFinal: text => {
+                        heard = `${heard} ${text}`.trim();
+                        setInterim("");
+                        if (!voiceRef.current) setDraft(current => `${current} ${text}`.trim());
+                    },
+                    onError: code => {
+                        if (RECOGNITION_FALLBACK_ERRORS.has(code) && canRecord()) {
+                            // The browser's own recognition does not work here: record instead, now and from now on.
+                            disableNativeRecognition();
+                            fallBack = true;
+                        } else if (code === "not-allowed") setNotice(auto ? t("tapToTalk") : t("errorMic"));
+                        else if (code === "audio-capture") setNotice(t("errorNoMic"));
+                        else if (code === "no-speech") setNotice(t("errorNoSpeech"));
+                    },
+                    onEnd: () => {
+                        stopDictation.current = null;
+                        setListening("off");
+                        setInterim("");
+                        if (fallBack) void record();
+                        else if (voiceRef.current && heard) void sendRef.current("chat", heard);
+                    },
+                });
+                if (stop) {
+                    stopDictation.current = stop;
+                    setListening("speech");
+                    return;
+                }
+            }
+            await record();
+        },
+        [language, record, t],
+    );
+    listenRef.current = () => void listen(true);
 
     const finishRecording = useCallback(async () => {
         const active = recording.current;
@@ -475,6 +493,8 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
         if (voiceRef.current) void sendRef.current("chat", result.text);
         else setDraft(current => `${current} ${result.text}`.trim());
     }, [client, language, limit, services, t]);
+    const finishRecordingRef = useRef(finishRecording);
+    finishRecordingRef.current = finishRecording;
 
     const toggleMic = () => {
         if (listening === "speech") {
@@ -493,7 +513,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
         setVoiceMode(next);
         voiceRef.current = next;
         if (next) {
-            setNotice(t("voiceModeOn"));
+            primeSpeech();
             if (!busy && listening === "off") void listen();
         } else {
             stopSpeaking();
@@ -535,7 +555,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                             size="icon"
                             className={cn("h-9 w-9", voiceMode && "bg-gm-deep text-gm-lime")}
                             aria-pressed={voiceMode}
-                            title={t("voiceMode")}
+                            title={voiceMode ? t("voiceModeOn") : t("voiceMode")}
                             aria-label={t("voiceMode")}
                             onClick={toggleVoice}>
                             <AudioLines className="h-4 w-4" aria-hidden="true" />
@@ -617,7 +637,10 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                                                 if (reading === entry.id) {
                                                     stopSpeaking();
                                                     setReading(null);
-                                                } else readAloud(entry, false);
+                                                } else {
+                                                    primeSpeech();
+                                                    readAloud(entry, false);
+                                                }
                                             }}>
                                             {reading === entry.id ? (
                                                 <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
@@ -676,7 +699,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                         {listening === "speech" || listening === "recording" ? (
                             <>
                                 <span className="bg-gm-coral h-2 w-2 animate-pulse rounded-full" aria-hidden="true" />
-                                {interim || t("listening")}
+                                {interim || (listening === "recording" ? t("recordingHint") : t("listening"))}
                             </>
                         ) : listening === "transcribing" ? (
                             <>

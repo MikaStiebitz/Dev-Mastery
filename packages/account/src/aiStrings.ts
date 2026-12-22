@@ -55,6 +55,9 @@ export const aiStringsEn = {
     errorGeneric: "The tutor could not answer. Try again in a moment.",
     errorMic: "The microphone is blocked. Allow it in your browser to dictate.",
     errorNoSpeech: "I did not hear anything. Try again.",
+    errorNoMic: "No microphone found. Plug one in or check your sound settings.",
+    tapToTalk: "Tap the microphone when you want to answer.",
+    recordingHint: "Listening… tap the microphone when you are done.",
     privacy:
         "Your question and the visible text of this page go to the tutor (Cloudflare Workers AI). Nothing is stored.",
     offInExam: "The tutor is off during exams.",
@@ -115,6 +118,9 @@ export const aiStringsDe: Readonly<Record<AiStringKey, string>> = {
     errorGeneric: "Der Tutor konnte gerade nicht antworten. Versuch es gleich noch mal.",
     errorMic: "Das Mikrofon ist blockiert. Erlaube es im Browser, um zu diktieren.",
     errorNoSpeech: "Ich habe nichts gehört. Versuch es noch mal.",
+    errorNoMic: "Kein Mikrofon gefunden. Schließ eins an oder prüf deine Toneinstellungen.",
+    tapToTalk: "Tippe aufs Mikrofon, wenn du antworten willst.",
+    recordingHint: "Ich höre zu … tippe aufs Mikrofon, wenn du fertig bist.",
     privacy:
         "Deine Frage und der sichtbare Text dieser Seite gehen an den Tutor (Cloudflare Workers AI). Gespeichert wird nichts.",
     offInExam: "In Prüfungen ist der Tutor aus.",
