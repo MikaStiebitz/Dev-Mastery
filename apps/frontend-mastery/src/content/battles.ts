@@ -24,8 +24,8 @@ export const BATTLES: readonly BattleContent[] = [
         starter: { html: "", css: "body { background: #1b2b2e; }\n" },
         brief: [
             {
-                en: "Colours: `#1b2b2e` and `#ff4f9a`. Only a div and CSS.",
-                de: "Farben: `#1b2b2e` und `#ff4f9a`. Nur ein div und CSS.",
+                en: "Colours: `#1b2b2e` and `#ff4f9a`. One element and CSS are enough.",
+                de: "Farben: `#1b2b2e` und `#ff4f9a`. Ein Element und CSS reichen.",
             },
         ],
         par: 140,
@@ -147,8 +147,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Farben: `#0b1b2a` (Hintergrund), `#f9e79f` (Mond), `#ffffff` (Sterne).",
             },
             {
-                en: "The moon is a 140 px circle at 130 px / 60 px with a bite taken out of its right side. The four stars are 8 px dots at 70/60, 320/80, 300/230 and 90/220.",
-                de: "Der Mond ist ein 140-px-Kreis bei 130 px / 60 px, aus dem rechts ein Stück fehlt. Die vier Sterne sind 8-px-Punkte bei 70/60, 320/80, 300/230 und 90/220.",
+                en: "The moon is a 140 px circle at 130 px / 60 px with a bite taken out of its right side: a second circle of the same size at 162 px / 48 px in the background colour. The four stars are 8 px dots at 70/60, 320/80, 300/230 and 90/220.",
+                de: "Der Mond ist ein 140-px-Kreis bei 130 px / 60 px, aus dem rechts ein Stück fehlt: ein zweiter, gleich großer Kreis bei 162 px / 48 px in der Hintergrundfarbe. Die vier Sterne sind 8-px-Punkte bei 70/60, 320/80, 300/230 und 90/220.",
             },
         ],
         par: 340,
@@ -234,8 +234,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Farben: `#a8dadc` (Hintergrund), `#5e503f` (Mast), `#ffb703` (Kugel), `#1d3557` (Flagge), `#f1faee` (weißes Kreuz), `#e63946` (rotes Kreuz).",
             },
             {
-                en: "Pole: 10 × 270 px at 50/20. Ball: 24 px circle on top of it. Flag: 240 × 160 px at 60/30. White bars are 28 px wide, red bars 12 px, both centred on the white ones; the vertical bar sits 70 px from the flag's left edge.",
-                de: "Mast: 10 × 270 px bei 50/20. Kugel: 24-px-Kreis oben drauf. Flagge: 240 × 160 px bei 60/30. Die weißen Balken sind 28 px breit, die roten 12 px, mittig auf den weißen; der senkrechte Balken liegt 70 px vom linken Flaggenrand.",
+                en: "Pole: 10 × 270 px at 50/20. Ball: 24 px circle centred on its top end (at 43/8). Flag: 240 × 160 px at 60/30. White bars are 28 px wide, red bars 12 px, both centred on the white ones; the vertical bar sits 70 px from the flag's left edge, the horizontal bar is centred vertically.",
+                de: "Mast: 10 × 270 px bei 50/20. Kugel: 24-px-Kreis mittig auf dem oberen Mastende (bei 43/8). Flagge: 240 × 160 px bei 60/30. Die weißen Balken sind 28 px breit, die roten 12 px, mittig auf den weißen; der senkrechte Balken liegt 70 px vom linken Flaggenrand, der waagerechte ist vertikal zentriert.",
             },
         ],
         par: 680,
@@ -551,8 +551,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Dreiecke als links/oben/breite/höhe: Gipfel 10/120/240/180 und 170/100/260/200; Schnee 90/120/80/60 und 261/100/78/60; Hügel -80/180/300/120 und 140/200/300/100; Bäume 50/205/40/65, 92/220/32/52, 310/210/44/70. Der Boden ist unten 40 px hoch; der Mond ist ein 56-px-Kreis bei 40/32.",
             },
             {
-                en: "Later shapes cover earlier ones: snow on the peaks, trees on the ground.",
-                de: "Spätere Formen verdecken frühere: Schnee auf den Gipfeln, Bäume auf dem Boden.",
+                en: "Later shapes cover earlier ones: snow on the peaks, the ground over the foot of the mountains, trees on the ground.",
+                de: "Spätere Formen verdecken frühere: Schnee auf den Gipfeln, der Boden über dem Fuß der Berge, Bäume auf dem Boden.",
             },
         ],
         par: 1110,
