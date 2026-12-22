@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { AiPageContext } from "./ai";
+import { describeLearner, type AiLearnerSource } from "./aiLearner";
 
 /**
  * What the AI tutor knows about the page it is opened on.
@@ -26,9 +27,10 @@ export interface AiLevelInfo {
 interface State {
     level: AiLevelInfo | null;
     off: number;
+    learner: AiLearnerSource | null;
 }
 
-let state: State = { level: null, off: 0 };
+let state: State = { level: null, off: 0, learner: null };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>): void {
@@ -41,7 +43,7 @@ function subscribe(listener: () => void): () => void {
     return () => listeners.delete(listener);
 }
 
-const SERVER_STATE: State = { level: null, off: 0 };
+const SERVER_STATE: State = { level: null, off: 0, learner: null };
 
 /** For the assistant: the level registered right now, and whether the tutor is turned off. */
 export function useAiPageState(): State {
@@ -63,6 +65,20 @@ export function useAiLevel(info: AiLevelInfo | null): void {
             if (state.level?.id === id) set({ level: null });
         };
     }, [id, title]);
+}
+
+/**
+ * Tell the tutor about the learner's progress in this app (see `aiLearner.ts`), for as long as the
+ * calling component is mounted. An app calls it once, where it mounts the assistant.
+ */
+export function useAiLearner(source: AiLearnerSource | null): void {
+    useEffect(() => {
+        if (!source) return;
+        set({ learner: source });
+        return () => {
+            if (state.learner === source) set({ learner: null });
+        };
+    }, [source]);
 }
 
 /** Turn the tutor off while the calling component is mounted (an exam, a test without help). */
@@ -111,6 +127,14 @@ function fieldLabel(field: HTMLElement): string {
     return field.getAttribute("placeholder") ?? field.getAttribute("name") ?? "";
 }
 
+function isAnnouncement(element: Element): boolean {
+    const role = element.getAttribute("role");
+    if (role === "alert" || role === "status") return true;
+    if (element.hasAttribute("data-ai-feedback")) return true;
+    const live = element.getAttribute("aria-live");
+    return live === "polite" || live === "assertive";
+}
+
 const tidy = (text: string) =>
     text
         .replace(/[ \t\u00a0]+/g, " ")
@@ -122,12 +146,13 @@ const tidy = (text: string) =>
  * Read the page: its visible text, and what the learner typed. `root` defaults to the element marked
  * `data-ai-context`, else `<main>`, else the body.
  */
-export function readPage(root?: Element | null): { text: string; attempt: string } {
-    if (typeof document === "undefined") return { text: "", attempt: "" };
+export function readPage(root?: Element | null): { text: string; attempt: string; feedback: string } {
+    if (typeof document === "undefined") return { text: "", attempt: "", feedback: "" };
     const start =
         root ?? document.querySelector("[data-ai-context]") ?? document.querySelector("main") ?? document.body;
     const text: string[] = [];
     const typed: string[] = [];
+    const feedback: string[] = [];
 
     const walk = (node: Node) => {
         if (node.nodeType === Node.TEXT_NODE) {
@@ -168,24 +193,44 @@ export function readPage(root?: Element | null): { text: string; attempt: string
 
         const block = BLOCK.test(element.tagName);
         if (block) text.push("\n");
+        const from = text.length;
         for (const child of element.childNodes) walk(child);
+        // What the app announces (an error, "not quite", a passed check) is its feedback on the attempt.
+        if (isAnnouncement(element)) {
+            const said = tidy(text.slice(from).join(""));
+            if (said) feedback.push(said);
+        }
         if (block) text.push("\n");
     };
 
     walk(start);
-    return { text: tidy(text.join("")).slice(0, 6000), attempt: tidy(typed.join("\n")).slice(0, 2000) };
+    return {
+        text: tidy(text.join("")).slice(0, 6000),
+        attempt: tidy(typed.join("\n")).slice(0, 2000),
+        // The newest announcements matter most; they are at the end.
+        feedback: tidy(feedback.join("\n")).slice(-600),
+    };
 }
 
 /** The whole context for a request, from the page as it is right now. */
-export function pageContext(level: AiLevelInfo | null): AiPageContext {
+export function pageContext(level: AiLevelInfo | null, learner: AiLearnerSource | null = null): AiPageContext {
     if (typeof window === "undefined") return { title: "", url: "", text: "", attempt: "", level: false };
-    const { text, attempt } = readPage();
+    const { text, attempt, feedback } = readPage();
     const path = window.location.pathname;
+    const where = learner ? describeLearner(learner, path, window.location.search).location : "";
     return {
         title: level?.title || document.title,
         url: path,
         text,
         attempt,
-        level: level !== null || looksLikeLevelPath(path),
+        level: level !== null || where !== "" || looksLikeLevelPath(path),
+        location: where,
+        feedback,
     };
+}
+
+/** The learner's progress for a request, or "" when this app tells the tutor none. */
+export function learnerProgress(learner: AiLearnerSource | null): string {
+    if (!learner || typeof window === "undefined") return "";
+    return describeLearner(learner, window.location.pathname, window.location.search).progress;
 }

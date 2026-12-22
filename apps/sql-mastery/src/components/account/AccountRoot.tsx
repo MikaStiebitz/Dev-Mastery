@@ -5,11 +5,13 @@ import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
 import { AiAssistant } from "@mastery/account/AiAssistant";
+import { useAiLearner } from "@mastery/account/aiContext";
 import { useMemo, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
 import { ACCOUNT_APP, ACCOUNT_APP_NAME, accountOutbox, accountSession } from "~/lib/accountSync";
+import { sqlLearnerSource } from "~/lib/aiLearner";
 import { SQL_EXTRAS_APP, sqlExtrasSource } from "~/lib/extrasSync";
 import { currentCourse, nextOpenLevel, readProgress, replaceLevels, subscribeProgress } from "~/lib/progress";
 
@@ -41,6 +43,8 @@ function ExtrasSync({ baseUrl }: { baseUrl: string }) {
  */
 export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children: ReactNode; baseUrl?: string }) {
     const { language } = useI18n();
+    const learner = useMemo(() => sqlLearnerSource(language, process.env.NEXT_PUBLIC_BASE_PATH ?? ""), [language]);
+    useAiLearner(learner);
     return (
         <AuthProvider
             baseUrl={baseUrl}

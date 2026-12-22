@@ -103,6 +103,18 @@ describe("reading the page", () => {
         expect(attempt).not.toContain("secret");
     });
 
+    it("keeps what the app announces apart as its feedback", () => {
+        document.body.innerHTML = `
+            <main>
+                <p>Select every customer.</p>
+                <div role="alert">no such column: nme</div>
+                <p aria-live="polite">Not quite: 3 rows expected</p>
+            </main>`;
+        const { text, feedback } = readPage();
+        expect(text).toContain("Select every customer.");
+        expect(feedback).toBe("no such column: nme\nNot quite: 3 rows expected");
+    });
+
     it("marks level pages and exam pages", () => {
         expect(looksLikeLevelPath("/sql/levels/joins-2/")).toBe(true);
         expect(looksLikeLevelPath("/sql/learn")).toBe(false);
