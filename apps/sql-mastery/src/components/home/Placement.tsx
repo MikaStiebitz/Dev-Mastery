@@ -6,6 +6,7 @@ import { createAppTranslator } from "@mastery/app/strings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -61,7 +62,8 @@ function remember(answer: string) {
 /**
  * The placement question for a first visit, asked on whatever page a new learner lands on: how much
  * SQL the visitor knows decides which course they start in. It shows only before any progress and
- * until it is answered or hidden. Mounted once in the root layout.
+ * until it is answered or hidden. Mounted once in the root layout. Not on the error finder: whoever
+ * lands there has a failing query and wants the fix first.
  *
  * Next to the three choices sits the shared one-minute quiz (`@mastery/app/PlacementQuiz`): it shows
  * what the visitor already knows and puts the matching course first.
@@ -75,11 +77,12 @@ export function Placement() {
     const [run, setRun] = useState(0);
     const [quiz, setQuiz] = useState<{ result: QuizResult; timedOut: boolean } | null>(null);
     const quizT = createAppTranslator(language);
+    const emergency = usePathname()?.startsWith("/errors") === true;
 
     useEffect(() => setHidden(answered()), []);
 
     const fresh = Object.keys(progress.levels).length === 0 && !progress.openedCourses?.length;
-    if (!hydrated || hidden || !fresh) return null;
+    if (emergency || !hydrated || hidden || !fresh) return null;
 
     const dismiss = () => {
         remember("hidden");
