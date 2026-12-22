@@ -10,6 +10,8 @@ import {
     BadgeCheck,
     BookOpen,
     Check,
+    Compass,
+    FileCode2,
     Gem,
     GraduationCap,
     Heart,
@@ -53,6 +55,8 @@ const HIGHLIGHTS: readonly { icon: typeof Sparkles; title: TranslationKey; body:
 const AI_POINTS: readonly { icon: typeof Sparkles; text: TranslationKey }[] = [
     { icon: Lightbulb, text: "pro.ai.point.hint" },
     { icon: BookOpen, text: "pro.ai.point.explain" },
+    { icon: GraduationCap, text: "pro.ai.point.quiz" },
+    { icon: Compass, text: "pro.ai.point.plan" },
     { icon: MessageCircle, text: "pro.ai.point.chat" },
     { icon: Mic, text: "pro.ai.point.voice" },
     { icon: Timer, text: "pro.ai.point.limit" },
@@ -312,6 +316,11 @@ export function ProPage() {
                     <ul className="mt-4 grid gap-2.5">
                         <Bullet icon={Sparkles}>{t("pro.plus.ai")}</Bullet>
                         <Bullet icon={GraduationCap}>{t("pro.plus.courses")}</Bullet>
+                        <Bullet icon={FileCode2}>
+                            <a href="/agentic/presets/" className="underline underline-offset-4">
+                                {t("pro.plus.presets")}
+                            </a>
+                        </Bullet>
                         <Bullet icon={Palette}>{t("pro.plus.skins")}</Bullet>
                         <Bullet icon={Award}>
                             <a href="/certificates/" className="underline underline-offset-4">
