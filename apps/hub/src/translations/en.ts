@@ -203,6 +203,8 @@ export const en = {
         "The tutor knows which level you are on and what you just tried. It gives you the next small step, never the finished solution, so you still solve it yourself.",
     "pro.ai.point.hint": "A hint that fits your last attempt",
     "pro.ai.point.explain": "The task explained another way",
+    "pro.ai.point.quiz": "Quiz questions that check you really got it",
+    "pro.ai.point.plan": "A practice plan from your progress, with links to the right levels",
     "pro.ai.point.chat": "A chat on every page, in Git and SQL Mastery too",
     "pro.ai.point.voice": "Dictation and voice chat",
     "pro.ai.point.limit": "30 questions a day",

@@ -31,6 +31,11 @@ export const aiStringsEn = {
     actionExplain: "Explain the task differently",
     actionCheck: "What's off in my attempt?",
     actionPlan: "What should I practise next?",
+    actionQuiz: "Quiz me",
+    followSimpler: "Explain it more simply",
+    followExample: "Another example",
+    followQuiz: "Quiz me on this",
+    followNext: "Next question",
     suggestionWhat: "What can I learn here?",
     suggestionStart: "Where should I start?",
     emptyLevel:
@@ -39,7 +44,7 @@ export const aiStringsEn = {
     cachedNote: "Shared explanation, did not count against your questions",
     lockedTitle: "Your AI tutor comes with Pro",
     lockedBody:
-        "Hints that fit your attempt, explanations in other words, a chat on every page, dictation and voice chat. In every Dev Mastery app.",
+        "Hints that fit your attempt, explanations in other words, quiz questions, a practice plan from your progress, a chat on every page, dictation and voice chat. In every Dev Mastery app.",
     lockedSoon: "Pro opens soon.",
     lockedDemoQuestion: "Why doesn't my command work?",
     lockedDemoAnswer: "Look at the last line of the output. It names what is still missing. What would you try?",
@@ -102,6 +107,11 @@ export const aiStringsDe: Readonly<Record<AiStringKey, string>> = {
     actionExplain: "Erklär die Aufgabe anders",
     actionCheck: "Was stimmt an meinem Versuch nicht?",
     actionPlan: "Was soll ich als Nächstes üben?",
+    actionQuiz: "Teste mich",
+    followSimpler: "Einfacher erklären",
+    followExample: "Noch ein Beispiel",
+    followQuiz: "Teste mich dazu",
+    followNext: "Nächste Frage",
     suggestionWhat: "Was lerne ich hier?",
     suggestionStart: "Wo fange ich am besten an?",
     emptyLevel:
@@ -110,7 +120,7 @@ export const aiStringsDe: Readonly<Record<AiStringKey, string>> = {
     cachedNote: "Gemeinsame Erklärung, zählt nicht zu deinen Fragen",
     lockedTitle: "Dein KI-Tutor kommt mit Pro",
     lockedBody:
-        "Tipps passend zu deinem Versuch, Erklärungen in anderen Worten, ein Chat auf jeder Seite, Diktieren und Sprachchat. In jeder Dev-Mastery-App.",
+        "Tipps passend zu deinem Versuch, Erklärungen in anderen Worten, Quizfragen, ein Übungsplan aus deinem Fortschritt, ein Chat auf jeder Seite, Diktieren und Sprachchat. In jeder Dev-Mastery-App.",
     lockedSoon: "Pro startet bald.",
     lockedDemoQuestion: "Warum klappt mein Befehl nicht?",
     lockedDemoAnswer: "Schau dir die letzte Zeile der Ausgabe an. Da steht, was noch fehlt. Was würdest du probieren?",
