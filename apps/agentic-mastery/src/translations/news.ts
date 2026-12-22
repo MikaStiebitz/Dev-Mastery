@@ -16,6 +16,7 @@ export const newsEn = {
     "news.loading": "Loading the news …",
     "news.sources": "Sources: {sources}. Each title and link belongs to its publisher.",
     "news.external": "(opens in a new tab)",
+    "news.reading": "Read it yourself",
     "home.news.title": "Just happened",
     "home.news.button": "All news",
 } as const;
@@ -36,6 +37,7 @@ export const newsDe: Record<keyof typeof newsEn, string> = {
     "news.loading": "Neuigkeiten werden geladen …",
     "news.sources": "Quellen: {sources}. Titel und Link gehören dem jeweiligen Anbieter.",
     "news.external": "(öffnet in neuem Tab)",
+    "news.reading": "Selbst nachlesen",
     "home.news.title": "Gerade passiert",
     "home.news.button": "Alle News",
 };

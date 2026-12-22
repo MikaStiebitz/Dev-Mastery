@@ -24,3 +24,13 @@ CREATE TABLE feed_sources (
     etag TEXT NOT NULL DEFAULT '',
     checked_at INTEGER NOT NULL
 );
+
+-- The directory's daily link check (src/directory/). tried_at: last look; checked_at: last look that
+-- told us something (0: none yet), which is where ok and the date on the page come from.
+CREATE TABLE directory_checks (
+    id TEXT PRIMARY KEY,
+    tried_at INTEGER NOT NULL,
+    checked_at INTEGER NOT NULL DEFAULT 0,
+    ok INTEGER NOT NULL DEFAULT 1,
+    version TEXT NOT NULL DEFAULT ''
+);

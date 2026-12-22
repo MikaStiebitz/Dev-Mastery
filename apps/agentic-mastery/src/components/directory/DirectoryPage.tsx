@@ -15,6 +15,7 @@ import {
     type DirectoryKind,
 } from "~/content/directory";
 import { useI18n } from "~/contexts/LanguageContext";
+import { ACCOUNT_API_URL } from "~/env";
 import {
     EMPTY_FILTER,
     filterDirectory,
@@ -24,8 +25,10 @@ import {
     searchFromFilter,
     type DirectoryFilter,
 } from "~/lib/directory";
+import { fetchDirectoryStatus, type LinkStatus } from "~/lib/directoryStatus";
 
 import { PageLayout } from "../layout/PageLayout";
+import { RichText } from "../RichText";
 
 const KIND_TONE: Record<DirectoryKind, string> = {
     agent: "border-gm-cyan-edge text-gm-cyan",
@@ -68,7 +71,19 @@ function CopyLine({ text }: { text: string }) {
     );
 }
 
-function EntryCard({ entry }: { entry: DirectoryEntry }) {
+/** One line from the daily link check; nothing until it has seen this entry. */
+function CheckedLine({ status }: { status: LinkStatus }) {
+    const { t, language } = useI18n();
+    const date = new Date(status.checkedAt).toLocaleDateString(language, { day: "numeric", month: "long" });
+    return (
+        <p className={`text-xs ${status.ok ? "text-gm-ink-dim" : "text-gm-coral font-semibold"}`}>
+            {t(status.ok ? "directory.linkOk" : "directory.linkGone", { date })}
+            {status.ok && status.version ? ` · ${t("directory.version", { version: status.version })}` : ""}
+        </p>
+    );
+}
+
+function EntryCard({ entry, status }: { entry: DirectoryEntry; status: LinkStatus | undefined }) {
     const { t, pick } = useI18n();
     return (
         <article id={`entry-${entry.id}`} className="gm-panel flex h-full scroll-mt-24 flex-col gap-3 p-4 sm:p-5">
@@ -95,10 +110,14 @@ function EntryCard({ entry }: { entry: DirectoryEntry }) {
                 <h3 className="text-gm-ink text-lg leading-tight font-bold">{entry.name}</h3>
                 <p className="text-gm-ink-dim text-xs">{entry.publisher}</p>
             </div>
-            <p className="text-gm-ink-soft text-sm leading-relaxed">{pick(entry.what)}</p>
+            <p className="text-gm-ink-soft text-sm leading-relaxed">
+                <RichText text={pick(entry.what)} />
+            </p>
             <p className="text-sm leading-relaxed">
                 <span className="text-gm-cyan font-semibold">{t("directory.useFor")} </span>
-                <span className="text-gm-ink">{pick(entry.useFor)}</span>
+                <span className="text-gm-ink">
+                    <RichText text={pick(entry.useFor)} />
+                </span>
             </p>
             {entry.install ? (
                 <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
@@ -106,18 +125,21 @@ function EntryCard({ entry }: { entry: DirectoryEntry }) {
                     <CopyLine text={entry.install} />
                 </div>
             ) : null}
-            <a
-                href={entry.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan mt-auto inline-flex items-center gap-1.5 self-start rounded text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2">
-                {t("directory.source")}
-                <span className="text-gm-ink-dim [font-family:var(--font-code)] text-xs font-normal">
-                    {hostOf(entry.url)}
-                </span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="sr-only">{t("directory.external")}</span>
-            </a>
+            <div className="mt-auto grid justify-items-start gap-1">
+                {status ? <CheckedLine status={status} /> : null}
+                <a
+                    href={entry.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-1.5 rounded text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2">
+                    {t("directory.source")}
+                    <span className="text-gm-ink-dim [font-family:var(--font-code)] text-xs font-normal">
+                        {hostOf(entry.url)}
+                    </span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="sr-only">{t("directory.external")}</span>
+                </a>
+            </div>
         </article>
     );
 }
@@ -150,6 +172,16 @@ export function Chip({
 export function DirectoryPage() {
     const { t, language } = useI18n();
     const [filter, setFilter] = useState<DirectoryFilter>(EMPTY_FILTER);
+    const [statuses, setStatuses] = useState<Record<string, LinkStatus>>({});
+    useEffect(() => {
+        let live = true;
+        void fetchDirectoryStatus(ACCOUNT_API_URL).then(result => {
+            if (live) setStatuses(result);
+        });
+        return () => {
+            live = false;
+        };
+    }, []);
 
     // The URL is read once after hydration (the page is static), then kept in step with the filter.
     useEffect(() => {
@@ -280,7 +312,7 @@ export function DirectoryPage() {
                         <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {shown.map(entry => (
                                 <li key={entry.id}>
-                                    <EntryCard entry={entry} />
+                                    <EntryCard entry={entry} status={statuses[entry.id]} />
                                 </li>
                             ))}
                         </ul>

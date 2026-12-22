@@ -1,7 +1,8 @@
 "use client";
 
-import { Rss } from "lucide-react";
+import { ExternalLink, Rss } from "lucide-react";
 
+import { READING_LIST } from "~/content/reading";
 import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
 import { weekHighlights, type NewsItem } from "~/lib/news";
@@ -20,6 +21,34 @@ function Items({ id, title, items }: { id: string; title: string; items: readonl
                 {items.map(item => (
                     <li key={item.url} className="min-w-0">
                         <NewsItemCard item={item} />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+/** First-party places to read on. Static, so it is there also when the feed is not. */
+function ReadingList() {
+    const { t, pick } = useI18n();
+    return (
+        <section aria-labelledby="news-reading" className="grid gap-3">
+            <h2 id="news-reading" className="font-display text-gm-ink text-xl">
+                {t("news.reading")}
+            </h2>
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 md:grid-cols-2">
+                {READING_LIST.map(entry => (
+                    <li key={entry.url} className="min-w-0 text-sm leading-relaxed">
+                        <a
+                            href={entry.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan rounded font-semibold underline underline-offset-4 focus-visible:outline-3">
+                            {entry.name}
+                            <ExternalLink className="ms-1 inline h-3.5 w-3.5 align-[-0.1em]" aria-hidden="true" />
+                            <span className="sr-only"> {t("news.external")}</span>
+                        </a>
+                        <p className="text-gm-ink-soft">{pick(entry.why)}</p>
                     </li>
                 ))}
             </ul>
@@ -70,6 +99,8 @@ export function NewsPage() {
                         </p>
                     </>
                 )}
+
+                <ReadingList />
             </div>
         </PageLayout>
     );

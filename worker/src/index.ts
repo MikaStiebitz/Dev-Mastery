@@ -45,6 +45,8 @@ import { validateSyncRequest } from "./validate";
 import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./classes";
 import { routeApps } from "./appRoutes";
 import { routeExtras } from "./extrasRoutes";
+import { runDirectoryCheck } from "./directory/check";
+import { routeDirectory } from "./directory/routes";
 import { routeFeed } from "./feed/routes";
 import { runFeed } from "./feed/run";
 import { routeAi } from "./aiRoutes";
@@ -446,6 +448,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     const feed = await routeFeed(request, env, path);
     if (feed) return feed;
+    const directory = await routeDirectory(request, env, path);
+    if (directory) return directory;
 
     // Everything past this point either hashes a password or reads a session, and both need the
     // pepper. A missing secret is a deploy error, so it fails loudly rather than degrading.
@@ -546,8 +550,10 @@ export default {
             return errorResponse("internal_error", 500, request, env);
         }
     },
-    // The hourly cron: one source of the news feed (src/feed/run.ts).
+    // The hourly cron: one source of the news feed (src/feed/run.ts) and a few links of the directory
+    // (src/directory/check.ts). Neither waits for the other to succeed.
     async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-        await runFeed(env);
+        const jobs = await Promise.allSettled([runFeed(env), runDirectoryCheck(env)]);
+        for (const job of jobs) if (job.status === "rejected") console.error("cron job failed", String(job.reason));
     },
 } satisfies ExportedHandler<Env>;
