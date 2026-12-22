@@ -29,6 +29,7 @@
         "./ai": "./src/ai.ts",
         "./aiContext": "./src/aiContext.ts",
         "./AiAssistant": "./src/ui/AiAssistant.tsx",
+        "./AiTrial": "./src/ui/AiTrial.tsx",
         "./speech": "./src/speech.ts"
     },
     "scripts": {

@@ -32,7 +32,7 @@ import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
 import { createAiClient, type AiChatMessage, type AiMode } from "../ai";
-import { isExamPath, looksLikeLevelPath, pageContext, useAiPageState } from "../aiContext";
+import { isExamPath, looksLikeLevelPath, pageContext, useAiOpenRequest, useAiPageState } from "../aiContext";
 import { AI_SUBJECT_LABELS, createAiTranslator, type AiTranslate } from "../aiStrings";
 import { useOptionalAccountServices } from "../services";
 import { shopKnownClosed, useShopOpen } from "../shopOpen";
@@ -49,6 +49,7 @@ import {
 import { useEntitlements } from "../useEntitlements";
 import { useProPrice } from "../useProPrice";
 import { useOptionalAccountDialog } from "./AccountDialog";
+import { TrialOver, useTrialAccess } from "./AiTrial";
 import { proPageHref } from "./Pro";
 
 /**
@@ -60,7 +61,8 @@ import { proPageHref } from "./Pro";
  * Speaking: the microphone button dictates into the field, and "voice chat" reads each answer aloud
  * and then listens for the next question, so a learner can talk to it hands-free.
  *
- * Without Pro the panel says what the tutor is and links to Pro; the Worker refuses anyway.
+ * Without Pro a signed-in account gets a few free answers (`AiTrial.tsx`); after that, and for a
+ * visitor who is signed out, the panel says what the tutor is and links to Pro. The Worker decides.
  */
 
 interface Entry extends AiChatMessage {
@@ -235,6 +237,8 @@ interface ChatProps {
     t: AiTranslate;
     onClose(): void;
     inLevel: boolean;
+    /** A free account on its trial: a count of free answers, no dictation through the Worker. */
+    trial?: boolean;
 }
 
 function errorText(t: AiTranslate, code: string, limit: number | null): string {
@@ -255,7 +259,7 @@ function errorText(t: AiTranslate, code: string, limit: number | null): string {
     }
 }
 
-function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
+function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) {
     const services = useOptionalAccountServices()!;
     const { level } = useAiPageState();
     const client = useMemo(() => createAiClient({ baseUrl: services.billing.baseUrl }), [services.billing.baseUrl]);
@@ -278,7 +282,8 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
     const voiceRef = useRef(voiceMode);
     voiceRef.current = voiceMode;
     const subject = (AI_SUBJECT_LABELS[app] ?? AI_SUBJECT_LABELS.hub!)[language.startsWith("de") ? "de" : "en"];
-    const speechInput = canRecognizeSpeech() || canRecord();
+    const speechInput = canRecognizeSpeech() || (!trial && canRecord());
+    const trialOver = trial && remaining === 0 && !busy;
     const logId = useId();
 
     useEffect(() => writeHistory(app, entries), [app, entries]);
@@ -305,8 +310,9 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
             .authed(token => client.status(token))
             .then(result => {
                 if (!live || !result.ok) return;
-                setRemaining(result.remaining.messages);
-                setLimit(result.limits.messages);
+                const free = result.pro ? undefined : result.trial;
+                setRemaining(free ? free.remaining : result.remaining.messages);
+                setLimit(free ? free.limit : result.limits.messages);
             });
         return () => {
             live = false;
@@ -396,7 +402,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                 );
                 return;
             }
-            if (result.code === "ai_quota_exhausted") setRemaining(0);
+            if (result.code === "ai_quota_exhausted" || result.code === "pro_required") setRemaining(0);
             const message = errorText(t, result.code, limit);
             setEntries(current =>
                 current.map(entry =>
@@ -441,7 +447,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                 return;
             }
         }
-        if (!canRecord()) return;
+        if (trial || !canRecord()) return;
         try {
             recording.current = await startRecording(() => void finishRecording());
             setListening("recording");
@@ -520,11 +526,11 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                 <div className="min-w-0 flex-1">
                     <h2 className="text-gm-ink text-base leading-tight font-semibold">{t("title")}</h2>
                     <p className="text-gm-ink-dim mt-0.5 text-xs leading-snug">
-                        {showRemaining
-                            ? remaining === 1
-                                ? t("remainingOne")
-                                : t("remaining", { count: remaining })
-                            : t("subtitle")}
+                        {!showRemaining || (trial && remaining === 0)
+                            ? t("subtitle")
+                            : remaining === 1
+                              ? t(trial ? "trialLeftOne" : "remainingOne")
+                              : t(trial ? "trialLeft" : "remaining", { count: remaining })}
                     </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5">
@@ -635,7 +641,8 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                 )}
             </div>
 
-            <div className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
+            {trialOver && <TrialOver t={t} />}
+            <div hidden={trialOver} className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
                 {(inLevel || entries.length === 0) && (
                     <div className="flex flex-wrap gap-2">
                         {inLevel ? (
@@ -783,8 +790,33 @@ function QuickAction({
     );
 }
 
+/** An account without Pro: its free trial while it lasts, the locked panel otherwise. */
+function WithoutPro(props: Omit<ChatProps, "trial"> & { onSignIn?: () => void }) {
+    const { onSignIn, ...chat } = props;
+    const access = useTrialAccess();
+    if (access === "pro" || access === "trial") return <Chat {...chat} trial={access === "trial"} />;
+    if (access === "checking") {
+        return (
+            <div className="grid flex-1 place-items-center">
+                <Loader2 className="text-gm-ink-dim h-6 w-6 animate-spin" aria-hidden="true" />
+            </div>
+        );
+    }
+    return <Locked t={chat.t} onClose={chat.onClose} onSignIn={onSignIn} used={access === "used"} />;
+}
+
 /** What someone without Pro (or signed out) sees in the panel. */
-function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onSignIn?: () => void }) {
+function Locked({
+    t,
+    onClose,
+    onSignIn,
+    used,
+}: {
+    t: AiTranslate;
+    onClose(): void;
+    onSignIn?: () => void;
+    used?: boolean;
+}) {
     const services = useOptionalAccountServices()!;
     const dialog = useOptionalAccountDialog();
     const signIn = onSignIn ?? (dialog ? () => dialog.openAccount() : null);
@@ -815,6 +847,7 @@ function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onS
                     <Sparkles className="text-gm-ink h-6 w-6" aria-hidden="true" />
                 </span>
                 <h2 className="text-gm-ink text-lg leading-snug font-semibold">{t("lockedTitle")}</h2>
+                {used && <p className="text-gm-gold text-sm font-semibold">{t("trialUsed")}</p>}
                 <p className="text-gm-ink-soft text-sm leading-relaxed">{t("lockedBody")}</p>
                 <div className="space-y-2" aria-hidden="true">
                     <p className="bg-gm-deep border-gm-line text-gm-ink ms-auto w-fit max-w-[85%] rounded-2xl rounded-ee-md border px-3 py-2 text-sm">
@@ -836,6 +869,7 @@ function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onS
                 {shop.open !== false && price && (
                     <p className="text-gm-gold text-sm font-semibold">{t("lockedPrice", { price })}</p>
                 )}
+                {!services.signedIn && <p className="text-gm-ink text-sm">{t("signInBody")}</p>}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                     {shop.open === false ? (
                         <p className="text-gm-ink-dim text-sm">{t("lockedSoon")}</p>
@@ -859,7 +893,6 @@ function Locked({ t, onClose, onSignIn }: { t: AiTranslate; onClose(): void; onS
                         </Button>
                     )}
                 </div>
-                {!services.signedIn && <p className="text-gm-ink-dim text-xs">{t("signInBody")}</p>}
             </div>
         </>
     );
@@ -925,6 +958,7 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
     const hidden = off > 0 || isExamPath(path);
     const inLevel = level !== null || looksLikeLevelPath(path);
     const phoneBox = usePhonePanelBox(open);
+    useAiOpenRequest(useCallback(() => setOpen(true), []));
 
     useEffect(() => {
         if (hidden) setOpen(false);
@@ -982,7 +1016,14 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                     {pro ? (
                         <Chat app={app} language={language} t={t} inLevel={inLevel} onClose={() => setOpen(false)} />
                     ) : (
-                        <Locked t={t} onSignIn={onSignIn} onClose={() => setOpen(false)} />
+                        <WithoutPro
+                            app={app}
+                            language={language}
+                            t={t}
+                            inLevel={inLevel}
+                            onSignIn={onSignIn}
+                            onClose={() => setOpen(false)}
+                        />
                     )}
                 </section>
             )}

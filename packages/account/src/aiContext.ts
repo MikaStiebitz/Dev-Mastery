@@ -189,3 +189,17 @@ export function pageContext(level: AiLevelInfo | null): AiPageContext {
         level: level !== null || looksLikeLevelPath(path),
     };
 }
+
+const OPEN_EVENT = "mastery:open-tutor";
+
+/** Open the tutor's panel from somewhere else on the page (a level's "ask the tutor" button). */
+export function openAiTutor(): void {
+    window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+export function useAiOpenRequest(open: () => void): void {
+    useEffect(() => {
+        window.addEventListener(OPEN_EVENT, open);
+        return () => window.removeEventListener(OPEN_EVENT, open);
+    }, [open]);
+}

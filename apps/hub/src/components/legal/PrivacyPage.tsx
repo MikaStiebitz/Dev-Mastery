@@ -138,16 +138,17 @@ function PrivacyDe() {
                 Zeile ohne Bezug zu dir (Betrag, Datum, Status).
             </p>
 
-            <h2>9. KI-Tutor (Pro)</h2>
+            <h2>9. KI-Tutor</h2>
             <p>
-                Wer Pro hat, kann den KI-Tutor fragen. Dann gehen deine Frage, der bisherige Verlauf des Gesprächs, der
-                sichtbare Text der Seite, auf der du gerade bist, und was du dort eingetippt hast (zum Beispiel deine
-                Abfrage oder deinen Befehl) an unseren Server und von dort an Cloudflare Workers AI (Cloudflare, Inc.),
-                wo ein Sprachmodell die Antwort erzeugt. Cloudflare verarbeitet das als unser Auftragsverarbeiter und
-                nutzt es nicht zum Trainieren von Modellen. Gib bitte keine persönlichen Daten in den Chat ein. Wir
-                speichern weder deine Fragen noch die Antworten, nur wie viele Fragen dein Konto an einem Tag gestellt
-                hat. Erklärungen, die nicht von deiner Eingabe abhängen, speichern wir bis zu 30 Tage für alle, damit
-                nicht jede dieselbe Erklärung neu erzeugt wird.
+                Den KI-Tutor kann fragen, wer Pro hat; ein Konto ohne Pro kann ihn mit wenigen kostenlosen Fragen
+                ausprobieren. Dann gehen deine Frage, der bisherige Verlauf des Gesprächs, der sichtbare Text der Seite,
+                auf der du gerade bist, und was du dort eingetippt hast (zum Beispiel deine Abfrage oder deinen Befehl)
+                an unseren Server und von dort an Cloudflare Workers AI (Cloudflare, Inc.), wo ein Sprachmodell die
+                Antwort erzeugt. Cloudflare verarbeitet das als unser Auftragsverarbeiter und nutzt es nicht zum
+                Trainieren von Modellen. Gib bitte keine persönlichen Daten in den Chat ein. Wir speichern weder deine
+                Fragen noch die Antworten, nur wie viele Fragen dein Konto an einem Tag gestellt hat und wie viele
+                kostenlose Fragen es schon genutzt hat. Erklärungen, die nicht von deiner Eingabe abhängen, speichern
+                wir bis zu 30 Tage für alle, damit nicht jede dieselbe Erklärung neu erzeugt wird.
             </p>
             <p>
                 Diktieren und Sprachchat nutzen die Spracherkennung deines Browsers. Je nach Browser schickt der Browser
@@ -169,7 +170,10 @@ function PrivacyDe() {
                     Kaufdaten: so lange, wie steuer- und handelsrechtliche Pflichten es verlangen, in der Regel bis zu
                     zehn Jahre.
                 </li>
-                <li>KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, gemeinsame Erklärungen 30 Tage.</li>
+                <li>
+                    KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, Zähler der kostenlosen Fragen bis zur
+                    Löschung des Kontos, gemeinsame Erklärungen 30 Tage.
+                </li>
                 <li>Server-Protokolle bei Cloudflare: wenige Tage.</li>
             </ul>
 
@@ -323,15 +327,16 @@ function PrivacyEn() {
                 (amount, date, status).
             </p>
 
-            <h2>9. AI tutor (Pro)</h2>
+            <h2>9. AI tutor</h2>
             <p>
-                With Pro you can ask the AI tutor. Your question, the conversation so far, the visible text of the page
-                you are on and what you typed there (your query or command, for example) then go to our server and on to
-                Cloudflare Workers AI (Cloudflare, Inc.), where a language model writes the answer. Cloudflare processes
-                this as our processor and does not use it to train models. Please do not type personal data into the
-                chat. We store neither your questions nor the answers, only how many questions your account asked on a
-                day. Explanations that do not depend on what you typed are kept for up to 30 days for everyone, so the
-                same explanation is not generated again for each person.
+                With Pro you can ask the AI tutor; an account without Pro can try it with a few free questions. Your
+                question, the conversation so far, the visible text of the page you are on and what you typed there
+                (your query or command, for example) then go to our server and on to Cloudflare Workers AI (Cloudflare,
+                Inc.), where a language model writes the answer. Cloudflare processes this as our processor and does not
+                use it to train models. Please do not type personal data into the chat. We store neither your questions
+                nor the answers, only how many questions your account asked on a day and how many of its free questions
+                it has used. Explanations that do not depend on what you typed are kept for up to 30 days for everyone,
+                so the same explanation is not generated again for each person.
             </p>
             <p>
                 Dictation and voice chat use your browser's speech recognition. Depending on the browser, it sends the
@@ -349,7 +354,10 @@ function PrivacyEn() {
                     Password reset links: one hour, email confirmation links: 48 hours. After that they no longer work.
                 </li>
                 <li>Purchase records: as long as tax and commercial law require, usually up to ten years.</li>
-                <li>AI tutor: the count of questions per day until the next day, shared explanations 30 days.</li>
+                <li>
+                    AI tutor: the count of questions per day until the next day, the count of free questions until the
+                    account is deleted, shared explanations 30 days.
+                </li>
                 <li>Server logs at Cloudflare: a few days.</li>
             </ul>
 

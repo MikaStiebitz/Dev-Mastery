@@ -68,7 +68,8 @@ describe.skipIf(sqlite === null)("AI tutor", () => {
         sqlite!.exec("DELETE FROM ai_usage_total; DELETE FROM ai_cache");
     });
 
-    it("refuses without a session and without Pro", async () => {
+    it("refuses without a session, and without Pro once there is no free trial", async () => {
+        env = { ...env, AI_TRIAL_MESSAGES: "0" };
         expect((await call("POST", "/v1/ai/chat", { env, body: chat("hi") })).status).toBe(401);
         const reply = await call("POST", "/v1/ai/chat", { env, token: account.token, body: chat("hi") });
         expect(reply.status).toBe(403);

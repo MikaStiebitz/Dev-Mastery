@@ -35,6 +35,8 @@ export interface AiStatus {
     pro: boolean;
     limits: { messages: number; audioSeconds: number };
     remaining: { messages: number; audioSeconds: number };
+    /** Only for an account without Pro: its free answers, once. A limit of 0 means no trial. */
+    trial?: { limit: number; remaining: number };
 }
 
 export interface AiAnswer {
