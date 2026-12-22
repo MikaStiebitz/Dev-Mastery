@@ -8,7 +8,9 @@ import type { Dataset } from "./types";
  * - a fourth product category (`Merch`), so a hard-coded list of categories is incomplete;
  * - different sold-out products, cancelled orders and customers without an e-mail address;
  * - customer ids that do not follow alphabetical order, so `ORDER BY id` is not `ORDER BY name`;
- * - a customer without a city, so NULL shows up where a learner might not expect it.
+ * - a customer without a city, so NULL shows up where a learner might not expect it;
+ * - rows exactly on the limits the tasks name (a game at 30.00, a product at 40.00, a game with 10
+ *   in stock, releases in 1990 and 1999), so `<` and `<=` give different answers.
  *
  * Both variants have a product with "Super" in the middle of its name, so `LIKE '%Super%'` is not
  * "starts with Super". One visible product has no release year, so the NULL lesson's example
@@ -94,17 +96,17 @@ INSERT INTO orders (id, customer_id, product_id, quantity, ordered_at, status) V
 
 const hidden = `
 INSERT INTO products (id, name, category, price, stock, released) VALUES
-    (1, 'Turbo Tanks', 'Game', 17.50, 6, 1987),
-    (2, 'Super Lantern', 'Game', 44.00, 0, 2015),
+    (1, 'Turbo Tanks', 'Game', 17.50, 10, 1987),
+    (2, 'Super Lantern', 'Game', 40.00, 0, 2015),
     (3, 'Handheld Pro', 'Console', 129.99, 2, 2006),
     (4, 'Gamer Mug', 'Merch', 11.00, 30, 2020),
     (5, 'Link Cable', 'Accessory', 7.25, 0, 1998),
-    (6, 'Castle Climb', 'Game', 20.00, 12, 1993),
+    (6, 'Castle Climb', 'Game', 20.00, 12, 1990),
     (7, 'Retro Tee', 'Merch', 18.90, 0, 2022),
     (8, 'Home Console X', 'Console', 199.00, 4, 2023),
-    (9, 'Super Brawl', 'Game', 9.50, 15, 1995),
+    (9, 'Super Brawl', 'Game', 9.50, 15, 1999),
     (10, 'Charging Dock', 'Accessory', 32.00, 8, 2021),
-    (11, 'Ultra Super Golf', 'Game', 27.50, 3, 2004);
+    (11, 'Ultra Super Golf', 'Game', 30.00, 3, 2004);
 
 INSERT INTO customers (id, name, city, email, joined) VALUES
     (1, 'Tom Berg', 'Munich', 'tom@example.com', '2022-03-14'),

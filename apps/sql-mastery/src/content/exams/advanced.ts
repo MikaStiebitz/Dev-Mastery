@@ -74,8 +74,8 @@ export const advancedExam: ExamPaper = {
             slot: 3,
             title: { en: "Best customers", de: "Beste Kundschaft" },
             goal: {
-                en: "How much did each customer spend on shipped orders (status `shipped`)? An item costs `quantity * unit_price`. Show the customer's `name` and the total, rounded to 2 decimal places. Two customers may share a name.",
-                de: "Wie viel hat jede Kundin und jeder Kunde für verschickte Bestellungen (Status `shipped`) ausgegeben? Ein Posten kostet `quantity * unit_price`. Zeige den `name` und die Summe, auf 2 Nachkommastellen gerundet. Zwei Personen können gleich heißen.",
+                en: "How much did each customer spend on shipped orders (status `shipped`)? An item costs `quantity * unit_price`. Show the customer's `name` and the total, rounded to 2 decimal places. Customers without a shipped order do not appear. Two customers may share a name.",
+                de: "Wie viel hat jede Kundin und jeder Kunde für verschickte Bestellungen (Status `shipped`) ausgegeben? Ein Posten kostet `quantity * unit_price`. Zeige den `name` und die Summe, auf 2 Nachkommastellen gerundet. Wer keine verschickte Bestellung hat, taucht nicht auf. Zwei Personen können gleich heißen.",
             },
             focusTable: "order_items",
             task: {

@@ -165,8 +165,8 @@ export const proCourse: Course = {
                         de: "Mach eine Rangliste der Kundschaft nach Anzahl der Bestellungen: Zeig `customer_id`, die Anzahl der Bestellungen als `orders` und ihren Platz als `place`. Gleich viele Bestellungen teilen sich einen Platz, und der nächste Platz wird übersprungen (1, 2, 2, 4).",
                     },
                     lesson: {
-                        en: "Three ways to number: `ROW_NUMBER()` gives every row its own number, `RANK()` gives ties the same number and then skips (1, 2, 2, 4), `DENSE_RANK()` does not skip (1, 2, 2, 3). A window can also run over the groups of a `GROUP BY`: `SELECT name, price, RANK() OVER (ORDER BY price DESC) AS place FROM products;`",
-                        de: "Drei Arten zu nummerieren: `ROW_NUMBER()` gibt jeder Zeile eine eigene Nummer, `RANK()` gibt Gleichständen dieselbe Nummer und springt dann weiter (1, 2, 2, 4), `DENSE_RANK()` springt nicht (1, 2, 2, 3). Ein Fenster kann auch über die Gruppen eines `GROUP BY` laufen: `SELECT name, price, RANK() OVER (ORDER BY price DESC) AS place FROM products;`",
+                        en: "Three ways to number: `ROW_NUMBER()` gives every row its own number, `RANK()` gives ties the same number and then skips (1, 2, 2, 4), `DENSE_RANK()` does not skip (1, 2, 2, 3): `SELECT name, price, RANK() OVER (ORDER BY price DESC) AS place FROM products;` A window can also run over the groups of a `GROUP BY`; its `ORDER BY` may then use something like `COUNT(*)`.",
+                        de: "Drei Arten zu nummerieren: `ROW_NUMBER()` gibt jeder Zeile eine eigene Nummer, `RANK()` gibt Gleichständen dieselbe Nummer und springt dann weiter (1, 2, 2, 4), `DENSE_RANK()` springt nicht (1, 2, 2, 3): `SELECT name, price, RANK() OVER (ORDER BY price DESC) AS place FROM products;` Ein Fenster kann auch über die Gruppen eines `GROUP BY` laufen; sein `ORDER BY` darf dann zum Beispiel `COUNT(*)` benutzen.",
                     },
                     story: {
                         en: "Our most loyal customers get a little trophy. Ties are fair: same number of orders, same place.",
@@ -202,12 +202,12 @@ export const proCourse: Course = {
                     id: "running-total",
                     title: { en: "The Running Total", de: "Die laufende Summe" },
                     goal: {
-                        en: "For every day with orders show `ordered_at`, that day's `revenue` (the sum of `quantity * unit_price` of its order items) and `running_total`: the revenue of all days up to and including this one.",
-                        de: "Zeig für jeden Tag mit Bestellungen `ordered_at`, den Umsatz des Tages als `revenue` (die Summe von `quantity * unit_price` seiner Bestellpositionen) und `running_total`: den Umsatz aller Tage bis einschließlich diesem.",
+                        en: "For every day with orders show `ordered_at`, that day's `revenue` (the sum of `quantity * unit_price` of its order items) and `running_total`: the revenue of all days up to and including this one. Every order counts, whatever its status.",
+                        de: "Zeig für jeden Tag mit Bestellungen `ordered_at`, den Umsatz des Tages als `revenue` (die Summe von `quantity * unit_price` seiner Bestellpositionen) und `running_total`: den Umsatz aller Tage bis einschließlich diesem. Jede Bestellung zählt, egal mit welchem Status.",
                     },
                     lesson: {
-                        en: "With `ORDER BY` inside `OVER`, an aggregate only sees the rows up to the current one, so `SUM` becomes a running total. Window functions run after `GROUP BY`, so `SUM(SUM(x)) OVER (...)` adds up the group sums: `SELECT id, ordered_at, COUNT(*) OVER (ORDER BY ordered_at) AS orders_so_far FROM orders;`",
-                        de: "Mit `ORDER BY` in `OVER` sieht eine Aggregatfunktion nur die Zeilen bis zur aktuellen, und so wird `SUM` zur laufenden Summe. Fensterfunktionen laufen nach `GROUP BY`, deshalb addiert `SUM(SUM(x)) OVER (...)` die Summen der Gruppen: `SELECT id, ordered_at, COUNT(*) OVER (ORDER BY ordered_at) AS orders_so_far FROM orders;`",
+                        en: "With `ORDER BY` inside `OVER`, an aggregate only sees the rows up to the current one, so `SUM` becomes a running total, and `COUNT` a running count: `SELECT id, ordered_at, COUNT(*) OVER (ORDER BY ordered_at) AS orders_so_far FROM orders;` Window functions run after `GROUP BY`, so `SUM(SUM(x)) OVER (...)` adds up the group sums.",
+                        de: "Mit `ORDER BY` in `OVER` sieht eine Aggregatfunktion nur die Zeilen bis zur aktuellen, und so wird `SUM` zur laufenden Summe und `COUNT` zur laufenden Anzahl: `SELECT id, ordered_at, COUNT(*) OVER (ORDER BY ordered_at) AS orders_so_far FROM orders;` Fensterfunktionen laufen nach `GROUP BY`, deshalb addiert `SUM(SUM(x)) OVER (...)` die Summen der Gruppen.",
                     },
                     story: {
                         en: "The bank wants to see how our revenue grew over the winter, day by day.",
@@ -391,8 +391,8 @@ export const proCourse: Course = {
                         de: "Zähl nur Bestellungen mit Status `shipped`. Finde mit zwei benannten Abfragen die Personen, die mehr ausgegeben haben als der Durchschnitt: Zeig `customer_id` und ihr `total`.",
                     },
                     lesson: {
-                        en: "One `WITH` can define several queries, separated by commas, and each may use the ones before it. That way a long question becomes a few short steps: `WITH per_category AS (SELECT category, COUNT(*) AS n FROM products GROUP BY category), biggest AS (SELECT MAX(n) AS n FROM per_category) SELECT category FROM per_category JOIN biggest USING (n);`",
-                        de: "Ein `WITH` kann mehrere Abfragen definieren, durch Kommas getrennt, und jede darf die vor ihr benutzen. So wird aus einer langen Frage eine Handvoll kurzer Schritte: `WITH per_category AS (SELECT category, COUNT(*) AS n FROM products GROUP BY category), biggest AS (SELECT MAX(n) AS n FROM per_category) SELECT category FROM per_category JOIN biggest USING (n);`",
+                        en: "One `WITH` can define several queries, separated by commas, and each may use the ones before it. That way a long question becomes a few short steps: `WITH per_category AS (SELECT category, COUNT(*) AS n FROM products GROUP BY category), biggest AS (SELECT MAX(n) AS n FROM per_category) SELECT category FROM per_category JOIN biggest USING (n);` Here `USING (n)` is short for `ON per_category.n = biggest.n`.",
+                        de: "Ein `WITH` kann mehrere Abfragen definieren, durch Kommas getrennt, und jede darf die vor ihr benutzen. So wird aus einer langen Frage eine Handvoll kurzer Schritte: `WITH per_category AS (SELECT category, COUNT(*) AS n FROM products GROUP BY category), biggest AS (SELECT MAX(n) AS n FROM per_category) SELECT category FROM per_category JOIN biggest USING (n);` Dabei ist `USING (n)` kurz für `ON per_category.n = biggest.n`.",
                     },
                     story: {
                         en: "Our best customers get an invitation to the spring preview. Best means: above average.",
@@ -414,15 +414,15 @@ export const proCourse: Course = {
                             de: "`spent` verknüpft `orders` und `order_items`, behält `status = 'shipped'` und gruppiert nach `customer_id`. `average` ist `SELECT AVG(total) AS avg_total FROM spent`.",
                         },
                         {
-                            en: "`WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent, average WHERE total > avg_total;`",
-                            de: "`WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent, average WHERE total > avg_total;`",
+                            en: "`WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent WHERE total > (SELECT avg_total FROM average);`",
+                            de: "`WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent WHERE total > (SELECT avg_total FROM average);`",
                         },
                     ],
                     focusTable: "orders",
                     task: {
                         kind: "query",
                         solution:
-                            "WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent, average WHERE total > avg_total;",
+                            "WITH spent AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'shipped' GROUP BY o.customer_id), average AS (SELECT AVG(total) AS avg_total FROM spent) SELECT customer_id, total FROM spent WHERE total > (SELECT avg_total FROM average);",
                         requireKeywords: ["WITH"],
                     },
                 },
@@ -434,8 +434,8 @@ export const proCourse: Course = {
                         de: "Liste jeden Tag vom 2026-02-01 bis zum 2026-02-07 als `day` auf, nach Datum sortiert, mit der Anzahl der an diesem Tag aufgegebenen Bestellungen als `orders`. Tage ohne Bestellung zeigen 0.",
                     },
                     lesson: {
-                        en: "`WITH RECURSIVE` lets a named query read itself: a start row, `UNION ALL`, and a step that makes the next row from the last one, until its `WHERE` stops it. It makes rows that no table holds, like a list of numbers or days: `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5) SELECT x FROM n;`",
-                        de: "Mit `WITH RECURSIVE` darf eine benannte Abfrage sich selbst lesen: eine Startzeile, `UNION ALL` und ein Schritt, der aus der letzten Zeile die nächste macht, bis sein `WHERE` ihn stoppt. So entstehen Zeilen, die in keiner Tabelle stehen, etwa eine Liste von Zahlen oder Tagen: `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5) SELECT x FROM n;`",
+                        en: "`WITH RECURSIVE` lets a named query read itself: a start row, `UNION ALL`, and a step that makes the next row from the last one, until its `WHERE` stops it. It makes rows that no table holds, like a list of numbers or days. `n(x)` names the query `n` and its column `x`: `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5) SELECT x FROM n;`",
+                        de: "Mit `WITH RECURSIVE` darf eine benannte Abfrage sich selbst lesen: eine Startzeile, `UNION ALL` und ein Schritt, der aus der letzten Zeile die nächste macht, bis sein `WHERE` ihn stoppt. So entstehen Zeilen, die in keiner Tabelle stehen, etwa eine Liste von Zahlen oder Tagen. `n(x)` nennt die Abfrage `n` und ihre Spalte `x`: `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5) SELECT x FROM n;`",
                     },
                     story: {
                         en: "The first week of February felt quiet. Show me every day, the empty ones too, so I can see the gaps.",
@@ -467,7 +467,7 @@ export const proCourse: Course = {
                         solution:
                             "WITH RECURSIVE days(day) AS (SELECT '2026-02-01' UNION ALL SELECT date(day, '+1 day') FROM days WHERE day < '2026-02-07') SELECT day, (SELECT COUNT(*) FROM orders WHERE ordered_at = day) AS orders FROM days ORDER BY day;",
                         ordered: true,
-                        requireKeywords: ["RECURSIVE"],
+                        requireKeywords: ["RECURSIVE", "ORDER BY"],
                     },
                 },
                 {
@@ -702,8 +702,8 @@ export const proCourse: Course = {
                         de: "Sorg dafür, dass sich nie zwei Personen eine E-Mail-Adresse teilen können: Leg einen eindeutigen Index auf `customers (email)` an.",
                     },
                     lesson: {
-                        en: "`CREATE UNIQUE INDEX` is an index and a rule at once: an `INSERT` or `UPDATE` that would repeat a value fails. NULL does not count as a value, so several rows may still have no e-mail. If the column already holds duplicates, creating the index fails: `CREATE UNIQUE INDEX idx_suppliers_name ON suppliers (name);`",
-                        de: "`CREATE UNIQUE INDEX` ist Index und Regel zugleich: Ein `INSERT` oder `UPDATE`, das einen Wert wiederholen würde, schlägt fehl. NULL zählt nicht als Wert, mehrere Zeilen dürfen also weiter keine E-Mail haben. Stehen in der Spalte schon Doppelte, schlägt das Anlegen fehl: `CREATE UNIQUE INDEX idx_suppliers_name ON suppliers (name);`",
+                        en: "`CREATE UNIQUE INDEX` is an index and a rule at once: an `INSERT` or `UPDATE` that would repeat a value fails. NULL does not count as a value, so several rows may still have no e-mail. If the column already holds duplicates, creating the index fails. Example: `CREATE UNIQUE INDEX idx_suppliers_name ON suppliers (name);`",
+                        de: "`CREATE UNIQUE INDEX` ist Index und Regel zugleich: Ein `INSERT` oder `UPDATE`, das einen Wert wiederholen würde, schlägt fehl. NULL zählt nicht als Wert, mehrere Zeilen dürfen also weiter keine E-Mail haben. Stehen in der Spalte schon Doppelte, schlägt das Anlegen fehl. Beispiel: `CREATE UNIQUE INDEX idx_suppliers_name ON suppliers (name);`",
                     },
                     story: {
                         en: "Someone signed up twice with the same address and now gets every newsletter twice. Never again.",
@@ -751,8 +751,8 @@ export const proCourse: Course = {
                         de: "In einer Transaktion: Leg Bestellung 31 für Kunde 4 am `2026-03-02` mit Status `pending` an, füg ihre Position (1 × Produkt 4 zu 20.00) in `order_items` ein und senk den `stock` von Produkt 4 um 1. Schließ mit `COMMIT` ab.",
                     },
                     lesson: {
-                        en: "`BEGIN` starts a transaction. Everything after it counts as one change: `COMMIT` saves it all at once, and if something fails halfway, nothing of it is saved. Nobody ever sees an order without its item, or an item without the lower stock: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
-                        de: "`BEGIN` startet eine Transaktion. Alles danach zählt als eine Änderung: `COMMIT` speichert alles auf einmal, und scheitert unterwegs etwas, wird nichts davon gespeichert. Niemand sieht je eine Bestellung ohne ihre Position oder eine Position ohne den gesenkten Bestand: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
+                        en: "`BEGIN` starts a transaction. Everything after it counts as one change: `COMMIT` saves it all at once, and if the program crashes before that, nothing of it is saved. A statement that fails does not undo the earlier ones by itself: the transaction stays open, so run `ROLLBACK;` to throw it away before you try again. Nobody else ever sees an order without its item, or an item without the lower stock: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
+                        de: "`BEGIN` startet eine Transaktion. Alles danach zählt als eine Änderung: `COMMIT` speichert alles auf einmal, und stürzt das Programm vorher ab, wird nichts davon gespeichert. Eine gescheiterte Anweisung macht die früheren nicht von selbst rückgängig: Die Transaktion bleibt offen, also verwirf sie mit `ROLLBACK;`, bevor du es neu versuchst. Niemand sonst sieht je eine Bestellung ohne ihre Position oder eine Position ohne den gesenkten Bestand: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
                     },
                     story: {
                         en: "Last week the till crashed between two steps: an order without items. That must never happen again.",
@@ -859,8 +859,8 @@ export const proCourse: Course = {
                     ],
                     hints: [
                         {
-                            en: "Insert both rows in one `VALUES` list. On a conflict, set `stock = stock + excluded.stock`, and nothing else.",
-                            de: "Füg beide Zeilen in einer `VALUES`-Liste ein. Bei einem Konflikt setz `stock = stock + excluded.stock` und sonst nichts.",
+                            en: "Insert both rows in one `VALUES` list. Product 4's row needs a name, category and price as well (they are NOT NULL), even though they are ignored on a conflict. Set only `stock = stock + excluded.stock` there.",
+                            de: "Füg beide Zeilen in einer `VALUES`-Liste ein. Auch die Zeile für Produkt 4 braucht name, category und price (sie sind NOT NULL), obwohl sie bei einem Konflikt ignoriert werden. Setz dort nur `stock = stock + excluded.stock`.",
                         },
                         {
                             en: "`INSERT INTO products (id, name, category, price, stock) VALUES (4, 'Dungeon Dash', 'Game', 20.00, 10), (40, 'Pixel Pals', 'Game', 19.99, 10) ON CONFLICT (id) DO UPDATE SET stock = stock + excluded.stock;`",
@@ -970,9 +970,10 @@ export const proCourse: Course = {
                         kind: "state",
                         solution:
                             "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 50));",
-                        // Tries rows that break each rule; OR IGNORE skips the ones the table refuses.
+                        // Tries rows at and beyond each rule; OR IGNORE skips the ones the table refuses. Only
+                        // these rows are read back, so coupons the learner added to try the rules do not count.
                         checkQuery:
-                            "INSERT OR IGNORE INTO coupons (code, percent) VALUES ('ZERO', 0), ('TEN', 10), ('HALF', 50), ('GREEDY', 51), ('EMPTY', NULL), ('TEN', 20); SELECT code, percent FROM coupons ORDER BY code;",
+                            "INSERT OR IGNORE INTO coupons (code, percent) VALUES ('CHK-0', 0), ('CHK-1', 1), ('CHK-10', 10), ('CHK-50', 50), ('CHK-51', 51), ('CHK-NULL', NULL), ('CHK-10', 20); SELECT code, percent FROM coupons WHERE code LIKE 'CHK-%' ORDER BY code;",
                         ordered: true,
                         requireKeywords: ["CHECK"],
                     },
@@ -985,8 +986,8 @@ export const proCourse: Course = {
                         de: "Leg eine Tabelle `wishlist` an, mit `customer_id` (verweist auf `customers`) und `product_id` (verweist auf `products`). Ihr Primärschlüssel ist das Paar aus beiden Spalten, damit sich eine Person ein Produkt nur einmal wünschen kann.",
                     },
                     lesson: {
-                        en: "`REFERENCES table (column)` makes a column a foreign key: it points at a row of another table. A many-to-many link (customers wish for many products, products are wished for by many customers) gets its own table of pairs, and `PRIMARY KEY (a, b)` at the end makes the pair unique: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));`",
-                        de: "`REFERENCES tabelle (spalte)` macht eine Spalte zum Fremdschlüssel: Sie zeigt auf eine Zeile einer anderen Tabelle. Eine Viele-zu-viele-Beziehung (Kunden wünschen sich viele Produkte, Produkte werden von vielen gewünscht) bekommt eine eigene Tabelle aus Paaren, und `PRIMARY KEY (a, b)` am Ende macht das Paar eindeutig: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));`",
+                        en: "`REFERENCES table (column)` makes a column a foreign key: it points at a row of another table. A many-to-many link (customers wish for many products, products are wished for by many customers) gets its own table of pairs, and `PRIMARY KEY (a, b)` at the end makes the pair unique: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));` Note that SQLite only enforces foreign keys after `PRAGMA foreign_keys = ON`, which this console does not allow, so here the link is declared but not checked.",
+                        de: "`REFERENCES tabelle (spalte)` macht eine Spalte zum Fremdschlüssel: Sie zeigt auf eine Zeile einer anderen Tabelle. Eine Viele-zu-viele-Beziehung (Kunden wünschen sich viele Produkte, Produkte werden von vielen gewünscht) bekommt eine eigene Tabelle aus Paaren, und `PRIMARY KEY (a, b)` am Ende macht das Paar eindeutig: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));` Übrigens prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON`, und das erlaubt diese Konsole nicht: Hier wird die Verknüpfung festgehalten, aber nicht kontrolliert.",
                     },
                     story: {
                         en: "Customers keep asking us to remember what they want for their birthday. Let's build wish lists.",
@@ -1034,8 +1035,8 @@ export const proCourse: Course = {
                         de: "Leg eine View `product_ratings` an, mit einer Zeile pro bewertetem Produkt: sein `name`, die Durchschnittsbewertung als `avg_rating` (auf 1 Nachkommastelle gerundet) und die Anzahl der Bewertungen als `reviews`.",
                     },
                     lesson: {
-                        en: "`CREATE VIEW name AS SELECT ...` saves a query under a name. A view holds no data of its own: every time you select from it, its query runs again on the current rows, so it is never out of date. Example: `CREATE VIEW open_orders AS SELECT id, customer_id FROM orders WHERE status = 'pending';` and from then on `SELECT * FROM open_orders` lists them",
-                        de: "`CREATE VIEW name AS SELECT ...` speichert eine Abfrage unter einem Namen. Eine View hat keine eigenen Daten: Jedes Mal, wenn du aus ihr liest, läuft ihre Abfrage neu auf den aktuellen Zeilen, deshalb ist sie nie veraltet. Beispiel: `CREATE VIEW open_orders AS SELECT id, customer_id FROM orders WHERE status = 'pending';` und ab dann listet `SELECT * FROM open_orders` sie auf",
+                        en: "`CREATE VIEW name AS SELECT ...` saves a query under a name. A view holds no data of its own: every time you select from it, its query runs again on the current rows, so it is never out of date. Example: `CREATE VIEW open_orders AS SELECT id, customer_id FROM orders WHERE status = 'pending';` and from then on `SELECT * FROM open_orders` lists them.",
+                        de: "`CREATE VIEW name AS SELECT ...` speichert eine Abfrage unter einem Namen. Eine View hat keine eigenen Daten: Jedes Mal, wenn du aus ihr liest, läuft ihre Abfrage neu auf den aktuellen Zeilen, deshalb ist sie nie veraltet. Beispiel: `CREATE VIEW open_orders AS SELECT id, customer_id FROM orders WHERE status = 'pending';` und ab dann listet `SELECT * FROM open_orders` sie auf.",
                     },
                     story: {
                         en: "Everybody keeps rewriting the same ratings query, a bit differently each time. Let's save it once.",
@@ -1108,9 +1109,10 @@ export const proCourse: Course = {
                         kind: "state",
                         solution:
                             "CREATE TRIGGER lower_stock AFTER INSERT ON order_items BEGIN UPDATE products SET stock = stock - NEW.quantity WHERE id = NEW.product_id; END;",
-                        // Sells two items after the learner's work; the stock must follow on its own.
+                        // Sells two items after the learner's work and reads how far each stock dropped. The drop
+                        // alone, so a sale the learner made to try the trigger does not count against them.
                         checkQuery:
-                            "INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (1, 1, 2, 29.99), (1, 4, 1, 20.00); SELECT id, stock FROM products ORDER BY id;",
+                            "CREATE TEMP TABLE chk_stock AS SELECT id, stock FROM products; INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (1, 1, 2, 29.99), (1, 4, 1, 20.00); SELECT p.id, c.stock - p.stock AS sold FROM products p JOIN chk_stock c ON c.id = p.id ORDER BY p.id;",
                         ordered: true,
                         requireKeywords: ["CREATE TRIGGER"],
                     },
