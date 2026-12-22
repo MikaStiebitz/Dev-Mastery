@@ -163,3 +163,29 @@ export function checkUsername(raw: unknown): UsernameCheck {
 
     return { ok: true, username, normalized };
 }
+
+export const DISPLAY_NAME_MAX_LENGTH = 60;
+
+/** Letters of any script with their marks, and what real names put between them. No digits, no URLs. */
+const DISPLAY_NAME_PATTERN = /^[\p{L}\p{M} .'’-]+$/u;
+
+/**
+ * A person's name as it may stand on a public page (a shared certificate). Unlike a username it is
+ * not unique and may use any script, but not Latin mixed with another, which is how a filtered word
+ * gets spelled with look-alike letters. Empty or missing means "no name".
+ */
+export function checkDisplayName(raw: unknown): { ok: true; name: string | null } | { ok: false } {
+    if (raw === undefined || raw === null) return { ok: true, name: null };
+    if (typeof raw !== "string") return { ok: false };
+    const name = raw.normalize("NFC").trim().replace(/\s+/g, " ");
+    if (name === "") return { ok: true, name: null };
+    if (name.length < 2 || name.length > DISPLAY_NAME_MAX_LENGTH) return { ok: false };
+    if (!DISPLAY_NAME_PATTERN.test(name) || !/\p{L}/u.test(name)) return { ok: false };
+    if (/\p{Script=Latin}/u.test(name) && /(?!\p{Script=Latin})\p{L}/u.test(name)) return { ok: false };
+    // The whole name for phrases, each word on its own for separator tricks inside it. Words are not
+    // glued together: that would refuse innocent pairs of names.
+    for (const part of [name, ...name.split(" ").map(normalizeUsername)]) {
+        if (slurMatcher.hasMatch(part) || profanityMatcher.hasMatch(part)) return { ok: false };
+    }
+    return { ok: true, name };
+}

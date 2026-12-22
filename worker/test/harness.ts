@@ -31,6 +31,7 @@ export const MIGRATIONS = [
     "0009_email_oauth_billing.sql",
     "0010_ai_tutor.sql",
     "0011_ai_trial.sql",
+    "0013_certificate_shares.sql",
 ];
 
 export async function openDatabase(): Promise<SqliteDb | null> {

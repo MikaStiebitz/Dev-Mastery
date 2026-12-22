@@ -20,6 +20,7 @@ import { getStageLevelIds } from "~/lib/courseProgress";
 import { fill } from "~/components/exam/text";
 import { useGameContext } from "~/contexts/GameContext";
 import { useLanguage } from "~/contexts/LanguageContext";
+import { PublicCertificateLink } from "@mastery/account/PublicCertificateLink";
 import { ShareTrigger } from "~/components/share/ShareButtons";
 import { buildCertificateCard } from "~/lib/share/buildCards";
 import {
@@ -195,7 +196,7 @@ function CertificateCard({
     /** The course's first open level, for the "continue" link. */
     continueHref: string | null;
 }) {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const { progressManager } = useGameContext();
     const finalName = (getLockedName() ?? name).trim();
     const ready = certificate.earned && finalName.length > 0;
@@ -353,6 +354,7 @@ function CertificateCard({
                         className="btn-arcade btn-arcade-cyan btn-arcade-sm">
                         <Linkedin className="h-4 w-4" aria-hidden="true" /> {t("exam.certificates.linkedin")}
                     </button>
+                    <PublicCertificateLink language={language} />
                     <ShareTrigger
                         label={t("share.button")}
                         disabled={!ready}

@@ -46,7 +46,14 @@ import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./class
 import { routeApps } from "./appRoutes";
 import { routeExtras } from "./extrasRoutes";
 import { routeAi } from "./aiRoutes";
-import { RECENT_SIGN_IN_SECONDS, deletionNotice, notifyPasswordChanged, routeAccount, routePublicAccount } from "./accountRoutes";
+import { routeCertificates, routePublicCertificates } from "./certificateRoutes";
+import {
+    RECENT_SIGN_IN_SECONDS,
+    deletionNotice,
+    notifyPasswordChanged,
+    routeAccount,
+    routePublicAccount,
+} from "./accountRoutes";
 import { routeBilling, routePublicBilling } from "./billingRoutes";
 import { routeGoogleAccount, routePublicGoogle } from "./googleAuth";
 import { routePages } from "./pages";
@@ -431,6 +438,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     // has an account. It reads one class by its code and never needs the pepper.
     if (path === "/v1/classes/preview" && method === "GET") return handleClassPreview(request, env, url);
 
+    // A shared certificate is public: whoever has the link sees what its owner released.
+    const certificate = routePublicCertificates(request, env, path, method);
+    if (certificate) return certificate;
+
     // Everything past this point either hashes a password or reads a session, and both need the
     // pepper. A missing secret is a deploy error, so it fails loudly rather than degrading.
     const pepper = pepperOrNull(env);
@@ -505,6 +516,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path.startsWith("/v1/apps/")) return routeApps(request, env, auth.session, path, method);
     // Exam results, certificates, the SQL shop and arcade, for Git and SQL alike. See extrasRoutes.ts.
     if (path.startsWith("/v1/extras/")) return routeExtras(request, env, auth.session, path, method);
+    // Which certificates the account has, and publishing one (Pro). See certificateRoutes.ts.
+    if (path === "/v1/certificates" || path.startsWith("/v1/certificates/")) {
+        return routeCertificates(request, env, auth, path, method);
+    }
     // The Pro AI tutor: answers, today's allowance, speech to text. See aiRoutes.ts.
     if (path.startsWith("/v1/ai/")) return routeAi(request, env, auth.session, path, method, url);
 
