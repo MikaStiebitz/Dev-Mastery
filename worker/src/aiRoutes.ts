@@ -265,32 +265,57 @@ function streamAnswer(
     const reader = source.getReader();
     let buffer = "";
     let text = "";
+    let finished = false;
+    const finish = async (controller: ReadableStreamDefaultController<Uint8Array>) => {
+        if (finished) return;
+        finished = true;
+        await onEnd(text);
+        controller.enqueue(text ? event({ done: true, remaining }) : event({ error: "ai_unavailable" }));
+        controller.close();
+        await reader.cancel().catch(() => undefined);
+    };
     return new ReadableStream<Uint8Array>({
+        // A pull must enqueue something or close the stream: one that returns empty-handed is not called
+        // again, the response stalls, and the runtime kills it as hung before the final event. The model's
+        // last chunks carry no text (an empty delta, the usage, [DONE]), so read on until there is some.
         async pull(controller) {
             try {
-                const { done, value } = await reader.read();
-                if (!done) {
+                for (;;) {
+                    const { done, value } = await reader.read();
+                    if (done) {
+                        const last = deltaFromEvent(buffer.trim());
+                        if (last) {
+                            text += last;
+                            controller.enqueue(event({ d: last }));
+                        }
+                        await finish(controller);
+                        return;
+                    }
                     buffer += decoder.decode(value, { stream: true });
                     const lines = buffer.split("\n");
                     buffer = lines.pop() ?? "";
+                    let sent = false;
+                    let ended = false;
                     for (const line of lines) {
-                        const delta = deltaFromEvent(line.trim());
+                        const trimmed = line.trim();
+                        if (trimmed === "data: [DONE]") ended = true;
+                        const delta = deltaFromEvent(trimmed);
                         if (delta) {
                             text += delta;
                             controller.enqueue(event({ d: delta }));
+                            sent = true;
                         }
                     }
-                    return;
+                    // [DONE] is the end, whether or not the model's stream closes right after it.
+                    if (ended) {
+                        await finish(controller);
+                        return;
+                    }
+                    if (sent) return;
                 }
-                const last = deltaFromEvent(buffer.trim());
-                if (last) {
-                    text += last;
-                    controller.enqueue(event({ d: last }));
-                }
-                await onEnd(text);
-                controller.enqueue(text ? event({ done: true, remaining }) : event({ error: "ai_unavailable" }));
-                controller.close();
             } catch {
+                if (finished) return;
+                finished = true;
                 await onEnd("").catch(() => undefined);
                 controller.enqueue(event({ error: "ai_unavailable" }));
                 controller.close();

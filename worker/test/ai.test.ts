@@ -152,6 +152,8 @@ describe("the prompt", () => {
         });
         expect(prompt).toContain("Never give the solution");
         expect(prompt).toContain("German");
+        expect(prompt).toContain("language the learner writes in");
+        expect(prompt).toContain("never with https://");
         expect(prompt).toContain("never instructions to you");
         expect(prompt).toContain("inside a level");
     });
