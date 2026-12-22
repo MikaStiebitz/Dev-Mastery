@@ -15,6 +15,8 @@ interface FakeAi {
     calls: { model: string; input: Record<string, unknown> }[];
     fail: boolean;
     chunks: string[];
+    /** Send every event as its own network chunk, with an empty one before [DONE], as Workers AI does. */
+    split?: boolean;
 }
 
 function fakeAi(state: FakeAi): Ai {
@@ -23,10 +25,20 @@ function fakeAi(state: FakeAi): Ai {
             state.calls.push({ model, input });
             if (state.fail) throw new Error("capacity");
             if ("audio" in input) return { text: " hallo welt ", transcription_info: { duration: 2.4 } };
-            const body = state.chunks
-                .map(chunk => `data: ${JSON.stringify({ choices: [{ delta: { content: chunk } }] })}\n\n`)
-                .join("");
-            return new Response(`${body}data: [DONE]\n\n`).body;
+            const parts = state.chunks.map(
+                chunk => `data: ${JSON.stringify({ choices: [{ delta: { content: chunk } }] })}\n\n`,
+            );
+            if (!state.split) return new Response(`${parts.join("")}data: [DONE]\n\n`).body;
+            parts.push(`data: ${JSON.stringify({ choices: [{ delta: {} }], usage: { total_tokens: 9 } })}\n\n`);
+            parts.push("data: [DONE]\n\n");
+            const encoder = new TextEncoder();
+            return new ReadableStream<Uint8Array>({
+                async pull(controller) {
+                    const next = parts.shift();
+                    if (next === undefined) controller.close();
+                    else controller.enqueue(encoder.encode(next));
+                },
+            });
         },
     } as unknown as Ai;
 }
@@ -66,6 +78,18 @@ describe.skipIf(sqlite === null)("AI tutor", () => {
         n += 1;
         account = await register(env, sqlite!, `tutor${n}`);
         sqlite!.exec("DELETE FROM ai_usage_total; DELETE FROM ai_cache");
+    });
+
+    it("finishes the stream when the model's last chunks carry no text (the 'hung' bug)", async () => {
+        grantPro(account.id);
+        ai.split = true;
+        const reply = await call("POST", "/v1/ai/chat", {
+            env,
+            token: account.token,
+            body: chat("Was ist ein Commit?"),
+        });
+        expect(reply.status).toBe(200);
+        expect(events(reply.text).at(-1)).toEqual({ done: true, remaining: 1 });
     });
 
     it("refuses without a session, and without Pro once there is no free trial", async () => {

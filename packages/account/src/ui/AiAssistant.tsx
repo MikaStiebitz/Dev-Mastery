@@ -156,6 +156,30 @@ function usePathname(): string {
 
 /* ---------- A small, safe Markdown: code, bold, lists, paragraphs. No HTML is ever injected. ---------- */
 
+const SAFE_PATH = /^\/(?!\/)[\w\-./?=&%#]*$/;
+
+/**
+ * The path a tutor link may open, or null. Only links into this site: the tutor is told to use the level
+ * links it was given, and anything else stays plain text, so an answer never sends a learner somewhere
+ * unknown. The model sometimes writes those links out in full (`https://devmastery.org/python/levels/…`),
+ * so a full address on this site or on devmastery.org is cut back to its path. Exported for tests.
+ */
+export function tutorLinkPath(href: string, origin?: string): string | null {
+    if (SAFE_PATH.test(href)) return href;
+    let url: URL;
+    try {
+        url = new URL(href);
+    } catch {
+        return null;
+    }
+    const host = url.hostname.replace(/^www\./, "");
+    const here = origin ? new URL(origin).hostname.replace(/^www\./, "") : null;
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (host !== "devmastery.org" && host !== here) return null;
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    return SAFE_PATH.test(path) ? path : null;
+}
+
 function inline(text: string, key: string): ReactNode[] {
     const out: ReactNode[] = [];
     const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]\n]+\]\([^)\s]+\))/g;
@@ -168,11 +192,12 @@ function inline(text: string, key: string): ReactNode[] {
         if (token.startsWith("[")) {
             const split = token.indexOf("](");
             const label = token.slice(1, split);
-            const href = token.slice(split + 2, -1);
-            // Only links into this site (the tutor is told to use the level links it was given); anything
-            // else stays plain text, so an answer can never send a learner somewhere unknown.
+            const href = tutorLinkPath(
+                token.slice(split + 2, -1),
+                typeof window === "undefined" ? undefined : window.location.origin,
+            );
             out.push(
-                /^\/(?!\/)[\w\-./?=&%#]*$/.test(href) ? (
+                href ? (
                     <a
                         key={`${key}-${i}`}
                         href={href}
@@ -194,7 +219,8 @@ function inline(text: string, key: string): ReactNode[] {
         } else {
             out.push(
                 <strong key={`${key}-${i}`} className="text-gm-ink font-semibold">
-                    {token.slice(2, -2)}
+                    {/* The model likes to bold its links: `**[Variables](/python/levels/variables/)**`. */}
+                    {inline(token.slice(2, -2), `${key}-${i}`)}
                 </strong>,
             );
         }
@@ -478,6 +504,8 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
                 return;
             }
             if (result.code === "ai_quota_exhausted" || result.code === "pro_required") setRemaining(0);
+            // The answer came but its closing event did not: the question still counted on the server.
+            else if (streamed) setRemaining(current => (current === null ? current : Math.max(current - 1, 0)));
             const message = errorText(t, result.code, limit);
             setEntries(current =>
                 current.map(entry =>
