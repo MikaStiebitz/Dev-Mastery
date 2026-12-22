@@ -12,6 +12,7 @@ import { ESC, globToRegExp, hasGlob, protect, unescape } from "./glob";
 import {
     ParseError,
     parseScript,
+    parseHereDoc,
     parseWord,
     type AndOr,
     type Cmd,
@@ -960,9 +961,12 @@ export class Shell {
     }
 }
 
-/** The source of `$(( ))`, parsed as if it were inside double quotes (so `$x` expands, `*` stays). */
+/**
+ * The source of `$(( ))`, parsed as if it were inside double quotes (so `$x` expands, `*` stays).
+ * Quotes of its own are dropped, as bash does, but not those inside a `$( )` in there.
+ */
 function parseWordInQuotes(source: string): Word {
-    return parseWord(`"${source.replace(/"/g, '\\"')}"`);
+    return parseHereDoc(source).map(part => (part.t === "lit" ? { ...part, s: part.s.replace(/"/g, "") } : part));
 }
 
 export type { ParamOp };

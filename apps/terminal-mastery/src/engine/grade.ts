@@ -4,7 +4,7 @@
  * at the world after a command. Script goals run the learner's script on several cases.
  */
 
-import { homeFs, type Goal, type HomeFs, type Level, type Note, type ScriptCase } from "~/content/types";
+import { homeFs, type Goal, type HomeFs, type Level, type Localized, type Note, type ScriptCase } from "~/content/types";
 import { Session, type RunResult } from "~/shell/session";
 import type { SessionSpec } from "~/shell/shell";
 import { normalizePath } from "~/shell/vfs";
@@ -54,12 +54,14 @@ export type Verdict =
     | {
           ok: false;
           reason: "wrong" | "must-use" | "hidden" | "script";
-          /** For a script: what is wrong (`missing`, `mode`, `output`, `status`). */
+          /** For a script: what is wrong (`missing`, `mode`, `output`, `status`, `requires`). */
           detail?: string;
           missing?: string;
           /** For a script: the call that went wrong, as the learner could type it, and the exit status it should have. */
           call?: string;
           status?: number;
+          /** For `requires`: what the script still has to do. */
+          say?: Localized;
       };
 
 /** Does `line` call the command `name` (as a command word, after a pipe, `&&`, `;` or `$(`)? */
@@ -101,7 +103,7 @@ export function check(level: Level, session: Session, result: RunResult): Verdic
     }
 }
 
-function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session: Session, testCase: ScriptCase): { detail: string; call?: string; status?: number } | null {
+function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session: Session, testCase: ScriptCase): { detail: string; call?: string; status?: number; say?: Localized } | null {
     const path = normalizePath(goal.path, "/home/user");
     let source: string;
     let mode: number;
@@ -120,6 +122,8 @@ function runCase(level: Level, goal: Extract<Goal, { kind: "script" }>, session:
     const result = fresh.exec(call);
     if (result.stdout.replace(/\s+$/, "") !== testCase.stdout.replace(/\s+$/, "")) return { detail: "output", call };
     if (result.status !== (testCase.status ?? 0)) return { detail: "status", call, status: testCase.status ?? 0 };
+    const unmet = goal.requires?.find(requirement => !requirement.test(source, fresh));
+    if (unmet) return { detail: "requires", call, say: unmet.say };
     return null;
 }
 

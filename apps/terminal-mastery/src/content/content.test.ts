@@ -124,6 +124,14 @@ describe("grading beyond the reference solution", () => {
         ["sort-numeric", ["tail -n+2 sales.csv | sort -t, -nrk3 | head -n3"]],
         ["awk-sum", ["tail -n +2 sales.csv | awk -F, '{s+=$3} END {print s}'"]],
         ["tr-case", ["tr '[:lower:]' '[:upper:]' < title.txt"]],
+        ["long-listing", ["ls -la"]],
+        ["hidden-files", ["ls -A"]],
+        ["uniq-count", ["sort fruit.txt | uniq -c | sort -nr"]],
+        ["diff-files", ["diff -u old.conf new.conf"]],
+        ["redirect-errors", ["ls ./missing-folder 2> errors.txt"]],
+        ["jobs-stop", ["sleep 500& jobs", "kill %1"]],
+        ["env-path", ["PATH=$PATH:$HOME/bin", "mytool"]],
+        ["env-path", ["export PATH=$PATH:$HOME/bin && mytool"]],
     ])("%s accepts %j", (id, lines) => {
         expect(solves(id, lines)).toBe(true);
     });
@@ -141,6 +149,10 @@ describe("grading beyond the reference solution", () => {
         ["kill-by-name", ["pkill worker"]],
         ["list-files", ["ls -a"]],
         ["grep-count", ["grep -c ERROR app.log"]],
+        ["env-path", ["mytool", "export PATH=$PATH:$HOME/bin"]],
+        ["kill-pid", ["kill 2305 2503"]],
+        ["ex-p-kill", ["kill 3101 3202"]],
+        ["uniq-count", ["uniq -c fruit.txt"]],
     ])("%s rejects %j", (id, lines) => {
         expect(solves(id, lines)).toBe(false);
     });
@@ -148,6 +160,13 @@ describe("grading beyond the reference solution", () => {
     it("a script cannot pass the exam by printing a fixed number", () => {
         expect(scriptVerdict("ex-p-count", "#!/bin/bash\necho 2\n").ok).toBe(false);
         expect(scriptVerdict("ex-p-count", '#!/bin/bash\ngrep "$1" "$2" | wc -l\n').ok).toBe(true);
+    });
+
+    it("a script has to do the work, not only print the result", () => {
+        expect(scriptVerdict("script-backup", '#!/bin/bash\necho "Backed up $(ls *.txt | wc -l) files"\n')).toMatchObject({ ok: false, detail: "requires" });
+        expect(scriptVerdict("script-backup", '#!/bin/bash\nn=$(ls *.txt | wc -l)\nmkdir -p backup\nmv *.txt backup\necho "Backed up $n files"\n')).toMatchObject({ ok: false, detail: "requires" });
+        expect(scriptVerdict("script-function", '#!/bin/bash\nfor n; do echo "$n squared is $((n * n))"; done\n')).toMatchObject({ ok: false, detail: "requires" });
+        expect(scriptVerdict("script-function", '#!/bin/bash\nfunction square {\n  echo "$1 squared is $(($1 * $1))"\n}\nfor n; do square $n; done\n').ok).toBe(true);
     });
 
     it("script verdicts say what is wrong", () => {

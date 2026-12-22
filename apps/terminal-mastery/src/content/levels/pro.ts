@@ -1,4 +1,4 @@
-import { exists, inCwd, names, text } from "~/engine/checks";
+import { exists, inCwd, isDir, names, running, text } from "~/engine/checks";
 import { loc, type Level } from "../types";
 import type { ProcSpec } from "~/shell/shell";
 
@@ -74,7 +74,7 @@ export const PRO: readonly Level[] = [
         procs: SERVER_PROCS,
         goal: {
             kind: "state",
-            check: s => !s.world.procs.some(p => p.pid === 2305) && s.world.procs.some(p => p.pid === 2210) && s.world.procs.some(p => p.pid === 2417),
+            check: s => !running(s, 2305) && [2210, 2417, 2418, 2503].every(pid => running(s, pid)),
             solution: ["kill 2305"],
         },
         mustUse: ["kill"],
@@ -101,9 +101,7 @@ export const PRO: readonly Level[] = [
         goal: {
             kind: "state",
             check: s =>
-                !s.world.procs.some(p => p.cmd.includes("worker.py")) &&
-                s.world.procs.some(p => p.pid === 2305) &&
-                s.world.procs.some(p => p.pid === 2210),
+                !s.world.procs.some(p => p.cmd.includes("worker.py")) && [2210, 2305, 2503].every(pid => running(s, pid)),
             solution: ["pkill -f worker.py"],
         },
         mustUse: ["pkill"],
@@ -115,6 +113,10 @@ export const PRO: readonly Level[] = [
         title: loc("Signals and processes", "Signale und Prozesse"),
         story: loc("A little theory about what happens when you stop a program.", "Ein bisschen Theorie darüber, was beim Beenden eines Programms passiert."),
         task: loc("Answer all questions.", "Beantworte alle Fragen."),
+        concept: loc(
+            "A `&` at the end of a line runs the command in the background. Every command ends with an exit status: `0` means success, anything else failure, and `echo $?` prints it. `a && b` runs b only if a succeeded, `a || b` only if a failed.",
+            "Ein `&` am Zeilenende lässt den Befehl im Hintergrund laufen. Jeder Befehl endet mit einem Exit-Status: `0` heißt Erfolg, alles andere Fehler, und `echo $?` zeigt ihn an. `a && b` führt b nur aus, wenn a erfolgreich war, `a || b` nur, wenn a fehlschlug.",
+        ),
         fs: {},
         hints: [],
         quiz: [
@@ -184,7 +186,7 @@ export const PRO: readonly Level[] = [
             kind: "state",
             check: s =>
                 s.world.history.some(line => /sleep 500\s*&/.test(line)) &&
-                s.world.history.some(line => /^jobs\b/.test(line.trim())) &&
+                s.world.history.some(line => /(^|[;&|])\s*jobs\b/.test(line)) &&
                 // `kill %1`, or another way to name the job: `%%`, `%+`, `%sleep`.
                 s.world.history.some(line => /\bkill\b.*%/.test(line)) &&
                 s.world.jobs.length === 0 &&
@@ -231,13 +233,16 @@ export const PRO: readonly Level[] = [
         fs: { "bin/mytool": { content: "#!/bin/bash\necho tool says hi\n", mode: 0o755 } },
         goal: {
             kind: "state",
-            check: s =>
-                (s.shell.vars.get("PATH") ?? "").split(":").includes("/usr/bin") &&
-                (s.shell.vars.get("PATH") ?? "").split(":").some(dir => dir.replace(/\/$/, "") === "/home/user/bin" || dir.replace(/\/$/, "") === "~/bin") &&
-                s.world.history.some(line => line.trim() === "mytool"),
+            // `mytool` has to run after `PATH` was changed, not only as the first try that fails.
+            check: s => {
+                const dirs = (s.shell.vars.get("PATH") ?? "").split(":").map(dir => dir.replace(/\/$/, ""));
+                if (!dirs.includes("/usr/bin") || !(dirs.includes("/home/user/bin") || dirs.includes("~/bin"))) return false;
+                const typed = s.world.history.join("\n");
+                const since = [...typed.matchAll(/\bPATH\+?=/g)].pop()?.index ?? 0;
+                return /(^|[;&|\n])\s*mytool(?=$|[\s;&|])/.test(typed.slice(since));
+            },
             solution: ["export PATH=$PATH:$HOME/bin", "mytool"],
         },
-        mustUse: ["export"],
         expectedErrors: [/^mytool$/],
         notes: [
             {
@@ -400,8 +405,8 @@ export const PRO: readonly Level[] = [
             "Schreibe `hellos.sh`, das für jede Zeile von `names.txt` `Hello NAME` ausgibt.",
         ),
         concept: loc(
-            "`while read -r line; do ...; done < file` reads a file line by line. `read -r` keeps backslashes as they are.",
-            "`while read -r zeile; do ...; done < datei` liest eine Datei Zeile für Zeile. `read -r` lässt Backslashes unverändert.",
+            "`while read -r line; do ...; done < file` reads a file line by line. `read -r` keeps backslashes as they are. `while` also takes a test: `while [ $i -gt 0 ]; do ...; done` repeats as long as it holds.",
+            "`while read -r zeile; do ...; done < datei` liest eine Datei Zeile für Zeile. `read -r` lässt Backslashes unverändert. `while` nimmt auch eine Bedingung: `while [ $i -gt 0 ]; do ...; done` wiederholt, solange sie gilt.",
         ),
         fs: { "names.txt": NAMES },
         goal: {
@@ -434,6 +439,17 @@ export const PRO: readonly Level[] = [
             kind: "script",
             path: "squares.sh",
             executable: true,
+            requires: [
+                {
+                    test: source =>
+                        /(^|[;&|{]|\n)\s*(function\s+square\b|square\s*\(\s*\))/.test(source) &&
+                        /(^|[;|&({\n]|\bdo\b|\bthen\b)\s*square[ \t]+["'$0-9]/.test(source),
+                    say: loc(
+                        "The output is right. Now do the work in a function: define `square` and call it for every argument.",
+                        "Die Ausgabe stimmt. Erledige die Arbeit jetzt in einer Funktion: Definiere `square` und rufe sie für jedes Argument auf.",
+                    ),
+                },
+            ],
             cases: [
                 { args: ["3"], stdout: "3 squared is 9" },
                 { args: ["2", "5", "12"], stdout: "2 squared is 4\n5 squared is 25\n12 squared is 144" },
@@ -517,8 +533,8 @@ export const PRO: readonly Level[] = [
             "Schreibe `fizz.sh`, das die Zahlen von 1 bis zum Argument N ausgibt, aber `Fizz` bei Vielfachen von 3, `Buzz` bei Vielfachen von 5 und `FizzBuzz` bei beiden.",
         ),
         concept: loc(
-            "`$(( a % b ))` is the remainder of a divided by b. `seq 1 $1` prints a number sequence you can loop over. `(( i % 15 == 0 ))` and `[ $((i % 15)) -eq 0 ]` both test.",
-            "`$(( a % b ))` ist der Rest von a geteilt durch b. `seq 1 $1` gibt eine Zahlenfolge aus, über die du schleifen kannst. `(( i % 15 == 0 ))` und `[ $((i % 15)) -eq 0 ]` testen beide.",
+            "`$(( a % b ))` is the remainder of a divided by b. `seq 1 $1` prints a number sequence you can loop over. `(( i % 15 == 0 ))` and `[ $((i % 15)) -eq 0 ]` both test. `if ...; elif ...; else ...; fi` checks several cases in turn.",
+            "`$(( a % b ))` ist der Rest von a geteilt durch b. `seq 1 $1` gibt eine Zahlenfolge aus, über die du schleifen kannst. `(( i % 15 == 0 ))` und `[ $((i % 15)) -eq 0 ]` testen beide. `if ...; elif ...; else ...; fi` prüft mehrere Fälle nacheinander.",
         ),
         fs: {},
         goal: {
@@ -558,6 +574,15 @@ export const PRO: readonly Level[] = [
             kind: "script",
             path: "backup.sh",
             executable: true,
+            requires: [
+                {
+                    test: (_source, after) => isDir(after, "backup") && ["a.txt", "b.txt", "c.txt"].every(name => text(after, name) !== null && text(after, `backup/${name}`) === text(after, name)),
+                    say: loc(
+                        "The message is right, but the files are not backed up: after the script, `backup` must hold a copy of every `.txt` file, and the originals must stay.",
+                        "Die Meldung stimmt, aber die Dateien sind nicht gesichert: Nach dem Skript muss in `backup` eine Kopie jeder `.txt`-Datei liegen, und die Originale müssen bleiben.",
+                    ),
+                },
+            ],
             cases: [
                 { stdout: "Backed up 3 files" },
                 { files: { "d.txt": "D\n", "e.txt": "E\n" }, stdout: "Backed up 5 files" },
@@ -583,6 +608,10 @@ export const PRO: readonly Level[] = [
         title: loc("Scripting check", "Check: Skripte"),
         story: loc("A last look at the traps scripts have.", "Ein letzter Blick auf die Fallen von Skripten."),
         task: loc("Answer all questions.", "Beantworte alle Fragen."),
+        concept: loc(
+            "A script carries on after a failed command unless you tell it not to: `set -e` near the top makes it stop there, `set +e` switches that off again.",
+            "Ein Skript macht nach einem fehlgeschlagenen Befehl weiter, wenn du nichts anderes sagst: `set -e` am Anfang lässt es dort anhalten, `set +e` schaltet das wieder ab.",
+        ),
         fs: {},
         hints: [],
         quiz: [
