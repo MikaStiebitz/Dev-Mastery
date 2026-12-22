@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DIRECTORY } from "../../apps/agentic-mastery/src/content/directory";
+import { DIRECTORY_LINKS } from "../src/catalogs/directory";
 import { runDirectoryCheck, type CheckEntry } from "../src/directory/check";
 import { resetDirectoryCache } from "../src/directory/routes";
 import worker from "../src/index";
@@ -96,11 +96,11 @@ describe("the daily link check of the directory", async () => {
         expect(row("repo")?.version).toBe("v1.0.0");
     });
 
-    it.skipIf(!probe)("checks the entries of the app's directory by default", async () => {
+    it.skipIf(!probe)("checks the directory's links by default", async () => {
         const fetcher = web();
         await runDirectoryCheck(env, { now: NOW, fetcher: fetcher as unknown as typeof fetch });
-        expect(row(DIRECTORY[0]!.id)).toBeDefined();
-        expect(fetcher.mock.calls[0]![0]).toBe(DIRECTORY[0]!.url);
+        expect(row(DIRECTORY_LINKS[0]!.id)).toBeDefined();
+        expect(fetcher.mock.calls[0]![0]).toBe(DIRECTORY_LINKS[0]!.url);
     });
 
     it.skipIf(!probe)("does nothing while switched off or before its migration", async () => {

@@ -5,7 +5,7 @@
  * texts and install lines.
  */
 
-import { DIRECTORY } from "../../../apps/agentic-mastery/src/content/directory";
+import { DIRECTORY_LINKS } from "../catalogs/directory";
 import type { Env } from "../types";
 
 const PER_RUN = 3;
@@ -68,7 +68,7 @@ async function latestRelease(env: Env, fetcher: typeof fetch, url: string): Prom
 
 export async function runDirectoryCheck(env: Env, options: CheckOptions = {}): Promise<{ checked: number } | null> {
     if (env.FEED_ENABLED !== "true") return null;
-    const { now = Date.now(), fetcher = fetch, entries = DIRECTORY } = options;
+    const { now = Date.now(), fetcher = fetch, entries = DIRECTORY_LINKS } = options;
     const seconds = Math.floor(now / 1000);
     try {
         const state = await env.DB.prepare("SELECT id, tried_at FROM directory_checks").all<{

@@ -820,7 +820,7 @@ SELECT title, url FROM feed_items WHERE category = 'tool' AND published_at > uni
 
 ### The directory's link check
 
-The same hourly run opens three links of `apps/agentic-mastery/src/content/directory.ts`, so that each
+The same hourly run opens three links of `src/catalogs/directory.ts` (the addresses of the app's directory), so that each
 is seen about once a day, and reads the latest release of the entries that are a GitHub repository.
 `GET /v1/directory` serves the result, and the directory page shows it. Only 404 and 410 count as
 gone; a refusal or an outage keeps the last answer. It needs the same migration and the same switch.
