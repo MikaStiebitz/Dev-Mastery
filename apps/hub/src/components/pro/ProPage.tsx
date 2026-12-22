@@ -10,6 +10,7 @@ import {
     BadgeCheck,
     BookOpen,
     Check,
+    FileCode2,
     Gem,
     GraduationCap,
     Heart,
@@ -312,6 +313,11 @@ export function ProPage() {
                     <ul className="mt-4 grid gap-2.5">
                         <Bullet icon={Sparkles}>{t("pro.plus.ai")}</Bullet>
                         <Bullet icon={GraduationCap}>{t("pro.plus.courses")}</Bullet>
+                        <Bullet icon={FileCode2}>
+                            <a href="/agentic/presets/" className="underline underline-offset-4">
+                                {t("pro.plus.presets")}
+                            </a>
+                        </Bullet>
                         <Bullet icon={Palette}>{t("pro.plus.skins")}</Bullet>
                         <Bullet icon={Award}>
                             <a href="/certificates/" className="underline underline-offset-4">

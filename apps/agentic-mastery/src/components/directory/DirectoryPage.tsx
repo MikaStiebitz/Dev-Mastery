@@ -122,7 +122,15 @@ function EntryCard({ entry }: { entry: DirectoryEntry }) {
     );
 }
 
-function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) {
+export function Chip({
+    pressed,
+    onClick,
+    children,
+}: {
+    pressed: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
+}) {
     return (
         <button
             type="button"

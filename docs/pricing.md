@@ -29,7 +29,9 @@ price. Prices include VAT. It unlocks, in every app:
 | Robotics | Control, dynamics, planning                            | 3           |
 | Network  | Services and security                                  | 3           |
 
-That is about a fifth of all levels. A Pro course's exam needs Pro too. On top: five Pro skins that
+That is about a fifth of all levels. A Pro course's exam needs Pro too. In Agentic Mastery, Pro also
+opens the agent presets (`/presets/`): five starters are free, the rest of the library and the bundle
+generator are Pro. On top: five Pro skins that
 recolor every app (`packages/ui/src/styles/pro-skins.css`), the supporter badge in the hub, and every
 supporter perk in Git and SQL Mastery (Barista look, coffee command), as if a supporter code was
 redeemed.
@@ -52,7 +54,7 @@ apps above, and those apps were days old when Pro launched.
 | Scrimba Pro            | subscription         | about $24.50/month billed yearly, $49 monthly |
 | DataCamp               | subscription         | from about $14/month billed yearly (promo)    |
 | freeCodeCamp, Exercism | free, donations      | 0                                             |
-| **Dev Mastery**        | free tier + one-time | 15 € once for everything (5 € at launch)       |
+| **Dev Mastery**        | free tier + one-time | 15 € once for everything (5 € at launch)      |
 
 - The subscription platforms sell a whole curriculum and career path; Dev Mastery is a set of focused,
   game-like apps. A monthly fee for that would feel like a toll, and the audience (students, school
