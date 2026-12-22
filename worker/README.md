@@ -781,3 +781,12 @@ reads them. An app that is not in that list is refused, not counted as Git.
 
 Deploy order: the Worker first, then the site. A site that is live before the Worker is new only
 loses its funnel events (an old Worker answers 400 and the game never reads it); nothing else breaks.
+
+## Public certificate pages (Pro)
+
+`GET /v1/certificates` lists what the account reported as earned through `/v1/extras/:app`,
+`POST` and `DELETE /v1/certificates/share` publish and take down a page, and
+`GET /v1/certificates/public/:id` is what a visitor of the link sees (no session). The server cannot
+confirm a pass (exams run in the browser), so nothing may call these certificates verified. A page
+shows a name only if the owner typed one, and is hidden while the account has no Pro. Migration
+`0013_certificate_shares.sql`; without it nothing can be published and every public page is 404.
