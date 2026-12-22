@@ -49,6 +49,7 @@ const stashLevel1 = createLevel({
         {
             id: "stash-pop",
             command: "git stash",
+            alternativeCommands: ["git stash apply"],
             requiresArgs: ["pop"],
             description: "stash.level1.requirement4.description",
             successMessage: "stash.level1.requirement4.success",
@@ -162,6 +163,7 @@ const stashLevel2 = createLevel({
         {
             id: "stash-pop-work",
             command: "git stash",
+            alternativeCommands: ["git stash apply"],
             requiresArgs: ["pop"],
             description: "stash.level2.requirement5.description",
             successMessage: "stash.level2.requirement5.success",
@@ -211,7 +213,7 @@ const stashLevel3 = createLevel({
     name: "stash.level3.name",
     description: "stash.level3.description",
     objectives: ["stash.level3.objective1", "stash.level3.objective2"],
-    hints: ["stash.level3.hint1", "stash.level3.hint2", "stash.level3.hint3"],
+    hints: ["stash.level3.hint1", "stash.level3.hint2", "stash.level3.hint3", "stash.level3.hint4"],
     requirementLogic: "all",
     requirements: [
         {
@@ -224,6 +226,7 @@ const stashLevel3 = createLevel({
         {
             id: "stash-pop",
             command: "git stash",
+            alternativeCommands: ["git stash apply"],
             requiresArgs: ["pop"],
             description: "stash.level3.requirement2.description",
             successMessage: "stash.level3.requirement2.success",

@@ -225,12 +225,9 @@ const LEVEL_SOLUTIONS: Record<string, StageSolutions> = {
             commands: ["git log", "git reset HEAD~3"], // Will get hash dynamically
             preActions: (fs, git, cmd) => {
                 // Get a commit hash to use
-                const commits = git.getCommits();
-                const commitIds = Object.keys(commits);
-                if (commitIds.length > 0) {
-                    // Store for later use in test
-                    (git as any)._testCommitHash = commitIds[0];
-                }
+                const good = Object.entries(git.getCommits()).find(([, c]) => c.message.startsWith("Version 2"));
+                // Store for later use in test
+                (git as any)._testCommitHash = good?.[0];
             },
             description: "Reset to specific commit hash",
         },

@@ -71,7 +71,13 @@ const advancedLevel2 = createLevel({
     name: "advanced.level2.name",
     description: "advanced.level2.description",
     objectives: ["advanced.level2.objective1", "advanced.level2.objective2", "advanced.level2.objective3"],
-    hints: ["advanced.level2.hint1", "advanced.level2.hint2", "advanced.level2.hint3", "advanced.level2.hint4"],
+    hints: [
+        "advanced.level2.hint1",
+        "advanced.level2.hint2",
+        "advanced.level2.hint3",
+        "advanced.level2.hint4",
+        "advanced.level2.hint5",
+    ],
     requirementLogic: "all",
     requirements: [
         {
@@ -129,6 +135,7 @@ const advancedLevel2 = createLevel({
                 {
                     message: "Fix critical bug",
                     files: ["/src/bugfix.js"],
+                    author: "Sarah Miller <sarah@example.com>",
                 },
             ],
         }),

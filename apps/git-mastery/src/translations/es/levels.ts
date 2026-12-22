@@ -263,14 +263,14 @@ const levels = {
     "files.level3.objective1": "Eliminar un archivo tanto del directorio de trabajo como del índice",
     "files.level3.hint1": "Usa el comando `git rm <archivo>`",
     "files.level3.hint2": "Esto elimina el archivo de Git y también lo borra de tu directorio de trabajo",
-    "files.level3.requirement1.description": "Eliminar un archivo usando Git",
+    "files.level3.requirement1.description": "Eliminar temp.txt con Git",
     "files.level3.requirement1.success": "¡Bien hecho! Has eliminado el archivo de Git y de tu directorio de trabajo.",
     "files.level3.story.title": "Limpiando el Proyecto",
     "files.level3.story.narrative":
         '"Veo que has estado progresando bien," dice Alex mientras revisa tu trabajo. "Pero noto que hay algunos archivos temporales o borradores que ya no necesitamos. Deberíamos limpiar el repositorio."\n\nExplica: "Cuando quieras eliminar archivos que están siendo rastreados por Git, deberías usar `git rm` en lugar de simplemente borrarlos manualmente. Esto garantiza que Git rastree correctamente la eliminación."',
     "files.level3.story.realWorldContext":
         "Mantener los repositorios limpios eliminando archivos innecesarios es una buena práctica. El comando `git rm` garantiza que Git rastree la eliminación del archivo.",
-    "files.level3.story.taskIntroduction": "Elimina el archivo innecesario del repositorio usando `git rm`.",
+    "files.level3.story.taskIntroduction": "Elimina del repositorio el archivo sobrante temp.txt con `git rm`.",
 
     // Level Content - Branches Stage
     "branches.name": "Trabajando con Ramas",
@@ -452,7 +452,7 @@ const levels = {
     "stash.level2.story.narrative":
         '"Oye, ¿puedes trabajar rápidamente en esta nueva petición de funcionalidad?", pregunta tu Product Owner.\n\nEstás en medio de otra tarea. Antes tendrías que confirmarlo todo o perder los cambios.\n\n"Stash es perfecto para esto," explica tu Desarrollador Senior Marc. "Guarda tu trabajo actual, crea una nueva rama para la nueva tarea y luego simplemente recupera el trabajo antiguo."',
     "stash.level2.story.realWorldContext":
-        "**Stash en la Vida del Equipo**\n\nLos desarrolladores a menudo hacen malabares con múltiples tareas:\n\n- La planificación del sprint cambia las prioridades\n- Los errores urgentes interrumpen funcionalidades\n- Las revisiones de código requieren cambios de contexto\n- Las reuniones interrumpen el flujo\n\n**¡Git Stash hace que el cambio de contexto sea sencillo!**\n\nSin Stash tendrías que:\n- Confirmar código inacabado (malo para el historial)\n- Descartar cambios (trabajo perdido)\n- Quedarte en estado sucio (no puedes cambiar)\n\nCon Stash: Guarda, cambia, trabaja, vuelve — ¡todo limpio! ✨",
+        "**Stash en la Vida del Equipo**\n\nLos desarrolladores a menudo hacen malabares con múltiples tareas:\n\n- La planificación del sprint cambia las prioridades\n- Los errores urgentes interrumpen funcionalidades\n- Las revisiones de código requieren cambios de contexto\n- Las reuniones interrumpen el flujo\n\n**¡Git Stash hace que el cambio de contexto sea sencillo!**\n\nSin Stash tendrías que:\n- Confirmar código inacabado (malo para el historial)\n- Descartar cambios (trabajo perdido)\n- Arrastrar cambios a medias (o Git se niega a cambiar de rama)\n\nCon Stash: Guarda, cambia, trabaja, vuelve — ¡todo limpio! ✨",
     "stash.level2.story.taskIntroduction":
         "Guarda tu trabajo en stash, cambia a main, crea una nueva rama, vuelve a la tarea antigua y recupera tu trabajo.",
 
@@ -463,6 +463,8 @@ const levels = {
     "stash.level3.hint1": "Usa 'git stash list' para ver todos los stashes",
     "stash.level3.hint2": "Recupera el stash con 'git stash pop'",
     "stash.level3.hint3": "Los stashes se almacenan como una pila (LIFO - Último en entrar, primero en salir)",
+    "stash.level3.hint4":
+        "Para recuperar una entrada anterior, nómbrala: `git stash apply stash@{1}` (los números están en `git stash list`)",
     "stash.level3.requirement1.description": "Listar todas las entradas de stash",
     "stash.level3.requirement1.success": "✅ ¡Stashes mostrados!",
     "stash.level3.requirement2.description": "Recuperar el stash más reciente",
@@ -621,7 +623,8 @@ Fíjate: ¡nada cambia! Ya estás en HEAD.
     "reset.level2.objective3": "Saltar varios commits atrás y descartar todo",
     "reset.level2.hint1": "⚠️ ADVERTENCIA: ¡--hard es DESTRUCTIVO! ¡Los cambios sin commit se pierden para siempre!",
     "reset.level2.hint2": "Primero comprueba qué perderás: git log --oneline",
-    "reset.level2.hint3": "git reset --hard HEAD~1 elimina el último commit Y todos los cambios",
+    "reset.level2.hint3":
+        "git reset --hard HEAD~1 elimina el último commit Y todos los cambios (los archivos sin seguimiento se quedan)",
     "reset.level2.hint4":
         "git reset --hard HEAD conserva tus commits, pero borra todo cambio sin confirmar. Aquí todo está confirmado, así que no verás ningún cambio",
     "reset.level2.hint5": 'git reset --hard HEAD~2 retrocede 2 commits, hasta "Add user dashboard"',
@@ -777,14 +780,14 @@ deploy.sh --commit=9a2b3c4
     "rebase.level2.story.narrative":
         '"Al igual que con las fusiones, el rebase puede generar conflictos," señala Alex. "Pero resolver conflictos durante un rebase puede ser más complejo porque Git aplica cada uno de tus commits uno a uno."\n\nContinúa: "Si estás en medio de un rebase y decides que es demasiado complejo o necesitas replantear tu enfoque, siempre puedes abortar el proceso."',
     "rebase.level2.story.realWorldContext":
-        "Saber cuándo y cómo abortar un rebase es importante en el desarrollo del mundo real. A veces los conflictos son demasiado complejos para resolverlos de inmediato, o te das cuenta de que sería mejor una estrategia diferente.",
+        "Saber cuándo y cómo abortar un rebase es importante en el desarrollo del mundo real. A veces los conflictos son demasiado complejos para resolverlos de inmediato, o te das cuenta de que sería mejor una estrategia diferente. Si prefieres terminarlo, arregla el archivo, prepáralo con `git add` y ejecuta `git rebase --continue`.",
     "rebase.level2.story.taskIntroduction": "Practica abortar una operación de rebase usando git rebase --abort.",
 
     // Rebase Level 3
     "rebase.level3.name": "Rebase Interactivo",
     "rebase.level3.description": "Aprender a usar el rebase interactivo para modificar el historial de commits",
     "rebase.level3.objective1": "Iniciar una sesión de rebase interactivo",
-    "rebase.level3.hint1": "Usa el comando `git rebase -i`",
+    "rebase.level3.hint1": "Usa `git rebase -i main`: la rama después de -i indica dónde empiezan tus propios commits",
     "rebase.level3.hint2": "El rebase interactivo te permite reordenar, editar, combinar o eliminar commits",
     "rebase.level3.requirement1.description": "Iniciar un rebase interactivo",
     "rebase.level3.requirement1.success": "¡Perfecto! Has iniciado una sesión de rebase interactivo.",
@@ -854,6 +857,7 @@ deploy.sh --commit=9a2b3c4
     "advanced.level2.hint2": "Mostrar el historial de commits con grafo: git log --graph --oneline",
     "advanced.level2.hint3": "Limitar a los últimos N commits: git log --oneline -n 5",
     "advanced.level2.hint4": "Buscar en los mensajes de commit: git log --grep='fix'",
+    "advanced.level2.hint5": "Muestra solo los commits de una persona: git log --author=Sarah",
     "advanced.level2.requirement1.description": "Ver el historial de commits compacto",
     "advanced.level2.requirement1.success": "¡Perfecto! Has explorado el historial de commits.",
     "advanced.level2.requirement2.description": "Filtrar commits por autor",
@@ -900,14 +904,14 @@ deploy.sh --commit=9a2b3c4
     "workflow.level1.objective5": "Fusionar tu rama de funcionalidad de vuelta a main",
     "workflow.level1.objective6": "Completar el flujo de trabajo con rama de funcionalidad",
     "workflow.level1.hint1": "Empieza creando una rama de funcionalidad: 'git switch -c feature/user-auth'",
-    "workflow.level1.hint2": "Modifica el archivo auth.js, luego usa 'git add' para preparar tus cambios",
-    "workflow.level1.hint3": "Confirma con: 'git commit'",
+    "workflow.level1.hint2": "auth.js ya tiene un cambio sin confirmar: prepáralo con 'git add .'",
+    "workflow.level1.hint3": "Confirma con: 'git commit -m \"Add user authentication\"'",
     "workflow.level1.hint4": "Sube al remoto: 'git push origin feature/user-auth'",
     "workflow.level1.hint5": "Vuelve a main: 'git switch main'",
     "workflow.level1.hint6": "Finalmente fusiona: 'git merge feature/user-auth'",
     "workflow.level1.requirement1.description": "Crear una nueva rama de funcionalidad con 'git switch -c <rama>'",
     "workflow.level1.requirement1.success": "¡Rama de funcionalidad creada exitosamente!",
-    "workflow.level1.requirement2.description": "Preparar tus cambios (¡primero modifica un archivo!)",
+    "workflow.level1.requirement2.description": "Preparar tus cambios",
     "workflow.level1.requirement2.success": "¡Cambios preparados!",
     "workflow.level1.requirement3.description": "Confirmar tus cambios con un mensaje descriptivo",
     "workflow.level1.requirement3.success": "¡Cambios confirmados!",
@@ -1097,7 +1101,7 @@ Esto crea un marcador permanente para este lanzamiento. En proyectos reales, tam
     "teamwork.level1.requirement4.success": "¡Cambios preparados!",
     "teamwork.level1.requirement5.description": "Confirmar tu perfil del equipo con un mensaje descriptivo",
     "teamwork.level1.requirement5.success": "¡Perfil del equipo confirmado!",
-    "teamwork.level1.requirement6.description": "Subir tus cambios al repositorio remoto",
+    "teamwork.level1.requirement6.description": "Subir tu rama de funcionalidad al repositorio remoto",
     "teamwork.level1.requirement6.success": "¡Cambios subidos al remoto!",
     "teamwork.level1.story.title": "Bienvenido al Equipo de Desarrollo",
     "teamwork.level1.story.narrative": `🎉 ¡Felicidades! Acabas de ser contratado como desarrollador en InnovateCorp, una startup tecnológica de rápido crecimiento.
@@ -1149,6 +1153,8 @@ Esto es desarrollo en equipo real. ¡Hagamos tu primera contribución!`,
     "teamwork.level2.requirement4.success": "¡Resolución del conflicto preparada!",
     "teamwork.level2.requirement5.description": "Confirmar la resolución de la fusión",
     "teamwork.level2.requirement5.success": "¡Conflicto de fusión resuelto!",
+    "teamwork.level2.requirement6.description": "Editar login.js y quitar los marcadores de conflicto",
+    "teamwork.level2.requirement6.success": "¡Marcadores de conflicto eliminados!",
     "teamwork.level2.story.title": "La Gran Crisis del Conflicto de Fusión",
     "teamwork.level2.story.narrative": `⚠️ ¡Bienvenido a tu primer conflicto de fusión!
 
@@ -1372,7 +1378,7 @@ Debes usar todas las técnicas de Git de tu arsenal:
 - \`git bisect\` para encontrar el commit exacto del problema (búsqueda binaria en el historial para encontrar errores)
 - \`git reflog\` para recuperarse de errores
 - \`git tag\` y ramas para la gestión de lanzamientos
-- \`git mv <viejo> <nuevo>\` para renombrar archivos preservando el historial de Git
+- \`git mv <viejo> <nuevo>\` para renombrar un archivo y preparar el cambio en un paso
 
 **¿Qué es git cherry-pick?**
 Cherry-picking te permite copiar commits específicos de una rama a otra. En lugar de fusionar ramas enteras, puedes elegir commits individuales. ¡Perfecto para aplicar hotfixes de una rama a otra!
@@ -1389,7 +1395,7 @@ Ejemplo:
 ¡Git te guiará por los commits hasta encontrar el primero malo!
 
 **¿Qué es git mv?**
-Mueve o renombra archivos manteniendo intacto el historial de Git. Mejor que renombrar archivos manualmente porque Git rastrea el cambio de nombre.
+Mueve o renombra archivos manteniendo intacto el historial de Git. Renombra y prepara en un paso. Git detecta los cambios de nombre comparando el contenido, así que el historial se conserva de ambas formas.
 
 Ejemplo: \`git mv nombre-viejo.js nombre-nuevo.js\`
 
@@ -1403,7 +1409,7 @@ Este es tu momento. Demuéstrales lo que puede hacer un Maestro de Git.
     "mastery.level3.story.realWorldContext":
         "La verdadera maestría en Git implica orquestar operaciones complejas bajo presión, gestionar múltiples partes interesadas y tomar decisiones críticas que afectan las operaciones empresariales.",
     "mastery.level3.story.taskIntroduction":
-        "Este es el desafío definitivo de Git: combina todas tus habilidades para gestionar un escenario de emergencia complejo y de alta presión.",
+        "Crea una rama desde el último commit bueno, trae con cherry-pick el arreglo del checkout desde hotfix/checkout, crea una etiqueta anotada y súbela.",
 
     // Archaeology Stage Levels
     "archaeology.level1.name": "Git Blame - Arqueología de Código",
@@ -1532,9 +1538,9 @@ Este es tu momento. Demuéstrales lo que puede hacer un Maestro de Git.
     "files.level4.requirement2.success": "¡Perfecto! El cambio de nombre ya forma parte del historial del proyecto.",
     "files.level4.story.title": "Un Código Organizado",
     "files.level4.story.narrative":
-        '"Una cosa más antes de la revisión de código," dice Alex, señalando tu árbol de archivos. "Acordamos nombres de archivo cortos y consistentes en el equipo. app-config.js debería llamarse simplemente config.js."\n\nAñade: "¡No lo renombres desde tu explorador de archivos! Usa `git mv` en su lugar: renombra el archivo y prepara el cambio en un solo paso, para que Git conserve el historial del archivo."',
+        '"Una cosa más antes de la revisión de código," dice Alex, señalando tu árbol de archivos. "Acordamos nombres de archivo cortos y consistentes en el equipo. app-config.js debería llamarse simplemente config.js."\n\nAñade: "¡No lo renombres desde tu explorador de archivos! Usa `git mv` en su lugar: renombra el archivo y prepara el cambio en un solo paso."',
     "files.level4.story.realWorldContext":
-        "Renombrar archivos ocurre constantemente a medida que los proyectos crecen y evolucionan las convenciones de nombres. Con `git mv`, Git registra el cambio de nombre de forma limpia en lugar de ver una eliminación sin relación y un archivo completamente nuevo.",
+        "Renombrar archivos ocurre constantemente a medida que los proyectos crecen y evolucionan las convenciones de nombres. `git mv` renombra y prepara en un solo paso. Git no registra los cambios de nombre: los reconoce comparando el contenido, así que renombrar a mano y preparar ambos nombres da el mismo historial.",
     "files.level4.story.taskIntroduction":
         "Renombra src/app-config.js a src/config.js con `git mv` y luego confirma el cambio.",
 

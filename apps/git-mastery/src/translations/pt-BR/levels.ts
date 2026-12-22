@@ -246,14 +246,14 @@ const levels: Record<string, string> = {
     "files.level3.objective1": "Remova um arquivo do diretório de trabalho e do index",
     "files.level3.hint1": "Use o comando `git rm <file>`",
     "files.level3.hint2": "Isso remove o arquivo do Git e também o exclui do seu diretório de trabalho",
-    "files.level3.requirement1.description": "Remova um arquivo usando o Git",
+    "files.level3.requirement1.description": "Remova o temp.txt usando o Git",
     "files.level3.requirement1.success": "Mandou bem! Você removeu o arquivo do Git e do seu diretório de trabalho.",
     "files.level3.story.title": "Fazendo limpeza",
     "files.level3.story.narrative":
         '"Vejo que você está avançando bem", diz o Alex enquanto revisa seu trabalho. "Mas notei que há alguns arquivos temporários ou rascunhos de que não precisamos mais. Era bom dar uma limpada no repositório."\n\nEle explica: "Quando você quer remover arquivos rastreados pelo Git, use `git rm` em vez de simplesmente apagá-los na mão. Assim o Git registra a exclusão direitinho."',
     "files.level3.story.realWorldContext":
         "Manter os repositórios limpos, removendo arquivos desnecessários, é uma boa prática. O comando `git rm` garante que o Git registre a exclusão do arquivo.",
-    "files.level3.story.taskIntroduction": "Remova o arquivo desnecessário do repositório usando `git rm`.",
+    "files.level3.story.taskIntroduction": "Remova do repositório o arquivo que sobrou, temp.txt, com `git rm`.",
     "branches.name": "Trabalhando com branches",
     "branches.description": "Aprenda a trabalhar com branches",
     "branches.level1.name": "Ver branches",
@@ -419,7 +419,7 @@ const levels: Record<string, string> = {
     "stash.level2.story.narrative":
         '"Ei, você pode trabalhar rapidinho nesta nova solicitação de feature?", pergunta seu Product Owner.\n\nVocê está no meio de outra tarefa. Antes, você teria que fazer commit de tudo ou perder as alterações.\n\n"O stash é perfeito pra isso", explica seu dev sênior, Marc. "Salve seu trabalho atual, crie uma nova branch para a nova tarefa e depois é só recuperar o trabalho antigo."',
     "stash.level2.story.realWorldContext":
-        "**Stash no dia a dia da equipe**\n\nDevs costumam fazer malabarismo com várias tarefas:\n\n- Mudanças de prioridade no planejamento da sprint\n- Bugs urgentes interrompem features\n- Code reviews exigem troca de contexto\n- Reuniões interrompem o flow\n\n**O git stash torna a troca de contexto indolor!**\n\nSem o stash, você teria que:\n- Fazer commit de código inacabado (ruim para o histórico)\n- Descartar alterações (trabalho perdido)\n- Ficar num estado sujo (sem poder trocar de branch)\n\nCom o stash: salve, troque, trabalhe, volte — tudo limpo! ✨",
+        "**Stash no dia a dia da equipe**\n\nDevs costumam fazer malabarismo com várias tarefas:\n\n- Mudanças de prioridade no planejamento da sprint\n- Bugs urgentes interrompem features\n- Code reviews exigem troca de contexto\n- Reuniões interrompem o flow\n\n**O git stash torna a troca de contexto indolor!**\n\nSem o stash, você teria que:\n- Fazer commit de código inacabado (ruim para o histórico)\n- Descartar alterações (trabalho perdido)\n- Arrastar alterações pela metade (ou o Git se recusa a trocar)\n\nCom o stash: salve, troque, trabalhe, volte — tudo limpo! ✨",
     "stash.level2.story.taskIntroduction":
         "Guarde seu trabalho no stash, mude para a main, crie uma nova branch, volte à tarefa antiga e recupere seu trabalho.",
     "stash.level3.name": "Gerenciando stashes",
@@ -429,6 +429,8 @@ const levels: Record<string, string> = {
     "stash.level3.hint1": "Use 'git stash list' para ver todos os stashes",
     "stash.level3.hint2": "Recupere o stash com 'git stash pop'",
     "stash.level3.hint3": "Os stashes são armazenados como uma pilha (LIFO - Last In, First Out)",
+    "stash.level3.hint4":
+        "Para recuperar uma entrada mais antiga, indique qual: `git stash apply stash@{1}` (os números aparecem no `git stash list`)",
     "stash.level3.requirement1.description": "Liste todas as entradas de stash",
     "stash.level3.requirement1.success": "✅ Stashes exibidos!",
     "stash.level3.requirement2.description": "Recupere o stash mais recente",
@@ -519,7 +521,8 @@ const levels: Record<string, string> = {
     "reset.level2.objective3": "Volte vários commits e descarte tudo",
     "reset.level2.hint1": "⚠️  ATENÇÃO: --hard é DESTRUTIVO! Alterações sem commit são perdidas para sempre!",
     "reset.level2.hint2": "Veja o que você vai perder primeiro: git log --oneline",
-    "reset.level2.hint3": "git reset --hard HEAD~1 remove o último commit E todas as alterações",
+    "reset.level2.hint3":
+        "git reset --hard HEAD~1 remove o último commit E todas as alterações (arquivos não rastreados continuam)",
     "reset.level2.hint4":
         "git reset --hard HEAD mantém seus commits, mas apaga toda alteração não commitada. Aqui está tudo commitado, então nada visível acontece",
     "reset.level2.hint5": 'git reset --hard HEAD~2 volta 2 commits, até "Add user dashboard"',
@@ -592,12 +595,12 @@ const levels: Record<string, string> = {
     "rebase.level2.story.narrative":
         '"Assim como o merge, o rebase pode gerar conflitos", observa Alex. "Mas resolver conflitos durante um rebase pode ser mais complexo, porque o Git aplica cada um dos seus commits um por um."\n\nEle continua: "Se você estiver no meio de um rebase e achar que ficou complexo demais ou precisar repensar a abordagem, você pode sempre abortar o processo."',
     "rebase.level2.story.realWorldContext":
-        "Saber quando e como abortar um rebase é importante no desenvolvimento do dia a dia. Às vezes os conflitos são complexos demais para resolver na hora, ou você percebe que outra estratégia seria melhor.",
+        "Saber quando e como abortar um rebase é importante no desenvolvimento do dia a dia. Às vezes os conflitos são complexos demais para resolver na hora, ou você percebe que outra estratégia seria melhor. Se preferir concluir, corrija o arquivo, faça `git add` e rode `git rebase --continue`.",
     "rebase.level2.story.taskIntroduction": "Pratique abortar uma operação de rebase usando git rebase --abort.",
     "rebase.level3.name": "Rebase interativo",
     "rebase.level3.description": "Aprenda a usar o rebase interativo para modificar o histórico de commits",
     "rebase.level3.objective1": "Inicie uma sessão de rebase interativo",
-    "rebase.level3.hint1": "Use o comando `git rebase -i`",
+    "rebase.level3.hint1": "Use `git rebase -i main`: a branch depois do -i indica onde começam os seus commits",
     "rebase.level3.hint2": "O rebase interativo permite reordenar, editar, fazer squash ou apagar commits",
     "rebase.level3.requirement1.description": "Inicie um rebase interativo",
     "rebase.level3.requirement1.success": "Perfeito! Você iniciou uma sessão de rebase interativo.",
@@ -657,6 +660,7 @@ const levels: Record<string, string> = {
     "advanced.level2.hint2": "Mostre o histórico com grafo: git log --graph --oneline",
     "advanced.level2.hint3": "Limite aos últimos N commits: git log --oneline -n 5",
     "advanced.level2.hint4": "Busque nas mensagens de commit: git log --grep='fix'",
+    "advanced.level2.hint5": "Mostre só os commits de uma pessoa: git log --author=Sarah",
     "advanced.level2.requirement1.description": "Veja o histórico de commits compacto",
     "advanced.level2.requirement1.success": "Perfeito! Você explorou o histórico de commits.",
     "advanced.level2.requirement2.description": "Filtre commits por autor",
@@ -696,14 +700,14 @@ const levels: Record<string, string> = {
     "workflow.level1.objective5": "Faça merge da sua feature branch de volta na main",
     "workflow.level1.objective6": "Conclua o workflow de feature branch",
     "workflow.level1.hint1": "Comece criando uma feature branch: 'git switch -c feature/user-auth'",
-    "workflow.level1.hint2": "Modifique o arquivo auth.js e use 'git add' para preparar suas alterações",
-    "workflow.level1.hint3": "Faça commit com: 'git commit'",
+    "workflow.level1.hint2": "O auth.js já tem uma alteração sem commit: prepare-a com 'git add .'",
+    "workflow.level1.hint3": "Faça commit com: 'git commit -m \"Add user authentication\"'",
     "workflow.level1.hint4": "Faça push para o remoto: 'git push origin feature/user-auth'",
     "workflow.level1.hint5": "Volte para a main: 'git switch main'",
     "workflow.level1.hint6": "Por fim, faça merge: 'git merge feature/user-auth'",
     "workflow.level1.requirement1.description": "Crie uma nova feature branch com 'git switch -c <branch>'",
     "workflow.level1.requirement1.success": "Feature branch criada com sucesso!",
-    "workflow.level1.requirement2.description": "Prepare suas alterações (modifique um arquivo antes!)",
+    "workflow.level1.requirement2.description": "Prepare suas alterações",
     "workflow.level1.requirement2.success": "Alterações preparadas!",
     "workflow.level1.requirement3.description": "Faça commit das suas alterações com uma mensagem descritiva",
     "workflow.level1.requirement3.success": "Commit feito!",
@@ -810,7 +814,7 @@ const levels: Record<string, string> = {
     "teamwork.level1.requirement4.success": "Alterações preparadas!",
     "teamwork.level1.requirement5.description": "Faça commit do seu perfil do time com uma mensagem descritiva",
     "teamwork.level1.requirement5.success": "Commit do perfil do time feito!",
-    "teamwork.level1.requirement6.description": "Faça push das suas alterações para o repositório remoto",
+    "teamwork.level1.requirement6.description": "Envie sua branch de funcionalidade para o repositório remoto",
     "teamwork.level1.requirement6.success": "Push feito! Suas alterações estão no remoto.",
     "teamwork.level1.story.title": "Bem-vindo ao time de dev",
     "teamwork.level1.story.narrative":
@@ -846,6 +850,8 @@ const levels: Record<string, string> = {
     "teamwork.level2.requirement4.success": "Resolução do conflito preparada!",
     "teamwork.level2.requirement5.description": "Faça commit da resolução do merge",
     "teamwork.level2.requirement5.success": "Conflito de merge resolvido!",
+    "teamwork.level2.requirement6.description": "Edite o login.js e remova os marcadores de conflito",
+    "teamwork.level2.requirement6.success": "Marcadores de conflito removidos!",
     "teamwork.level2.story.title": "A grande crise do conflito de merge",
     "teamwork.level2.story.narrative":
         "⚠️ Bem-vindo ao seu primeiro conflito de merge!\n\n**A situação:**\nVocê trabalhou em `/src/auth/login.js` esta manhã. Melhorou a validação de senha para ser mais rígida (mínimo de 5 caracteres para o nome de usuário e 10 para a senha). Bom trabalho!\n\nMas, enquanto você codava, sua colega Sarah também fez push de alterações no MESMO ARQUIVO! Ela adicionou a lógica de validação de e-mail. Agora vocês dois têm versões diferentes das mesmas linhas de código.\n\n**Sua missão:**\n\n**1. Verifique suas alterações locais:** execute `cat /src/auth/login.js` para ver SUAS melhorias (já feitas, mas ainda não commitadas!)\n\n**2. Faça commit das SUAS alterações primeiro:**\n` git add src/auth/login.js\ngit commit -m \"Improve password validation requirements\"\n`\n\n**3. Agora tente fazer pull das alterações da Sarah:**\n` git pull origin main `\n\n**4. 💥 CONFLITO DE MERGE!** O Git não consegue fazer merge automaticamente porque você e a Sarah modificaram as mesmas linhas! Você verá marcadores de conflito no arquivo:\n`<<<<<<< HEAD\n(your changes)\n=======\n(Sarah's changes)\n>>>>>>> abc1234`\n\n**5. Resolva o conflito:**\n- Edite `/src/auth/login.js` para combinar o melhor das duas versões\n- Remova os marcadores de conflito (`<<<<<<<`, `=======`, `>>>>>>>`)\n- Mantenha tanto seu limite de senha mais rígido QUANTO a validação de e-mail da Sarah!\n\n**6. Conclua o merge:**\n`git add .\ngit commit -m \"Merge Sarah's email validation with my password improvements\"`\n\n**Dica avançada:** a melhor resolução muitas vezes combina as duas alterações! Neste caso, mantenha:\n- A lógica de validação de e-mail da Sarah (`username.includes('@')`)\n- Seus requisitos de tamanho mais rígidos (`username.length >= 5` e `password.length >= 10`)\n\nIsso é totalmente normal no desenvolvimento em time! Conflitos de merge acontecem quando vários desenvolvedores trabalham no mesmo código. O segredo é resolvê-los com cuidado.",
@@ -962,11 +968,11 @@ const levels: Record<string, string> = {
     "mastery.level3.requirement4.success": "🎉 DOMÍNIO CONQUISTADO! Agora você é um Mestre do Git!",
     "mastery.level3.story.title": "O desafio definitivo de Git: crise da Black Friday",
     "mastery.level3.story.narrative":
-        '🚨 BLACK FRIDAY, 2:00 DA MANHÃ - O TESTE DEFINITIVO\n\nVocê é o Senior DevOps Engineer da MegaCorp e está enfrentando a tempestade perfeita de desafios de Git no maior dia de compras do ano.\n\nA situação:\n- A produção está parcialmente quebrada por causa de um deploy ruim\n- Três equipes diferentes fizeram push de hotfixes ao mesmo tempo\n- O sistema de pagamento está falhando de forma intermitente\n- O suporte ao cliente está sobrecarregado\n- O CEO está pedindo atualizações a cada hora\n- O tráfego de Black Friday está 50x acima do normal\n\nSeu CTO convoca uma reunião de emergência:\n\n"É por isso que contratamos você. Tudo o que construímos, tudo o que aprendemos, se resume a este momento. Precisamos de alguém capaz de conduzir operações complexas de Git sob pressão extrema."\n\nO desafio envolve:\n1. **Rollback de emergência**: reverter rápido o deploy problemático\n2. **Recuperação seletiva**: fazer cherry-pick só das mudanças boas\n3. **Coordenação de hotfixes**: fazer merge dos fixes críticos de várias equipes\n4. **Gestão de release**: criar e aplicar patches de emergência\n5. **Comunicação com o time**: coordenar desenvolvimento, QA e operações\n\nVocê vai usar todas as técnicas de Git do seu arsenal:\n- `git rebase -i` para limpar commits bagunçados\n- `git cherry-pick <commit-hash>` para selecionar só as features que funcionam (copia commits específicos de uma branch para outra)\n- Merges avançados com `git merge` para unir o esforço das equipes\n- `git bisect` para encontrar o commit exato do problema (busca binária no histórico para achar bugs)\n- `git reflog` para se recuperar de erros\n- `git tag` e branches para gerenciar releases\n- `git mv <old> <new>` para renomear arquivos preservando o histórico do Git\n\n**O que é git cherry-pick?**\nO cherry-pick permite copiar commits específicos de uma branch para outra. Em vez de fazer merge de branches inteiras, você escolhe commits individuais. Perfeito para aplicar hotfixes de uma branch em outra!\n\nExemplo: `git cherry-pick abc123` - aplica o commit abc123 na sua branch atual\n\n**O que é git bisect?**\nO bisect ajuda a descobrir qual commit introduziu um bug usando busca binária. O Git faz checkout de commits para você testar, e você diz "good" ou "bad" até ele encontrar o commit problemático.\n\nExemplo:\n`git bisect start`\n`git bisect bad` (o commit atual está quebrado)\n`git bisect good abc123` (esse commit antigo funcionava)\nO Git então guia você pelos testes até encontrar o primeiro commit ruim!\n\n**O que é git mv?**\nMove ou renomeia arquivos mantendo o histórico do Git intacto. Melhor do que renomear arquivos na mão, porque o Git rastreia a renomeação.\n\nExemplo: `git mv old-name.js new-name.js`\n\nNão se trata só de comandos Git - é sobre liderança, tomada de decisão sob pressão e capacidade de pensar de forma sistemática quando tudo está pegando fogo.\n\nA receita de Black Friday da empresa depende de você. Milhões de clientes estão esperando. Seu time espera orientação de você.\n\nEste é o seu momento. Mostre o que um mestre do Git é capaz de fazer.\n\nPronto para provar seu domínio? O relógio está correndo...',
+        '🚨 BLACK FRIDAY, 2:00 DA MANHÃ - O TESTE DEFINITIVO\n\nVocê é o Senior DevOps Engineer da MegaCorp e está enfrentando a tempestade perfeita de desafios de Git no maior dia de compras do ano.\n\nA situação:\n- A produção está parcialmente quebrada por causa de um deploy ruim\n- Três equipes diferentes fizeram push de hotfixes ao mesmo tempo\n- O sistema de pagamento está falhando de forma intermitente\n- O suporte ao cliente está sobrecarregado\n- O CEO está pedindo atualizações a cada hora\n- O tráfego de Black Friday está 50x acima do normal\n\nSeu CTO convoca uma reunião de emergência:\n\n"É por isso que contratamos você. Tudo o que construímos, tudo o que aprendemos, se resume a este momento. Precisamos de alguém capaz de conduzir operações complexas de Git sob pressão extrema."\n\nO desafio envolve:\n1. **Rollback de emergência**: reverter rápido o deploy problemático\n2. **Recuperação seletiva**: fazer cherry-pick só das mudanças boas\n3. **Coordenação de hotfixes**: fazer merge dos fixes críticos de várias equipes\n4. **Gestão de release**: criar e aplicar patches de emergência\n5. **Comunicação com o time**: coordenar desenvolvimento, QA e operações\n\nVocê vai usar todas as técnicas de Git do seu arsenal:\n- `git rebase -i` para limpar commits bagunçados\n- `git cherry-pick <commit-hash>` para selecionar só as features que funcionam (copia commits específicos de uma branch para outra)\n- Merges avançados com `git merge` para unir o esforço das equipes\n- `git bisect` para encontrar o commit exato do problema (busca binária no histórico para achar bugs)\n- `git reflog` para se recuperar de erros\n- `git tag` e branches para gerenciar releases\n- `git mv <old> <new>` para renomear um arquivo e preparar a mudança em um passo\n\n**O que é git cherry-pick?**\nO cherry-pick permite copiar commits específicos de uma branch para outra. Em vez de fazer merge de branches inteiras, você escolhe commits individuais. Perfeito para aplicar hotfixes de uma branch em outra!\n\nExemplo: `git cherry-pick abc123` - aplica o commit abc123 na sua branch atual\n\n**O que é git bisect?**\nO bisect ajuda a descobrir qual commit introduziu um bug usando busca binária. O Git faz checkout de commits para você testar, e você diz "good" ou "bad" até ele encontrar o commit problemático.\n\nExemplo:\n`git bisect start`\n`git bisect bad` (o commit atual está quebrado)\n`git bisect good abc123` (esse commit antigo funcionava)\nO Git então guia você pelos testes até encontrar o primeiro commit ruim!\n\n**O que é git mv?**\nMove ou renomeia arquivos mantendo o histórico do Git intacto. Renomeia e prepara em um passo. O Git percebe renomeações comparando o conteúdo, então o histórico se mantém dos dois jeitos.\n\nExemplo: `git mv old-name.js new-name.js`\n\nNão se trata só de comandos Git - é sobre liderança, tomada de decisão sob pressão e capacidade de pensar de forma sistemática quando tudo está pegando fogo.\n\nA receita de Black Friday da empresa depende de você. Milhões de clientes estão esperando. Seu time espera orientação de você.\n\nEste é o seu momento. Mostre o que um mestre do Git é capaz de fazer.\n\nPronto para provar seu domínio? O relógio está correndo...',
     "mastery.level3.story.realWorldContext":
         "Dominar Git no mundo real envolve orquestrar operações complexas sob pressão, gerenciar vários stakeholders e tomar decisões críticas que afetam a operação do negócio.",
     "mastery.level3.story.taskIntroduction":
-        "Este é o desafio definitivo de Git - combine todas as suas habilidades para lidar com um cenário de emergência complexo e de alta pressão.",
+        "Crie uma branch a partir do último commit bom, traga com cherry-pick a correção do checkout de hotfix/checkout, crie uma tag anotada e envie-a.",
     "archaeology.level1.name": "Git blame - Arqueologia de código",
     "archaeology.level1.description":
         "Investigue o histórico do código para entender mudanças e encontrar a origem de bugs",
@@ -1086,9 +1092,9 @@ const levels: Record<string, string> = {
     "files.level4.requirement2.success": "Perfeito! A renomeação agora faz parte do histórico do projeto.",
     "files.level4.story.title": "Um código organizado",
     "files.level4.story.narrative":
-        '"Só mais uma coisa antes da revisão de código", diz o Alex, apontando para a sua árvore de arquivos. "Combinamos nomes de arquivo curtos e consistentes na equipe. app-config.js devia se chamar simplesmente config.js."\n\nEle acrescenta: "Não renomeie só pelo gerenciador de arquivos! Use `git mv` — ele renomeia o arquivo e prepara a alteração em um único passo, então o Git mantém o histórico do arquivo."',
+        '"Só mais uma coisa antes da revisão de código", diz o Alex, apontando para a sua árvore de arquivos. "Combinamos nomes de arquivo curtos e consistentes na equipe. app-config.js devia se chamar simplesmente config.js."\n\nEle acrescenta: "Não renomeie só pelo gerenciador de arquivos! Use `git mv` — ele renomeia o arquivo e prepara a alteração em um único passo."',
     "files.level4.story.realWorldContext":
-        "Renomear arquivos acontece o tempo todo conforme os projetos crescem e as convenções de nomes evoluem. Com `git mv`, o Git registra a renomeação de forma limpa, em vez de ver uma exclusão sem relação e um arquivo novinho.",
+        "Renomear arquivos acontece o tempo todo conforme os projetos crescem e as convenções de nomes evoluem. `git mv` renomeia e prepara em um único passo. O Git não registra renomeações: ele as reconhece comparando o conteúdo, então renomear na mão e preparar os dois nomes dá o mesmo histórico.",
     "files.level4.story.taskIntroduction":
         "Renomeie src/app-config.js para src/config.js com `git mv` e depois faça commit da alteração.",
     "branches.level6.name": "Limpeza de branches",

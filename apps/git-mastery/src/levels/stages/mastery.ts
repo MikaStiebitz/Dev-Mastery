@@ -236,6 +236,8 @@ const masteryLevel3 = createLevel({
             requiresArgs: ["any"],
             // The checkout team's fix has to be on your branch afterwards.
             checkCommitMessageContains: "Fix cart total rounding",
+            // ...and the branch must not carry the broken deployment.
+            checkFileNotContains: { path: "/src/payments/processor.js", text: "BROKEN VERSION" },
             description: "mastery.level3.requirement2.description",
             successMessage: "mastery.level3.requirement2.success",
             id: "git-cherry-pick",
@@ -243,6 +245,8 @@ const masteryLevel3 = createLevel({
         createRequirement({
             command: "git tag",
             requiresArgs: ["-a"],
+            checkFileNotContains: { path: "/src/payments/processor.js", text: "BROKEN VERSION" },
+            checkFileContains: { path: "/src/checkout/cart.js", text: "Math.round" },
             description: "mastery.level3.requirement3.description",
             successMessage: "mastery.level3.requirement3.success",
             id: "git-tag",
@@ -338,6 +342,7 @@ const masteryLevel4 = createLevel({
         createRequirement({
             command: "git commit",
             requiresArgs: ["--amend"],
+            checkFileCommitted: "/docs/release-notes.md",
             description: "mastery.level4.requirement2.description",
             successMessage: "mastery.level4.requirement2.success",
             id: "amend-release-commit",

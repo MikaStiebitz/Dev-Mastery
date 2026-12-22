@@ -267,7 +267,7 @@ const levels = {
     "files.level3.objective1": "Entferne eine Datei sowohl aus dem Arbeitsverzeichnis als auch aus dem Index",
     "files.level3.hint1": "Verwende den Befehl `git rm <Datei>`",
     "files.level3.hint2": "Dies entfernt die Datei aus Git und löscht sie auch aus deinem Arbeitsverzeichnis",
-    "files.level3.requirement1.description": "Entferne eine Datei mit Git",
+    "files.level3.requirement1.description": "Entferne temp.txt mit Git",
     "files.level3.requirement1.success":
         "Gut gemacht! Du hast die Datei aus Git und deinem Arbeitsverzeichnis entfernt.",
     "files.level3.story.title": "Aufräumen",
@@ -275,7 +275,8 @@ const levels = {
         '"Ich sehe, du machst gute Fortschritte", sagt Alex, während er deine Arbeit überprüft. "Aber ich bemerke, dass es einige temporäre Dateien oder Entwürfe gibt, die wir nicht mehr brauchen. Wir sollten das Repository aufräumen."\n\nEr erklärt: "Wenn du Dateien entfernen möchtest, die von Git verfolgt werden, solltest du \'git rm\' verwenden, anstatt sie manuell zu löschen. So wird sichergestellt, dass Git die Löschung richtig verfolgt."',
     "files.level3.story.realWorldContext":
         "Repositories sauber zu halten, indem unnötige Dateien entfernt werden, ist eine bewährte Methode. Der Befehl git rm stellt sicher, dass Git die Dateientfernung verfolgt.",
-    "files.level3.story.taskIntroduction": "Entferne die unnötige Datei aus dem Repository mit git rm.",
+    "files.level3.story.taskIntroduction":
+        "Entferne die übrig gebliebene Datei temp.txt mit `git rm` aus dem Repository.",
 
     // Level Content - Branches Stage
     "branches.name": "Arbeiten mit Branches",
@@ -471,6 +472,8 @@ const levels = {
     "stash.level3.hint1": "Verwende 'git stash list' um alle Stashes zu sehen",
     "stash.level3.hint2": "Hole den Stash mit 'git stash pop' zurück",
     "stash.level3.hint3": "Stashes werden wie ein Stack gespeichert (LIFO - Last In, First Out)",
+    "stash.level3.hint4":
+        "Um einen älteren Eintrag zurückzuholen, nenne ihn: `git stash apply stash@{1}` (die Nummern stehen in `git stash list`)",
     "stash.level3.requirement1.description": "Liste alle Stash-Einträge auf",
     "stash.level3.requirement1.success": "✅ Stashes angezeigt!",
     "stash.level3.requirement2.description": "Hole den neuesten Stash zurück",
@@ -562,8 +565,7 @@ const levels = {
         '"Oh nein!", ruft Alex aus. "Ich habe gerade gesehen, dass der letzte Commit einen Fehler in der Commit-Nachricht hat und die Config-Datei falsch ist. Zum Glück gibt es git reset --soft!"\n\nEr erklärt: "Mit --soft kannst du zu einem früheren Commit zurückgehen, aber alle deine Änderungen bleiben im Staging-Bereich. Das ist perfekt, wenn du nur die Commit-Nachricht ändern oder Dateien zum Commit hinzufügen/entfernen möchtest."',
     "reset.level1.story.realWorldContext":
         "git reset --soft ist super nützlich, wenn du deinen letzten Commit korrigieren möchtest, ohne die Arbeit zu verlieren. Du kannst die Änderungen bearbeiten und dann erneut committen.",
-    "reset.level1.story.taskIntroduction":
-        "Verwende git reset --soft HEAD~1, um den letzten Commit rückgängig zu machen, aber die Änderungen zu behalten.",
+    "reset.level1.story.taskIntroduction": "Übe git reset --soft mit verschiedenen Zielen: HEAD~1, HEAD und HEAD~2.",
 
     "reset.level2.name": "Hard Reset - Alles verwerfen",
     "reset.level2.description": "Gehe zu einem früheren Commit zurück und verwerfe alle Änderungen",
@@ -572,7 +574,8 @@ const levels = {
     "reset.level2.objective3": "Spring mehrere Commits zurück und verwerfe alles",
     "reset.level2.hint1": "⚠️ WARNUNG: --hard ist DESTRUKTIV! Nicht committete Änderungen gehen endgültig verloren!",
     "reset.level2.hint2": "Prüfe zuerst was du verlieren wirst: git log --oneline",
-    "reset.level2.hint3": "git reset --hard HEAD~1 entfernt letzten Commit UND alle Änderungen",
+    "reset.level2.hint3":
+        "git reset --hard HEAD~1 entfernt letzten Commit UND alle Änderungen (nicht getrackte Dateien bleiben)",
     "reset.level2.hint4":
         "git reset --hard HEAD behält deine Commits, löscht aber jede nicht committete Änderung. Hier ist alles committet, darum siehst du keinen Unterschied",
     "reset.level2.hint5": 'git reset --hard HEAD~2 geht 2 Commits zurück, zu "Add user dashboard"',
@@ -593,31 +596,31 @@ const levels = {
     "reset.level2.story.realWorldContext":
         "--hard reset ist ein mächtiges aber gefährliches Tool. Es wird verwendet, wenn du wirklich einen sauberen Slate brauchst. In Teams solltest du vorsichtig sein mit reset auf gepushten Commits - das kann andere verwirren.",
     "reset.level2.story.taskIntroduction":
-        "Verwende git reset --hard HEAD~1, um zum vorherigen Commit zurückzukehren und alles zu verwerfen.",
+        "Übe git reset --hard: erst HEAD~1, dann HEAD, dann HEAD~2. Damit verwirfst du Commits und Änderungen wirklich.",
 
     "reset.level3.name": "Reset zu einem spezifischen Commit",
     "reset.level3.description": "Gehe zu einem spezifischen Commit in der History zurück",
     "reset.level3.objective1": "Zeige die Commit-Historie an und identifiziere den guten Commit",
     "reset.level3.objective2": "Setze zu einem spezifischen Commit mit seinem Hash zurück",
-    "reset.level3.hint1": "Verwende `git log --oneline` um Commits und ihre Hashes zu sehen",
-    "reset.level3.hint2": "Dann verwende `git reset --soft HEAD~2`, um zwei Commits zurückzugehen",
-    "reset.level3.hint3": "Du kannst auch einen Commit-Hash verwenden: git reset --soft abc1234",
-    "reset.level3.hint4": "Suche nach 'Good version with styling' in der Historie",
-    "reset.level3.hint5": "Tipp: Es ist wahrscheinlich bei HEAD~5 oder HEAD~6",
-    "reset.level3.hint6": "Nach dem Reset verwende git status um zu sehen was gestaged ist",
-    "reset.level3.hint7": "Du kannst die unerwünschten Dateien aus der Staging-Area entfernen",
-    "reset.level3.requirement1.description": "Reset zu einem älteren Commit",
-    "reset.level3.requirement1.success": "Perfekt! Du kannst jetzt zu jedem Punkt in der History zurückkehren.",
-    "reset.level3.requirement2.description": "Finde und reset zum 'good version' Commit",
+    "reset.level3.hint1": "Sieh dir zuerst die Commit-Historie an: git log --oneline",
+    "reset.level3.hint2": "Jeder Commit hat einen eindeutigen Hash (z. B. 'a1b2c3d')",
+    "reset.level3.hint3": "git reset --soft <commit-hash> lässt die Änderungen gestaged",
+    "reset.level3.hint4": "git reset --hard <commit-hash> verwirft alles nach diesem Commit",
+    "reset.level3.hint5": "Commit-Hashes bleiben gleich - HEAD~n ist relativ",
+    "reset.level3.hint6": "Profi-Tipp: Die ersten 7 Zeichen des Hashes reichen!",
+    "reset.level3.hint7": "Suche 'Version 2 - Good version' und verwende dessen Hash",
+    "reset.level3.requirement1.description": "Sieh dir die Commit-Historie an und finde den guten Commit",
+    "reset.level3.requirement1.success": "✅ Gut! Jetzt siehst du alle Commits und ihre Hashes!",
+    "reset.level3.requirement2.description": "Setze mit dem Hash auf genau diesen Commit zurück",
     "reset.level3.requirement2.success":
         "✅ Exzellent! Du hast den guten Commit gefunden und alle schlechten Commits entfernt!",
-    "reset.level3.story.title": "Zeitreise in Git",
+    "reset.level3.story.title": "Reset für Fortgeschrittene: Commit-Hashes",
     "reset.level3.story.narrative":
-        '"Manchmal musst du mehrere Commits zurückgehen", erklärt Sarah. "Du kannst HEAD~2 für zwei Commits zurück verwenden, HEAD~3 für drei, und so weiter. Oder du kannst den spezifischen Commit-Hash verwenden."\n\nSie zeigt dir: "git log zeigt dir alle Commits mit ihren Hashes. Du kannst dann git reset <hash> verwenden, um zu diesem exakten Punkt zurückzugehen."',
+        '🎯 **Reset mit Commit-Hashes**\n\n**Die Situation:**\nDein Projekt ist gewachsen. Du bist bei Commit 8, musst aber zurück zu Commit 3.\n\nMit `HEAD~5` fünf Commits abzuzählen ist lästig und fehleranfällig. Kommt währenddessen ein Commit dazu, stimmt die Zählung nicht mehr.\n\n**Die Lösung: Commit-Hashes**\n\nJeder Commit hat eine eindeutige ID (Hash), wie einen Fingerabdruck:\n`a1b2c3d - "Version 2 - Good version"`\n\nDieser Hash ändert sich nie.\n\n**Aktueller Stand:**\n- Commit 8: "Attempted fix v3" - immer noch kaputt! 💔\n- Commit 7: "Attempted fix v2" - nein! 🐛\n- Commit 6: "Attempted fix v1" - fehlgeschlagen! ❌\n- Commit 5: "Add broken feature" - damit fing es an 🔥\n- Commit 4: "Update styling" - Kosmetik ✨\n- Commit 3: "Version 2 - Good version" - der letzte bekannte gute Stand! ✅\n- Commit 2: "Version 1" - erste Version ✅\n- Commit 1: "Initial commit" - das Fundament ✅\n\n**Deine Mission:**\n\n**Schritt 1: Finde den guten Commit**\n`git log --oneline`\n\n**Schritt 2: Setze auf diesen Commit zurück**\n`git reset --soft <hash>` (nimm den Hash, den du im Log siehst)\n\nODER (verwirft die Änderungen):\n`git reset --hard <hash>`\n\n**HEAD~n oder Commit-Hash:**\n\n**Relativ (HEAD~n):**\n- `HEAD~1` = "der vorherige Commit"\n- `HEAD~5` = "vor 5 Commits"\n- ❌ Verschiebt sich, wenn neue Commits dazukommen\n- ✅ Schnell für die letzten Commits\n\n**Absolut (Commit-Hash):**\n- `git reset --soft a1b2c3d`\n- ✅ Bleibt gültig\n- 🎯 Ideal, um zu einem bekannten guten Stand zurückzugehen\n\n**Tipps:**\n- Die ersten 7 Zeichen reichen\n- Hashes kannst du aus `git log` kopieren\n- Sie funktionieren mit jedem Git-Befehl: `git show a1b2c3d`',
     "reset.level3.story.realWorldContext":
         "Die Fähigkeit, zu jedem Punkt in der History zurückzukehren, ist eine von Gits mächtigsten Features. Es gibt dir Sicherheit beim Experimentieren - du kannst immer zurück.",
     "reset.level3.story.taskIntroduction":
-        "Verwende git reset, um zu einem früheren Commit in der History zurückzugehen.",
+        "Finde mit git log den Hash des guten Commits und setze dann mit git reset genau darauf zurück.",
 
     // Rebase Stage
     "rebase.name": "Rebasing",
@@ -652,14 +655,14 @@ const levels = {
     "rebase.level2.story.narrative":
         '"Genau wie beim Mergen kann Rebasing zu Konflikten führen", weist Alex darauf hin. "Aber das Lösen von Konflikten während eines Rebases kann komplexer sein, weil Git jeden deiner Commits einzeln anwendet."\n\nEr fährt fort: "Wenn du mitten in einem Rebase bist und entscheidest, dass es zu komplex ist oder du deinen Ansatz überdenken musst, kannst du den Prozess jederzeit abbrechen."',
     "rebase.level2.story.realWorldContext":
-        "Zu wissen, wann und wie man einen Rebase abbricht, ist in der realen Entwicklung wichtig. Manchmal sind die Konflikte zu komplex, um sie sofort zu lösen, oder du erkennst, dass eine andere Strategie besser wäre.",
+        "Zu wissen, wann und wie man einen Rebase abbricht, ist in der realen Entwicklung wichtig. Manchmal sind die Konflikte zu komplex, um sie sofort zu lösen, oder du erkennst, dass eine andere Strategie besser wäre. Willst du ihn stattdessen abschließen: Datei reparieren, mit `git add` stagen und `git rebase --continue` ausführen.",
     "rebase.level2.story.taskIntroduction": "Übe das Abbrechen eines Rebase-Vorgangs mit git rebase --abort.",
 
     // Rebase Level 3
     "rebase.level3.name": "Interaktives Rebasing",
     "rebase.level3.description": "Lerne, wie man interaktives Rebasing nutzt, um die Commit-Historie zu ändern",
     "rebase.level3.objective1": "Starte eine interaktive Rebasing-Sitzung",
-    "rebase.level3.hint1": "Verwende den Befehl `git rebase -i`",
+    "rebase.level3.hint1": "Verwende `git rebase -i main`: Der Branch nach -i sagt, wo deine eigenen Commits beginnen",
     "rebase.level3.hint2":
         "Interaktives Rebasing ermöglicht dir, Commits zu ordnen, zu bearbeiten, zusammenzuführen oder zu löschen",
     "rebase.level3.requirement1.description": "Starte ein interaktives Rebase",
@@ -728,6 +731,7 @@ const levels = {
     "advanced.level2.hint2": "Zeige Commit-Historie mit Graph: git log --graph --oneline",
     "advanced.level2.hint3": "Begrenze auf die letzten N Commits: git log --oneline -n 5",
     "advanced.level2.hint4": "Suche in Commit-Nachrichten: git log --grep='fix'",
+    "advanced.level2.hint5": "Nur die Commits einer Person zeigen: git log --author=Sarah",
     "advanced.level2.requirement1.description": "Zeige kompakte Commit-Historie an",
     "advanced.level2.requirement1.success": "Perfekt! Du hast die Commit-Historie erkundet.",
     "advanced.level2.requirement2.description": "Filtere Commits nach Autor",
@@ -875,14 +879,14 @@ const levels = {
     "workflow.level1.objective5": "Merge deinen Feature-Branch zurück zu main",
     "workflow.level1.objective6": "Vervollständige den Feature-Branch-Workflow",
     "workflow.level1.hint1": "Beginne mit der Erstellung eines Feature-Branches: 'git switch -c feature/user-auth'",
-    "workflow.level1.hint2": "Modifiziere die auth.js Datei, dann verwende 'git add' um deine Änderungen zu stagen",
-    "workflow.level1.hint3": "Committe mit: 'git commit'",
+    "workflow.level1.hint2": "auth.js hat schon eine nicht committete Änderung: Stage sie mit 'git add .'",
+    "workflow.level1.hint3": "Committe mit: 'git commit -m \"Add user authentication\"'",
     "workflow.level1.hint4": "Push zum Remote: 'git push origin feature/user-auth'",
     "workflow.level1.hint5": "Wechsle zurück zu main: 'git switch main'",
     "workflow.level1.hint6": "Abschließend merge: 'git merge feature/user-auth'",
     "workflow.level1.requirement1.description": "Erstelle einen neuen Feature-Branch mit 'git switch -c <branch>'",
     "workflow.level1.requirement1.success": "Feature-Branch erfolgreich erstellt!",
-    "workflow.level1.requirement2.description": "Stage deine Änderungen (modifiziere zuerst eine Datei!)",
+    "workflow.level1.requirement2.description": "Stage deine Änderungen",
     "workflow.level1.requirement2.success": "Änderungen gestaged!",
     "workflow.level1.requirement3.description": "Committe deine Änderungen mit einer beschreibenden Nachricht",
     "workflow.level1.requirement3.success": "Änderungen committed!",
@@ -1105,143 +1109,137 @@ Das ist Git-Management auf Enterprise-Level. Willkommen in der großen Liga!`,
 
     "teamwork.level2.name": "Merge-Konflikte behandeln",
     "teamwork.level2.description": "Lerne wie man Merge-Konflikte löst wenn mehrere Personen am gleichen Code arbeiten",
-    "teamwork.level2.objective1": "Verstehe die Konflikt-Situation",
-    "teamwork.level2.objective2": "Löse den Merge-Konflikt",
-    "teamwork.level2.objective3": "Committe die gelösten Änderungen",
-    "teamwork.level2.hint1": "Wenn ein Merge-Konflikt auftritt, wird Git Konflikt-Marker in die Datei einfügen",
-    "teamwork.level2.hint2": "Öffne die konfliktbehaftete Datei und suche nach <<<<<<<, =======, und >>>>>>>",
-    "teamwork.level2.hint3": "Entscheide welchen Code du behalten willst und entferne die Konflikt-Marker",
-    "teamwork.level2.objective4": "Stage und committe die gemergete Lösung",
-    "teamwork.level2.hint4": "Nach dem Bearbeiten der Datei, stage sie mit 'git add <datei>'",
-    "teamwork.level2.hint5": "Schließe den Merge ab mit 'git commit'",
-    "teamwork.level2.hint6": "Editiere login.js um sowohl deine als auch Sarahs Verbesserungen zu kombinieren",
+    "teamwork.level2.objective1": "Stage und committe deine lokalen Änderungen",
+    "teamwork.level2.objective2": "Pulle die Remote-Änderungen (löst den Konflikt aus)",
+    "teamwork.level2.objective3": "Entferne die Konfliktmarker und löse den Konflikt",
+    "teamwork.level2.hint1": "Mit 'cat /src/auth/login.js' siehst du deine noch nicht committeten Änderungen",
+    "teamwork.level2.hint2": "Mit 'git status' prüfst du, dass die Datei geändert ist",
+    "teamwork.level2.hint3": "Committe mit 'git add src/auth/login.js' und dann 'git commit -m \"Nachricht\"'",
+    "teamwork.level2.objective4": "Stage und committe die gemergte Lösung",
+    "teamwork.level2.hint4": "Pulle mit 'git pull origin main' - dabei entsteht der Konflikt!",
+    "teamwork.level2.hint5": "Suche nach den Konfliktmarkern: <<<<<<<, =======, >>>>>>>",
+    "teamwork.level2.hint6": "Bearbeite login.js so, dass deine und Sarahs Verbesserungen zusammenkommen",
     "teamwork.level2.hint7": "Die beste Lösung behält BEIDES: Sarahs E-Mail-Check UND deine strengeren Längenvorgaben",
     "teamwork.level2.hint8": "Nach dem Lösen: 'git add .' dann 'git commit -m \"Merge-Konflikt lösen\"'",
-    "teamwork.level2.requirement1.description": "Editiere die konfliktbehaftete Datei um Konflikt-Marker zu entfernen",
-    "teamwork.level2.requirement1.success": "Konfliktbehaftete Datei bearbeitet!",
-    "teamwork.level2.requirement2.description": "Stage die gelöste Datei",
-    "teamwork.level2.requirement2.success": "Konflikt gelöst und gestaged!",
-    "teamwork.level2.requirement3.description": "Committe die Merge-Resolution",
-    "teamwork.level2.requirement3.success": "Merge-Konflikt erfolgreich gelöst! Das ist eine wertvolle Team-Fähigkeit.",
+    "teamwork.level2.requirement1.description": "Stage deine lokalen Änderungen an login.js",
+    "teamwork.level2.requirement1.success": "Lokale Änderungen gestaged!",
+    "teamwork.level2.requirement2.description": "Committe zuerst deine lokalen Änderungen",
+    "teamwork.level2.requirement2.success": "Lokale Änderungen committet!",
+    "teamwork.level2.requirement3.description": "Pulle Sarahs Änderungen, um den Konflikt auszulösen",
+    "teamwork.level2.requirement3.success":
+        "Widersprüchliche Änderungen gepullt! Such in login.js nach den Konfliktmarkern.",
     "teamwork.level2.requirement4.description": "Stage den gelösten Konflikt",
     "teamwork.level2.requirement4.success": "Konflikt-Lösung gestaged!",
     "teamwork.level2.requirement5.description": "Committe die Merge-Resolution",
     "teamwork.level2.requirement5.success": "Merge-Konflikt gelöst!",
+    "teamwork.level2.requirement6.description": "Bearbeite login.js und entferne die Konfliktmarker",
+    "teamwork.level2.requirement6.success": "Konfliktmarker entfernt!",
     "teamwork.level2.story.title": "Die Konflikt-Zone",
-    "teamwork.level2.story.narrative": `Du arbeitest an einem Feature während dein Teamkollege Jake am gleichen File arbeitet. Ihr habt beide dieselbe Funktion modifiziert!
+    "teamwork.level2.story.narrative": `⚠️ Willkommen zu deinem ersten Merge-Konflikt!
 
-Als du versuchst deinen Code zu mergen, siehst du:
+**Die Situation:**
+Du hast heute Morgen an \`/src/auth/login.js\` gearbeitet und die Passwortprüfung strenger gemacht (mindestens 5 Zeichen für den Benutzernamen, 10 für das Passwort). Gute Arbeit!
 
-\`\`\`
-CONFLICT (content): Merge conflict in app.js
-Automatic merge failed; fix conflicts and then commit the result.
-\`\`\`
+Aber währenddessen hat deine Kollegin Sarah Änderungen an DERSELBEN DATEI gepusht: Sie hat eine E-Mail-Prüfung eingebaut. Jetzt habt ihr zwei Versionen derselben Zeilen.
 
-**Was ist passiert?**
-Git konnte nicht automatisch entscheiden welche Änderungen beibehalten werden sollen, weil ihr beide dieselben Zeilen modifiziert habt.
+**Deine Mission:**
 
-**Die Datei sieht jetzt so aus:**
-\`\`\`javascript
-<<<<<<< HEAD (Deine Änderungen)
-function calculate() {
-  return price * 1.2; // Mit 20% Steuer
-}
+**1. Sieh dir deine Änderungen an:** \`cat /src/auth/login.js\` (schon fertig, aber noch nicht committet!)
+
+**2. Committe zuerst DEINE Änderungen:**
+\` git add src/auth/login.js
+git commit -m "Improve password validation requirements"
+\`
+
+**3. Pulle jetzt Sarahs Änderungen:**
+\` git pull origin main \`
+
+**4. 💥 MERGE-KONFLIKT!** Git kann nicht automatisch mergen, weil ihr beide dieselben Zeilen geändert habt. In der Datei stehen Konfliktmarker:
+\`<<<<<<< HEAD
+(deine Änderungen)
 =======
-function calculate() {
-  return price * 1.15; // Mit 15% Steuer
-}
->>>>>>> feature/jakes-changes
-\`\`\`
+(Sarahs Änderungen)
+>>>>>>> abc1234\`
 
-**Wie man löst:**
-1. Öffne die konfliktbehaftete Datei im Editor
-2. Finde die Konflikt-Marker (<<<<<<<, =======, >>>>>>>)
-3. Entscheide welchen Code du behalten willst (oder kombiniere beide)
-4. Entferne alle Konflikt-Marker
-5. Speichere die Datei
-6. Stage: \`git add app.js\`
-7. Committe: \`git commit\` (Git wird eine Standard-Merge-Nachricht vorschlagen)
+**5. Löse den Konflikt:**
+- Bearbeite \`/src/auth/login.js\` und kombiniere das Beste aus beiden Versionen
+- Entferne die Konfliktmarker (\`<<<<<<<\`, \`=======\`, \`>>>>>>>\`)
+- Behalte deine strengeren Längen UND Sarahs E-Mail-Prüfung!
 
-"Hey," ruft Jake herüber, "tut mir leid wegen des Konflikts! Die Steuer ist eigentlich 20% - nimm deine Version!"
+**6. Schließe den Merge ab:**
+\`git add .
+git commit -m "Merge Sarah's email validation with my password improvements"\`
 
-Zeit das zu fixen und weiterzumachen!`,
+**Profi-Tipp:** Oft ist die beste Lösung eine Kombination. Behalte hier:
+- Sarahs E-Mail-Prüfung (\`username.includes('@')\`)
+- Deine strengeren Längen (\`username.length >= 5\` und \`password.length >= 10\`)
+
+Das ist in Teams ganz normal. Merge-Konflikte entstehen, wenn mehrere Leute am selben Code arbeiten. Wichtig ist, sie mit Bedacht zu lösen.`,
     "teamwork.level2.story.realWorldContext":
         "Merge-Konflikte treten in jedem Team auf. Die Fähigkeit sie schnell und korrekt zu lösen ist eine essenzielle Entwickler-Fähigkeit. In echten Projekten kommunizierst du mit Teamkollegen um zu entscheiden welche Änderungen beibehalten werden sollen.",
     "teamwork.level2.story.taskIntroduction":
-        "Meistere die Konflikt-Resolution: editieren, stagen und committen um Merge-Konflikte zu beheben.",
+        "Committe deine Änderungen, pulle Sarahs Stand, löse den Konflikt in login.js und schließe den Merge ab.",
 
     "teamwork.level3.name": "Code-Review-Workflow",
     "teamwork.level3.description": "Lerne den Prozess von Pull Requests und Code-Reviews",
-    "teamwork.level3.objective1": "Push deinen Feature-Branch",
-    "teamwork.level3.objective2": "Simuliere einen Code-Review-Prozess",
-    "teamwork.level3.objective3": "Merge nach Review-Genehmigung",
-    "teamwork.level3.objective4": "Push deinen Branch für Team-Review",
-    "teamwork.level3.hint1": "Erstelle einen Feature-Branch und mache Änderungen",
-    "teamwork.level3.hint2": "Push zum Remote um einen PR zu 'öffnen'",
-    "teamwork.level3.hint3": "Nach dem Review, merge deinen Branch",
-    "teamwork.level3.hint4": "In echten Projekten würdest du GitHub/GitLab für PRs verwenden",
+    "teamwork.level3.objective1": "Erstelle einen neuen Feature-Branch",
+    "teamwork.level3.objective2": "Stage deine fertige Arbeit",
+    "teamwork.level3.objective3": "Committe mit einer klaren Nachricht",
+    "teamwork.level3.objective4": "Pushe deinen Branch für das Team-Review",
+    "teamwork.level3.hint1": "Erstelle einen Feature-Branch: git switch -c feature/password-reset",
+    "teamwork.level3.hint2": "Alternative (klassisch): git checkout -b feature/password-reset",
+    "teamwork.level3.hint3": "Stage alle Änderungen: git add .",
+    "teamwork.level3.hint4":
+        'Committe mit einer aussagekräftigen Nachricht: git commit -m "Add password reset functionality"',
     "teamwork.level3.hint5": "Push zum Remote: git push origin feature/password-reset",
     "teamwork.level3.hint6": "Alternative mit Kurzform: git push -u origin feature/password-reset",
     "teamwork.level3.hint7":
         "Hinweis: Verwende den Branch-Namen den du erstellt hast (nicht 'feature/password-reset' falls du einen anderen Namen gewählt hast)",
-    "teamwork.level3.requirement1.description": "Erstelle einen Feature-Branch",
-    "teamwork.level3.requirement1.success": "Feature-Branch erstellt!",
-    "teamwork.level3.requirement2.description": "Mache und committe Änderungen",
-    "teamwork.level3.requirement2.success": "Änderungen committed!",
-    "teamwork.level3.requirement3.description": "Push deinen Branch zum Remote",
-    "teamwork.level3.requirement3.success": "Branch zum Remote gepusht - bereit für Review!",
-    "teamwork.level3.requirement4.description": "Wechsle zu main Branch",
-    "teamwork.level3.requirement4.success": "Zu main gewechselt!",
-    "teamwork.level3.story.title": "Der Code-Review",
-    "teamwork.level3.story.narrative": `Du hast gerade ein wichtiges Feature fertiggestellt: ein neues Dashboard für deine App. Zeit es durch Code-Review zu bekommen!
+    "teamwork.level3.requirement1.description": "Erstelle einen Branch für das Code-Review",
+    "teamwork.level3.requirement1.success": "Feature-Branch erstellt! ✨",
+    "teamwork.level3.requirement2.description": "Stage deinen Code für das Review",
+    "teamwork.level3.requirement2.success": "Code für das Review gestaged! 📦",
+    "teamwork.level3.requirement3.description": "Committe mit einer klaren, gut prüfbaren Nachricht",
+    "teamwork.level3.requirement3.success": "Code mit klarer Nachricht committet! 💬",
+    "teamwork.level3.requirement4.description": "Pushe deinen Branch für das Code-Review",
+    "teamwork.level3.requirement4.success":
+        "Code für das Team-Review gepusht! 🚀 In echten Teams würdest du jetzt einen Pull Request öffnen!",
+    "teamwork.level3.story.title": "Die Code-Review-Kultur",
+    "teamwork.level3.story.narrative": `📝 Willkommen beim Code-Review bei InnovateCorp!
 
-**Der Pull-Request-Prozess:**
+**Die Situation:**
+Du hast gerade das Zurücksetzen des Passworts fertig implementiert. Lokal funktioniert alles! 🎉
 
-1. **Push deinen Branch**: Deine Arbeit auf den Remote-Server hochladen
-   \`git push origin feature/dashboard\`
+Aber bei InnovateCorp geht kein Code ohne Code-Review in Produktion. Es geht nicht um Misstrauen, sondern um Qualität, geteiltes Wissen und darum, Bugs vor den Kunden zu finden.
 
-2. **PR auf GitHub/GitLab öffnen**: (Wir simulieren das hier)
-   - Gehe zu deinem Projekt auf GitHub
-   - Klicke "New Pull Request"
-   - Wähle deinen Branch und Ziel-Branch (main)
-   - Schreibe eine klare Beschreibung:
-     - Was ändert dieser PR?
-     - Warum ist diese Änderung nötig?
-     - Screenshots beifügen falls UI-Änderungen
-   - Request reviewers aus deinem Team
+**Warum Code-Reviews zählen:**
+- **Qualität:** Sarah findet vielleicht eine Sicherheitslücke, die du übersehen hast
+- **Wissen teilen:** Mike lernt aus deiner cleveren Lösung
+- **Besserer Code:** Mehrere Blickwinkel machen Software besser
+- **Team-Wachstum:** Alle werden bessere Entwickler
 
-3. **Review-Prozess**:
-   Deine Teamkollegen werden:
-   - Deinen Code Zeile für Zeile lesen
-   - Kommentare und Vorschläge hinterlassen
-   - Fragen zu Design-Entscheidungen stellen
-   - Bugs oder Verbesserungen vorschlagen
+**Deine Aufgabe:**
+Bereite dein Feature für das Review vor:
 
-4. **Adressiere Feedback**:
-   - Mache angeforderte Änderungen
-   - Push erneut zum gleichen Branch
-   - Der PR wird automatisch aktualisiert
+**Schritt 1: Erstelle einen Feature-Branch**
+Arbeite nie direkt auf \`main\`! Lege einen eigenen Branch für dein Feature an.
 
-5. **Genehmigung und Merge**:
-   Sobald genehmigt:
-   - Jemand (oft du) klickt "Merge Pull Request"
-   - Dein Code ist jetzt Teil von main!
-   - Branch kann gelöscht werden
+**Schritt 2: Stage deine Arbeit**
+Füge deine fertigen Dateien zur Staging-Area hinzu.
 
-**Warum Code-Reviews wichtig sind:**
-✓ Fängt Bugs früh
-✓ Teilt Wissen im Team
-✓ Verbessert Code-Qualität
-✓ Mentoring-Möglichkeit
-✓ Dokumentiert Entscheidungen
+**Schritt 3: Committe mit klarer Nachricht**
+Beschreibe, was du gebaut hast. Dein Team soll die Änderung verstehen, ohne jede Zeile zu lesen.
 
-Deine Reviewerin Sarah kommentiert: "Großartige Arbeit! Nur ein paar kleine Vorschläge..." Nach Behebung der Vorschläge: "LGTM! 🚀" (Looks Good To Me)
+**Schritt 4: Pushe zum Remote**
+Lade deinen Feature-Branch hoch, damit das Team ihn prüfen kann. In echten Teams öffnest du danach einen Pull Request auf GitHub/GitLab.
 
-Zeit zu mergen!`,
+**Merke:** Gute Code-Reviews leben von klarer Kommunikation. Branch-Name, Commit-Nachrichten und Code sollen eine Geschichte erzählen!
+
+Bring deinen Code in Form für das Team! 🚀`,
     "teamwork.level3.story.realWorldContext":
         "Pull Requests und Code-Reviews sind der Standard in professionellen Teams. Sie stellen sicher, dass Code-Qualität hoch bleibt, Wissen geteilt wird und Bugs früh gefangen werden. Plattformen wie GitHub, GitLab und Bitbucket bieten robuste PR-Workflows mit inline Kommentaren, automatisierten Tests und Genehmigungsprozessen.",
     "teamwork.level3.story.taskIntroduction":
-        "Lerne den Pull-Request-Workflow: push, review und merge. Das ist wie professionelle Teams Code liefern.",
+        "Bereite deine Arbeit für das Team-Review vor: Branch erstellen, stagen, committen und pushen.",
 
     // Mastery Stage
     "mastery.level1.name": "Multi-Branch Merge Challenge",
@@ -1299,10 +1297,10 @@ Zeit zu mergen!`,
     "mastery.level3.name": "Die ultimative Git-Herausforderung",
     "mastery.level3.description":
         "Kombiniere alles was du gelernt hast in einer komplexen, praxisnahen Herausforderung",
-    "mastery.level3.objective1": "Multi-Branch-Feature-Entwicklung bewältigen",
-    "mastery.level3.objective2": "Merge-Konflikte lösen",
-    "mastery.level3.objective3": "Saubere Historie mit Rebase aufrechterhalten",
-    "mastery.level3.objective4": "Koordiniere mit Remote-Repository",
+    "mastery.level3.objective1": "Orchestriere ein komplexes Release mit mehreren Hotfixes",
+    "mastery.level3.objective2": "Meistere Notfall-Rollbacks und Wiederherstellung",
+    "mastery.level3.objective3": "Koordiniere dich mit mehreren Teams gleichzeitig",
+    "mastery.level3.objective4": "Zeige, dass du alle Techniken beherrschst",
     "mastery.level3.hint1":
         '`git log --oneline` zeigt den letzten guten Commit, "Working Black Friday preparation (GOOD)", zwei unter HEAD',
     "mastery.level3.hint2": "Starte genau dort einen sauberen Branch: `git switch -c emergency-fix HEAD~2`",
@@ -1310,133 +1308,72 @@ Zeit zu mergen!`,
         "Hol nur den Fix des Checkout-Teams: `git cherry-pick hotfix/checkout` (oder seinen Hash aus `git log --oneline hotfix/checkout`)",
     "mastery.level3.hint4":
         'Tagge ihn mit `git tag -a v2.1.1 -m "Emergency hotfix"` und veröffentliche den Tag mit `git push --tags`',
-    "mastery.level3.requirement1.description": "Erstelle und merge mehrere Feature-Branches",
-    "mastery.level3.requirement1.success": "Multi-Branch-Workflow gemeistert!",
-    "mastery.level3.requirement2.description": "Behandle Konflikte professionell",
-    "mastery.level3.requirement2.success": "Konflikt-Resolution gemeistert!",
-    "mastery.level3.requirement3.description": "Halte saubere Git-Historie aufrecht",
-    "mastery.level3.requirement3.success": "Saubere Historie erreicht!",
-    "mastery.level3.requirement4.description": "Synchronisiere erfolgreich mit Remote",
-    "mastery.level3.requirement4.success": "Remote-Koordination gemeistert! Du bist jetzt ein Git-Meister!",
-    "mastery.level3.story.title": "Die ultimative Git-Challenge: Projekt-Launch-Tag",
-    "mastery.level3.story.narrative": `🚀 **Heute ist Launch-Tag für dein Startup!** 🚀
+    "mastery.level3.requirement1.description": "Erstelle einen Branch für den Notfall-Rollback",
+    "mastery.level3.requirement1.success": "Notfallplan gestartet!",
+    "mastery.level3.requirement2.description": "Hol die kritischen Fixes per Cherry-pick",
+    "mastery.level3.requirement2.success": "Kritische Fixes übernommen!",
+    "mastery.level3.requirement3.description": "Tagge das Notfall-Release",
+    "mastery.level3.requirement3.success": "Notfall-Release getaggt!",
+    "mastery.level3.requirement4.description": "Pushe den Tag des Notfall-Releases",
+    "mastery.level3.requirement4.success": "🎉 GESCHAFFT! Du bist jetzt ein Git-Meister!",
+    "mastery.level3.story.title": "Die ultimative Git-Challenge: Black-Friday-Krise",
+    "mastery.level3.story.narrative": `🚨 BLACK FRIDAY, 2:00 UHR - DER ULTIMATIVE TEST
 
-Du bist Lead Developer bei QuickShip, einem vielversprechenden Startup. In 8 Stunden launched ihr die App. Aber es gibt Chaos:
+Du bist Senior DevOps Engineer bei MegaCorp, und am größten Einkaufstag des Jahres kommt alles zusammen.
 
-**Die Situation:**
-- 3 kritische Features müssen fertiggestellt werden
-- Ein Produktions-Bug muss gefixt werden (HOTFIX!)
-- Dein Teamkollege hat Änderungen gepusht die mit deinen kollidieren
-- Die Release-Branch muss vorbereitet werden
-- Alles muss zur richtigen Zeit gemergt werden
+Die Lage:
+- Ein schlechtes Deployment hat die Produktion teilweise lahmgelegt
+- Drei Teams haben gleichzeitig Hotfixes gepusht
+- Das Bezahlsystem fällt immer wieder aus
+- Der Kundensupport ist überlastet
+- Die Geschäftsführung will stündlich Updates
+- Der Traffic liegt beim 50-Fachen des Normalen
 
-**Deine Mission:**
+Deine CTO ruft ein Notfall-Meeting ein:
 
-**Phase 1: Hotfix (DRINGEND!)**
-Production ist broken! User können sich nicht einloggen.
-- Erstelle hotfix-Branch von main
-- Fixe auth.js
-- Merge zurück zu main UND develop
-- Tag v1.0.1
+"Genau dafür haben wir dich geholt. Wir brauchen jemanden, der unter extremem Druck mit komplexen Git-Operationen klarkommt."
 
-**Phase 2: Feature-Entwicklung**
-Du arbeitest an 3 Features gleichzeitig:
+Die Herausforderung:
+1. **Notfall-Rollback**: Das problematische Deployment schnell zurücknehmen
+2. **Gezielte Wiederherstellung**: Nur die guten Änderungen per Cherry-pick übernehmen
+3. **Hotfix-Koordination**: Kritische Fixes mehrerer Teams zusammenführen
+4. **Release-Management**: Notfall-Patches erstellen und ausliefern
+5. **Kommunikation**: Entwicklung, QA und Betrieb abstimmen
 
-Feature A: Payment-Integration
-- Branch: feature/payment
-- Files: payment.js
-- Status: In progress
-
-Feature B: Email-Benachrichtigungen
-- Branch: feature/email
-- Files: email.js
-- Status: Ready to merge
-
-Feature C: User-Dashboard
-- Branch: feature/dashboard
-- Files: dashboard.js
-- Status: Wartet auf Review
-
-**Phase 3: Merge-Konflikt-Chaos**
-Dein Kollege Maria hat ihre Änderungen gepusht. Als du pullst:
-\`\`\`
-CONFLICT in app.js
-CONFLICT in config.js
-\`\`\`
-Du musst entscheiden welcher Code beibehalten wird.
-
-**Phase 4: Release-Vorbereitung**
-- Erstelle release/2.0.0 von develop
-- Update VERSION file
-- Update CHANGELOG.md
-- Merge zu main
-- Tag v2.0.0
-- Push alles!
-
-**Phase 5: Clean-Up**
-- Rebase feature-Branches wenn nötig
-- Squash unwichtige Commits
-- Schreibe perfekte Commit-Nachrichten
-- Stelle sicher alle Branches sind synchronisiert
-
-**Erfolgskriterien:**
-✓ Hotfix ist deployed (v1.0.1 getaggt)
-✓ Alle 3 Features sind sauber gemergt
-✓ Keine Konflikte bleiben übrig
-✓ Git-Historie ist sauber und linear
-✓ Release v2.0.0 ist auf main
-✓ Remote ist vollständig synchronisiert
-✓ Dokumentation ist aktualisiert
-
-**Timing ist kritisch:**
-- Hotfix: 30 Minuten
-- Feature-Merges: 1 Stunde
-- Konflikt-Resolution: 45 Minuten
-- Release-Prep: 1 Stunde
-- Launch: 8:00 PM pünktlich!
-
-"Okay Team," sagt dein CTO über Slack, "alle Eyes on Launch. Wir vertrauen dir bei Git. Du hast das!"
-
-Das ist es. Alles wofür du trainiert hast. Zeit zu zeigen was du drauf hast!
-
-**Erinnerung: Die Werkzeuge die du hast:**
-- \`git branch\` - Branch-Verwaltung
-- \`git switch/checkout\` - Branch-Navigation (bevorzuge git switch!)
-- \`git merge\` - Änderungen kombinieren
-- \`git rebase\` - Historie umschreiben
-- \`git cherry-pick <commit-hash>\` - Selektive Commits (kopiert spezifische Commits von einem Branch zum anderen)
-- \`git stash\` - Arbeit temporär speichern
-- \`git pull/push\` - Remote-Sync
-- \`git tag\` - Releases markieren
-- \`git log\` - Historie untersuchen
-- \`git reflog\` - Notfall-Wiederherstellung
-- \`git bisect\` - Binäre Suche nach Bugs in der History
-- \`git mv <alt> <neu>\` - Dateien umbenennen mit Git-History-Tracking
+Dein Werkzeugkasten:
+- \`git rebase -i\`, um unordentliche Commits aufzuräumen
+- \`git cherry-pick <commit-hash>\`, um nur funktionierende Änderungen zu übernehmen (kopiert einzelne Commits von einem Branch auf einen anderen)
+- \`git merge\`, um die Arbeit mehrerer Teams zusammenzuführen
+- \`git bisect\`, um den fehlerhaften Commit zu finden (binäre Suche durch die Historie)
+- \`git reflog\`, um Fehler rückgängig zu machen
+- \`git tag\` und Branches für das Release-Management
+- \`git mv <alt> <neu>\`, um eine Datei umzubenennen und die Umbenennung in einem Schritt zu stagen
 
 **Was ist git cherry-pick?**
-Cherry-picking erlaubt dir, spezifische Commits von einem Branch zu einem anderen zu kopieren. Statt ganze Branches zu mergen, kannst du einzelne Commits auswählen. Perfekt um Hotfixes von einem Branch zum anderen zu übertragen!
+Cherry-picking kopiert einzelne Commits von einem Branch auf einen anderen. Statt ganze Branches zu mergen, wählst du gezielt Commits aus. Perfekt für Hotfixes!
 
-Beispiel: \`git cherry-pick abc123\` - wendet Commit abc123 auf deinen aktuellen Branch an
+Beispiel: \`git cherry-pick abc123\` wendet den Commit abc123 auf deinen aktuellen Branch an
 
 **Was ist git bisect?**
-Bisect hilft dir herauszufinden, welcher Commit einen Bug eingeführt hat, mittels binärer Suche. Git wird Commits für dich auschecken zum Testen, und du sagst ihm "good" oder "bad" bis es den problematischen Commit findet.
+Bisect findet per binärer Suche den Commit, der einen Fehler eingeführt hat. Git checkt Commits zum Testen aus, und du antwortest "good" oder "bad".
 
 Beispiel:
 \`git bisect start\`
-\`git bisect bad\` (aktueller Commit ist kaputt)
-\`git bisect good abc123\` (dieser alte Commit funktionierte)
-Git führt dich dann durch das Testen von Commits bis es den ersten kaputten findet!
+\`git bisect bad\` (der aktuelle Commit ist kaputt)
+\`git bisect good abc123\` (dieser alte Commit lief)
 
 **Was ist git mv?**
-Verschiebe oder benenne Dateien um während die Git-Historie erhalten bleibt. Besser als manuelles Umbenennen weil Git die Umbenennung verfolgt.
+\`git mv\` benennt eine Datei um und staged das in einem Schritt. Git erkennt Umbenennungen am Inhalt, die Historie bleibt also so oder so erhalten.
 
 Beispiel: \`git mv alter-name.js neuer-name.js\`
 
-Viel Erfolg, Git-Meister! 🚀`,
+Vom Black-Friday-Umsatz hängt viel ab, Millionen Kunden warten, und dein Team schaut auf dich.
+
+Bereit, deine Meisterschaft zu beweisen? Die Uhr tickt...`,
     "mastery.level3.story.realWorldContext":
         "Das ist ein realistisches Szenario das Lead Developers täglich erleben: Multiple Branches jonglieren, Konflikte lösen, Hotfixes koordinieren und Release-Management - alles während der Druck hoch ist. Die Fähigkeit mit komplexen Git-Situationen umzugehen unterscheidet Senior Developers von Juniors.",
     "mastery.level3.story.taskIntroduction":
-        "Beweise deine Git-Meisterschaft indem du einen komplexen, praxisnahen Projekt-Launch mit mehreren Features, Hotfixes, Konflikten und Release-Management bewältigst.",
+        "Zweige vom letzten guten Commit ab, hol den Checkout-Fix von hotfix/checkout per Cherry-pick, erstelle einen annotierten Tag und pushe ihn.",
 
     // Intro Level 4
     "intro.level4.name": "Änderungen inspizieren",
@@ -1474,9 +1411,9 @@ Viel Erfolg, Git-Meister! 🚀`,
     "files.level4.requirement2.success": "Perfekt! Die Umbenennung ist jetzt Teil der Projekthistorie.",
     "files.level4.story.title": "Ordnung im Code",
     "files.level4.story.narrative":
-        '"Eine Sache noch vor dem Code-Review", sagt Alex und zeigt auf deinen Dateibaum. "Wir haben uns im Team auf kurze, einheitliche Dateinamen geeinigt. app-config.js soll einfach config.js heißen."\n\nEr ergänzt: "Benenne sie aber nicht einfach im Datei-Explorer um! Nutze stattdessen `git mv` - das benennt die Datei um und staged die Änderung in einem einzigen Schritt, sodass Git die Historie der Datei behält."',
+        '"Eine Sache noch vor dem Code-Review", sagt Alex und zeigt auf deinen Dateibaum. "Wir haben uns im Team auf kurze, einheitliche Dateinamen geeinigt. app-config.js soll einfach config.js heißen."\n\nEr ergänzt: "Benenne sie aber nicht einfach im Datei-Explorer um! Nutze stattdessen `git mv` - das benennt die Datei um und staged die Änderung in einem einzigen Schritt."',
     "files.level4.story.realWorldContext":
-        "Dateien werden ständig umbenannt, wenn Projekte wachsen und sich Namenskonventionen weiterentwickeln. Mit `git mv` hält Git die Umbenennung sauber fest, statt nur eine Löschung und eine völlig neue Datei zu sehen.",
+        "Dateien werden ständig umbenannt, wenn Projekte wachsen und sich Namenskonventionen weiterentwickeln. `git mv` benennt um und staged in einem Schritt. Git speichert Umbenennungen nicht: Es erkennt sie am Dateiinhalt, deshalb ergibt Umbenennen von Hand und Stagen beider Namen dieselbe Historie.",
     "files.level4.story.taskIntroduction":
         "Benenne src/app-config.js mit `git mv` in src/config.js um und committe die Änderung anschließend.",
 

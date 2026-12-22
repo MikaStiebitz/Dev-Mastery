@@ -186,6 +186,11 @@ export type LevelRequirement = {
     checkTagPushed?: boolean; // Some remote has at least one tag
     checkNotStaged?: string; // This path has no staged change
     checkNotModified?: string; // This path has no unstaged change in the working tree
+    checkFilesRemoved?: string[]; // None of these files is left in the working tree
+    checkFileContains?: { path: string; text: string }; // This working-tree file exists and contains the text
+    checkHeadMessage?: string; // The commit HEAD points at has this in its message
+    checkFileCommitted?: string; // HEAD's commit contains this file
+    checkEntersRepository?: boolean; // `cd` only: the target lies inside the repository
 
     // A step that is good practice but not needed to get the task done ("look at git status first").
     // When the player goes straight to the next step, this one is ticked along with it.

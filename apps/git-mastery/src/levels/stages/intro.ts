@@ -87,6 +87,7 @@ const introLevel3 = createLevel({
             id: "navigate-to-repo",
             command: "cd",
             requiresArgs: ["any"],
+            checkEntersRepository: true,
             description: "intro.level3.requirement2.description",
             successMessage: "intro.level3.requirement2.success",
         },
