@@ -525,8 +525,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 return {
                     items,
                     readouts: [
-                        { label: "ggT", tex: String(gcd(a, b)) },
-                        { label: "kgV", tex: String(lcm), tone: "lime" },
+                        { label: L("gcd", "ggT"), tex: String(gcd(a, b)) },
+                        { label: L("lcm", "kgV"), tex: String(lcm), tone: "lime" },
                         { label: L("check", "Probe"), tex: `${gcd(a, b)} \\cdot ${lcm} = ${a} \\cdot ${b}` },
                     ],
                 };

@@ -820,8 +820,8 @@ export const GEOMETRY: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Pointed solids (cone, pyramid) have a third of the prism's volume with the same base and height. $s$ is the cone's slant height: $s = \\sqrt{r^2 + h^2}$.",
-                    "Spitze Körper (Kegel, Pyramide) haben ein Drittel des Volumens des Prismas mit gleicher Grundfläche und Höhe. $s$ ist die Mantellinie des Kegels: $s = \\sqrt{r^2 + h^2}$.",
+                    "Pointed solids (cone, pyramid) have a third of the prism's volume with the same base and height. $G$ is the area of the base. $s$ is the cone's slant height: $s = \\sqrt{r^2 + h^2}$.",
+                    "Spitze Körper (Kegel, Pyramide) haben ein Drittel des Volumens des Prismas mit gleicher Grundfläche und Höhe. $G$ ist der Inhalt der Grundfläche. $s$ ist die Mantellinie des Kegels: $s = \\sqrt{r^2 + h^2}$.",
                 ),
             },
         ],

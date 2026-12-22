@@ -240,8 +240,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "The **perimeter** is the length around a shape, the **area** counts the unit squares inside it.",
-                    "Der **Umfang** ist die Länge rund um eine Figur, der **Flächeninhalt** zählt die Einheitsquadrate darin.",
+                    "The **perimeter** is the length around a shape, the **area** counts the unit squares inside it. In the formulas, $u$ is the perimeter and $A$ the area.",
+                    "Der **Umfang** ist die Länge rund um eine Figur, der **Flächeninhalt** zählt die Einheitsquadrate darin. In den Formeln steht $u$ für den Umfang und $A$ für den Flächeninhalt.",
                 ),
             },
             { type: "math", tex: ["A = a \\cdot b \\qquad u = 2a + 2b", "\\text{Square: } A = a^2 \\qquad u = 4a"] },
@@ -584,7 +584,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                     kind: "choice",
                     prompt: L(
                         `The radius of a circle is multiplied by ${k}. What happens to its area?`,
-                        `Der Radius eines Kreises wird ver-${k === 2 ? "doppelt" : "dreifacht"}. Was passiert mit dem Flächeninhalt?`,
+                        `Der Radius eines Kreises wird ${k === 2 ? "verdoppelt" : "verdreifacht"}. Was passiert mit dem Flächeninhalt?`,
                     ),
                     options: choices(rng, L(`it is multiplied by ${k * k}`, `er wird mit ${k * k} multipliziert`), [
                         {
@@ -611,8 +611,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "A **prism** is a base shape pushed straight up: $V = G \\cdot h$ (area of the base times height). The cuboid is the prism with a rectangle as base.",
-                    "Ein **Prisma** ist eine Grundfläche, senkrecht nach oben geschoben: $V = G \\cdot h$ (Grundfläche mal Höhe). Der Quader ist das Prisma mit Rechteck als Grundfläche.",
+                    "A **prism** is a base shape pushed straight up: $V = G \\cdot h$ (area of the base times height). The cuboid is the prism with a rectangle as base. $O$ is the surface area: all faces added up.",
+                    "Ein **Prisma** ist eine Grundfläche, senkrecht nach oben geschoben: $V = G \\cdot h$ (Grundfläche mal Höhe). Der Quader ist das Prisma mit Rechteck als Grundfläche. $O$ ist die Oberfläche: alle Seitenflächen zusammen.",
                 ),
             },
             {
@@ -747,6 +747,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 text: L(
                     "Reflections, translations and rotations keep lengths and angles: image and original are **congruent**.",
                     "Spiegelung, Verschiebung und Drehung erhalten Längen und Winkel: Bild und Original sind **deckungsgleich** (kongruent).",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "A shape has an **axis of symmetry** when reflecting it in that line gives the same shape again: the letter A has one, H has two. It is **point symmetric** when a turn by 180° gives the same shape again, like the letter N.",
+                    "Eine Figur hat eine **Symmetrieachse**, wenn das Spiegeln an dieser Geraden wieder dieselbe Figur ergibt: Der Buchstabe A hat eine, H hat zwei. **Punktsymmetrisch** ist sie, wenn eine Drehung um 180° wieder dieselbe Figur ergibt, wie beim Buchstaben N.",
                 ),
             },
         ],

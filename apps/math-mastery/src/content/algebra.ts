@@ -535,6 +535,7 @@ export const ALGEBRA: readonly Level[] = [
                     ),
                     answer: [fracInput(r, a)],
                     variable: "x",
+                    form: "fraction",
                     explain: L(`$${a}x = ${r}$, $x = ${fracTex(r, a)}$`, `$${a}x = ${r}$, $x = ${fracTex(r, a)}$`),
                 };
             }),
@@ -1066,7 +1067,7 @@ export const ALGEBRA: readonly Level[] = [
                         `Simplify $\\sqrt{${outer * outer * inner}}$ to the form $a\\sqrt{b}$. Type it like 3sqrt(2).`,
                         `Vereinfache $\\sqrt{${outer * outer * inner}}$ zur Form $a\\sqrt{b}$. Tippe es wie 3sqrt(2).`,
                     ),
-                    fields: [{ answer: `${outer}*sqrt(${inner})`, form: "exact" }],
+                    fields: [{ answer: `${outer}*sqrt(${inner})`, form: "exact", simplest: true }],
                     explain: L(
                         `$\\sqrt{${outer * outer} \\cdot ${inner}} = ${outer}\\sqrt{${inner}}$`,
                         `$\\sqrt{${outer * outer} \\cdot ${inner}} = ${outer}\\sqrt{${inner}}$`,

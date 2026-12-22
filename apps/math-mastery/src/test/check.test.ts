@@ -436,3 +436,73 @@ describe("points and graphs", () => {
         expect(gradeTask(task, { kind: "graph", values: { a: 1, d: 2 } }).correct).toBe(false);
     });
 });
+
+describe("answers that only repeat the question", () => {
+    const expr = (answer: string, shape: ExprTask["shape"]): ExprTask => ({
+        id: "t",
+        kind: "expr",
+        prompt: L,
+        explain: L,
+        answer,
+        shape,
+    });
+    const written = (task: ExprTask, value: string) => gradeTask(task, { kind: "expr", value });
+
+    it("wants the decimal where the decimal is asked", () => {
+        const task = numberTask(0.75, "decimal");
+        expect(typed(task, "0.75").correct).toBe(true);
+        expect(typed(task, "0,75").correct).toBe(true);
+        expect(typed(task, "3/4")).toMatchObject({ correct: false, reason: "not-decimal" });
+        expect(typed(task, "75%")).toMatchObject({ correct: false, reason: "not-decimal" });
+        expect(typed(task, "4/5").reason).toBeUndefined();
+    });
+
+    it("wants a root simplified where the task says so", () => {
+        const task: NumberTask = {
+            ...numberTask("6*sqrt(2)", "exact"),
+            fields: [{ answer: "6*sqrt(2)", form: "exact", simplest: true }],
+        };
+        for (const good of ["6sqrt(2)", "6√2", "sqrt(2)*6"]) expect(typed(task, good).correct).toBe(true);
+        for (const same of ["sqrt(72)", "72^(1/2)", "3sqrt(8)", "12/sqrt(2)"]) {
+            expect(typed(task, same)).toMatchObject({ correct: false, reason: "not-simplified" });
+        }
+        expect(typed(task, "8.49")).toMatchObject({ correct: false, reason: "not-exact" });
+    });
+
+    it("does not take a product with 1, or a half factored term, as factored", () => {
+        const square = expr("(x + 3)^2", "factored");
+        for (const good of ["(x+3)^2", "(x+3)(x+3)", "(-x-3)^2"]) expect(written(square, good).correct).toBe(true);
+        for (const bad of ["1*(x^2+6x+9)", "(x^2+6x+9)^1", "(x^2+6x+9)/1", "x^2+6x+9"]) {
+            expect(written(square, bad)).toMatchObject({ correct: false, reason: "shape-factored" });
+        }
+        const out = expr("6*x*(2*x+3)", "factored");
+        for (const good of ["6x(2x+3)", "-6x(-2x-3)", "x*6*(3+2x)"]) expect(written(out, good).correct).toBe(true);
+        for (const bad of ["1*(12x^2+18x)", "x(12x+18)", "2(6x^2+9x)", "6(2x^2+3x)", "3x(4x+6)"]) {
+            expect(written(out, bad).correct).toBe(false);
+        }
+    });
+
+    it("does not take a bracket over a number as collected", () => {
+        const task = expr("5*x + 3", "collected");
+        expect(written(task, "3 + 5x").correct).toBe(true);
+        expect(written(task, "(2x+8x)/2+3")).toMatchObject({ correct: false, reason: "shape-collected" });
+        expect(written(expr("x/2 + 3", "collected"), "x/2+3").correct).toBe(true);
+    });
+
+    it("reads money with thousands separators and the sign in front", () => {
+        const task: NumberTask = { ...numberTask(1234.57), fields: [{ answer: 1234.57, tol: 0.011, unit: "€" }] };
+        for (const good of ["1.234,57", "1,234.57", "1.234,57 €", "€1234.57"]) {
+            expect(typed(task, good).correct).toBe(true);
+        }
+        expect(typed(task, "1.234,90").correct).toBe(false);
+    });
+
+    it("asks for a fraction in a solution set without naming a wrong value right", () => {
+        const task: SetTask = { id: "t", kind: "set", prompt: L, explain: L, answer: ["3/2"], form: "fraction" };
+        const set = (value: string) => gradeTask(task, { kind: "set", value, none: false });
+        expect(set("3/2").correct).toBe(true);
+        expect(set("1.5")).toMatchObject({ correct: false, reason: "not-fraction" });
+        expect(set("6/4")).toMatchObject({ correct: false, reason: "not-reduced" });
+        expect(set("1.7").reason).toBeUndefined();
+    });
+});

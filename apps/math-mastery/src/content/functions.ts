@@ -31,8 +31,8 @@ export const FUNCTIONS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "A **function** assigns to every input $x$ from its domain **exactly one** output $f(x)$. Its **graph** is the set of all points $(x \\mid f(x))$.",
-                    "Eine **Funktion** ordnet jedem Eingabewert $x$ aus ihrer Definitionsmenge **genau einen** Wert $f(x)$ zu. Ihr **Graph** ist die Menge aller Punkte $(x \\mid f(x))$.",
+                    "A **function** assigns to every input $x$ from its domain (the allowed inputs) **exactly one** output $f(x)$. Its **graph** is the set of all points $(x \\mid f(x))$.",
+                    "Eine **Funktion** ordnet jedem Eingabewert $x$ aus ihrer Definitionsmenge (den erlaubten Eingaben) **genau einen** Wert $f(x)$ zu. Ihr **Graph** ist die Menge aller Punkte $(x \\mid f(x))$.",
                 ),
             },
             {
@@ -110,6 +110,8 @@ export const FUNCTIONS: readonly Level[] = [
             gen("on-graph", rng => {
                 const m = rng.nonzero(-3, 3);
                 const b = rng.int(-4, 4);
+                // The example's second point has to lie inside the plane.
+                const x1 = Math.abs(m + b) <= 6 ? 1 : -1;
                 return {
                     kind: "points",
                     prompt: L(
@@ -120,8 +122,8 @@ export const FUNCTIONS: readonly Level[] = [
                     onGraph: `${m}*x + ${b}`,
                     count: 2,
                     explain: L(
-                        `For example $(0 \\mid ${b})$ and $(1 \\mid ${m + b})$.`,
-                        `Zum Beispiel $(0 \\mid ${b})$ und $(1 \\mid ${m + b})$.`,
+                        `For example $(0 \\mid ${b})$ and $(${x1} \\mid ${m * x1 + b})$.`,
+                        `Zum Beispiel $(0 \\mid ${b})$ und $(${x1} \\mid ${m * x1 + b})$.`,
                     ),
                 };
             }),
@@ -583,6 +585,13 @@ export const FUNCTIONS: readonly Level[] = [
                     "Bei einem Polynom in Produktform liest du die Nullstellen direkt ab. Ein Faktor $x^2$ oder $(x - a)^2$ gibt eine Nullstelle, an der der Graph die Achse nur **berührt**.",
                 ),
             },
+            {
+                type: "text",
+                text: L(
+                    "**Substitution**: if only $x^4$, $x^2$ and a number appear, put $u = x^2$. Solve the quadratic equation in $u$, then go back with $x = \\pm\\sqrt{u}$ for every $u \\ge 0$.",
+                    "**Substitution**: Kommen nur $x^4$, $x^2$ und eine Zahl vor, setze $u = x^2$. Löse die quadratische Gleichung in $u$ und geh dann zurück mit $x = \\pm\\sqrt{u}$ für jedes $u \\ge 0$.",
+                ),
+            },
         ],
         tasks: [
             gen("place-zeros", rng => {
@@ -753,8 +762,8 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `How does $f(x) = ${lead} ${rest}$ behave for very large and very small $x$?`,
-                        `Wie verhält sich $f(x) = ${lead} ${rest}$ für sehr große und sehr kleine $x$?`,
+                        `How does $f(x) = ${lead} ${rest}$ behave for $x \\to -\\infty$ and for $x \\to +\\infty$?`,
+                        `Wie verhält sich $f(x) = ${lead} ${rest}$ für $x \\to -\\infty$ und für $x \\to +\\infty$?`,
                     ),
                     options: choices(rng, label(left, right), [
                         label("+", "+"),
@@ -818,6 +827,13 @@ export const FUNCTIONS: readonly Level[] = [
                 text: L(
                     "$a$ is the start value, $b$ the **growth factor** per step: $b > 1$ growth, $0 < b < 1$ decay. Growth by $p\\,\\%$ means $b = 1 + \\frac{p}{100}$.",
                     "$a$ ist der Anfangswert, $b$ der **Wachstumsfaktor** pro Schritt: $b > 1$ Wachstum, $0 < b < 1$ Zerfall. Wachstum um $p\\,\\%$ heißt $b = 1 + \\frac{p}{100}$.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "The **half-life** is the time in which a decaying quantity halves. After $n$ half-lives, $a \\cdot \\left(\\frac{1}{2}\\right)^n$ is left.",
+                    "Die **Halbwertszeit** ist die Zeit, in der sich eine zerfallende Menge halbiert. Nach $n$ Halbwertszeiten ist $a \\cdot \\left(\\frac{1}{2}\\right)^n$ übrig.",
                 ),
             },
             {
@@ -1061,6 +1077,13 @@ export const FUNCTIONS: readonly Level[] = [
                 ],
             },
             {
+                type: "text",
+                text: L(
+                    "The **sine** $\\sin(x)$ is a wave between $-1$ and $1$ (more in the geometry course). In $a \\cdot \\sin(x) + d$ the wave swings by $|a|$, its **amplitude**, above and below the **middle line** $y = d$.",
+                    "Der **Sinus** $\\sin(x)$ ist eine Welle zwischen $-1$ und $1$ (mehr im Geometriekurs). Bei $a \\cdot \\sin(x) + d$ schlägt die Welle um $|a|$, ihre **Amplitude**, über und unter die **Mittellinie** $y = d$ aus.",
+                ),
+            },
+            {
                 type: "explore",
                 expr: "a*sin(b*(x - c)) + d",
                 sliders: [
@@ -1154,8 +1177,8 @@ export const FUNCTIONS: readonly Level[] = [
                             ? "an der x-Achse gespiegelt"
                             : "mirrored in the x-axis"
                         : de
-                          ? `mit dem Faktor $${num(a)}$ gestreckt${a < 0 ? " (und damit gespiegelt)" : ""}`
-                          : `stretched by the factor $${num(a)}$${a < 0 ? " (and so mirrored)" : ""}`;
+                          ? `senkrecht mit dem Faktor $${num(a)}$ gestreckt${a < 0 ? " (und damit gespiegelt)" : ""}`
+                          : `stretched vertically by the factor $${num(a)}$${a < 0 ? " (and so mirrored)" : ""}`;
                 const move = (de: boolean) =>
                     d === 0
                         ? ""

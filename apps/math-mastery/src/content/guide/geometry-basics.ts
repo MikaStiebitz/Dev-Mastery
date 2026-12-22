@@ -384,7 +384,7 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
         ),
         examples: [
             ex(
-                L("Trapezium with $a = 9$ cm, $c = 5$ cm, $h = 4$ cm", "Trapez mit $a = 9$ cm, $c = 5$ cm, $h = 4$ cm"),
+                L("Trapezoid with $a = 9$ cm, $c = 5$ cm, $h = 4$ cm", "Trapez mit $a = 9$ cm, $c = 5$ cm, $h = 4$ cm"),
                 L(
                     "Average the two parallel sides: $\\frac{9 + 5}{2} = 7$ cm.",
                     "Mittle die beiden parallelen Seiten: $\\frac{9 + 5}{2} = 7$ cm.",
@@ -500,7 +500,7 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 "Parallelogramm: $A = g \\cdot h$. Dreieck: $A = \\frac{1}{2} g h$.",
             ),
             L(
-                "Trapezium: the average of the parallel sides times the height.",
+                "Trapezoid: the average of the parallel sides times the height.",
                 "Trapez: Mittelwert der parallelen Seiten mal Höhe.",
             ),
             L("The height is always perpendicular to the base.", "Die Höhe steht immer senkrecht auf der Grundseite."),

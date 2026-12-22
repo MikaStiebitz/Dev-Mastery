@@ -54,6 +54,17 @@ function fractionOf(value: number): string {
     return String(value);
 }
 
+/** A fraction answer; when its decimals never end (thirds, sixths ...), a rounded one counts too. */
+function exactOrRounded(answer: string) {
+    const q = Number(answer.split("/")[1] ?? 1);
+    const rounds = 1000 % q !== 0;
+    return {
+        field: { answer, ...(rounds && { tol: 0.00051 }) },
+        en: rounds ? " Give a fraction or round to three decimals." : "",
+        de: rounds ? " Gib einen Bruch an oder runde auf drei Nachkommastellen." : "",
+    };
+}
+
 /** LaTeX for a polynomial whose coefficients may be fractions. */
 function polyTex(coefficients: readonly number[], variable = "x"): string {
     const degree = coefficients.length - 1;
@@ -92,14 +103,25 @@ export const CALCULUS: readonly Level[] = [
         ),
         lesson: [
             {
-                type: "math",
-                tex: ["\\text{arithmetic: } a_n = a_1 + (n - 1)d", "\\text{geometric: } a_n = a_1 \\cdot q^{n-1}"],
+                type: "table",
+                head: [L("Sequence", "Folge"), L("Term number $n$", "Glied Nummer $n$")],
+                rows: [
+                    [L("arithmetic: always add $d$", "arithmetisch: immer $d$ dazu"), "$a_n = a_1 + (n - 1)d$"],
+                    [L("geometric: always times $q$", "geometrisch: immer mal $q$"), "$a_n = a_1 \\cdot q^{n-1}$"],
+                ],
             },
             {
                 type: "text",
                 text: L(
                     "A sequence **converges** to the limit $a$ when its terms get arbitrarily close to $a$ and stay there: $\\lim_{n \\to \\infty} \\frac{1}{n} = 0$. A geometric sequence converges to 0 when $|q| < 1$.",
                     "Eine Folge **konvergiert** gegen den Grenzwert $a$, wenn ihre Glieder $a$ beliebig nahe kommen und dort bleiben: $\\lim_{n \\to \\infty} \\frac{1}{n} = 0$. Eine geometrische Folge konvergiert gegen 0, wenn $|q| < 1$.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "A **series** adds up the terms of a sequence, and $\\sum_{k=0}^{\\infty}$ means: add them all, for $k = 0, 1, 2, \\ldots$ For $|q| < 1$ the geometric series has a finite sum: $\\sum_{k=0}^{\\infty} a \\cdot q^k = \\frac{a}{1 - q}$.",
+                    "Eine **Reihe** summiert die Glieder einer Folge, und $\\sum_{k=0}^{\\infty}$ heißt: alle addieren, für $k = 0, 1, 2, \\ldots$ Für $|q| < 1$ hat die geometrische Reihe eine endliche Summe: $\\sum_{k=0}^{\\infty} a \\cdot q^k = \\frac{a}{1 - q}$.",
                 ),
             },
             {
@@ -158,13 +180,14 @@ export const CALCULUS: readonly Level[] = [
                 const b = rng.int(1, 5);
                 const c = rng.int(-9, 9);
                 const d = rng.int(-9, 9);
+                const value = exactOrRounded(fracInput(a, b));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.`,
-                        `Berechne $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.`,
+                        `Calculate $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.${value.en}`,
+                        `Berechne $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.${value.de}`,
                     ),
-                    fields: [{ answer: fracInput(a, b) }],
+                    fields: [value.field],
                     explain: L(
                         `Same degree: the ratio of the leading coefficients, $${fracTex(a, b)}$.`,
                         `Gleicher Grad: das Verhältnis der Leitkoeffizienten, $${fracTex(a, b)}$.`,
@@ -244,13 +267,14 @@ export const CALCULUS: readonly Level[] = [
             gen("geometric-series", rng => {
                 const a = rng.int(2, 9);
                 const q = rng.pick([0.5, 0.25, 0.2, 0.1, -0.5, 0.75]);
+                const value = exactOrRounded(fractionOf(a / (1 - q)));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.`,
-                        `Berechne $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.`,
+                        `Calculate $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.${value.en}`,
+                        `Berechne $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.${value.de}`,
                     ),
-                    fields: [{ answer: fractionOf(a / (1 - q)) }],
+                    fields: [value.field],
                     explain: L(
                         `$|q| < 1$, so the series has the sum $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
                         `$|q| < 1$, also hat die Reihe die Summe $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
@@ -286,7 +310,7 @@ export const CALCULUS: readonly Level[] = [
                     ],
                 },
                 caption: L(
-                    "Blue: $\\frac{x^2 - 4}{x - 2}$ has a removable gap at 2 (limit 4). Red: a pole at 4.",
+                    "Yellow: $\\frac{x^2 - 4}{x - 2}$ has a removable gap at 2 (limit 4). Red: a pole at 4.",
                     "Gelb: $\\frac{x^2 - 4}{x - 2}$ hat bei 2 eine hebbare Lücke (Grenzwert 4). Rot: eine Polstelle bei 4.",
                 ),
             },
@@ -373,7 +397,7 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     fields: [{ label: "$c =$", answer: right - a, form: "integer" }],
                     explain: L(
-                        `Both pieces must meet at $x = ${a}$: $${a}^2 = ${a} + c$, so $c = ${right - a}$.`,
+                        `Both pieces must meet at $x = ${a}$: $${paren(a)}^2 = ${a} + c$, so $c = ${right - a}$.`,
                         `Beide Teile müssen sich bei $x = ${a}$ treffen: $${paren(a)}^2 = ${a} + c$, also $c = ${right - a}$.`,
                     ),
                 };
@@ -870,13 +894,14 @@ export const CALCULUS: readonly Level[] = [
                 let x0 = rng.int(-2, 2);
                 while (polyAt(polyDiff(f), x0) === 0) x0 += 1;
                 const m = polyAt(polyDiff(f), x0);
+                const value = exactOrRounded(fracInput(-1, m));
                 return {
                     kind: "number",
                     prompt: L(
-                        `What slope has the normal to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$?`,
-                        `Welche Steigung hat die Normale an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$?`,
+                        `What slope has the normal to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$?${value.en}`,
+                        `Welche Steigung hat die Normale an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$?${value.de}`,
                     ),
-                    fields: [{ label: "$m_n =$", answer: fracInput(-1, m) }],
+                    fields: [{ label: "$m_n =$", ...value.field }],
                     explain: L(
                         `The tangent has slope $f'(${x0}) = ${m}$. The normal is perpendicular to it: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, m)}$`,
                         `Die Tangente hat die Steigung $f'(${x0}) = ${m}$. Die Normale steht senkrecht dazu: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, m)}$`,
@@ -1327,13 +1352,14 @@ export const CALCULUS: readonly Level[] = [
                 const b = a + rng.int(1, 3);
                 const F = polyIntegrate(f);
                 const value = polyAt(F, b) - polyAt(F, a);
+                const answer = exactOrRounded(fractionOf(value));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.`,
-                        `Berechne $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.`,
+                        `Calculate $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.${answer.en}`,
+                        `Berechne $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.${answer.de}`,
                     ),
-                    fields: [{ answer: fractionOf(value) }],
+                    fields: [answer.field],
                     explain: L(
                         `$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
                         `$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
@@ -1343,11 +1369,12 @@ export const CALCULUS: readonly Level[] = [
             gen("area-split", rng => {
                 const r = rng.int(1, 3);
                 const value = (2 * r ** 3) / 3 + (2 * r ** 3) / 3;
+                const answer = exactOrRounded(fractionOf(value));
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the area between $f(x) = x^2 - ${r * r}$ and the x-axis, between its two zeros?`,
-                        `Wie groß ist die Fläche zwischen $f(x) = x^2 - ${r * r}$ und der x-Achse zwischen den beiden Nullstellen?`,
+                        `What is the area between $f(x) = x^2 - ${r * r}$ and the x-axis, between its two zeros?${answer.en}`,
+                        `Wie groß ist die Fläche zwischen $f(x) = x^2 - ${r * r}$ und der x-Achse zwischen den beiden Nullstellen?${answer.de}`,
                     ),
                     figure: {
                         view: [-r - 2, r + 2, -r * r - 1, 4],
@@ -1356,7 +1383,7 @@ export const CALCULUS: readonly Level[] = [
                             { kind: "fn", expr: `x^2 - ${r * r}`, tone: "cyan" },
                         ],
                     },
-                    fields: [{ answer: fractionOf(value) }],
+                    fields: [answer.field],
                     explain: L(
                         `Zeros $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
                         `Nullstellen $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
@@ -1365,11 +1392,12 @@ export const CALCULUS: readonly Level[] = [
             }),
             gen("between", rng => {
                 const a = rng.int(1, 4);
+                const answer = exactOrRounded(fractionOf(a ** 3 / 6));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate the area enclosed by $f(x) = ${lead(a)}x$ and $g(x) = x^2$.`,
-                        `Berechne die Fläche, die $f(x) = ${lead(a)}x$ und $g(x) = x^2$ einschließen.`,
+                        `Calculate the area enclosed by $f(x) = ${lead(a)}x$ and $g(x) = x^2$.${answer.en}`,
+                        `Berechne die Fläche, die $f(x) = ${lead(a)}x$ und $g(x) = x^2$ einschließen.${answer.de}`,
                     ),
                     figure: {
                         view: [-1, a + 1, -1, a * a + 1],
@@ -1379,7 +1407,7 @@ export const CALCULUS: readonly Level[] = [
                             { kind: "fn", expr: "x^2", tone: "coral" },
                         ],
                     },
-                    fields: [{ answer: fractionOf(a ** 3 / 6) }],
+                    fields: [answer.field],
                     explain: L(
                         `They meet where $${lead(a)}x = x^2$, at $0$ and $${a}$. In between the line is on top: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
                         `Sie schneiden sich, wo $${lead(a)}x = x^2$ gilt, bei $0$ und $${a}$. Dazwischen liegt die Gerade oben: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
@@ -1582,13 +1610,14 @@ export const CALCULUS: readonly Level[] = [
             }),
             gen("definite-sub", rng => {
                 const k = rng.int(2, 3);
+                const answer = exactOrRounded(fractionOf((k * (2 ** (k + 1) - 1)) / (k + 1)));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.`,
-                        `Berechne $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.`,
+                        `Calculate $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.${answer.en}`,
+                        `Berechne $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.${answer.de}`,
                     ),
-                    fields: [{ answer: fractionOf((k * (2 ** (k + 1) - 1)) / (k + 1)) }],
+                    fields: [answer.field],
                     explain: L(
                         `$u = x^2 + 1$, $du = 2x\\,dx$. The limits change with it: $x = 0$ gives $u = 1$, $x = 1$ gives $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
                         `$u = x^2 + 1$, $du = 2x\\,dx$. Die Grenzen ändern sich mit: $x = 0$ ergibt $u = 1$, $x = 1$ ergibt $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,

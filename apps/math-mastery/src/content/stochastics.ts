@@ -88,8 +88,12 @@ export const STOCHASTICS: readonly Level[] = [
             gen("missing", rng => {
                 const n = rng.int(3, 5);
                 const mean = rng.int(5, 15);
-                const values = Array.from({ length: n }, () => rng.int(1, 20));
-                const missing = mean * (n + 1) - values.reduce((a, b) => a + b, 0);
+                const draw = () => Array.from({ length: n }, () => rng.int(1, 20));
+                const last = (list: number[]) => mean * (n + 1) - list.reduce((a, b) => a + b, 0);
+                let values = draw();
+                // The missing value is a mark like the others: 1 to 20.
+                while (last(values) < 1 || last(values) > 20) values = draw();
+                const missing = last(values);
                 return {
                     kind: "number",
                     prompt: L(
@@ -534,6 +538,10 @@ export const STOCHASTICS: readonly Level[] = [
                     ],
                     [L("$k$ times one of $n$, with repeats", "$k$-mal eins von $n$, mit Wiederholung"), "$n^k$"],
                 ],
+                caption: L(
+                    "$n! = 1 \\cdot 2 \\cdot \\ldots \\cdot n$ is read “n factorial”.",
+                    "$n! = 1 \\cdot 2 \\cdot \\ldots \\cdot n$ liest man „n Fakultät“.",
+                ),
             },
             {
                 type: "example",
@@ -666,6 +674,13 @@ export const STOCHASTICS: readonly Level[] = [
                 ),
             },
             {
+                type: "text",
+                text: L(
+                    "$A \\cap B$ means that both happen. $A$ and $B$ are **independent** when $P(A \\cap B) = P(A) \\cdot P(B)$: knowing one tells you nothing about the other.",
+                    "$A \\cap B$ heißt: Beides tritt ein. $A$ und $B$ sind **unabhängig**, wenn $P(A \\cap B) = P(A) \\cdot P(B)$: Das eine verrät nichts über das andere.",
+                ),
+            },
+            {
                 type: "table",
                 head: ["", "$B$", "$\\bar{B}$", L("total", "gesamt")],
                 rows: [
@@ -697,10 +712,10 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In a survey, ${ab} people do sport (A) and eat healthily (B), ${anb} do sport but don't eat healthily, ${nab} eat healthily without sport, ${nanb} do neither. What is $P(A \\mid B)$?`,
-                        `In einer Umfrage treiben ${ab} Personen Sport (A) und ernähren sich gesund (B), ${anb} treiben Sport ohne gesunde Ernährung, ${nab} ernähren sich gesund ohne Sport, ${nanb} tun keins von beidem. Wie groß ist $P(A \\mid B)$?`,
+                        `In a survey, ${ab} people do sport (A) and eat healthily (B), ${anb} do sport but don't eat healthily, ${nab} eat healthily without sport, ${nanb} do neither. What is $P(A \\mid B)$? Give a fraction or round to three decimals.`,
+                        `In einer Umfrage treiben ${ab} Personen Sport (A) und ernähren sich gesund (B), ${anb} treiben Sport ohne gesunde Ernährung, ${nab} ernähren sich gesund ohne Sport, ${nanb} tun keins von beidem. Wie groß ist $P(A \\mid B)$? Gib einen Bruch an oder runde auf drei Nachkommastellen.`,
                     ),
-                    fields: [{ label: "$P(A \\mid B) =$", answer: fracInput(ab, b) }],
+                    fields: [{ label: "$P(A \\mid B) =$", answer: fracInput(ab, b), tol: 0.00051 }],
                     explain: L(
                         `Among the ${b} who eat healthily, ${ab} do sport: $${fracTex(ab, b)}$`,
                         `Unter den ${b}, die sich gesund ernähren, treiben ${ab} Sport: $${fracTex(ab, b)}$`,

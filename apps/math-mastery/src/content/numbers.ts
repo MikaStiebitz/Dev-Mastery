@@ -190,7 +190,7 @@ export const NUMBERS: readonly Level[] = [
                 head: [L("Step", "Schritt"), L("What", "Was")],
                 rows: [
                     ["$1$", L("Brackets $(\\,)$", "Klammern $(\\,)$")],
-                    ["$2$", L("Powers $a^n$", "Potenzen $a^n$")],
+                    ["$2$", L("Powers, like $3^2 = 3 \\cdot 3$", "Potenzen, etwa $3^2 = 3 \\cdot 3$")],
                     ["$3$", L("$\\cdot$ and $:$, left to right", "$\\cdot$ und $:$, von links nach rechts")],
                     ["$4$", L("$+$ and $-$, left to right", "$+$ und $-$, von links nach rechts")],
                 ],
@@ -435,6 +435,13 @@ export const NUMBERS: readonly Level[] = [
                 ),
             },
             {
+                type: "text",
+                text: L(
+                    "$2^3$ is short for $2 \\cdot 2 \\cdot 2$: the small raised number says how often the factor appears, so $3^1 = 3$, and $3^0 = 1$ means it does not appear at all.",
+                    "$2^3$ ist die Kurzform für $2 \\cdot 2 \\cdot 2$: Die kleine hochgestellte Zahl sagt, wie oft der Faktor vorkommt, also $3^1 = 3$, und $3^0 = 1$ heißt, er kommt gar nicht vor.",
+                ),
+            },
+            {
                 type: "math",
                 tex: [
                     "360 = 2 \\cdot 180 = 2 \\cdot 2 \\cdot 90 = 2 \\cdot 2 \\cdot 2 \\cdot 45",
@@ -445,8 +452,8 @@ export const NUMBERS: readonly Level[] = [
                 type: "note",
                 tone: "tip",
                 text: L(
-                    "To test whether $n$ is prime, you only need to try primes up to $\\sqrt{n}$. For $97$: $2, 3, 5, 7$ do not divide it, and $11^2 > 97$, so $97$ is prime.",
-                    "Um zu prüfen, ob $n$ prim ist, reichen Primzahlen bis $\\sqrt{n}$. Bei $97$: $2, 3, 5, 7$ teilen nicht, und $11^2 > 97$, also ist $97$ prim.",
+                    "To test whether $n$ is prime, you only need to try primes up to $\\sqrt{n}$, the number that times itself gives $n$. For $97$: $2, 3, 5, 7$ do not divide it, and $11 \\cdot 11 > 97$, so $97$ is prime.",
+                    "Um zu prüfen, ob $n$ prim ist, reichen Primzahlen bis $\\sqrt{n}$, der Zahl, die mit sich selbst malgenommen $n$ ergibt. Bei $97$: $2, 3, 5, 7$ teilen nicht, und $11 \\cdot 11 > 97$, also ist $97$ prim.",
                 ),
             },
         ],
