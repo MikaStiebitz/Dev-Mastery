@@ -151,31 +151,41 @@ export function DifficultySelector({ isOpen, onClose, isInitialSelection = false
                                 tabIndex={isSelected ? 0 : -1}
                                 onKeyDown={event => handleOptionKeyDown(event, index)}
                                 onClick={() => setSelectedDifficulty(diff.id)}
-                                className={`gm-inset focus-visible:outline-gm-cyan flex cursor-pointer flex-col gap-3 p-4 text-start transition-[border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out-expo)] focus-visible:outline-3 focus-visible:outline-offset-2 ${optionClasses(
+                                // Below `md` the three are compact rows, so all of them and the start button
+                                // fit on a phone; only the chosen one lists its topics there.
+                                className={`gm-inset focus-visible:outline-gm-cyan grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 p-3 text-start transition-[border-color,background-color,box-shadow] duration-200 ease-[var(--ease-out-expo)] focus-visible:outline-3 focus-visible:outline-offset-2 md:flex md:flex-col md:items-stretch md:gap-3 md:p-4 ${optionClasses(
                                     isSelected,
                                 )}`}>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-3xl leading-none sm:text-4xl" aria-hidden="true">
+                                <div className="contents md:flex md:items-center md:justify-between md:gap-2">
+                                    <span
+                                        className="col-start-1 row-span-2 row-start-1 text-3xl leading-none sm:text-4xl"
+                                        aria-hidden="true">
                                         {diff.icon}
                                     </span>
                                     {isSelected ? (
-                                        <span className="border-gm-lime-edge bg-gm-lime text-gm-void inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2">
+                                        <span className="border-gm-lime-edge bg-gm-lime text-gm-void col-start-3 row-span-2 row-start-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2">
                                             <Check className="h-4 w-4" aria-hidden="true" />
                                         </span>
                                     ) : (
-                                        <Circle className="text-gm-ink-dim h-7 w-7 shrink-0" aria-hidden="true" />
+                                        <Circle
+                                            className="text-gm-ink-dim col-start-3 row-span-2 row-start-1 h-7 w-7 shrink-0"
+                                            aria-hidden="true"
+                                        />
                                     )}
                                 </div>
 
-                                <h3 className="text-gm-ink text-lg font-bold [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                                <h3 className="text-gm-ink col-start-2 row-start-1 text-lg font-bold [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                                     {t(`difficulty.${diff.id}`)}
                                 </h3>
 
-                                <p className="text-gm-ink-soft text-sm leading-relaxed">
+                                <p className="text-gm-ink-soft col-start-2 row-start-2 text-sm leading-snug md:leading-relaxed">
                                     {t(`difficulty.${diff.id}.description`)}
                                 </p>
 
-                                <div className="flex flex-1 flex-col gap-2">
+                                <div
+                                    className={`col-span-3 mt-2 flex flex-1 flex-col gap-2 md:mt-0 ${
+                                        isSelected ? "" : "max-md:hidden"
+                                    }`}>
                                     <p className="text-gm-ink-dim text-xs font-semibold">
                                         {t("difficulty.topicsCovered")}:
                                     </p>
@@ -190,7 +200,7 @@ export function DifficultySelector({ isOpen, onClose, isInitialSelection = false
                                     </div>
                                 </div>
 
-                                <p className="text-gm-ink-dim text-xs">
+                                <p className="text-gm-ink-dim text-xs max-md:hidden">
                                     {t("difficulty.maxPoints")}: <span className="text-gm-gold">{diff.maxPoints}</span>
                                 </p>
                             </button>
@@ -198,7 +208,10 @@ export function DifficultySelector({ isOpen, onClose, isInitialSelection = false
                     })}
                 </div>
 
-                <DialogFooter hidden={quizRunning}>
+                {/* On a phone the confirm button stays in reach while the choices above it scroll. */}
+                <DialogFooter
+                    hidden={quizRunning}
+                    className="bg-gm-night max-sm:sticky max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pt-3 max-sm:pb-5">
                     {!isInitialSelection && (
                         <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
                             {t("difficulty.cancel")}

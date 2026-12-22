@@ -288,6 +288,14 @@
 
 /* Keyboard focus, everywhere, in one place. */
 @layer base {
+    /*
+     * A grid with no column template at this width gets one column that may shrink: without this the
+     * implicit column is as wide as its widest line (a code block, a formula) and the page scrolls
+     * sideways on a phone. Any grid-cols-* or auto-cols-* utility still wins.
+     */
+    :where(.grid) {
+        grid-auto-columns: minmax(0, 1fr);
+    }
     :focus-visible {
         outline: 3px solid var(--color-gm-cyan);
         outline-offset: 2px;

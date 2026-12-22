@@ -35,7 +35,7 @@ export function LegalShell({
 }) {
     return (
         <div className="mx-auto w-full max-w-3xl px-4 pt-10 pb-24 sm:px-6 sm:pt-14">
-            <h1 className="font-display text-gm-ink text-[clamp(2rem,6vw,3rem)] leading-[1.05] text-balance">
+            <h1 className="font-display text-gm-ink text-[clamp(1.75rem,7.5vw,3rem)] leading-[1.05] text-balance break-words hyphens-auto">
                 {title}
             </h1>
             <p className="text-gm-ink-dim mt-3 text-sm">{updated}</p>

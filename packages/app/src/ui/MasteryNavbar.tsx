@@ -206,7 +206,7 @@ export function MasteryNavbar({
 
 function XpChip({ text, title, href, link: Link }: { text: string; title?: string; href?: string; link: LinkLike }) {
     const className =
-        "text-gm-gold sm:border-gm-gold-edge sm:bg-gm-night focus-visible:outline-gm-cyan flex shrink-0 items-center px-1 text-xs font-bold whitespace-nowrap tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 max-[359px]:hidden sm:h-10 sm:rounded-full sm:border-2 sm:px-3";
+        "text-gm-gold sm:border-gm-gold-edge sm:bg-gm-night focus-visible:outline-gm-cyan flex h-10 shrink-0 items-center px-1 text-xs font-bold whitespace-nowrap tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 max-[359px]:hidden sm:rounded-full sm:border-2 sm:px-3";
     return href ? (
         <Link href={href} title={title} className={`${className} hover:text-gm-ink`}>
             {text}
