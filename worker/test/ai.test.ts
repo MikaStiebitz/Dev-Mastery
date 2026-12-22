@@ -118,6 +118,28 @@ describe("where the learner is and how they are doing", () => {
         expect(content).toContain("practise next");
     });
 
+    it("quizzes on the level's idea inside a level, on the progress elsewhere, never cached", () => {
+        expect(parseAiRequest({ app: "sql", mode: "quiz" })).toBeNull();
+        const inLevel = parseAiRequest({ app: "sql", mode: "quiz", page, progress })!;
+        expect(inLevel.progress).toBe(progress);
+        expect(isCacheable(inLevel)).toBe(false);
+        const levelAsk = buildMessages(inLevel)[1]!.content;
+        expect(levelAsk).toContain("the idea this level practises");
+        expect(levelAsk).toContain("never ask for what I have to enter");
+        expect(levelAsk).toContain("wait for mine");
+
+        const fromProgress = parseAiRequest({ app: "sql", mode: "quiz", progress })!;
+        expect(fromProgress.page).toBeNull();
+        const progressAsk = buildMessages(fromProgress)[1]!.content;
+        expect(progressAsk).toContain("[Left join](/sql/levels/left-join/)");
+        expect(progressAsk).toContain("levels I have done");
+        expect(systemPrompt(fromProgress)).toContain("quiz question and my next message answers it");
+        // The quiz request is our English instruction, so the answer follows the app's language, not it.
+        const german = parseAiRequest({ app: "sql", mode: "quiz", language: "de", progress })!;
+        expect(systemPrompt(german)).toContain("Always answer in German");
+        expect(systemPrompt(german)).not.toContain("language the learner writes in");
+    });
+
     it("sends nothing personal with a shared explanation", async () => {
         const explain = parseAiRequest({ app: "sql", mode: "explain", page, progress })!;
         expect(explain.progress).toBe("");
