@@ -28,8 +28,9 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
 import type { TranslationKey } from "~/translations/en";
 
-/** The apps with a Pro course, in the cabinet's order. Git and SQL have none. */
+/** The apps with a Pro course, in the cabinet's order. SQL has none. */
 const PRO_APPS: Readonly<Record<string, TranslationKey>> = {
+    git: "pro.app.git",
     terminal: "pro.app.terminal",
     python: "pro.app.python",
     rust: "pro.app.rust",
@@ -262,7 +263,7 @@ export function ProPage() {
                     {apps.map(app => (
                         <li key={app.id} className={`${app.palette} h-full`}>
                             <a
-                                href={app.path}
+                                href={app.id === "git" ? `${app.path}github/` : app.path}
                                 className="gm-panel pro-lift group focus-visible:outline-gm-cyan flex h-full items-start gap-3 p-4 focus-visible:outline-2 focus-visible:outline-offset-2">
                                 <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 transition-transform duration-200 group-hover:-rotate-6 motion-reduce:transition-none">
                                     <AppIcon name={app.icon} className="h-5 w-5" />

@@ -169,7 +169,7 @@ const common = {
     "common.copied": "Kopyalandı",
     "sponsor.action": "Destek ol",
     "sponsor.title": "GitMastery'yi ücretsiz tut",
-    "sponsor.lead": "Reklam yok, hesap yok, ödeme duvarı yok. Sponsorlar böyle kalması için faturaları ödüyor.",
+    "sponsor.lead": "Reklam yok, hesap gerekmiyor. Sponsorlar böyle kalması için faturaları ödüyor.",
     "sponsor.hosting": "Alan adını ve sunucuları ayakta tutar",
     "sponsor.development": "Yeni bölümleri, mini oyunları ve düzeltmeleri finanse eder",
     "sponsor.openSource": "Her satırı GitHub'da okunabilir tutar",
@@ -380,6 +380,12 @@ const common = {
     "notFound.title": "Sayfa bulunamadı",
     "notFound.text": "Bu yol depoda yok. Bağlantı eski olabilir ya da içinde bir yazım hatası vardır.",
     "notFound.home": "Ana sayfaya dön",
+    "nav.github": "GitHub kursu",
+    "home.github.kicker": "Yeni: Pro kursu",
+    "home.github.title": "GitHub ve Actions",
+    "home.github.text":
+        "Simüle edilmiş bir GitHub'da pull request, kod incelemesi, dal koruması ve kendi CI hatların. İlk üç ders ücretsiz.",
+    "home.github.cta": "Kursa git",
 };
 
 export default common;

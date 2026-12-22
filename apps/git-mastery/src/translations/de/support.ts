@@ -7,12 +7,12 @@ const support = {
     // The firm ask: a dialog on the home page
     "support.nudge.title": "Gefällt dir GitMastery?",
     "support.nudge.body.early":
-        "Du hast schon {count} Level gelöst, ohne Werbung, ohne Konto und ohne Bezahlschranke. Domain, Server und Entwicklung kosten trotzdem Geld und Zeit, und die trägt ein einzelner Entwickler. Sponsoring ist das Einzige, was GitMastery kostenlos hält.",
+        "Du hast schon {count} Level gelöst, ohne Werbung und ohne Konto. Domain, Server und Entwicklung kosten trotzdem Geld und Zeit, und die trägt ein einzelner Entwickler. Sponsoring ist das Einzige, was GitMastery kostenlos hält.",
     "support.nudge.body.late":
         "{count} Level gelöst, stark! Damit GitMastery für alle kostenlos bleibt, brauchen Domain, Server und neue Level Rückhalt. Schon ein Kaffee im Monat hält das Projekt am Laufen.",
     "support.nudge.later": "Später erinnern",
     "support.nudge.already": "Ich unterstütze schon",
-    "support.nudge.note": "Lerne einfach weiter: GitMastery bleibt komplett kostenlos, mit oder ohne Sponsoring.",
+    "support.nudge.note": "Lerne einfach weiter: Die Git-Kurse bleiben kostenlos, mit oder ohne Sponsoring.",
 
     // The small ask under a solved level
     "support.card.title": "GitMastery bleibt nur mit Sponsoren kostenlos",

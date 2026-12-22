@@ -47,6 +47,7 @@ import { SeasonBanner } from "~/components/seasonal/SeasonBanner";
 import { CoinMultiplierMark } from "~/components/seasonal/CoinMultiplierMark";
 import { useCoinMultiplier } from "~/hooks/useSeasonalEvent";
 import { toStageKey } from "~/lib/stageIds";
+import { GitHubPromo } from "~/components/github/HomePromo";
 import type { DifficultyLevel } from "~/types";
 
 // Public files carry the basePath (the copy under the hub at devmastery.org/git is served from /git).
@@ -986,6 +987,8 @@ export default function Home() {
                         </ClientOnly>
                     </div>
                 </section>
+
+                <GitHubPromo />
 
                 {/* ── What's in the cartridge ──────────────────────────────── */}
                 <section className="container mx-auto px-4 py-24 sm:py-32">

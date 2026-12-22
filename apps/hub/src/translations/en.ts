@@ -44,7 +44,7 @@ export const en = {
     "support.github": "GitHub Sponsors",
     "support.coffee": "Buy me a coffee",
     "support.note":
-        "Entirely optional. Git and SQL Mastery and the beginner and advanced courses stay free either way.",
+        "Entirely optional. All Git and SQL levels and the beginner and advanced courses stay free either way.",
     "support.dialog.close": "Close",
     "support.redeem.toggle": "I already support: enter my code",
     "support.redeem.label": "Your supporter code",
@@ -190,8 +190,8 @@ export const en = {
         "Every level in Git and SQL Mastery and the first courses of every app stay free. Pro gives you an AI tutor for when you are stuck, opens the hardest courses and brings skins to every app. You pay once, no subscription.",
     "pro.highlight.ai.title": "AI tutor",
     "pro.highlight.ai.body": "Hints that fit your attempt, in every app",
-    "pro.highlight.courses.title": "9 pro courses",
-    "pro.highlight.courses.body": "The hardest course of each app, with its exam",
+    "pro.highlight.courses.title": "10 pro courses",
+    "pro.highlight.courses.body": "The hardest course of each app with its exam, and GitHub and Actions in Git",
     "pro.highlight.skins.title": "5 skins",
     "pro.highlight.skins.body": "They recolor every app",
     "pro.highlight.badge.title": "Supporter badge",
@@ -212,8 +212,9 @@ export const en = {
     "pro.ai.demo.question": "I ran git commit but it says: nothing added to commit.",
     "pro.ai.demo.answer":
         "Git only commits what is in the staging area. Run git status and look at the files listed in red. Which command moves them there?",
-    "pro.courses.title": "Pro courses in nine apps",
+    "pro.courses.title": "Pro courses in ten apps",
     "pro.courses.note": "The first levels of every pro course stay free, so you can try them first.",
+    "pro.app.git": "GitHub and Actions, from lesson 4",
     "pro.app.terminal": "Processes and scripts, from level 4, and its exam",
     "pro.app.python": "Python Pro, from level 4, and its exam",
     "pro.app.rust": "Systems Rust, from level 3, and its exam",
@@ -244,7 +245,7 @@ export const en = {
     "pro.faq.pay.a": "Checkout runs through Link, Stripe's payment service. We never see your card details.",
     "pro.faq.free.q": "Does Git Mastery stay free?",
     "pro.faq.free.a":
-        "Yes. Every level of Git and SQL Mastery stays free. There, only the tutor and the skins are Pro.",
+        "Yes. Every Git and SQL level stays free. Only the extra course GitHub and Actions is Pro from lesson 4, plus the tutor and the skins.",
     "pro.cta.title": "Ready?",
     "pro.cta.body":
         "With Pro you get the tutor and the hardest courses, and you help new apps and levels get built here.",

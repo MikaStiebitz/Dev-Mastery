@@ -101,7 +101,16 @@ function PerkList({ t }: { t: AccountServices["t"] }) {
  * What a locked pro level shows instead of itself: what Pro is, a link to get it, and a way to sign
  * in for someone who already bought it on another device.
  */
-export function ProLock({ className, href }: { className?: string; href?: string }) {
+export function ProLock({
+    className,
+    href,
+    onSignIn,
+}: {
+    className?: string;
+    href?: string;
+    /** Opens an app's own sign-in, where it does not use the shared account dialog (Git Mastery). */
+    onSignIn?: () => void;
+}) {
     const services = useOptionalAccountServices();
     const dialog = useOptionalAccountDialog();
     const titleId = useId();
@@ -132,8 +141,8 @@ export function ProLock({ className, href }: { className?: string; href?: string
                         {t("proUnlock")}
                     </a>
                 </Button>
-                {!signedIn && services.enabled && dialog && (
-                    <Button type="button" variant="ghost" onClick={() => dialog.openAccount()}>
+                {!signedIn && services.enabled && (onSignIn || dialog) && (
+                    <Button type="button" variant="ghost" onClick={onSignIn ?? (() => dialog?.openAccount())}>
                         {t("proHaveIt")}
                     </Button>
                 )}
@@ -154,7 +163,9 @@ export function ProGate({
     className,
     href,
     frame,
+    onSignIn,
 }: {
+    onSignIn?: () => void;
     /** Is this level (or exam) a pro one? A free one renders straight through. */
     locked: boolean;
     children: ReactNode;
@@ -170,7 +181,7 @@ export function ProGate({
     if (!locked || pro || shop.open === false) return <>{children}</>;
     const decided = mounted && (shop.settled || shop.open === true);
     const body = decided ? (
-        <ProLock className={className} href={href} />
+        <ProLock className={className} href={href} onSignIn={onSignIn} />
     ) : (
         <div className="min-h-[40vh]" aria-busy="true" />
     );

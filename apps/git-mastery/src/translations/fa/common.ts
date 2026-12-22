@@ -166,8 +166,7 @@ const common = {
     "common.copied": "کپی شد",
     "sponsor.action": "حمایت",
     "sponsor.title": "GitMastery را رایگان نگه دارید",
-    "sponsor.lead":
-        "بدون تبلیغ، بدون حساب کاربری، بدون پرداخت اجباری. حامیان هزینه‌ها را می‌پردازند تا همین‌طور بماند.",
+    "sponsor.lead": "بدون تبلیغ و بدون نیاز به حساب کاربری. حامیان هزینه‌ها را می‌پردازند تا همین‌طور بماند.",
     "sponsor.hosting": "دامنه و سرورها را سرپا نگه می‌دارد",
     "sponsor.development": "هزینه مراحل تازه، بازی‌های کوچک و رفع اشکال را تأمین می‌کند",
     "sponsor.openSource": "همه کد را روی گیت‌هاب قابل مشاهده نگه می‌دارد",
@@ -378,6 +377,12 @@ const common = {
     "notFound.title": "صفحه پیدا نشد",
     "notFound.text": "این مسیر در مخزن وجود ندارد. شاید پیوند قدیمی باشد یا اشتباه تایپی داشته باشد.",
     "notFound.home": "بازگشت به صفحهٔ اصلی",
+    "nav.github": "دوره GitHub",
+    "home.github.kicker": "جدید: دوره Pro",
+    "home.github.title": "GitHub و Actions",
+    "home.github.text":
+        "Pull request، بازبینی کد، محافظت از شاخه و خط لوله CI خودت روی یک GitHub شبیه‌سازی‌شده. سه درس اول رایگان است.",
+    "home.github.cta": "رفتن به دوره",
 };
 
 export default common;
