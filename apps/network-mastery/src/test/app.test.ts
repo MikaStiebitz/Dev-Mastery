@@ -161,6 +161,8 @@ describe("the drills", () => {
         const round = rounds[0]!;
         expect(subnetFieldCorrect("prefix", round, String(round.prefix))).toBe(true);
         expect(subnetFieldCorrect("network", round, "1.2.3.4")).toBe(false);
+        // A dot inside a small host count is a different number, not a thousands separator.
+        expect(subnetFieldCorrect("hosts", round, subnetAnswer("hosts", round).split("").join("."))).toBe(false);
     });
 
     it("binary rounds accept the answer with or without spaces", () => {

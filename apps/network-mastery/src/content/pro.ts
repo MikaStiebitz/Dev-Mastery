@@ -16,7 +16,7 @@ import { l, q, qm, same } from "./l";
 import type { CourseContent } from "./types";
 import { resolveName } from "~/lib/net/host";
 import { parseIp } from "~/lib/net/ip";
-import { analyze } from "~/lib/net/sim";
+import { analyze, evaluateAcl } from "~/lib/net/sim";
 import { cloud, link, pc, router, server, switch2 } from "~/lib/net/scenario";
 
 /**
@@ -273,8 +273,8 @@ export const PRO: CourseContent = {
                     hosts: { PC1: { dhcp: true }, PC2: { dhcp: true }, SRV1: { ip: "10.0.0.80/24", gateway: "10.0.0.1" } },
                 },
                 goals: [
-                    dhcpAddress("pc1", l("PC1 has a DHCP address in `192.168.20.0/24`.", "PC1 hat eine DHCP-Adresse in `192.168.20.0/24`."), "PC1", "192.168.20.0/24"),
-                    dhcpAddress("pc2", l("PC2 too.", "PC2 auch."), "PC2", "192.168.20.0/24"),
+                    dhcpAddress("pc1", l("PC1 has a DHCP address in `192.168.20.0/24` from HQ.", "PC1 hat eine DHCP-Adresse in `192.168.20.0/24` von der Zentrale."), "PC1", "192.168.20.0/24", "HQ"),
+                    dhcpAddress("pc2", l("PC2 too.", "PC2 auch."), "PC2", "192.168.20.0/24", "HQ"),
                     pings("server", l("PC1 reaches the HQ server.", "PC1 erreicht den Server der Zentrale."), "PC1", "SRV1"),
                 ],
                 hints: [
@@ -377,7 +377,15 @@ export const PRO: CourseContent = {
                     noPing("guests", l("PC2 (guests) cannot reach the server.", "PC2 (Gäste) erreicht den Server nicht."), "PC2", "SRV1"),
                     pings("office", l("PC1 (office) still reaches the server.", "PC1 (Büro) erreicht den Server weiterhin."), "PC1", "SRV1"),
                     pings("printer", l("PC2 still reaches PC1.", "PC2 erreicht weiterhin PC1."), "PC2", "PC1"),
-                    configIs("placed", l("The ACL filters outbound on `g0/2` (towards the servers).", "Die ACL filtert ausgehend auf `g0/2` (Richtung Server)."), "R1", config => Boolean(config.interfaces["GigabitEthernet0/2"]?.accessGroup.out)),
+                    configIs("placed", l("A standard ACL for the whole guest LAN filters outbound on `g0/2` (towards the servers).", "Eine Standard-ACL für das ganze Gäste-LAN filtert ausgehend auf `g0/2` (Richtung Server)."), "R1", config => {
+                        const acl = config.acls[config.interfaces["GigabitEthernet0/2"]?.accessGroup.out ?? ""];
+                        return (
+                            acl?.type === "standard" &&
+                            ["192.168.2.1", "192.168.2.10", "192.168.2.200", "192.168.2.254"].every(
+                                source => !evaluateAcl(acl, { src: parseIp(source)!, dst: parseIp("10.0.0.80")!, protocol: "icmp" }).permit,
+                            )
+                        );
+                    }),
                 ],
                 hints: [
                     l("Two lines: deny the guest network with its wildcard, then permit everything else.", "Zwei Zeilen: das Gästenetz mit seiner Wildcard verbieten, dann alles andere erlauben."),
@@ -424,6 +432,17 @@ export const PRO: CourseContent = {
                     noPing("noping", l("PC1 can no longer ping `10.0.0.80`.", "PC1 kann `10.0.0.80` nicht mehr anpingen."), "PC1", "10.0.0.80"),
                     refused("nossh", l("SSH from PC1 to `10.0.0.80` is blocked.", "SSH von PC1 zu `10.0.0.80` ist gesperrt."), "PC1", "10.0.0.80", 22),
                     pings("files", l("PC1 still reaches `10.0.0.81`.", "PC1 erreicht `10.0.0.81` weiterhin."), "PC1", "10.0.0.81"),
+                    configIs("placed", l("A named extended ACL, inbound on `g0/0`, lets nothing but web traffic through to `10.0.0.80`.", "Eine benannte Extended-ACL, eingehend auf `g0/0`, lässt zu `10.0.0.80` nur Web-Verkehr durch."), "R1", config => {
+                        const acl = config.acls[config.interfaces["GigabitEthernet0/0"]?.accessGroup.in ?? ""];
+                        const web = { src: parseIp("192.168.1.10")!, dst: parseIp("10.0.0.80")! };
+                        return (
+                            acl?.type === "extended" &&
+                            acl.named &&
+                            !evaluateAcl(acl, { ...web, protocol: "icmp" }).permit &&
+                            [21, 22, 23, 25, 8080].every(port => !evaluateAcl(acl, { ...web, protocol: "tcp", port }).permit) &&
+                            !evaluateAcl(acl, { ...web, protocol: "udp", port: 53 }).permit
+                        );
+                    }),
                 ],
                 hints: [
                     l("`ip access-list extended WEB-ONLY`: two permit lines for tcp 80 and 443 to `host 10.0.0.80`, a deny for everything else to that host, and a final `permit ip any any`.", "`ip access-list extended WEB-ONLY`: zwei Permit-Zeilen für tcp 80 und 443 zu `host 10.0.0.80`, ein Deny für alles andere zu diesem Host und am Ende `permit ip any any`."),
@@ -544,7 +563,7 @@ export const PRO: CourseContent = {
                     pings("pc1", l("PC1 pings `198.51.100.10`.", "PC1 pingt `198.51.100.10`."), "PC1", "198.51.100.10"),
                     connects("pc2", l("PC2 opens `http://198.51.100.10`.", "PC2 öffnet `http://198.51.100.10`."), "PC2", "198.51.100.10", 80),
                     translated("table", l("EDGE has translations in its table (send real traffic).", "EDGE hat Einträge in der Übersetzungstabelle (schick echten Verkehr)."), "EDGE"),
-                    ran("show", l("Look at `show ip nat translations`.", "Schau dir `show ip nat translations` an."), "EDGE", /^(do\s+)?sh(o(w)?)?\s+ip\s+nat\s+tr/i),
+                    ran("show", l("Look at `show ip nat translations`.", "Schau dir `show ip nat translations` an."), "EDGE", /^show ip nat translations$/),
                 ],
                 hints: [
                     l("Three parts: mark `g0/0` inside and `g0/1` outside, an ACL for the office, and the NAT rule.", "Drei Teile: `g0/0` als inside und `g0/1` als outside markieren, eine ACL fürs Büro und die NAT-Regel."),
@@ -652,8 +671,8 @@ export const PRO: CourseContent = {
             exercise: {
                 kind: "lab",
                 scenario: l(
-                    "Admins should manage R1 from PC1 over SSH with the user `admin`, and Telnet must stop working. Set it up, then log in from PC1.",
-                    "Admins sollen R1 von PC1 aus per SSH mit dem Benutzer `admin` verwalten, und Telnet soll nicht mehr gehen. Richte es ein und melde dich dann von PC1 an.",
+                    "Admins should manage R1 from PC1 over SSH with the user `admin`, and Telnet must stop working. R1's enable secret is `Adm1n!`. Set it up, then log in from PC1.",
+                    "Admins sollen R1 von PC1 aus per SSH mit dem Benutzer `admin` verwalten, und Telnet soll nicht mehr gehen. Das Enable-Secret von R1 ist `Adm1n!`. Richte es ein und melde dich dann von PC1 an.",
                 ),
                 network: {
                     topology: { devices: [pc("PC1", 20, 20, "Admin PC"), router("R1", 70, 20)], links: [link("PC1", "eth0", "R1", "g0/0")] },
@@ -664,7 +683,7 @@ export const PRO: CourseContent = {
                     sshOnly("ssh", l("SSH is ready and the vty lines accept only SSH with local users.", "SSH ist bereit, und die vty-Lines nehmen nur SSH mit lokalen Benutzern an."), "R1"),
                     connects("port22", l("PC1 can connect to R1 on port 22.", "PC1 kann R1 auf Port 22 erreichen."), "PC1", "192.168.1.1", 22),
                     refused("telnet", l("Telnet (port 23) from PC1 is refused.", "Telnet (Port 23) von PC1 wird abgelehnt."), "PC1", "192.168.1.1", 23),
-                    ran("login", l("Log in from PC1 with `ssh -l admin 192.168.1.1`.", "Melde dich von PC1 mit `ssh -l admin 192.168.1.1` an."), "PC1", /^ssh\s/i),
+                    ran("login", l("Log in from PC1 with `ssh -l admin 192.168.1.1`.", "Melde dich von PC1 mit `ssh -l admin 192.168.1.1` an."), "PC1", /^ssh admin@R1$/),
                 ],
                 hints: [
                     l("Order matters: `ip domain-name lab.local` before `crypto key generate rsa modulus 2048`.", "Die Reihenfolge zählt: `ip domain-name lab.local` vor `crypto key generate rsa modulus 2048`."),
@@ -719,7 +738,7 @@ export const PRO: CourseContent = {
                         Array.from({ length: 22 }, (_, index) => `FastEthernet0/${index + 3}`).every(name => config.interfaces[name]?.shutdown),
                     ),
                     pings("works", l("PC1 still reaches PC2.", "PC1 erreicht PC2 weiterhin."), "PC1", "PC2"),
-                    ran("check", l("Check with `show port-security interface fa0/1`.", "Prüfe mit `show port-security interface fa0/1`."), "SW1", /^(do\s+)?sh(o(w)?)?\s+port-sec/i),
+                    ran("check", l("Check with `show port-security interface fa0/1`.", "Prüfe mit `show port-security interface fa0/1`."), "SW1", /^show port-security/),
                 ],
                 hints: [
                     l("Port security only works on a port set to `switchport mode access`.", "Port Security funktioniert nur auf einem Port mit `switchport mode access`."),
@@ -822,8 +841,8 @@ export const PRO: CourseContent = {
                         const result = resolveName(network, "PC1", "intranet.example");
                         return "ip" in result && result.ip === parseIp("10.0.0.80");
                     }),
-                    ran("nslookup", l("Test the name with `nslookup`.", "Teste den Namen mit `nslookup`."), "PC1", /^nslookup\s+intranet\.example/i),
-                    ran("curl", l("Open the page with `curl http://intranet.example`.", "Öffne die Seite mit `curl http://intranet.example`."), "PC1", /^curl\s+https?:\/\/intranet\.example/i),
+                    ran("nslookup", l("Test the name with `nslookup`.", "Teste den Namen mit `nslookup`."), "PC1", /^nslookup intranet\.example\.?$/),
+                    ran("curl", l("Open the page with `curl http://intranet.example`.", "Öffne die Seite mit `curl http://intranet.example`."), "PC1", /^curl intranet\.example$/),
                 ],
                 hints: [
                     l("Does `ping 10.0.0.80` work from PC1? And `nslookup intranet.example`? Compare.", "Klappt `ping 10.0.0.80` von PC1? Und `nslookup intranet.example`? Vergleiche."),
@@ -1078,8 +1097,8 @@ export const PRO: CourseContent = {
                 },
                 focus: "SW1",
                 explain: l(
-                    "Four layers, four faults: PC2 in the wrong VLAN, VLAN 10 missing from the trunk, OSPF passive on the only link between the routers, and a forgotten ACL. Bottom-up each one shows itself in a single `show` command. That is the whole method, and it scales to real networks.",
-                    "Vier Schichten, vier Fehler: PC2 im falschen VLAN, VLAN 10 fehlt auf dem Trunk, OSPF passiv auf der einzigen Leitung zwischen den Routern und eine vergessene ACL. Von unten nach oben zeigt sich jeder in einem einzigen `show`-Befehl. Das ist die ganze Methode, und sie trägt bis in echte Netze.",
+                    "Four faults on the way up: PC2 in the wrong VLAN and VLAN 10 missing from the trunk (layer 2), OSPF passive on the only link between the routers (layer 3), and a forgotten ACL. Bottom-up each one shows itself in a single `show` command. That is the whole method, and it scales to real networks.",
+                    "Vier Fehler von unten nach oben: PC2 im falschen VLAN und VLAN 10 fehlt auf dem Trunk (Schicht 2), OSPF passiv auf der einzigen Leitung zwischen den Routern (Schicht 3) und eine vergessene ACL. Von unten nach oben zeigt sich jeder in einem einzigen `show`-Befehl. Das ist die ganze Methode, und sie trägt bis in echte Netze.",
                 ),
             },
         },

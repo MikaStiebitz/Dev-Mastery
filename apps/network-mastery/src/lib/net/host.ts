@@ -74,6 +74,7 @@ export function hostCommand(network: Network, session: Session, input: string): 
             return { lines: [network.name(id)] };
         case "ipconfig": {
             const option = (words[1] ?? "").toLowerCase();
+            network.done(id, `ipconfig ${option}`.trim());
             if (option === "/release") return { lines: ["", "This simulator renews leases automatically. Use ipconfig /renew to see the current lease."] };
             const host = network.host(id);
             const lines = ["", "IP Configuration", ""];
@@ -148,6 +149,7 @@ export function hostCommand(network: Network, session: Session, input: string): 
             let received = 0;
             const reason = trip.there.reason;
             if (reason === "no-address" || reason === "no-gateway" || !linkUp) return { lines: [...lines, "PING: transmit failed. General failure."] };
+            if (trip.ok) network.done(id, `ping ${formatIp(dst)}`);
             for (let k = 0; k < count; k += 1) {
                 if (trip.ok) {
                     const ttl = (network.hosts.has(trip.there.at) ? 128 : 255) - routersOnTheWay(trip);
@@ -182,6 +184,7 @@ export function hostCommand(network: Network, session: Session, input: string): 
             network.touch();
             if (trip.there.reason === "no-address" || trip.there.reason === "no-gateway")
                 return { lines: [...lines, "Unable to contact IP driver. General failure."] };
+            if (trip.ok) network.done(id, `tracert ${formatIp(resolved.ip)}`);
             const number = (n: number) => String(n).padStart(3);
             if (trip.there.reason === "no-arp" && trip.there.at === id && address) {
                 // Nobody in the own network answers the ARP request.
@@ -201,6 +204,7 @@ export function hostCommand(network: Network, session: Session, input: string): 
         case "nslookup": {
             const name = words[1];
             if (!name) return { lines: ["Usage: nslookup <name>"] };
+            network.done(id, `nslookup ${name.toLowerCase()}`);
             const server = address?.dns;
             if (server === undefined)
                 return {
@@ -234,6 +238,7 @@ export function hostCommand(network: Network, session: Session, input: string): 
             commit(network, trip);
             network.touch();
             if (trip.ok) {
+                network.done(id, `curl ${m[2]!.toLowerCase()}`);
                 const server = trip.there.at;
                 return {
                     lines: [
@@ -317,6 +322,7 @@ function answerLogin(network: Network, session: Session, input: string): string[
     if (config.vty.login === "local") ok = config.users.some(u => u.name === login.user && u.secret === input);
     else ok = config.vty.password !== undefined && input === config.vty.password;
     if (ok) {
+        network.done(session.device, `${login.via} ${login.user ?? ""}@${login.target}`);
         state.login = undefined;
         openRemote(network, session, login.target);
         return [];

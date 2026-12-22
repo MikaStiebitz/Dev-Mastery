@@ -1,6 +1,8 @@
-import { accessIn, addressed, configIs, hasRoute, noPing, ospfFull, ospfPassive, pings, portUp, ran, stpRoot, trunking, vlanExists } from "./goals";
+import { accessIn, addressed, configIs, custom, hasRoute, noPing, ospfFull, ospfPassive, pings, portUp, ran, stpRoot, trunking, vlanExists } from "./goals";
 import { l, q, qm, same } from "./l";
 import type { CourseContent } from "./types";
+import { parseIp } from "~/lib/net/ip";
+import { analyze } from "~/lib/net/sim";
 import { l3switch, link, pc, router, server, switch2 } from "~/lib/net/scenario";
 
 /**
@@ -510,7 +512,7 @@ export const ADVANCED: CourseContent = {
                     stpRoot("root", l("SW1 is the root bridge for VLAN 1.", "SW1 ist Root Bridge für VLAN 1."), "SW1", 1),
                     configIs("portfast", l("`fa0/1` on SW1 uses PortFast.", "`fa0/1` an SW1 nutzt PortFast."), "SW1", config => config.interfaces["FastEthernet0/1"]?.portfast === true),
                     pings("still", l("PC1 still reaches PC2.", "PC1 erreicht weiterhin PC2."), "PC1", "PC2"),
-                    ran("check", l("Check the result with `show spanning-tree`.", "Prüfe das Ergebnis mit `show spanning-tree`."), "SW1", /^(do\s+)?sh(o(w)?)?\s+span/i),
+                    ran("check", l("Check the result with `show spanning-tree`.", "Prüfe das Ergebnis mit `show spanning-tree`."), "SW1", /^show spanning-tree/),
                 ],
                 hints: [
                     l("`show spanning-tree` on SW1 shows who is root now and with which priority.", "`show spanning-tree` auf SW1 zeigt, wer gerade Root ist und mit welcher Priorität."),
@@ -676,6 +678,13 @@ export const ADVANCED: CourseContent = {
                     ),
                 },
                 {
+                    type: "p",
+                    text: l(
+                        "A static route is one line in global configuration: `ip route <network> <mask> <next hop>`, where the next hop is the neighbour router's address. With network and mask `0.0.0.0 0.0.0.0` it is a default route.",
+                        "Eine statische Route ist eine Zeile in der globalen Konfiguration: `ip route <Netz> <Maske> <Next Hop>`, wobei der Next Hop die Adresse des Nachbarrouters ist. Mit Netz und Maske `0.0.0.0 0.0.0.0` ist es eine Default-Route.",
+                    ),
+                },
+                {
                     type: "code",
                     label: "R1# show ip route",
                     code: "Gateway of last resort is 203.0.113.1 to network 0.0.0.0\n\nS*    0.0.0.0/0 [1/0] via 203.0.113.1\n      10.0.0.0/8 is variably subnetted, 3 subnets, 3 masks\nO        10.2.0.0/24 [110/2] via 10.0.12.2, 00:00:12, GigabitEthernet0/1\nC        10.0.12.0/30 is directly connected, GigabitEthernet0/1\nL        10.0.12.1/32 is directly connected, GigabitEthernet0/1",
@@ -725,8 +734,8 @@ export const ADVANCED: CourseContent = {
                 ],
                 destinations: ["10.1.5.200", "10.1.5.20", "10.1.77.1", "10.200.1.1", "172.31.9.9", "8.8.8.8"],
                 explain: l(
-                    "10.1.5.200 matches four routes; /25 is the longest. 10.1.5.20 is in the lower half, so /24. 10.1.77.1 only reaches /16, 10.200.1.1 only /8. 172.31.9.9 is inside 172.16.0.0/12 (172.16 to 172.31). Everything else takes the default route.",
-                    "10.1.5.200 passt auf vier Routen; /25 ist die längste. 10.1.5.20 liegt in der unteren Hälfte, also /24. 10.1.77.1 erreicht nur /16, 10.200.1.1 nur /8. 172.31.9.9 liegt in 172.16.0.0/12 (172.16 bis 172.31). Alles andere nimmt die Default-Route.",
+                    "10.1.5.200 matches five routes, the default included; /25 is the longest. 10.1.5.20 is in the lower half, so /24. 10.1.77.1 only reaches /16, 10.200.1.1 only /8. 172.31.9.9 is inside 172.16.0.0/12 (172.16 to 172.31). Everything else takes the default route.",
+                    "10.1.5.200 passt auf fünf Routen, die Default-Route mitgezählt; /25 ist die längste. 10.1.5.20 liegt in der unteren Hälfte, also /24. 10.1.77.1 erreicht nur /16, 10.200.1.1 nur /8. 172.31.9.9 liegt in 172.16.0.0/12 (172.16 bis 172.31). Alles andere nimmt die Default-Route.",
                 ),
             },
         },
@@ -894,6 +903,9 @@ export const ADVANCED: CourseContent = {
                     hasRoute("route", l("R1 learned `10.3.0.0/24` through OSPF.", "R1 hat `10.3.0.0/24` über OSPF gelernt."), "R1", "10.3.0.0/24", "O"),
                     ospfPassive("passive", l("`g0/0` is passive on all three routers.", "`g0/0` ist auf allen drei Routern passiv."), ["R1", "R2", "R3"], "g0/0"),
                     pings("ping", l("PC1 reaches PC3.", "PC1 erreicht PC3."), "PC1", "PC3"),
+                    custom("ids", l("The router IDs are `1.1.1.1`, `2.2.2.2` and `3.3.3.3`.", "Die Router-IDs sind `1.1.1.1`, `2.2.2.2` und `3.3.3.3`."), network =>
+                        ["R1", "R2", "R3"].every((id, index) => analyze(network).routerIds.get(id) === parseIp(`${index + 1}.${index + 1}.${index + 1}.${index + 1}`)),
+                    ),
                 ],
                 hints: [
                     l("`router ospf 1`, `router-id 1.1.1.1`, then one `network` line that covers all 10.x addresses.", "`router ospf 1`, `router-id 1.1.1.1`, dann eine `network`-Zeile, die alle 10.x-Adressen abdeckt."),
@@ -1017,7 +1029,7 @@ export const ADVANCED: CourseContent = {
         q("e-native", l("Which VLAN crosses a trunk untagged?", "Welches VLAN läuft ungetaggt über einen Trunk?"), l("The native VLAN", "Das Native VLAN"), [l("VLAN 1002", "VLAN 1002"), l("The voice VLAN", "Das Voice-VLAN"), l("The highest VLAN", "Das höchste VLAN")], l("Native VLAN, 1 by default. It must match on both ends.", "Das Native VLAN, standardmäßig 1. Es muss auf beiden Seiten gleich sein.")),
         q("e-allowed", l("VLAN 30 works on each switch but not across the trunk. The usual suspect?", "VLAN 30 funktioniert auf jedem Switch, aber nicht über den Trunk. Der übliche Verdächtige?"), l("VLAN 30 is missing from the trunk's allowed list", "VLAN 30 fehlt in der Allowed-Liste des Trunks"), [l("The PCs have no gateway", "Die PCs haben kein Gateway"), l("PortFast is off", "PortFast ist aus"), l("The router has no default route", "Der Router hat keine Default-Route")], l("`show interfaces trunk` lists what is allowed and active.", "`show interfaces trunk` zeigt, was erlaubt und aktiv ist.")),
         q("e-roas", l("Router on a stick: what does each subinterface need?", "Router on a Stick: Was braucht jedes Subinterface?"), l("`encapsulation dot1Q <vlan>` and the VLAN's gateway address", "`encapsulation dot1Q <vlan>` und die Gateway-Adresse des VLANs"), [l("`switchport mode trunk`", "`switchport mode trunk`"), l("Its own physical cable", "Ein eigenes physisches Kabel"), l("`ip routing`", "`ip routing`")], l("Tags in, routes, tags out; the switch side is the trunk.", "Tag rein, routen, Tag raus; die Switch-Seite ist der Trunk.")),
-        q("e-svi-up", l("An SVI stays down/down. Why could that be?", "Ein SVI bleibt down/down. Woran kann das liegen?"), l("No active port in its VLAN", "Kein aktiver Port in seinem VLAN"), [l("`ip routing` is off", "`ip routing` ist aus"), l("The mask is /24", "Die Maske ist /24"), l("The VLAN has a name", "Das VLAN hat einen Namen")], l("An SVI needs its VLAN to exist and at least one up port in it (and `no shutdown`).", "Ein SVI braucht ein existierendes VLAN mit mindestens einem aktiven Port darin (und `no shutdown`).")),
+        q("e-svi-up", l("An SVI's line protocol stays down. Why could that be?", "Das Line-Protokoll eines SVI bleibt down. Woran kann das liegen?"), l("No active port in its VLAN", "Kein aktiver Port in seinem VLAN"), [l("`ip routing` is off", "`ip routing` ist aus"), l("The mask is /24", "Die Maske ist /24"), l("The VLAN has a name", "Das VLAN hat einen Namen")], l("An SVI needs its VLAN to exist and at least one up port in it (and `no shutdown`).", "Ein SVI braucht ein existierendes VLAN mit mindestens einem aktiven Port darin (und `no shutdown`).")),
         q("e-stp-cost", l("What is the STP cost of a GigabitEthernet link?", "Welche STP-Kosten hat eine GigabitEthernet-Leitung?"), same("4"), [same("19"), same("1"), same("100")], l("Short costs: 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.", "Kurze Kosten: 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.")),
         q("e-bpdu", l("What does BPDU guard do when a BPDU arrives on its port?", "Was macht BPDU Guard, wenn auf seinem Port eine BPDU ankommt?"), l("Puts the port into err-disabled", "Setzt den Port auf err-disabled"), [l("Makes the port root", "Macht den Port zur Root"), l("Ignores the BPDU", "Ignoriert die BPDU"), l("Turns the port into a trunk", "Macht den Port zum Trunk")], l("A BPDU on a PC port means someone plugged in a switch: shut it.", "Eine BPDU an einem PC-Port heißt, jemand hat einen Switch angesteckt: abschalten.")),
         q("e-hosts-27", l("How many usable hosts does a /27 have?", "Wie viele nutzbare Hosts hat ein /27?"), same("30"), [same("32"), same("62"), same("14")], l("5 host bits: 32 − 2 = 30.", "5 Host-Bits: 32 − 2 = 30.")),

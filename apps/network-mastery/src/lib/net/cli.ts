@@ -245,7 +245,7 @@ function tokenize(line: string): Token[] {
 }
 
 type MatchResult =
-    | { kind: "ok"; def: Def; values: Values; at: Record<string, number> }
+    | { kind: "ok"; def: Def; values: Values; at: Record<string, number>; words: string[] }
     | { kind: "invalid"; at: number; offset: number }
     | { kind: "ambiguous" }
     | { kind: "incomplete" };
@@ -308,6 +308,8 @@ function match(root: TNode, tokens: Token[], line: string): MatchResult {
     let node = root;
     const values: Values = {};
     const at: Record<string, number> = {};
+    /** The line with keywords and interface names written out in full. */
+    const words: string[] = [];
     let index = 0;
     while (index < tokens.length) {
         const text = tokens[index]!.text.toLowerCase();
@@ -315,6 +317,7 @@ function match(root: TNode, tokens: Token[], line: string): MatchResult {
         const exact = keywords.find(child => child.kw!.toLowerCase() === text);
         if (exact || keywords.length === 1) {
             node = exact ?? keywords[0]!;
+            words.push(node.kw!);
             index += 1;
             continue;
         }
@@ -331,6 +334,8 @@ function match(root: TNode, tokens: Token[], line: string): MatchResult {
             values[child.param.name] = consumed.value;
             at[child.param.name] = tokens[index]!.start;
             node = child;
+            if (child.param.type === "iface") words.push(String(consumed.value));
+            else words.push(...tokens.slice(index, index + consumed.used).map(token => token.text));
             index += consumed.used;
             moved = true;
             break;
@@ -338,7 +343,7 @@ function match(root: TNode, tokens: Token[], line: string): MatchResult {
         if (!moved) return { kind: "invalid", at: index, offset: keywordOverlap(node, text) };
     }
     if (!node.def) return { kind: "incomplete" };
-    return { kind: "ok", def: node.def, values, at };
+    return { kind: "ok", def: node.def, values, at, words };
 }
 
 /* ── Command definitions ──────────────────────────────────────────────────────────────────── */
@@ -423,6 +428,7 @@ def(["priv"], "clear ip nat translation *", c => {
     c.net.translations.delete(c.id);
     touch(c);
 });
+def(["priv"], "clear ip ospf process", c => c.out.push("Reset ALL OSPF processes? [no]: yes"), ROUTING);
 def(["priv"], "clear arp-cache", c => {
     c.net.arp.get(c.id)?.clear();
 });
@@ -841,8 +847,10 @@ def(["router"], "no network <ip:ip> <wild:wild> area <num:area:0-4294967295>", c
     touch(c);
 });
 def(["router"], "router-id <ip:rid>", c => {
+    // A real router only needs the reset once it has neighbours; here the new ID applies at once.
+    if ((analyze(c.net).neighbors.get(c.id) ?? []).length > 0)
+        c.out.push("% OSPF: Reload or use \"clear ip ospf process\" command, for this to take effect");
     c.cfg.ospf!.routerId = Number(c.v.rid);
-    c.out.push("% OSPF: Reload or use \"clear ip ospf process\" command, for this to take effect");
     touch(c);
 });
 def(["router"], "no router-id", c => {
@@ -952,6 +960,18 @@ def(["std-nacl", "ext-nacl"], "remark <rest:text>", c => {
     c.cfg.acls[c.s.acl!]!.remarks.push(String(c.v.text));
     touch(c);
 });
+for (const action of ["permit", "deny"] as const) {
+    // `no permit …` / `no deny …` takes the matching line out, without knowing its number.
+    def(["std-nacl", "ext-nacl"], `no ${action} <rest:entry>`, c => {
+        const acl = c.cfg.acls[c.s.acl!]!;
+        const text = `${action} ${c.v.entry}`;
+        const parsed = parseAclEntry(text, acl.type);
+        if (typeof parsed === "string") return aclError(c, text, parsed);
+        const shape = (e: AclEntry) => JSON.stringify([e.action, e.protocol, e.source, e.sourcePort, e.destination, e.destinationPort, e.established, e.icmp]);
+        acl.entries = acl.entries.filter(e => shape(e) !== shape(parsed));
+        touch(c);
+    });
+}
 def(["std-nacl", "ext-nacl"], "no <num:seq:1-2147483647>", c => {
     const acl = c.cfg.acls[c.s.acl!]!;
     acl.entries = acl.entries.filter(e => e.seq !== Number(c.v.seq));
@@ -1766,7 +1786,8 @@ export function parseAclEntry(text: string, type: "standard" | "extended"): AclE
         established = true;
         i += 1;
     }
-    if (protocol === "icmp" && (words[i] === "echo" || words[i] === "echo-reply")) i += 1;
+    let icmp: AclEntry["icmp"];
+    if (protocol === "icmp" && (words[i] === "echo" || words[i] === "echo-reply")) icmp = words[i++] as AclEntry["icmp"];
     if (words[i] === "log") i += 1;
     if (i < words.length) return fail();
     return {
@@ -1778,6 +1799,7 @@ export function parseAclEntry(text: string, type: "standard" | "extended"): AclE
         destination,
         destinationPort,
         established: established || undefined,
+        icmp,
         matches: 0,
     };
 }
@@ -2090,6 +2112,7 @@ export function execute(network: Network, session: Session, input: string, colum
         at: result.at,
         column: promptLength,
     };
+    network.done(id, result.words.join(" "));
     result.def.run(ctx);
     learnSticky(network);
     let lines = out;

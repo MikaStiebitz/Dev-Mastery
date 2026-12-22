@@ -23,7 +23,7 @@ import {
 import { newSession, runTerminal } from "~/lib/net/cli";
 import { inNetwork, parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
 import type { Network } from "~/lib/net/network";
-import { applyHost, buildNetwork } from "~/lib/net/scenario";
+import { applyHost, buildNetwork, type HostSetup } from "~/lib/net/scenario";
 import { de } from "~/translations/de";
 import { en } from "~/translations/en";
 
@@ -250,6 +250,69 @@ describe("lab goals", () => {
         const session = newSession(network, "R1");
         for (const line of ["enable", "configure terminal", "interface g0/0", "ip address 192.168.1.254 255.255.255.0"]) runTerminal(network, session, line);
         expect(goal(exercise, "gateway").check(network)).toBe(true);
+    });
+
+    /** Types `commands` into a fresh copy of the lab and says whether one goal is met. */
+    const met = (level: string, id: string, commands: Record<string, string[]>, hosts: Record<string, HostSetup> = {}) => {
+        const exercise = lab(level);
+        const network = buildNetwork(exercise.network);
+        for (const [device, setup] of Object.entries(hosts)) applyHost(network, device, setup);
+        for (const [device, lines] of Object.entries(commands)) {
+            const session = newSession(network, device);
+            for (const line of lines) runTerminal(network, session, line);
+        }
+        return goal(exercise, id).check(network);
+    };
+    const config = ["enable", "configure terminal"];
+
+    it("look-at goals take any abbreviation, and only commands the device accepted", () => {
+        expect(met("first-console", "brief", { R1: ["enable", "sh ip in br"] })).toBe(true);
+        expect(met("first-console", "brief", { R1: ["enable", "sh ip int br | include up"] })).toBe(true);
+        expect(met("first-console", "brief", { R1: [...config, "do sh ip int br"] })).toBe(true);
+        expect(met("first-console", "brief", { R1: [...config, "show ip interface brief"] })).toBe(false);
+        expect(met("port-security", "check", { SW1: ["enable", "sh port-s int f0/1"] })).toBe(true);
+    });
+
+    it("PC goals need the ping, page or login to work", () => {
+        expect(met("interface-up", "pinged", { PC1: ["ping 192.168.1.100"] })).toBe(false);
+        expect(met("dns-troubleshoot", "curl", { PC1: ["curl http://intranet.example"] })).toBe(false);
+        expect(met("dns-troubleshoot", "curl", { PC1: ["curl http://intranet.example"] }, { PC1: { dns: "10.0.0.53" } })).toBe(true);
+        expect(met("ssh-access", "login", { PC1: ["ssh -l admin 192.168.1.1", "nope"] })).toBe(false);
+    });
+
+    it("host-config wants the mask and the gateway too", () => {
+        expect(met("host-config", "address", {}, { PC2: { ip: "192.168.1.11/24" } })).toBe(false);
+        expect(met("host-config", "address", {}, { PC2: { ip: "192.168.1.11/16", gateway: "192.168.1.1" } })).toBe(false);
+        expect(met("host-config", "address", {}, { PC2: { ip: "192.168.1.11/24", gateway: "192.168.1.1" } })).toBe(true);
+    });
+
+    it("ospf-single-area wants the router IDs from the task", () => {
+        const ospf = [...config, "router ospf 1", "network 10.0.0.0 0.255.255.255 area 0"];
+        expect(met("ospf-single-area", "ids", { R1: ospf, R2: ospf, R3: ospf })).toBe(false);
+    });
+
+    it("ACL goals reject a list that only looks right from the one test PC", () => {
+        const one = ["access-list 10 deny host 192.168.2.10", "access-list 10 permit any", "interface g0/2", "ip access-group 10 out"];
+        expect(met("standard-acl", "placed", { R1: [...config, ...one] })).toBe(false);
+        const loose = ["ip access-list extended X", "deny tcp any host 10.0.0.80 eq 22", "deny icmp any host 10.0.0.80", "permit ip any any", "interface g0/0", "ip access-group X in"];
+        expect(met("extended-acl", "placed", { R1: [...config, ...loose] })).toBe(false);
+        // Denying only the echo replies does not stop the office's pings.
+        const replies = ["ip access-list extended X", "deny icmp any any echo-reply", "permit ip any any", "interface g0/0", "ip access-group X in"];
+        expect(met("extended-acl", "noping", { R1: [...config, ...replies] })).toBe(false);
+    });
+
+    it("dhcp-relay wants the lease from HQ, not from a new pool in the branch", () => {
+        const local = ["ip dhcp pool LOCAL", "network 192.168.20.0 255.255.255.0", "default-router 192.168.20.1"];
+        expect(met("dhcp-relay", "pc1", { BR: [...config, ...local] })).toBe(false);
+    });
+
+    it("capstone: an ACL line can be taken out with `no deny`", () => {
+        const fix = ["ip access-list standard 5", "no deny 192.168.10.0 0.0.0.255", "end"];
+        const exercise = lab("capstone");
+        const network = buildNetwork(exercise.network);
+        const session = newSession(network, "R2");
+        for (const line of [...config, ...fix]) runTerminal(network, session, line);
+        expect(network.config("R2").acls["5"]!.entries.map(entry => entry.action)).toEqual(["permit"]);
     });
 });
 

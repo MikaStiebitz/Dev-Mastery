@@ -1117,6 +1117,7 @@ export function evaluateAcl(acl: Acl | undefined, packet: Packet): { permit: boo
             continue;
         }
         if (entry.protocol !== "ip" && entry.protocol !== packet.protocol) continue;
+        if (entry.icmp && (entry.icmp === "echo-reply") !== Boolean(packet.reply)) continue;
         if (!addressMatches(entry.source, packet.src) || !addressMatches(entry.destination, packet.dst)) continue;
         if (entry.protocol === "tcp" || entry.protocol === "udp") {
             if (!portMatches(entry.sourcePort, packet.sourcePort) || !portMatches(entry.destinationPort, packet.port)) continue;

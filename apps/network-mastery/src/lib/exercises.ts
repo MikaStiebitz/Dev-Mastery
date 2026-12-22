@@ -139,7 +139,7 @@ export function subnetAnswer(field: SubnetField, round: SubnetRound): string {
 
 export function subnetFieldCorrect(field: SubnetField, round: SubnetRound, typed: string): boolean {
     const text = typed.trim();
-    if (field === "hosts") return /^\d+$/.test(text.replace(/[.,\s]/g, "")) && Number(text.replace(/[.,\s]/g, "")) === round.facts.hosts;
+    if (field === "hosts") return fillCorrect("number", String(round.facts.hosts), text);
     if (field === "prefix") return text.replace(/^\//, "") === String(round.facts.prefix);
     const ip = parseIp(text);
     return ip !== null && formatIp(ip) === subnetAnswer(field, round);

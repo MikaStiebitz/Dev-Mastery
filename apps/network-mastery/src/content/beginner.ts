@@ -1,4 +1,4 @@
-import { addressed, hostAddress, hostnameIs, pings, portUp, ran, reachesGateway, saved, secured } from "./goals";
+import { addressed, hostSettings, hostnameIs, pings, portUp, ran, reachesGateway, saved, secured } from "./goals";
 import { l, q, same } from "./l";
 import type { CourseContent } from "./types";
 import { link, pc, router, server, switch2 } from "~/lib/net/scenario";
@@ -293,6 +293,13 @@ export const BEGINNER: CourseContent = {
                         "Das **Präfix** `/24` ist die Kurzform: 24 Einsen in der Maske. In jedem Netz sind zwei Adressen vergeben: die **Netzadresse** (alle Host-Bits 0) und die **Broadcast-Adresse** (alle Host-Bits 1). Der Rest ist für Hosts nutzbar: bei 8 Host-Bits sind das 2⁸ − 2 = 254.",
                     ),
                 },
+                {
+                    type: "p",
+                    text: l(
+                        "A longer prefix moves the line into the last octet and cuts the network into smaller ones. `/25` leaves 7 host bits, so the networks start at .0 and .128. `/26` leaves 6, so they start every 64 addresses: .0, .64, .128, .192.",
+                        "Ein längeres Präfix schiebt die Grenze ins letzte Oktett und schneidet das Netz in kleinere. `/25` lässt 7 Host-Bits, die Netze beginnen also bei .0 und .128. `/26` lässt 6, sie beginnen alle 64 Adressen: .0, .64, .128, .192.",
+                    ),
+                },
                 { type: "demo", demo: "subnet-calc", caption: l("Type any address with a prefix. Try 10.20.30.40/16 and 192.168.1.77/26.", "Tippe eine beliebige Adresse mit Präfix. Probier 10.20.30.40/16 und 192.168.1.77/26.") },
                 {
                     type: "p",
@@ -496,6 +503,7 @@ export const BEGINNER: CourseContent = {
                         l("Commands can be shortened as long as they stay unique: `conf t`, `int g0/0`, `sh ip int br`.", "Befehle lassen sich abkürzen, solange sie eindeutig bleiben: `conf t`, `int g0/0`, `sh ip int br`."),
                         l("`?` lists what can come next, Tab completes a word.", "`?` listet, was als Nächstes kommen kann, Tab ergänzt ein Wort."),
                         l("`no` in front of a command undoes it: `no shutdown`.", "`no` vor einem Befehl macht ihn rückgängig: `no shutdown`."),
+                        l("`hostname HQ` (global configuration) names the device. `ip address 192.168.1.1 255.255.255.0` (interface configuration) gives a port its address.", "`hostname HQ` (globale Konfiguration) benennt das Gerät. `ip address 192.168.1.1 255.255.255.0` (Interface-Konfiguration) gibt einem Port seine Adresse."),
                         l("In configuration mode, `do` runs an EXEC command: `do show ip interface brief`.", "Im Konfigurationsmodus führt `do` einen EXEC-Befehl aus: `do show ip interface brief`."),
                     ],
                 },
@@ -535,9 +543,9 @@ export const BEGINNER: CourseContent = {
                     topology: { devices: [router("R1", 30, 10), pc("PC1", 70, 10)], links: [link("R1", "g0/0", "PC1", "eth0")] },
                 },
                 goals: [
-                    ran("enable", l("Enter privileged mode (`enable`).", "In den privilegierten Modus wechseln (`enable`)."), "R1", /^en(a(b(le?)?)?)?$/i),
+                    ran("enable", l("Enter privileged mode (`enable`).", "In den privilegierten Modus wechseln (`enable`)."), "R1", /^enable$/),
                     hostnameIs("hostname", l("The router is called `HQ`.", "Der Router heißt `HQ`."), "R1", "HQ"),
-                    ran("brief", l("Run `show ip interface brief`.", "`show ip interface brief` ausführen."), "R1", /^(do\s+)?sh(o(w)?)?\s+ip\s+int(e(r(f(a(c(e)?)?)?)?)?)?\s+br(i(e(f)?)?)?$/i),
+                    ran("brief", l("Run `show ip interface brief`.", "`show ip interface brief` ausführen."), "R1", /^show ip interface brief$/),
                 ],
                 hints: [
                     l("Type `enable`, then `configure terminal`.", "Tippe `enable`, dann `configure terminal`."),
@@ -559,8 +567,8 @@ export const BEGINNER: CourseContent = {
             exercise: {
                 kind: "lab",
                 scenario: l(
-                    "PC1 is set up as `192.168.1.10/24` with gateway `192.168.1.1`, but the router's port to the LAN has no address and is off. Configure `g0/0` as `192.168.1.1/24`, bring it up, and ping it from PC1.",
-                    "PC1 ist als `192.168.1.10/24` mit Gateway `192.168.1.1` eingerichtet, aber der Router-Port zum LAN hat keine Adresse und ist aus. Konfiguriere `g0/0` als `192.168.1.1/24`, aktiviere ihn und ping ihn von PC1 an.",
+                    "PC1 is set up as `192.168.1.10/24` with gateway `192.168.1.1`, but the router's port to the LAN has no address and is off. Configure `g0/0` as `192.168.1.1/24`, bring it up, and ping it from PC1 (`ping 192.168.1.1`).",
+                    "PC1 ist als `192.168.1.10/24` mit Gateway `192.168.1.1` eingerichtet, aber der Router-Port zum LAN hat keine Adresse und ist aus. Konfiguriere `g0/0` als `192.168.1.1/24`, aktiviere ihn und ping ihn von PC1 an (`ping 192.168.1.1`).",
                 ),
                 network: {
                     topology: {
@@ -572,7 +580,7 @@ export const BEGINNER: CourseContent = {
                 goals: [
                     addressed("address", l("`g0/0` on R1 is up with `192.168.1.1/24`.", "`g0/0` an R1 ist aktiv mit `192.168.1.1/24`."), "R1", "g0/0", "192.168.1.1/24"),
                     pings("ping", l("PC1 can ping `192.168.1.1`.", "PC1 kann `192.168.1.1` anpingen."), "PC1", "192.168.1.1"),
-                    ran("pinged", l("Run the ping on PC1.", "Führe den Ping auf PC1 aus."), "PC1", /^ping\s+192\.168\.1\.1/),
+                    ran("pinged", l("Run the ping on PC1.", "Führe den Ping auf PC1 aus."), "PC1", /^ping 192\.168\.1\.1$/),
                 ],
                 hints: [
                     l("`interface g0/0`, then `ip address` with address and mask in dotted form.", "`interface g0/0`, dann `ip address` mit Adresse und Maske in Punktschreibweise."),
@@ -607,10 +615,10 @@ export const BEGINNER: CourseContent = {
                     hosts: { PC1: { ip: "192.168.1.10/24", gateway: "192.168.1.1" } },
                 },
                 goals: [
-                    hostAddress("address", l("PC2 has `192.168.1.11`.", "PC2 hat `192.168.1.11`."), "PC2", "192.168.1.11"),
+                    hostSettings("address", l("PC2 has `192.168.1.11/24` and gateway `192.168.1.1`.", "PC2 hat `192.168.1.11/24` und das Gateway `192.168.1.1`."), "PC2", "192.168.1.11/24", "192.168.1.1"),
                     pings("gateway", l("PC2 reaches its gateway.", "PC2 erreicht sein Gateway."), "PC2", "192.168.1.1"),
                     pings("pc1", l("PC2 reaches PC1.", "PC2 erreicht PC1."), "PC2", "PC1"),
-                    ran("ipconfig", l("Check the settings with `ipconfig`.", "Prüfe die Einstellungen mit `ipconfig`."), "PC2", /^ipconfig/i),
+                    ran("ipconfig", l("Check the settings with `ipconfig`.", "Prüfe die Einstellungen mit `ipconfig`."), "PC2", /^ipconfig/),
                 ],
                 hints: [
                     l("Open PC2. Its network settings sit above the command prompt: choose \"Set by hand\".", "Öffne PC2. Seine Netzwerkeinstellungen stehen über der Eingabeaufforderung: wähle \"Von Hand\"."),
@@ -798,7 +806,7 @@ export const BEGINNER: CourseContent = {
                     reachesGateway("gateway", l("PC1 reaches its gateway.", "PC1 erreicht sein Gateway."), "PC1"),
                     portUp("port", l("The router's port to the server network is up.", "Der Router-Port zum Servernetz ist aktiv."), "R1", "g0/1"),
                     pings("server", l("PC1 reaches the server `10.0.0.80`.", "PC1 erreicht den Server `10.0.0.80`."), "PC1", "10.0.0.80"),
-                    ran("trace", l("Confirm the path with `tracert` on PC1.", "Bestätige den Weg mit `tracert` auf PC1."), "PC1", /^tracert\s+/i),
+                    ran("trace", l("Confirm the path with `tracert` on PC1.", "Bestätige den Weg mit `tracert` auf PC1."), "PC1", /^tracert 10\.0\.0\.80$/),
                 ],
                 hints: [
                     l("Start on PC1: `ipconfig`. Which gateway is set, and which address does the router really have?", "Fang auf PC1 an: `ipconfig`. Welches Gateway ist eingetragen, und welche Adresse hat der Router wirklich?"),
