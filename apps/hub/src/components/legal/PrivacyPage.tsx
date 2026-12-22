@@ -160,11 +160,11 @@ function PrivacyDe() {
             <p>
                 Damit der Tutor weiß, wo du stehst, gehen außerdem mit: in welchem Kurs und Level du gerade bist, was
                 die App dir zuletzt zurückgemeldet hat (etwa eine Fehlermeldung oder „noch nicht ganz“) und, wenn du im
-                Chat fragst oder um einen Übungsvorschlag bittest, eine kurze Zusammenfassung deines Fortschritts in
-                dieser App: wie viele Level du geschafft hast, welche dir schwergefallen sind (mit Sternen und Zahl der
-                Fehlversuche) und welche als Nächstes offen sind. Das liest der Tutor aus dem Speicher deines Browsers;
-                auch diese Angaben speichern wir nicht. Wie oft du in einem Level um einen Tipp gebeten hast, merkt sich
-                nur dein Browser, bis du den Tab schließt.
+                Chat fragst, um einen Übungsvorschlag oder eine Quizfrage bittest, eine kurze Zusammenfassung deines
+                Fortschritts in dieser App: wie viele Level du geschafft hast, welche dir schwergefallen sind (mit
+                Sternen und Zahl der Fehlversuche) und welche als Nächstes offen sind. Das liest der Tutor aus dem
+                Speicher deines Browsers; auch diese Angaben speichern wir nicht. Wie oft du in einem Level um einen
+                Tipp gebeten hast, merkt sich nur dein Browser, bis du den Tab schließt.
             </p>
             <p>
                 Diktieren und Sprachchat nutzen die Spracherkennung deines Browsers. Je nach Browser schickt der Browser
@@ -363,11 +363,11 @@ function PrivacyEn() {
             </p>
             <p>
                 So the tutor knows where you stand, it also gets: which course and level you are in, what the app last
-                told you (an error message or "not quite", for example) and, when you ask in the chat or ask what to
-                practise next, a short summary of your progress in that app: how many levels you finished, which ones
-                were hard for you (with stars and the number of failed attempts) and which are open next. The tutor
-                reads this from your browser's storage, and we do not store it either. How often you asked for a hint in
-                a level is kept only by your browser, until you close the tab.
+                told you (an error message or "not quite", for example) and, when you ask in the chat, ask what to
+                practise next or ask for a quiz question, a short summary of your progress in that app: how many levels
+                you finished, which ones were hard for you (with stars and the number of failed attempts) and which are
+                open next. The tutor reads this from your browser's storage, and we do not store it either. How often
+                you asked for a hint in a level is kept only by your browser, until you close the tab.
             </p>
             <p>
                 Dictation and voice chat use your browser's speech recognition. Depending on the browser, it sends the

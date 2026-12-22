@@ -84,7 +84,14 @@ export function ProCourseNote({ freeLevels, className }: { freeLevels: number | 
 }
 
 function PerkList({ t }: { t: AccountServices["t"] }) {
-    const perks = [t("proPerkCourses"), t("proPerkAi"), t("proPerkSkins"), t("proPerkBadge"), t("proPerkSupport")];
+    const perks = [
+        t("proPerkCourses"),
+        t("proPerkAi"),
+        t("proPerkPresets"),
+        t("proPerkSkins"),
+        t("proPerkBadge"),
+        t("proPerkSupport"),
+    ];
     return (
         <ul className="space-y-1.5">
             {perks.map(perk => (
@@ -105,11 +112,14 @@ export function ProLock({
     className,
     href,
     onSignIn,
+    text,
 }: {
     className?: string;
     href?: string;
     /** Opens an app's own sign-in, where it does not use the shared account dialog (Git Mastery). */
     onSignIn?: () => void;
+    /** What the lock calls the thing behind it, where that is not a level. */
+    text?: { label: string; title: string };
 }) {
     const services = useOptionalAccountServices();
     const dialog = useOptionalAccountDialog();
@@ -125,10 +135,10 @@ export function ProLock({
     return (
         <section className={cn("gm-panel mx-auto max-w-xl space-y-4 p-6", className)} aria-labelledby={titleId}>
             <div className="space-y-2">
-                <ProBadge label={t("proLevelLabel")} />
+                <ProBadge label={text?.label ?? t("proLevelLabel")} />
                 <h2 id={titleId} className="text-gm-ink flex items-center gap-2 text-lg font-semibold">
                     <Lock className="h-4 w-4" aria-hidden="true" />
-                    {t("proTitle")}
+                    {text?.title ?? t("proTitle")}
                 </h2>
                 <p className="text-gm-ink-dim text-sm leading-relaxed">{t("proBody")}</p>
             </div>
@@ -152,6 +162,19 @@ export function ProLock({
 }
 
 /**
+ * Whether something Pro may be shown: "open" (free, owned, or Pro not on sale yet, when nothing is
+ * locked), "locked", or "pending" before the page knows the account, so an owner sees no lock flash.
+ */
+export function useProLock(locked: boolean): "open" | "locked" | "pending" {
+    const { pro } = useProAccess();
+    const shop = useShopOpen();
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
+    if (!locked || pro || shop.open === false) return "open";
+    return mounted && (shop.settled || shop.open === true) ? "locked" : "pending";
+}
+
+/**
  * The pro part of an app: `children` when the level is free or the account has Pro, the lock
  * otherwise. Before the page has mounted nothing is known about the account (the static page is the
  * same for everyone), so a pro level shows an empty frame for that moment instead of flashing the
@@ -164,6 +187,7 @@ export function ProGate({
     href,
     frame,
     onSignIn,
+    text,
 }: {
     onSignIn?: () => void;
     /** Is this level (or exam) a pro one? A free one renders straight through. */
@@ -172,19 +196,17 @@ export function ProGate({
     className?: string;
     href?: string;
     frame?: (lock: ReactNode) => ReactNode;
+    /** Passed to the lock, see `ProLock`. */
+    text?: { label: string; title: string };
 }) {
-    const { pro } = useProAccess();
-    const shop = useShopOpen();
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
-    // Free level, Pro owned, or Pro not on sale yet (then nothing is locked at all).
-    if (!locked || pro || shop.open === false) return <>{children}</>;
-    const decided = mounted && (shop.settled || shop.open === true);
-    const body = decided ? (
-        <ProLock className={className} href={href} onSignIn={onSignIn} />
-    ) : (
-        <div className="min-h-[40vh]" aria-busy="true" />
-    );
+    const state = useProLock(locked);
+    if (state === "open") return <>{children}</>;
+    const body =
+        state === "locked" ? (
+            <ProLock className={className} href={href} text={text} onSignIn={onSignIn} />
+        ) : (
+            <div className="min-h-[40vh]" aria-busy="true" />
+        );
     return <>{frame ? frame(body) : body}</>;
 }
 
