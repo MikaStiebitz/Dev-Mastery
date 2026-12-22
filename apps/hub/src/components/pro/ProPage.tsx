@@ -10,6 +10,7 @@ import {
     BadgeCheck,
     BookOpen,
     Check,
+    Compass,
     FileCode2,
     Gem,
     GraduationCap,
@@ -54,6 +55,8 @@ const HIGHLIGHTS: readonly { icon: typeof Sparkles; title: TranslationKey; body:
 const AI_POINTS: readonly { icon: typeof Sparkles; text: TranslationKey }[] = [
     { icon: Lightbulb, text: "pro.ai.point.hint" },
     { icon: BookOpen, text: "pro.ai.point.explain" },
+    { icon: GraduationCap, text: "pro.ai.point.quiz" },
+    { icon: Compass, text: "pro.ai.point.plan" },
     { icon: MessageCircle, text: "pro.ai.point.chat" },
     { icon: Mic, text: "pro.ai.point.voice" },
     { icon: Timer, text: "pro.ai.point.limit" },

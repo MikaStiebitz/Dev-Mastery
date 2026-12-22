@@ -17,6 +17,7 @@ import {
     BookOpen,
     Compass,
     Gem,
+    GraduationCap,
     Lightbulb,
     Loader2,
     Mic,
@@ -41,7 +42,7 @@ import {
     useAiOpenRequest,
     useAiPageState,
 } from "../aiContext";
-import { AI_SUBJECT_LABELS, createAiTranslator, type AiTranslate } from "../aiStrings";
+import { AI_SUBJECT_LABELS, createAiTranslator, type AiStringKey, type AiTranslate } from "../aiStrings";
 import { useOptionalAccountServices } from "../services";
 import { shopKnownClosed, useShopOpen } from "../shopOpen";
 import {
@@ -78,7 +79,7 @@ import { proPageHref } from "./Pro";
 
 interface Entry extends AiChatMessage {
     id: number;
-    /** A quick action the learner pressed instead of typing: shown as its label. */
+    /** A quick action the learner pressed instead of typing: shown as its label. On an answer, what it answered. */
     action?: AiMode;
     cached?: boolean;
     error?: boolean;
@@ -426,7 +427,8 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
     );
 
     const send = useCallback(
-        async (mode: AiMode, text?: string) => {
+        // `answerAs` marks what the answer is when a chat question asks for something else (a new quiz question).
+        async (mode: AiMode, text?: string, answerAs: AiMode = mode) => {
             const question = (text ?? "").trim();
             if (busy || (mode === "chat" && !question)) return;
             stopSpeaking();
@@ -435,7 +437,7 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
             const page = pageContext(level, learner);
             const here = typeof window === "undefined" ? "" : window.location.pathname + window.location.search;
             if (mode === "hint") page.hints = hintCounts.current[here] ?? 0;
-            const progress = mode === "chat" || mode === "plan" ? learnerProgress(learner) : "";
+            const progress = mode === "chat" || mode === "plan" || mode === "quiz" ? learnerProgress(learner) : "";
             const userEntry: Entry = {
                 id: nextId.current++,
                 role: "user",
@@ -450,13 +452,19 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
                             : t("actionHint")
                         : mode === "plan"
                           ? t("actionPlan")
-                          : t("actionExplain");
+                          : mode === "quiz"
+                            ? t("actionQuiz")
+                            : t("actionExplain");
             }
             const answerId = nextId.current++;
             const history: AiChatMessage[] = [...entries, userEntry]
                 .filter(entry => !entry.error)
                 .map(({ role, content }) => ({ role, content }));
-            setEntries(current => [...current, userEntry, { id: answerId, role: "assistant", content: "" }]);
+            setEntries(current => [
+                ...current,
+                userEntry,
+                { id: answerId, role: "assistant", content: "", action: answerAs },
+            ]);
             setDraft("");
             setBusy(true);
             const controller = new AbortController();
@@ -490,7 +498,13 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
                     hintCounts.current = { ...hintCounts.current, [here]: (hintCounts.current[here] ?? 0) + 1 };
                     writeHintCounts(app, hintCounts.current);
                 }
-                const done: Entry = { id: answerId, role: "assistant", content: result.text, cached: result.cached };
+                const done: Entry = {
+                    id: answerId,
+                    role: "assistant",
+                    content: result.text,
+                    cached: result.cached,
+                    action: answerAs,
+                };
                 setEntries(current => current.map(entry => (entry.id === answerId ? done : entry)));
                 if (voiceRef.current) readAloud(done, true);
                 return;
@@ -760,6 +774,14 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
                                     {entry.cached && <span>· {t("cachedNote")}</span>}
                                 </div>
                             )}
+                            {!busy && !entry.error && entry.content && entry.id === entries.at(-1)?.id && (
+                                <FollowUps
+                                    entry={entry}
+                                    inQuiz={entries.slice(-6).some(other => other.action === "quiz")}
+                                    t={t}
+                                    onAsk={(text, answerAs) => void send("chat", text, answerAs)}
+                                />
+                            )}
                         </div>
                     ),
                 )}
@@ -783,6 +805,12 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
                                     disabled={busy}
                                     onClick={() => void send("explain")}
                                 />
+                                <QuickAction
+                                    icon={GraduationCap}
+                                    label={t("actionQuiz")}
+                                    disabled={busy}
+                                    onClick={() => void send("quiz")}
+                                />
                             </>
                         ) : (
                             <>
@@ -793,12 +821,20 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
                                     onClick={() => void send("chat", t("suggestionWhat"))}
                                 />
                                 {learner ? (
-                                    <QuickAction
-                                        icon={Compass}
-                                        label={t("actionPlan")}
-                                        disabled={busy}
-                                        onClick={() => void send("plan")}
-                                    />
+                                    <>
+                                        <QuickAction
+                                            icon={Compass}
+                                            label={t("actionPlan")}
+                                            disabled={busy}
+                                            onClick={() => void send("plan")}
+                                        />
+                                        <QuickAction
+                                            icon={GraduationCap}
+                                            label={t("actionQuiz")}
+                                            disabled={busy}
+                                            onClick={() => void send("quiz")}
+                                        />
+                                    </>
                                 ) : (
                                     <QuickAction
                                         icon={Lightbulb}
@@ -900,6 +936,45 @@ function Chat({ app, language, t, inLevel, onClose, trial = false }: ChatProps) 
     );
 }
 
+/**
+ * One tap to go on from the newest answer, so learners need not know what to type. Each one is an
+ * ordinary chat question (it counts like one). A quiz question waits for the learner's own answer.
+ */
+function FollowUps({
+    entry,
+    inQuiz,
+    t,
+    onAsk,
+}: {
+    entry: Entry;
+    /** A quiz question was asked a moment ago: this answer checked the learner's reply to it. */
+    inQuiz: boolean;
+    t: AiTranslate;
+    onAsk(text: string, answerAs?: AiMode): void;
+}) {
+    if (entry.action === "quiz" || entry.action === "plan") return null;
+    const keys: AiStringKey[] = inQuiz ? ["followNext"] : ["followSimpler", "followExample", "followQuiz"];
+    const options = keys.map(key => ({ key, text: t(key) }));
+    return (
+        <div className="flex flex-wrap gap-1.5 ps-1 pt-0.5">
+            {options.map(option => (
+                <button
+                    key={option.key}
+                    type="button"
+                    onClick={() =>
+                        onAsk(
+                            option.text,
+                            option.key === "followNext" || option.key === "followQuiz" ? "quiz" : undefined,
+                        )
+                    }
+                    className="border-gm-line text-gm-ink-dim hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold transition-colors focus-visible:outline-2">
+                    {option.text}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 function QuickAction({
     icon: Icon,
     label,
@@ -960,6 +1035,7 @@ function Locked({
     const perks = [
         { icon: Lightbulb, text: t("actionHint") },
         { icon: BookOpen, text: t("actionExplain") },
+        { icon: GraduationCap, text: t("actionQuiz") },
         { icon: Mic, text: `${t("dictate")} · ${t("voiceMode")}` },
     ];
     return (

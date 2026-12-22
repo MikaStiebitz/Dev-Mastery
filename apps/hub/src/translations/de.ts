@@ -201,6 +201,8 @@ export const de: Readonly<Record<TranslationKey, string>> = {
         "Der Tutor weiß, in welchem Level du bist und was du gerade probiert hast. Er gibt dir den nächsten kleinen Schritt, nie die fertige Lösung. Lösen tust du es also immer noch selbst.",
     "pro.ai.point.hint": "Ein Tipp passend zu deinem letzten Versuch",
     "pro.ai.point.explain": "Die Aufgabe noch mal anders erklärt",
+    "pro.ai.point.quiz": "Quizfragen, die prüfen, ob du es wirklich verstanden hast",
+    "pro.ai.point.plan": "Ein Übungsplan aus deinem Fortschritt, mit Links zu den passenden Leveln",
     "pro.ai.point.chat": "Chat auf jeder Seite, auch in Git und SQL Mastery",
     "pro.ai.point.voice": "Diktieren und Sprachchat",
     "pro.ai.point.limit": "30 Fragen am Tag",
