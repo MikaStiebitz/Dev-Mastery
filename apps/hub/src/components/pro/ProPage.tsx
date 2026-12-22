@@ -10,6 +10,8 @@ import {
     BadgeCheck,
     BookOpen,
     Check,
+    Compass,
+    FileCode2,
     Gem,
     GraduationCap,
     Heart,
@@ -28,8 +30,9 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
 import type { TranslationKey } from "~/translations/en";
 
-/** The apps with a Pro course, in the cabinet's order. Git and SQL have none. */
+/** The apps with a Pro course, in the cabinet's order. SQL has none. */
 const PRO_APPS: Readonly<Record<string, TranslationKey>> = {
+    git: "pro.app.git",
     terminal: "pro.app.terminal",
     python: "pro.app.python",
     rust: "pro.app.rust",
@@ -53,6 +56,8 @@ const HIGHLIGHTS: readonly { icon: typeof Sparkles; title: TranslationKey; body:
 const AI_POINTS: readonly { icon: typeof Sparkles; text: TranslationKey }[] = [
     { icon: Lightbulb, text: "pro.ai.point.hint" },
     { icon: BookOpen, text: "pro.ai.point.explain" },
+    { icon: GraduationCap, text: "pro.ai.point.quiz" },
+    { icon: Compass, text: "pro.ai.point.plan" },
     { icon: MessageCircle, text: "pro.ai.point.chat" },
     { icon: Mic, text: "pro.ai.point.voice" },
     { icon: Timer, text: "pro.ai.point.limit" },
@@ -262,7 +267,7 @@ export function ProPage() {
                     {apps.map(app => (
                         <li key={app.id} className={`${app.palette} h-full`}>
                             <a
-                                href={app.path}
+                                href={app.id === "git" ? `${app.path}github/` : app.path}
                                 className="gm-panel pro-lift group focus-visible:outline-gm-cyan flex h-full items-start gap-3 p-4 focus-visible:outline-2 focus-visible:outline-offset-2">
                                 <span className="border-gm-grape-edge bg-gm-grape text-gm-ink flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 transition-transform duration-200 group-hover:-rotate-6 motion-reduce:transition-none">
                                     <AppIcon name={app.icon} className="h-5 w-5" />
@@ -312,6 +317,11 @@ export function ProPage() {
                     <ul className="mt-4 grid gap-2.5">
                         <Bullet icon={Sparkles}>{t("pro.plus.ai")}</Bullet>
                         <Bullet icon={GraduationCap}>{t("pro.plus.courses")}</Bullet>
+                        <Bullet icon={FileCode2}>
+                            <a href="/agentic/presets/" className="underline underline-offset-4">
+                                {t("pro.plus.presets")}
+                            </a>
+                        </Bullet>
                         <Bullet icon={Palette}>{t("pro.plus.skins")}</Bullet>
                         <Bullet icon={Award}>
                             <a href="/certificates/" className="underline underline-offset-4">

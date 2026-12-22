@@ -171,8 +171,7 @@ const common = {
     "common.copied": "Kopiert",
     "sponsor.action": "Sponsern",
     "sponsor.title": "GitMastery frei halten",
-    "sponsor.lead":
-        "Keine Werbung, kein Konto, keine Bezahlschranke. Sponsoren zahlen die Rechnungen, damit das so bleibt.",
+    "sponsor.lead": "Keine Werbung, kein Konto nötig. Sponsoren bezahlen die Rechnungen, damit das so bleibt.",
     "sponsor.hosting": "Hält Domain und Server am Laufen",
     "sponsor.development": "Finanziert neue Level, Minispiele und Fehlerbehebungen",
     "sponsor.openSource": "Hält jede Zeile quelloffen auf GitHub",
@@ -388,8 +387,15 @@ const common = {
     "commit.showEmojis": "Anzeigen",
     "commit.hideEmojis": "Ausblenden",
     "notFound.title": "Seite nicht gefunden",
-    "notFound.text": "Diesen Pfad gibt es im Repository nicht. Vielleicht ist der Link alt oder es hat sich ein Tippfehler eingeschlichen.",
+    "notFound.text":
+        "Diesen Pfad gibt es im Repository nicht. Vielleicht ist der Link alt oder es hat sich ein Tippfehler eingeschlichen.",
     "notFound.home": "Zur Startseite",
+    "nav.github": "GitHub-Kurs",
+    "home.github.kicker": "Neu: Pro-Kurs",
+    "home.github.title": "GitHub und Actions",
+    "home.github.text":
+        "Pull Requests, Code-Reviews, Branch Protection und eigene CI-Pipelines auf einem simulierten GitHub. Die ersten drei Lektionen sind gratis.",
+    "home.github.cta": "Zum Kurs",
 };
 
 export default common;

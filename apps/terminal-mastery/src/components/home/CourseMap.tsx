@@ -57,7 +57,7 @@ export function CourseMap() {
                             </div>
 
                             {unlocked ? (
-                                <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2" role="list">
+                                <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2" role="list">
                                     {entries.map(entry => {
                                         const record = progress.levels[entry.level.id];
                                         const open = isLevelUnlocked(terminalApp, progress, entry.level.id);
@@ -65,7 +65,7 @@ export function CourseMap() {
                                         const body = (
                                             <>
                                                 <span className="text-gm-ink-dim w-6 shrink-0 text-xs font-bold">{entry.index + 1}</span>
-                                                <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={pick(entry.level.title)}>{pick(entry.level.title)}</span>
+                                                <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-semibold" title={pick(entry.level.title)}>{pick(entry.level.title)}</span>
                                                 {record ? <StarRow stars={record.stars} label={t("level.solved.stars", { stars: record.stars })} className="shrink-0 [&_svg]:h-3 [&_svg]:w-3" /> : open ? isNext ? <Play className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" /> : null : <Lock className="text-gm-ink-dim h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                                             </>
                                         );

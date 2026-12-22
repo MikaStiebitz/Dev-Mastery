@@ -26,7 +26,7 @@ export function Hero() {
     const hit = values.a === TARGET.a && values.d === TARGET.d && values.e === TARGET.e;
 
     return (
-        <section className="container mx-auto grid items-center gap-10 px-4 py-12 lg:grid-cols-[1.05fr_1fr] lg:py-16">
+        <section className="container mx-auto grid items-center gap-10 px-4 pt-12 pb-6 lg:grid-cols-[1.05fr_1fr]">
             <div className="flex min-w-0 flex-col gap-5">
                 <h1 className="font-display text-gm-ink text-[clamp(2.25rem,6vw,3.75rem)] leading-[1.05]">
                     {t("home.title.before")} <span className="text-gm-cyan">{t("home.title.accent")}</span>
@@ -43,7 +43,7 @@ export function Hero() {
                 </div>
                 <p className="text-gm-ink-dim max-w-xl text-sm">{t("home.note")}</p>
             </div>
-            <div className="gm-panel flex min-w-0 flex-col gap-3 rounded-[1rem] p-4">
+            <div className="gm-panel flex w-full max-w-[30rem] min-w-0 flex-col gap-3 justify-self-center rounded-[1rem] p-4 lg:justify-self-end">
                 <p className="text-gm-ink-soft text-sm font-semibold">{hit ? "" : t("home.demo")}</p>
                 <SliderGraph
                     expr="a*(x-d)^2+e"

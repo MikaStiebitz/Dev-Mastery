@@ -2,9 +2,11 @@
 import { describe, expect, it } from "vitest";
 
 import { ALL_LEVELS, COURSES } from "~/content";
+import { DIRECTORY } from "~/content/directory";
 import { AGENTIC_EXTRAS_APP } from "~/lib/extrasSync";
 
 import { AGENTIC_COURSES, AGENTIC_LEVEL_IDS } from "../../../../worker/src/catalogs/agentic";
+import { DIRECTORY_LINKS } from "../../../../worker/src/catalogs/directory";
 import { findExtrasApp } from "../../../../worker/src/extras";
 
 /**
@@ -26,5 +28,11 @@ describe("the account Worker's Agentic catalog", () => {
         const worker = findExtrasApp("agentic");
         expect(worker).not.toBeNull();
         expect([...worker!.courses].sort()).toEqual([...AGENTIC_EXTRAS_APP.courses].sort());
+    });
+});
+
+describe("the account Worker's copy of the directory links", () => {
+    it("checks every entry's address, and nothing else", () => {
+        expect(DIRECTORY_LINKS).toEqual(DIRECTORY.map(({ id, url }) => ({ id, url })));
     });
 });

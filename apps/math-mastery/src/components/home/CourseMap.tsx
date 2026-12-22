@@ -303,7 +303,7 @@ function LevelRow({
                     {pick(level.title)}
                 </span>
                 {summaryText && (
-                    <span className="text-gm-ink-dim block truncate text-xs">
+                    <span className="text-gm-ink-dim line-clamp-2 text-xs">
                         <RichText text={pick(summaryText)} />
                     </span>
                 )}

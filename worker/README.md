@@ -790,3 +790,41 @@ loses its funnel events (an old Worker answers 400 and the game never reads it);
 confirm a pass (exams run in the browser), so nothing may call these certificates verified. A page
 shows a name only if the owner typed one, and is hidden while the account has no Pro. Migration
 `0013_certificate_shares.sql`; without it nothing can be published and every public page is 404.
+
+## The "what's new" feed
+
+`GET /v1/feed` (JSON) and `GET /v1/feed.xml?lang=de|en` (RSS), shown on devmastery.org/agentic/news.
+An hourly cron looks at one source of `src/feed/sources.ts` (first-party RSS feeds and GitHub release
+lists), and Gemma 4 on Workers AI writes a two-sentence summary in German and English from the title
+and excerpt (measured: about 5.5 neurons an item). Relevance 4 or 5 goes live by itself, the rest is
+stored with status `review`. Only title, link and our summary are shown.
+
+Needs migration `0014_feed.sql`; until it is applied the cron does nothing and the feed is empty.
+`FEED_ENABLED=""` stops fetching, `FEED_DAILY_ITEMS` caps new items a day, and an optional
+`GITHUB_TOKEN` secret raises GitHub's limit if the log shows `feed source failed ... 403`.
+
+By hand, with `npx wrangler d1 execute gitmastery-accounts --remote --command "..."`:
+
+```sql
+-- waiting for a look
+SELECT id, source, title, relevance FROM feed_items WHERE status = 'review' ORDER BY id DESC LIMIT 20;
+-- show one, or take one down
+UPDATE feed_items SET status = 'live' WHERE id = 1;
+UPDATE feed_items SET status = 'hidden' WHERE id = 1;
+-- news that may have overtaken a lesson, last 30 days
+SELECT course, title, url FROM feed_items WHERE course <> '' AND relevance >= 4
+  AND published_at > unixepoch() - 30 * 86400 ORDER BY course;
+-- new tools that could belong in the directory
+SELECT title, url FROM feed_items WHERE category = 'tool' AND published_at > unixepoch() - 30 * 86400;
+```
+
+### The directory's link check
+
+The same hourly run opens three links of `src/catalogs/directory.ts` (the addresses of the app's directory), so that each
+is seen about once a day, and reads the latest release of the entries that are a GitHub repository.
+`GET /v1/directory` serves the result, and the directory page shows it. Only 404 and 410 count as
+gone; a refusal or an outage keeps the last answer. It needs the same migration and the same switch.
+
+```sql
+SELECT id, datetime(checked_at, 'unixepoch') FROM directory_checks WHERE ok = 0;
+```

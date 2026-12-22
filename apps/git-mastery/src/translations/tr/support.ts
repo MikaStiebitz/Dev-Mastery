@@ -7,12 +7,12 @@ const support = {
     // The firm ask: a dialog on the home page
     "support.nudge.title": "GitMastery'yi beğeniyor musun?",
     "support.nudge.body.early":
-        "Şimdiden {count} seviye çözdün; reklam yok, hesap yok, ücretli duvar yok. Alan adı, sunucular ve geliştirme yine de para ve zaman istiyor, bunu da tek bir geliştirici üstleniyor. GitMastery'yi ücretsiz tutan tek şey sponsorluk.",
+        "Şimdiden {count} seviye çözdün; reklam yok, hesap yok. Alan adı, sunucular ve geliştirme yine de para ve zaman istiyor, bunu da tek bir geliştirici üstleniyor. GitMastery'yi ücretsiz tutan tek şey sponsorluk.",
     "support.nudge.body.late":
         "{count} seviye çözdün, harika! GitMastery'nin herkes için ücretsiz kalması için alan adı, sunucular ve yeni seviyeler desteğe ihtiyaç duyuyor. Ayda bir kahve bile projeyi ayakta tutuyor.",
     "support.nudge.later": "Sonra hatırlat",
     "support.nudge.already": "Zaten destekliyorum",
-    "support.nudge.note": "Öğrenmeye devam et: sponsorluk olsa da olmasa da her şey ücretsiz kalır.",
+    "support.nudge.note": "Öğrenmeye devam et: sponsorluk olsa da olmasa da Git kursları ücretsiz kalır.",
 
     // The small ask under a solved level
     "support.card.title": "GitMastery yalnızca sponsorlarla ücretsiz kalır",

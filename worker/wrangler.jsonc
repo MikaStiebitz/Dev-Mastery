@@ -23,6 +23,10 @@
     // default, so no compatibility_flags are needed.
     "compatibility_date": "2026-09-22",
 
+    // Hourly: one source of the "what's new" feed (src/feed/). One of the account's 5 free cron
+    // triggers. Needs migration 0014; before that the run does nothing.
+    "triggers": { "crons": ["23 * * * *"] },
+
     "observability": {
         "enabled": true,
     },
@@ -155,6 +159,10 @@
         "AI_TRIAL_DAILY_TOTAL": "300",
         "AI_DAILY_AUDIO_SECONDS_PER_USER": "600",
         "AI_DAILY_AUDIO_SECONDS_TOTAL": "21600",
+        // The news feed: "" switches fetching off. The cap counts new items (one model call each, about
+        // 10 neurons) per UTC day. An optional GITHUB_TOKEN secret raises GitHub's rate limit.
+        "FEED_ENABLED": "true",
+        "FEED_DAILY_ITEMS": "40",
     },
 
     // Names, never values. `wrangler deploy` refuses to ship without these set.

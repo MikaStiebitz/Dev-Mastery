@@ -6,7 +6,7 @@ import { normalizeBaseUrl, type ApiResult } from "./client";
  * writes it, so the first words show within a second instead of after the whole answer.
  */
 
-export type AiMode = "chat" | "hint" | "explain" | "plan";
+export type AiMode = "chat" | "hint" | "explain" | "plan" | "quiz";
 
 export interface AiChatMessage {
     role: "user" | "assistant";

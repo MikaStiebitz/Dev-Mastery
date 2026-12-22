@@ -166,7 +166,7 @@ const common = {
     "common.copied": "Copied",
     "sponsor.action": "Sponsor",
     "sponsor.title": "Keep GitMastery free",
-    "sponsor.lead": "No ads, no account, no paywall. Sponsors pay the bills that keep it that way.",
+    "sponsor.lead": "No ads and no account needed. Sponsors pay the bills that keep it that way.",
     "sponsor.hosting": "Keeps the domain and the servers online",
     "sponsor.development": "Funds new levels, mini games and fixes",
     "sponsor.openSource": "Keeps every line readable on GitHub",
@@ -377,6 +377,12 @@ const common = {
     "notFound.title": "Page not found",
     "notFound.text": "This path is not in the repository. The link may be old, or there is a typo in it.",
     "notFound.home": "Back to the start page",
+    "nav.github": "GitHub course",
+    "home.github.kicker": "New: Pro course",
+    "home.github.title": "GitHub and Actions",
+    "home.github.text":
+        "Pull requests, code review, branch protection and your own CI pipelines on a simulated GitHub. The first three lessons are free.",
+    "home.github.cta": "To the course",
 };
 
 export default common;

@@ -173,8 +173,9 @@ seven.
 
 ## ⭐ Support this project
 
-Dev Mastery has no ads and needs no account. Git and SQL Mastery are completely free, the other apps
-mostly are; their hardest course comes with Pro, a small one-time purchase. Sponsors pay for the
+Dev Mastery has no ads and needs no account. Every Git and SQL level is free. The other apps mostly
+are; their hardest course comes with Pro, a small one-time purchase, and so does the extra course
+GitHub and Actions in Git Mastery. Sponsors pay for the
 domains, the hosting and the time that goes into new levels, and keep the code readable here on GitHub.
 
 <p align="center">

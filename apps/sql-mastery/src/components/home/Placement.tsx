@@ -6,6 +6,7 @@ import { createAppTranslator } from "@mastery/app/strings";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -61,7 +62,8 @@ function remember(answer: string) {
 /**
  * The placement question for a first visit, asked on whatever page a new learner lands on: how much
  * SQL the visitor knows decides which course they start in. It shows only before any progress and
- * until it is answered or hidden. Mounted once in the root layout.
+ * until it is answered or hidden. Mounted once in the root layout. Not on the error finder: whoever
+ * lands there has a failing query and wants the fix first.
  *
  * Next to the three choices sits the shared one-minute quiz (`@mastery/app/PlacementQuiz`): it shows
  * what the visitor already knows and puts the matching course first.
@@ -75,11 +77,12 @@ export function Placement() {
     const [run, setRun] = useState(0);
     const [quiz, setQuiz] = useState<{ result: QuizResult; timedOut: boolean } | null>(null);
     const quizT = createAppTranslator(language);
+    const emergency = usePathname()?.startsWith("/errors") === true;
 
     useEffect(() => setHidden(answered()), []);
 
     const fresh = Object.keys(progress.levels).length === 0 && !progress.openedCourses?.length;
-    if (!hydrated || hidden || !fresh) return null;
+    if (emergency || !hydrated || hidden || !fresh) return null;
 
     const dismiss = () => {
         remember("hidden");
@@ -109,12 +112,15 @@ export function Placement() {
                                         ? "border-gm-lime-edge"
                                         : "border-gm-line hover:border-gm-cyan"
                                 }`}>
-                                <span className="min-w-0 flex-1">
-                                    <span className="text-gm-ink block font-semibold">{t(choice.label)}</span>
-                                    <span className="text-gm-ink-dim block text-sm">{t(choice.hint)}</span>
-                                </span>
-                                <span className="text-gm-cyan shrink-0 text-sm font-semibold whitespace-nowrap">
-                                    {t("placement.course", { course: pick(course.title) })}
+                                {/* A phone has no room for the course beside the words: it goes underneath. */}
+                                <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="text-gm-ink block font-semibold">{t(choice.label)}</span>
+                                        <span className="text-gm-ink-dim block text-sm">{t(choice.hint)}</span>
+                                    </span>
+                                    <span className="text-gm-cyan text-sm font-semibold sm:shrink-0 sm:whitespace-nowrap">
+                                        {t("placement.course", { course: pick(course.title) })}
+                                    </span>
                                 </span>
                                 <ArrowRight
                                     className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"

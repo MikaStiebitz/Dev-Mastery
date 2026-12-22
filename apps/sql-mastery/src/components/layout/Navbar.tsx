@@ -206,7 +206,7 @@ export function Navbar() {
                         <Link
                             href="/shop/"
                             aria-current={pathname.startsWith("/shop") ? "page" : undefined}
-                            className="text-gm-gold sm:border-gm-gold-edge sm:bg-gm-night focus-visible:outline-gm-cyan hover:text-gm-ink flex shrink-0 items-center gap-2 px-1 text-xs font-bold tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 sm:h-10 sm:rounded-full sm:border-2 sm:px-3">
+                            className="text-gm-gold sm:border-gm-gold-edge sm:bg-gm-night focus-visible:outline-gm-cyan hover:text-gm-ink flex min-h-10 shrink-0 items-center justify-center gap-2 px-1 text-xs font-bold tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 sm:h-10 sm:rounded-full sm:border-2 sm:px-3">
                             <span
                                 className="flex flex-col gap-0.5 text-[10px] leading-none sm:hidden"
                                 aria-hidden="true">

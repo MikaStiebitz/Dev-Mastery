@@ -22,8 +22,8 @@ function TermsDe() {
             <p>
                 Dev Mastery Pro ist ein einmaliger Kauf für dein Dev-Mastery-Konto. Angeboten wird Pro von{" "}
                 {OPERATOR.business} (Inhaber: {OPERATOR.name}), siehe <a href="/impressum/">Impressum</a>. Die Apps
-                selbst bleiben ohne Pro nutzbar: Git Mastery und SQL Mastery komplett, die anderen Apps bis auf die als
-                Pro markierten Kurse.
+                selbst bleiben ohne Pro nutzbar: SQL Mastery komplett, Git Mastery und die anderen Apps bis auf die als
+                Pro markierten Kurse und Lektionen.
             </p>
 
             <h2>2. Kauf und Bezahlung</h2>
@@ -40,6 +40,7 @@ function TermsDe() {
             <ul>
                 <li>die als Pro markierten Kurse, Level und Prüfungen in den Apps unter devmastery.org,</li>
                 <li>den KI-Tutor in allen Apps, mit einem Tageskontingent an Fragen (siehe unten),</li>
+                <li>die Agenten-Presets und den Bündel-Generator in Agentic Mastery,</li>
                 <li>die Pro-Skins für alle Apps,</li>
                 <li>öffentliche Seiten für deine Zertifikate, zum Verschicken oder für LinkedIn,</li>
                 <li>ein Supporter-Abzeichen an deinem Konto,</li>
@@ -107,8 +108,8 @@ function TermsEn() {
             <p>
                 Dev Mastery Pro is a one-time purchase for your Dev Mastery account. Pro is offered by{" "}
                 {OPERATOR.business} ( owner: {OPERATOR.name}), see the <a href="/impressum/">legal notice</a>. The apps
-                stay usable without Pro: Git Mastery and SQL Mastery completely, the other apps except for the courses
-                marked Pro.
+                stay usable without Pro: SQL Mastery completely, Git Mastery and the other apps except for the courses
+                and lessons marked Pro.
             </p>
 
             <h2>2. Buying and paying</h2>
@@ -124,6 +125,7 @@ function TermsEn() {
             <ul>
                 <li>the courses, levels and exams marked Pro in the apps under devmastery.org,</li>
                 <li>the AI tutor in every app, with a daily allowance of questions (see below),</li>
+                <li>the agent presets and the bundle generator in Agentic Mastery,</li>
                 <li>the Pro skins for every app,</li>
                 <li>public pages for your certificates, to send around or add to LinkedIn,</li>
                 <li>a supporter badge on your account,</li>

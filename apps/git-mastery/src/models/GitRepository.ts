@@ -3280,6 +3280,26 @@ export class GitRepository {
         return { ...(this.servers[serverKey(url)]?.tags ?? {}) };
     }
 
+    /**
+     * Move (or, with null, delete) a branch on the server at `url`, the way the hosting service does
+     * it: a pull request merged or a branch deleted on the website, with no push from this machine.
+     */
+    public setServerBranch(url: string, branch: string, commitId: string | null): boolean {
+        const server = this.servers[serverKey(url)];
+        if (!server || (commitId !== null && !this.objects[commitId])) return false;
+        if (commitId === null) delete server.branches[branch];
+        else server.branches[branch] = commitId;
+        return true;
+    }
+
+    /** Create a tag on the server at `url`, as publishing a release for a new tag does. */
+    public setServerTag(url: string, tag: string, commitId: string): boolean {
+        const server = this.servers[serverKey(url)];
+        if (!server || !this.objects[commitId]) return false;
+        server.tags[tag] = commitId;
+        return true;
+    }
+
     public getRemotes(): Record<string, string> {
         return { ...this.remotes };
     }

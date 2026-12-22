@@ -12,6 +12,8 @@ import type { KnownLanguage, LanguageSet } from "./languages";
  *   mismatch; an effect then switches to the stored or detected language;
  * - only a language the visitor picked is stored; an auto-detected one is recomputed on every visit
  *   so a wrong guess never sticks;
+ * - a picked language holds for every app on the same origin (devmastery.org and its `/git`, `/sql`,
+ *   ...), not only for the app it was picked in;
  * - `t(key)` looks in the active language, then in the fallback language, then returns the key
  *   itself, so a missing string shows up in the UI instead of vanishing.
  */
@@ -23,6 +25,10 @@ export interface LanguageContextType<Code extends string> {
     setLanguage: (language: Code) => void;
     t: (key: string) => string;
 }
+
+/** The one language choice of an origin: the hub's own keys, written by every app. */
+export const SHARED_LANGUAGE_KEY = "dev-mastery-language";
+export const SHARED_LANGUAGE_EXPLICIT_KEY = "dev-mastery-language-explicit";
 
 export interface I18nOptions<Code extends KnownLanguage> {
     languages: LanguageSet<Code>;
@@ -46,6 +52,11 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
 
     const readStoredLanguage = (): Code | null => {
         try {
+            // The last choice made anywhere on this origin, if this app speaks that language
+            const shared = localStorage.getItem(SHARED_LANGUAGE_KEY);
+            if (languages.isLanguage(shared) && localStorage.getItem(SHARED_LANGUAGE_EXPLICIT_KEY) === "1") {
+                return shared;
+            }
             const saved = localStorage.getItem(storageKey);
             if (!languages.isLanguage(saved)) return null;
             const explicit = localStorage.getItem(explicitKey) === "1";
@@ -93,6 +104,8 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
             try {
                 localStorage.setItem(storageKey, next);
                 localStorage.setItem(explicitKey, "1");
+                localStorage.setItem(SHARED_LANGUAGE_KEY, next);
+                localStorage.setItem(SHARED_LANGUAGE_EXPLICIT_KEY, "1");
             } catch {
                 // Storage unavailable (private mode); the choice lasts for this session
             }

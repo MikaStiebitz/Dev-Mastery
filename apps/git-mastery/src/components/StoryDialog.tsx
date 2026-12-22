@@ -103,7 +103,7 @@ export function StoryDialog({
                                 variant={isAdvancedMode ? "secondary" : "outline"}
                                 size="sm"
                                 aria-pressed={isAdvancedMode}
-                                className="w-full shrink-0 sm:w-auto"
+                                className="h-auto min-h-9 w-full shrink-0 py-2 whitespace-normal sm:w-auto"
                                 onClick={onToggleAdvancedMode}>
                                 <Code className="h-4 w-4" aria-hidden="true" />
                                 {isAdvancedMode ? t("level.advancedModeOn") : t("level.advancedModeOff")}
@@ -130,7 +130,8 @@ export function StoryDialog({
                     </div>
                 </div>
 
-                <DialogFooter>
+                {/* On a phone the way out stays in reach while the story above it scrolls. */}
+                <DialogFooter className="bg-gm-night max-sm:sticky max-sm:-bottom-5 max-sm:-mx-5 max-sm:-mb-5 max-sm:px-5 max-sm:pt-3 max-sm:pb-5">
                     <Button onClick={() => handleOpenChange(false)} className="w-full sm:w-auto">
                         {t("level.startCoding")}
                         <span className="font-code hidden text-xs opacity-75 sm:inline">(Ctrl+Enter)</span>

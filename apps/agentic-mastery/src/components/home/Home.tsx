@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { agenticApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { NewsTeaser } from "~/components/news/NewsTeaser";
 import { COURSES, levelPath } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
 import { isCourseComplete } from "@mastery/app/progress";
@@ -185,6 +186,8 @@ export function Home() {
                         </Link>
                     </div>
                 </section>
+
+                <NewsTeaser />
 
                 <section className="container mx-auto px-4 py-20 sm:py-24">
                     <h2 className="font-display text-gm-ink max-w-3xl text-[clamp(1.6rem,3.6vw,2.8rem)] leading-[1.05] [text-wrap:balance]">
