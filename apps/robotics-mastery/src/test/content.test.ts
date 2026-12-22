@@ -10,6 +10,7 @@ import {
     filterResult,
     frameChecks,
     matchCorrect,
+    numericCorrect,
     orderCorrect,
     pidResult,
     pwmCorrect,
@@ -308,5 +309,7 @@ describe("worked answers agree with the maths", () => {
         near("torque-practice", "torque", torque);
         near("torque-practice", "ratio", Math.ceil(torque / (0.05 * 0.8)));
         near("torque-practice", "rpm", 6000 / Math.ceil(torque / (0.05 * 0.8)));
+        // "Round up to a whole number": the unrounded ratio is not accepted.
+        expect(numericCorrect(part("torque-practice", "ratio"), torque / (0.05 * 0.8))).toBe(false);
     });
 });
