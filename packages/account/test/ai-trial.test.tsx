@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountServicesProvider } from "../src/services";
 import { resetShopOpenForTests } from "../src/shopOpen";
@@ -81,6 +81,42 @@ describe("the tutor's free trial", () => {
         const worker = await openTutor(null, { limit: 3, remaining: 3 });
         expect(await screen.findByText(/Sign in to try the tutor for free/)).toBeTruthy();
         expect(worker.paths).not.toContain("/v1/ai/status");
+    });
+
+    it("says why dictation failed, instead of recording, when the browser cannot recognise speech", async () => {
+        let recorded = 0;
+        class Recognition {
+            onerror: ((event: { error: string }) => void) | null = null;
+            onend: (() => void) | null = null;
+            start() {
+                queueMicrotask(() => {
+                    this.onerror?.({ error: "network" });
+                    this.onend?.();
+                });
+            }
+            stop() {}
+            abort() {}
+        }
+        vi.stubGlobal("SpeechRecognition", Recognition);
+        vi.stubGlobal("MediaRecorder", class {});
+        vi.stubGlobal("navigator", {
+            ...window.navigator,
+            mediaDevices: {
+                getUserMedia: async () => {
+                    recorded += 1;
+                    throw new Error("no");
+                },
+            },
+        });
+        try {
+            await openTutor("ada", { limit: 3, remaining: 3 });
+            await screen.findByText("3 free answers left");
+            fireEvent.click(screen.getByRole("button", { name: "Dictate" }));
+            expect(await screen.findByText(/microphone is blocked|dictation does not work/i)).toBeTruthy();
+            expect(recorded).toBe(0);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it("opens from a level's own button, for a learner who is stuck", async () => {
