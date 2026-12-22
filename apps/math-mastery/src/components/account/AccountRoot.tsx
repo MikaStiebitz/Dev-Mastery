@@ -5,6 +5,7 @@ import { AccountDialogProvider } from "@mastery/account/AccountDialog";
 import { AuthProvider, useAccount } from "@mastery/account/AuthProvider";
 import { useExtrasSync } from "@mastery/account/useExtrasSync";
 import { AiAssistant } from "@mastery/account/AiAssistant";
+import { useAppAiLearner } from "@mastery/app/aiLearner";
 import { useMemo, type ReactNode } from "react";
 
 import { mathApp } from "~/app.config";
@@ -29,6 +30,7 @@ function ExtrasSync({ baseUrl }: { baseUrl: string }) {
  */
 export function AccountRoot({ children, baseUrl = ACCOUNT_API_URL }: { children: ReactNode; baseUrl?: string }) {
     const { language } = useI18n();
+    useAppAiLearner(progressStore, language, process.env.NEXT_PUBLIC_BASE_PATH ?? "");
     return (
         <AuthProvider
             baseUrl={baseUrl}

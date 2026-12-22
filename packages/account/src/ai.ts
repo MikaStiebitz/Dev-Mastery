@@ -6,7 +6,7 @@ import { normalizeBaseUrl, type ApiResult } from "./client";
  * writes it, so the first words show within a second instead of after the whole answer.
  */
 
-export type AiMode = "chat" | "hint" | "explain";
+export type AiMode = "chat" | "hint" | "explain" | "plan";
 
 export interface AiChatMessage {
     role: "user" | "assistant";
@@ -20,6 +20,12 @@ export interface AiPageContext {
     text: string;
     attempt: string;
     level: boolean;
+    /** Where in the app this is, as the app describes it (course, level number, title). */
+    location?: string;
+    /** The app's latest feedback on the page (an error, a failed check). */
+    feedback?: string;
+    /** Hints already asked for in this level. */
+    hints?: number;
 }
 
 export interface AiRequestBody {
@@ -28,6 +34,8 @@ export interface AiRequestBody {
     language: string;
     page: AiPageContext | null;
     messages: AiChatMessage[];
+    /** The learner's progress in this app, as `aiLearner.ts` summarises it. Left out for explanations. */
+    progress?: string;
 }
 
 export interface AiStatus {

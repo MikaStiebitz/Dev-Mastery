@@ -10,6 +10,7 @@
         "./defineApp": "./src/defineApp.ts",
         "./progress": "./src/progress.ts",
         "./store": "./src/store.ts",
+        "./aiLearner": "./src/aiLearner.ts",
         "./placement": "./src/placement.ts",
         "./quiz": "./src/quiz.ts",
         "./achievements": "./src/achievements.ts",

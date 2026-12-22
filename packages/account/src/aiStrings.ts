@@ -30,6 +30,7 @@ export const aiStringsEn = {
     actionHint: "Give me a hint",
     actionExplain: "Explain the task differently",
     actionCheck: "What's off in my attempt?",
+    actionPlan: "What should I practise next?",
     suggestionWhat: "What can I learn here?",
     suggestionStart: "Where should I start?",
     emptyLevel:
@@ -66,7 +67,7 @@ export const aiStringsEn = {
     tapToTalk: "Tap the microphone when you want to answer.",
     recordingHint: "Listening… tap the microphone when you are done.",
     privacy:
-        "Your question and the visible text of this page go to the tutor (Cloudflare Workers AI). Nothing is stored.",
+        "Your question, this page's visible text and your progress in this app go to the tutor (Cloudflare Workers AI). Nothing is stored.",
     offInExam: "The tutor is off during exams.",
 };
 
@@ -100,6 +101,7 @@ export const aiStringsDe: Readonly<Record<AiStringKey, string>> = {
     actionHint: "Gib mir einen Tipp",
     actionExplain: "Erklär die Aufgabe anders",
     actionCheck: "Was stimmt an meinem Versuch nicht?",
+    actionPlan: "Was soll ich als Nächstes üben?",
     suggestionWhat: "Was lerne ich hier?",
     suggestionStart: "Wo fange ich am besten an?",
     emptyLevel:
@@ -136,7 +138,7 @@ export const aiStringsDe: Readonly<Record<AiStringKey, string>> = {
     tapToTalk: "Tippe aufs Mikrofon, wenn du antworten willst.",
     recordingHint: "Ich höre zu … tippe aufs Mikrofon, wenn du fertig bist.",
     privacy:
-        "Deine Frage und der sichtbare Text dieser Seite gehen an den Tutor (Cloudflare Workers AI). Gespeichert wird nichts.",
+        "Deine Frage, der sichtbare Text dieser Seite und dein Lernstand in dieser App gehen an den Tutor (Cloudflare Workers AI). Gespeichert wird nichts.",
     offInExam: "In Prüfungen ist der Tutor aus.",
 };
 
