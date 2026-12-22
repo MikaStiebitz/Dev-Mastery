@@ -1,9 +1,11 @@
 import type { TranslationKey } from "./en";
+import { certificatesDe } from "./certificates";
 import { overviewDe } from "./overview";
 
 /** The hub's German strings. Same keys as en.ts. */
 export const de: Readonly<Record<TranslationKey, string>> = {
     ...overviewDe,
+    ...certificatesDe,
     "meta.title": "Dev Mastery: Lerne Git, SQL und mehr, indem du spielst",
     "meta.description":
         "Browserspiele für echte Entwickler-Werkzeuge: echte Git-Befehle tippen, echtes SQL gegen SQLite schreiben. Kostenlos, ohne Installation, ohne Konto.",
@@ -228,6 +230,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.plus.title": "Mit Pro dazu",
     "pro.plus.ai": "Der KI-Tutor in jeder App, mit Chat, Diktieren und Sprache",
     "pro.plus.courses": "Der Pro-Kurs jeder App, mit Prüfung und Zertifikat",
+    "pro.plus.certificates": "Für jedes Zertifikat eine öffentliche Seite, zum Teilen oder für LinkedIn",
     "pro.plus.skins": "Fünf Skins und das Supporter-Abzeichen",
     "pro.plus.perks": "Die Supporter-Extras in Git und SQL Mastery: der Barista-Look, der Kaffee-Befehl und der Rest",
     "pro.faq.title": "Kurz gefragt",

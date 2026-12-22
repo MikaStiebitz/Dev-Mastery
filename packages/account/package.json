@@ -20,6 +20,8 @@
         "./AccountDialog": "./src/ui/AccountDialog.tsx",
         "./PasswordInput": "./src/ui/PasswordInput.tsx",
         "./billing": "./src/billing.ts",
+        "./certificates": "./src/certificates.ts",
+        "./PublicCertificateLink": "./src/ui/PublicCertificateLink.tsx",
         "./entitlements": "./src/entitlements.ts",
         "./useEntitlements": "./src/useEntitlements.ts",
         "./AccountExtras": "./src/ui/AccountExtras.tsx",

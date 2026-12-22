@@ -6,6 +6,7 @@ import { AppIcon } from "@mastery/app/AppIcon";
 import { Button } from "@mastery/ui/button";
 import {
     ArrowLeft,
+    Award,
     BadgeCheck,
     BookOpen,
     Check,
@@ -312,6 +313,11 @@ export function ProPage() {
                         <Bullet icon={Sparkles}>{t("pro.plus.ai")}</Bullet>
                         <Bullet icon={GraduationCap}>{t("pro.plus.courses")}</Bullet>
                         <Bullet icon={Palette}>{t("pro.plus.skins")}</Bullet>
+                        <Bullet icon={Award}>
+                            <a href="/certificates/" className="underline underline-offset-4">
+                                {t("pro.plus.certificates")}
+                            </a>
+                        </Bullet>
                         <Bullet icon={Heart}>{t("pro.plus.perks")}</Bullet>
                     </ul>
                 </div>

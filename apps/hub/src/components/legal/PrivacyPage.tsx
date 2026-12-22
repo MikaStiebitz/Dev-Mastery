@@ -97,6 +97,13 @@ function PrivacyDe() {
                 Leveln der Klasse. Nutzt eine Schule den Klassenmodus, ist sie für diese Verarbeitung verantwortlich und
                 wir verarbeiten in ihrem Auftrag.
             </p>
+            <h3>Öffentliche Zertifikatsseiten (Pro)</h3>
+            <p>
+                Du kannst für ein Zertifikat eine öffentliche Seite erstellen. Wer den Link kennt, sieht den Kurs, das
+                Datum und, nur wenn du einen Namen dafür eingibst, diesen Namen. Deinen Benutzernamen zeigt die Seite
+                nicht. Wir bitten Suchmaschinen, sie nicht aufzunehmen. Du kannst die Seite jederzeit löschen; sie
+                verschwindet auch mit deinem Konto. Rechtsgrundlage ist deine Anfrage (Art. 6 Abs. 1 lit. b DSGVO).
+            </p>
 
             <h2>6. E-Mail (freiwillig)</h2>
             <p>
@@ -295,6 +302,13 @@ function PrivacyEn() {
             <p>
                 If you join a class, its teacher sees your username and your progress in the class's levels. When a
                 school uses classes, the school is the controller for this processing and we process on its behalf.
+            </p>
+            <h3>Public certificate pages (Pro)</h3>
+            <p>
+                You can create a public page for a certificate. Whoever has the link sees the course, the date and, only
+                if you enter a name for it, that name. The page does not show your username. We ask search engines not
+                to index it. You can delete the page at any time, and it goes with your account. The legal basis is your
+                request (Art. 6 (1) (b) GDPR).
             </p>
 
             <h2>6. Email (optional)</h2>

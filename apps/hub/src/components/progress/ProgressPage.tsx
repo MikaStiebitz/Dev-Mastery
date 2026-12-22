@@ -245,6 +245,13 @@ export function ProgressPage() {
                     )}
                 </p>
             ) : null}
+            {account.session ? (
+                <p className="mt-4 text-sm">
+                    <Link href="/certificates/" className="text-gm-lime font-semibold underline underline-offset-4">
+                        {t("cert.manage")}
+                    </Link>
+                </p>
+            ) : null}
             {account.session && account.status === "offline" ? (
                 <p className="text-gm-coral mt-4 text-sm">{t("progress.accountOffline")}</p>
             ) : null}
