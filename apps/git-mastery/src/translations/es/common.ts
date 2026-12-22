@@ -171,8 +171,7 @@ const common = {
     "common.copied": "Copiado",
     "sponsor.action": "Patrocinar",
     "sponsor.title": "Mantén GitMastery libre",
-    "sponsor.lead":
-        "Sin anuncios, sin cuenta, sin muro de pago. Los patrocinadores pagan las facturas para que siga así.",
+    "sponsor.lead": "Sin anuncios y sin necesidad de cuenta. Los patrocinadores pagan las facturas para que siga así.",
     "sponsor.hosting": "Mantiene el dominio y los servidores en línea",
     "sponsor.development": "Financia nuevos niveles, minijuegos y correcciones",
     "sponsor.openSource": "Mantiene todo el código visible en GitHub",
@@ -386,6 +385,12 @@ const common = {
     "notFound.title": "Página no encontrada",
     "notFound.text": "Esta ruta no está en el repositorio. Puede que el enlace sea antiguo o tenga una errata.",
     "notFound.home": "Volver al inicio",
+    "nav.github": "Curso de GitHub",
+    "home.github.kicker": "Nuevo: curso Pro",
+    "home.github.title": "GitHub y Actions",
+    "home.github.text":
+        "Pull requests, revisiones de código, ramas protegidas y tus propios pipelines de CI en un GitHub simulado. Las tres primeras lecciones son gratis.",
+    "home.github.cta": "Ir al curso",
 };
 
 export default common;

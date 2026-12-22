@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { allStages } from "~/levels";
 import { SCENARIOS } from "~/simulation/scenarios";
+import { LESSONS } from "~/github/lessons";
 import { EXAM_COURSES } from "~/lib/exam/rules";
 import { getPageUrl } from "~/lib/site";
 import { RESCUE_SITUATIONS } from "~/lib/rescue/situations";
@@ -64,6 +65,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: "monthly" as const,
             priority: 0.6,
         },
+        {
+            url: page("/github"),
+            lastModified: new Date(),
+            changeFrequency: "monthly" as const,
+            priority: 0.8,
+        },
+        // Only the free lessons: a Pro lesson is a lock to a signed-out visitor.
+        ...LESSONS.filter(lesson => lesson.free).map(lesson => ({
+            url: page(`/github/${lesson.id}`),
+            lastModified: new Date(),
+            changeFrequency: "monthly" as const,
+            priority: 0.7,
+        })),
         {
             url: page("/simulation"),
             lastModified: new Date(),

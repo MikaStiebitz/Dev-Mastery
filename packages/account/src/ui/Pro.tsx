@@ -111,10 +111,13 @@ function PerkList({ t }: { t: AccountServices["t"] }) {
 export function ProLock({
     className,
     href,
+    onSignIn,
     text,
 }: {
     className?: string;
     href?: string;
+    /** Opens an app's own sign-in, where it does not use the shared account dialog (Git Mastery). */
+    onSignIn?: () => void;
     /** What the lock calls the thing behind it, where that is not a level. */
     text?: { label: string; title: string };
 }) {
@@ -148,8 +151,8 @@ export function ProLock({
                         {t("proUnlock")}
                     </a>
                 </Button>
-                {!signedIn && services.enabled && dialog && (
-                    <Button type="button" variant="ghost" onClick={() => dialog.openAccount()}>
+                {!signedIn && services.enabled && (onSignIn || dialog) && (
+                    <Button type="button" variant="ghost" onClick={onSignIn ?? (() => dialog?.openAccount())}>
                         {t("proHaveIt")}
                     </Button>
                 )}
@@ -183,8 +186,10 @@ export function ProGate({
     className,
     href,
     frame,
+    onSignIn,
     text,
 }: {
+    onSignIn?: () => void;
     /** Is this level (or exam) a pro one? A free one renders straight through. */
     locked: boolean;
     children: ReactNode;
@@ -198,7 +203,7 @@ export function ProGate({
     if (state === "open") return <>{children}</>;
     const body =
         state === "locked" ? (
-            <ProLock className={className} href={href} text={text} />
+            <ProLock className={className} href={href} text={text} onSignIn={onSignIn} />
         ) : (
             <div className="min-h-[40vh]" aria-busy="true" />
         );

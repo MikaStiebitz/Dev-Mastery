@@ -22,8 +22,8 @@ function TermsDe() {
             <p>
                 Dev Mastery Pro ist ein einmaliger Kauf für dein Dev-Mastery-Konto. Angeboten wird Pro von{" "}
                 {OPERATOR.business} (Inhaber: {OPERATOR.name}), siehe <a href="/impressum/">Impressum</a>. Die Apps
-                selbst bleiben ohne Pro nutzbar: Git Mastery und SQL Mastery komplett, die anderen Apps bis auf die als
-                Pro markierten Kurse.
+                selbst bleiben ohne Pro nutzbar: SQL Mastery komplett, Git Mastery und die anderen Apps bis auf die als
+                Pro markierten Kurse und Lektionen.
             </p>
 
             <h2>2. Kauf und Bezahlung</h2>
@@ -108,8 +108,8 @@ function TermsEn() {
             <p>
                 Dev Mastery Pro is a one-time purchase for your Dev Mastery account. Pro is offered by{" "}
                 {OPERATOR.business} ( owner: {OPERATOR.name}), see the <a href="/impressum/">legal notice</a>. The apps
-                stay usable without Pro: Git Mastery and SQL Mastery completely, the other apps except for the courses
-                marked Pro.
+                stay usable without Pro: SQL Mastery completely, Git Mastery and the other apps except for the courses
+                and lessons marked Pro.
             </p>
 
             <h2>2. Buying and paying</h2>

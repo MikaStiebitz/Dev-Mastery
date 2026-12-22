@@ -7,12 +7,13 @@ const support: Record<string, string> = {
     // The firm ask: a dialog on the home page
     "support.nudge.title": "Está gostando do GitMastery?",
     "support.nudge.body.early":
-        "Você já resolveu {count} níveis, sem anúncios, sem conta e sem paywall. O domínio, os servidores e o desenvolvimento continuam custando dinheiro e tempo, e quem arca com isso é um único desenvolvedor. O patrocínio é a única coisa que mantém o GitMastery gratuito.",
+        "Você já resolveu {count} níveis, sem anúncios e sem conta. O domínio, os servidores e o desenvolvimento continuam custando dinheiro e tempo, e quem arca com isso é um único desenvolvedor. O patrocínio é a única coisa que mantém o GitMastery gratuito.",
     "support.nudge.body.late":
         "{count} níveis resolvidos, impressionante! Para o GitMastery continuar gratuito para todos, o domínio, os servidores e os novos níveis precisam de apoio. Um café por mês já mantém o projeto de pé.",
     "support.nudge.later": "Lembrar mais tarde",
     "support.nudge.already": "Eu já apoio",
-    "support.nudge.note": "Continue aprendendo de qualquer jeito: tudo segue gratuito, com ou sem patrocínio.",
+    "support.nudge.note":
+        "Continue aprendendo de qualquer jeito: os cursos de Git seguem gratuitos, com ou sem patrocínio.",
 
     // The small ask under a solved level
     "support.card.title": "O GitMastery só continua gratuito com patrocinadores",

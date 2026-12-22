@@ -13,6 +13,7 @@ import {
     Scale,
     School,
     ShieldCheck,
+    GitPullRequest,
 } from "lucide-react";
 import { useSponsor } from "../SponsorDialog";
 import Link from "next/link";
@@ -45,6 +46,7 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
         { href: "/playground", label: t("nav.playground"), icon: BookCopy },
         { href: "/arcade", label: t("nav.arcade"), icon: Joystick },
         { href: "/simulation", label: t("nav.simulation"), icon: MessagesSquare },
+        { href: "/github", label: t("nav.github"), icon: GitPullRequest },
         { href: "/installation", label: t("nav.installation"), icon: Download },
         { href: "/faq", label: t("nav.faq"), icon: HelpCircle },
         { href: "/rescue", label: t("nav.rescue"), icon: LifeBuoy },

@@ -146,7 +146,7 @@ const common: Record<string, string> = {
     "common.copied": "Copiado",
     "sponsor.action": "Patrocinar",
     "sponsor.title": "Mantenha o GitMastery grátis",
-    "sponsor.lead": "Sem anúncios, sem conta, sem plano pago. Os patrocinadores pagam as contas que mantêm tudo assim.",
+    "sponsor.lead": "Sem anúncios e sem precisar de conta. Os patrocinadores pagam as contas que mantêm tudo assim.",
     "sponsor.hosting": "Mantém o domínio e os servidores no ar",
     "sponsor.development": "Financia novos níveis, minijogos e correções",
     "sponsor.openSource": "Mantém cada linha visível no GitHub",
@@ -343,6 +343,12 @@ const common: Record<string, string> = {
     "notFound.title": "Página não encontrada",
     "notFound.text": "Este caminho não está no repositório. O link pode ser antigo ou ter um erro de digitação.",
     "notFound.home": "Voltar ao início",
+    "nav.github": "Curso de GitHub",
+    "home.github.kicker": "Novo: curso Pro",
+    "home.github.title": "GitHub e Actions",
+    "home.github.text":
+        "Pull requests, revisão de código, proteção de branch e seus próprios pipelines de CI em um GitHub simulado. As três primeiras lições são gratuitas.",
+    "home.github.cta": "Ir para o curso",
 };
 
 export default common;

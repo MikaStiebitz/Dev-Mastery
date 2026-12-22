@@ -165,7 +165,7 @@ const common = {
     "common.copied": "कॉपी हो गया",
     "sponsor.action": "सहयोग करें",
     "sponsor.title": "GitMastery को मुफ़्त रखें",
-    "sponsor.lead": "कोई विज्ञापन नहीं, कोई खाता नहीं, कोई पेवॉल नहीं। स्पॉन्सर ही ख़र्च उठाते हैं ताकि यह ऐसा ही रहे।",
+    "sponsor.lead": "कोई विज्ञापन नहीं और खाता ज़रूरी नहीं। स्पॉन्सर ही ख़र्च उठाते हैं ताकि यह ऐसा ही रहे।",
     "sponsor.hosting": "डोमेन और सर्वर को चालू रखता है",
     "sponsor.development": "नए लेवल, मिनी गेम और सुधारों का ख़र्च उठाता है",
     "sponsor.openSource": "हर पंक्ति को GitHub पर पढ़ने योग्य रखता है",
@@ -374,6 +374,12 @@ const common = {
     "notFound.title": "पेज नहीं मिला",
     "notFound.text": "यह पाथ रिपॉज़िटरी में नहीं है। हो सकता है लिंक पुराना हो या उसमें टाइपो हो।",
     "notFound.home": "होम पेज पर वापस",
+    "nav.github": "GitHub कोर्स",
+    "home.github.kicker": "नया: Pro कोर्स",
+    "home.github.title": "GitHub और Actions",
+    "home.github.text":
+        "एक सिम्युलेटेड GitHub पर पुल रिक्वेस्ट, कोड रिव्यू, ब्रांच प्रोटेक्शन और आपकी अपनी CI पाइपलाइन। पहले तीन पाठ मुफ़्त हैं।",
+    "home.github.cta": "कोर्स पर जाएँ",
 };
 
 export default common;

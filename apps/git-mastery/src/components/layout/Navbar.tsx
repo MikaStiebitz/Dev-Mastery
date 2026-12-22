@@ -30,6 +30,7 @@ import {
     LifeBuoy,
     School,
     MessagesSquare,
+    GitPullRequest,
 } from "lucide-react";
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
 import { HubButton } from "@mastery/app/HubButton";
@@ -105,6 +106,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     const isLeaderboardPage = normalizedPathname === "/leaderboard";
     // The hub and everything under it: a class page or an invite is still "in the classroom".
     const isClassroomPage = normalizedPathname === "/classroom" || normalizedPathname.startsWith("/classroom/");
+    const isGitHubPage = normalizedPathname === "/github" || normalizedPathname.startsWith("/github/");
     const isSimulationPage = normalizedPathname === "/simulation" || normalizedPathname.startsWith("/simulation/");
     const isExamPage = normalizedPathname.startsWith("/exam/");
 
@@ -252,9 +254,11 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
                     ? t("classroom.nav")
                     : isSimulationPage
                       ? t("nav.simulation")
-                      : isExamPage
-                        ? t("exam.title")
-                        : null;
+                      : isGitHubPage
+                        ? t("nav.github")
+                        : isExamPage
+                          ? t("exam.title")
+                          : null;
 
     // One definition per destination, so the desktop bar and the mobile drawer can never
     // drift apart.
@@ -271,6 +275,7 @@ export function Navbar({ showLevelInfo = false }: NavbarProps) {
     ];
 
     const referenceLinks = [
+        { href: "/github", label: t("nav.github"), icon: GitPullRequest, current: isGitHubPage },
         { href: "/installation", label: t("nav.installation"), icon: Download, current: isInstallationPage },
         { href: "/faq", label: t("nav.faq"), icon: HelpCircle, current: isFaqPage },
         { href: "/rescue", label: t("nav.rescue"), icon: LifeBuoy, current: isRescuePage },

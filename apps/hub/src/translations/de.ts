@@ -39,7 +39,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "support.github": "GitHub Sponsors",
     "support.coffee": "Einen Kaffee spendieren",
     "support.note":
-        "Ganz freiwillig. Git und SQL Mastery und die Einsteiger- und Fortgeschrittenen-Kurse bleiben so oder so kostenlos.",
+        "Ganz freiwillig. Alle Git- und SQL-Level und die Einsteiger- und Fortgeschrittenen-Kurse bleiben so oder so kostenlos.",
     "support.dialog.close": "Schließen",
     "support.redeem.toggle": "Ich unterstütze schon: Code eingeben",
     "support.redeem.label": "Dein Unterstützer-Code",
@@ -188,8 +188,8 @@ export const de: Readonly<Record<TranslationKey, string>> = {
         "Jedes Level in Git und SQL Mastery und die ersten Kurse jeder App bleiben kostenlos. Pro gibt dir einen KI-Tutor für die Momente, in denen du festhängst, öffnet die schwersten Kurse und bringt Skins in jede App. Einmal zahlen, kein Abo.",
     "pro.highlight.ai.title": "KI-Tutor",
     "pro.highlight.ai.body": "Tipps zu deinem Versuch, in jeder App",
-    "pro.highlight.courses.title": "9 Pro-Kurse",
-    "pro.highlight.courses.body": "Der schwerste Kurs jeder App, mit Prüfung",
+    "pro.highlight.courses.title": "10 Pro-Kurse",
+    "pro.highlight.courses.body": "Der schwerste Kurs jeder App mit Prüfung, in Git dazu GitHub und Actions",
     "pro.highlight.skins.title": "5 Skins",
     "pro.highlight.skins.body": "Färben jede App um",
     "pro.highlight.badge.title": "Supporter-Abzeichen",
@@ -212,8 +212,9 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.ai.demo.question": "Ich hab git commit gemacht, aber da steht: nothing added to commit.",
     "pro.ai.demo.answer":
         "Git committet nur, was in der Staging-Area liegt. Schau mal mit git status, welche Dateien rot sind. Mit welchem Befehl kommen sie dorthin?",
-    "pro.courses.title": "Pro-Kurse in neun Apps",
+    "pro.courses.title": "Pro-Kurse in zehn Apps",
     "pro.courses.note": "Die ersten Level jedes Pro-Kurses bleiben frei, du kannst sie also erst ausprobieren.",
+    "pro.app.git": "GitHub und Actions ab Lektion 4",
     "pro.app.terminal": "Prozesse und Skripte ab Level 4, mit Prüfung",
     "pro.app.python": "Python Pro ab Level 4, mit Prüfung",
     "pro.app.rust": "Systems-Rust ab Level 3, mit Prüfung",
@@ -245,7 +246,8 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.faq.pay.q": "Wie bezahle ich?",
     "pro.faq.pay.a": "Der Kauf läuft über Link, den Bezahldienst von Stripe. Deine Kartendaten sehen wir nie.",
     "pro.faq.free.q": "Bleibt Git Mastery kostenlos?",
-    "pro.faq.free.a": "Ja. Jedes Level in Git und SQL Mastery bleibt frei. Dort sind nur der Tutor und die Skins Pro.",
+    "pro.faq.free.a":
+        "Ja. Alle Git- und SQL-Level bleiben frei. Pro sind dort nur der Zusatzkurs GitHub und Actions ab Lektion 4, der Tutor und die Skins.",
     "pro.cta.title": "Bereit?",
     "pro.cta.body":
         "Mit Pro bekommst du den Tutor und die schwersten Kurse, und du hilfst, dass hier neue Apps und Level entstehen.",
