@@ -14,13 +14,15 @@ const rx = (...alternatives: string[]): Rule => ({ kind: "regex", pattern: alter
 const all = (...rules: Rule[]): Rule => ({ kind: "and", rules });
 const either = (...rules: Rule[]): Rule => ({ kind: "or", rules });
 const words = (count: number): Rule => ({ kind: "minWords", count });
+/** The statement is there and the text does not also say the opposite ("feel free to invent"). */
+const unless = (opposite: Rule, rule: Rule): Rule => all(rule, { kind: "not", rule: opposite });
 
 /** Up to `n` characters inside one sentence or line. */
 const near = (n: number) => `[^.\\n]{0,${n}}`;
 
 /** A count, as digits or as a word. */
 const NUMBER =
-    "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|fifty|hundred|single|half an?|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|zwolf|funfzehn|zwanzig|funfzig|hundert|halbe\\w*)";
+    "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|fifty|hundred|single|half(?: an?)?|zwei|drei|vier|funf|sechs|sieben|acht|neun|zehn|zwolf|funfzehn|zwanzig|funfzig|hundert|halbe\\w*)";
 
 /** "Leave it as it is", in both languages. */
 const LEAVE_EN = `\\b(?:leave|keep)\\w*\\b${near(60)}\\b(?:alone|untouched|unchanged|as (?:it )?is|as they are|intact|the same|stable|compatible)\\b`;
@@ -40,7 +42,7 @@ export const SUMMARY_RULES = {
     ),
     audience: rx(
         "\\b(?:managers?|boss|team\\w*|readers?|audience|customers?|clients?|stakeholders?|colleagues?|executives?|leadership|management|ceo|cto|cfo|director|supervisor|board|sponsor|investors?|founders?|owners?|vp|vice president|product owner|head of \\w+|(?:team|tech|my|our) lead)\\b",
-        "\\b(?:chef\\w*|vorgesetzt\\w*|leser\\w*|zielgruppe|kund\\w+|kolleg\\w+|fuhrung\\w*|geschaftsfuhr\\w*|geschaftsleitung|leitung|\\w*leiter(?:in)?|vorstand|auftraggeber\\w*|investor\\w*|grunder\\w*|inhaber\\w*)\\b",
+        "\\b(?:chef\\w*|vorgesetzt\\w*|leser\\w*|zielgruppe|kund\\w+|kolleg\\w+|fuhrung\\w*|geschaftsfuhr\\w*|geschaftsleitung|\\w*leitung|\\w*leiter(?:in)?|vorstand|auftraggeber\\w*|investor\\w*|grunder\\w*|inhaber\\w*)\\b",
     ),
     input: rx(
         "\\b(?:below|above|following|attached|pasted|enclosed|here is|here's|this (?:report|text|document|file))\\b",
@@ -57,24 +59,34 @@ export const SUMMARY_RULES = {
         "\\b(?:a|an|one|eine?[nmrs]?) (?:single |short |brief |kurze[nmrs]? |knappe[nmrs]? |einzige[nmrs]? )?(?:sentence|paragraph|page|line|satz|absatz|seite|zeile)\\b",
         "\\bone[- ]liner\\b|\\beinzeiler\\b",
     ),
-    grounding: rx(
-        `\\b(?:only|solely|just|exclusively|strictly)\\b${near(50)}\\b(?:report|facts?|source|text|document|information|content|given|provided|stated)\\b`,
-        "\\b(?:only|solely|just|exclusively|strictly) (?:\\w+ ){0,2}what\\b",
-        `\\b(?:stick|keep|stay|limit yourself|restrict yourself)\\b${near(30)}\\b(?:to|with|within)\\b${near(40)}\\b(?:report|facts?|source|text|document|what)\\b`,
-        `\\b(?:don.?t|do not|never|no|not|without|avoid|rather than|instead of)\\b${near(40)}\\b(?:invent\\w*|mak\\w+ (?:it |things |anything |something |stuff )?up|guess\\w*|assum\\w*|speculat\\w*|fabricat\\w*|hallucinat\\w*|add\\w* (?:any\\w*|facts|information|details|things|your own)|outside|external|embellish\\w*|extrapolat\\w*)`,
-        `\\b(?:flag|mark|say|tell me|point out|note|mention|call out|highlight)\\b${near(60)}\\b(?:missing|unclear|gaps?|open|unknown|uncertain|not (?:in|covered|mentioned|stated))\\b`,
-        `\\b(?:nothing|anything)\\b${near(40)}\\b(?:does ?n.?t|does not|is ?n.?t|is not|not)\\b${near(20)}\\b(?:say|state|mention|contain|in)\\w*`,
-        "\\bnot (?:in|from|stated in|mentioned in|covered by) the (?:report|text|source|document)\\b",
-        `\\b(?:if|where|wherever|when|whenever)\\b${near(60)}\\b(?:missing|unclear|open|silent|no answer|not (?:in|covered|mentioned|stated)|doesn.?t say|does not say)\\b`,
-        `\\b(?:base|based|rely|draw)\\b${near(30)}\\bon\\b${near(30)}\\b(?:report|facts?|source|text|document)\\b`,
-        `\\b(?:nur|ausschliesslich|lediglich|allein)\\b${near(50)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*|was|informationen|inhalt\\w*|angaben|aussagen|daten)\\b`,
-        `\\b(?:bleib\\w*|halt\\w* dich|beschrank\\w* dich|stutz\\w* dich)\\b${near(40)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*|was)\\b`,
-        `\\b(?:nicht\\w*|kein\\w*|ohne|nie|niemals|vermeide\\w*|statt|anstatt)\\b${near(40)}\\b(?:erfind\\w*|erfunden\\w*|rate\\w*|spekul\\w*|vermut\\w*|annahm\\w*|annehm\\w*|hinzu\\w*|dazu\\w*|ausdenk\\w*|ausgedacht\\w*|erganz\\w*|halluzin\\w*|ausserhalb)`,
-        "\\bnicht (?:im|in dem|aus dem) (?:\\w*bericht|text|dokument|quelle)\\b",
-        `\\b(?:erfinde|erganze|rate|spekuliere|vermute)\\b${near(20)}\\b(?:nichts|nicht|keine\\w*)\\b`,
-        `\\b(?:kennzeichne\\w*|markier\\w*|nenn\\w*|benenn\\w*|sag\\w*|weis\\w*|zeig\\w*)\\b${near(60)}\\b(?:luck\\w*|fehl\\w*|unklar\\w*|offen\\w*|unsicher\\w*)\\b`,
-        `\\b(?:wenn|falls|wo)\\b${near(60)}\\b(?:fehl\\w*|unklar\\w*|offen\\w*|nichts (?:sagt|steht|hergibt)|nicht (?:im|in dem|enthalten|erwahnt|steht|hervorgeht))\\b`,
-        `\\b(?:stutz\\w*|basier\\w*|bezieh\\w*)\\b${near(40)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*)\\b`,
+    grounding: unless(
+        rx(
+            "\\b(?:feel free to|go ahead and) (?:\\w+ )?(?:invent|make (?:\\w+ )?up|guess|assume|speculate|fabricate|add your own)",
+            "\\byou (?:may|can) (?:invent|make (?:\\w+ )?up|guess|fabricate)\\b",
+            "\\bdu (?:darfst|kannst) (?:(?:gern|gerne|ruhig) )?(?:\\w+ )?(?:erfinden|raten|dazudichten)\\b",
+            "\\b(?:erfinde|rate|erganze|vermute) ruhig\\b",
+        ),
+        rx(
+            `\\b(?:only|solely|just|exclusively|strictly)\\b${near(50)}\\b(?:report|facts?|source|text|document|information|content|given|provided|stated)\\b`,
+            "\\b(?:only|solely|just|exclusively|strictly) (?:\\w+ ){0,2}what\\b",
+            `\\b(?:stick|keep|stay|limit yourself|restrict yourself)\\b${near(30)}\\b(?:to|with|within)\\b${near(40)}\\b(?:report|facts?|source|text|document|what)\\b`,
+            `\\b(?:don.?t|do not|never|no|not|without|avoid|rather than|instead of)\\b${near(40)}\\b(?:invent\\w*|mak\\w+ (?:it |things |anything |something |stuff )?up|guess\\w*|assum\\w*|speculat\\w*|fabricat\\w*|hallucinat\\w*|add\\w* (?:any\\w*|facts|information|details|things|your own)|outside|external|embellish\\w*|extrapolat\\w*)`,
+            `\\b(?:flag|mark|say|tell me|point out|note|mention|call out|highlight)\\b${near(60)}\\b(?:missing|unclear|gaps?|open|unknown|uncertain|not (?:in|covered|mentioned|stated))\\b`,
+            `\\b(?:nothing|anything)\\b${near(40)}\\b(?:does ?n.?t|does not|is ?n.?t|is not|not)\\b${near(20)}\\b(?:say|state|mention|contain|in)\\w*`,
+            "\\bnot (?:in|from|stated in|mentioned in|covered by) the (?:report|text|source|document)\\b",
+            `\\b(?:if|where|wherever|when|whenever)\\b${near(60)}\\b(?:missing|unclear|open|silent|no answer|not (?:in|covered|mentioned|stated)|doesn.?t say|does not say)\\b`,
+            `\\b(?:base|based|rely|draw)\\b${near(30)}\\bon\\b${near(30)}\\b(?:report|facts?|source|text|document)\\b`,
+            `\\b(?:nur|ausschliesslich|lediglich|allein)\\b${near(50)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*|was|informationen|inhalt\\w*|angaben|aussagen|daten)\\b`,
+            `\\b(?:bleib\\w*|halt\\w* dich|beschrank\\w* dich|stutz\\w* dich)\\b${near(40)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*|was)\\b`,
+            `\\b(?:nicht\\w*|kein\\w*|ohne|nie|niemals|vermeide\\w*|statt|anstatt)\\b${near(40)}\\b(?:erfind\\w*|erfunden\\w*|rate\\w*|spekul\\w*|vermut\\w*|annahm\\w*|annehm\\w*|hinzu\\w*|dazu\\w*|ausdenk\\w*|ausgedacht\\w*|erganz\\w*|halluzin\\w*|ausserhalb)`,
+            "\\bnicht (?:im|in dem|aus dem) (?:\\w*bericht|text|dokument|quelle)\\b",
+            `\\b(?:erfinde|erganze|rate|spekuliere|vermute)\\b${near(20)}\\b(?:nichts|nicht|keine\\w*)\\b`,
+            `\\b(?:kennzeichne\\w*|markier\\w*|nenn\\w*|benenn\\w*|sag\\w*|weis\\w*|zeig\\w*)\\b${near(60)}\\b(?:luck\\w*|fehl\\w*|unklar\\w*|offen\\w*|unsicher\\w*)\\b`,
+            `\\b(?:wenn|falls|wo)\\b${near(60)}\\b(?:fehl\\w*|unklar\\w*|offen\\w*|nichts (?:sagt|steht|hergibt)|nicht (?:im|in dem|enthalten|erwahnt|steht|hervorgeht))\\b`,
+            `\\b(?:stutz\\w*|basier\\w*|bezieh\\w*)\\b${near(40)}\\b(?:\\w*bericht\\w*|fakten|quelle\\w*|text\\w*|dokument\\w*)\\b`,
+            "\\b(?:invent|add|assume|guess|fabricate|speculate about) nothing\\b",
+            "\\bdenk\\w* dir (?:bitte )?(?:nichts|nicht|keine\\w*) (?:\\w+ )?aus\\b",
+        ),
     ),
 } satisfies Record<string, Rule>;
 
@@ -98,15 +110,20 @@ export const BUG_RULES = {
     expected: rx(
         "\\b(?:expect\\w*|should|instead|supposed to|meant to|want it to|ought to)\\b",
         "\\b(?:soll\\w*|erwart\\w*|stattdessen|eigentlich)\\b",
+        "\\b(?:goal|aim|ziel)\\b",
+        `\\b(?:want\\w*|need\\w*|would like)\\b${near(40)}\\b(?:table|totals?|output|result|chart|list|sums?)\\b`,
+        `\\b(?:will|wollte|mochte|brauche)\\b${near(60)}\\b(?:\\w*tabelle\\w*|\\w*summen?|\\w*ausgabe|ergebnis\\w*|ubersicht|liste)\\b`,
     ),
     output: rx(
-        `\\b(?:diff|patch|explain\\w*|explanation|causes?|why|steps?|first\\b${near(60)}\\bthen|(?:smallest|minimal) (?:change|fix|diff)|corrected (?:function|code|version)|tell me|show me|give me|walk me through)\\b`,
-        `\\b(?:erklar\\w*|ursache\\w*|warum|wieso|weshalb|schritt\\w*|begrund\\w*|zuerst\\b${near(60)}\\bdann|(?:kleinste\\w*|minimal\\w*) (?:anderung|fix|diff|korrektur)|korrigierte\\w* (?:funktion|code|version)|nenn\\w* mir|zeig\\w* mir|gib mir)\\b`,
+        `\\b(?:diff|patch|explain\\w*|explanation|caus(?:e|es|ing)|diagnos\\w*|why|steps?|first\\b${near(60)}\\bthen|(?:smallest|minimal) (?:change|fix|diff)|corrected (?:function|code|version)|tell me|show me|give me|walk me through)\\b`,
+        `\\b(?:erklar\\w*|ursache\\w*|woran|diagnos\\w*|warum|wieso|weshalb|schritt\\w*|begrund\\w*|zuerst\\b${near(60)}\\bdann|(?:kleinste\\w*|minimal\\w*) (?:anderung|fix|diff|korrektur)|korrigierte\\w* (?:funktion|code|version)|nenn\\w* mir|zeig\\w* mir|gib mir)\\b`,
     ),
     scope: rx(
         `\\b(?:don.?t|do not|without|never|only|no|not|avoid|nothing)\\b${near(60)}\\b(?:refactor\\w*|renam\\w*|librar\\w*|dependenc\\w*|packages?|modules?|chang\\w*|other|else|add\\w*|touch\\w*|rewrit\\w*|restructur\\w*|install\\w*|need(?:ed)?|necessary|rest|reformat\\w*|unrelated)\\b`,
         LEAVE_EN,
         `\\b(?:smallest|minimal|minimum)\\b${near(20)}\\b(?:change|fix|diff|edit|patch)\\b`,
+        `\\bkeep\\b${near(30)}\\b(?:change|fix|diff|edit|patch)\\w*\\b${near(15)}\\b(?:minimal|small)\\b`,
+        "\\bas (?:little|few (?:lines|changes)) as possible\\b|\\bso wenig (?:wie|als) moglich\\b",
         `\\b(?:nicht\\w*|nur|ohne|kein\\w*|nie|niemals|vermeide\\w*)\\b${near(60)}\\b(?:refaktor\\w*|refactor\\w*|umbenenn\\w*|umbau\\w*|umschreib\\w*|umstrukturier\\w*|bibliothek\\w*|abhangigkeit\\w*|paket\\w*|modul\\w*|ander\\w*|verander\\w*|hinzu\\w*|anfass\\w*|anruhr\\w*|installier\\w*|notig\\w*|notwendig\\w*|rest|sonst\\w*|weiter\\w*)\\b`,
         LEAVE_DE,
         `\\b(?:bau\\w*|ander\\w*|fass\\w*)\\b${near(30)}\\b(?:nichts|nicht|kein\\w*)\\b`,
@@ -138,33 +155,52 @@ export const PLAN_RULES = {
         "\\bkeine?\\s+(?:neue\\w*|weitere\\w*|zusatzliche\\w*|andere\\w*)\\b",
         `\\bohne\\b${near(40)}\\b(?:zu andern|zu verandern|anzufassen|anzupassen|zu brechen)\\b`,
     ),
-    verify: all(
+    verify: unless(
         rx(
-            "\\b(?:measur\\w*|benchmark\\w*|profil\\w*|lighthouse|before and after|before/after|timings?|compare\\w*)\\b",
-            "\\b(?:vorher|nachher|mess\\w*|gemessen|miss|vergleich\\w*|zeitmessung)\\b",
+            "\\bno need to (?:measure|benchmark|test|run (?:the |any )?tests?)\\b",
+            "\\b(?:brauchst|musst) (?:du )?(?:nicht|nichts) (?:zu )?(?:messen|testen)\\b",
         ),
-        rx(
-            "\\b(?:tests?|test ?suite|pass\\w*|green|acceptance|done when|verify|verified)\\b",
-            "\\b(?:test\\w*|grun|bestehen|besteht|akzeptanz\\w*|fertig|pruf\\w*|durchlaufen)\\b",
+        all(
+            rx(
+                "\\b(?:measur\\w*|benchmark\\w*|profil\\w*|lighthouse|before and after|before/after|timings?|compare\\w*)\\b",
+                "\\b(?:vorher|nachher|mess\\w*|gemessen|miss|vergleich\\w*|zeitmessung)\\b",
+            ),
+            rx(
+                "\\b(?:tests?|test ?suite|pass\\w*|green|acceptance|done when|verify|verified)\\b",
+                "\\b(?:test\\w*|grun|bestehen|besteht|akzeptanz\\w*|fertig|pruf\\w*|durchlaufen)\\b",
+            ),
         ),
     ),
-    "plan-first": rx(
-        "\\b(?:plan\\w*|propos\\w*|approv\\w*|ask me|check with me|wait for|sign[- ]off|go[- ]ahead)\\b",
-        "\\bbefore (?:you )?(?:edit|chang|touch|writ|mak|start|implement)\\w*",
-        "\\bmy (?:ok|okay|go|confirmation)\\b|\\buntil i (?:say|confirm|agree|approve|ok)\\b",
-        "\\b(?:vorschlag\\w*|vorschlagen|bevor du|frag\\w* mich|ruckfrage\\w*|freigabe|freigegeben|freigeb\\w*|zeig\\w* mir|abstimm\\w*|absprache)\\b",
-        "\\bschlag\\w*\\b[^.\\n]{0,40}\\bvor\\b|\\bwart\\w* auf\\b|\\bmein\\w* (?:ok|okay|go|zustimmung|bestatigung)\\b|\\berst,? wenn ich\\b",
+    "plan-first": unless(
+        rx(
+            "\\b(?:no need to|do not|don.?t) (?:(?:make|write|propose) )?(?:a )?plan\\b(?! to)",
+            "\\bkein\\w* plan (?:notig|erforderlich)\\b|\\bnicht (?:erst )?planen\\b",
+        ),
+        rx(
+            "\\b(?:plan\\w*|propos\\w*|approv\\w*|ask me|check with me|wait for|sign[- ]off|go[- ]ahead)\\b",
+            "\\bbefore (?:you )?(?:edit|chang|touch|writ|mak|start|implement)\\w*",
+            "\\bmy (?:ok|okay|go|confirmation)\\b|\\buntil i (?:say|confirm|agree|approve|ok)\\b",
+            "\\b(?:vorschlag\\w*|vorschlagen|bevor du|frag\\w* mich|ruckfrage\\w*|freigabe|freigegeben|freigeb\\w*|zeig\\w* mir|abstimm\\w*|absprache)\\b",
+            "\\bschlag\\w*\\b[^.\\n]{0,40}\\bvor\\b|\\bwart\\w* auf\\b|\\bmein\\w* (?:ok|okay|go|zustimmung|bestatigung)\\b|\\berst,? wenn ich\\b",
+        ),
     ),
-    "small-steps": rx(
-        `\\b(?:one|a single|each|every)\\b${near(40)}\\b(?:at a time|commit\\w*|separately|individually|on its own)\\b`,
-        "\\b(?:one by one|step by step|incremental\\w*|individually|separate commits?|atomic commits?|per commit)\\b",
-        "\\bsmall(?:er)? (?:steps?|commits?|changes?|increments?|chunks?|pieces?)\\b",
-        "\\b(?:stop after|after) (?:each|every)\\b",
-        `\\bcommit\\w*\\b${near(30)}\\b(?:each|every|separately|individually)\\b`,
-        "\\b(?:nach der anderen|nach dem anderen|einzeln\\w*|schritt fur schritt|schrittweise|nacheinander|inkrementell\\w*)\\b",
-        "\\bkleine\\w* (?:schritt\\w*|commits?|anderung\\w*)\\b|\\b(?:eigene\\w*|separat\\w*|getrennt\\w*) commits?\\b",
-        `\\b(?:jede\\w*|pro)\\b${near(40)}\\b(?:commit\\w*|fur sich|einzeln\\w*|separat\\w*)\\b`,
-        `\\bcommitte\\w*\\b${near(30)}\\b(?:jede\\w*|einzeln\\w*|separat\\w*|fur sich)\\b`,
+    "small-steps": unless(
+        rx(
+            "\\b(?:one|a single) (?:big|large|huge|giant) commit\\b",
+            "\\bein\\w* (?:einzig\\w* )?(?:gross\\w*|riesig\\w*) commit\\b",
+        ),
+        rx(
+            `\\b(?:one|a single|each|every)\\b${near(40)}\\b(?:at a time|commit\\w*|separately|individually|on its own)\\b`,
+            "\\b(?:one by one|step by step|incremental\\w*|individually|separate commits?|atomic commits?|per commit)\\b",
+            "\\bsmall(?:er)? (?:steps?|commits?|changes?|increments?|chunks?|pieces?)\\b",
+            "\\b(?:stop after|after) (?:each|every)\\b",
+            `\\bcommit\\w*\\b${near(30)}\\b(?:each|every|separately|individually)\\b`,
+            "\\b(?:nach der anderen|nach dem anderen|einzeln\\w*|schritt fur schritt|schrittweise|nacheinander|inkrementell\\w*)\\b",
+            "\\bkleine\\w* (?:schritt\\w*|commits?|anderung\\w*)\\b|\\b(?:eigene\\w*|separat\\w*|getrennt\\w*) commits?\\b",
+            `\\b(?:jede\\w*|pro)\\b${near(40)}\\b(?:commit\\w*|fur sich|einzeln\\w*|separat\\w*)\\b`,
+            `\\bcommitte\\w*\\b${near(30)}\\b(?:jede\\w*|einzeln\\w*|separat\\w*|fur sich)\\b`,
+            "\\bein\\w* commit (?:pro|je)\\b",
+        ),
     ),
     detail: words(40),
 } satisfies Record<string, Rule>;
@@ -208,11 +244,17 @@ export const BRIEF_RULES = {
             "\\b(?:files?|folders?|director(?:y|ies)|modules?|lockfile|\\w*datei\\w*|ordner\\w*|verzeichnis\\w*|modul\\w*)\\b",
         ),
     ),
-    constraints: rx(
-        `\\b${NOT_EN}\\b${near(80)}\\b${SHORTCUT_EN}\\b`,
-        `\\b${SHORTCUT_EN}\\b${near(80)}\\b${NOT_EN}\\b`,
-        `\\b${NOT_DE}\\b${near(80)}\\b${SHORTCUT_DE}\\b`,
-        `\\b${SHORTCUT_DE}\\b${near(80)}\\b${NOT_DE}\\b`,
+    constraints: unless(
+        rx(
+            `\\b(?:(?:do not|don.?t) hesitate to|feel free to|you (?:may|can)) ${SHORTCUT_EN}\\b${near(30)}\\btests?\\b`,
+            `\\b(?:du (?:darfst|kannst) (?:gern|gerne|ruhig)|scheu\\w* dich nicht)\\b${near(40)}\\btests?\\b${near(30)}\\b${SHORTCUT_DE}\\b`,
+        ),
+        rx(
+            `\\b${NOT_EN}\\b${near(80)}\\b${SHORTCUT_EN}\\b`,
+            `\\b${SHORTCUT_EN}\\b${near(80)}\\b${NOT_EN}\\b`,
+            `\\b${NOT_DE}\\b${near(80)}\\b${SHORTCUT_DE}\\b`,
+            `\\b${SHORTCUT_DE}\\b${near(80)}\\b${NOT_DE}\\b`,
+        ),
     ),
     report: all(
         words(40),

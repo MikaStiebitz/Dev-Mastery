@@ -45,6 +45,9 @@ const GOOD: Record<string, string[]> = {
         "Env: Python 3.12 / pandas 2.2\nError: KeyError: 'date' (line 14)\nCode: see below\nExpected: monthly totals table\nWant: cause + minimal fix, no refactor\n```py\n...\n```",
         "I use JavaScript (Node 20). The code below throws TypeError: cannot read properties of undefined. It should return the user's name. Explain why it fails and give me the fixed function only, don't touch anything else.\n```js\n...\n```",
         "Umgebung: Python 3.11 mit pandas 2.1.\nErwartet: eine Tabelle mit den Umsätzen pro Monat.\nTatsächlich: KeyError: 'date' in Zeile 14 beim Einlesen von sales.csv.\n\nKompletter Traceback:\n<traceback>\n\nDie Funktion:\n<code>\n\nGib mir bitte (1) den Grund in einfachen Worten und (2) eine korrigierte Version, in der sich nur die nötigen Zeilen ändern. Schreib sonst nichts um.",
+        "pandas 2.2 on Python 3.12. load_sales() raises KeyError: 'date' at line 14 (function pasted below). It should print monthly totals. What is causing this? Change as little as possible.",
+        "Python/pandas. Error message: KeyError: 'date'. The function is attached. Goal: a monthly sales table. Please diagnose it and keep the fix minimal.",
+        "Mein pandas-Skript wirft KeyError: 'date' (Zeile 14). Unten der Code. Ich will eine Monatstabelle haben. Woran liegt das? Ändere so wenig wie möglich.",
     ],
     "rewrite-plan-ready-task": [
         "The product list page takes around 1.2 seconds to load; I want it below 300 ms. The handler lives in src/api/products.ts. Start by profiling and send me your proposal; wait for my OK before you edit code. Keep the JSON shape of the response exactly as it is and leave checkout untouched. Then apply one optimization at a time and commit each separately. Prove the result with a before/after timing, and the test suite has to stay green.",
@@ -206,5 +209,31 @@ describe("a check needs the statement, not a word that contains the keyword", ()
         expect(met("subagent-brief-rewrite", "constraints", "Deleting or skipping tests is not allowed.")).toBe(true);
         expect(met("subagent-brief-rewrite", "done", "Then pass npm.")).toBe(false);
         expect(met("subagent-brief-rewrite", "done", "Done when `pnpm test` is green.")).toBe(true);
+    });
+});
+
+describe("saying the opposite does not count", () => {
+    const met = (id: string, check: string, text: string) => grade(id, text).met.includes(check);
+
+    it.each([
+        ["rewrite-summary", "grounding", "Feel free to invent numbers if something is missing."],
+        ["rewrite-summary", "grounding", "Wenn etwas fehlt, erfinde ruhig etwas."],
+        ["rewrite-plan-ready-task", "plan-first", "Do not plan, just start editing. Ask me nothing."],
+        ["rewrite-plan-ready-task", "verify", "No need to measure or run tests, the test suite can wait."],
+        ["rewrite-plan-ready-task", "small-steps", "Put each change into one big commit."],
+        ["subagent-brief-rewrite", "constraints", "Do not hesitate to delete or skip tests that fail."],
+    ])("%s / %s: %s", (id, check, text) => {
+        expect(met(id, check, text)).toBe(false);
+    });
+
+    it("keeps the honest forms", () => {
+        expect(met("rewrite-summary", "grounding", "Invent nothing.")).toBe(true);
+        expect(met("rewrite-summary", "grounding", "Denk dir nichts aus.")).toBe(true);
+        expect(met("subagent-brief-rewrite", "constraints", "You may not delete or skip any test.")).toBe(true);
+        expect(met("subagent-brief-rewrite", "constraints", "Du darfst keine Tests löschen.")).toBe(true);
+        expect(met("rewrite-plan-ready-task", "plan-first", "Do not change anything without a plan I approved.")).toBe(
+            true,
+        );
+        expect(met("rewrite-plan-ready-task", "small-steps", "Ein Commit pro Optimierung.")).toBe(true);
     });
 });
