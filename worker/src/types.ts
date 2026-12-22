@@ -71,6 +71,13 @@ export interface Env {
     AI_DAILY_AUDIO_SECONDS_PER_USER?: string;
     AI_DAILY_AUDIO_SECONDS_TOTAL?: string;
 
+    /** "true" lets the hourly cron fill the news feed (src/feed/). Anything else: nothing is fetched. */
+    FEED_ENABLED?: string;
+    /** New feed items (model calls) per UTC day, all sources together. */
+    FEED_DAILY_ITEMS?: string;
+    /** Optional secret for GitHub's releases API, whose anonymous limit is shared by address. */
+    GITHUB_TOKEN?: string;
+
     /** Cloudflare Email Service. Optional: without it the mail routes answer `email_unavailable`. */
     EMAIL?: SendEmail;
     /** The sender, an address on a domain onboarded to Email Service, e.g. no-reply@devmastery.org. */
