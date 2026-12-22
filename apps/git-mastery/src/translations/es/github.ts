@@ -62,7 +62,7 @@ const github: Record<string, string> = {
     "gh.first-pull-request.story":
         "Lena quiere envío gratis desde 30 euros en lugar de 50. En este equipo nadie hace push a `main`: cada cambio pasa por un pull request.",
     "gh.first-pull-request.learn":
-        "Un pull request pide fusionar una rama en otra. Subes tu rama, abres la petición, el equipo lee el diff y después se fusiona en GitHub. `gh` es la herramienta de línea de comandos de GitHub.",
+        "Un pull request pide fusionar una rama en otra. Subes tu rama, abres la petición, el equipo lee el diff y después se fusiona en GitHub. `gh` es la herramienta de línea de comandos de GitHub. `gh pr create` abre uno y `gh pr merge` lo fusiona.",
     "gh.first-pull-request.goal.change": "Pon el límite de `src/shipping.js` en 30 en una rama nueva y súbela",
     "gh.first-pull-request.goal.open": "Abre un pull request hacia `main`",
     "gh.first-pull-request.goal.merge": "Fusiona el pull request",
@@ -79,7 +79,7 @@ const github: Record<string, string> = {
     "gh.review-feedback.story":
         "Abriste el pull request #1 para los códigos de descuento. Lena lo ha revisado y ha pedido un cambio. No se puede fusionar hasta que lo apruebe.",
     "gh.review-feedback.learn":
-        "Tras una revisión no abres un pull request nuevo. Haz commit en la misma rama y súbela: el pull request abierto se actualiza solo y quien revisa vuelve a mirar.",
+        "Tras una revisión no abres un pull request nuevo. Haz commit en la misma rama y súbela: el pull request abierto se actualiza solo y quien revisa vuelve a mirar. `gh pr view 1` muestra lo que se ha dicho.",
     "gh.review-feedback.goal.fix": "Corrige lo que pidió Lena y súbelo a la misma rama",
     "gh.review-feedback.goal.approval": "Consigue la aprobación de Lena",
     "gh.review-feedback.goal.merge": "Fusiona el pull request",
@@ -99,7 +99,7 @@ const github: Record<string, string> = {
         "Tom avisó de que el total del carrito está mal. El error está en el gestor de issues, así que la corrección debe cerrar ese issue.",
     "gh.issues.learn":
         "Escribe `Closes #12` en el mensaje de un pull request o de un commit. Cuando llega a `main`, GitHub cierra el issue y enlaza ambos, y cualquiera puede ver por qué cambió el código.",
-    "gh.issues.goal.read": "Lee el issue",
+    "gh.issues.goal.read": "Lee el issue con `gh issue view`",
     "gh.issues.goal.fix": "Corrige el error y fusiónalo mediante un pull request",
     "gh.issues.goal.closed": "Haz que el pull request cierre el issue #12",
     "gh.issues.hint1": "Busca el issue y léelo.",
@@ -118,8 +118,8 @@ const github: Record<string, string> = {
     "gh.review-teammate.story":
         "Tom abrió el pull request #7 y te pidió que lo revises. Las comprobaciones están en verde. Eso no significa que el código sea correcto.",
     "gh.review-teammate.learn":
-        "Una revisión lee el diff y aprueba o pide cambios. Los tests solo comprueban lo que alguien pensó probar, así que lee tú las líneas.",
-    "gh.review-teammate.goal.read": "Lee el diff",
+        'Una revisión lee el diff y aprueba o pide cambios. Los tests solo comprueban lo que alguien pensó probar, así que lee tú las líneas. `gh pr review` envía tu veredicto: `--approve` o `--request-changes --body "..."`.',
+    "gh.review-teammate.goal.read": "Lee el diff con `gh pr diff`",
     "gh.review-teammate.goal.request": "Pide cambios y di qué está mal",
     "gh.review-teammate.goal.approve": "Aprueba cuando Tom lo haya corregido",
     "gh.review-teammate.goal.merge": "Fusiónalo",
@@ -164,7 +164,7 @@ const github: Record<string, string> = {
         'Tu pull request "Show prices with tax" tiene una comprobación fallida y `main` solo acepta las verdes.',
     "gh.red-build.learn":
         "Lee el log antes de adivinar. `gh run view --log-failed` muestra solo los pasos que fallaron. Sube la corrección a la misma rama y las comprobaciones se repiten.",
-    "gh.red-build.goal.log": "Lee el log del paso fallido",
+    "gh.red-build.goal.log": "Lee el log del paso fallido con `gh run view --log-failed`",
     "gh.red-build.goal.green": "Pon las comprobaciones en verde",
     "gh.red-build.goal.merge": "Fusiona el pull request",
     "gh.red-build.hint1": "¿Qué comprobación falló?",
@@ -197,9 +197,9 @@ const github: Record<string, string> = {
     "gh.matrix.done": "Una sola descripción de job, tres máquinas.",
     "gh.jobs.title": "Compilar y desplegar",
     "gh.jobs.story":
-        "Los tests están en verde. Ahora la tienda debe compilarse y desplegarse sola, pero solo desde `main` y solo después de los tests.",
+        "Los tests están en verde. Ahora la tienda debe compilarse y desplegarse sola, pero solo desde `main` y solo después de los tests. La tienda se compila con `npm run build` en `dist/` y se despliega con `./scripts/deploy.sh`.",
     "gh.jobs.learn":
-        "Los jobs se ejecutan en paralelo salvo que `needs` los ordene. Cada job tiene su propia máquina, así que el build se entrega como artifact. `if` mantiene el despliegue lejos de los pull requests.",
+        "Los jobs se ejecutan en paralelo salvo que `needs` los ordene. Cada job tiene su propia máquina, así que el build se entrega como artifact. `if` mantiene el despliegue lejos de los pull requests. `actions/upload-artifact` lo guarda y `actions/download-artifact` lo recupera.",
     "gh.jobs.goal.build": "Añade un job de build que se ejecute después de los tests",
     "gh.jobs.goal.guard": "Añade un job de deploy tras el build que solo se ejecute en `main`",
     "gh.jobs.goal.green": "Despliega con éxito desde `main`",
@@ -211,7 +211,7 @@ const github: Record<string, string> = {
     "gh.secrets.story":
         "Alguien escribió el token de despliegue directamente en el workflow. El equipo lo ha revocado, así que el despliegue falla. El token nuevo es `shp_live_q7m4x9`. No debe aparecer nunca en el repositorio.",
     "gh.secrets.learn":
-        "Guárdalo como secreto del repositorio y léelo con `${{ secrets.NAME }}`. GitHub lo oculta en los logs. Da al job solo los permisos que necesita. Un token que ya se ha commiteado hay que revocarlo: borrar la línea no basta.",
+        'Guárdalo como secreto del repositorio y léelo con `${{ secrets.NAME }}`. GitHub lo oculta en los logs. Da al job solo los permisos que necesita. Un token que ya se ha commiteado hay que revocarlo: borrar la línea no basta. Desde el terminal: `gh secret set NAME --body "..."`.',
     "gh.secrets.goal.secret": "Guarda el token nuevo como el secreto `DEPLOY_TOKEN`",
     "gh.secrets.goal.clean": "Haz que el workflow lea el secreto en lugar del token antiguo",
     "gh.secrets.goal.green": "Despliega con éxito desde `main`",
@@ -224,7 +224,7 @@ const github: Record<string, string> = {
     "gh.release.title": "Publica una release",
     "gh.release.story": "La versión 1.0 está lista. Subir un tag debe crear la release por sí solo.",
     "gh.release.learn":
-        "Un workflow puede arrancar con tags. Necesita `contents: write` para crear una release, y `gh` necesita un token en `GH_TOKEN`. `github.token` se genera para cada ejecución.",
+        'Un workflow puede arrancar con tags. Necesita `contents: write` para crear una release, y `gh` necesita un token en `GH_TOKEN`. `github.token` se genera para cada ejecución. El paso es `gh release create "$GITHUB_REF_NAME" --generate-notes`: la variable contiene el tag.',
     "gh.release.goal.file": "Añade un workflow que se ejecute para tags como `v1.0.0` y no para push normales",
     "gh.release.goal.tag": "Crea el tag `v1.0.0` y súbelo",
     "gh.release.goal.release": "Deja que el workflow publique la release",

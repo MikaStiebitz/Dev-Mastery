@@ -1,3 +1,4 @@
+import { didCommandFail } from "~/models/commandOutcome";
 import { DEFAULT_BRANCH, ME, type GitHubPlatform, type MergeMethod } from "./platform";
 import type { PullRequest, Text, WorkflowRun } from "./types";
 
@@ -12,7 +13,20 @@ export interface GhContext {
     branch: string | null;
     /** Translate text that came from the lesson; what the player typed passes through. */
     text: (value: Text) => string;
+    /** Run a local Git command, for `gh pr checkout`. */
+    git: (command: string) => string[];
 }
+
+const ERRORS = new WeakSet<string[]>();
+
+/** What `gh` prints when it exits with an error. */
+function fail(...lines: string[]): string[] {
+    ERRORS.add(lines);
+    return lines;
+}
+
+/** Did this output of `runGh` report an error? */
+export const ghFailed = (output: string[]): boolean => ERRORS.has(output);
 
 const HELP = [
     "Work seamlessly with GitHub from the command line.",
@@ -24,7 +38,7 @@ const HELP = [
     "  repo:     view",
     "",
     "GITHUB ACTIONS COMMANDS",
-    "  run:      list, view, watch",
+    "  run:      list, view, watch, rerun",
     "  secret:   list, set",
     "  workflow: list",
     "",
@@ -50,6 +64,21 @@ const VALUE_FLAGS: Record<string, string> = {
     "--notes": "notes",
     "--branch": "branch",
     "--state": "state",
+    "-L": "limit",
+    "--limit": "limit",
+    "--workflow": "workflow",
+    "--reviewer": "reviewer",
+    "--assignee": "assignee",
+    "--label": "label",
+};
+
+/** The short flags that mean something else for one command. */
+const SHORT_FLAGS: Record<string, Record<string, string>> = {
+    "pr create": { "-r": "--reviewer", "-a": "--assignee", "-l": "--label", "-d": "--draft" },
+    "pr merge": { "-r": "--rebase" },
+    "pr list": { "-s": "--state" },
+    "issue list": { "-s": "--state" },
+    "run list": { "-b": "--branch", "-w": "--workflow" },
 };
 
 const SWITCHES: Record<string, string> = {
@@ -75,6 +104,8 @@ const SWITCHES: Record<string, string> = {
     "--generate-notes": "generate-notes",
     "--draft": "draft",
     "--exit-status": "exit-status",
+    "--watch": "watch",
+    "--failed": "failed",
 };
 
 function parse(args: string[], command: string): Args | { error: string } {
@@ -82,10 +113,9 @@ function parse(args: string[], command: string): Args | { error: string } {
     const flags: Record<string, string> = {};
     for (let i = 0; i < args.length; i++) {
         const token = args[i]!;
-        const [name, inline] = token.startsWith("--") && token.includes("=") ? splitOnce(token, "=") : [token, null];
-        // `-r` is --rebase for `pr merge` and --request-changes for `pr review`.
-        if (name === "-r" && command === "pr merge") flags.rebase = "true";
-        else if (name === "-n" && command !== "release create") words.push(token);
+        const [typed, inline] = token.startsWith("--") && token.includes("=") ? splitOnce(token, "=") : [token, null];
+        const name = SHORT_FLAGS[command]?.[typed] ?? typed;
+        if (name === "-n" && command !== "release create") words.push(token);
         else if (VALUE_FLAGS[name]) {
             const value = inline ?? args[++i];
             if (value === undefined) return { error: `flag needs an argument: ${name}` };
@@ -175,27 +205,27 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
             const head = flags.head ?? ctx.branch;
             const base = flags.base ?? DEFAULT_BRANCH;
             const branches = platform.branches();
-            if (!head) return ["could not determine the current branch"];
+            if (!head) return fail("could not determine the current branch");
             if (head === base)
-                return [`head branch "${head}" is the same as base branch "${base}", cannot create a pull request`];
+                return fail(`head branch "${head}" is the same as base branch "${base}", cannot create a pull request`);
             if (!branches[head]) {
-                return ["aborted: you must first push the current branch to a remote, or use the --head flag"];
+                return fail("aborted: you must first push the current branch to a remote, or use the --head flag");
             }
-            if (!branches[base]) return [`could not find the base branch "${base}"`];
+            if (!branches[base]) return fail(`could not find the base branch "${base}"`);
             const existing = platform.openPullFor(head);
             if (existing) {
-                return [
+                return fail(
                     `a pull request for branch "${head}" into branch "${existing.base}" already exists:`,
                     `https://github.com/lumo/shop/pull/${existing.number}`,
-                ];
+                );
             }
             if (platform.repo.revList([branches[head]!], [branches[base]!]).length === 0) {
-                return [
+                return fail(
                     `pull request create failed: GraphQL: No commits between ${base} and ${head} (createPullRequest)`,
-                ];
+                );
             }
             if (flags.title === undefined && !flags.fill) {
-                return ["must provide `--title` and `--body` (or `--fill`) when not running interactively"];
+                return fail("must provide `--title` and `--body` (or `--fill`) when not running interactively");
             }
             const commit = platform.repo.getCommit(branches[head]!)!;
             const [subject = "", ...rest] = commit.message.split("\n");
@@ -226,11 +256,11 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
         }
         case "view": {
             const found = findPull(ctx, words[0]);
-            return typeof found === "string" ? [found] : prView(ctx, found);
+            return typeof found === "string" ? fail(found) : prView(ctx, found);
         }
         case "diff": {
             const found = findPull(ctx, words[0]);
-            if (typeof found === "string") return [found];
+            if (typeof found === "string") return fail(found);
             return platform
                 .diffOf(found)
                 .flatMap(file => [
@@ -242,14 +272,16 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
         }
         case "checkout": {
             const found = findPull(ctx, words[0]);
-            if (typeof found === "string") return [found];
-            return [`hint: run \`git fetch\` and \`git switch ${found.head}\` to work on this pull request`];
+            if (typeof found === "string") return fail(found);
+            ctx.git("git fetch");
+            const output = ctx.git(`git switch ${found.head}`);
+            return didCommandFail(output, "git switch") ? fail(...output) : output;
         }
         case "checks": {
             const found = findPull(ctx, words[0]);
-            if (typeof found === "string") return [found];
+            if (typeof found === "string") return fail(found);
             const checks = platform.checksOf(found);
-            if (checks.length === 0) return [`no checks reported on the '${found.head}' branch`];
+            if (checks.length === 0) return fail(`no checks reported on the '${found.head}' branch`);
             const failing = checks.filter(c => c.conclusion !== "success").length;
             return [
                 failing ? "Some checks were not successful" : "All checks were successful",
@@ -267,19 +299,19 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
         }
         case "review": {
             const found = findPull(ctx, words[0]);
-            if (typeof found === "string") return [found];
+            if (typeof found === "string") return fail(found);
             const kinds = (["approve", "request-changes", "comment"] as const).filter(k => flags[k]);
             if (kinds.length !== 1) {
-                return ["--approve, --request-changes, or --comment required when not running interactively"];
+                return fail("--approve, --request-changes, or --comment required when not running interactively");
             }
             const kind = kinds[0]!;
-            if (found.state !== "open") return [`pull request #${found.number} is already ${found.state}`];
+            if (found.state !== "open") return fail(`pull request #${found.number} is already ${found.state}`);
             if (kind !== "comment" && found.author === ME) {
-                return [
+                return fail(
                     `failed to create review: GraphQL: Can not ${kind === "approve" ? "approve" : "request changes on"} your own pull request`,
-                ];
+                );
             }
-            if (kind !== "approve" && !flags.body) return [`body required for ${kind} review`];
+            if (kind !== "approve" && !flags.body) return fail(`body required for ${kind} review`);
             found.reviews.push({
                 author: ME,
                 state: kind === "approve" ? "approved" : kind === "comment" ? "commented" : "changes_requested",
@@ -290,10 +322,10 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
         }
         case "merge": {
             const found = findPull(ctx, words[0]);
-            if (typeof found === "string") return [found];
+            if (typeof found === "string") return fail(found);
             const methods = (["merge", "squash", "rebase"] as const).filter(m => flags[m]);
             if (methods.length !== 1) {
-                return ["--merge, --rebase, or --squash required when not running interactively"];
+                return fail("--merge, --rebase, or --squash required when not running interactively");
             }
             const blocker = platform.mergeBlocker(found);
             if (blocker === "closed") return [`! Pull request lumo/shop#${found.number} was already ${found.state}`];
@@ -303,10 +335,10 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
                     checks: "a required status check has not passed",
                     review: "at least 1 approving review is required",
                 }[blocker];
-                return [
+                return fail(
                     `X Pull request lumo/shop#${found.number} is not mergeable: the base branch policy prohibits the merge.`,
                     `  ${why}`,
-                ];
+                );
             }
             const method: MergeMethod = methods[0]!;
             const title = ctx.text(found.title);
@@ -319,24 +351,25 @@ function pr(ctx: GhContext, sub: string | undefined, { words, flags }: Args): st
             ];
         }
         default:
-            return ["Usage: gh pr <create|list|view|diff|checks|checkout|review|merge>"];
+            return fail("Usage: gh pr <create|list|view|diff|checks|checkout|review|merge>");
     }
 }
 
 function issue(ctx: GhContext, sub: string | undefined, { words, flags }: Args): string[] {
     const { platform } = ctx;
     if (sub === "list") {
-        const open = platform.issues.filter(i => i.state === (flags.state ?? "open"));
-        if (open.length === 0) return ["no open issues in lumo/shop"];
+        const state = flags.state ?? "open";
+        const shown = platform.issues.filter(i => state === "all" || i.state === state);
+        if (shown.length === 0) return [`no ${state} issues in lumo/shop`];
         return [
-            `Showing ${open.length} of ${open.length} open issues in lumo/shop`,
+            `Showing ${shown.length} of ${shown.length} ${state} issues in lumo/shop`,
             "",
             "ID    TITLE",
-            ...open.map(i => `#${i.number}    ${ctx.text(i.title)}`),
+            ...shown.map(i => `#${i.number}    ${ctx.text(i.title)}`),
         ];
     }
     if (sub === "create") {
-        if (!flags.title) return ["must provide `--title` and `--body` when not running interactively"];
+        if (!flags.title) return fail("must provide `--title` and `--body` when not running interactively");
         const created = platform.openIssue({
             title: { raw: flags.title },
             body: { raw: flags.body ?? "" },
@@ -346,7 +379,7 @@ function issue(ctx: GhContext, sub: string | undefined, { words, flags }: Args):
     }
     if (sub === "view" || sub === "close") {
         const found = platform.issue(Number((words[0] ?? "").replace(/^#/, "")));
-        if (!found) return [`GraphQL: Could not resolve to an issue with the number of ${words[0] ?? "?"}.`];
+        if (!found) return fail(`GraphQL: Could not resolve to an issue with the number of ${words[0] ?? "?"}.`);
         if (sub === "close") {
             found.state = "closed";
             return [`✓ Closed issue lumo/shop#${found.number} (${ctx.text(found.title)})`];
@@ -358,7 +391,7 @@ function issue(ctx: GhContext, sub: string | undefined, { words, flags }: Args):
             ctx.text(found.body),
         ];
     }
-    return ["Usage: gh issue <list|view|create|close>"];
+    return fail("Usage: gh issue <list|view|create|close>");
 }
 
 function findRun(ctx: GhContext, word: string | undefined): WorkflowRun | string {
@@ -401,32 +434,39 @@ function actionsRun(ctx: GhContext, sub: string | undefined, { words, flags }: A
         const runs = [...platform.runs]
             .reverse()
             .filter(r => !flags.branch || r.refName === flags.branch)
-            .slice(0, 10);
+            .filter(r => !flags.workflow || r.name === flags.workflow || r.path.endsWith(`/${flags.workflow}`))
+            .slice(0, Number(flags.limit) || 10);
         if (runs.length === 0) return ["no runs found"];
         return [
             "STATUS  TITLE  WORKFLOW  BRANCH  EVENT  ID",
             ...runs.map(r => `${mark(r)}  ${r.title}  ${r.name}  ${r.refName}  ${r.event}  ${r.id}`),
         ];
     }
+    if (sub === "rerun") {
+        const found = findRun(ctx, words[0]);
+        if (typeof found === "string") return fail(found);
+        if (!platform.rerun(found)) return fail(`run ${found.id} cannot be rerun; its workflow file may be broken`);
+        return [`✓ Requested rerun of run ${found.id}`];
+    }
     if (sub === "view" || sub === "watch") {
         const found = findRun(ctx, words[0]);
-        if (typeof found === "string") return [found];
+        if (typeof found === "string") return fail(found);
         return runView(found, flags["log-failed"] ? "log-failed" : flags.log ? "log" : "summary");
     }
-    return ["Usage: gh run <list|view|watch>"];
+    return fail("Usage: gh run <list|view|watch|rerun>");
 }
 
 function secret(ctx: GhContext, sub: string | undefined, { words, flags }: Args): string[] {
     const { platform } = ctx;
     if (sub === "set") {
         const name = words[0];
-        if (!name) return ["must pass name argument"];
+        if (!name) return fail("must pass name argument");
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || /^GITHUB_/i.test(name)) {
-            return [
+            return fail(
                 `HTTP 422: Secret names can only contain letters, numbers and underscores, and must not start with GITHUB_.`,
-            ];
+            );
         }
-        if (!flags.body) return ['provide the value with --body "..." (this terminal cannot prompt for it)'];
+        if (!flags.body) return fail('provide the value with --body "..." (this terminal cannot prompt for it)');
         platform.secrets[name.toUpperCase()] = flags.body;
         return [`✓ Set Actions secret ${name.toUpperCase()} for lumo/shop`];
     }
@@ -434,7 +474,7 @@ function secret(ctx: GhContext, sub: string | undefined, { words, flags }: Args)
         const names = Object.keys(platform.secrets).sort();
         return names.length > 0 ? ["NAME  UPDATED", ...names.map(n => `${n}  now`)] : ["no secrets found"];
     }
-    return ["Usage: gh secret <list|set>"];
+    return fail("Usage: gh secret <list|set>");
 }
 
 function release(ctx: GhContext, sub: string | undefined, { words, flags }: Args): string[] {
@@ -445,11 +485,11 @@ function release(ctx: GhContext, sub: string | undefined, { words, flags }: Args
     }
     if (sub === "view") {
         const found = words[0] ? platform.releases.find(r => r.tag === words[0]) : platform.releases[0];
-        return found ? [found.title, found.tag, "", ctx.text(found.notes)] : ["release not found"];
+        return found ? [found.title, found.tag, "", ctx.text(found.notes)] : fail("release not found");
     }
     if (sub === "create") {
         const tag = words[0];
-        if (!tag) return ["tag required when not running interactively"];
+        if (!tag) return fail("tag required when not running interactively");
         const failure = platform.createRelease({
             tag,
             title: flags.title ?? tag,
@@ -458,21 +498,21 @@ function release(ctx: GhContext, sub: string | undefined, { words, flags }: Args
                 : { raw: flags.notes ?? "" },
             byWorkflow: false,
         });
-        return failure ? [failure] : [`https://github.com/lumo/shop/releases/tag/${tag}`];
+        return failure ? fail(failure) : [`https://github.com/lumo/shop/releases/tag/${tag}`];
     }
-    return ["Usage: gh release <list|view|create>"];
+    return fail("Usage: gh release <list|view|create>");
 }
 
 /** Run `gh …`; `args` are the words after "gh", quotes already removed. */
 export function runGh(ctx: GhContext, args: string[]): string[] {
     const [group, sub, ...rest] = args;
-    if (!group || group === "help" || group === "--help") return HELP;
+    if (!group || group === "help" || args.includes("--help")) return HELP;
     if (group === "--version" || group === "version") return ["gh version 2.x (simulated)"];
     if (group === "auth") {
         return ["github.com", `  ✓ Logged in to github.com account ${ME}`, "  - Git operations protocol: https"];
     }
     const parsed = parse(rest, `${group} ${sub ?? ""}`);
-    if ("error" in parsed) return [parsed.error];
+    if ("error" in parsed) return fail(parsed.error);
     if (group === "pr") return pr(ctx, sub, parsed);
     if (group === "issue") return issue(ctx, sub, parsed);
     if (group === "run") return actionsRun(ctx, sub, parsed);
@@ -486,5 +526,9 @@ export function runGh(ctx: GhContext, args: string[]): string[] {
         if (files.length === 0) return ["no workflows found"];
         return ["NAME  STATE  FILE", ...files.map(f => `${f.workflow?.name ?? f.path}  active  ${f.path}`)];
     }
-    return [`unknown command "${[group, sub].filter(Boolean).join(" ")}" for "gh"`, "", "Run `gh help` for the list."];
+    return fail(
+        `unknown command "${[group, sub].filter(Boolean).join(" ")}" for "gh"`,
+        "",
+        "Run `gh help` for the list.",
+    );
 }

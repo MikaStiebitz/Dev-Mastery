@@ -5,7 +5,7 @@ import type { ProgressManager } from "~/models/ProgressManager";
 import { normalizeCommandLine, splitCommandRespectingQuotes } from "~/commands/base/CommandParser";
 import { didCommandFail } from "~/models/commandOutcome";
 import { ScenarioBuilder } from "~/simulation/builder";
-import { runGh } from "./gh";
+import { ghFailed, runGh } from "./gh";
 import { GitHubPlatform } from "./platform";
 import type { Text } from "./types";
 
@@ -21,6 +21,7 @@ export interface Activity {
 export interface LessonCommand {
     command: string;
     failed: boolean;
+    output: readonly string[];
 }
 
 export interface LessonState {
@@ -147,21 +148,23 @@ export class LessonSession {
     run(typed: string): { output: string[]; update: LessonUpdate } {
         const command = normalizeCommandLine(typed).trim();
         const words = splitCommandRespectingQuotes(command);
+        const isGh = words[0]?.toLowerCase() === "gh";
         let output: string[];
-        if (words[0]?.toLowerCase() === "gh") {
+        if (isGh) {
             output = runGh(
                 {
                     platform: this.github,
                     branch: this.gitRepository.getBranchName(),
                     text: this.translate,
+                    git: line => this.commandProcessor.processCommand(line),
                 },
                 words.slice(1),
             );
         } else {
             output = this.commandProcessor.processCommand(command);
         }
-        const failed = didCommandFail(output, command);
-        this.history.push({ command, failed });
+        const failed = isGh ? ghFailed(output) : didCommandFail(output, command);
+        this.history.push({ command, failed, output });
         this.github.sync();
         return { output, update: this.judge() };
     }

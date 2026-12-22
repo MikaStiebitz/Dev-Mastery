@@ -62,7 +62,7 @@ const github: Record<string, string> = {
     "gh.first-pull-request.story":
         "Lena می‌خواهد ارسال رایگان از ۳۰ یورو به جای ۵۰ شروع شود. در این تیم هیچ‌کس مستقیم به `main` push نمی‌کند: هر تغییر از یک pull request می‌گذرد.",
     "gh.first-pull-request.learn":
-        "Pull request درخواست ادغام یک شاخه در شاخه دیگر است. شاخه‌ات را push می‌کنی، درخواست را باز می‌کنی، تیم diff را می‌خواند و بعد روی GitHub ادغام می‌شود. `gh` ابزار خط فرمان خود GitHub است.",
+        "Pull request درخواست ادغام یک شاخه در شاخه دیگر است. شاخه‌ات را push می‌کنی، درخواست را باز می‌کنی، تیم diff را می‌خواند و بعد روی GitHub ادغام می‌شود. `gh` ابزار خط فرمان خود GitHub است. `gh pr create` یکی باز می‌کند و `gh pr merge` آن را ادغام می‌کند.",
     "gh.first-pull-request.goal.change": "محدوده را در `src/shipping.js` روی یک شاخه جدید به ۳۰ تغییر بده و push کن",
     "gh.first-pull-request.goal.open": "یک pull request به `main` باز کن",
     "gh.first-pull-request.goal.merge": "Pull request را ادغام کن",
@@ -79,7 +79,7 @@ const github: Record<string, string> = {
     "gh.review-feedback.story":
         "برای کدهای تخفیف pull request #1 را باز کرده‌ای. Lena آن را بازبینی کرده و یک تغییر خواسته است. تا وقتی تأیید نکند نمی‌شود ادغامش کرد.",
     "gh.review-feedback.learn":
-        "بعد از بازبینی pull request جدیدی باز نمی‌کنی. روی همان شاخه commit و push کن: pull request باز خودش به‌روز می‌شود و بازبین دوباره نگاه می‌کند.",
+        "بعد از بازبینی pull request جدیدی باز نمی‌کنی. روی همان شاخه commit و push کن: pull request باز خودش به‌روز می‌شود و بازبین دوباره نگاه می‌کند. `gh pr view 1` نشان می‌دهد چه گفته شده است.",
     "gh.review-feedback.goal.fix": "آنچه Lena خواسته را اصلاح کن و به همان شاخه push کن",
     "gh.review-feedback.goal.approval": "تأیید Lena را بگیر",
     "gh.review-feedback.goal.merge": "Pull request را ادغام کن",
@@ -98,7 +98,7 @@ const github: Record<string, string> = {
         "Tom گزارش داده که جمع سبد خرید اشتباه است. باگ در issue tracker ثبت شده، پس اصلاح باید همان issue را ببندد.",
     "gh.issues.learn":
         "در پیام pull request یا commit بنویس `Closes #12`. وقتی به `main` برسد، GitHub آن issue را می‌بندد و هر دو را به هم وصل می‌کند تا همه ببینند چرا کد تغییر کرده.",
-    "gh.issues.goal.read": "Issue را بخوان",
+    "gh.issues.goal.read": "Issue را بخوان (`gh issue view`)",
     "gh.issues.goal.fix": "باگ را اصلاح کن و با یک pull request ادغامش کن",
     "gh.issues.goal.closed": "کاری کن pull request، issue #12 را ببندد",
     "gh.issues.hint1": "Issue را پیدا کن و بخوان.",
@@ -117,8 +117,8 @@ const github: Record<string, string> = {
     "gh.review-teammate.story":
         "Tom، pull request #7 را باز کرده و از تو خواسته بازبینی‌اش کنی. بررسی‌ها سبزند. این یعنی کد درست است؟ نه لزوماً.",
     "gh.review-teammate.learn":
-        "بازبینی یعنی خواندن diff و بعد تأیید یا درخواست تغییر. تست‌ها فقط چیزی را بررسی می‌کنند که کسی به فکرش بوده، پس خودت خط‌ها را بخوان.",
-    "gh.review-teammate.goal.read": "Diff را بخوان",
+        'بازبینی یعنی خواندن diff و بعد تأیید یا درخواست تغییر. تست‌ها فقط چیزی را بررسی می‌کنند که کسی به فکرش بوده، پس خودت خط‌ها را بخوان. `gh pr review` نظر نهایی تو را می‌فرستد: `--approve` یا `--request-changes --body "..."`.',
+    "gh.review-teammate.goal.read": "Diff را بخوان (`gh pr diff`)",
     "gh.review-teammate.goal.request": "درخواست تغییر بده و بگو چه چیزی اشتباه است",
     "gh.review-teammate.goal.approve": "بعد از اصلاح Tom تأیید کن",
     "gh.review-teammate.goal.merge": "ادغامش کن",
@@ -160,7 +160,7 @@ const github: Record<string, string> = {
         'Pull request تو با نام "Show prices with tax" یک بررسی ناموفق دارد و `main` فقط بررسی‌های سبز را می‌پذیرد.',
     "gh.red-build.learn":
         "قبل از حدس زدن log را بخوان. `gh run view --log-failed` فقط stepهای ناموفق را چاپ می‌کند. اصلاحیه را به همان شاخه push کن تا بررسی‌ها دوباره اجرا شوند.",
-    "gh.red-build.goal.log": "Log مربوط به step ناموفق را بخوان",
+    "gh.red-build.goal.log": "Log مربوط به step ناموفق را بخوان (`gh run view --log-failed`)",
     "gh.red-build.goal.green": "بررسی‌ها را سبز کن",
     "gh.red-build.goal.merge": "Pull request را ادغام کن",
     "gh.red-build.hint1": "کدام بررسی ناموفق شد؟",
@@ -192,9 +192,9 @@ const github: Record<string, string> = {
     "gh.matrix.done": "یک تعریف job، سه ماشین.",
     "gh.jobs.title": "اول build، بعد deploy",
     "gh.jobs.story":
-        "تست‌ها سبزند. حالا فروشگاه باید خودکار build و deploy شود، ولی فقط از `main` و فقط بعد از تست‌ها.",
+        "تست‌ها سبزند. حالا فروشگاه باید خودکار build و deploy شود، ولی فقط از `main` و فقط بعد از تست‌ها. فروشگاه با `npm run build` در `dist/` ساخته و با `./scripts/deploy.sh` مستقر می‌شود.",
     "gh.jobs.learn":
-        "Jobها موازی اجرا می‌شوند مگر اینکه `needs` ترتیبشان دهد. هر job ماشین خودش را دارد، پس build به صورت artifact منتقل می‌شود. `if` استقرار را از pull requestها دور نگه می‌دارد.",
+        "Jobها موازی اجرا می‌شوند مگر اینکه `needs` ترتیبشان دهد. هر job ماشین خودش را دارد، پس build به صورت artifact منتقل می‌شود. `if` استقرار را از pull requestها دور نگه می‌دارد. `actions/upload-artifact` آن را ذخیره می‌کند و `actions/download-artifact` آن را می‌گیرد.",
     "gh.jobs.goal.build": "یک job برای build اضافه کن که بعد از تست‌ها اجرا شود",
     "gh.jobs.goal.guard": "بعد از build یک job برای deploy اضافه کن که فقط روی `main` اجرا شود",
     "gh.jobs.goal.green": "از `main` با موفقیت deploy کن",
@@ -206,7 +206,7 @@ const github: Record<string, string> = {
     "gh.secrets.story":
         "کسی توکن استقرار را مستقیم در workflow نوشته است. تیم آن را باطل کرده، پس استقرار شکست می‌خورد. توکن جدید `shp_live_q7m4x9` است. هرگز نباید در مخزن دیده شود.",
     "gh.secrets.learn":
-        "آن را به عنوان secret مخزن ذخیره کن و با `${{ secrets.NAME }}` بخوان. GitHub آن را در logها پنهان می‌کند. به job فقط مجوزهای لازم را بده. توکنی که commit شده باید باطل شود: پاک کردن خط کافی نیست.",
+        'آن را به عنوان secret مخزن ذخیره کن و با `${{ secrets.NAME }}` بخوان. GitHub آن را در logها پنهان می‌کند. به job فقط مجوزهای لازم را بده. توکنی که commit شده باید باطل شود: پاک کردن خط کافی نیست. از ترمینال: `gh secret set NAME --body "..."`.',
     "gh.secrets.goal.secret": "توکن جدید را به عنوان secret با نام `DEPLOY_TOKEN` ذخیره کن",
     "gh.secrets.goal.clean": "کاری کن workflow به جای توکن قدیمی secret را بخواند",
     "gh.secrets.goal.green": "از `main` با موفقیت deploy کن",
@@ -219,7 +219,7 @@ const github: Record<string, string> = {
     "gh.release.title": "انتشار release",
     "gh.release.story": "نسخه 1.0 آماده است. push کردن یک tag باید خودش release را بسازد.",
     "gh.release.learn":
-        "Workflow می‌تواند با tag شروع شود. برای ساختن release به `contents: write` نیاز دارد و `gh` به توکنی در `GH_TOKEN`. `github.token` برای هر اجرا ساخته می‌شود.",
+        'Workflow می‌تواند با tag شروع شود. برای ساختن release به `contents: write` نیاز دارد و `gh` به توکنی در `GH_TOKEN`. `github.token` برای هر اجرا ساخته می‌شود. step این است: `gh release create "$GITHUB_REF_NAME" --generate-notes` که متغیر آن نام tag را دارد.',
     "gh.release.goal.file": "یک workflow اضافه کن که برای tagهایی مثل `v1.0.0` اجرا شود و نه برای pushهای عادی",
     "gh.release.goal.tag": "Tag `v1.0.0` بساز و push کن",
     "gh.release.goal.release": "بگذار workflow، release را منتشر کند",

@@ -61,7 +61,7 @@ const github: Record<string, string> = {
     "gh.first-pull-request.story":
         "Lena, ücretsiz kargonun 50 yerine 30 eurodan başlamasını istiyor. Bu ekipte kimse `main` dalına doğrudan push yapmaz: her değişiklik bir pull request'ten geçer.",
     "gh.first-pull-request.learn":
-        "Pull request, bir dalı diğerine birleştirme isteğidir. Dalını gönderirsin, isteği açarsın, ekip diff'i okur ve sonra GitHub'da birleştirilir. `gh`, GitHub'ın kendi komut satırı aracıdır.",
+        "Pull request, bir dalı diğerine birleştirme isteğidir. Dalını gönderirsin, isteği açarsın, ekip diff'i okur ve sonra GitHub'da birleştirilir. `gh`, GitHub'ın kendi komut satırı aracıdır. `gh pr create` bir tane açar, `gh pr merge` onu birleştirir.",
     "gh.first-pull-request.goal.change": "Yeni bir dalda `src/shipping.js` içindeki sınırı 30 yap ve gönder",
     "gh.first-pull-request.goal.open": "`main` için bir pull request aç",
     "gh.first-pull-request.goal.merge": "Pull request'i birleştir",
@@ -77,7 +77,7 @@ const github: Record<string, string> = {
     "gh.review-feedback.story":
         "İndirim kodları için pull request #1'i açtın. Lena inceledi ve bir değişiklik istedi. O onaylamadan birleştirilemez.",
     "gh.review-feedback.learn":
-        "İncelemeden sonra yeni pull request açmazsın. Aynı dalda commit atıp push yap: açık pull request kendiliğinden güncellenir ve inceleyen tekrar bakar.",
+        "İncelemeden sonra yeni pull request açmazsın. Aynı dalda commit atıp push yap: açık pull request kendiliğinden güncellenir ve inceleyen tekrar bakar. `gh pr view 1` neler söylendiğini gösterir.",
     "gh.review-feedback.goal.fix": "Lena'nın istediğini düzelt ve aynı dala gönder",
     "gh.review-feedback.goal.approval": "Lena'nın onayını al",
     "gh.review-feedback.goal.merge": "Pull request'i birleştir",
@@ -96,7 +96,7 @@ const github: Record<string, string> = {
         "Tom sepet toplamının yanlış olduğunu bildirdi. Hata issue takipçisinde, yani düzeltme o issue'yu kapatmalı.",
     "gh.issues.learn":
         "Pull request veya commit mesajına `Closes #12` yaz. `main` dalına ulaşınca GitHub issue'yu kapatır ve ikisini bağlar; kodun neden değiştiğini herkes görebilir.",
-    "gh.issues.goal.read": "Issue'yu oku",
+    "gh.issues.goal.read": "Issue'yu oku (`gh issue view`)",
     "gh.issues.goal.fix": "Hatayı düzelt ve bir pull request ile birleştir",
     "gh.issues.goal.closed": "Pull request'in issue #12'yi kapatmasını sağla",
     "gh.issues.hint1": "Issue'yu bul ve oku.",
@@ -115,8 +115,8 @@ const github: Record<string, string> = {
     "gh.review-teammate.story":
         "Tom pull request #7'yi açtı ve incelemeni istedi. Kontroller yeşil. Bu, kodun doğru olduğu anlamına gelmez.",
     "gh.review-teammate.learn":
-        "İnceleme diff'i okur ve ya onaylar ya da değişiklik ister. Testler yalnızca birinin düşündüğü şeyi kontrol eder, o yüzden satırları kendin oku.",
-    "gh.review-teammate.goal.read": "Diff'i oku",
+        'İnceleme diff\'i okur ve ya onaylar ya da değişiklik ister. Testler yalnızca birinin düşündüğü şeyi kontrol eder, o yüzden satırları kendin oku. `gh pr review` kararını gönderir: `--approve` ya da `--request-changes --body "..."`.',
+    "gh.review-teammate.goal.read": "Diff'i oku (`gh pr diff`)",
     "gh.review-teammate.goal.request": "Değişiklik iste ve neyin yanlış olduğunu söyle",
     "gh.review-teammate.goal.approve": "Tom düzeltince onayla",
     "gh.review-teammate.goal.merge": "Birleştir",
@@ -160,7 +160,7 @@ const github: Record<string, string> = {
         '"Show prices with tax" adlı pull request\'inde başarısız bir kontrol var ve `main` yalnızca yeşilleri kabul ediyor.',
     "gh.red-build.learn":
         "Tahmin etmeden önce log'u oku. `gh run view --log-failed` yalnızca başarısız adımları yazdırır. Düzeltmeyi aynı dala gönder, kontroller tekrar çalışır.",
-    "gh.red-build.goal.log": "Başarısız adımın log'unu oku",
+    "gh.red-build.goal.log": "Başarısız adımın log'unu oku (`gh run view --log-failed`)",
     "gh.red-build.goal.green": "Kontrolleri yeşile çevir",
     "gh.red-build.goal.merge": "Pull request'i birleştir",
     "gh.red-build.hint1": "Hangi kontrol başarısız oldu?",
@@ -192,9 +192,9 @@ const github: Record<string, string> = {
     "gh.matrix.done": "Tek job tanımı, üç makine.",
     "gh.jobs.title": "Derle, sonra dağıt",
     "gh.jobs.story":
-        "Testler yeşil. Şimdi mağaza otomatik derlenip dağıtılmalı, ama yalnızca `main` dalından ve testlerden sonra.",
+        "Testler yeşil. Şimdi mağaza otomatik derlenip dağıtılmalı, ama yalnızca `main` dalından ve testlerden sonra. Mağaza `npm run build` ile `dist/` içine derlenir ve `./scripts/deploy.sh` ile yayınlanır.",
     "gh.jobs.learn":
-        "`needs` sıralamazsa job'lar paralel çalışır. Her job'un kendi makinesi vardır, bu yüzden build artifact olarak aktarılır. `if` dağıtımı pull request'lerden uzak tutar.",
+        "`needs` sıralamazsa job'lar paralel çalışır. Her job'un kendi makinesi vardır, bu yüzden build artifact olarak aktarılır. `if` dağıtımı pull request'lerden uzak tutar. `actions/upload-artifact` onu kaydeder, `actions/download-artifact` geri getirir.",
     "gh.jobs.goal.build": "Testlerden sonra çalışan bir build job'u ekle",
     "gh.jobs.goal.guard": "Build'den sonra yalnızca `main` üzerinde çalışan bir deploy job'u ekle",
     "gh.jobs.goal.green": "`main` dalından başarıyla dağıt",
@@ -206,7 +206,7 @@ const github: Record<string, string> = {
     "gh.secrets.story":
         "Biri dağıtım token'ını doğrudan workflow'a yazmış. Ekip onu iptal etti, bu yüzden dağıtım başarısız oluyor. Yeni token `shp_live_q7m4x9`. Depoda asla görünmemeli.",
     "gh.secrets.learn":
-        "Onu depo secret'ı olarak sakla ve `${{ secrets.NAME }}` ile oku. GitHub log'larda gizler. Job'a yalnızca gereken izinleri ver. Commit edilmiş bir token iptal edilmelidir: satırı silmek yetmez.",
+        "Onu depo secret'ı olarak sakla ve `${{ secrets.NAME }}` ile oku. GitHub log'larda gizler. Job'a yalnızca gereken izinleri ver. Commit edilmiş bir token iptal edilmelidir: satırı silmek yetmez. Terminalden: `gh secret set NAME --body \"...\"`.",
     "gh.secrets.goal.secret": "Yeni token'ı `DEPLOY_TOKEN` adlı secret olarak kaydet",
     "gh.secrets.goal.clean": "Workflow'un eski token yerine secret'ı okumasını sağla",
     "gh.secrets.goal.green": "`main` dalından başarıyla dağıt",
@@ -219,7 +219,7 @@ const github: Record<string, string> = {
     "gh.release.title": "Sürüm yayınla",
     "gh.release.story": "Sürüm 1.0 hazır. Gönderilen bir etiket sürümü kendiliğinden oluşturmalı.",
     "gh.release.learn":
-        "Workflow etiketlerle başlayabilir. Sürüm oluşturmak için `contents: write` gerekir, `gh` de `GH_TOKEN` içinde bir token ister. `github.token` her çalışma için üretilir.",
+        'Workflow etiketlerle başlayabilir. Sürüm oluşturmak için `contents: write` gerekir, `gh` de `GH_TOKEN` içinde bir token ister. `github.token` her çalışma için üretilir. Adım `gh release create "$GITHUB_REF_NAME" --generate-notes`: değişken tag adını tutar.',
     "gh.release.goal.file": "`v1.0.0` gibi etiketlerde çalışan, normal push'larda çalışmayan bir workflow ekle",
     "gh.release.goal.tag": "`v1.0.0` etiketini oluştur ve gönder",
     "gh.release.goal.release": "Sürümü workflow yayınlasın",

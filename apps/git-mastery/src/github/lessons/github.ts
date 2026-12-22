@@ -1,6 +1,7 @@
 import { ME } from "../platform";
 import type { PullRequest } from "../types";
 import type { Lesson, LessonState } from "../session";
+import { comparesUpperCase, countsQuantity } from "./checks";
 import { CI_BASIC, CI_PATH, pushedBranch, team } from "./project";
 
 /** Part one: working with GitHub. Pull requests, reviews, issues and protected branches. */
@@ -16,9 +17,9 @@ const onSomeBranch = (s: LessonState, path: string, wanted: RegExp) =>
     Object.keys(s.github.branches()).some(b => b !== "main" && wanted.test(s.github.fileOn(b, path) ?? "")) ||
     s.github.pulls.some(p => wanted.test(headFile(s, p, path)));
 
-/** main moved although no pull request was merged: somebody pushed straight to it. */
+/** main moved although no pull request was merged on GitHub: somebody pushed straight to it. */
 const pushedToMain = (s: LessonState) =>
-    s.github.branches().main !== s.facts.start && !s.github.pulls.some(p => p.state === "merged");
+    s.github.branches().main !== s.facts.start && !s.github.pulls.some(p => p.state === "merged" && !p.viaPush);
 
 const firstPullRequest: Lesson = {
     id: "first-pull-request",
@@ -83,15 +84,15 @@ const reviewFeedback: Lesson = {
     goals: [
         {
             id: "fix",
-            check: s => s.github.pulls.some(p => /toUpperCase\(\)/.test(headFile(s, p, "src/discount.js"))),
+            check: s => s.github.pulls.some(p => comparesUpperCase(headFile(s, p, "src/discount.js"))),
         },
         { id: "approval", check: s => s.github.pulls.some(p => s.github.approvals(p) > 0) },
-        { id: "merge", check: s => merged(s).length > 0 && /toUpperCase\(\)/.test(main(s, "src/discount.js")) },
+        { id: "merge", check: s => merged(s).length > 0 && comparesUpperCase(main(s, "src/discount.js")) },
     ],
     reactions: [
         {
             id: "approve",
-            when: s => s.github.pulls.some(p => /toUpperCase\(\)/.test(headFile(s, p, "src/discount.js"))),
+            when: s => s.github.pulls.some(p => comparesUpperCase(headFile(s, p, "src/discount.js"))),
             apply: s => {
                 const text = { key: "gh.review-feedback.msg.approve" };
                 s.github.pulls[0]!.reviews.push({ author: "lena", state: "approved", body: text });
@@ -102,7 +103,7 @@ const reviewFeedback: Lesson = {
             id: "not-yet",
             when: s => {
                 const pr = s.github.pulls[0]!;
-                return pr.headSha !== s.facts.head && !/toUpperCase\(\)/.test(headFile(s, pr, "src/discount.js"));
+                return pr.headSha !== s.facts.head && !comparesUpperCase(headFile(s, pr, "src/discount.js"));
             },
             apply: s => {
                 const text = { key: "gh.review-feedback.msg.notYet" };
@@ -129,7 +130,7 @@ const CART = `export function total(items) {
 `;
 
 const cartTest = (files: Record<string, string>) => {
-    const ok = /item\.price\s*\*\s*item\.quantity|item\.quantity\s*\*\s*item\.price/.test(files["src/cart.js"] ?? "");
+    const ok = countsQuantity(files["src/cart.js"] ?? "");
     return ok
         ? { ok, log: ["✓ total() counts the quantity", "✓ 12 tests passed"] }
         : { ok, log: ["✗ total() counts the quantity", "  expected 30, got 10", "1 test failed"] };
@@ -267,7 +268,11 @@ const protectedMain: Lesson = {
         });
     },
     goals: [
-        { id: "try", check: s => s.history.some(c => /^git push\b/.test(c.command)) },
+        {
+            id: "try",
+            // A player who goes straight to the branch has nothing left to push to main: not stuck.
+            check: s => s.history.some(c => c.output.some(line => line.includes("GH006"))) || merged(s).length > 0,
+        },
         { id: "merge", check: s => merged(s).length > 0 && /Proceed/.test(main(s, "src/labels.js")) },
         {
             id: "sync",

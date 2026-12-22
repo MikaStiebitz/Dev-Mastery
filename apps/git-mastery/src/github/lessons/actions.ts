@@ -1,8 +1,10 @@
 import { ME } from "../platform";
+import { splitChainedCommands } from "~/commands/base/CommandParser";
 import { evaluateCondition } from "../runner";
 import type { JobRun, WorkflowRun } from "../types";
 import { triggeredByPullRequest, triggeredByPush, type Job, type Workflow } from "../workflow";
 import type { Lesson, LessonState } from "../session";
+import { taxOn100 } from "./checks";
 import { CI_BASIC, CI_PATH, pushedBranch, team } from "./project";
 
 /** Part two: GitHub Actions. From the first workflow to deployments, secrets and releases. */
@@ -18,11 +20,18 @@ const onMain = (s: LessonState, path = CI_PATH): Workflow | undefined =>
 const lastMainRun = (s: LessonState): WorkflowRun | undefined =>
     [...s.github.runs].reverse().find(r => r.event === "push" && r.refName === "main" && !r.isTag);
 
+/** Did a step run this command and pass? The log has every command as it was run, after "$ ". */
 const succeeded = (job: JobRun, command: RegExp) =>
-    job.steps.some(step => step.conclusion === "success" && command.test(step.command ?? ""));
+    job.steps.some(
+        step => step.conclusion === "success" && step.log.some(l => l.startsWith("$ ") && command.test(l.slice(2))),
+    );
+
+const TEST = /^npm (test|t|run test)(\s|$)/;
+const BUILD = /^npm run build(\s|$)/;
+const DEPLOY = /^((bash|sh) )?(\.\/)?scripts\/deploy\.sh(\s|$)/;
 
 const testedOk = (run: WorkflowRun | undefined) =>
-    run?.conclusion === "success" && run.jobs.some(job => succeeded(job, /\bnpm (test|t|run test)\b/));
+    run?.conclusion === "success" && run.jobs.some(job => succeeded(job, TEST));
 
 const firstWorkflow: Lesson = {
     id: "first-workflow",
@@ -63,12 +72,18 @@ const PRICE_BUG = `export function withTax(net) {
 
 const taxTest = (files: Record<string, string>) => {
     const source = files["src/price.js"];
-    const ok = source === undefined || /\*\s*1\.19\b/.test(source);
+    const got = source === undefined ? 119 : taxOn100(source);
+    const ok = Math.abs(got - 119) < 0.005;
+    const found = Number.isNaN(got) ? "something else" : String(Math.round(got * 100) / 100);
     return ok
         ? { ok, log: ["✓ withTax adds 19%", "✓ 12 tests passed"] }
         : {
               ok,
-              log: ["✗ withTax adds 19%", "  src/price.js: expected withTax(100) to be 119, got 190", "1 test failed"],
+              log: [
+                  "✗ withTax adds 19%",
+                  `  src/price.js: expected withTax(100) to be 119, got ${found}`,
+                  "1 test failed",
+              ],
           };
 };
 
@@ -97,7 +112,9 @@ const redBuild: Lesson = {
         {
             id: "merge",
             check: s =>
-                s.github.pulls.some(p => p.state === "merged") && taxTest(s.github.files(s.github.branches().main)).ok,
+                s.github.pulls.some(p => p.state === "merged") &&
+                s.github.fileOn("main", "src/price.js") !== undefined &&
+                taxTest(s.github.files(s.github.branches().main)).ok,
         },
     ],
     hints: [
@@ -115,7 +132,8 @@ const narrowed = (w: Workflow | undefined) =>
     w !== undefined &&
     triggeredByPush(w, { name: "main", isTag: false }, ["src/cart.js"]) &&
     !triggeredByPush(w, { name: "my-experiment", isTag: false }, ["src/cart.js"]) &&
-    triggeredByPullRequest(w, "main", ["src/cart.js"]);
+    triggeredByPullRequest(w, "main", ["src/cart.js"]) &&
+    !triggeredByPullRequest(w, "my-experiment", ["src/cart.js"]);
 
 const triggers: Lesson = {
     id: "triggers",
@@ -171,7 +189,7 @@ const triggers: Lesson = {
 const testedVersions = (run: WorkflowRun) =>
     new Set(
         run.jobs
-            .filter(job => job.conclusion === "success" && succeeded(job, /\bnpm (test|t|run test)\b/))
+            .filter(job => job.conclusion === "success" && succeeded(job, TEST))
             .flatMap(job => job.steps.flatMap(step => step.log))
             .map(line => /^node: v(\d+)/.exec(line)?.[1])
             .filter(Boolean),
@@ -211,7 +229,14 @@ steps:
 };
 
 const jobRunning = (w: Workflow, command: RegExp): Job | undefined =>
-    w.jobs.find(job => job.steps.some(step => command.test(step.run ?? "")));
+    w.jobs.find(job =>
+        job.steps.some(step =>
+            (step.run ?? "")
+                .split("\n")
+                .flatMap(splitChainedCommands)
+                .some(c => command.test(c)),
+        ),
+    );
 
 /** Would the job run for this event? */
 const runsFor = (job: Job, event: "push" | "pull_request", branch: string) =>
@@ -237,10 +262,6 @@ const runsFor = (job: Job, event: "push" | "pull_request", branch: string) =>
 
 const needsAll = (w: Workflow, job: Job, target: string): boolean =>
     job.needs.includes(target) || job.needs.some(n => needsAll(w, w.jobs.find(j => j.id === n)!, target));
-
-const TEST = /\bnpm (test|t|run test)\b/;
-const BUILD = /\bnpm run build\b/;
-const DEPLOY = /deploy\.sh/;
 
 const jobs: Lesson = {
     id: "jobs",
@@ -347,10 +368,11 @@ const secrets: Lesson = {
     failures: [
         {
             id: "committed",
+            // Every commit on GitHub counts: deleting the line in a later one does not take it back.
             when: s =>
-                Object.values(s.github.branches()).some(sha =>
-                    Object.values(s.github.files(sha)).join("\n").includes(NEW_TOKEN),
-                ),
+                s.repo
+                    .revList([...Object.values(s.github.branches()), ...Object.values(s.github.tags())])
+                    .some(sha => Object.values(s.github.files(sha)).join("\n").includes(NEW_TOKEN)),
         },
     ],
     hints: [

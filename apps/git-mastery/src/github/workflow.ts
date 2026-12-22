@@ -10,6 +10,7 @@ export interface Filter {
     branches?: string[];
     branchesIgnore?: string[];
     tags?: string[];
+    tagsIgnore?: string[];
     paths?: string[];
     pathsIgnore?: string[];
 }
@@ -19,6 +20,7 @@ export interface Step {
     uses?: string;
     run?: string;
     if?: string;
+    continueOnError: boolean;
     with: Record<string, string>;
     env: Record<string, string>;
 }
@@ -80,6 +82,22 @@ function stringMap(value: unknown, where: string): Record<string, string> {
 
 const EVENTS = ["push", "pull_request", "workflow_dispatch"] as const;
 
+/** Real events the course never fires: accepted, so a file using one is not called invalid. */
+const OTHER_EVENTS = new Set([
+    "create",
+    "delete",
+    "issue_comment",
+    "issues",
+    "merge_group",
+    "pull_request_review",
+    "pull_request_target",
+    "release",
+    "repository_dispatch",
+    "schedule",
+    "workflow_call",
+    "workflow_run",
+]);
+
 function filter(value: unknown, where: string): Filter {
     if (value === undefined || value === null) return {};
     if (!isMapping(value)) return fail(`${where} must be a mapping`);
@@ -89,9 +107,17 @@ function filter(value: unknown, where: string): Filter {
         if (key === "branches") out.branches = values;
         else if (key === "branches-ignore") out.branchesIgnore = values;
         else if (key === "tags") out.tags = values;
+        else if (key === "tags-ignore") out.tagsIgnore = values;
         else if (key === "paths") out.paths = values;
         else if (key === "paths-ignore") out.pathsIgnore = values;
         else if (key !== "types" && key !== "inputs") fail(`Unexpected value '${key}' in ${where}`);
+    }
+    for (const [name, both] of [
+        ["branches", out.branches && out.branchesIgnore],
+        ["tags", out.tags && out.tagsIgnore],
+        ["paths", out.paths && out.pathsIgnore],
+    ] as const) {
+        if (both) fail(`${where}: you may only define one of '${name}' and '${name}-ignore'`);
     }
     return out;
 }
@@ -101,6 +127,7 @@ function triggers(value: unknown): Workflow["on"] {
     const on: Workflow["on"] = {};
     const add = (name: string, config: unknown) => {
         const event = EVENTS.find(e => e === name);
+        if (OTHER_EVENTS.has(name)) return;
         if (!event) fail(`Unexpected value '${name}' in on`);
         else on[event] = filter(config, `on.${name}`);
     };
@@ -114,7 +141,8 @@ function triggers(value: unknown): Workflow["on"] {
 function step(value: unknown, where: string): Step {
     if (!isMapping(value)) return fail(`${where} must be a mapping`);
     for (const key of Object.keys(value)) {
-        if (!["name", "id", "uses", "run", "if", "with", "env", "shell", "working-directory"].includes(key)) {
+        const known = ["name", "id", "uses", "run", "if", "with", "env", "shell", "working-directory"];
+        if (![...known, "continue-on-error", "timeout-minutes"].includes(key)) {
             fail(`Unexpected value '${key}' in ${where}`);
         }
     }
@@ -128,10 +156,18 @@ function step(value: unknown, where: string): Step {
         name: value.name === undefined ? undefined : scalar(value.name, `${where}.name`),
         uses,
         run,
-        if: value.if === undefined ? undefined : scalar(value.if, `${where}.if`),
+        if: value.if === undefined ? undefined : condition(value.if, `${where}.if`),
+        continueOnError: String(value["continue-on-error"]) === "true",
         with: stringMap(value.with, `${where}.with`),
         env: stringMap(value.env, `${where}.env`),
     };
+}
+
+/** An `if:` expression. GitHub's expressions take single quotes only. */
+function condition(value: unknown, where: string): string {
+    const text = scalar(value, where);
+    if (text.includes('"')) fail(`${where}: unexpected symbol '"'. Expressions use single quotes.`);
+    return text;
 }
 
 function permissions(value: unknown, where: string): Record<string, string> | undefined {
@@ -157,6 +193,7 @@ function job(id: string, value: unknown): Job {
         "concurrency",
         "timeout-minutes",
         "outputs",
+        "defaults",
     ];
     for (const key of Object.keys(value)) if (!known.includes(key)) fail(`Unexpected value '${key}' in ${where}`);
     if (value["runs-on"] === undefined) fail(`${where}: required property 'runs-on' is missing`);
@@ -179,7 +216,7 @@ function job(id: string, value: unknown): Job {
         id,
         runsOn: list(value["runs-on"], `${where}.runs-on`).join(", "),
         needs: value.needs === undefined ? [] : list(value.needs, `${where}.needs`),
-        if: value.if === undefined ? undefined : scalar(value.if, `${where}.if`),
+        if: value.if === undefined ? undefined : condition(value.if, `${where}.if`),
         matrix,
         env: stringMap(value.env, `${where}.env`),
         permissions: permissions(value.permissions, `${where}.permissions`),
@@ -239,18 +276,27 @@ export function parseWorkflow(source: string): ParseResult {
     }
 }
 
-/** GitHub's filter patterns: `*` stops at a slash, `**` does not. */
+/**
+ * GitHub's filter patterns: `*` stops at a slash, `**` does not, and `**` followed by a slash also
+ * matches no folder at all. `?` and `+` repeat the character before them; `[0-9]` is a set.
+ */
 export function matchesPattern(pattern: string, value: string): boolean {
     const source = pattern
-        .split(/(\*\*|\*|\?)/)
+        .split(/(\*\*\/|\*\*|\*|\?|\+|\[[A-Za-z0-9-]+\])/)
         .map(part => {
+            if (part === "**/") return "(?:.*/)?";
             if (part === "**") return ".*";
             if (part === "*") return "[^/]*";
-            if (part === "?") return "[^/]";
-            return part.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+            if (part === "?" || part === "+" || /^\[[A-Za-z0-9-]+\]$/.test(part)) return part;
+            return part.replace(/[.^${}()|[\]\\]/g, "\\$&");
         })
         .join("");
-    return new RegExp(`^${source}$`).test(value);
+    try {
+        return new RegExp(`^${source}$`).test(value);
+    } catch {
+        // `?` or `+` with nothing before it, or a backwards range: GitHub rejects the pattern too.
+        return false;
+    }
 }
 
 /** Patterns in order; a later `!pattern` takes a match back. */
@@ -281,11 +327,13 @@ export function triggeredByPush(
     const f = workflow.on.push;
     if (!f) return false;
     const branchFilter = f.branches !== undefined || f.branchesIgnore !== undefined;
+    const tagFilter = f.tags !== undefined || f.tagsIgnore !== undefined;
     if (ref.isTag) {
         if (f.tags) return matchesAny(f.tags, ref.name);
+        if (f.tagsIgnore) return !matchesAny(f.tagsIgnore, ref.name);
         return !branchFilter;
     }
-    if (f.tags && !branchFilter) return false;
+    if (tagFilter && !branchFilter) return false;
     if (f.branches && !matchesAny(f.branches, ref.name)) return false;
     if (f.branchesIgnore && matchesAny(f.branchesIgnore, ref.name)) return false;
     return pathsAllow(f, changed);

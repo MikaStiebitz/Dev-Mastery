@@ -288,6 +288,7 @@ export class GitHubPlatform {
             if (base && this.repo.isAncestor(pr.headSha, base)) {
                 pr.state = "merged";
                 pr.mergedBy = ME;
+                pr.viaPush = true;
                 this.closeLinkedIssues(pr);
             } else if (!this.branches()[pr.head]) {
                 pr.state = "closed";
@@ -311,7 +312,11 @@ export class GitHubPlatform {
             if (file.workflow && !triggeredByPullRequest(file.workflow, pr.base, changed)) continue;
             // A file GitHub cannot read is reported once, by the push that brought it.
             if (!file.workflow) continue;
-            this.execute(file, "pull_request", pr.head, false, pr.headSha, raw(pr.title) || `#${pr.number}`);
+            const title = raw(pr.title) || `#${pr.number}`;
+            this.execute(file, "pull_request", pr.head, false, pr.headSha, title, {
+                number: pr.number,
+                base: pr.base,
+            });
         }
     }
 
@@ -322,6 +327,7 @@ export class GitHubPlatform {
         isTag: boolean,
         sha: string,
         title: string,
+        pull?: { number: number; base: string },
     ): void {
         const run: WorkflowRun = {
             id: this.nextRun++,
@@ -331,19 +337,32 @@ export class GitHubPlatform {
             refName,
             isTag,
             sha,
+            pull,
             title,
             conclusion: "failure",
             jobs: [],
             invalid: file.error,
         };
         this.runs.push(run);
-        if (!file.workflow) return;
-        run.jobs = runWorkflow(file.workflow, {
+        if (file.workflow) this.perform(run, file.workflow);
+    }
+
+    /** Run the same file on the same commit again, with the secrets as they are now. */
+    rerun(run: WorkflowRun): boolean {
+        const workflow = this.workflowsAt(run.sha).find(f => f.path === run.path)?.workflow;
+        if (workflow) this.perform(run, workflow);
+        return workflow !== undefined;
+    }
+
+    private perform(run: WorkflowRun, workflow: Workflow): void {
+        const { event, refName, isTag, sha, pull } = run;
+        run.jobs = runWorkflow(workflow, {
             files: this.files(sha),
             event,
             refName,
             isTag,
             sha,
+            pull,
             secrets: this.secrets,
             project: this.project,
             createRelease: (tag, generate) =>

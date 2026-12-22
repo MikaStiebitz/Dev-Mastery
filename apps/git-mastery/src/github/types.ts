@@ -31,6 +31,8 @@ export interface PullRequest {
     /** The base commit it was opened against, for the diff of a merged pull request. */
     baseSha: string;
     mergedBy?: string;
+    /** Merged by pushing its commits to the base branch, not with the merge button or `gh`. */
+    viaPush?: boolean;
 }
 
 export interface Issue {
@@ -83,6 +85,8 @@ export interface WorkflowRun {
     refName: string;
     isTag: boolean;
     sha: string;
+    /** The pull request behind a `pull_request` run. */
+    pull?: { number: number; base: string };
     title: string;
     conclusion: "success" | "failure";
     jobs: JobRun[];
