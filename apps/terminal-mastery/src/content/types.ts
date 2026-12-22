@@ -45,6 +45,8 @@ export type Goal =
           kind: "script";
           path: string;
           cases: readonly ScriptCase[];
+          /** What the output cannot show, like files the script has to leave behind. Looked at after each case. */
+          requires?: readonly { test: (source: string, after: Session) => boolean; say: Localized }[];
           /** Must the file be executable and run as `./name`? Otherwise `bash name` is fine too. */
           executable?: boolean;
           /** A script that passes: written straight into the file system when the content is validated. */

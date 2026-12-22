@@ -50,8 +50,9 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
             else if (verdict.reason === "hidden") setMessage(t("level.verdict.hidden"));
             else if (verdict.reason === "script") {
                 const ran = scriptFile !== null && result.line.includes(scriptFile.replace(/^.*\//, ""));
-                const text =
-                    verdict.detail === "missing"
+                const text = verdict.say
+                    ? pick(verdict.say)
+                    : verdict.detail === "missing"
                         ? t("level.verdict.scriptMissing")
                         : verdict.detail === "mode"
                           ? t("level.verdict.scriptMode", { file: scriptFile ?? "" })

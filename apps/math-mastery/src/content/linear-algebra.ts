@@ -223,13 +223,15 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 const b3 = rng.int(-4, 4);
                 // a·b = 0 with b = (b1, t, b3): t = -(a1 b1 + a3 b3) / a2
                 const numerator = -(a[0]! * b1 + a[2]! * b3);
+                // Thirds have no finite decimal, so a rounded one counts too.
+                const rounds = !Number.isInteger((numerator / a[1]!) * 1000);
                 return {
                     kind: "number",
                     prompt: L(
-                        `For which $t$ is $${vecTex(a)}$ orthogonal to $\\begin{pmatrix} ${b1} \\\\ t \\\\ ${b3} \\end{pmatrix}$?`,
-                        `Für welches $t$ ist $${vecTex(a)}$ orthogonal zu $\\begin{pmatrix} ${b1} \\\\ t \\\\ ${b3} \\end{pmatrix}$?`,
+                        `For which $t$ is $${vecTex(a)}$ orthogonal to $\\begin{pmatrix} ${b1} \\\\ t \\\\ ${b3} \\end{pmatrix}$?${rounds ? " Give a fraction or round to three decimals." : ""}`,
+                        `Für welches $t$ ist $${vecTex(a)}$ orthogonal zu $\\begin{pmatrix} ${b1} \\\\ t \\\\ ${b3} \\end{pmatrix}$?${rounds ? " Gib einen Bruch an oder runde auf drei Nachkommastellen." : ""}`,
                     ),
-                    fields: [{ label: "$t =$", answer: fracInput(numerator, a[1]!) }],
+                    fields: [{ label: "$t =$", answer: fracInput(numerator, a[1]!), ...(rounds && { tol: 0.00051 }) }],
                     explain: L(
                         `The dot product must be $0$: $${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} \\cdot t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$, so $${lead(a[1]!)}t = ${numerator}$ and $t = ${fracTex(numerator, a[1]!)}$.`,
                         `Das Skalarprodukt muss $0$ sein: $${paren(a[0]!)} \\cdot ${paren(b1)} + ${paren(a[1]!)} \\cdot t + ${paren(a[2]!)} \\cdot ${paren(b3)} = 0$, also $${lead(a[1]!)}t = ${numerator}$ und $t = ${fracTex(numerator, a[1]!)}$.`,
@@ -297,6 +299,13 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 text: L(
                     "$\\vec{a} \\times \\vec{b}$ is orthogonal to both, follows the right-hand rule, and its length is the area of the parallelogram spanned by $\\vec{a}$ and $\\vec{b}$. The triangle has half that area.",
                     "$\\vec{a} \\times \\vec{b}$ steht senkrecht auf beiden, folgt der Rechte-Hand-Regel, und seine Länge ist der Flächeninhalt des von $\\vec{a}$ und $\\vec{b}$ aufgespannten Parallelogramms. Das Dreieck hat die Hälfte.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Right-hand rule: point the thumb of your right hand along $\\vec{a}$ and the index finger along $\\vec{b}$. The middle finger then points along $\\vec{a} \\times \\vec{b}$.",
+                    "Rechte-Hand-Regel: Daumen der rechten Hand entlang $\\vec{a}$, Zeigefinger entlang $\\vec{b}$. Der Mittelfinger zeigt dann in Richtung $\\vec{a} \\times \\vec{b}$.",
                 ),
             },
             {
@@ -496,10 +505,10 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `How far is $Q(${q.join(" \\mid ")})$ from the plane $${planeTex(n)} = ${d}$?`,
-                        `Wie weit ist $Q(${q.join(" \\mid ")})$ von der Ebene $${planeTex(n)} = ${d}$ entfernt?`,
+                        `How far is $Q(${q.join(" \\mid ")})$ from the plane $${planeTex(n)} = ${d}$? Give a fraction or round to two decimals.`,
+                        `Wie weit ist $Q(${q.join(" \\mid ")})$ von der Ebene $${planeTex(n)} = ${d}$ entfernt? Gib einen Bruch an oder runde auf zwei Nachkommastellen.`,
                     ),
-                    fields: [{ answer: fracInput(Math.abs(dot(n, q) - d), length) }],
+                    fields: [{ answer: fracInput(Math.abs(dot(n, q) - d), length), tol: 0.0051 }],
                     explain: L(
                         `Put $Q$ into the left side: $${dot(n, q)}$. The normal vector has length $\\sqrt{${dot(n, n)}} = ${length}$. Distance: $\\frac{|${dot(n, q)}${d === 0 ? "" : ` ${signed(-d)}`}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
                         `Setze $Q$ in die linke Seite ein: $${dot(n, q)}$. Der Normalenvektor hat die Länge $\\sqrt{${dot(n, n)}} = ${length}$. Abstand: $\\frac{|${dot(n, q)}${d === 0 ? "" : ` ${signed(-d)}`}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
@@ -521,6 +530,13 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 text: L(
                     "An $m \\times n$ matrix has $m$ rows and $n$ columns. In the product $AB$, entry $(i, j)$ is row $i$ of $A$ times column $j$ of $B$ (a dot product), so $A$ needs as many columns as $B$ has rows.",
                     "Eine $m \\times n$-Matrix hat $m$ Zeilen und $n$ Spalten. Im Produkt $AB$ ist der Eintrag $(i, j)$ Zeile $i$ von $A$ mal Spalte $j$ von $B$ (ein Skalarprodukt); $A$ braucht also so viele Spalten, wie $B$ Zeilen hat.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Matrices of the same size are added entry by entry. The **transpose** $A^T$ turns the rows of $A$ into columns.",
+                    "Matrizen gleicher Größe werden Eintrag für Eintrag addiert. Die **Transponierte** $A^T$ macht aus den Zeilen von $A$ Spalten.",
                 ),
             },
             {
@@ -841,8 +857,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "$A^{-1}$ exists exactly when $\\det A \\ne 0$. For bigger matrices: Gauss-Jordan on $(A \\mid E)$ until the left side is $E$; the right side is then $A^{-1}$. With it, $A\\vec{x} = \\vec{b}$ has the solution $\\vec{x} = A^{-1}\\vec{b}$.",
-                    "$A^{-1}$ existiert genau dann, wenn $\\det A \\ne 0$. Bei größeren Matrizen: Gauß-Jordan auf $(A \\mid E)$, bis links $E$ steht; rechts steht dann $A^{-1}$. Damit hat $A\\vec{x} = \\vec{b}$ die Lösung $\\vec{x} = A^{-1}\\vec{b}$.",
+                    "$E$ is the identity matrix: ones on the diagonal, zeros elsewhere. $A^{-1}$ exists exactly when $\\det A \\ne 0$. For bigger matrices: Gauss-Jordan on $(A \\mid E)$ until the left side is $E$; the right side is then $A^{-1}$. With it, $A\\vec{x} = \\vec{b}$ has the solution $\\vec{x} = A^{-1}\\vec{b}$.",
+                    "$E$ ist die Einheitsmatrix: Einsen auf der Diagonale, sonst Nullen. $A^{-1}$ existiert genau dann, wenn $\\det A \\ne 0$. Bei größeren Matrizen: Gauß-Jordan auf $(A \\mid E)$, bis links $E$ steht; rechts steht dann $A^{-1}$. Damit hat $A\\vec{x} = \\vec{b}$ die Lösung $\\vec{x} = A^{-1}\\vec{b}$.",
                 ),
             },
         ],

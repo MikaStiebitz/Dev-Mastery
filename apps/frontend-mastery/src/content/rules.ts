@@ -83,8 +83,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
                 id: "target-size",
                 title: { en: "Make targets big enough", de: "Klickziele groß genug machen" },
                 body: {
-                    en: "WCAG 2.2 asks for at least 24x24 CSS px per target (or enough space around it). On touch screens aim for 44x44px, as Apple and Google recommend. If the icon must stay small, grow the hit area with `padding` or `min-width` and `min-height`, not the glyph.",
-                    de: "WCAG 2.2 verlangt mindestens 24x24 CSS-px pro Ziel (oder genug Abstand drumherum). Auf Touch-Geräten solltest du 44x44px anpeilen, wie Apple und Google empfehlen. Soll das Icon klein bleiben, vergrößerst du die Trefferfläche mit `padding` oder `min-width` und `min-height`, nicht das Symbol.",
+                    en: "WCAG 2.2 asks for at least 24x24 CSS px per target (or enough space around it). On touch screens aim for 44x44px (Apple) or 48x48 (Google). If the icon must stay small, grow the hit area with `padding` or `min-width` and `min-height`, not the glyph.",
+                    de: "WCAG 2.2 verlangt mindestens 24x24 CSS-px pro Ziel (oder genug Abstand drumherum). Auf Touch-Geräten solltest du 44x44px (Apple) oder 48x48 (Google) anpeilen. Soll das Icon klein bleiben, vergrößerst du die Trefferfläche mit `padding` oder `min-width` und `min-height`, nicht das Symbol.",
                 },
                 demo: {
                     bad: {

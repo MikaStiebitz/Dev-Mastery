@@ -13,6 +13,8 @@ import type {
     LevelInitialState,
 } from "~/types";
 import { allStages } from "../levels";
+import { hasConflictMarkers } from "~/lib/exam/checks";
+import { resolvePath } from "~/lib/utils";
 import { getAvailableStagesForDifficulty } from "~/config/difficulties";
 
 /** True if `arg` is a clustered short-flag group (e.g. `-am`) containing the short flag `reqArg` (e.g. `-m`). */
@@ -629,10 +631,29 @@ export class LevelManager {
 
         if (requirement.checkRemoteBranchExists !== undefined) {
             const wanted = requirement.checkRemoteBranchExists;
-            const onSomeRemote = Object.keys(gitRepository.getRemotes()).some(
-                remote => wanted in gitRepository.getRemoteBranches(remote),
-            );
+            const initial = level ? this.initialBranches(level) : new Set<string>();
+            // "*": a branch created in this level, so pushing main does not count.
+            const onSomeRemote = Object.keys(gitRepository.getRemotes()).some(remote => {
+                const branches = gitRepository.getRemoteBranches(remote);
+                return wanted === "*" ? Object.keys(branches).some(name => !initial.has(name)) : wanted in branches;
+            });
             if (!onSomeRemote) return false;
+        }
+
+        if (requirement.checkFilesRemoved?.some(path => gitRepository.readFile(path) !== null)) return false;
+
+        if (requirement.checkFileContains !== undefined) {
+            const { path, text } = requirement.checkFileContains;
+            if (!gitRepository.readFile(path)?.includes(text)) return false;
+        }
+
+        const committed = requirement.checkFileCommitted;
+        if (committed !== undefined && gitRepository.getCommittedFileContent(committed) === null) return false;
+
+        if (requirement.checkHeadMessage !== undefined) {
+            const head = gitRepository.getHeadCommitId();
+            const message = head === null ? undefined : gitRepository.getCommits()[head]?.message;
+            if (!message?.includes(requirement.checkHeadMessage)) return false;
         }
 
         if (requirement.checkCommitMessageAbsent !== undefined || requirement.checkLinearHistory) {
@@ -692,7 +713,9 @@ export class LevelManager {
         if (requirement.checkFileNotContains !== undefined) {
             const { path, text } = requirement.checkFileNotContains;
             const content = gitRepository.readFile(path);
-            if (content !== null && content.includes(text)) return false;
+            // "<<<<<<<" stands for the whole conflict: a leftover ======= or >>>>>>> is just as broken.
+            const found = text === "<<<<<<<" ? hasConflictMarkers(content ?? "") : content?.includes(text);
+            if (found) return false;
         }
 
         return true;
@@ -707,6 +730,13 @@ export class LevelManager {
             requirement.checkCommitMessageContains !== undefined ||
             requirement.checkBranchNotExists !== undefined
         );
+    }
+
+    /** True if `cd <args>` leads into the repository (the player starts outside it, at "/"). */
+    private entersRepository(args: string[], gitRepository: GitRepository): boolean {
+        const dir = args.find(arg => !arg.startsWith("-"));
+        if (dir === undefined) return false;
+        return gitRepository.isInRepository(resolvePath(dir.replace(/^~/, "/"), "/"));
     }
 
     // Check if all changed files are staged (for git add level)
@@ -1245,6 +1275,8 @@ export class LevelManager {
                 }
 
                 if (requirement.command === command) {
+                    if (requirement.checkEntersRepository && !this.entersRepository(args, gitRepository)) continue;
+
                     if (requirement.requiresArgs) {
                         const allArgsMatch = requirement.requiresArgs.every(reqArg => {
                             if (reqArg === "any") {

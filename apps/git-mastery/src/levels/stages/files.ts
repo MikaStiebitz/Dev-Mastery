@@ -98,6 +98,7 @@ const filesLevel3 = createLevel({
         createRequirement({
             command: "git rm",
             requiresArgs: ["any"],
+            checkFilesRemoved: ["/temp.txt"],
             description: "files.level3.requirement1.description",
             successMessage: "files.level3.requirement1.success",
             id: "git-rm",
@@ -143,6 +144,8 @@ const filesLevel4 = createLevel({
         createRequirement({
             command: "git mv",
             requiresArgs: ["any"],
+            checkFilesRemoved: ["/src/app-config.js"],
+            checkFileContains: { path: "/src/config.js", text: "appName" },
             description: "files.level4.requirement1.description",
             successMessage: "files.level4.requirement1.success",
             id: "git-mv-rename",

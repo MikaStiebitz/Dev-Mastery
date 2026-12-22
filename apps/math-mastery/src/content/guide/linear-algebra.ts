@@ -793,12 +793,7 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                                     "$y$ is eliminated: the row reads $-3x = -6$, a vertical line.",
                                     "$y$ ist eliminiert: Die Zeile lautet $-3x = -6$, eine senkrechte Gerade.",
                                 )
-                              : k === -1
-                                ? L(
-                                      "This multiple makes the rows almost alike but eliminates nothing.",
-                                      "Dieses Vielfache macht die Zeilen ähnlicher, eliminiert aber nichts.",
-                                  )
-                                : undefined,
+                              : undefined,
                 };
             },
             caption: L(
@@ -1318,8 +1313,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
 
     eigenvalues: {
         idea: L(
-            "A matrix usually turns and stretches every arrow, and it all looks like chaos. But almost every matrix has a few special directions in which it does nothing but stretch: an arrow pointing there keeps its direction and only becomes longer, shorter or reversed. These are the **eigenvectors**, and the stretch factor is the **eigenvalue**. Seen along these directions, the matrix is suddenly simple. That is why they are behind search engines, vibrations of bridges and the long-term behaviour of populations.",
-            "Eine Matrix dreht und streckt normalerweise jeden Pfeil, und das Ganze sieht nach Chaos aus. Aber fast jede Matrix hat ein paar besondere Richtungen, in denen sie nichts tut außer strecken: Ein Pfeil, der dorthin zeigt, behält seine Richtung und wird nur länger, kürzer oder umgekehrt. Das sind die **Eigenvektoren**, und der Streckfaktor ist der **Eigenwert**. Entlang dieser Richtungen betrachtet ist die Matrix plötzlich einfach. Deshalb stecken sie hinter Suchmaschinen, Brückenschwingungen und dem Langzeitverhalten von Populationen.",
+            "A matrix usually turns and stretches every arrow, and it all looks like chaos. But many matrices have a few special directions in which it does nothing but stretch: an arrow pointing there keeps its direction and only becomes longer, shorter or reversed. These are the **eigenvectors**, and the stretch factor is the **eigenvalue**. Seen along these directions, the matrix is suddenly simple. That is why they are behind search engines, vibrations of bridges and the long-term behaviour of populations.",
+            "Eine Matrix dreht und streckt normalerweise jeden Pfeil, und das Ganze sieht nach Chaos aus. Aber viele Matrizen haben ein paar besondere Richtungen, in denen sie nichts tut außer strecken: Ein Pfeil, der dorthin zeigt, behält seine Richtung und wird nur länger, kürzer oder umgekehrt. Das sind die **Eigenvektoren**, und der Streckfaktor ist der **Eigenwert**. Entlang dieser Richtungen betrachtet ist die Matrix plötzlich einfach. Deshalb stecken sie hinter Suchmaschinen, Brückenschwingungen und dem Langzeitverhalten von Populationen.",
         ),
         examples: [
             ex(

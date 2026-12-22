@@ -41,8 +41,8 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "`?` only works in a function whose return type can carry the error: `Result` for `Result`, `Option` for `Option`. Handy combinators: `map`, `and_then`, `unwrap_or`, `ok_or`, `ok()`.",
-                    "`?` funktioniert nur in einer Funktion, deren Rückgabetyp den Fehler tragen kann: `Result` für `Result`, `Option` für `Option`. Praktische Kombinatoren: `map`, `and_then`, `unwrap_or`, `ok_or`, `ok()`.",
+                    "`?` only works in a function whose return type can carry the error: `Result` for `Result`, `Option` for `Option`. Handy combinators: `map`, `and_then`, `unwrap_or`, `ok_or`, `ok()`. Some take a **closure**, a short unnamed function: `|n| n * 2` takes `n` and gives back `n * 2`.",
+                    "`?` funktioniert nur in einer Funktion, deren Rückgabetyp den Fehler tragen kann: `Result` für `Result`, `Option` für `Option`. Praktische Kombinatoren: `map`, `and_then`, `unwrap_or`, `ok_or`, `ok()`. Manche nehmen eine **Closure**, eine kurze Funktion ohne Namen: `|n| n * 2` nimmt `n` und gibt `n * 2` zurück.",
                 ),
             },
         ],
@@ -1032,7 +1032,7 @@ help: the trait §std::fmt::Display§ is not implemented for §Meters§
   |
 1 | struct Meters(f64);
   | ^^^^^^^^^^^^^
-  = note: in format strings you may be able to use §{:?}§ (or {:#?} for pretty-print) instead`),
+  = note: in format strings you may be able to use §{:?}§ (or §{:#?}§ for pretty-print) instead`),
                 target: [5, 5],
                 options: [
                     {
@@ -1047,7 +1047,11 @@ error[E0277]: §Meters§ doesn't implement §Debug§
   |               required by this formatting parameter
   |
   = help: the trait §Debug§ is not implemented for §Meters§
-  = note: add §#[derive(Debug)]§ to §Meters§ or manually §impl Debug for Meters§`),
+help: consider annotating §Meters§ with §#[derive(Debug)]§
+  |
+1 + #[derive(Debug)]
+2 | struct Meters(f64);
+  |`),
                     },
                     { code: '    println!("{}", m.0);', ok: true },
                     {

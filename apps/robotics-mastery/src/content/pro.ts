@@ -83,7 +83,7 @@ export const PRO: CourseContent = {
                     head: [l("Term", "Term"), l("Looks at", "Schaut auf"), l("Effect", "Wirkung"), l("Too much", "Zu viel")],
                     rows: [
                         [l("P", "P"), l("The error now", "Den Fehler jetzt"), l("Pushes towards the setpoint; faster with more Kp", "Drückt zum Sollwert; schneller mit mehr Kp"), l("Overshoot, oscillation", "Überschwingen, Schwingen")],
-                        [l("I", "I"), l("The error summed up over time", "Den aufsummierten Fehler"), l("Removes the steady-state error against a constant load", "Beseitigt die bleibende Abweichung gegen eine konstante Last"), l("Slow overshoot, windup", "Langsames Überschwingen, Windup")],
+                        [l("I", "I"), l("The error summed up over time", "Den aufsummierten Fehler"), l("Removes the steady-state error against a constant load", "Beseitigt die bleibende Abweichung gegen eine konstante Last"), l("Slow overshoot, windup (the sum grows far too big)", "Langsames Überschwingen, Windup (die Summe wird viel zu groß)")],
                         [l("D", "D"), l("How fast the error changes", "Wie schnell sich der Fehler ändert"), l("Brakes before arriving: damping", "Bremst vor dem Ankommen: Dämpfung"), l("Amplifies sensor noise", "Verstärkt Sensorrauschen")],
                     ],
                 },
@@ -226,7 +226,7 @@ export const PRO: CourseContent = {
             summary: l("Order the steps of a PID loop iteration.", "Bring die Schritte eines PID-Durchlaufs in Reihenfolge."),
             exercise: {
                 kind: "order",
-                prompt: l("Your 100 Hz timer fires. What happens in this cycle, in order?", "Dein 100-Hz-Timer löst aus. Was passiert in diesem Zyklus, in welcher Reihenfolge?"),
+                prompt: l("Your 100 Hz timer fires. In which order does the loop from the last lesson do these steps?", "Dein 100-Hz-Timer löst aus. In welcher Reihenfolge führt die Schleife aus der letzten Lektion diese Schritte aus?"),
                 items: [
                     { id: "read", text: l("Read the encoder position", "Encoder-Position lesen") },
                     { id: "error", text: l("Compute the error: setpoint − position", "Fehler berechnen: Sollwert − Position") },
@@ -254,14 +254,14 @@ export const PRO: CourseContent = {
                         "Die Vorwärtskinematik bildet Winkel auf eine Position ab. Leite sie ab, und du bekommst, wie **Gelenkgeschwindigkeiten** zur **Greifergeschwindigkeit** werden. Diese lineare Abbildung ist die **Jacobi-Matrix** J: eine Matrix partieller Ableitungen.",
                     ),
                 },
-                { type: "formula", tex: "ẋ = J(θ) · θ̇\n\nJ = | −L1·sin θ1 − L2·sin(θ1+θ2)   −L2·sin(θ1+θ2) |\n    |  L1·cos θ1 + L2·cos(θ1+θ2)    L2·cos(θ1+θ2) |", note: l("Two-link arm, joint speeds in rad/s.", "Zweigelenkarm, Gelenkgeschwindigkeiten in rad/s.") },
+                { type: "formula", tex: "ẋ = J(θ) · θ̇\n\nJ = | −L1·sin θ1 − L2·sin(θ1+θ2)   −L2·sin(θ1+θ2) |\n    |  L1·cos θ1 + L2·cos(θ1+θ2)    L2·cos(θ1+θ2) |", note: l("Two-link arm, joint speeds in rad/s. A dot over a letter means its rate of change: θ̇ are the joint speeds, ẋ is the gripper's velocity.", "Zweigelenkarm, Gelenkgeschwindigkeiten in rad/s. Ein Punkt über einem Buchstaben heißt Änderungsrate: θ̇ sind die Gelenkgeschwindigkeiten, ẋ ist die Geschwindigkeit des Greifers.") },
                 {
                     type: "list",
                     items: [
                         l("**Column k** of J is the gripper velocity when only joint k turns at 1 rad/s.", "**Spalte k** von J ist die Greifergeschwindigkeit, wenn nur Gelenk k mit 1 rad/s dreht."),
                         l("**Inverse**: to move the gripper at a desired ẋ, solve θ̇ = J⁻¹ · ẋ. That is how a robot moves its tool in a straight line.", "**Inverse**: Um den Greifer mit gewünschtem ẋ zu bewegen, löse θ̇ = J⁻¹ · ẋ. So fährt ein Roboter sein Werkzeug auf einer geraden Linie."),
-                        l("**Singularity**: when det J = 0 (for two links: det J = L1·L2·sin θ2, so θ2 = 0° or 180°), the arm cannot move in some direction, and J⁻¹ blows up.", "**Singularität**: Wenn det J = 0 (bei zwei Gliedern: det J = L1·L2·sin θ2, also θ2 = 0° oder 180°), kann der Arm sich in eine Richtung nicht bewegen, und J⁻¹ explodiert."),
-                        l("**Statics**: the same J tells which joint torques hold a force at the tip: τ = Jᵀ · F.", "**Statik**: Dieselbe J sagt, welche Gelenkmomente eine Kraft an der Spitze halten: τ = Jᵀ · F."),
+                        l("**Singularity**: when det J = 0 (for two links: det J = L1·L2·sin θ2, so θ2 = 0° or 180°), the arm cannot move in some direction, and J⁻¹ blows up. (det of a 2×2 matrix [[a, b], [c, d]] is a·d − b·c.)", "**Singularität**: Wenn det J = 0 (bei zwei Gliedern: det J = L1·L2·sin θ2, also θ2 = 0° oder 180°), kann der Arm sich in eine Richtung nicht bewegen, und J⁻¹ explodiert. (det einer 2×2-Matrix [[a, b], [c, d]] ist a·d − b·c.)"),
+                        l("**Statics**: the same J tells which joint torques (turning forces) hold a force at the tip: τ = Jᵀ · F.", "**Statik**: Dieselbe J sagt, welche Gelenkmomente (Drehkräfte) eine Kraft an der Spitze halten: τ = Jᵀ · F."),
                     ],
                 },
                 {
@@ -453,7 +453,8 @@ export const PRO: CourseContent = {
                         id: "ratio",
                         prompt: l("Smallest gear ratio N that holds it (round up to a whole number)", "Kleinste Übersetzung N, die es hält (auf eine ganze Zahl aufrunden)"),
                         answer: 64,
-                        tolerance: 0.5,
+                        // A whole number, rounded up: 63.8 is not the answer.
+                        tolerance: 0.01,
                         hint: l("N = τ / (τ_motor · η), then round up.", "N = τ / (τ_Motor · η), dann aufrunden."),
                     },
                     { id: "rpm", prompt: l("Output speed with that N", "Abtriebsdrehzahl mit diesem N"), answer: 93.75, tolerance: 0.5, unit: "rpm" },
@@ -513,8 +514,8 @@ export const PRO: CourseContent = {
             exercise: {
                 kind: "filter",
                 scenario: l(
-                    "A balancing robot needs its tilt angle. Its gyro has a bias of 2.5 °/s, its accelerometer is noisy. Choose α so the fused angle stays within 1.5° RMS of the truth and drifts less than 1.5° by the end.",
-                    "Ein balancierender Roboter braucht seinen Neigungswinkel. Sein Gyro hat einen Offset von 2,5 °/s, sein Beschleunigungssensor rauscht. Wähle α so, dass der fusionierte Winkel im Mittel (RMS) höchstens 1,5° von der Wahrheit abweicht und am Ende weniger als 1,5° driftet.",
+                    "A balancing robot needs its tilt angle. Its gyro has a bias of 2.5 °/s, its accelerometer is noisy. Choose α so the fused angle stays within 1.5° RMS (root mean square, the typical size of the error) of the truth and drifts less than 1.5° by the end.",
+                    "Ein balancierender Roboter braucht seinen Neigungswinkel. Sein Gyro hat einen Offset von 2,5 °/s, sein Beschleunigungssensor rauscht. Wähle α so, dass der fusionierte Winkel im quadratischen Mittel (RMS, die typische Größe des Fehlers) höchstens 1,5° von der Wahrheit abweicht und am Ende weniger als 1,5° driftet.",
                 ),
                 imu: DEFAULT_IMU,
                 maxRms: 1.5,
@@ -562,8 +563,8 @@ export const PRO: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "Divide the map into cells. From the start, always expand the cell with the lowest f = g + h, where g is the cost so far and h a guess of the remaining distance (straight-line distance works). Because h never overestimates, the first time A* reaches the goal it has found a shortest path.",
-                        "Teile die Karte in Zellen. Erweitere ab dem Start immer die Zelle mit dem kleinsten f = g + h, wobei g die bisherigen Kosten sind und h eine Schätzung der Restdistanz (Luftlinie geht). Weil h nie überschätzt, hat A* beim ersten Erreichen des Ziels einen kürzesten Weg gefunden.",
+                        "Divide the map into cells. From the start, always expand the cell with the lowest f = g + h, where g is the cost so far and h a guess of the remaining distance (straight-line distance works). Because h never overestimates, when A* picks the goal as the next cell to expand, it has found a shortest path.",
+                        "Teile die Karte in Zellen. Erweitere ab dem Start immer die Zelle mit dem kleinsten f = g + h, wobei g die bisherigen Kosten sind und h eine Schätzung der Restdistanz (Luftlinie geht). Weil h nie überschätzt, hat A* einen kürzesten Weg gefunden, sobald das Ziel als nächste Zelle zum Erweitern an der Reihe ist.",
                     ),
                 },
                 {

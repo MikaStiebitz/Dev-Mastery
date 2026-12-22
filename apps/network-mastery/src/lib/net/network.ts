@@ -41,8 +41,14 @@ export class Network {
     readonly translations = new Map<string, Translation[]>();
     /** Stations that sent or answered traffic: the switches' MAC tables know them. */
     readonly talked = new Set<string>();
-    /** Every command typed per device, for goals such as "look at the routing table". */
+    /** Every command typed per device, as typed (for `show history`). */
     readonly history = new Map<string, string[]>();
+    /**
+     * What actually worked per device, for goals such as "look at the routing table": accepted
+     * commands with abbreviations written out, and on PCs only the pings, pages and logins that
+     * succeeded.
+     */
+    readonly executed = new Map<string, string[]>();
     version = 0;
 
     private readonly specs = new Map<string, DeviceSpec>();
@@ -59,6 +65,7 @@ export class Network {
             }
             this.arp.set(spec.id, new Map());
             this.history.set(spec.id, []);
+            this.executed.set(spec.id, []);
         }
         for (const link of topology.links) {
             this.checkPort(link.a);
@@ -138,6 +145,10 @@ export class Network {
         this.history.get(device)?.push(line);
     }
 
+    done(device: string, line: string) {
+        this.executed.get(device)?.push(line);
+    }
+
     /** A deep copy (configs, caches, history): for "what would happen if" without side effects. */
     clone(): Network {
         const copy = new Network(this.topology);
@@ -148,6 +159,7 @@ export class Network {
         for (const [id, list] of this.translations) copy.translations.set(id, list.map(entry => ({ ...entry })));
         for (const id of this.talked) copy.talked.add(id);
         for (const [id, list] of this.history) copy.history.set(id, [...list]);
+        for (const [id, list] of this.executed) copy.executed.set(id, [...list]);
         copy.version = this.version;
         return copy;
     }

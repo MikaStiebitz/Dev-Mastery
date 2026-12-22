@@ -46,6 +46,8 @@ export type Reason =
     | "not-integer"
     | "not-fraction"
     | "not-reduced"
+    | "not-decimal"
+    | "not-simplified"
     | "not-exact"
     | "unit"
     | "unknown-var"
@@ -75,6 +77,8 @@ const INTEGER = /^[+-]?\d+$/;
 const MIXED = /^([+-]?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/;
 /** "12.500" or "1,250,000": groups of three behind one kind of separator. */
 const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+$|^[+-]?\d{1,3}(?:,\d{3})+$/;
+/** "1.234,57" or "1,234.57": a thousands separator and a decimal part, which can only be read one way. */
+const GROUPED_DECIMAL = /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$|^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/;
 /** "4.2e-4", "4,2*10^-4", "4.2·10⁻⁴": a number in scientific notation. */
 const SCIENTIFIC = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+|[*·×⋅]10(?:\^\(?[+-]?\d+\)?|[⁻⁺]?[⁰¹²³⁴-⁹]+))$/;
 /** A number with something that looks like a unit behind it: "12 m", "3,5kg". */
@@ -120,6 +124,8 @@ function trimNumberInput(input: string, unit?: string): string {
     // "x =", "x1 =", "f(2) =", "x_1 = x_2 =", a bare "=" or "≈" in front.
     text = text.replace(/^(?:(?:[a-zA-Z][a-zA-Z0-9_']*(?:\([a-z0-9]\))?)?\s*[=≈]\s*)+/, "");
     if (unit) text = text.replace(unitPattern(unit), "");
+    // "€12.50": money is often written with the sign in front.
+    if (unit === "€") text = text.replace(/^\s*€\s*/, "");
     text = text.trim();
     const bracketed = /^\(\s*([+-]?\s*[\d.,/\s]+)\)$/.exec(text);
     if (bracketed) text = bracketed[1]!.trim();
@@ -215,6 +221,11 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
                 return { value };
             }
             if (GROUPED.test(text)) return { value: Number(text.replace(/[.,]/g, "")) * scale };
+            if (GROUPED_DECIMAL.test(text)) {
+                const decimal = Math.max(text.lastIndexOf("."), text.lastIndexOf(","));
+                const whole = text.slice(0, decimal).replace(/[.,]/g, "");
+                return { value: Number(`${whole}.${text.slice(decimal + 1)}`) * scale };
+            }
             if (fraction) {
                 const q = Number(fraction[3]);
                 if (q === 0) return { value: Number.NaN, reason: "parse" };
@@ -229,6 +240,15 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
             const node = tryParse(text);
             if (!node) return { value: Number.NaN, reason: "parse" };
             return { value: Number.NaN, reason: "not-literal" };
+        }
+        case "decimal": {
+            // The question asks for the decimal: "3/4" or "75 %" would only repeat the value.
+            if (LITERAL.test(text) && scale === 1) {
+                const value = Number(text.replace(",", "."));
+                return GROUPED.test(text) ? { value, alt: Number(text.replace(/[.,]/g, "")) } : { value };
+            }
+            if (tryParse(text)) return { value: Number.NaN, reason: "not-decimal" };
+            return { value: Number.NaN, reason: WITH_UNIT.test(text) ? "unit" : "parse" };
         }
         case "exact":
         case "any": {
@@ -276,7 +296,7 @@ function gradeField(field: NumberField, input: string): { ok: boolean; reason?: 
     if (read.alt !== undefined && closeEnough(read.alt, expected, field.tol)) return { ok: true };
     // "0.75" where 2/3 is asked, or "3+4" where 6 is: the form is off, but so is the value. That is
     // simply wrong; "write it differently" would suggest the value was right.
-    if (read.reason === "not-fraction" || read.reason === "not-integer" || read.reason === "not-literal") {
+    if (["not-fraction", "not-integer", "not-literal", "not-decimal"].includes(read.reason ?? "")) {
         const value = readNumber(input, "any", field.unit).value;
         // A rounded decimal of the right value ("0.6667" for 2/3) still gets the hint on the form.
         const rounded = isRoundedForm(input, expected, field.unit);
@@ -288,7 +308,42 @@ function gradeField(field: NumberField, input: string): { ok: boolean; reason?: 
         return { ok: false };
     }
     if (read.reason === "not-reduced") return { ok: false, reason: "not-reduced" };
+    if (field.simplest) {
+        const node = tryParse(cleanNumberInput(input, field.unit));
+        if (!node || !isSimplestRoot(node)) return { ok: false, reason: "not-simplified" };
+    }
     return { ok: true };
+}
+
+/**
+ * "6√2" and "sqrt(2)·6", but not "√72" or "72^0.5": at most one root, above the fraction line, over
+ * a whole number that no square divides.
+ */
+export function isSimplestRoot(node: Node): boolean {
+    let roots = 0;
+    const walk = (n: Node, below: boolean): boolean => {
+        switch (n.t) {
+            case "num":
+            case "const":
+            case "var":
+                return true;
+            case "neg":
+            case "fact":
+                return walk(n.a, below);
+            case "bin":
+                if (n.op === "^" && !Number.isInteger(evaluate(n.b))) return false;
+                return walk(n.a, below) && walk(n.b, below || n.op === "/");
+            case "call": {
+                const radicand = n.args[0]!;
+                roots += 1;
+                if (n.fn !== "sqrt" || roots > 1 || below || radicand.t !== "num") return false;
+                if (!Number.isInteger(radicand.v)) return false;
+                for (let q = 2; q * q <= radicand.v; q += 1) if (radicand.v % (q * q) === 0) return false;
+                return true;
+            }
+        }
+    };
+    return walk(node, false);
 }
 
 // ── Expressions ──────────────────────────────────────────────────────────────
@@ -323,6 +378,8 @@ export function isExpanded(node: Node): boolean {
                 // 3(x+1) is not expanded; (x+1)·2 neither.
                 return false;
             }
+            // (2x+8x)/2 has a bracket too.
+            if (node.op === "/" && hasVar(node.a) && isSum(node.a)) return false;
             if (
                 node.op === "^" &&
                 isSum(node.a) &&
@@ -398,6 +455,57 @@ export function isCollected(node: Node): boolean {
         seen.add(key);
     }
     return true;
+}
+
+/** The factors with a variable in them, each as often as it is taken. */
+function variableFactors(node: Node): Node[] {
+    if (node.t === "neg") return variableFactors(node.a);
+    if (node.t === "bin") {
+        if (node.op === "*") return [...variableFactors(node.a), ...variableFactors(node.b)];
+        if (node.op === "/" && !hasVar(node.b)) return variableFactors(node.a);
+        if (node.op === "^" && !hasVar(node.b)) {
+            const exponent = evaluate(node.b);
+            if (Number.isInteger(exponent) && exponent >= 1 && exponent <= 12) {
+                const base = variableFactors(node.a);
+                return Array.from({ length: exponent }, () => base).flat();
+            }
+        }
+    }
+    return hasVar(node) ? [node] : [];
+}
+
+/** The number that could still be taken out of a sum: 3 for 3x + 6, and 1 when nothing can. */
+function commonNumber(node: Node): number {
+    if (!isSum(node)) return 1;
+    const totals = new Map<string, number>();
+    const add = (term: Node, sign: number): boolean => {
+        if (term.t === "neg") return add(term.a, -sign);
+        if (term.t === "bin" && (term.op === "+" || term.op === "-")) {
+            return add(term.a, sign) && add(term.b, term.op === "-" ? -sign : sign);
+        }
+        const powers = monomial(term);
+        if (!powers) return false;
+        const key = JSON.stringify(Object.entries(powers).sort(([a], [b]) => a.localeCompare(b)));
+        const ones = Object.fromEntries([...variablesOf(term)].map(name => [name, 1]));
+        totals.set(key, (totals.get(key) ?? 0) + sign * evaluate(term, ones));
+        return true;
+    };
+    if (!add(node, 1)) return 1;
+    const coefficients = [...totals.values()];
+    return coefficients.every(Number.isInteger) ? coefficients.reduce(gcd, 0) || 1 : 1;
+}
+
+/**
+ * Factored at least as far as the reference: as many factors with a variable, and no bracket with a
+ * larger common number. 1·(x² + 6x + 9) and x(12x + 18) for 6x(2x + 3) are not.
+ */
+export function isFactoredLike(node: Node, reference: Node): boolean {
+    const given = variableFactors(node);
+    const wanted = variableFactors(reference);
+    return (
+        given.length >= wanted.length &&
+        Math.max(1, ...given.map(commonNumber)) <= Math.max(1, ...wanted.map(commonNumber))
+    );
 }
 
 /** A product, a power or a quotient at the top: something was factored out. */
@@ -498,9 +606,12 @@ function gradeExpr(task: ExprTask, input: string): Grade {
     if (unknown) return { correct: false, reason: "unknown-var", detail: unknown };
     const forbidden = [...functionsOf(node)].find(name => task.forbid?.includes(name));
     if (forbidden) return { correct: false, reason: "forbidden", detail: forbidden };
-    const { equal } = sameFunction(node, parse(task.answer), vars, task.domain, task.upToConstant);
+    const reference = parse(task.answer);
+    const { equal } = sameFunction(node, reference, vars, task.domain, task.upToConstant);
     if (!equal) return { correct: false };
-    if (task.shape && !hasShape(node, task.shape)) return { correct: false, reason: `shape-${task.shape}` };
+    if (task.shape && !(hasShape(node, task.shape) && (task.shape !== "factored" || isFactoredLike(node, reference)))) {
+        return { correct: false, reason: `shape-${task.shape}` };
+    }
     return { correct: true };
 }
 
@@ -555,6 +666,14 @@ function gradeSet(task: SetTask, answer: Extract<Answer, { kind: "set" }>): Grad
     for (const part of parts) {
         const both = plusMinus(part);
         const read = readNumber(both ?? part, form);
+        if (read.reason === "not-fraction" || read.reason === "not-reduced") {
+            // The hint on the form only for a value that is a solution, as in number fields.
+            const value = read.reason === "not-reduced" ? read.value : readNumber(both ?? part, "any").value;
+            const close = expected.some(
+                solution => closeEnough(value, solution, task.tol) || isRoundedForm(both ?? part, solution),
+            );
+            if (Number.isFinite(value) && !close) return { correct: false };
+        }
         if (read.reason) return { correct: false, reason: read.reason, detail: read.detail };
         add(read.value, both ?? part);
         if (both !== null) add(-read.value, `-(${both})`);

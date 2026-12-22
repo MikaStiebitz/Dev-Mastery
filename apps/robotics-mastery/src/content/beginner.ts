@@ -101,7 +101,7 @@ export const BEGINNER: CourseContent = {
                     type: "callout",
                     tone: "warn",
                     text: l(
-                        "Always convert to base units before you calculate: 5 V across 220 Ω gives 5 / 220 = 0.0227 A = 22.7 mA. Dividing by \"0.22\" because the resistor said \"220\" is the most common beginner slip.",
+                        "Always convert to base units before you calculate: 5 V across 220 Ω gives 5 / 220 = 0.0227 A = 22.7 mA. Calculating with the wrong prefix is the most common beginner slip.",
                         "Rechne immer in Grundeinheiten: 5 V an 220 Ω ergibt 5 / 220 = 0,0227 A = 22,7 mA. Der häufigste Anfängerfehler ist, mit falschen Vorsilben zu rechnen.",
                     ),
                 },
@@ -204,7 +204,7 @@ export const BEGINNER: CourseContent = {
                     items: [
                         l("**Small resistors** waste current all the time (a battery-powered robot hates that).", "**Kleine Widerstände** verschwenden ständig Strom (ein Akku-Roboter hasst das)."),
                         l("**Large resistors** make a weak output: whatever is connected pulls the voltage down. An ADC usually wants a source resistance below about 10 kΩ.", "**Große Widerstände** machen einen schwachen Ausgang: Was angeschlossen ist, zieht die Spannung herunter. Ein ADC möchte meist einen Quellwiderstand unter etwa 10 kΩ."),
-                        l("The divider's source resistance is R1 and R2 in parallel.", "Der Quellwiderstand des Teilers ist R1 parallel R2."),
+                        l("The divider's source resistance is R1 and R2 in parallel, written R1 ∥ R2.", "Der Quellwiderstand des Teilers ist R1 parallel R2, geschrieben R1 ∥ R2."),
                     ],
                 },
                 {
@@ -347,8 +347,8 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "A mechanical contact does not close cleanly; it bounces for a few milliseconds, so one press can look like ten. **Debouncing** accepts a new state only after it was stable for, say, 20 ms, in software or with a small RC filter.",
-                        "Ein mechanischer Kontakt schließt nicht sauber, er prellt einige Millisekunden lang. Ein Druck kann so wie zehn aussehen. **Entprellen** übernimmt einen neuen Zustand erst, wenn er etwa 20 ms stabil war, in Software oder mit einem kleinen RC-Glied.",
+                        "A mechanical contact does not close cleanly; it bounces for a few milliseconds, so one press can look like ten. **Debouncing** accepts a new state only after it was stable for, say, 20 ms, in software or with a small RC filter (a resistor plus a capacitor, a part that stores a little charge and so smooths quick changes).",
+                        "Ein mechanischer Kontakt schließt nicht sauber, er prellt einige Millisekunden lang. Ein Druck kann so wie zehn aussehen. **Entprellen** übernimmt einen neuen Zustand erst, wenn er etwa 20 ms stabil war, in Software oder mit einem kleinen RC-Glied (ein Widerstand plus ein Kondensator, ein Bauteil, das etwas Ladung speichert und so schnelle Wechsel glättet).",
                     ),
                 },
                 {
@@ -399,7 +399,7 @@ export const BEGINNER: CourseContent = {
                         "Ein n-Bit-ADC teilt den Bereich von 0 V bis zu seiner Referenzspannung in 2ⁿ Stufen. Ein 10-Bit-ADC an 3,3 V hat 1024 Stufen zu je 3,3 / 1024 ≈ 3,2 mV.",
                     ),
                 },
-                { type: "formula", tex: l("value = ⌊ U / Uref · 2ⁿ ⌋        U ≈ value · Uref / 2ⁿ", "Wert = ⌊ U / Uref · 2ⁿ ⌋        U ≈ Wert · Uref / 2ⁿ") },
+                { type: "formula", tex: l("value = ⌊ U / Uref · 2ⁿ ⌋        U ≈ value · Uref / 2ⁿ", "Wert = ⌊ U / Uref · 2ⁿ ⌋        U ≈ Wert · Uref / 2ⁿ"), note: l("⌊ ⌋ means: round down to a whole number.", "⌊ ⌋ heißt: auf eine ganze Zahl abrunden.") },
                 { type: "demo", demo: "adc", caption: l("More bits mean finer steps. The value is always a whole number.", "Mehr Bits bedeuten feinere Stufen. Der Wert ist immer eine ganze Zahl.") },
                 {
                     type: "code",
@@ -482,7 +482,7 @@ export const BEGINNER: CourseContent = {
                     head: [l("Load", "Last"), l("Typical PWM frequency", "Typische PWM-Frequenz"), l("Why", "Warum")],
                     rows: [
                         [l("LED", "LED"), l("500 Hz to a few kHz", "500 Hz bis einige kHz"), l("Fast enough not to flicker on camera", "Schnell genug, um auf Kamera nicht zu flackern")],
-                        [l("DC motor", "Gleichstrommotor"), l("10 to 30 kHz", "10 bis 30 kHz"), l("Above hearing: no whining", "Über dem Hörbereich: kein Pfeifen")],
+                        [l("DC motor", "Gleichstrommotor"), l("20 to 30 kHz", "20 bis 30 kHz"), l("Above hearing: no whining", "Über dem Hörbereich: kein Pfeifen")],
                         [l("Hobby servo", "Modellbau-Servo"), l("50 Hz", "50 Hz"), l("The pulse width (1 to 2 ms) encodes the angle, not the power", "Die Pulsbreite (1 bis 2 ms) codiert den Winkel, nicht die Leistung")],
                     ],
                 },
@@ -641,16 +641,16 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "A microcontroller pin gives about 10 to 20 mA; a small motor wants 0.5 to 2 A. A **MOSFET** is an electronic switch: a few volts on its gate let amperes flow between drain and source. The pin only controls, the battery delivers.",
-                        "Ein Mikrocontroller-Pin liefert etwa 10 bis 20 mA, ein kleiner Motor will 0,5 bis 2 A. Ein **MOSFET** ist ein elektronischer Schalter: Ein paar Volt am Gate lassen Ampere zwischen Drain und Source fließen. Der Pin steuert nur, der Akku liefert.",
+                        "A microcontroller pin gives about 10 to 20 mA; a small motor wants 0.5 to 2 A. A **MOSFET** is an electronic switch: a few volts on its gate let amperes flow between drain and source. The pin only controls, the battery delivers. With a 3.3 V pin you need a **logic-level** MOSFET, one that switches fully on at that voltage.",
+                        "Ein Mikrocontroller-Pin liefert etwa 10 bis 20 mA, ein kleiner Motor will 0,5 bis 2 A. Ein **MOSFET** ist ein elektronischer Schalter: Ein paar Volt am Gate lassen Ampere zwischen Drain und Source fließen. Der Pin steuert nur, der Akku liefert. Für einen 3,3-V-Pin brauchst du einen **Logic-Level**-MOSFET, der schon bei dieser Spannung ganz durchschaltet.",
                     ),
                 },
                 {
                     type: "callout",
                     tone: "warn",
                     text: l(
-                        "A motor is a coil. Switching it off makes a voltage spike that kills the transistor. A **flyback diode** across the motor catches it. Motor driver chips have these built in.",
-                        "Ein Motor ist eine Spule. Beim Abschalten entsteht eine Spannungsspitze, die den Transistor tötet. Eine **Freilaufdiode** parallel zum Motor fängt sie ab. Motortreiber-Chips haben die eingebaut.",
+                        "A motor is a coil. Switching it off makes a voltage spike that kills the transistor. A **flyback diode** across the motor catches it. Most modern motor driver chips have these built in; the old L298N needs external ones.",
+                        "Ein Motor ist eine Spule. Beim Abschalten entsteht eine Spannungsspitze, die den Transistor tötet. Eine **Freilaufdiode** parallel zum Motor fängt sie ab. Die meisten modernen Motortreiber-Chips haben die eingebaut; der alte L298N braucht externe.",
                     ),
                 },
                 { type: "h", text: l("The H-bridge: both directions", "Die H-Brücke: beide Richtungen") },
@@ -665,8 +665,8 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "Ready-made H-bridge drivers (DRV8833, TB6612FNG, the old L298N) take two logic pins per motor plus PWM for speed, and they make the short circuit (\"shoot-through\") impossible by design.",
-                        "Fertige H-Brücken-Treiber (DRV8833, TB6612FNG, der alte L298N) nehmen zwei Logikpins pro Motor plus PWM für die Drehzahl, und sie machen den Kurzschluss (\"Shoot-through\") konstruktiv unmöglich.",
+                        "Ready-made H-bridge drivers (DRV8833, TB6612FNG, the old L298N) take two logic signals per motor, set the speed with PWM, and make the short circuit (\"shoot-through\") impossible by design.",
+                        "Fertige H-Brücken-Treiber (DRV8833, TB6612FNG, der alte L298N) nehmen zwei Logiksignale pro Motor, stellen die Drehzahl per PWM ein und machen den Kurzschluss (\"Shoot-through\") konstruktiv unmöglich.",
                     ),
                 },
             ],
@@ -689,8 +689,8 @@ export const BEGINNER: CourseContent = {
                 ),
                 goals: ["forward", "brake", "reverse", "coast"],
                 explain: l(
-                    "Forward: S1 and S4 (A on +, B on ground). Brake: S2 and S4, the motor's own back-EMF drives a current that slows it hard. Reverse: S3 and S2. Coast: everything off. Going straight from forward to reverse is rough on the gears: brake or coast in between, like you just did.",
-                    "Vorwärts: S1 und S4 (A an +, B an Masse). Bremsen: S2 und S4, die Gegenspannung des Motors treibt einen Strom, der ihn stark abbremst. Rückwärts: S3 und S2. Auslaufen: alles aus. Direkt von vorwärts auf rückwärts ist hart fürs Getriebe: Dazwischen bremsen oder auslaufen, wie du gerade.",
+                    "Forward: S1 and S4 (A on +, B on ground). Brake: S2 and S4, the motor's own back-EMF (the voltage a spinning motor generates) drives a current that slows it hard. Reverse: S3 and S2. Coast: everything off. Going straight from forward to reverse is rough on the gears: brake or coast in between, like you just did.",
+                    "Vorwärts: S1 und S4 (A an +, B an Masse). Bremsen: S2 und S4, die Gegenspannung des Motors treibt einen Strom, der ihn stark abbremst. Rückwärts: S3 und S2. Auslaufen: alles aus. Direkt von vorwärts auf rückwärts ist hart fürs Getriebe: Dazwischen bremsen oder auslaufen lassen, so wie du es gerade gemacht hast.",
                 ),
             },
         },
@@ -925,9 +925,9 @@ export const BEGINNER: CourseContent = {
         },
         {
             id: "ex-led-resistor",
-            prompt: l("A blue LED (Uf = 3.0 V) at 15 mA from 5 V. Which resistor value is closest?", "Eine blaue LED (Uf = 3,0 V) mit 15 mA an 5 V. Welcher Widerstand passt am besten?"),
-            choices: [{ text: l("About 133 Ω, so 120 or 150 Ω", "Etwa 133 Ω, also 120 oder 150 Ω"), correct: true }, { text: l("330 Ω", "330 Ω") }, { text: l("20 Ω", "20 Ω") }],
-            explain: l("(5 − 3) / 0.015 = 133 Ω.", "(5 − 3) / 0,015 = 133 Ω."),
+            prompt: l("A blue LED (Uf = 3.0 V) at 15 mA from 5 V. Which resistor do you use?", "Eine blaue LED (Uf = 3,0 V) mit 15 mA an 5 V. Welchen Widerstand nimmst du?"),
+            choices: [{ text: l("About 133 Ω, so 150 Ω from E12", "Etwa 133 Ω, also 150 Ω aus E12"), correct: true }, { text: l("330 Ω", "330 Ω") }, { text: l("20 Ω", "20 Ω") }],
+            explain: l("(5 − 3) / 0.015 = 133 Ω; round up to the next E12 value, 150 Ω.", "(5 − 3) / 0,015 = 133 Ω; aufgerundet auf den nächsten E12-Wert: 150 Ω."),
         },
         {
             id: "ex-flyback",

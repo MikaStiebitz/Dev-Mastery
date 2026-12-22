@@ -495,7 +495,14 @@ ${COLORS}`,
                     de: "In `.three` rutscht nur die mittlere Box `.m` nach unten: gib ihr `align-self: flex-end`. Die anderen bleiben oben.",
                 },
                 checks: [
-                    { kind: "style", sel: ".three .m", prop: "align-self", is: ["flex-end", "end", "flow-end"] },
+                    {
+                        kind: "style",
+                        sel: ".three .m",
+                        prop: "align-self",
+                        // Newer Chrome computes `flex-end` as `flow-end`.
+                        is: ["flex-end", "end", "self-end", "flow-end"],
+                        want: "flex-end",
+                    },
                     { kind: "box", sel: ".three .m", y: 324 },
                     { kind: "box", sel: ".three .s", y: 264 },
                     { kind: "box", sel: ".three .l", y: 264 },
@@ -1857,8 +1864,8 @@ ${COLORS}`,
             {
                 kind: "tip",
                 text: {
-                    en: "Unlike flexbox, in grid `justify-` always means horizontal and `align-` vertical, for items and for themselves (`-self`).",
-                    de: "Anders als bei Flexbox heißt im Grid `justify-` immer horizontal und `align-` vertikal, bei Items wie bei einzelnen Items (`-self`).",
+                    en: "Unlike flexbox, in grid `justify-` always means horizontal and `align-` vertical, for all items and for single ones (`-self`).",
+                    de: "Anders als bei Flexbox heißt im Grid `justify-` immer horizontal und `align-` vertikal, für alle Items wie für einzelne (`-self`).",
                 },
             },
         ],
@@ -3465,8 +3472,8 @@ export const CSS_LAYOUT_CAPSTONES: readonly LevelContent[] = [
             {
                 kind: "tip",
                 text: {
-                    en: "Names for the areas: `header`, `nav`, `main`, `aside`, `footer`. The page is laid out at 800px; the checks run at 800px and 480px.",
-                    de: "Namen für die Bereiche: `header`, `nav`, `main`, `aside`, `footer`. Die Seite wird bei 800px angelegt; die Checks laufen bei 800px und 480px.",
+                    en: "Names for the areas: `header`, `nav`, `main`, `aside`, `footer`. The page is laid out at 800px; the checks run at 800px, 601px, 600px and 480px.",
+                    de: "Namen für die Bereiche: `header`, `nav`, `main`, `aside`, `footer`. Die Seite wird bei 800px angelegt; die Checks laufen bei 800px, 601px, 600px und 480px.",
                 },
             },
         ],
@@ -3500,6 +3507,8 @@ export const CSS_LAYOUT_CAPSTONES: readonly LevelContent[] = [
                     { kind: "rel", a: ".sd", b: ".mn", rel: "below", at: { width: 480 } },
                     { kind: "rel", a: ".ft", b: ".sd", rel: "below", at: { width: 480 } },
                     { kind: "box", sel: ".mn", w: 480, at: { width: 480 } },
+                    { kind: "rel", a: ".mn", b: ".nv", rel: "below", at: { width: 600 } },
+                    { kind: "rel", a: ".mn", b: ".nv", rel: "right-of", at: { width: 601 } },
                 ],
             },
         ],
@@ -3535,6 +3544,10 @@ export const CSS_LAYOUT_CAPSTONES: readonly LevelContent[] = [
             {
                 css: `${GRAIL_BASE.replace("  gap: 8px;\n", `${GRAIL_AREAS}  gap: 8px;\n`)}${GRAIL_STYLE}${GRAIL_NAMES}${GRAIL_PHONE.replace("max-width", "min-width")}`,
                 why: "min-width collapses the page on wide screens instead of narrow ones",
+            },
+            {
+                css: `${GRAIL_BASE.replace("  gap: 8px;\n", `${GRAIL_AREAS}  gap: 8px;\n`)}${GRAIL_STYLE}${GRAIL_NAMES}${GRAIL_PHONE.replace("600px", "480px")}`,
+                why: "the page only stacks up to 480px, the task says up to 600px",
             },
         ],
     },
@@ -3601,6 +3614,7 @@ export const CSS_LAYOUT_CAPSTONES: readonly LevelContent[] = [
                 checks: [
                     { kind: "rel", a: ".pro", b: ".basic", rel: "below", at: { width: 480 } },
                     { kind: "rel", a: ".team", b: ".pro", rel: "below", at: { width: 480 } },
+                    { kind: "rel", a: ".pro", b: ".basic", rel: "below", at: { width: 640 } },
                     { kind: "box", sel: ".basic", w: 432, at: { width: 480 } },
                     { kind: "rel", a: ".pro", b: ".basic", rel: "same-row", at: { width: 641 } },
                 ],
@@ -3628,6 +3642,10 @@ ${PRICING_PHONE}`,
             {
                 css: `${PRICING_ROW}${PRICING_PINNED}${PRICING_PHONE.replace("max-width", "min-width")}`,
                 why: "min-width stacks the plans on wide screens",
+            },
+            {
+                css: `${PRICING_ROW}${PRICING_PINNED}${PRICING_PHONE.replace("640px", "600px")}`,
+                why: "the plans only stack up to 600px, the task says up to 640px",
             },
             {
                 css: `${PRICING_ROW.replace("  gap: 16px;\n", "")}${PRICING_PINNED}${PRICING_PHONE}`,

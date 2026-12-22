@@ -142,8 +142,8 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        "Which fraction of the bar is coloured? Enter it as a fraction like 2/5.",
-                        "Welcher Anteil des Balkens ist gefärbt? Gib ihn als Bruch an, etwa 2/5.",
+                        "Which fraction of the bar is coloured? Enter it as a fraction like 7/9.",
+                        "Welcher Anteil des Balkens ist gefärbt? Gib ihn als Bruch an, etwa 7/9.",
                     ),
                     figure: {
                         view: [0, 8, 0, 2],
@@ -224,6 +224,13 @@ export const FRACTIONS: readonly Level[] = [
                 text: L(
                     "A fraction is **fully reduced** when numerator and denominator share no divisor except 1. Divide by their gcd and you get there in one step.",
                     "Ein Bruch ist **vollständig gekürzt**, wenn Zähler und Nenner keinen gemeinsamen Teiler außer 1 haben. Teilst du durch den ggT, bist du in einem Schritt da.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "A **mixed number** like $2\\frac{3}{4}$ means $2 + \\frac{3}{4}$. As an **improper fraction** (numerator at least as big as the denominator) it is $\\frac{2 \\cdot 4 + 3}{4} = \\frac{11}{4}$.",
+                    "Eine **gemischte Zahl** wie $2\\frac{3}{4}$ bedeutet $2 + \\frac{3}{4}$. Als **unechter Bruch** (Zähler mindestens so groß wie der Nenner) ist das $\\frac{2 \\cdot 4 + 3}{4} = \\frac{11}{4}$.",
                 ),
             },
         ],
@@ -594,7 +601,7 @@ export const FRACTIONS: readonly Level[] = [
                         `Write $\\frac{${p}}{${q}}$ as a decimal.`,
                         `Schreibe $\\frac{${p}}{${q}}$ als Dezimalzahl.`,
                     ),
-                    fields: [{ answer: p / q }],
+                    fields: [{ answer: p / q, form: "decimal" }],
                     explain: L(`$${p} : ${q} = ${num(p / q)}$`, `$${p} : ${q} = ${num(p / q)}$`),
                 };
             }),
@@ -903,6 +910,13 @@ export const FRACTIONS: readonly Level[] = [
                 text: L(
                     "**Inversely proportional**: doubling one halves the other (workers and time). Then the product stays constant: 4 workers × 6 days = 3 workers × 8 days.",
                     "**Antiproportional**: Das Doppelte der einen ergibt die Hälfte der anderen (Arbeiter und Zeit). Dann bleibt das Produkt gleich: 4 Arbeiter × 6 Tage = 3 Arbeiter × 8 Tage.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Sharing in the **ratio** $2 : 3$ means: one gets 2 parts, the other 3 parts, 5 parts in all. Of 40 €, one part is $40 : 5 = 8$ €, so they get 16 € and 24 €.",
+                    "Im **Verhältnis** $2 : 3$ teilen heißt: Eine Person bekommt 2 Teile, die andere 3 Teile, zusammen 5 Teile. Von 40 € ist ein Teil $40 : 5 = 8$ €, also 16 € und 24 €.",
                 ),
             },
             {

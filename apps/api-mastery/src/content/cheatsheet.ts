@@ -91,7 +91,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "status-4xx",
                 name: "4xx",
-                summary: L("The client did something wrong. Do not retry unchanged.", "Der Client hat etwas falsch gemacht. Nicht unverändert wiederholen."),
+                summary: L("The client did something wrong. Do not retry unchanged (429: wait, then retry).", "Der Client hat etwas falsch gemacht. Nicht unverändert wiederholen (429: erst warten)."),
                 parts: [
                     ["400", L("Malformed request", "Fehlerhafter Request")],
                     ["401", L("Not signed in (really: unauthenticated)", "Nicht angemeldet (eigentlich: nicht authentifiziert)")],
@@ -194,7 +194,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["Access-Control-Allow-Methods / -Headers", L("What a preflight may ask for", "Was ein Preflight anfragen darf")],
                     ["OPTIONS", L("The preflight request the browser sends first", "Der Preflight-Request, den der Browser zuerst sendet")],
                 ],
-                examples: [["Access-Control-Allow-Origin: https://app.example.com", L("Name the origin, avoid * with credentials", "Die Origin nennen, * mit Zugangsdaten vermeiden")]],
+                examples: [["Access-Control-Allow-Origin: https://app.example.com", L("Name the origin: * does not work with credentials", "Die Origin nennen: * geht nicht mit Zugangsdaten")]],
             },
             {
                 id: "etag",
@@ -254,7 +254,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["query", L("Read", "Lesen")],
                     ["mutation", L("Change", "Ändern")],
-                    ["errors[]", L("Errors come with status 200 in the body", "Fehler kommen mit Status 200 im Body")],
+                    ["errors[]", L("Errors are in the body, usually with status 200", "Fehler stehen im Body, meist mit Status 200")],
                 ],
                 examples: [["POST /graphql  {\"query\": \"{ me { name } }\"}", L("A POST to the one endpoint", "Ein POST an den einen Endpunkt")]],
             },

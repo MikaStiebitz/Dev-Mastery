@@ -43,6 +43,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                     [L("Role", "Rolle"), L("Who the model should be", "Wer das Modell sein soll")],
                     [L("Task", "Aufgabe"), L("What to do, in one sentence", "Was zu tun ist, in einem Satz")],
                     [L("Context", "Kontext"), L("What it needs to know", "Was es wissen muss")],
+                    [L("Examples", "Beispiele"), L("What good looks like", "Wie gut aussieht")],
                     [L("Format", "Format"), L("The shape of the answer", "Die Form der Antwort")],
                     [L("Limits", "Grenzen"), L("What to avoid, how long", "Was es lassen soll, wie lang")],
                 ],
@@ -82,8 +83,8 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 id: "examples",
                 name: L("Few-shot examples", "Beispiele (Few-shot)"),
                 summary: L(
-                    "Show two or three input and output pairs. Examples teach the format better than a description.",
-                    "Zeige zwei oder drei Paare aus Eingabe und Ausgabe. Beispiele vermitteln das Format besser als eine Beschreibung.",
+                    "Show three to five input and output pairs. Examples teach the format better than a description.",
+                    "Zeige drei bis fünf Paare aus Eingabe und Ausgabe. Beispiele vermitteln das Format besser als eine Beschreibung.",
                 ),
                 syntax: L('Input: "<text>" → <label>', 'Eingabe: "<Text>" → <Label>'),
                 parts: [
@@ -461,7 +462,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ],
                 examples: [
                     [
-                        '{\n  "mcpServers": {\n    "files": {\n      "command": "npx",\n      "args": ["-y", "some-files-server", "/work/project"]\n    },\n    "remote": { "url": "https://mcp.example.com/mcp" }\n  }\n}',
+                        '{\n  "mcpServers": {\n    "files": {\n      "command": "npx",\n      "args": ["-y", "some-files-server", "/work/project"]\n    },\n    "remote": { "type": "http", "url": "https://mcp.example.com/mcp" }\n  }\n}',
                         L(
                             "One local server (stdio) and one remote server (HTTP)",
                             "Ein lokaler Server (stdio) und ein entfernter Server (HTTP)",
@@ -665,8 +666,8 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                     [
                         L("Eval set", "Eval-Set"),
                         L(
-                            "10 to 30 real tasks with a known good result",
-                            "10 bis 30 echte Aufgaben mit bekanntem guten Ergebnis",
+                            "20 to 50 real tasks with a known good result",
+                            "20 bis 50 echte Aufgaben mit bekanntem guten Ergebnis",
                         ),
                     ],
                     [

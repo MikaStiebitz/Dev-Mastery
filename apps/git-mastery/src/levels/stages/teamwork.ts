@@ -68,6 +68,7 @@ const teamworkLevel1 = createLevel({
         createRequirement({
             command: "git push",
             requiresArgs: ["any"],
+            checkRemoteBranchExists: "*",
             description: "teamwork.level1.requirement6.description",
             successMessage: "teamwork.level1.requirement6.success",
             id: "git-push-teamwork",
@@ -170,16 +171,16 @@ const teamworkLevel2 = createLevel({
             objectiveId: 3, // Objective 3: Resolve merge conflict markers
             command: "", // State-based check
             checkFileChanged: "/src/auth/login.js",
-            description: "teamwork.level2.requirement4.description",
-            successMessage: "teamwork.level2.requirement4.success",
+            description: "teamwork.level2.requirement6.description",
+            successMessage: "teamwork.level2.requirement6.success",
         },
         {
             id: "stage-resolved-conflict",
             checkFileNotContains: { path: "/src/auth/login.js", text: "<<<<<<<" },
             objectiveId: 4, // Objective 4: Stage and commit the merged solution
             command: "git add",
-            description: "teamwork.level2.requirement5.description",
-            successMessage: "teamwork.level2.requirement5.success",
+            description: "teamwork.level2.requirement4.description",
+            successMessage: "teamwork.level2.requirement4.success",
         },
         {
             id: "commit-merge-resolution",
@@ -328,6 +329,15 @@ const teamworkLevel3 = createLevel({
                 {
                     message: "Add authentication system foundation",
                     files: ["/src/auth/password-reset.js", "/src/auth/email-service.js"],
+                },
+            ],
+            // The finished feature, not committed yet: this is what goes up for review.
+            fileChanges: [
+                {
+                    path: "/src/auth/password-reset.js",
+                    status: "modified",
+                    content:
+                        "// Password reset functionality\nfunction initiatePasswordReset(email) {\n  const token = createResetToken(email, { expiresInMinutes: 30 });\n  return sendResetEmail(email, token);\n}",
                 },
             ],
         }),

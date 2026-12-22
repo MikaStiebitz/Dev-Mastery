@@ -61,7 +61,7 @@ const github: Record<string, string> = {
     "gh.first-pull-request.story":
         "Lena चाहती हैं कि मुफ़्त शिपिंग 50 की जगह 30 यूरो से शुरू हो। इस टीम में कोई `main` पर सीधे पुश नहीं करता: हर बदलाव पुल रिक्वेस्ट से होकर जाता है।",
     "gh.first-pull-request.learn":
-        "पुल रिक्वेस्ट एक ब्रांच को दूसरी में मर्ज करने का अनुरोध है। आप अपनी ब्रांच पुश करते हैं, रिक्वेस्ट खोलते हैं, टीम diff पढ़ती है और फिर GitHub पर मर्ज होता है। `gh` GitHub का अपना कमांड लाइन टूल है।",
+        "पुल रिक्वेस्ट एक ब्रांच को दूसरी में मर्ज करने का अनुरोध है। आप अपनी ब्रांच पुश करते हैं, रिक्वेस्ट खोलते हैं, टीम diff पढ़ती है और फिर GitHub पर मर्ज होता है। `gh` GitHub का अपना कमांड लाइन टूल है। `gh pr create` एक खोलता है, `gh pr merge` उसे मर्ज करता है।",
     "gh.first-pull-request.goal.change": "नई ब्रांच पर `src/shipping.js` में सीमा 30 करें और पुश करें",
     "gh.first-pull-request.goal.open": "`main` में एक पुल रिक्वेस्ट खोलें",
     "gh.first-pull-request.goal.merge": "पुल रिक्वेस्ट मर्ज करें",
@@ -77,7 +77,7 @@ const github: Record<string, string> = {
     "gh.review-feedback.story":
         "आपने डिस्काउंट कोड के लिए पुल रिक्वेस्ट #1 खोला। Lena ने रिव्यू करके एक बदलाव माँगा है। उनकी मंज़ूरी के बिना मर्ज नहीं हो सकता।",
     "gh.review-feedback.learn":
-        "रिव्यू के बाद नया पुल रिक्वेस्ट नहीं खोलते। उसी ब्रांच पर कमिट करके पुश करें: खुला पुल रिक्वेस्ट अपने आप अपडेट होता है और रिव्यूअर फिर देखता है।",
+        "रिव्यू के बाद नया पुल रिक्वेस्ट नहीं खोलते। उसी ब्रांच पर कमिट करके पुश करें: खुला पुल रिक्वेस्ट अपने आप अपडेट होता है और रिव्यूअर फिर देखता है। `gh pr view 1` दिखाता है कि क्या कहा गया।",
     "gh.review-feedback.goal.fix": "Lena ने जो माँगा है उसे ठीक करें और उसी ब्रांच पर पुश करें",
     "gh.review-feedback.goal.approval": "Lena की मंज़ूरी पाएँ",
     "gh.review-feedback.goal.merge": "पुल रिक्वेस्ट मर्ज करें",
@@ -96,7 +96,7 @@ const github: Record<string, string> = {
         "Tom ने बताया कि कार्ट का कुल ग़लत है। बग इश्यू ट्रैकर में है, इसलिए सुधार से वह इश्यू बंद होना चाहिए।",
     "gh.issues.learn":
         "पुल रिक्वेस्ट या कमिट संदेश में `Closes #12` लिखें। जब यह `main` तक पहुँचता है, GitHub इश्यू बंद करके दोनों को जोड़ देता है, ताकि कोई भी देख सके कि कोड क्यों बदला।",
-    "gh.issues.goal.read": "इश्यू पढ़ें",
+    "gh.issues.goal.read": "इश्यू पढ़ें (`gh issue view`)",
     "gh.issues.goal.fix": "बग ठीक करें और पुल रिक्वेस्ट से मर्ज करें",
     "gh.issues.goal.closed": "पुल रिक्वेस्ट से इश्यू #12 बंद होने दें",
     "gh.issues.hint1": "इश्यू ढूँढें और पढ़ें।",
@@ -115,8 +115,8 @@ const github: Record<string, string> = {
     "gh.review-teammate.story":
         "Tom ने पुल रिक्वेस्ट #7 खोलकर आपसे रिव्यू माँगा है। चेक हरे हैं। इसका मतलब यह नहीं कि कोड सही है।",
     "gh.review-teammate.learn":
-        "रिव्यू में diff पढ़कर या तो मंज़ूरी देते हैं या बदलाव माँगते हैं। टेस्ट वही जाँचते हैं जो किसी ने सोचा था, इसलिए लाइनें खुद पढ़ें।",
-    "gh.review-teammate.goal.read": "diff पढ़ें",
+        'रिव्यू में diff पढ़कर या तो मंज़ूरी देते हैं या बदलाव माँगते हैं। टेस्ट वही जाँचते हैं जो किसी ने सोचा था, इसलिए लाइनें खुद पढ़ें। `gh pr review` आपका फ़ैसला भेजता है: `--approve` या `--request-changes --body "..."`।',
+    "gh.review-teammate.goal.read": "diff पढ़ें (`gh pr diff`)",
     "gh.review-teammate.goal.request": "बदलाव माँगें और बताएँ कि क्या ग़लत है",
     "gh.review-teammate.goal.approve": "Tom के ठीक करने के बाद मंज़ूरी दें",
     "gh.review-teammate.goal.merge": "मर्ज करें",
@@ -158,7 +158,7 @@ const github: Record<string, string> = {
         'आपके पुल रिक्वेस्ट "Show prices with tax" का एक चेक विफल है और `main` सिर्फ़ हरे चेक स्वीकार करता है।',
     "gh.red-build.learn":
         "अंदाज़ा लगाने से पहले log पढ़ें। `gh run view --log-failed` सिर्फ़ विफल step दिखाता है। सुधार उसी ब्रांच पर पुश करें, चेक फिर चलेंगे।",
-    "gh.red-build.goal.log": "विफल step का log पढ़ें",
+    "gh.red-build.goal.log": "विफल step का log पढ़ें (`gh run view --log-failed`)",
     "gh.red-build.goal.green": "चेक हरे करें",
     "gh.red-build.goal.merge": "पुल रिक्वेस्ट मर्ज करें",
     "gh.red-build.hint1": "कौन-सा चेक विफल हुआ?",
@@ -189,9 +189,10 @@ const github: Record<string, string> = {
     "gh.matrix.hint3": "पुश करें और job देखें।",
     "gh.matrix.done": "एक job विवरण, तीन मशीनें।",
     "gh.jobs.title": "पहले build, फिर deploy",
-    "gh.jobs.story": "टेस्ट हरे हैं। अब दुकान अपने आप build और deploy होनी चाहिए, पर सिर्फ़ `main` से और टेस्ट के बाद।",
+    "gh.jobs.story":
+        "टेस्ट हरे हैं। अब दुकान अपने आप build और deploy होनी चाहिए, पर सिर्फ़ `main` से और टेस्ट के बाद। दुकान `npm run build` से `dist/` में बिल्ड होती है और `./scripts/deploy.sh` से डिप्लॉय होती है।",
     "gh.jobs.learn":
-        "job समानांतर चलते हैं, जब तक `needs` क्रम न दे। हर job की अपनी मशीन होती है, इसलिए build artifact के रूप में आगे जाता है। `if` deployment को पुल रिक्वेस्ट से दूर रखता है।",
+        "job समानांतर चलते हैं, जब तक `needs` क्रम न दे। हर job की अपनी मशीन होती है, इसलिए build artifact के रूप में आगे जाता है। `if` deployment को पुल रिक्वेस्ट से दूर रखता है। `actions/upload-artifact` उसे सहेजता है, `actions/download-artifact` उसे लाता है।",
     "gh.jobs.goal.build": "टेस्ट के बाद चलने वाला build job जोड़ें",
     "gh.jobs.goal.guard": "build के बाद सिर्फ़ `main` पर चलने वाला deploy job जोड़ें",
     "gh.jobs.goal.green": "`main` से सफलतापूर्वक deploy करें",
@@ -203,7 +204,7 @@ const github: Record<string, string> = {
     "gh.secrets.story":
         "किसी ने deploy token सीधे वर्कफ़्लो में लिख दिया। टीम ने उसे रद्द कर दिया है, इसलिए deployment विफल होता है। नया token `shp_live_q7m4x9` है। यह रिपॉज़िटरी में कभी नहीं दिखना चाहिए।",
     "gh.secrets.learn":
-        "इसे repository secret के रूप में सेव करें और `${{ secrets.NAME }}` से पढ़ें। GitHub इसे log में छिपाता है। job को सिर्फ़ ज़रूरी अनुमतियाँ दें। कमिट हो चुके token को रद्द करना पड़ता है: लाइन हटाना काफ़ी नहीं।",
+        'इसे repository secret के रूप में सेव करें और `${{ secrets.NAME }}` से पढ़ें। GitHub इसे log में छिपाता है। job को सिर्फ़ ज़रूरी अनुमतियाँ दें। कमिट हो चुके token को रद्द करना पड़ता है: लाइन हटाना काफ़ी नहीं। टर्मिनल से: `gh secret set NAME --body "..."`।',
     "gh.secrets.goal.secret": "नए token को `DEPLOY_TOKEN` नाम के secret में सेव करें",
     "gh.secrets.goal.clean": "वर्कफ़्लो पुराने token की जगह secret पढ़े",
     "gh.secrets.goal.green": "`main` से सफलतापूर्वक deploy करें",
@@ -216,7 +217,7 @@ const github: Record<string, string> = {
     "gh.release.title": "रिलीज़ प्रकाशित करें",
     "gh.release.story": "वर्ज़न 1.0 तैयार है। tag पुश करते ही रिलीज़ अपने आप बननी चाहिए।",
     "gh.release.learn":
-        "वर्कफ़्लो tag पर शुरू हो सकता है। रिलीज़ बनाने के लिए उसे `contents: write` चाहिए, और `gh` को `GH_TOKEN` में token। `github.token` हर रन के लिए बनता है।",
+        'वर्कफ़्लो tag पर शुरू हो सकता है। रिलीज़ बनाने के लिए उसे `contents: write` चाहिए, और `gh` को `GH_TOKEN` में token। `github.token` हर रन के लिए बनता है। step है `gh release create "$GITHUB_REF_NAME" --generate-notes`: इस वेरिएबल में tag का नाम होता है।',
     "gh.release.goal.file": "ऐसा वर्कफ़्लो जोड़ें जो `v1.0.0` जैसे tag पर चले, साधारण पुश पर नहीं",
     "gh.release.goal.tag": "`v1.0.0` tag बनाकर पुश करें",
     "gh.release.goal.release": "वर्कफ़्लो को रिलीज़ प्रकाशित करने दें",

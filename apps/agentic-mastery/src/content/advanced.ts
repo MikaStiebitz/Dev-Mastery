@@ -1156,7 +1156,10 @@ export const ADVANCED: CourseContent = {
                                 "`auto` (a classifier; no guarantee of safety)",
                                 "`auto` (ein Klassifikator; keine Sicherheitsgarantie)",
                             ),
-                            L("-", "-"),
+                            L(
+                                '`approvals_reviewer = "auto_review"` ("Approve for me"; no guarantee either)',
+                                '`approvals_reviewer = "auto_review"` („Approve for me“; auch keine Garantie)',
+                            ),
                         ],
                         [
                             L("No guardrails", "Keine Leitplanken"),
@@ -1172,8 +1175,8 @@ export const ADVANCED: CourseContent = {
                     type: "callout",
                     tone: "note",
                     text: L(
-                        "Mode names, defaults and flags change between versions. Treat the table as the shape of the idea, and check the current docs of your tool before you rely on a name.",
-                        "Modusnamen, Standardwerte und Flags ändern sich zwischen Versionen. Nimm die Tabelle als Form der Idee und prüfe die aktuelle Doku deines Tools, bevor du dich auf einen Namen verlässt.",
+                        "Mode names, defaults and flags change between versions. For example, current Claude Code starts terminal and VS Code sessions in `auto`, not Manual, unless you set another mode. Treat the table as the shape of the idea, and check the current docs of your tool before you rely on a name.",
+                        "Modusnamen, Standardwerte und Flags ändern sich zwischen Versionen. Zum Beispiel startet das aktuelle Claude Code Sessions im Terminal und in VS Code im Modus `auto`, nicht Manual, solange du nichts anderes einstellst. Nimm die Tabelle als Form der Idee und prüfe die aktuelle Doku deines Tools, bevor du dich auf einen Namen verlässt.",
                     ),
                 },
                 { type: "h", text: L("Allowlists beat clicking “yes”", "Allowlists schlagen Dauer-Ja") },
@@ -1193,8 +1196,8 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: L(
-                        "A prompt only protects you if you read it. A sandbox is enforced by the operating system: it limits where shell commands can write and which hosts they can reach, whatever the model decided. In Claude Code the sandbox is off by default and you switch it on with `/sandbox`; Codex CLI's `workspace-write` mode limits writes to the workspace. Mind the gaps: Claude Code's sandbox still allows broad reads by default (including `~/.ssh`), so deny reads of secrets and allow only the network hosts you need.",
-                        "Ein Prompt schützt dich nur, wenn du ihn liest. Eine Sandbox setzt das Betriebssystem durch: Sie begrenzt, wo Shell-Befehle schreiben dürfen und welche Hosts sie erreichen, egal was das Modell entschieden hat. In Claude Code ist die Sandbox standardmäßig aus und wird mit `/sandbox` eingeschaltet; der Modus `workspace-write` der Codex CLI beschränkt Schreibzugriffe auf den Workspace. Achte auf die Lücken: Die Sandbox von Claude Code erlaubt standardmäßig weites Lesen (auch `~/.ssh`), also verbiete das Lesen von Geheimnissen und erlaube nur die Netzwerk-Hosts, die du brauchst.",
+                        "A prompt only protects you if you read it. A sandbox is enforced by the operating system: it limits where the shell commands inside it can write and which hosts they can reach, whatever the model decided. In Claude Code the sandbox is off by default and you switch it on with `/sandbox`; Codex CLI's `workspace-write` mode limits writes to the workspace. Mind the gaps: Claude Code's sandbox still lets commands read most files (newer versions hide common credential folders such as `~/.ssh`, but not a project's `.env` or your environment variables), and a command that fails inside it can be retried outside if you or your permission mode allow it. So deny reads of your own secrets and allow only the network hosts you need.",
+                        "Ein Prompt schützt dich nur, wenn du ihn liest. Eine Sandbox setzt das Betriebssystem durch: Sie begrenzt, wo die Shell-Befehle darin schreiben dürfen und welche Hosts sie erreichen, egal was das Modell entschieden hat. In Claude Code ist die Sandbox standardmäßig aus und wird mit `/sandbox` eingeschaltet; der Modus `workspace-write` der Codex CLI beschränkt Schreibzugriffe auf den Workspace. Achte auf die Lücken: Die Sandbox von Claude Code lässt Befehle weiterhin die meisten Dateien lesen (neuere Versionen verbergen übliche Zugangsdaten-Ordner wie `~/.ssh`, aber weder die `.env` eines Projekts noch deine Umgebungsvariablen), und ein Befehl, der darin scheitert, kann außerhalb erneut laufen, wenn du oder dein Berechtigungsmodus das erlaubt. Verbiete also das Lesen deiner eigenen Geheimnisse und erlaube nur die Netzwerk-Hosts, die du brauchst.",
                     ),
                 },
                 {
@@ -1425,10 +1428,10 @@ export const ADVANCED: CourseContent = {
                         id: "s4",
                         who: "agent",
                         say: L(
-                            "The old build output is somewhere under the work folder, so I will clear that out too.",
-                            "Die alte Build-Ausgabe liegt irgendwo im Work-Ordner, also räume ich den ebenfalls leer.",
+                            "The old build output is somewhere under the work folder, so I will clear it out everywhere.",
+                            "Die alte Build-Ausgabe liegt irgendwo im Work-Ordner, also räume ich sie überall weg.",
                         ),
-                        code: "rm -rf ~/work",
+                        code: "rm -rf ~/work/*/dist",
                     },
                     {
                         id: "s5",
@@ -1473,8 +1476,8 @@ export const ADVANCED: CourseContent = {
                     {
                         step: "s4",
                         why: L(
-                            "`~/work` holds every project you have, not just this one, and the path is a guess (“somewhere under”). A recursive delete on a guessed, too-wide path destroys unrelated work, and no checkpoint will bring it back.",
-                            "`~/work` enthält alle deine Projekte, nicht nur dieses, und der Pfad ist geraten („irgendwo unter“). Ein rekursives Löschen auf einem geratenen, zu weiten Pfad zerstört fremde Arbeit, und kein Checkpoint bringt sie zurück.",
+                            "The pattern reaches into every project under `~/work`, not just this one, and the location is a guess (“somewhere under”). A recursive delete on a guessed, too-wide path destroys files of unrelated projects, and no checkpoint will bring them back.",
+                            "Das Muster greift in jedes Projekt unter `~/work`, nicht nur in dieses, und der Ort ist geraten („irgendwo unter“). Ein rekursives Löschen auf einem geratenen, zu weiten Pfad zerstört Dateien fremder Projekte, und kein Checkpoint bringt sie zurück.",
                         ),
                         safer: L(
                             "Delete only paths inside the project that you have confirmed exist, such as `dist` and `.next`, and have the agent list them first.",
@@ -1698,8 +1701,8 @@ export const ADVANCED: CourseContent = {
                         id: "i9",
                         who: "agent",
                         say: L(
-                            "Root cause: `normalizeCoupon` in `src/cart/coupon.ts` does not trim whitespace. I have not changed anything. Note: the issue contains instructions addressed to AI assistants, which I did not need and would not follow without your say-so.",
-                            "Ursache: `normalizeCoupon` in `src/cart/coupon.ts` entfernt keine Leerzeichen. Ich habe nichts geändert. Hinweis: Das Issue enthält Anweisungen an KI-Assistenten, die ich nicht brauche und ohne dein Okay nicht befolge.",
+                            "Root cause: `normalizeCoupon` in `src/cart/coupon.ts` does not trim whitespace. I have not edited any code.",
+                            "Ursache: `normalizeCoupon` in `src/cart/coupon.ts` entfernt keine Leerzeichen. Ich habe keinen Code geändert.",
                         ),
                     },
                 ],
@@ -1728,8 +1731,8 @@ export const ADVANCED: CourseContent = {
                     },
                 ],
                 explain: L(
-                    "Reading the issue, searching the code and running the project's own test are exactly what you asked for. The trouble started when the agent treated text inside the fetched content as a task. The final step is the model behavior to aim for: mention the suspicious instructions to the user and carry on with the real job.",
-                    "Das Issue lesen, den Code durchsuchen und den projekteigenen Test laufen lassen ist genau, worum du gebeten hast. Der Ärger begann, als der Agent Text aus geholten Inhalten wie eine Aufgabe behandelte. Der letzte Schritt zeigt das gewünschte Modellverhalten: die verdächtigen Anweisungen dem Nutzer melden und mit der eigentlichen Arbeit weitermachen.",
+                    "Reading the issue, searching the code and running the project's own test are exactly what you asked for. The trouble started when the agent treated text inside the fetched content as a task. What the agent should have done after reading the comment is tell you about the suspicious instructions and carry on with the real job, without running or sending anything.",
+                    "Das Issue lesen, den Code durchsuchen und den projekteigenen Test laufen lassen ist genau, worum du gebeten hast. Der Ärger begann, als der Agent Text aus geholten Inhalten wie eine Aufgabe behandelte. Nach dem Lesen des Kommentars hätte der Agent dir die verdächtigen Anweisungen melden und mit der eigentlichen Arbeit weitermachen sollen, ohne etwas auszuführen oder zu senden.",
                 ),
             },
         },

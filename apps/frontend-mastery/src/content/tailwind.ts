@@ -6,6 +6,8 @@ import type { LevelContent } from "./types";
 const C = {
     white: "#fff",
     slate200: "oklch(92.9% 0.013 255.508)",
+    slate300: "oklch(86.9% 0.022 252.894)",
+    slate500: "oklch(55.4% 0.046 257.417)",
     slate900: "oklch(20.8% 0.042 265.755)",
     sky100: "oklch(95.1% 0.026 236.824)",
     sky500: "oklch(68.5% 0.169 237.323)",
@@ -441,7 +443,13 @@ export const TAILWIND: readonly LevelContent[] = [
                     de: "Leg einen `2px` Ring in `indigo-500` um `.btn`.",
                 },
                 checks: [
-                    { kind: "style", sel: ".btn", prop: "box-shadow", match: "0px 0px 0px 2px", want: "0 0 0 2px" },
+                    {
+                        kind: "style",
+                        sel: ".btn",
+                        prop: "box-shadow",
+                        match: "oklch\\(0\\.585 0\\.233 277\\.117\\) 0px 0px 0px 2px",
+                        want: "0 0 0 2px indigo-500",
+                    },
                     { kind: "num", sel: ".btn", prop: "border-top-width", value: 0 },
                 ],
             },
@@ -480,6 +488,10 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 html: '<div class="space-y-4 bg-slate-50 p-6">\n  <div class="card rounded-xl border border-slate-200 bg-white p-4">Card</div>\n  <button class="btn rounded-md border-2 border-indigo-500 bg-white px-4 py-2">Focus me</button>\n  <ul class="list rounded-lg bg-white">\n    <li class="border-b border-slate-200 px-4 py-2">Apples</li>\n    <li class="border-b border-slate-200 px-4 py-2">Pears</li>\n    <li class="border-b border-slate-200 px-4 py-2">Plums</li>\n  </ul>\n</div>',
                 why: "a border instead of a ring, and a line after the last item too",
+            },
+            {
+                html: '<div class="space-y-4 bg-slate-50 p-6">\n  <div class="card rounded-xl border border-slate-200 bg-white p-4">Card</div>\n  <button class="btn rounded-md bg-white px-4 py-2 ring-2">Focus me</button>\n  <ul class="list divide-y divide-slate-200 rounded-lg bg-white">\n    <li class="px-4 py-2">Apples</li>\n    <li class="px-4 py-2">Pears</li>\n    <li class="px-4 py-2">Plums</li>\n  </ul>\n</div>',
+                why: "a ring without a colour takes the text colour, not indigo-500",
             },
         ],
     },
@@ -903,6 +915,7 @@ export const TAILWIND: readonly LevelContent[] = [
                     { kind: "num", sel: ".btn-off", prop: "opacity", value: 0.5 },
                     { kind: "style", sel: ".btn-off", prop: "cursor", is: "not-allowed" },
                     { kind: "num", sel: ".btn", prop: "opacity", value: 1 },
+                    { kind: "class", sel: ".btn-off", lacks: ["opacity-50", "cursor-not-allowed"] },
                 ],
             },
         ],
@@ -927,6 +940,10 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 html: '<div class="flex gap-4 p-6">\n  <button class="btn rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 opacity-50">Save</button>\n  <button class="btn-off rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white" disabled>Send</button>\n</div>',
                 why: "opacity on the wrong button, without disabled:",
+            },
+            {
+                html: '<div class="flex gap-4 p-6">\n  <button class="btn rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50">Save</button>\n  <button class="btn-off rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 cursor-not-allowed opacity-50" disabled>Send</button>\n</div>',
+                why: "plain classes instead of the disabled: variant",
             },
         ],
     },
@@ -1421,6 +1438,7 @@ export const TAILWIND: readonly LevelContent[] = [
                     { kind: "num", sel: ".btn", prop: "border-top-left-radius", value: 8, nth: 2 },
                     { kind: "style", sel: ".btn", prop: "background-color", is: C.indigo600, nth: 2 },
                     { kind: "style", sel: ".btn", prop: "font-weight", is: "600", nth: 2 },
+                    { kind: "style", sel: ".btn", prop: "color", is: C.white, nth: 2 },
                 ],
             },
             {
@@ -1455,6 +1473,11 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 css: ".btn {\n  @apply rounded-lg bg-indigo-600 px-4 py-2 font-bold text-white;\n}\n",
                 why: "bold instead of semibold, and no hover",
+            },
+            {
+                css: `.btn { @apply rounded-lg bg-indigo-600 px-4 py-2 font-semibold hover:bg-indigo-700; }
+`,
+                why: "no white text",
             },
         ],
     },
@@ -1615,8 +1638,8 @@ export const TAILWIND: readonly LevelContent[] = [
                         kind: "style",
                         sel: ".media",
                         prop: "background-image",
-                        match: "linear-gradient",
-                        want: "linear-gradient(to right, …)",
+                        match: "^linear-gradient\\((?:to right|90deg)(?: in [a-z ]+)?, oklch\\(0\\.656 0\\.241 354\\.308\\)(?: 0%)?, oklch\\(0\\.606 0\\.25 292\\.717\\)(?: 100%)?\\)$",
+                        want: "linear-gradient(to right, pink-500, violet-500)",
                     },
                 ],
             },
@@ -1629,6 +1652,7 @@ export const TAILWIND: readonly LevelContent[] = [
                 checks: [
                     { kind: "num", sel: ".body", prop: "padding-left", value: 20 },
                     { kind: "rel", a: ".buy", b: ".price", rel: "right-of" },
+                    { kind: "box", sel: ".buy", x: { min: 150 } },
                     { kind: "rel", a: ".price", b: ".footer", rel: "centered-y" },
                     { kind: "rel", a: ".buy", b: ".footer", rel: "centered-y" },
                     { kind: "state", state: "hover", sel: ".buy", prop: "background-color", is: C.pink600 },
@@ -1656,6 +1680,18 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 html: '<div class="bg-slate-100 p-8">\n  <article class="card w-72 overflow-hidden rounded-2xl bg-white shadow-lg">\n    <div class="media h-40 bg-linear-to-r from-pink-500 to-violet-500"></div>\n    <div class="body p-5">\n      <h3 class="name text-lg font-semibold text-slate-900">Trail sneaker</h3>\n      <div class="footer mt-4 items-center justify-between">\n        <span class="price text-xl font-bold text-slate-900">€89</span>\n        <button class="buy rounded-lg bg-pink-500 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-600">Add to cart</button>\n      </div>\n    </div>\n  </article>\n</div>',
                 why: "flex missing on the footer",
+            },
+            {
+                html: '<div class="bg-slate-100 p-8">\n  <article class="card w-72 overflow-hidden rounded-2xl bg-white shadow-lg">\n    <div class="media h-40 bg-linear-to-b from-pink-500 to-violet-500"></div>\n    <div class="body p-5">\n      <h3 class="name text-lg font-semibold text-slate-900">Trail sneaker</h3>\n      <div class="footer mt-4 flex items-center justify-between">\n        <span class="price text-xl font-bold text-slate-900">€89</span>\n        <button class="buy rounded-lg bg-pink-500 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-600">Add to cart</button>\n      </div>\n    </div>\n  </article>\n</div>',
+                why: "the gradient runs top to bottom",
+            },
+            {
+                html: '<div class="bg-slate-100 p-8">\n  <article class="card w-72 overflow-hidden rounded-2xl bg-white shadow-lg">\n    <div class="media h-40 bg-linear-to-r from-sky-500 to-emerald-500"></div>\n    <div class="body p-5">\n      <h3 class="name text-lg font-semibold text-slate-900">Trail sneaker</h3>\n      <div class="footer mt-4 flex items-center justify-between">\n        <span class="price text-xl font-bold text-slate-900">€89</span>\n        <button class="buy rounded-lg bg-pink-500 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-600">Add to cart</button>\n      </div>\n    </div>\n  </article>\n</div>',
+                why: "other colours than pink-500 and violet-500",
+            },
+            {
+                html: '<div class="bg-slate-100 p-8">\n  <article class="card w-72 overflow-hidden rounded-2xl bg-white shadow-lg">\n    <div class="media h-40 bg-linear-to-r from-pink-500 to-violet-500"></div>\n    <div class="body p-5">\n      <h3 class="name text-lg font-semibold text-slate-900">Trail sneaker</h3>\n      <div class="footer mt-4 flex items-center gap-2">\n        <span class="price text-xl font-bold text-slate-900">€89</span>\n        <button class="buy rounded-lg bg-pink-500 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-600">Add to cart</button>\n      </div>\n    </div>\n  </article>\n</div>',
+                why: "the button sticks to the price instead of sitting on the right",
             },
         ],
     },
@@ -1700,6 +1736,7 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                 },
                 checks: [
                     { kind: "box", sel: ".plan", w: 320 },
+                    { kind: "style", sel: ".plan", prop: "background-color", is: C.white },
                     { kind: "rel", a: ".plan", b: ".page", rel: "centered-x" },
                     { kind: "num", sel: ".plan", prop: "padding-left", value: 32 },
                     { kind: "num", sel: ".plan", prop: "border-top-left-radius", value: 24 },
@@ -1707,8 +1744,8 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                         kind: "style",
                         sel: ".plan",
                         prop: "box-shadow",
-                        match: "0px 0px 0px 1px.*0px 20px 25px -5px",
-                        want: "0 0 0 1px, 0 20px 25px -5px",
+                        match: "oklch\\(0\\.929 0\\.013 255\\.508\\) 0px 0px 0px 1px.*0px 20px 25px -5px",
+                        want: "0 0 0 1px slate-200, 0 20px 25px -5px",
                     },
                 ],
             },
@@ -1722,6 +1759,7 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                     { kind: "num", sel: ".amount", prop: "font-size", value: 48 },
                     { kind: "style", sel: ".amount", prop: "font-weight", is: "700" },
                     { kind: "num", sel: ".per", prop: "font-size", value: 14 },
+                    { kind: "style", sel: ".per", prop: "color", is: C.slate500 },
                     { kind: "rel", a: ".features", b: ".price", rel: "gap-y", value: 24 },
                     { kind: "rel", a: ".feat:nth-child(2)", b: ".feat:nth-child(1)", rel: "gap-y", value: 12 },
                 ],
@@ -1736,6 +1774,7 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                     { kind: "box", sel: ".cta", w: 256 },
                     { kind: "rel", a: ".cta", b: ".features", rel: "gap-y", value: 32 },
                     { kind: "style", sel: ".cta", prop: "text-align", is: "center" },
+                    { kind: "style", sel: ".cta", prop: "color", is: C.white },
                     { kind: "style", sel: ".cta", prop: "background-color", is: C.indigo600 },
                     { kind: "state", state: "hover", sel: ".cta", prop: "background-color", is: C.indigo700 },
                 ],
@@ -1762,6 +1801,14 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
             {
                 html: '<div class="page bg-slate-100 p-8">\n  <div class="plan mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl">\n    <p class="label font-semibold text-indigo-600">Pro</p>\n    <p class="price mt-2">\n      <span class="amount text-5xl font-bold text-slate-900">€19</span>\n      <span class="per text-sm text-slate-500">/month</span>\n    </p>\n    <ul class="features mt-6">\n      <li class="feat h-6 space-y-3">Unlimited projects</li>\n      <li class="feat h-6 space-y-3">Priority support</li>\n      <li class="feat h-6 space-y-3">Custom domains</li>\n    </ul>\n    <a href="#" class="cta mt-8 block rounded-xl bg-indigo-600 py-3 text-center font-semibold text-white hover:bg-indigo-700">Start free trial</a>\n  </div>\n</div>',
                 why: "no ring, and space-y on the items instead of the list",
+            },
+            {
+                html: '<div class="page bg-slate-100 p-8">\n  <div class="plan mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-red-500">\n    <p class="label font-semibold text-indigo-600">Pro</p>\n    <p class="price mt-2">\n      <span class="amount text-5xl font-bold text-slate-900">€19</span>\n      <span class="per text-sm text-slate-500">/month</span>\n    </p>\n    <ul class="features mt-6 space-y-3">\n      <li class="feat h-6">Unlimited projects</li>\n      <li class="feat h-6">Priority support</li>\n      <li class="feat h-6">Custom domains</li>\n    </ul>\n    <a href="#" class="cta mt-8 block rounded-xl bg-indigo-600 py-3 text-center font-semibold text-white hover:bg-indigo-700">Start free trial</a>\n  </div>\n</div>',
+                why: "the ring has the wrong colour",
+            },
+            {
+                html: '<div class="page bg-slate-100 p-8">\n  <div class="plan mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200">\n    <p class="label font-semibold text-indigo-600">Pro</p>\n    <p class="price mt-2">\n      <span class="amount text-5xl font-bold text-slate-900">€19</span>\n      <span class="per text-sm text-slate-500">/month</span>\n    </p>\n    <ul class="features mt-6 space-y-3">\n      <li class="feat h-6">Unlimited projects</li>\n      <li class="feat h-6">Priority support</li>\n      <li class="feat h-6">Custom domains</li>\n    </ul>\n    <a href="#" class="cta mt-8 block rounded-xl bg-indigo-600 py-3 text-center font-semibold hover:bg-indigo-700">Start free trial</a>\n  </div>\n</div>',
+                why: "the button text is not white",
             },
         ],
     },
@@ -1805,6 +1852,7 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                 checks: [
                     { kind: "style", sel: ".nav", prop: "display", is: "flex" },
                     { kind: "box", sel: ".nav", h: 64 },
+                    { kind: "style", sel: ".nav", prop: "background-color", is: C.white },
                     { kind: "num", sel: ".nav", prop: "padding-left", value: 24 },
                     { kind: "rel", a: ".logo", b: ".nav", rel: "centered-y" },
                     { kind: "box", sel: ".menu", x: 375 - 24 - 40, at: { width: 375 } },
@@ -1865,6 +1913,10 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
             {
                 html: '<header class="nav flex h-16 items-center justify-between bg-white px-6 shadow-sm">\n  <div class="logo h-8 w-28 rounded bg-indigo-600"></div>\n  <nav class="links hidden gap-6 md:block">\n    <a class="link h-8 w-20 rounded bg-slate-200" href="#"></a>\n    <a class="link h-8 w-20 rounded bg-slate-200" href="#"></a>\n    <a class="link h-8 w-20 rounded bg-slate-200" href="#"></a>\n  </nav>\n  <button class="menu size-10 rounded-lg bg-slate-200 md:hidden" aria-label="Menu"></button>\n</header>\n<main class="hero bg-indigo-50 px-6 py-12 md:py-24">\n  <h1 class="text-3xl font-bold text-slate-900">Ship faster</h1>\n</main>',
                 why: "md:block instead of md:flex: the gap does nothing",
+            },
+            {
+                html: '<header class="nav flex h-16 items-center justify-between px-6 shadow-sm">\n  <div class="logo h-8 w-28 rounded bg-indigo-600"></div>\n  <nav class="links hidden gap-6 md:flex">\n    <a class="link h-8 w-20 rounded bg-slate-200" href="#"></a>\n    <a class="link h-8 w-20 rounded bg-slate-200" href="#"></a>\n    <a class="link h-8 w-20 rounded bg-slate-200" href="#"></a>\n  </nav>\n  <button class="menu size-10 rounded-lg bg-slate-200 md:hidden" aria-label="Menu"></button>\n</header>\n<main class="hero bg-indigo-50 px-6 py-12 md:py-24">\n  <h1 class="text-3xl font-bold text-slate-900">Ship faster</h1>\n</main>',
+                why: "the bar is not white",
             },
         ],
     },
@@ -1935,6 +1987,8 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                 checks: [
                     { kind: "rel", a: ".in3", b: ".email", rel: "same-width" },
                     { kind: "num", sel: ".in3", prop: "border-top-width", value: 1 },
+                    { kind: "style", sel: ".in3", prop: "border-top-color", is: C.slate300 },
+                    { kind: "num", sel: ".in3", prop: "padding-left", value: 12 },
                     { kind: "num", sel: ".in3", prop: "border-top-left-radius", value: 6 },
                     { kind: "state", state: "focus", sel: ".in3", prop: "border-top-color", is: C.indigo500 },
                     {
@@ -1982,6 +2036,10 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
             {
                 html: '<form class="form mx-auto max-w-md space-y-4 p-6">\n  <div class="names grid gap-4 sm:grid-cols-2">\n    <label class="field block text-sm font-medium text-slate-700">First name\n      <input class="in in1 mt-1 rounded-md border border-slate-300 px-3 py-2 ring-2 ring-indigo-200">\n    </label>\n    <label class="field block text-sm font-medium text-slate-700">Last name\n      <input class="in in2 mt-1 rounded-md border border-slate-300 px-3 py-2 ring-2 ring-indigo-200">\n    </label>\n  </div>\n  <label class="email block text-sm font-medium text-slate-700">Email\n    <input class="in in3 mt-1 rounded-md border border-slate-300 px-3 py-2 ring-2 ring-indigo-200" type="email">\n  </label>\n  <button class="submit rounded-md bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700">Sign up</button>\n</form>',
                 why: "inputs not full width, and the ring is always on instead of on focus",
+            },
+            {
+                html: '<form class="form mx-auto max-w-md space-y-4 p-6">\n  <div class="names grid gap-4 sm:grid-cols-2">\n    <label class="field block text-sm font-medium text-slate-700">First name\n      <input class="in in1 mt-1 block w-full rounded-md border border-red-500 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-hidden">\n    </label>\n    <label class="field block text-sm font-medium text-slate-700">Last name\n      <input class="in in2 mt-1 block w-full rounded-md border border-red-500 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-hidden">\n    </label>\n  </div>\n  <label class="email block text-sm font-medium text-slate-700">Email\n    <input class="in in3 mt-1 block w-full rounded-md border border-red-500 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-hidden" type="email">\n  </label>\n  <button class="submit w-full rounded-md bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700">Sign up</button>\n</form>',
+                why: "the border is not slate-300",
             },
         ],
     },

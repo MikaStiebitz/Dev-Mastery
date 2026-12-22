@@ -28,6 +28,7 @@ describe("the agentic cheat sheet", () => {
             "Rolle",
             "Aufgabe",
             "Kontext",
+            "Beispiele",
             "Format",
             "Grenzen",
         ]);

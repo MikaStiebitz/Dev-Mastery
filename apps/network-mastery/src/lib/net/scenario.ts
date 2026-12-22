@@ -116,6 +116,7 @@ export function buildNetwork(scenario: Scenario): Network {
     for (const id of saved) network.startup.set(id, structuredClone(network.config(id)));
     // What was typed to build the lab is not the learner's history.
     for (const list of network.history.values()) list.length = 0;
+    for (const list of network.executed.values()) list.length = 0;
     network.touch();
     return network;
 }

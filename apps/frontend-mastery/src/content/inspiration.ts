@@ -74,8 +74,8 @@ export const LINKS: readonly LinkEntry[] = [
         url: "https://ui.shadcn.com/",
         kind: "ui-kit",
         blurb: {
-            en: "Copy-paste React components built on Radix and Tailwind that you own and can edit freely.",
-            de: "Kopierbare React-Komponenten auf Basis von Radix und Tailwind, die dir gehören und frei anpassbar sind.",
+            en: "Copy-paste React components built on Base UI (or Radix) and Tailwind that you own and can edit freely.",
+            de: "Kopierbare React-Komponenten auf Basis von Base UI (oder Radix) und Tailwind, die dir gehören und frei anpassbar sind.",
         },
     },
     {

@@ -1554,6 +1554,7 @@ def fib(n):
         },
     ],
     "exception-hierarchy-chaining": [
+        { name: "raise ... from spread over several lines", code: "class ConfigError(Exception):\n    pass\n\nclass MissingKey(ConfigError):\n    pass\n\nclass BadValue(ConfigError):\n    pass\n\ndef get_port(config):\n    try:\n        raw = config[\"port\"]\n    except KeyError as error:\n        raise MissingKey(\n            \"port is missing\"\n        ) from error\n    try:\n        port = int(raw)\n    except (TypeError, ValueError) as error:\n        raise BadValue(\n            f\"bad port: {raw!r}\"\n        ) from error\n    if not 1 <= port <= 65535:\n        raise BadValue(f\"port out of range: {port}\")\n    return port\n", pass: true },
         {
             name: "single try with two excepts and extra TypeError handling",
             code: py`class ConfigError(Exception):
@@ -1700,6 +1701,7 @@ def get_port(config):
         },
     ],
     "capstone-lru-cache-class": [
+        { name: "put also returns the cache", code: "from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity):\n        if capacity < 1:\n            raise ValueError(\"capacity\")\n        self.capacity = capacity\n        self._data = OrderedDict()\n\n    def put(self, key, value):\n        self._data[key] = value\n        self._data.move_to_end(key)\n        if len(self._data) > self.capacity:\n            self._data.popitem(last=False)\n        return self\n\n    def get(self, key, default=None):\n        if key not in self._data:\n            return default\n        self._data.move_to_end(key)\n        return self._data[key]\n\n    def keys(self):\n        return list(self._data)\n\n    def __len__(self):\n        return len(self._data)\n\n    def __contains__(self, key):\n        return key in self._data\n", pass: true },
         {
             name: "plain dict (insertion ordered) with pop and re-insert",
             code: py`class LRUCache:
@@ -2143,6 +2145,7 @@ def shortest_path(graph, start, goal):
         },
     ],
     "exam-task-queue": [
+        { name: "add also returns the queue", code: "import heapq\nfrom itertools import count\n\nclass TaskQueue:\n    def __init__(self):\n        self._heap = []\n        self._order = count()\n\n    def add(self, priority, name):\n        heapq.heappush(self._heap, (priority, next(self._order), name))\n        return self\n\n    def pop(self):\n        if not self._heap:\n            raise IndexError(\"queue is empty\")\n        return heapq.heappop(self._heap)[2]\n\n    def __len__(self):\n        return len(self._heap)\n\n    def drain(self):\n        while self._heap:\n            yield self.pop()\n", pass: true },
         {
             name: "counter attribute as tie-breaker and negative index",
             code: py`import heapq

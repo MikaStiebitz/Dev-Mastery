@@ -1,4 +1,4 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, tokenOf, truth, unchanged } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, truth, unchanged, usedRefreshedToken } from "./dsl";
 import type { Ctx, ExamDef, ExamTask } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 import type { Exchange } from "~/sim/session";
@@ -70,6 +70,8 @@ const beginnerPool: ExamTask[] = [
                 L("The mystery books arrive newest first", "Die Krimis kommen mit den neuesten zuerst"),
                 c =>
                     listing(c, /^\/books$/).some(entry =>
+                        // With two books an order can be right by luck, so the server has to sort by year.
+                        entry.query.sort?.split(",")[0] === "-year" &&
                         sameList(
                             listIds(entry),
                             c.world.books
@@ -95,6 +97,8 @@ const beginnerPool: ExamTask[] = [
                 L("The response has the two oldest books in order", "Die Response enthält die zwei ältesten Bücher in Reihenfolge"),
                 c =>
                     listing(c, /^\/books$/).some(entry =>
+                        // The two oldest of the whole library: no filter may narrow the list first.
+                        asRecord(asRecord(entry.json)?.meta)?.total === c.world.books.length &&
                         sameList(
                             listIds(entry),
                             [...c.world.books]
@@ -279,7 +283,7 @@ const advancedPool: ExamTask[] = [
         docs: ["get-book"],
         hidden: false,
         starter: { method: "GET", url: "/books/5" },
-        objectives: [objective("304", L("A repeat read with If-None-Match answered 304", "Ein erneutes Lesen mit If-None-Match antwortete mit 304"), c => got(c, "GET", "/books/5", 304).some(entry => Boolean(header(entry, "if-none-match"))))],
+        objectives: [objective("304", L("A repeat read with If-None-Match answered 304", "Ein erneutes Lesen mit If-None-Match antwortete mit 304"), c => got(c, "GET", "/books/5", 304).some(entry => namesETag(entry, "If-None-Match")))],
         solve: api => {
             const first = api.send("GET", "/books/5");
             api.send("GET", "/books/5", { headers: { "If-None-Match": responseHeader(first, "etag")! } });
@@ -297,7 +301,7 @@ const advancedPool: ExamTask[] = [
         starter: { method: "PATCH", url: "/books/6", headers: JSON_TYPE, body: '{ "rating": 3.5 }' },
         objectives: [
             objective("rating", L("The rating is 3.5", "Die Bewertung ist 3,5"), c => c.world.books.find(book => book.id === 6)?.rating === 3.5),
-            objective("safe", L("The PATCH carried If-Match", "Der PATCH trug If-Match"), c => got(c, "PATCH", "/books/6", 200).some(entry => Boolean(header(entry, "if-match")))),
+            objective("safe", L("The change carried If-Match and nothing else changed", "Die Änderung trug If-Match, sonst blieb alles gleich"), c => [...got(c, "PATCH", "/books/6", 200), ...got(c, "PUT", "/books/6", 200)].some(entry => namesETag(entry, "If-Match")) && unchanged(c, 6, ["rating"])),
         ],
         solve: api => {
             const etag = responseHeader(api.send("GET", "/books/6"), "etag")!;
@@ -385,11 +389,7 @@ const advancedPool: ExamTask[] = [
             objective(
                 "again",
                 L("/me answered 200 with the refreshed token", "/me antwortete mit 200 mit dem erneuerten Token"),
-                c => {
-                    const refresh = got(c, "POST", "/oauth/token", 200).find(entry => entry.request.body.includes("grant_type=refresh_token"));
-                    const token = refresh ? tokenOf(refresh) : undefined;
-                    return Boolean(token) && got(c, "GET", "/me", 200).some(entry => entry.id > refresh!.id && bearerOf(entry) === token);
-                },
+                usedRefreshedToken,
             ),
         ],
         solve: api => {
@@ -413,7 +413,7 @@ const proPool: ExamTask[] = [
         goal: L("Send the preflight for POST from https://app.shelf.test to /books and get the allowance.", "Schick den Preflight für POST von https://app.shelf.test an /books und hol die Erlaubnis."),
         docs: ["cors"],
         starter: { method: "OPTIONS", url: "/books" },
-        objectives: [objective("ok", L("The preflight was allowed for this origin and POST", "Der Preflight wurde für diese Origin und POST erlaubt"), c => c.exchanges.some(entry => entry.method === "OPTIONS" && header(entry, "origin") === "https://app.shelf.test" && header(entry, "access-control-request-method")?.toUpperCase() === "POST" && responseHeader(entry, "access-control-allow-origin") === "https://app.shelf.test" && (responseHeader(entry, "access-control-allow-methods") ?? "").includes("POST")))],
+        objectives: [objective("ok", L("The preflight was allowed for this origin and POST", "Der Preflight wurde für diese Origin und POST erlaubt"), c => c.exchanges.some(entry => entry.method === "OPTIONS" && entry.path === "/books" && header(entry, "origin") === "https://app.shelf.test" && header(entry, "access-control-request-method")?.toUpperCase() === "POST" && responseHeader(entry, "access-control-allow-origin") === "https://app.shelf.test" && (responseHeader(entry, "access-control-allow-methods") ?? "").includes("POST")))],
         solve: api => void api.send("OPTIONS", "/books", { headers: { Origin: "https://app.shelf.test", "Access-Control-Request-Method": "POST" } }),
     }),
     slot(1, 20, {
@@ -423,7 +423,7 @@ const proPool: ExamTask[] = [
         goal: L("Send the preflight from https://spy.example for GET to /books/2 and see that no allow-origin comes back.", "Schick den Preflight von https://spy.example für GET an /books/2 und sieh, dass kein Allow-Origin zurückkommt."),
         docs: ["cors"],
         starter: { method: "OPTIONS", url: "/books/2" },
-        objectives: [objective("no", L("The preflight from spy.example was sent and was not allowed", "Der Preflight von spy.example wurde gesendet und nicht erlaubt"), c => c.exchanges.some(entry => entry.method === "OPTIONS" && header(entry, "origin") === "https://spy.example" && Boolean(header(entry, "access-control-request-method")) && entry.status === 204 && !responseHeader(entry, "access-control-allow-origin")))],
+        objectives: [objective("no", L("The preflight from spy.example was sent and was not allowed", "Der Preflight von spy.example wurde gesendet und nicht erlaubt"), c => c.exchanges.some(entry => entry.method === "OPTIONS" && entry.path === "/books/2" && header(entry, "origin") === "https://spy.example" && header(entry, "access-control-request-method")?.toUpperCase() === "GET" && entry.status === 204 && !responseHeader(entry, "access-control-allow-origin")))],
         solve: api => void api.send("OPTIONS", "/books/2", { headers: { Origin: "https://spy.example", "Access-Control-Request-Method": "GET" } }),
     }),
     slot(2, 20, {
@@ -446,7 +446,7 @@ const proPool: ExamTask[] = [
         goal: L("Register a webhook for loan.returned at https://hooks.example.com/ok, then as ada@example.com (pages-1) return her active loan of book 1.", "Registriere einen Webhook für loan.returned bei https://hooks.example.com/ok und gib dann als ada@example.com (pages-1) ihre aktive Ausleihe von Buch 1 zurück."),
         docs: ["webhooks", "login", "loans"],
         starter: { method: "POST", url: "/webhooks" },
-        objectives: [objective("delivered", L("A loan.returned event was delivered", "Ein loan.returned-Ereignis wurde zugestellt"), c => c.world.deliveries.some(delivery => delivery.event === "loan.returned" && delivery.status === "delivered"))],
+        objectives: [objective("delivered", L("The loan of book 1 was returned and loan.returned was delivered", "Die Ausleihe von Buch 1 ist zurückgegeben und loan.returned wurde zugestellt"), c => c.world.loans.some(loan => loan.id === 1 && loan.status === "returned") && c.world.deliveries.some(delivery => delivery.event === "loan.returned" && delivery.status === "delivered"))],
         solve: api => {
             api.send("POST", "/webhooks", { json: { url: "https://hooks.example.com/ok", events: ["loan.returned"] } });
             api.send("PATCH", "/loans/1", { headers: loginAs(api, "ada@example.com", "pages-1"), json: { status: "returned" } });
@@ -524,7 +524,7 @@ const proPool: ExamTask[] = [
         starter: { method: "POST", url: "/auth/login", headers: JSON_TYPE },
         objectives: [
             objective("returned", L("Ada's loan of book 12 is returned", "Adas Ausleihe von Buch 12 ist zurückgegeben"), c => c.world.loans.some(loan => loan.user_id === 1 && loan.book_id === 12 && loan.status === "returned")),
-            objective("available", L("Book 12 has all its copies available", "Buch 12 hat alle Exemplare verfügbar"), c => c.world.books.find(book => book.id === 12)?.available === c.baseline.books.find(book => book.id === 12)?.available),
+            objective("available", L("Book 12 has all its copies available", "Buch 12 hat alle Exemplare verfügbar"), c => c.world.loans.some(loan => loan.user_id === 1 && loan.book_id === 12 && loan.status === "returned") && c.world.books.find(book => book.id === 12)?.available === c.baseline.books.find(book => book.id === 12)?.available),
         ],
         solve: api => {
             const auth = loginAs(api, "ada@example.com", "pages-1");

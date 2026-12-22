@@ -662,7 +662,7 @@ export function aclEntryText(acl: Acl, entry: AclEntry, forConfig: boolean): str
                 : addressText(entry.source, true);
         return `${action} ${src}`;
     }
-    return `${action} ${entry.protocol} ${addressText(entry.source, false)}${portText(entry.sourcePort)} ${addressText(entry.destination, false)}${portText(entry.destinationPort)}${entry.established ? " established" : ""}`;
+    return `${action} ${entry.protocol} ${addressText(entry.source, false)}${portText(entry.sourcePort)} ${addressText(entry.destination, false)}${portText(entry.destinationPort)}${entry.established ? " established" : ""}${entry.icmp ? ` ${entry.icmp}` : ""}`;
 }
 
 export function showAccessLists(network: Network, device: string, only?: string): string[] {

@@ -471,7 +471,7 @@ Da die Werte einzeln entstehen, braucht ein Generator fast keinen Speicher und k
         id: "generator-pipeline-islice",
         title: { en: "Generator pipelines", de: "Generator-Pipelines" },
         lesson: {
-            en: `Generators can be chained: each stage pulls items from the previous one, and nothing is computed until the end of the chain asks for a value. That makes pipelines cheap, and they work on endless sources too.
+            en: `Generators can be chained: each stage pulls items from the previous one, and nothing is computed until the end of the chain asks for a value. That makes pipelines cheap, and they work on endless sources too. A comprehension in round brackets, \`(n * 2 for n in items)\`, is a **generator expression**: such a stage in one line.
 
 The \`itertools\` module has the building blocks. \`islice(iterable, n)\` takes the next \`n\` items without needing a list:
 
@@ -491,7 +491,7 @@ print(list(islice(it, 2)))   # ['c', 'd']
 \`\`\`
 
 Never slice with \`[:n]\` when the source might be a generator: it has no length and cannot be indexed.`,
-            de: `Generatoren lassen sich verketten: Jede Stufe holt Elemente aus der vorherigen, und gerechnet wird erst, wenn das Ende der Kette einen Wert verlangt. Das macht Pipelines billig, und sie funktionieren auch mit endlosen Quellen.
+            de: `Generatoren lassen sich verketten: Jede Stufe holt Elemente aus der vorherigen, und gerechnet wird erst, wenn das Ende der Kette einen Wert verlangt. Das macht Pipelines billig, und sie funktionieren auch mit endlosen Quellen. Eine Comprehension in runden Klammern, \`(n * 2 for n in items)\`, ist ein **Generatorausdruck**: so eine Stufe in einer Zeile.
 
 Das Modul \`itertools\` liefert die Bausteine. \`islice(iterable, n)\` nimmt die nächsten \`n\` Elemente, ohne dass eine Liste nötig ist:
 
@@ -680,7 +680,7 @@ with Quiet():
     print("working")
 \`\`\`
 
-If the block raised, \`exc_type\` is the exception class (otherwise \`None\`). \`__exit__\` returning a true value **swallows** the exception; returning \`False\` or \`None\` lets it continue upwards. Be careful: hiding errors silently is rarely what you want.`,
+If the block raised, \`exc_type\` is the exception class (otherwise \`None\`), and \`exc_type.__name__\` is its name. \`__exit__\` returning a true value **swallows** the exception; returning \`False\` or \`None\` lets it continue upwards. Be careful: hiding errors silently is rarely what you want.`,
             de: `Die \`with\`-Anweisung garantiert, dass Vorbereitung und Aufräumen laufen, auch wenn der Block scheitert. Ein Objekt funktioniert in \`with\`, wenn es zwei Methoden hat:
 
 - \`__enter__(self)\` läuft am Anfang; der Rückgabewert wird an \`as\` gebunden
@@ -700,7 +700,7 @@ with Quiet():
     print("working")
 \`\`\`
 
-Hat der Block eine Exception ausgelöst, ist \`exc_type\` die Exception-Klasse (sonst \`None\`). Gibt \`__exit__\` einen wahren Wert zurück, wird die Exception **verschluckt**; bei \`False\` oder \`None\` läuft sie nach oben weiter. Vorsicht: Fehler stillschweigend zu verstecken ist selten, was du willst.`,
+Hat der Block eine Exception ausgelöst, ist \`exc_type\` die Exception-Klasse (sonst \`None\`), und \`exc_type.__name__\` ist ihr Name. Gibt \`__exit__\` einen wahren Wert zurück, wird die Exception **verschluckt**; bei \`False\` oder \`None\` läuft sie nach oben weiter. Vorsicht: Fehler stillschweigend zu verstecken ist selten, was du willst.`,
         },
         task: {
             en: "Write the class `Section(name, log)`, a context manager. `__enter__` appends `\"enter NAME\"` to the list `log` and returns the object (it has a `name` attribute). `__exit__` appends `\"error TYPE\"` (the exception's class name) if the block raised, then always `\"exit NAME\"`. Exceptions must not be swallowed.",
@@ -910,7 +910,7 @@ print(u)            # User(name='Ada', age=18, roles=[])
 print(u == User("Ada"))   # True
 \`\`\`
 
-Fields with a default must come after those without one.
+An annotation like \`age: int\` is the field's name, a colon and its type. Fields with a default must come after those without one.
 
 Never write \`roles: list = []\`: one list would be shared by every instance, so Python refuses it. \`field(default_factory=list)\` calls \`list()\` freshly for each new object.
 
@@ -931,7 +931,7 @@ print(u)            # User(name='Ada', age=18, roles=[])
 print(u == User("Ada"))   # True
 \`\`\`
 
-Felder mit Standardwert müssen nach denen ohne stehen.
+Eine Annotation wie \`age: int\` besteht aus Feldname, Doppelpunkt und Typ. Felder mit Standardwert müssen nach denen ohne stehen.
 
 Schreibe nie \`roles: list = []\`: Eine Liste würde von allen Instanzen geteilt, deshalb verweigert Python das. \`field(default_factory=list)\` ruft \`list()\` für jedes neue Objekt frisch auf.
 
@@ -997,16 +997,17 @@ def total(prices: list[float], tax: float = 0.0) -> float:
 Python is built on **duck typing**: if an object has the right method, it works. A \`Protocol\` writes that rule down. A class does not inherit from it; it simply has to *have* the listed methods:
 
 \`\`\`python
+import io
 from typing import Protocol, runtime_checkable
 
 @runtime_checkable
 class Closeable(Protocol):
     def close(self) -> None: ...
 
-print(isinstance(open_file, Closeable))
+print(isinstance(io.StringIO(), Closeable))   # True
 \`\`\`
 
-With \`@runtime_checkable\`, \`isinstance\` checks whether the methods exist (only their names, not their signatures). Without it, \`isinstance\` raises a \`TypeError\`.`,
+The \`...\` is an empty body, like \`pass\`. With \`@runtime_checkable\`, \`isinstance\` checks whether the methods exist (only their names, not their signatures). Without it, \`isinstance\` raises a \`TypeError\`.`,
             de: `Typannotationen dokumentieren, was eine Funktion erwartet und zurückgibt. Python erzwingt sie zur Laufzeit nicht; Editoren und Werkzeuge wie \`mypy\` nutzen sie.
 
 \`\`\`python
@@ -1017,16 +1018,17 @@ def total(prices: list[float], tax: float = 0.0) -> float:
 Python beruht auf **Duck Typing**: Hat ein Objekt die passende Methode, funktioniert es. Ein \`Protocol\` schreibt diese Regel auf. Eine Klasse erbt nicht davon; sie muss die genannten Methoden einfach *haben*:
 
 \`\`\`python
+import io
 from typing import Protocol, runtime_checkable
 
 @runtime_checkable
 class Closeable(Protocol):
     def close(self) -> None: ...
 
-print(isinstance(open_file, Closeable))
+print(isinstance(io.StringIO(), Closeable))   # True
 \`\`\`
 
-Mit \`@runtime_checkable\` prüft \`isinstance\`, ob die Methoden existieren (nur die Namen, nicht die Signaturen). Ohne den Decorator löst \`isinstance\` einen \`TypeError\` aus.`,
+Die \`...\` sind ein leerer Rumpf, wie \`pass\`. Mit \`@runtime_checkable\` prüft \`isinstance\`, ob die Methoden existieren (nur die Namen, nicht die Signaturen). Ohne den Decorator löst \`isinstance\` einen \`TypeError\` aus.`,
         },
         task: {
             en: "Define a runtime-checkable `Protocol` named `Speaker` with a method `speak(self) -> str`. Then write `voices(items)` that returns the `speak()` results of those items that are speakers, in order, and skips all others.",
@@ -1245,7 +1247,9 @@ Animal()               # TypeError: can't instantiate abstract class
 - A subclass that does not implement every abstract method cannot be instantiated either.
 - The base class can still contain ordinary, shared methods (here \`speak\`) that rely on the abstract ones.
 
-This catches a forgotten method at object creation, not deep inside a program later.`,
+This catches a forgotten method at object creation, not deep inside a program later.
+
+To show a number with two decimals, write \`f"{value:.2f}"\`.`,
             de: `Eine **abstrakte Basisklasse** (ABC) legt fest, was jede Unterklasse liefern muss, und weigert sich, direkt benutzt zu werden. Erbe von \`ABC\` und markiere Pflichtmethoden mit \`@abstractmethod\`:
 
 \`\`\`python
@@ -1269,7 +1273,9 @@ Animal()               # TypeError: abstrakte Klasse
 - Eine Unterklasse, die nicht jede abstrakte Methode umsetzt, lässt sich ebenfalls nicht instanziieren.
 - Die Basisklasse darf trotzdem normale, gemeinsame Methoden enthalten (hier \`speak\`), die sich auf die abstrakten stützen.
 
-So fällt eine vergessene Methode beim Erzeugen des Objekts auf, nicht erst tief im Programm.`,
+So fällt eine vergessene Methode beim Erzeugen des Objekts auf, nicht erst tief im Programm.
+
+Eine Zahl mit zwei Nachkommastellen zeigst du mit \`f"{value:.2f}"\` an.`,
         },
         task: {
             en: "Write the abstract class `Shape` with the abstract method `area()` and a normal method `describe()` returning e.g. `\"Rectangle with area 6.00\"` (class name, area with 2 decimals). Add `Rectangle(width, height)` and `Circle(radius)` (use `math.pi`).",
@@ -1354,7 +1360,7 @@ class Circle(Shape):
 - \`__add__\`, \`__sub__\`, \`__mul__\`: the operators \`+\`, \`-\`, \`*\`
 - \`__rmul__\`: used for \`3 * obj\` when \`int\` does not know your class
 - \`__eq__\`: the operator \`==\`
-- \`__repr__\`: what \`print(obj)\` in a list, or the shell, shows
+- \`__repr__\`: what the shell and lists show (and \`print\`, if there is no \`__str__\`)
 
 \`\`\`python
 class Money:
@@ -1376,7 +1382,7 @@ Return \`NotImplemented\` (not raise) for types you do not support: Python then 
 - \`__add__\`, \`__sub__\`, \`__mul__\`: die Operatoren \`+\`, \`-\`, \`*\`
 - \`__rmul__\`: wird für \`3 * obj\` benutzt, wenn \`int\` deine Klasse nicht kennt
 - \`__eq__\`: der Operator \`==\`
-- \`__repr__\`: was \`print(obj)\` in einer Liste oder die Shell anzeigt
+- \`__repr__\`: was die Shell und Listen anzeigen (und \`print\`, falls es kein \`__str__\` gibt)
 
 \`\`\`python
 class Money:
@@ -1484,7 +1490,7 @@ def handle(event):
 - \`_\` matches anything and is the usual last case.
 - Order matters: the first matching case wins.
 
-Sequence patterns work on lists and tuples, but not on strings.`,
+Sequence patterns work on lists and tuples, but not on strings. A pattern can also test the type: \`case int() | float():\` matches any int or float (\`|\` means "or").`,
             de: `\`match\` vergleicht einen Wert mit mehreren **Mustern** und führt den ersten passenden Fall aus. Anders als \`if\`/\`elif\` kann es Werte auch zerlegen:
 
 \`\`\`python
@@ -1508,7 +1514,7 @@ def handle(event):
 - \`_\` passt auf alles und ist der übliche letzte Fall.
 - Die Reihenfolge zählt: Der erste passende Fall gewinnt.
 
-Sequenzmuster funktionieren bei Listen und Tupeln, nicht bei Strings.`,
+Sequenzmuster funktionieren bei Listen und Tupeln, nicht bei Strings. Ein Muster kann auch den Typ prüfen: \`case int() | float():\` passt auf jedes int oder float (\`|\` heißt "oder").`,
         },
         task: {
             en: "Write `run(command)` with `match`. `[\"quit\"]` gives `\"Bye\"`. `[\"go\", d]` gives `\"Going d\"` if `d` is north, south, east or west, otherwise `\"Cannot go d\"`. `[\"take\"]` gives `\"Nothing to take\"`; `[\"take\", a, b, ...]` gives `\"Taking a, b, ...\"`. Anything else gives `\"Unknown command\"`.",
@@ -1702,8 +1708,8 @@ except ValueError as error:
 Das Original steht in \`__cause__\` und erscheint im Traceback ("The above exception was the direct cause..."). Ohne \`from\` setzt Python nur implizit \`__context__\`.`,
         },
         task: {
-            en: "Create `ConfigError(Exception)` with the subclasses `MissingKey` and `BadValue`. Write `get_port(config)`: if `\"port\"` is missing raise `MissingKey(\"port is missing\")`; convert the value with `int()` (failure: `BadValue(\"bad port: 'abc'\")`, using `!r`); if it is not in 1..65535 raise `BadValue(\"port out of range: 70000\")`. Conversion errors must be chained with `from`. Return the port.",
-            de: "Erstelle `ConfigError(Exception)` mit den Unterklassen `MissingKey` und `BadValue`. Schreibe `get_port(config)`: Fehlt `\"port\"`, löse `MissingKey(\"port is missing\")` aus; wandle den Wert mit `int()` um (bei Fehler `BadValue(\"bad port: 'abc'\")`, mit `!r`); liegt er nicht in 1..65535, löse `BadValue(\"port out of range: 70000\")` aus. Fehler der Umwandlung und des Schlüssels müssen mit `from` verkettet werden. Gib den Port zurück.",
+            en: "Create `ConfigError(Exception)` with the subclasses `MissingKey` and `BadValue`. Write `get_port(config)`: if `\"port\"` is missing raise `MissingKey(\"port is missing\")`; convert the value with `int()` (failure, also for `None`: `BadValue(\"bad port: 'abc'\")`, using `!r`); if it is not in 1..65535 raise `BadValue(\"port out of range: 70000\")`. The errors for a missing key and a failed conversion must be chained with `from`. Return the port.",
+            de: "Erstelle `ConfigError(Exception)` mit den Unterklassen `MissingKey` und `BadValue`. Schreibe `get_port(config)`: Fehlt `\"port\"`, löse `MissingKey(\"port is missing\")` aus; wandle den Wert mit `int()` um (bei Fehler, auch bei `None`, `BadValue(\"bad port: 'abc'\")`, mit `!r`); liegt er nicht in 1..65535, löse `BadValue(\"port out of range: 70000\")` aus. Fehler der Umwandlung und des Schlüssels müssen mit `from` verkettet werden. Gib den Port zurück.",
         },
         starter: py`class ConfigError(Exception):
     pass
@@ -1743,7 +1749,8 @@ def get_port(config):
 `,
         rules: [
             {
-                pattern: String.raw`raise .+ from `,
+                // The call may span several lines, so `from` need not be on the line of `raise`.
+                pattern: String.raw`\braise\b[\s\S]*?[\w)]\s+from\s+\w+`,
                 message: { en: "Chain the errors with raise ... from ...", de: "Verkette die Fehler mit raise ... from ..." },
             },
         ],
@@ -1862,7 +1869,7 @@ class LRUCache:
 `,
         tests: [
             {
-                call: "(lambda c: (c.put('a', 1), c.put('b', 2), c.get('a'), c.put('c', 3), c.keys(), len(c), 'b' in c)[2:])(LRUCache(2))",
+                call: "(lambda c: (c.put('a', 1), c.put('b', 2), c.get('a'), c.put('c', 3) and None, c.keys(), len(c), 'b' in c)[2:])(LRUCache(2))",
             },
             {
                 call: "(lambda c: (c.put('x', 1), c.put('y', 2), c.put('z', 3), c.keys(), c.get('x', 'gone'))[3:])(LRUCache(2))",
@@ -1873,7 +1880,7 @@ class LRUCache:
             },
             {
                 hidden: true,
-                call: "(lambda c: (c.put('a', 1), c.put('b', 2), 'a' in c, c.put('c', 3), c.keys())[2:])(LRUCache(2))",
+                call: "(lambda c: (c.put('a', 1), c.put('b', 2), 'a' in c, c.put('c', 3) and None, c.keys())[2:])(LRUCache(2))",
             },
             {
                 hidden: true,

@@ -230,6 +230,7 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     "and-or": {
         pass: ["SELECT name, price FROM products WHERE price < 30 AND category = 'Game';"],
         fail: [
+            "SELECT name, price FROM products WHERE category = 'Game' AND price <= 30;",
             "SELECT name, price FROM products WHERE category = 'Game' OR price < 30;",
             "SELECT name, price FROM products WHERE category = 'Game';",
         ],
@@ -334,6 +335,7 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     between: {
         pass: ["SELECT name, released FROM products WHERE released BETWEEN 1990 AND 1999 ORDER BY released;"],
         fail: [
+            "SELECT name, released FROM products WHERE released BETWEEN 1991 AND 1998;",
             "SELECT name, released FROM products WHERE released > 1990 AND released < 1999;",
             "SELECT name, released FROM products WHERE released BETWEEN 1990 AND 2000;",
             // Right rows, but the level is about BETWEEN.
@@ -452,6 +454,7 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     "group-month": {
         pass: ["SELECT substr(ordered_at, 1, 7) AS m, COUNT(*) FROM orders GROUP BY m ORDER BY m ASC;"],
         fail: [
+            "SELECT strftime('%Y-%m', ordered_at) AS month, COUNT(*) FROM orders GROUP BY month;",
             "SELECT strftime('%Y-%m', ordered_at) AS month, COUNT(*) FROM orders GROUP BY month ORDER BY month DESC;",
             "SELECT ordered_at, COUNT(*) FROM orders GROUP BY ordered_at ORDER BY ordered_at;",
             "SELECT strftime('%m', ordered_at) AS month, COUNT(*) FROM orders GROUP BY month ORDER BY month;",
@@ -778,6 +781,7 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "WITH t AS (SELECT order_id, SUM(unit_price * quantity) AS total FROM order_items GROUP BY 1) SELECT * FROM t WHERE total > 100 ORDER BY total DESC;",
         ],
         fail: [
+            "WITH t AS (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM t WHERE total >= 100;",
             "SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id HAVING total > 100;",
             "WITH order_totals AS (SELECT order_id, SUM(quantity) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM order_totals WHERE total > 1;",
             "WITH order_totals AS (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM order_totals WHERE total > 50;",
@@ -797,6 +801,7 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
             "WITH RECURSIVE d(day) AS (SELECT date('2026-02-01') UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(o.id) AS orders FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day ORDER BY d.day;",
         ],
         fail: [
+            "WITH RECURSIVE d(day) AS (SELECT '2026-02-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(o.id) FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day;",
             "SELECT ordered_at, COUNT(*) FROM orders WHERE ordered_at BETWEEN '2026-02-01' AND '2026-02-07' GROUP BY ordered_at;",
             "WITH RECURSIVE d(day) AS (SELECT '2026-02-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(*) FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day;",
             "WITH RECURSIVE d(day) AS (SELECT '2026-02-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2026-02-07') SELECT d.day, COUNT(o.id) FROM d LEFT JOIN orders o ON o.ordered_at = d.day GROUP BY d.day ORDER BY d.day DESC;",
@@ -893,9 +898,11 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     },
     "check-constraint": {
         pass: [
+            "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 50)); INSERT INTO coupons VALUES ('SPRING', 20);",
             "CREATE TABLE coupons (code TEXT NOT NULL PRIMARY KEY, percent INTEGER NOT NULL, CHECK (percent >= 1 AND percent <= 50));",
         ],
         fail: [
+            "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK (percent > 1 AND percent <= 50));",
             "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER NOT NULL);",
             "CREATE TABLE coupons (code TEXT PRIMARY KEY, percent INTEGER CHECK (percent BETWEEN 1 AND 50));",
             "CREATE TABLE coupons (code TEXT, percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 50));",
@@ -931,6 +938,7 @@ const CASES: Record<string, { pass?: string[]; fail?: string[] }> = {
     },
     trigger: {
         pass: [
+            "CREATE TRIGGER t AFTER INSERT ON order_items BEGIN UPDATE products SET stock = stock - NEW.quantity WHERE id = NEW.product_id; END; INSERT INTO order_items VALUES (2, 6, 1, 34.50);",
             "CREATE TRIGGER t AFTER INSERT ON order_items FOR EACH ROW BEGIN UPDATE products SET stock = stock - new.quantity WHERE products.id = new.product_id; END;",
         ],
         fail: [

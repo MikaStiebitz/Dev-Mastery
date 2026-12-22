@@ -315,8 +315,8 @@ export const advancedCourse: Course = {
                     id: "having",
                     title: { en: "Regulars", de: "Stammkunden" },
                     goal: {
-                        en: "Find the regulars: show the `customer_id` and the number of orders of every customer with at least 3 orders.",
-                        de: "Finde die Stammkunden: Zeig die `customer_id` und die Zahl der Bestellungen aller Kunden mit mindestens 3 Bestellungen.",
+                        en: "Find the regulars: show the `customer_id` and the number of orders of every customer with at least 3 orders, whatever their status.",
+                        de: "Finde die Stammkunden: Zeig die `customer_id` und die Zahl der Bestellungen aller Kunden mit mindestens 3 Bestellungen, egal mit welchem Status.",
                     },
                     lesson: {
                         en: "`WHERE` filters rows before they are grouped. `HAVING` filters the groups afterwards, so it can use `COUNT` and friends: `SELECT category, COUNT(*) FROM products GROUP BY category HAVING COUNT(*) > 4;`",
@@ -391,7 +391,7 @@ export const advancedCourse: Course = {
                         solution:
                             "SELECT strftime('%Y-%m', ordered_at) AS month, COUNT(*) FROM orders GROUP BY month ORDER BY month;",
                         ordered: true,
-                        requireKeywords: ["GROUP BY"],
+                        requireKeywords: ["GROUP BY", "ORDER BY"],
                     },
                 },
                 {
@@ -1081,8 +1081,8 @@ export const advancedCourse: Course = {
                     id: "derived-table",
                     title: { en: "The Average Basket", de: "Der durchschnittliche Warenkorb" },
                     goal: {
-                        en: "What is an order worth on average? First add up each order (`quantity * unit_price` over its items), then average those totals. Show it as `avg_order`, rounded to 2 decimal places.",
-                        de: "Was ist eine Bestellung im Schnitt wert? Summier zuerst jede Bestellung (`quantity * unit_price` über ihre Positionen) und bilde dann den Durchschnitt dieser Summen. Zeig ihn als `avg_order`, auf 2 Nachkommastellen gerundet.",
+                        en: "What is an order worth on average? First add up each order (`quantity * unit_price` over its items), then average those totals. All orders count, whatever their status. Show it as `avg_order`, rounded to 2 decimal places.",
+                        de: "Was ist eine Bestellung im Schnitt wert? Summier zuerst jede Bestellung (`quantity * unit_price` über ihre Positionen) und bilde dann den Durchschnitt dieser Summen. Alle Bestellungen zählen, egal mit welchem Status. Zeig ihn als `avg_order`, auf 2 Nachkommastellen gerundet.",
                     },
                     lesson: {
                         en: "A subquery in `FROM` works like a temporary table: you can group first and then aggregate the groups again, which one `SELECT` alone cannot do. This averages the number of orders per customer: `SELECT AVG(n) FROM (SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id);`",

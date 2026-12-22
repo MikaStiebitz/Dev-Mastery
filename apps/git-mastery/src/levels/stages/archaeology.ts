@@ -433,6 +433,8 @@ const archaeologyLevel4 = createLevel({
             alternativeCommands: ["git reset"],
             requiresArgs: ["--staged"],
             checkNotStaged: "/config.js",
+            // Unstaging keeps the edit; `git reset --hard` would throw it away.
+            checkFileContains: { path: "/config.js", text: "localhost" },
             description: "archaeology.level4.requirement1.description",
             successMessage: "archaeology.level4.requirement1.success",
             id: "unstage-config",

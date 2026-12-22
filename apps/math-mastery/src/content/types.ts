@@ -207,10 +207,11 @@ export interface ChoiceTask extends TaskBase {
  * - `literal` (default): a plain number: 12, -3.5, 3,5 or a fraction 7/4, never a calculation;
  * - `integer`: a whole number;
  * - `fraction`: a fully reduced fraction (or a whole number);
+ * - `decimal`: a plain decimal or whole number, never a fraction or a percentage;
  * - `exact`: any expression with the exact value, e.g. 5√2 or π/4 (a rounded decimal is not exact);
  * - `any`: any expression, value within the tolerance.
  */
-export type NumberForm = "literal" | "integer" | "fraction" | "exact" | "any";
+export type NumberForm = "literal" | "integer" | "fraction" | "decimal" | "exact" | "any";
 
 export interface NumberField {
     /** Shown before the field: "x =", "$a_1$ =". Inline math allowed. */
@@ -218,6 +219,8 @@ export interface NumberField {
     /** The value, as a number or an exact expression ("sqrt(2)/2"). */
     answer: number | string;
     form?: NumberForm;
+    /** For a root: it must be simplified, "6√2" and not "√72". */
+    simplest?: boolean;
     /** Absolute tolerance: 0.01 for "round to two decimals". Default: exact to 1e-9. */
     tol?: number;
     /** Shown after the field: "cm²". */

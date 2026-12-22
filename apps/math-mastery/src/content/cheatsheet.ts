@@ -224,8 +224,8 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 "sine-function",
                 L("General sine function", "Allgemeine Sinusfunktion"),
                 L(
-                    "Amplitude $|a|$, period $\\frac{2\\pi}{b}$, shift $c$, middle line $y = d$.",
-                    "Amplitude $|a|$, Periode $\\frac{2\\pi}{b}$, Verschiebung $c$, Mittellinie $y = d$.",
+                    "Amplitude $|a|$, period $\\frac{2\\pi}{|b|}$, shift $c$, middle line $y = d$.",
+                    "Amplitude $|a|$, Periode $\\frac{2\\pi}{|b|}$, Verschiebung $c$, Mittellinie $y = d$.",
                 ),
                 "f(x) = a \\sin(b(x - c)) + d",
                 [["2\\sin(3x) \\Rightarrow p = \\frac{2\\pi}{3}", L("amplitude 2", "Amplitude 2")]],
@@ -429,7 +429,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                     "Der langfristige Durchschnitt; ein Spiel ist fair, wenn der erwartete Gewinn 0 ist.",
                 ),
                 "E(X) = \\sum x_i P(X = x_i) \\qquad E(X) = \\int x f(x)\\,dx",
-                [["E(\\text{die}) = 3.5", L("one die roll", "ein Würfelwurf")]],
+                [["E(X) = \\frac{1 + 2 + \\ldots + 6}{6} = 3.5", L("one die roll", "ein Würfelwurf")]],
             ),
             f(
                 "normal",
@@ -478,7 +478,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 L("Extrema and inflection points", "Extrem- und Wendepunkte"),
                 L("Necessary and sufficient conditions.", "Notwendige und hinreichende Bedingungen."),
                 "f'(x_0) = 0,\\ f''(x_0) \\lessgtr 0 \\qquad f''(x_0) = 0,\\ f'''(x_0) \\ne 0",
-                [["x^3 - 3x: H(-1|2),\\ T(1|-2)", L("maximum and minimum", "Hoch- und Tiefpunkt")]],
+                [["x^3 - 3x: \\text{max}(-1|2),\\ \\text{min}(1|-2)", L("maximum and minimum", "Hoch- und Tiefpunkt")]],
                 [
                     ["f'' < 0", L("maximum", "Hochpunkt")],
                     ["f'' > 0", L("minimum", "Tiefpunkt")],
@@ -504,7 +504,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 "antiderivatives",
                 L("Basic antiderivatives", "Grundintegrale"),
                 L("Plus a constant $C$.", "Plus eine Konstante $C$."),
-                "\\int x^n dx = \\frac{x^{n+1}}{n+1} \\quad \\int \\frac{1}{x} dx = \\ln|x| \\quad \\int e^x dx = e^x \\quad \\int \\sin x\\,dx = -\\cos x",
+                "\\int x^n dx = \\frac{x^{n+1}}{n+1}\\ (n \\ne -1) \\quad \\int \\frac{1}{x} dx = \\ln|x| \\quad \\int e^x dx = e^x \\quad \\int \\sin x\\,dx = -\\cos x",
                 [["\\int (3x^2 + 2)\\,dx = x^3 + 2x + C", L("term by term", "Summand für Summand")]],
             ),
             f(

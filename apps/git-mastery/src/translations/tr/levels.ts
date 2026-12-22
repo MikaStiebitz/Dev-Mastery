@@ -263,14 +263,14 @@ const levels = {
     "files.level3.objective1": "Bir dosyayı hem çalışma dizininden hem de index'ten sil",
     "files.level3.hint1": "`git rm <file>` komutunu kullan",
     "files.level3.hint2": "Bu komut dosyayı Git'ten kaldırır ve çalışma dizininden de siler",
-    "files.level3.requirement1.description": "Git kullanarak bir dosya sil",
+    "files.level3.requirement1.description": "temp.txt dosyasını Git ile kaldır",
     "files.level3.requirement1.success": "Aferin! Dosyayı hem Git'ten hem de çalışma dizininden sildin.",
     "files.level3.story.title": "Temizlik Zamanı",
     "files.level3.story.narrative":
         '"Bakıyorum güzel ilerliyorsun," diyor Alex, çalışmanı incelerken. "Ama artık ihtiyacımız olmayan birtakım geçici dosyalar ve taslaklar gözüme çarptı. Repository\'yi temizlememiz lazım."\n\nAçıklıyor: "Git tarafından izlenen dosyaları silmek istediğinde, onları elle silmek yerine `git rm` kullanmalısın. Böylece Git silme işlemini düzgün şekilde takip eder."',
     "files.level3.story.realWorldContext":
         "Gereksiz dosyaları silerek repository'yi temiz tutmak iyi bir alışkanlıktır. `git rm` komutu, Git'in dosya silme işlemini takip etmesini sağlar.",
-    "files.level3.story.taskIntroduction": "`git rm` kullanarak gereksiz dosyayı repository'den sil.",
+    "files.level3.story.taskIntroduction": "Geride kalan temp.txt dosyasını `git rm` ile depodan kaldır.",
 
     // Level Content - Branches Stage
     "branches.name": "Branch'lerle Çalışmak",
@@ -452,7 +452,7 @@ const levels = {
     "stash.level2.story.narrative":
         '"Selam, şu yeni özellik talebine hızlıca bakabilir misin?" diye soruyor Product Owner\'ın.\n\nSen başka bir görevin tam ortasındasın. Eskiden ya her şeyi commit\'lemen ya da değişiklikleri kaybetmen gerekirdi.\n\n"Stash tam bunun için biçilmiş kaftan," diye açıklıyor kıdemli geliştirici Marc. "Mevcut çalışmanı kaydet, yeni görev için yeni bir branch aç, sonra da eski çalışmanı geri al."',
     "stash.level2.story.realWorldContext":
-        "**Takım Hayatında Stash**\n\nGeliştiriciler sık sık birden fazla işi aynı anda yürütür:\n\n- Sprint planlaması öncelikleri değiştirir\n- Acil hatalar özellik geliştirmeyi böler\n- Kod incelemeleri bağlam değiştirmeyi gerektirir\n- Toplantılar akışı keser\n\n**Git Stash bağlam değiştirmeyi zahmetsiz kılar!**\n\nStash olmasaydı şunlardan birini yapmak zorunda kalırdın:\n- Yarım kodu commit'lemek (geçmiş açısından kötü)\n- Değişiklikleri atmak (emek çöpe)\n- Dağınık durumda kalmak (geçiş yapamazsın)\n\nStash ile: Kaydet, geç, çalış, dön - hepsi tertemiz! ✨",
+        "**Takım Hayatında Stash**\n\nGeliştiriciler sık sık birden fazla işi aynı anda yürütür:\n\n- Sprint planlaması öncelikleri değiştirir\n- Acil hatalar özellik geliştirmeyi böler\n- Kod incelemeleri bağlam değiştirmeyi gerektirir\n- Toplantılar akışı keser\n\n**Git Stash bağlam değiştirmeyi zahmetsiz kılar!**\n\nStash olmasaydı şunlardan birini yapmak zorunda kalırdın:\n- Yarım kodu commit'lemek (geçmiş açısından kötü)\n- Değişiklikleri atmak (emek çöpe)\n- Yarım değişiklikleri peşinde sürüklemek (ya da Git geçişi reddeder)\n\nStash ile: Kaydet, geç, çalış, dön - hepsi tertemiz! ✨",
     "stash.level2.story.taskIntroduction":
         "Çalışmanı stash'le, main'e geç, yeni bir branch oluştur, eski görevine dön ve çalışmanı geri al.",
 
@@ -463,6 +463,8 @@ const levels = {
     "stash.level3.hint1": "Tüm stash'leri görmek için 'git stash list' kullan",
     "stash.level3.hint2": "Stash'i 'git stash pop' ile geri al",
     "stash.level3.hint3": "Stash'ler bir yığın gibi saklanır (LIFO - son giren ilk çıkar)",
+    "stash.level3.hint4":
+        "Daha eski bir kaydı geri getirmek için adını ver: `git stash apply stash@{1}` (numaralar `git stash list` çıktısında)",
     "stash.level3.requirement1.description": "Tüm stash kayıtlarını listele",
     "stash.level3.requirement1.success": "✅ Stash'ler görüntülendi!",
     "stash.level3.requirement2.description": "En son stash'i geri al",
@@ -618,7 +620,8 @@ Hadi bu üç tekniği deneyelim! 🚀`,
     "reset.level2.objective3": "Birden fazla commit geriye atla ve her şeyi at",
     "reset.level2.hint1": "⚠️  UYARI: --hard YIKICIDIR! Commit'lenmemiş değişiklikler kalıcı olarak kaybolur!",
     "reset.level2.hint2": "Önce neyi kaybedeceğini kontrol et: git log --oneline",
-    "reset.level2.hint3": "git reset --hard HEAD~1 son commit'i VE tüm değişiklikleri kaldırır",
+    "reset.level2.hint3":
+        "git reset --hard HEAD~1 son commit'i VE tüm değişiklikleri kaldırır (takip edilmeyen dosyalar kalır)",
     "reset.level2.hint4":
         "git reset --hard HEAD commit'lerini korur ama commit edilmemiş her değişikliği siler. Burada her şey commit edilmiş, bu yüzden görünür bir şey olmaz",
     "reset.level2.hint5": 'git reset --hard HEAD~2 2 commit geriye, "Add user dashboard" commit\'ine gider',
@@ -774,14 +777,15 @@ Hadi profesyonel seviyede Git pratiği yapalım! 🚀`,
     "rebase.level2.story.narrative":
         '"Tıpkı merge gibi, rebase de çakışmalara yol açabilir," diye belirtiyor Alex. "Ama rebase sırasında çakışmaları çözmek daha karmaşık olabilir; çünkü Git commit\'lerini tek tek uygular."\n\nDevam ediyor: "Bir rebase\'in ortasındayken işin fazla karmaşık olduğuna ya da yaklaşımını yeniden düşünmen gerektiğine karar verirsen, işlemi her zaman iptal edebilirsin."',
     "rebase.level2.story.realWorldContext":
-        "Bir rebase'i ne zaman ve nasıl iptal edeceğini bilmek gerçek geliştirme işinde önemlidir. Bazen çakışmalar hemen çözülemeyecek kadar karmaşıktır ya da farklı bir stratejinin daha iyi olacağını fark edersin.",
+        "Bir rebase'i ne zaman ve nasıl iptal edeceğini bilmek gerçek geliştirme işinde önemlidir. Bazen çakışmalar hemen çözülemeyecek kadar karmaşıktır ya da farklı bir stratejinin daha iyi olacağını fark edersin. Bunun yerine tamamlamak istersen dosyayı düzelt, `git add` ile ekle ve `git rebase --continue` çalıştır.",
     "rebase.level2.story.taskIntroduction": "git rebase --abort kullanarak bir rebase işlemini iptal etmeyi dene.",
 
     // Rebase Level 3
     "rebase.level3.name": "Etkileşimli Rebase",
     "rebase.level3.description": "Commit geçmişini değiştirmek için etkileşimli rebase'i nasıl kullanacağını öğren",
     "rebase.level3.objective1": "Etkileşimli bir rebase oturumu başlat",
-    "rebase.level3.hint1": "`git rebase -i` komutunu kullan",
+    "rebase.level3.hint1":
+        "`git rebase -i main` kullan: -i'den sonraki branch, kendi commit'lerinin nereden başladığını söyler",
     "rebase.level3.hint2":
         "Etkileşimli rebase; commit'leri yeniden sıralamana, düzenlemene, squash'lamana veya silmene imkân verir",
     "rebase.level3.requirement1.description": "Etkileşimli bir rebase başlat",
@@ -849,6 +853,7 @@ Hadi profesyonel seviyede Git pratiği yapalım! 🚀`,
     "advanced.level2.hint2": "Commit geçmişini grafikle göster: git log --graph --oneline",
     "advanced.level2.hint3": "Son N commit ile sınırla: git log --oneline -n 5",
     "advanced.level2.hint4": "Commit mesajlarında ara: git log --grep='fix'",
+    "advanced.level2.hint5": "Yalnızca bir kişinin commit'lerini göster: git log --author=Sarah",
     "advanced.level2.requirement1.description": "Derli toplu commit geçmişini görüntüle",
     "advanced.level2.requirement1.success": "Mükemmel! Commit geçmişini inceledin.",
     "advanced.level2.requirement2.description": "Commit'leri yazara göre filtrele",
@@ -894,14 +899,15 @@ Hadi profesyonel seviyede Git pratiği yapalım! 🚀`,
     "workflow.level1.objective5": "Feature branch'ini tekrar main'e merge et",
     "workflow.level1.objective6": "Feature branch iş akışını tamamla",
     "workflow.level1.hint1": "Önce bir feature branch'i oluştur: 'git switch -c feature/user-auth'",
-    "workflow.level1.hint2": "auth.js dosyasını değiştir, sonra değişikliklerini staging'e almak için 'git add' kullan",
-    "workflow.level1.hint3": "Commit'le: 'git commit'",
+    "workflow.level1.hint2":
+        "auth.js dosyasında zaten commit'lenmemiş bir değişiklik var: 'git add .' ile staging'e al",
+    "workflow.level1.hint3": "Commit'le: 'git commit -m \"Add user authentication\"'",
     "workflow.level1.hint4": "Remote'a push'la: 'git push origin feature/user-auth'",
     "workflow.level1.hint5": "main'e geri dön: 'git switch main'",
     "workflow.level1.hint6": "Son olarak merge et: 'git merge feature/user-auth'",
     "workflow.level1.requirement1.description": "'git switch -c <branch>' ile yeni bir feature branch'i oluştur",
     "workflow.level1.requirement1.success": "Feature branch'i başarıyla oluşturuldu!",
-    "workflow.level1.requirement2.description": "Değişikliklerini staging'e al (önce bir dosyayı değiştir!)",
+    "workflow.level1.requirement2.description": "Değişikliklerini staging'e al",
     "workflow.level1.requirement2.success": "Değişiklikler staging'e alındı!",
     "workflow.level1.requirement3.description": "Değişikliklerini açıklayıcı bir mesajla commit'le",
     "workflow.level1.requirement3.success": "Değişiklikler commit'lendi!",
@@ -1089,7 +1095,7 @@ Bu, kurumsal seviyede Git yönetimi. Büyükler ligine hoş geldin!`,
     "teamwork.level1.requirement4.success": "Değişiklikler staging'e alındı!",
     "teamwork.level1.requirement5.description": "Takım profilini açıklayıcı bir mesajla commit'le",
     "teamwork.level1.requirement5.success": "Takım profili commit'lendi!",
-    "teamwork.level1.requirement6.description": "Değişikliklerini remote repository'ye push'la",
+    "teamwork.level1.requirement6.description": "Feature branch'ini uzak depoya push'la",
     "teamwork.level1.requirement6.success": "Değişiklikler remote'a push'landı!",
     "teamwork.level1.story.title": "Geliştirici Takımına Hoş Geldin",
     "teamwork.level1.story.narrative": `🎉 Tebrikler! Hızla büyüyen teknoloji girişimi InnovateCorp'ta geliştirici olarak işe alındın.
@@ -1141,6 +1147,8 @@ Gerçek hayatta takım geliştirmesi işte böyle olur. Hadi ilk katkını yapal
     "teamwork.level2.requirement4.success": "Çakışma çözümü staging'e alındı!",
     "teamwork.level2.requirement5.description": "Merge çözümünü commit'le",
     "teamwork.level2.requirement5.success": "Merge çakışması çözüldü!",
+    "teamwork.level2.requirement6.description": "login.js dosyasını düzenle ve çakışma işaretlerini kaldır",
+    "teamwork.level2.requirement6.success": "Çakışma işaretleri kaldırıldı!",
     "teamwork.level2.story.title": "Büyük Merge Çakışması Krizi",
     "teamwork.level2.story.narrative": `⚠️ İlk merge çakışmana hoş geldin!
 
@@ -1359,7 +1367,7 @@ Cephanendeki her Git tekniğini kullanmalısın:
 - Sorunlu commit'i tam olarak bulmak için \`git bisect\` (hataları bulmak üzere geçmişte ikili arama yapar)
 - Hatalardan kurtulmak için \`git reflog\`
 - Sürüm yönetimi için \`git tag\` ve branch'ler
-- Git geçmişini koruyarak dosya taşımak veya yeniden adlandırmak için \`git mv <old> <new>\`
+- Tek adımda dosyayı taşıyıp staging'e almak için \`git mv <old> <new>\`
 
 **git cherry-pick nedir?**
 Cherry-pick, belirli commit'leri bir branch'ten diğerine kopyalamanı sağlar. Branch'lerin tamamını merge etmek yerine tek tek commit'leri seçebilirsin. Bir branch'teki hotfix'leri başka bir branch'e uygulamak için birebir!
@@ -1376,7 +1384,7 @@ Bisect, hangi commit'in hatayı getirdiğini ikili arama ile bulmana yardımcı 
 Git bundan sonra, ilk bozuk commit'i bulana dek test edeceğin commit'lerde sana rehberlik eder!
 
 **git mv nedir?**
-Git geçmişini bozmadan dosya taşımanı veya yeniden adlandırmanı sağlar. Dosyaları elle yeniden adlandırmaktan daha iyidir; çünkü Git ad değişikliğini takip eder.
+Git geçmişini bozmadan dosya taşımanı veya yeniden adlandırmanı sağlar. Tek adımda yeniden adlandırır ve staging'e alır. Git ad değişikliğini içerikleri karşılaştırarak anlar; geçmiş iki yolda da korunur.
 
 Örnek: \`git mv old-name.js new-name.js\`
 
@@ -1390,7 +1398,7 @@ Ustalığını kanıtlamaya hazır mısın? Saat işliyor...`,
     "mastery.level3.story.realWorldContext":
         "Gerçek hayatta Git ustalığı; baskı altında karmaşık işlemleri yürütmeyi, birden fazla paydaşı idare etmeyi ve iş süreçlerini etkileyen kritik kararlar almayı kapsar.",
     "mastery.level3.story.taskIntroduction":
-        "Bu, nihai Git sınavı - karmaşık ve yüksek baskılı bir acil durum senaryosunu yönetmek için tüm becerilerini birleştir.",
+        "Son sağlam commit'ten bir branch aç, checkout düzeltmesini hotfix/checkout'tan cherry-pick ile al, açıklamalı bir tag oluştur ve push'la.",
 
     // Archaeology Stage Levels
     "archaeology.level1.name": "Git Blame - Kod Arkeolojisi",
@@ -1516,9 +1524,9 @@ Ustalığını kanıtlamaya hazır mısın? Saat işliyor...`,
     "files.level4.requirement2.success": "Mükemmel! Ad değişikliği artık proje geçmişinin bir parçası.",
     "files.level4.story.title": "Derli Toplu Bir Kod Tabanı",
     "files.level4.story.narrative":
-        '"Kod incelemesinden önce bir şey daha," diyor Alex, dosya ağacını göstererek. "Takımca kısa ve tutarlı dosya adları kullanmaya karar vermiştik. app-config.js yalnızca config.js olmalı."\n\nEkliyor: "Sakın dosya gezgininden elle yeniden adlandırma! Onun yerine `git mv` kullan - dosyayı yeniden adlandırır ve değişikliği tek adımda staging\'e alır; böylece Git dosyanın geçmişini takip etmeye devam eder."',
+        '"Kod incelemesinden önce bir şey daha," diyor Alex, dosya ağacını göstererek. "Takımca kısa ve tutarlı dosya adları kullanmaya karar vermiştik. app-config.js yalnızca config.js olmalı."\n\nEkliyor: "Sakın dosya gezgininden elle yeniden adlandırma! Onun yerine `git mv` kullan - dosyayı yeniden adlandırır ve değişikliği tek adımda staging\'e alır."',
     "files.level4.story.realWorldContext":
-        "Projeler büyüdükçe ve adlandırma kuralları değiştikçe dosyaları yeniden adlandırmak sürekli karşılaşılan bir iştir. `git mv` sayesinde Git, alakasız bir silme ile yepyeni bir dosya görmek yerine ad değişikliğini temiz biçimde kaydeder.",
+        "Projeler büyüdükçe ve adlandırma kuralları değiştikçe dosyaları yeniden adlandırmak sürekli karşılaşılan bir iştir. `git mv` tek adımda yeniden adlandırır ve staging'e alır. Git ad değişikliklerini kaydetmez: dosya içeriklerini karşılaştırarak tanır; bu yüzden elle adlandırıp iki adı da staging'e almak aynı geçmişi verir.",
     "files.level4.story.taskIntroduction":
         "src/app-config.js dosyasını `git mv` ile src/config.js olarak yeniden adlandır ve ardından değişikliği commit'le.",
 

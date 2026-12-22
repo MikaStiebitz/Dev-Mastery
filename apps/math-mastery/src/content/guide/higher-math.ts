@@ -801,8 +801,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     items,
                     readouts: [
                         { label: L("height", "Höhe"), tex: `f(${r(P[0])}, ${r(P[1])}) = ${r(height)}`, tone: "gold" },
-                        { label: "fₓ", tex: `\\tfrac{x}{2} = ${r(grad[0])}`, tone: "cyan" },
-                        { label: "f_y", tex: `\\tfrac{y}{2} = ${r(grad[1])}`, tone: "lime" },
+                        { label: "$f_x$", tex: `\\tfrac{x}{2} = ${r(grad[0])}`, tone: "cyan" },
+                        { label: "$f_y$", tex: `\\tfrac{y}{2} = ${r(grad[1])}`, tone: "lime" },
                         {
                             label: L("steepest slope", "steilster Anstieg"),
                             tex: `|\\nabla f| = ${r(Math.hypot(...grad))}`,

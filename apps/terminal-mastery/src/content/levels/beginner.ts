@@ -60,7 +60,7 @@ export const BEGINNER: readonly Level[] = [
             "`ls` listet einen Ordner auf. Ohne Argument ist es der aktuelle. Versteckte Dateien (Name beginnt mit Punkt) bleiben unsichtbar.",
         ),
         fs: HOME,
-        goal: { kind: "output", solution: "ls", alternatives: ["ls -1"] },
+        goal: { kind: "output", solution: "ls", alternatives: ["ls -1", "ls -F"] },
         mustUse: ["ls"],
         hints: [
             loc("Two letters: list.", "Zwei Buchstaben: list."),
@@ -179,7 +179,7 @@ export const BEGINNER: readonly Level[] = [
             "Namen mit einem Punkt am Anfang sind versteckt. Optionen ändern das Verhalten eines Befehls: `ls -a` heißt „all“. Optionen beginnen mit `-`.",
         ),
         fs: HOME,
-        goal: { kind: "output", solution: "ls -a", alternatives: ["ls -1a", "ls -la"] },
+        goal: { kind: "output", solution: "ls -a", alternatives: ["ls -1a", "ls -la", "ls -A", "ls -lA", "ls -lah", "ls -aF"] },
         mustUse: ["ls"],
         hints: [
             loc("Options come after the command name.", "Optionen stehen hinter dem Befehlsnamen."),
@@ -200,7 +200,7 @@ export const BEGINNER: readonly Level[] = [
             "`ls -l` gibt pro Eintrag eine Zeile aus: Rechte, Links, Besitzer, Gruppe, Größe in Bytes, Datum und Name. Optionen lassen sich kombinieren: `ls -la`.",
         ),
         fs: HOME,
-        goal: { kind: "output", solution: "ls -l" },
+        goal: { kind: "output", solution: "ls -l", alternatives: ["ls -la", "ls -lh", "ls -lah"] },
         mustUse: ["ls"],
         hints: [
             loc("`l` as in “long”.", "`l` wie „long“."),
@@ -506,8 +506,8 @@ export const BEGINNER: readonly Level[] = [
         kind: "challenge",
         title: loc("Just the beginning", "Nur der Anfang"),
         story: loc(
-            "`server.log` has hundreds of lines. You only care about the newest ones at the end.",
-            "`server.log` hat hunderte Zeilen. Dich interessieren nur die neuesten am Ende.",
+            "`server.log` keeps growing. You only care about the newest lines at the end.",
+            "`server.log` wird immer länger. Dich interessieren nur die neuesten Zeilen am Ende.",
         ),
         task: loc(
             "Print only the last 3 lines of `server.log` with `tail`.",
@@ -616,6 +616,10 @@ export const BEGINNER: readonly Level[] = [
             "Echte Shells sparen dir Tipparbeit. Ein paar Tasten machen dich deutlich schneller.",
         ),
         task: loc("Answer the questions about editing and recalling commands.", "Beantworte die Fragen zum Bearbeiten und Wiederholen von Befehlen."),
+        concept: loc(
+            "Tab completes a name you have started typing; press it twice to see all matches. The arrow keys ↑ and ↓ walk through earlier commands, and `!!` stands for the last one.",
+            "Tab vervollständigt einen angefangenen Namen; zweimal gedrückt zeigt es alle Treffer. Die Pfeiltasten ↑ und ↓ blättern durch frühere Befehle, und `!!` steht für den letzten.",
+        ),
         fs: HOME,
         hints: [],
         quiz: [

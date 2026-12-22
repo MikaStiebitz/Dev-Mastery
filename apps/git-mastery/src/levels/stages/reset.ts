@@ -228,6 +228,8 @@ const resetLevel3 = createLevel({
             id: "reset-to-specific-commit",
             command: "git reset",
             requiresArgs: ["<hash>"],
+            // Any hash is not enough: it has to be the commit the task names.
+            checkHeadMessage: "Version 2 - Good version",
             description: "reset.level3.requirement2.description",
             successMessage: "reset.level3.requirement2.success",
         },
@@ -382,6 +384,9 @@ const resetLevel5 = createLevel({
             id: "clean-force",
             command: "git clean",
             requiresArgs: ["-f", "-d"],
+            // The clutter has to be gone, and the local .env (which -x would delete) still there.
+            checkFilesRemoved: ["/scratch.js", "/npm-debug.log", "/coverage/lcov.info"],
+            checkFileContains: { path: "/.env", text: "only-on-this-laptop" },
             description: "reset.level5.requirement2.description",
             successMessage: "reset.level5.requirement2.success",
         }),

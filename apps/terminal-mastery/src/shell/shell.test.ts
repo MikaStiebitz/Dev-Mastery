@@ -278,6 +278,10 @@ describe("matches a real bash and coreutils", () => {
         session.exec('export PATH="$PATH:~/bin"');
         expect(session.exec("tool").stdout).toBe("hi from tool\n");
     });
+    it("quotes inside $(( )) are dropped, those of an inner $( ) are kept", () => {
+        expect(out('echo $(( "3" + 1 ))')).toBe("4\n");
+        expect(out('echo "$(( $(grep -c "beta" notes.txt) * 2 ))"')).toBe("4\n");
+    });
     it("string and arithmetic details", () => {
         expect(out("x=$(false); echo $?")).toBe("1\n");
         expect(out("exit 3 | cat; echo after")).toBe("after\n");

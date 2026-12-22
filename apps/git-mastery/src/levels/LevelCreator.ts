@@ -96,6 +96,11 @@ export function createRequirement(params: {
     checkTagPushed?: boolean;
     checkNotStaged?: string;
     checkNotModified?: string;
+    checkFilesRemoved?: string[];
+    checkFileContains?: { path: string; text: string };
+    checkHeadMessage?: string;
+    checkFileCommitted?: string;
+    checkEntersRepository?: boolean;
     optional?: boolean;
 }): LevelRequirement {
     return {
@@ -131,6 +136,11 @@ export function createRequirement(params: {
         checkTagPushed: params.checkTagPushed,
         checkNotStaged: params.checkNotStaged,
         checkNotModified: params.checkNotModified,
+        checkFilesRemoved: params.checkFilesRemoved,
+        checkFileContains: params.checkFileContains,
+        checkHeadMessage: params.checkHeadMessage,
+        checkFileCommitted: params.checkFileCommitted,
+        checkEntersRepository: params.checkEntersRepository,
         optional: params.optional,
     };
 }

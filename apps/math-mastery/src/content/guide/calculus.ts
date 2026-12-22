@@ -1490,8 +1490,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "The solid curve looks complicated, but substitution gives its antiderivative $\\sin(x^2)$ (dashed). Move $b$: the green area up to $b$ always equals the height of the dashed curve at $b$. Where the solid curve crosses the axis, the dashed one has a peak.",
-                "Die durchgezogene Kurve sieht kompliziert aus, aber Substitution liefert ihre Stammfunktion $\\sin(x^2)$ (gestrichelt). Beweg $b$: Die grüne Fläche bis $b$ ist immer gleich der Höhe der gestrichelten Kurve bei $b$. Wo die durchgezogene Kurve die Achse kreuzt, hat die gestrichelte einen Gipfel.",
+                "The solid curve looks complicated, but substitution gives its antiderivative $\\sin(x^2)$ (dashed). Move $b$: the green area up to $b$ always equals the height of the dashed curve at $b$. Where the solid curve crosses the axis, the dashed one has a peak or a low point.",
+                "Die durchgezogene Kurve sieht kompliziert aus, aber Substitution liefert ihre Stammfunktion $\\sin(x^2)$ (gestrichelt). Beweg $b$: Die grüne Fläche bis $b$ ist immer gleich der Höhe der gestrichelten Kurve bei $b$. Wo die durchgezogene Kurve die Achse kreuzt, hat die gestrichelte einen Gipfel oder ein Tal.",
             ),
         },
         mistakes: [

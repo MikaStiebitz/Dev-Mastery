@@ -73,6 +73,14 @@ export function QuizBody({ level, onFinish, done }: { level: Level; onFinish: (m
             <p className="text-gm-ink-soft mb-4 text-sm">
                 <RichText text={pick(level.story)} />
             </p>
+            {level.concept ? (
+                <div className="mb-4">
+                    <h2 className="text-gm-ink-dim mb-1 text-xs font-bold tracking-wide uppercase">{t("level.concept")}</h2>
+                    <p className="text-gm-ink-soft text-sm leading-relaxed">
+                        <RichText text={pick(level.concept)} />
+                    </p>
+                </div>
+            ) : null}
             <p className="text-gm-ink-dim mb-2 text-xs font-bold tracking-wide uppercase">{t("quiz.question", { n: index + 1, total: questions.length })}</p>
             <h2 ref={heading} tabIndex={-1} className="text-gm-ink mb-4 text-lg font-semibold outline-none">
                 <RichText text={pick(question.prompt)} />

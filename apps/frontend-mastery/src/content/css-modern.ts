@@ -8,7 +8,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
         title: { en: "Custom properties", de: "Custom Properties" },
         goal: {
             en: "Store a value once in a custom property and theme a component by overriding it.",
-            de: "Einen Wert einmal in einer Custom Property ablegen und eine Komponente durch Überschreiben thematisieren.",
+            de: "Einen Wert einmal in einer Custom Property ablegen und eine Komponente durch Überschreiben umstylen.",
         },
         lesson: [
             {
@@ -331,7 +331,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
             },
         ],
         starter: {
-            html: '<div class="note">Saved!<span class="badge"></span></div>\n<div class="note" dir="rtl">!تم الحفظ<span class="badge"></span></div>\n',
+            html: '<div class="note">Saved!<span class="badge"></span></div>\n<div class="note" dir="rtl">تم الحفظ!<span class="badge"></span></div>\n',
             css: ".note {\n  position: relative;\n  width: 260px;\n  height: 60px;\n  margin-bottom: 12px;\n  background: #f5f3ff;\n}\n\n.badge {\n  position: absolute;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: #7c3aed;\n}\n",
         },
         tasks: [
@@ -345,6 +345,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                     { kind: "num", sel: ".note", prop: "padding-left", value: 24 },
                     { kind: "num", sel: ".note", prop: "padding-top", value: 8 },
                     { kind: "num", sel: ".note", nth: 0, prop: "border-left-width", value: 4 },
+                    { kind: "style", sel: ".note", nth: 0, prop: "border-left-color", is: "#7c3aed" },
                     { kind: "num", sel: ".note[dir=rtl]", prop: "border-right-width", value: 4 },
                     { kind: "num", sel: ".note[dir=rtl]", prop: "border-left-width", value: 0 },
                 ],
@@ -384,6 +385,12 @@ export const CSS_MODERN: readonly LevelContent[] = [
             {
                 css: ".note {\n  position: relative;\n  width: 260px;\n  height: 60px;\n  margin-bottom: 12px;\n  background: #f5f3ff;\n  padding-inline: 8px;\n  padding-block: 24px;\n  border-inline-end: 4px solid #7c3aed;\n}\n\n.badge {\n  position: absolute;\n  inset-block-start: 8px;\n  inset-inline-start: 8px;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: #7c3aed;\n}\n",
                 why: "inline and block swapped, start and end swapped",
+            },
+            {
+                css: `.note { position: relative; width: 260px; height: 60px; margin-bottom: 12px; background: #f5f3ff; padding-inline: 24px; padding-block: 8px; border-inline-start: 4px solid; }
+.badge { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; width: 16px; height: 16px; border-radius: 50%; background: #7c3aed; }
+`,
+                why: "the border takes the text colour instead of `#7c3aed`",
             },
         ],
     },
@@ -1011,8 +1018,8 @@ export const CSS_MODERN: readonly LevelContent[] = [
             {
                 kind: "p",
                 text: {
-                    en: "`light-dark(A, B)` returns A in a light colour scheme and B in a dark one. It needs `color-scheme: light dark` on an ancestor, and it follows any subtree that sets `color-scheme: dark`.",
-                    de: "`light-dark(A, B)` liefert A im hellen und B im dunklen Farbschema. Dafür braucht ein Vorfahre `color-scheme: light dark`, und es folgt jedem Teilbaum, der `color-scheme: dark` setzt.",
+                    en: "`light-dark(A, B)` returns A in a light colour scheme and B in a dark one. `color-scheme` decides which: with `light dark` on an ancestor it follows the user's setting, and a subtree with `color-scheme: dark` gets B.",
+                    de: "`light-dark(A, B)` liefert A im hellen und B im dunklen Farbschema. Welches gilt, entscheidet `color-scheme`: Mit `light dark` an einem Vorfahren folgt es der Einstellung des Nutzers, und ein Teilbaum mit `color-scheme: dark` bekommt B.",
                 },
             },
             {
@@ -1445,6 +1452,7 @@ export const CSS_MODERN_CAPSTONES: readonly LevelContent[] = [
                     { kind: "num", sel: ".callout", nth: 0, prop: "padding-left", value: 16 },
                     { kind: "num", sel: ".callout", nth: 0, prop: "margin-top", value: 16 },
                     { kind: "num", sel: ".callout", nth: 0, prop: "border-left-width", value: 4 },
+                    { kind: "style", sel: ".callout", nth: 0, prop: "border-left-color", is: "#7c3aed" },
                     { kind: "num", sel: "[dir=rtl] .callout", prop: "border-right-width", value: 4 },
                     { kind: "num", sel: "[dir=rtl] .callout", prop: "border-left-width", value: 0 },
                 ],
@@ -1483,6 +1491,17 @@ export const CSS_MODERN_CAPSTONES: readonly LevelContent[] = [
             {
                 css: "/* the theme (do not change its selectors) */\n@layer theme {\n  #post article a {\n    color: #2563eb;\n  }\n\n  #post .article {\n    padding: 16px;\n  }\n}\n\n/* your styles */\nbody {\n  margin: 0;\n}\n\n.headline {\n  margin: 0;\n  font-size: 6vw;\n}\n\n.callout {\n  background: #f5f3ff;\n  padding-inline: 16px;\n  margin-block: 16px;\n  border-inline-end: 4px solid #7c3aed;\n}\n\n.cta {\n  color: #db2777;\n}\n",
                 why: "no clamp; border on the inline end",
+            },
+            {
+                css: `/* the theme (do not change its selectors) */
+@layer theme { #post article a { color: #2563eb; } #post .article { padding: 16px; } }
+/* your styles */
+body { margin: 0; }
+.headline { margin: 0; font-size: clamp(28px, 6vw, 56px); }
+.callout { background: #f5f3ff; padding-inline: 16px; margin-block: 16px; border-inline-start: 4px solid; }
+.cta { color: #db2777; }
+`,
+                why: "the border takes the text colour instead of `#7c3aed`",
             },
         ],
     },

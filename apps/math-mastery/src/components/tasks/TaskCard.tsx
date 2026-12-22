@@ -61,6 +61,7 @@ const FORMAT_REASONS: ReadonlySet<string> = new Set([
     "not-literal",
     "not-integer",
     "not-fraction",
+    "not-decimal",
     "not-exact",
     "unit",
     "unknown-var",

@@ -283,8 +283,8 @@ error[E0599]: no method named §to_vec§ found for struct §Filter<I, P>§ in th
             {
                 type: "text",
                 text: L(
-                    "Real programs mix errors from several sources. The usual answers: an **enum** of your own with one variant per source, plus `impl From<SourceError> for MyError` so `?` converts automatically; or `Box<dyn std::error::Error>` as a catch-all when you only want to report. `main` itself may return `Result<(), E>`: an `Err` makes the program print it and exit with a failure code.",
-                    "Echte Programme mischen Fehler aus mehreren Quellen. Die üblichen Antworten: ein eigenes **Enum** mit einer Variante pro Quelle plus `impl From<QuellFehler> for MeinFehler`, damit `?` automatisch umwandelt; oder `Box<dyn std::error::Error>` als Sammelbecken, wenn du nur berichten willst. `main` selbst darf `Result<(), E>` zurückgeben: Ein `Err` lässt das Programm ihn ausgeben und mit Fehlercode enden.",
+                    'Real programs mix errors from several sources. The usual answers: an **enum** of your own with one variant per source, plus `impl From<SourceError> for MyError` so `?` converts automatically; or `Box<dyn std::error::Error>` as a catch-all when you only want to report (read it as "a box holding any kind of error"; `Box` and `dyn` come up again in Systems Rust). `main` itself may return `Result<(), E>`: an `Err` makes the program print it and exit with a failure code.',
+                    "Echte Programme mischen Fehler aus mehreren Quellen. Die üblichen Antworten: ein eigenes **Enum** mit einer Variante pro Quelle plus `impl From<QuellFehler> for MeinFehler`, damit `?` automatisch umwandelt; oder `Box<dyn std::error::Error>` als Sammelbecken, wenn du nur berichten willst (lies es als „eine Box mit irgendeiner Art von Fehler“; `Box` und `dyn` kommen in Systems-Rust wieder). `main` selbst darf `Result<(), E>` zurückgeben: Ein `Err` lässt das Programm ihn ausgeben und mit Fehlercode enden.",
                 ),
             },
             {
@@ -668,7 +668,9 @@ error[E0432]: unresolved import §std::HashMap§
  --> src/main.rs:1:5
   |
 1 | use std::HashMap;
-  |     ^^^^^^^^^^^^ no §HashMap§ in the root
+  |     ^^^^^-------
+  |          |
+  |          no §HashMap§ in the root
   |
 help: consider importing this struct instead
   |

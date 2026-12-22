@@ -7,7 +7,8 @@ import type { Goal, Localized } from "./types";
 
 /**
  * Goal builders for labs. Each one reads the live network (never the commands typed), so any
- * correct way of reaching the state counts. `ran` is the exception, for "look at" goals.
+ * correct way of reaching the state counts. `ran` is the exception, for "look at" goals: it sees
+ * only what worked, with abbreviations written out (`Network.executed`).
  */
 
 const g = (id: string, text: Localized, check: (network: Network) => boolean): Goal => ({ id, text, check });
@@ -38,9 +39,9 @@ export function refused(id: string, text: Localized, from: string, to: string, p
     return g(id, text, network => !canConnect(network, from, to, port));
 }
 
-/** A command matching `pattern` was typed on `device` (for "look at …" goals). */
+/** A command matching `pattern` worked on `device` (for "look at …" goals). */
 export function ran(id: string, text: Localized, device: string, pattern: RegExp): Goal {
-    return g(id, text, network => (network.history.get(device) ?? []).some(line => pattern.test(line.trim())));
+    return g(id, text, network => (network.executed.get(device) ?? []).some(line => pattern.test(line)));
 }
 
 export function hostnameIs(id: string, text: Localized, device: string, name: string): Goal {
@@ -137,19 +138,24 @@ export function hasRoute(id: string, text: Localized, device: string, cidr: stri
     );
 }
 
-export function dhcpAddress(id: string, text: Localized, host: string, inside?: string): Goal {
+export function dhcpAddress(id: string, text: Localized, host: string, inside?: string, server?: string): Goal {
     const net = inside ? parseCidr(inside) : null;
     return g(id, text, network => {
         const address = analyze(network).hostAddresses.get(host);
         if (!address || address.source !== "dhcp") return false;
+        if (server && analyze(network).leases.find(lease => lease.host === host)?.server !== server) return false;
         if (!net) return true;
         return ((address.ip & prefixToMask(net.prefix)) >>> 0) === net.ip;
     });
 }
 
-export function hostAddress(id: string, text: Localized, host: string, ip: string): Goal {
-    const want = parseIp(ip);
-    return g(id, text, network => analyze(network).hostAddresses.get(host)?.ip === want);
+/** The host has this address, mask and default gateway. */
+export function hostSettings(id: string, text: Localized, host: string, cidr: string, gateway: string): Goal {
+    const want = parseCidr(cidr)!;
+    return g(id, text, network => {
+        const address = analyze(network).hostAddresses.get(host);
+        return address?.ip === want.ip && address.mask === prefixToMask(want.prefix) && address.gateway === parseIp(gateway);
+    });
 }
 
 /** At least one NAT translation exists on `device` (traffic went through it). */

@@ -62,7 +62,7 @@ const github: Record<string, string> = {
     "gh.first-pull-request.story":
         "Lena will, dass der Versand ab 30 statt ab 50 Euro frei ist. In diesem Team pusht niemand direkt auf `main`: Jede Änderung läuft über einen Pull Request.",
     "gh.first-pull-request.learn":
-        "Ein Pull Request bittet darum, einen Branch in einen anderen zu mergen. Du pushst deinen Branch, öffnest den Request, das Team liest den Diff, und dann wird auf GitHub gemergt. `gh` ist GitHubs eigenes Kommandozeilenwerkzeug.",
+        "Ein Pull Request bittet darum, einen Branch in einen anderen zu mergen. Du pushst deinen Branch, öffnest den Request, das Team liest den Diff, und dann wird auf GitHub gemergt. `gh` ist GitHubs eigenes Kommandozeilenwerkzeug. `gh pr create` öffnet einen, `gh pr merge` mergt ihn.",
     "gh.first-pull-request.goal.change":
         "Setze die Grenze in `src/shipping.js` auf einem neuen Branch auf 30 und pushe ihn",
     "gh.first-pull-request.goal.open": "Öffne einen Pull Request in `main`",
@@ -81,7 +81,7 @@ const github: Record<string, string> = {
     "gh.review-feedback.story":
         "Du hast Pull Request #1 für Rabattcodes geöffnet. Lena hat ihn geprüft und bittet um eine Änderung. Ohne ihre Genehmigung kann nicht gemergt werden.",
     "gh.review-feedback.learn":
-        "Nach einem Review öffnest du keinen neuen Pull Request. Committe auf demselben Branch und pushe: Der offene Pull Request aktualisiert sich, und die Person schaut noch einmal.",
+        "Nach einem Review öffnest du keinen neuen Pull Request. Committe auf demselben Branch und pushe: Der offene Pull Request aktualisiert sich, und die Person schaut noch einmal. `gh pr view 1` zeigt, was gesagt wurde.",
     "gh.review-feedback.goal.fix": "Setze Lenas Wunsch um und pushe auf denselben Branch",
     "gh.review-feedback.goal.approval": "Hol dir Lenas Genehmigung",
     "gh.review-feedback.goal.merge": "Merge den Pull Request",
@@ -101,7 +101,7 @@ const github: Record<string, string> = {
         "Tom hat gemeldet, dass die Summe im Warenkorb falsch ist. Der Fehler steht im Issue-Tracker, also soll der Fix das Issue schließen.",
     "gh.issues.learn":
         "Schreibe `Closes #12` in einen Pull Request oder eine Commit-Nachricht. Sobald das in `main` landet, schließt GitHub das Issue und verlinkt beides. So sieht jeder, warum sich der Code geändert hat.",
-    "gh.issues.goal.read": "Lies das Issue",
+    "gh.issues.goal.read": "Lies das Issue mit `gh issue view`",
     "gh.issues.goal.fix": "Behebe den Fehler und merge ihn über einen Pull Request",
     "gh.issues.goal.closed": "Lass den Pull Request Issue #12 schließen",
     "gh.issues.hint1": "Such das Issue und lies es.",
@@ -121,8 +121,8 @@ const github: Record<string, string> = {
     "gh.review-teammate.story":
         "Tom hat Pull Request #7 geöffnet und bittet dich um ein Review. Die Checks sind grün. Das heißt noch nicht, dass der Code stimmt.",
     "gh.review-teammate.learn":
-        "Beim Review liest du den Diff und genehmigst oder bittest um Änderungen. Tests prüfen nur, woran jemand gedacht hat, also lies die Zeilen selbst.",
-    "gh.review-teammate.goal.read": "Lies den Diff",
+        'Beim Review liest du den Diff und genehmigst oder bittest um Änderungen. Tests prüfen nur, woran jemand gedacht hat, also lies die Zeilen selbst. Mit `gh pr review` gibst du dein Urteil ab: `--approve` oder `--request-changes --body "..."`.',
+    "gh.review-teammate.goal.read": "Lies den Diff mit `gh pr diff`",
     "gh.review-teammate.goal.request": "Bitte um Änderungen und sag, was falsch ist",
     "gh.review-teammate.goal.approve": "Genehmige, sobald Tom es behoben hat",
     "gh.review-teammate.goal.merge": "Merge ihn",
@@ -170,7 +170,7 @@ const github: Record<string, string> = {
         "Dein Pull Request „Show prices with tax“ hat einen roten Check, und `main` nimmt nur grüne an.",
     "gh.red-build.learn":
         "Lies das Log, bevor du rätst. `gh run view --log-failed` zeigt nur die fehlgeschlagenen Schritte. Pushe den Fix auf denselben Branch, dann laufen die Checks erneut.",
-    "gh.red-build.goal.log": "Lies das Log des fehlgeschlagenen Schritts",
+    "gh.red-build.goal.log": "Lies das Log des fehlgeschlagenen Schritts mit `gh run view --log-failed`",
     "gh.red-build.goal.green": "Mach die Checks grün",
     "gh.red-build.goal.merge": "Merge den Pull Request",
     "gh.red-build.hint1": "Welcher Check ist rot?",
@@ -207,9 +207,9 @@ const github: Record<string, string> = {
 
     "gh.jobs.title": "Erst bauen, dann ausliefern",
     "gh.jobs.story":
-        "Die Tests sind grün. Jetzt soll der Shop automatisch gebaut und ausgeliefert werden, aber nur von `main` und nur nach den Tests.",
+        "Die Tests sind grün. Jetzt soll der Shop automatisch gebaut und ausgeliefert werden, aber nur von `main` und nur nach den Tests. Gebaut wird der Shop mit `npm run build` nach `dist/`, ausgeliefert mit `./scripts/deploy.sh`.",
     "gh.jobs.learn":
-        "Jobs laufen parallel, außer `needs` ordnet sie. Jeder Job hat seine eigene Maschine, deshalb wird der Build als Artefakt weitergereicht. `if` hält das Deployment von Pull Requests fern.",
+        "Jobs laufen parallel, außer `needs` ordnet sie. Jeder Job hat seine eigene Maschine, deshalb wird der Build als Artefakt weitergereicht. `if` hält das Deployment von Pull Requests fern. `actions/upload-artifact` speichert es, `actions/download-artifact` holt es.",
     "gh.jobs.goal.build": "Füge einen Build-Job hinzu, der nach den Tests läuft",
     "gh.jobs.goal.guard": "Füge nach dem Build einen Deploy-Job hinzu, der nur auf `main` läuft",
     "gh.jobs.goal.green": "Liefere erfolgreich von `main` aus",
@@ -222,7 +222,7 @@ const github: Record<string, string> = {
     "gh.secrets.story":
         "Jemand hat das Deploy-Token direkt in den Workflow geschrieben. Das Team hat es gesperrt, deshalb schlägt das Deployment fehl. Das neue Token ist `shp_live_q7m4x9`. Es darf nie im Repository auftauchen.",
     "gh.secrets.learn":
-        "Speichere es als Repository-Secret und lies es mit `${{ secrets.NAME }}`. GitHub maskiert es in Logs. Gib dem Job nur die Rechte, die er braucht. Ein einmal committetes Token muss gesperrt werden: Die Zeile zu löschen reicht nicht.",
+        'Speichere es als Repository-Secret und lies es mit `${{ secrets.NAME }}`. GitHub maskiert es in Logs. Gib dem Job nur die Rechte, die er braucht. Ein einmal committetes Token muss gesperrt werden: Die Zeile zu löschen reicht nicht. Im Terminal: `gh secret set NAME --body "..."`.',
     "gh.secrets.goal.secret": "Speichere das neue Token als Secret `DEPLOY_TOKEN`",
     "gh.secrets.goal.clean": "Lass den Workflow das Secret statt des alten Tokens lesen",
     "gh.secrets.goal.green": "Liefere erfolgreich von `main` aus",
@@ -237,7 +237,7 @@ const github: Record<string, string> = {
     "gh.release.title": "Ein Release veröffentlichen",
     "gh.release.story": "Version 1.0 ist fertig. Ein gepushter Tag soll das Release von allein erstellen.",
     "gh.release.learn":
-        "Ein Workflow kann bei Tags starten. Für ein Release braucht er `contents: write`, und `gh` braucht ein Token in `GH_TOKEN`. `github.token` wird für jeden Lauf neu erzeugt.",
+        'Ein Workflow kann bei Tags starten. Für ein Release braucht er `contents: write`, und `gh` braucht ein Token in `GH_TOKEN`. `github.token` wird für jeden Lauf neu erzeugt. Der Schritt ist `gh release create "$GITHUB_REF_NAME" --generate-notes`: Die Variable enthält den Tag.',
     "gh.release.goal.file": "Füge einen Workflow hinzu, der bei Tags wie `v1.0.0` läuft, nicht bei normalen Pushes",
     "gh.release.goal.tag": "Erstelle den Tag `v1.0.0` und pushe ihn",
     "gh.release.goal.release": "Lass den Workflow das Release veröffentlichen",

@@ -30,6 +30,7 @@ const CASES: Record<string, { pass?: string[][]; fail: string[][]; hiddenOnly?: 
         pass: [["SELECT name, stock FROM products WHERE stock > 10 AND category = 'Game' ORDER BY name;"]],
         fail: [
             ["SELECT name, stock FROM products WHERE stock > 10;"],
+            ["SELECT name, stock FROM products WHERE category = 'Game' AND stock >= 10;"],
             ["SELECT name FROM products WHERE category = 'Game' AND stock > 10;"],
         ],
         hiddenOnly: [["SELECT name, stock FROM products WHERE id IN (1, 4, 10);"]],
@@ -52,6 +53,7 @@ const CASES: Record<string, { pass?: string[][]; fail: string[][]; hiddenOnly?: 
         fail: [
             ["SELECT name, price FROM products WHERE price > 20 AND price < 40;"],
             ["SELECT name, price FROM products WHERE price > 20 AND price <= 40;"],
+            ["SELECT name, price FROM products WHERE price >= 20 AND price < 40;"],
         ],
         hiddenOnly: [["SELECT name, price FROM products WHERE id IN (1, 4, 6, 11, 12);"]],
     },
@@ -234,6 +236,9 @@ HAVING SUM(i.quantity * i.unit_price) > (SELECT AVG(t) FROM (SELECT SUM(i2.quant
                 "INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';",
             ],
             ["DELETE FROM orders WHERE status = 'pending' AND ordered_at < '2026-02-26';"],
+            [
+                "BEGIN; INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending' AND ordered_at <= '2026-02-26'; DELETE FROM orders WHERE status = 'pending' AND ordered_at <= '2026-02-26'; COMMIT;",
+            ],
             [
                 "BEGIN; INSERT INTO archived_orders SELECT * FROM orders WHERE status = 'pending'; DELETE FROM orders WHERE status = 'pending'; COMMIT;",
             ],

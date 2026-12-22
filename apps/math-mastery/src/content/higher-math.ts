@@ -26,6 +26,17 @@ const lead = (value: number): string => (value === 1 ? "" : value === -1 ? "-" :
 /** The same for a later term: "+ ", "- ", "+ 3", "- 3". */
 const more = (value: number): string => (Math.abs(value) === 1 ? (value < 0 ? "- " : "+ ") : signed(value));
 
+/** A fraction answer; when its decimals never end (thirds, sixths ...), a rounded one counts too. */
+function exactOrRounded(answer: string) {
+    const q = Number(answer.split("/")[1] ?? 1);
+    const rounds = 1000 % q !== 0;
+    return {
+        field: { answer, ...(rounds && { tol: 0.00051 }) },
+        en: rounds ? " Give a fraction or round to three decimals." : "",
+        de: rounds ? " Gib einen Bruch an oder runde auf drei Nachkommastellen." : "",
+    };
+}
+
 /** 1st, 2nd, 3rd, 4th, 11th, 21st ... */
 function ordinal(n: number): string {
     const tens = n % 100;
@@ -54,15 +65,19 @@ export const HIGHER_MATH: readonly Level[] = [
             {
                 type: "table",
                 head: ["$A$", "$B$", "$A \\land B$", "$A \\lor B$", "$A \\Rightarrow B$", "$A \\Leftrightarrow B$"],
-                rows: [
-                    ["w", "w", "w", "w", "w", "w"],
-                    ["w", "f", "f", "w", "f", "f"],
-                    ["f", "w", "f", "w", "w", "f"],
-                    ["f", "f", "f", "f", "w", "w"],
-                ],
+                rows: (["wwwwww", "wffwff", "fwfwwf", "ffffww"] as const).map(row =>
+                    [...row].map(cell => (cell === "w" ? L("t", "w") : "f")),
+                ),
                 caption: L(
-                    "Truth table (w = true, f = false). An implication is only false when a true premise leads to a false conclusion.",
+                    "Truth table (t = true, f = false). An implication is only false when a true premise leads to a false conclusion.",
                     "Wahrheitstafel (w = wahr, f = falsch). Eine Implikation ist nur falsch, wenn aus Wahrem Falsches folgt.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Read $\\neg A$ as “not A”, $A \\land B$ as “A and B”, $A \\lor B$ as “A or B (or both)”, $A \\Rightarrow B$ as “if A then B” and $A \\Leftrightarrow B$ as “A exactly when B”.",
+                    "$\\neg A$ heißt „nicht A“, $A \\land B$ „A und B“, $A \\lor B$ „A oder B (oder beides)“, $A \\Rightarrow B$ „wenn A, dann B“ und $A \\Leftrightarrow B$ „A genau dann, wenn B“.",
                 ),
             },
             {
@@ -75,6 +90,13 @@ export const HIGHER_MATH: readonly Level[] = [
             {
                 type: "text",
                 text: L(
+                    "$x \\in A$ means that $x$ is an element of $A$, and $|A|$ is the number of elements. Counting both sets counts the common part twice: $|A \\cup B| = |A| + |B| - |A \\cap B|$.",
+                    "$x \\in A$ heißt, dass $x$ ein Element von $A$ ist, und $|A|$ ist die Anzahl der Elemente. Zählt man beide Mengen, zählt man den gemeinsamen Teil doppelt: $|A \\cup B| = |A| + |B| - |A \\cap B|$.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
                     'Quantifiers: $\\forall$ "for all", $\\exists$ "there is". Negating swaps them: $\\neg(\\forall x: P(x)) \\iff \\exists x: \\neg P(x)$.',
                     "Quantoren: $\\forall$ „für alle“, $\\exists$ „es gibt“. Beim Verneinen tauschen sie: $\\neg(\\forall x: P(x)) \\iff \\exists x: \\neg P(x)$.",
                 ),
@@ -82,10 +104,12 @@ export const HIGHER_MATH: readonly Level[] = [
         ],
         tasks: [
             gen("intersection", rng => {
-                const a = [...new Set(Array.from({ length: 5 }, () => rng.int(1, 12)))];
-                const b = [...new Set(Array.from({ length: 5 }, () => rng.int(1, 12)))];
+                const draw = () => [...new Set(Array.from({ length: 5 }, () => rng.int(1, 12)))];
                 const op = rng.pick(["cap", "setminus"] as const);
-                const result = op === "cap" ? a.filter(x => b.includes(x)) : a.filter(x => !b.includes(x));
+                const combine = (a: number[], b: number[]) => a.filter(x => b.includes(x) === (op === "cap"));
+                let [a, b] = [draw(), draw()];
+                while (combine(a, b).length === 0) [a, b] = [draw(), draw()];
+                const result = combine(a, b);
                 return {
                     kind: "set",
                     prompt: L(
@@ -197,6 +221,13 @@ export const HIGHER_MATH: readonly Level[] = [
                 ),
             },
             {
+                type: "text",
+                text: L(
+                    "The sum sign is short for a long sum: $\\sum_{k=1}^{n} k = 1 + 2 + \\ldots + n$. A **direct proof** starts from what is given and argues step by step to the claim.",
+                    "Das Summenzeichen kürzt eine lange Summe ab: $\\sum_{k=1}^{n} k = 1 + 2 + \\ldots + n$. Ein **direkter Beweis** geht vom Gegebenen aus und folgert Schritt für Schritt die Behauptung.",
+                ),
+            },
+            {
                 type: "example",
                 title: L("$1 + 2 + \\ldots + n = \\frac{n(n + 1)}{2}$", "$1 + 2 + \\ldots + n = \\frac{n(n + 1)}{2}$"),
                 steps: [
@@ -284,8 +315,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 const cases = [
                     { en: "$\\sqrt{2}$ is irrational", de: "$\\sqrt{2}$ ist irrational", m: "c" },
                     {
-                        en: "$n^3 - n$ is divisible by 3 for every $n \\in \\mathbb{N}$",
-                        de: "$n^3 - n$ ist für jedes $n \\in \\mathbb{N}$ durch 3 teilbar",
+                        en: "$(1 + x)^n \\ge 1 + nx$ for $x \\ge -1$ and every $n \\in \\mathbb{N}$ (Bernoulli)",
+                        de: "$(1 + x)^n \\ge 1 + nx$ für $x \\ge -1$ und jedes $n \\in \\mathbb{N}$ (Bernoulli)",
                         m: "i",
                     },
                     {
@@ -347,6 +378,13 @@ export const HIGHER_MATH: readonly Level[] = [
                     "(a + bi)(c + di) = (ac - bd) + (ad + bc)i",
                     "|z| = \\sqrt{a^2 + b^2} \\qquad \\bar{z} = a - bi \\qquad z = r e^{i\\varphi}",
                 ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "$\\bar{z}$ is the **conjugate** of $z$, and $|z|$ is its **modulus**, the distance from $0$. To divide, multiply top and bottom by the conjugate of the denominator.",
+                    "$\\bar{z}$ ist die **Konjugierte** von $z$, und $|z|$ ist der **Betrag**, der Abstand von $0$. Zum Dividieren erweiterst du mit dem konjugierten Nenner.",
+                ),
             },
             {
                 type: "figure",
@@ -507,22 +545,48 @@ export const HIGHER_MATH: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "A series $\\sum a_k$ converges when its partial sums do. Necessary: $a_k \\to 0$. Not sufficient: the harmonic series $\\sum \\frac{1}{k}$ diverges, although $\\frac{1}{k} \\to 0$.",
-                    "Eine Reihe $\\sum a_k$ konvergiert, wenn ihre Partialsummen konvergieren. Notwendig: $a_k \\to 0$. Nicht hinreichend: Die harmonische Reihe $\\sum \\frac{1}{k}$ divergiert, obwohl $\\frac{1}{k} \\to 0$.",
+                    "A series $\\sum a_k$ converges when its partial sums (the sums of the first $n$ terms) do. Necessary: $a_k \\to 0$. Not sufficient: the harmonic series $\\sum \\frac{1}{k}$ diverges, although $\\frac{1}{k} \\to 0$.",
+                    "Eine Reihe $\\sum a_k$ konvergiert, wenn ihre Partialsummen (die Summen der ersten $n$ Glieder) konvergieren. Notwendig: $a_k \\to 0$. Nicht hinreichend: Die harmonische Reihe $\\sum \\frac{1}{k}$ divergiert, obwohl $\\frac{1}{k} \\to 0$.",
                 ),
             },
             {
                 type: "table",
                 head: [L("Test", "Kriterium"), L("Rule", "Regel")],
                 rows: [
-                    [L("geometric", "geometrisch"), "$\\sum q^k$ " + "konv. $\\iff |q| < 1$"],
-                    [L("ratio test", "Quotientenkriterium"), "$\\lim \\left|\\frac{a_{k+1}}{a_k}\\right| < 1$"],
-                    [L("p-series", "p-Reihe"), "$\\sum \\frac{1}{k^p}$ konv. $\\iff p > 1$"],
+                    [
+                        L("geometric", "geometrisch"),
+                        L("$\\sum q^k$ converges $\\iff |q| < 1$", "$\\sum q^k$ konvergiert $\\iff |q| < 1$"),
+                    ],
+                    [
+                        L("ratio test", "Quotientenkriterium"),
+                        L(
+                            "$\\lim \\left|\\frac{a_{k+1}}{a_k}\\right| < 1$: converges, $> 1$: diverges",
+                            "$\\lim \\left|\\frac{a_{k+1}}{a_k}\\right| < 1$: konvergiert, $> 1$: divergiert",
+                        ),
+                    ],
+                    [
+                        L("p-series", "p-Reihe"),
+                        L(
+                            "$\\sum \\frac{1}{k^p}$ converges $\\iff p > 1$",
+                            "$\\sum \\frac{1}{k^p}$ konvergiert $\\iff p > 1$",
+                        ),
+                    ],
                     [
                         L("Leibniz", "Leibniz"),
-                        L("alternating, $|a_k| \\downarrow 0$", "alternierend, $|a_k| \\downarrow 0$"),
+                        L(
+                            "alternating and $|a_k| \\downarrow 0$: converges",
+                            "alternierend und $|a_k| \\downarrow 0$: konvergiert",
+                        ),
                     ],
                 ],
+            },
+            {
+                type: "math",
+                tex: "\\sum_{k=0}^{\\infty} q^k = \\frac{1}{1 - q} \\quad (|q| < 1)",
+                caption: L(
+                    "In general a geometric series is its first term divided by $1 - q$.",
+                    "Allgemein ist eine geometrische Reihe: erstes Glied geteilt durch $1 - q$.",
+                ),
             },
             {
                 type: "math",
@@ -627,13 +691,14 @@ export const HIGHER_MATH: readonly Level[] = [
                     [-1, 3],
                 ] as [number, number][]);
                 const start = rng.int(0, 2);
+                const value = exactOrRounded(fracInput(p ** start * q, q ** start * (q - p)));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\sum_{k=${start}}^{\\infty} \\left(${fracTex(p, q)}\\right)^k$.`,
-                        `Berechne $\\sum_{k=${start}}^{\\infty} \\left(${fracTex(p, q)}\\right)^k$.`,
+                        `Calculate $\\sum_{k=${start}}^{\\infty} \\left(${fracTex(p, q)}\\right)^k$.${value.en}`,
+                        `Berechne $\\sum_{k=${start}}^{\\infty} \\left(${fracTex(p, q)}\\right)^k$.${value.de}`,
                     ),
-                    fields: [{ answer: fracInput(p ** start * q, q ** start * (q - p)) }],
+                    fields: [value.field],
                     explain: L(
                         `The sum is the first term divided by $1 - q$. First term: $\\left(${fracTex(p, q)}\\right)^{${start}} = ${fracTex(p ** start, q ** start)}$. And $1 - ${p < 0 ? `\\left(${fracTex(p, q)}\\right)` : fracTex(p, q)} = ${fracTex(q - p, q)}$. Together: $${fracTex(p ** start * q, q ** start * (q - p))}$`,
                         `Die Summe ist das erste Glied geteilt durch $1 - q$. Erstes Glied: $\\left(${fracTex(p, q)}\\right)^{${start}} = ${fracTex(p ** start, q ** start)}$. Und $1 - ${p < 0 ? `\\left(${fracTex(p, q)}\\right)` : fracTex(p, q)} = ${fracTex(q - p, q)}$. Zusammen: $${fracTex(p ** start * q, q ** start * (q - p))}$`,
@@ -642,13 +707,14 @@ export const HIGHER_MATH: readonly Level[] = [
             }),
             gen("telescoping", rng => {
                 const n = rng.int(5, 99);
+                const value = exactOrRounded(fracInput(n, n + 1));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate the partial sum $\\sum_{k=1}^{${n}} \\frac{1}{k(k+1)}$.`,
-                        `Berechne die Partialsumme $\\sum_{k=1}^{${n}} \\frac{1}{k(k+1)}$.`,
+                        `Calculate the partial sum $\\sum_{k=1}^{${n}} \\frac{1}{k(k+1)}$.${value.en}`,
+                        `Berechne die Partialsumme $\\sum_{k=1}^{${n}} \\frac{1}{k(k+1)}$.${value.de}`,
                     ),
-                    fields: [{ answer: fracInput(n, n + 1) }],
+                    fields: [value.field],
                     explain: L(
                         `Telescoping: $1 - \\frac{1}{${n + 1}} = ${fracTex(n, n + 1)}$`,
                         `Teleskopsumme: $1 - \\frac{1}{${n + 1}} = ${fracTex(n, n + 1)}$`,
@@ -680,7 +746,14 @@ export const HIGHER_MATH: readonly Level[] = [
             "Funktionen durch Polynome aus Ableitungen annähern.",
         ),
         lesson: [
-            { type: "math", tex: "T_n(x) = \\sum_{k=0}^{n} \\frac{f^{(k)}(a)}{k!}(x - a)^k" },
+            {
+                type: "math",
+                tex: "T_n(x) = \\sum_{k=0}^{n} \\frac{f^{(k)}(a)}{k!}(x - a)^k",
+                caption: L(
+                    "$f^{(k)}$ is the $k$-th derivative and $k! = 1 \\cdot 2 \\cdot \\ldots \\cdot k$, with $0! = 1$.",
+                    "$f^{(k)}$ ist die $k$-te Ableitung und $k! = 1 \\cdot 2 \\cdot \\ldots \\cdot k$, mit $0! = 1$.",
+                ),
+            },
             {
                 type: "math",
                 tex: [
@@ -753,8 +826,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the coefficient of $x^{${fn.k}}$ in the Taylor series of $${fn.tex}$ at 0?`,
-                        `Wie lautet der Koeffizient von $x^{${fn.k}}$ in der Taylorreihe von $${fn.tex}$ bei 0?`,
+                        `What is the coefficient of $x^{${fn.k}}$ in the Taylor series of $${fn.tex}$ at 0? Enter a fraction or a whole number.`,
+                        `Wie lautet der Koeffizient von $x^{${fn.k}}$ in der Taylorreihe von $${fn.tex}$ bei 0? Gib einen Bruch oder eine ganze Zahl an.`,
                     ),
                     fields: [{ answer: fn.c, form: "fraction" }],
                     explain: L(
@@ -841,8 +914,8 @@ export const HIGHER_MATH: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Critical points: $\\nabla f = \\vec{0}$. The Hessian decides: $\\det H > 0$ and $f_{xx} > 0$ minimum, $f_{xx} < 0$ maximum; $\\det H < 0$ saddle.",
-                    "Kritische Punkte: $\\nabla f = \\vec{0}$. Die Hesse-Matrix entscheidet: $\\det H > 0$ und $f_{xx} > 0$ Minimum, $f_{xx} < 0$ Maximum; $\\det H < 0$ Sattelpunkt.",
+                    "Critical points: $\\nabla f = \\vec{0}$. The **Hessian** $H = \\begin{pmatrix} f_{xx} & f_{xy} \\\\ f_{yx} & f_{yy} \\end{pmatrix}$ of second derivatives decides: $\\det H > 0$ and $f_{xx} > 0$ minimum, $f_{xx} < 0$ maximum; $\\det H < 0$ saddle.",
+                    "Kritische Punkte: $\\nabla f = \\vec{0}$. Die **Hesse-Matrix** $H = \\begin{pmatrix} f_{xx} & f_{xy} \\\\ f_{yx} & f_{yy} \\end{pmatrix}$ der zweiten Ableitungen entscheidet: $\\det H > 0$ und $f_{xx} > 0$ Minimum, $f_{xx} < 0$ Maximum; $\\det H < 0$ Sattelpunkt.",
                 ),
             },
         ],
@@ -979,13 +1052,14 @@ export const HIGHER_MATH: readonly Level[] = [
             gen("product", rng => {
                 const a = rng.int(1, 3);
                 const b = rng.int(1, 3);
+                const value = exactOrRounded(fracInput(a * a * b * b * b, 6));
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_0^{${a}} \\int_0^{${b}} x y^2\\,dy\\,dx$.`,
-                        `Berechne $\\int_0^{${a}} \\int_0^{${b}} x y^2\\,dy\\,dx$.`,
+                        `Calculate $\\int_0^{${a}} \\int_0^{${b}} x y^2\\,dy\\,dx$.${value.en}`,
+                        `Berechne $\\int_0^{${a}} \\int_0^{${b}} x y^2\\,dy\\,dx$.${value.de}`,
                     ),
-                    fields: [{ answer: fracInput(a * a * b * b * b, 6) }],
+                    fields: [value.field],
                     explain: L(
                         `$\\int_0^{${a}} x\\,dx \\cdot \\int_0^{${b}} y^2\\,dy = ${fracTex(a * a, 2)} \\cdot ${fracTex(b ** 3, 3)} = ${fracTex(a * a * b ** 3, 6)}$`,
                         `$\\int_0^{${a}} x\\,dx \\cdot \\int_0^{${b}} y^2\\,dy = ${fracTex(a * a, 2)} \\cdot ${fracTex(b ** 3, 3)} = ${fracTex(a * a * b ** 3, 6)}$`,
@@ -1044,6 +1118,13 @@ export const HIGHER_MATH: readonly Level[] = [
                 text: L(
                     "**Separation of variables** for $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. The linear equation $y'' + \\omega^2 y = 0$ has the oscillations $y = A\\cos(\\omega x) + B\\sin(\\omega x)$.",
                     "**Trennung der Variablen** für $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. Die lineare Gleichung $y'' + \\omega^2 y = 0$ hat die Schwingungen $y = A\\cos(\\omega x) + B\\sin(\\omega x)$ als Lösungen.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "**Euler's method** approximates a solution in small steps of length $h$: take the slope the equation gives at the current point and follow it, $y_{n+1} = y_n + h \\cdot y'_n$.",
+                    "Das **Euler-Verfahren** nähert eine Lösung in kleinen Schritten der Länge $h$ an: Man nimmt die Steigung, die die Gleichung am aktuellen Punkt vorgibt, und folgt ihr, $y_{n+1} = y_n + h \\cdot y'_n$.",
                 ),
             },
             {
@@ -1171,6 +1252,13 @@ export const HIGHER_MATH: readonly Level[] = [
                 ),
             },
             {
+                type: "text",
+                text: L(
+                    "The **z-score** $z = \\frac{x - \\mu}{\\sigma}$ says how many standard deviations $x$ lies above (or, if negative, below) the mean.",
+                    "Der **z-Wert** $z = \\frac{x - \\mu}{\\sigma}$ sagt, um wie viele Standardabweichungen $x$ über (bei negativem Wert: unter) dem Mittelwert liegt.",
+                ),
+            },
+            {
                 type: "explore",
                 expr: "1/(s*sqrt(2*pi))*e^(-(x - m)^2/(2*s^2))",
                 sliders: [
@@ -1246,8 +1334,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$f(x) = c \\cdot x$ on $[0, ${b}]$ (and 0 elsewhere) is a density. What is $c$?`,
-                        `$f(x) = c \\cdot x$ auf $[0, ${b}]$ (sonst 0) ist eine Dichte. Wie groß ist $c$?`,
+                        `$f(x) = c \\cdot x$ on $[0, ${b}]$ (and 0 elsewhere) is a density. What is $c$? Enter a fraction.`,
+                        `$f(x) = c \\cdot x$ auf $[0, ${b}]$ (sonst 0) ist eine Dichte. Wie groß ist $c$? Gib einen Bruch an.`,
                     ),
                     fields: [{ label: "$c =$", answer: fracInput(2, b * b), form: "fraction" }],
                     explain: L(
@@ -1276,6 +1364,13 @@ export const HIGHER_MATH: readonly Level[] = [
                 ),
             },
             {
+                type: "text",
+                text: L(
+                    "**Bisection** is slower but safe: if a continuous $f$ has different signs at $a$ and $b$, a zero lies in between. Evaluate at the midpoint and keep the half where the sign still changes.",
+                    "Die **Bisektion** ist langsamer, aber sicher: Hat ein stetiges $f$ bei $a$ und $b$ verschiedene Vorzeichen, liegt dazwischen eine Nullstelle. Werte in der Mitte aus und behalte die Hälfte, in der das Vorzeichen noch wechselt.",
+                ),
+            },
+            {
                 type: "explore",
                 expr: "(a^2 - 2) + 2*a*(x - a)",
                 sliders: [{ name: "a", min: 1, max: 3, step: 0.25, value: 2 }],
@@ -1295,13 +1390,14 @@ export const HIGHER_MATH: readonly Level[] = [
                 const c = rng.pick([2, 3, 5, 7, 10]);
                 const x0 = rng.int(1, 4);
                 const x1 = x0 - (x0 * x0 - c) / (2 * x0);
+                const value = exactOrRounded(fracInput(x0 * x0 + c, 2 * x0));
                 return {
                     kind: "number",
                     prompt: L(
-                        `One Newton step for $f(x) = x^2 - ${c}$ from $x_0 = ${x0}$: what is $x_1$?`,
-                        `Ein Newton-Schritt für $f(x) = x^2 - ${c}$ ab $x_0 = ${x0}$: Wie groß ist $x_1$?`,
+                        `One Newton step for $f(x) = x^2 - ${c}$ from $x_0 = ${x0}$: what is $x_1$?${value.en}`,
+                        `Ein Newton-Schritt für $f(x) = x^2 - ${c}$ ab $x_0 = ${x0}$: Wie groß ist $x_1$?${value.de}`,
                     ),
-                    fields: [{ label: "$x_1 =$", answer: fracInput(x0 * x0 + c, 2 * x0) }],
+                    fields: [{ label: "$x_1 =$", ...value.field }],
                     explain: L(
                         `$${x0} - \\frac{${x0 * x0 - c}}{${2 * x0}} = ${fracTex(x0 * x0 + c, 2 * x0)} \\approx ${num(round(x1, 4))}$`,
                         `$${x0} - \\frac{${x0 * x0 - c}}{${2 * x0}} = ${fracTex(x0 * x0 + c, 2 * x0)} \\approx ${num(round(x1, 4))}$`,

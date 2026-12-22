@@ -69,10 +69,10 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Four switches drive a DC motor both ways. Never close both switches of one side.", "Vier Schalter treiben einen Gleichstrommotor in beide Richtungen. Nie beide Schalter einer Seite schließen."),
                 parts: [
                     ["S1 + S4", L("Forward", "Vorwärts")],
-                    ["S2 + S3", L("Reverse", "Rückwärts")],
-                    ["S3 + S4 (both low)", L("Brake: motor terminals shorted", "Bremsen: Motoranschlüsse kurzgeschlossen")],
+                    ["S3 + S2", L("Reverse", "Rückwärts")],
+                    ["S2 + S4", L("Brake: both low switches, motor terminals shorted", "Bremsen: beide unteren Schalter, Motoranschlüsse kurzgeschlossen")],
                     ["all open", L("Coast: the motor spins down freely", "Auslaufen: Motor dreht frei aus")],
-                    ["S1 + S3", L("Shoot-through: short circuit!", "Shoot-through: Kurzschluss!")],
+                    ["S1 + S2, S3 + S4", L("Shoot-through: short circuit!", "Shoot-through: Kurzschluss!")],
                 ],
                 examples: [["IN1 = HIGH, IN2 = LOW → forward", L("Typical driver inputs (L298N, DRV8833)", "Typische Treibereingänge (L298N, DRV8833)")]],
             },

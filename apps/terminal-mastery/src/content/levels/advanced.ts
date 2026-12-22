@@ -1,4 +1,4 @@
-import { exists, mode, names, text, textIs } from "~/engine/checks";
+import { exists, mode, names, text } from "~/engine/checks";
 import { loc, type HomeFs, type Level } from "../types";
 
 const LOG = [
@@ -84,7 +84,7 @@ export const ADVANCED: readonly Level[] = [
             "`uniq` fasst nur *benachbarte* gleiche Zeilen zusammen, also zuerst sortieren. `uniq -c` setzt die Anzahl vor jede Zeile.",
         ),
         fs: { "fruit.txt": FRUIT },
-        goal: { kind: "output", solution: "sort fruit.txt | uniq -c", variants: [{ "fruit.txt": "x\ny\nx\nz\nz\nz\n" }] },
+        goal: { kind: "output", solution: "sort fruit.txt | uniq -c", sortLines: true, variants: [{ "fruit.txt": "x\ny\nx\nz\nz\nz\n" }] },
         mustUse: ["sort", "uniq"],
         hints: [
             loc("`uniq` needs sorted input.", "`uniq` braucht sortierte Eingabe."),
@@ -377,7 +377,7 @@ export const ADVANCED: readonly Level[] = [
         fs: { "notes.txt": "hi\n" },
         goal: {
             kind: "state",
-            check: s => textIs(s, "errors.txt", "ls: cannot access 'missing-folder': No such file or directory"),
+            check: s => /^ls: cannot access '(\.\/)?missing-folder\/?': No such file or directory$/.test((text(s, "errors.txt") ?? "").trim()),
             solution: ["ls missing-folder 2> errors.txt"],
         },
         mustUse: ["ls"],
@@ -506,7 +506,11 @@ export const ADVANCED: readonly Level[] = [
             "`diff A B` listet die Unterschiede. Zeilen mit `<` stehen nur in A, mit `>` nur in B. `diff -u` ergänzt Kontext wie Git.",
         ),
         fs: { "old.conf": "port=80\nmode=dev\nlog=on\n", "new.conf": "port=80\nmode=prod\nlog=on\n" },
-        goal: { kind: "output", solution: "diff old.conf new.conf" },
+        goal: {
+            kind: "output",
+            solution: "diff old.conf new.conf",
+            alternatives: ["diff -u old.conf new.conf", "diff new.conf old.conf", "diff -u new.conf old.conf"],
+        },
         mustUse: ["diff"],
         hints: [loc("`diff FILE1 FILE2`", "`diff DATEI1 DATEI2`")],
     },

@@ -1,4 +1,4 @@
-import { exists, inCwd, isDir, mode, text } from "~/engine/checks";
+import { exists, inCwd, isDir, mode, running, text } from "~/engine/checks";
 import { loc, type Level } from "../types";
 
 function task(
@@ -101,7 +101,7 @@ const PRO_EXAM: readonly Level[] = [
         procs: PROCS,
         goal: {
             kind: "state",
-            check: s => !s.world.procs.some(p => p.cmd.includes("backup.py")) && s.world.procs.some(p => p.pid === 3102) && s.world.procs.some(p => p.pid === 3201),
+            check: s => !running(s, 3101) && [3102, 3201, 3202].every(pid => running(s, pid)),
             solution: ["kill 3101"],
         },
     }),
@@ -110,7 +110,7 @@ const PRO_EXAM: readonly Level[] = [
         procs: PROCS,
         goal: {
             kind: "state",
-            check: s => !s.world.procs.some(p => p.cmd.startsWith("crawler")) && s.world.procs.some(p => p.pid === 3101),
+            check: s => !s.world.procs.some(p => p.cmd.startsWith("crawler")) && [3101, 3102].every(pid => running(s, pid)),
             solution: ["pkill crawler"],
         },
         mustUse: ["pkill"],
@@ -138,7 +138,7 @@ const PRO_EXAM: readonly Level[] = [
             cases: [
                 { args: ["error", "log.txt"], stdout: "2" },
                 { args: ["ok", "log.txt"], stdout: "3" },
-                { args: ["b", "words.txt"], files: { "words.txt": "abc\nxyz\n" }, stdout: "1" },
+                { args: ["b", "words.txt"], files: { "words.txt": "a b c\nxyz\n" }, stdout: "1" },
             ],
             solution: { content: '#!/bin/bash\ngrep -c "$1" "$2"\n', mode: 0o755 },
         },

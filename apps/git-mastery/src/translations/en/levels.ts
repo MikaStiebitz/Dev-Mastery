@@ -263,14 +263,14 @@ const levels = {
     "files.level3.objective1": "Remove a file from both the working directory and the index",
     "files.level3.hint1": "Use the `git rm <file>` command",
     "files.level3.hint2": "This removes the file from Git and also deletes it from your working directory",
-    "files.level3.requirement1.description": "Remove a file using Git",
+    "files.level3.requirement1.description": "Remove temp.txt using Git",
     "files.level3.requirement1.success": "Well done! You've removed the file from Git and your working directory.",
     "files.level3.story.title": "Cleaning Up",
     "files.level3.story.narrative":
         '"I see you\'ve been making good progress," says Alex as he reviews your work. "But I notice there are some temporary files or drafts we don\'t need anymore. We should clean up the repository."\n\nHe explains: "When you want to remove files that are tracked by Git, you should use `git rm` rather than just deleting them manually. This ensures Git properly tracks the deletion."',
     "files.level3.story.realWorldContext":
         "Keeping repositories clean by removing unnecessary files is a best practice. The `git rm` command ensures Git tracks the file deletion.",
-    "files.level3.story.taskIntroduction": "Remove the unnecessary file from the repository using `git rm`.",
+    "files.level3.story.taskIntroduction": "Remove the leftover file temp.txt from the repository using `git rm`.",
 
     // Level Content - Branches Stage
     "branches.name": "Working with Branches",
@@ -451,7 +451,7 @@ const levels = {
     "stash.level2.story.narrative":
         '"Hey, can you quickly work on this new feature request?", your Product Owner asks.\n\nYou\'re in the middle of another task. Previously you\'d have to commit everything or lose changes.\n\n"Stash is perfect for this," explains your Senior Developer Marc. "Save your current work, create a new branch for the new task, and later just retrieve the old work."',
     "stash.level2.story.realWorldContext":
-        "**Stash in Team Life**\n\nDevelopers often juggle multiple tasks:\n\n- Sprint Planning changes priorities\n- Urgent bugs interrupt features\n- Code reviews require context switches\n- Meetings interrupt flow\n\n**Git Stash makes context-switching painless!**\n\nWithout Stash you'd have to either:\n- Commit unfinished code (bad for history)\n- Discard changes (work lost)\n- Stay in dirty state (can't switch)\n\nWith Stash: Save, switch, work, return - all clean! ✨",
+        "**Stash in Team Life**\n\nDevelopers often juggle multiple tasks:\n\n- Sprint Planning changes priorities\n- Urgent bugs interrupt features\n- Code reviews require context switches\n- Meetings interrupt flow\n\n**Git Stash makes context-switching painless!**\n\nWithout Stash you'd have to either:\n- Commit unfinished code (bad for history)\n- Discard changes (work lost)\n- Drag half-done changes along (or Git refuses to switch)\n\nWith Stash: Save, switch, work, return - all clean! ✨",
     "stash.level2.story.taskIntroduction":
         "Stash your work, switch to main, create new branch, return to old task and retrieve your work.",
 
@@ -462,6 +462,8 @@ const levels = {
     "stash.level3.hint1": "Use 'git stash list' to see all stashes",
     "stash.level3.hint2": "Retrieve stash with 'git stash pop'",
     "stash.level3.hint3": "Stashes are stored like a stack (LIFO - Last In, First Out)",
+    "stash.level3.hint4":
+        "To bring back an older entry, name it: `git stash apply stash@{1}` (the numbers are in `git stash list`)",
     "stash.level3.requirement1.description": "List all stash entries",
     "stash.level3.requirement1.success": "✅ Stashes displayed!",
     "stash.level3.requirement2.description": "Retrieve latest stash",
@@ -616,7 +618,7 @@ Let's practice these three techniques! 🚀`,
     "reset.level2.objective3": "Jump back multiple commits and discard everything",
     "reset.level2.hint1": "⚠️  WARNING: --hard is DESTRUCTIVE! Uncommitted changes are lost for good!",
     "reset.level2.hint2": "Check what you'll lose first: git log --oneline",
-    "reset.level2.hint3": "git reset --hard HEAD~1 removes last commit AND all changes",
+    "reset.level2.hint3": "git reset --hard HEAD~1 removes last commit AND all changes (untracked files stay)",
     "reset.level2.hint4":
         "git reset --hard HEAD keeps your commits but wipes every uncommitted change. Your work here is all committed, so nothing visible happens",
     "reset.level2.hint5": 'git reset --hard HEAD~2 goes back 2 commits, to "Add user dashboard"',
@@ -770,14 +772,14 @@ Let's practice professional-grade Git! 🚀`,
     "rebase.level2.story.narrative":
         '"Just like merging, rebasing can lead to conflicts," Alex points out. "But resolving conflicts during a rebase can be more complex because Git applies each of your commits one by one."\n\nHe continues: "If you\'re in the middle of a rebase and decide it\'s too complex or you need to rethink your approach, you can always abort the process."',
     "rebase.level2.story.realWorldContext":
-        "Knowing when and how to abort a rebase is important in real-world development. Sometimes the conflicts are too complex to resolve immediately, or you realize a different strategy would be better.",
+        "Knowing when and how to abort a rebase is important in real-world development. Sometimes the conflicts are too complex to resolve immediately, or you realize a different strategy would be better. To finish it instead, fix the file, `git add` it and run `git rebase --continue`.",
     "rebase.level2.story.taskIntroduction": "Practice aborting a rebase operation using git rebase --abort.",
 
     // Rebase Level 3
     "rebase.level3.name": "Interactive Rebasing",
     "rebase.level3.description": "Learn how to use interactive rebasing to modify commit history",
     "rebase.level3.objective1": "Start an interactive rebase session",
-    "rebase.level3.hint1": "Use the `git rebase -i` command",
+    "rebase.level3.hint1": "Use `git rebase -i main`: the branch after -i says where your own commits begin",
     "rebase.level3.hint2": "Interactive rebasing allows you to reorder, edit, squash, or delete commits",
     "rebase.level3.requirement1.description": "Start an interactive rebase",
     "rebase.level3.requirement1.success": "Perfect! You've started an interactive rebase session.",
@@ -842,6 +844,7 @@ Let's practice professional-grade Git! 🚀`,
     "advanced.level2.hint2": "Show commit history with graph: git log --graph --oneline",
     "advanced.level2.hint3": "Limit to last N commits: git log --oneline -n 5",
     "advanced.level2.hint4": "Search in commit messages: git log --grep='fix'",
+    "advanced.level2.hint5": "Show only one person's commits: git log --author=Sarah",
     "advanced.level2.requirement1.description": "View compact commit history",
     "advanced.level2.requirement1.success": "Perfect! You've explored the commit history.",
     "advanced.level2.requirement2.description": "Filter commits by author",
@@ -885,14 +888,14 @@ Let's practice professional-grade Git! 🚀`,
     "workflow.level1.objective5": "Merge your feature branch back to main",
     "workflow.level1.objective6": "Complete the feature branch workflow",
     "workflow.level1.hint1": "Start by creating a feature branch: 'git switch -c feature/user-auth'",
-    "workflow.level1.hint2": "Modify the auth.js file, then use 'git add' to stage your changes",
-    "workflow.level1.hint3": "Commit with: 'git commit'",
+    "workflow.level1.hint2": "auth.js already has an uncommitted change: stage it with 'git add .'",
+    "workflow.level1.hint3": "Commit with: 'git commit -m \"Add user authentication\"'",
     "workflow.level1.hint4": "Push to remote: 'git push origin feature/user-auth'",
     "workflow.level1.hint5": "Switch back to main: 'git switch main'",
     "workflow.level1.hint6": "Finally merge: 'git merge feature/user-auth'",
     "workflow.level1.requirement1.description": "Create a new feature branch with 'git switch -c <branch>'",
     "workflow.level1.requirement1.success": "Feature branch created successfully!",
-    "workflow.level1.requirement2.description": "Stage your changes (modify a file first!)",
+    "workflow.level1.requirement2.description": "Stage your changes",
     "workflow.level1.requirement2.success": "Changes staged!",
     "workflow.level1.requirement3.description": "Commit your changes with a descriptive message",
     "workflow.level1.requirement3.success": "Changes committed!",
@@ -1081,7 +1084,7 @@ This is enterprise-level Git management. Welcome to the big leagues!`,
     "teamwork.level1.requirement4.success": "Changes staged!",
     "teamwork.level1.requirement5.description": "Commit your team profile with a descriptive message",
     "teamwork.level1.requirement5.success": "Team profile committed!",
-    "teamwork.level1.requirement6.description": "Push your changes to the remote repository",
+    "teamwork.level1.requirement6.description": "Push your feature branch to the remote repository",
     "teamwork.level1.requirement6.success": "Changes pushed to remote!",
     "teamwork.level1.story.title": "Welcome to the Dev Team",
     "teamwork.level1.story.narrative": `🎉 Congratulations! You've just been hired as a developer at InnovateCorp, a fast-growing tech startup.
@@ -1130,6 +1133,8 @@ This is real-world team development. Let's make your first contribution!`,
     "teamwork.level2.requirement4.success": "Conflict resolution staged!",
     "teamwork.level2.requirement5.description": "Commit the merge resolution",
     "teamwork.level2.requirement5.success": "Merge conflict resolved!",
+    "teamwork.level2.requirement6.description": "Edit login.js and remove the conflict markers",
+    "teamwork.level2.requirement6.success": "Conflict markers removed!",
     "teamwork.level2.story.title": "The Great Merge Conflict Crisis",
     "teamwork.level2.story.narrative": `⚠️ Welcome to your first merge conflict!
 
@@ -1347,7 +1352,7 @@ You must use every Git technique in your arsenal:
 - \`git bisect\` to find the exact problem commit (binary search through history to find bugs)
 - \`git reflog\` to recover from mistakes
 - \`git tag\` and branches for release management
-- \`git mv <old> <new>\` to rename files while preserving Git history
+- \`git mv <old> <new>\` to rename a file and stage the rename in one step
 
 **What is git cherry-pick?**
 Cherry-picking allows you to copy specific commits from one branch to another. Instead of merging entire branches, you can pick and choose individual commits. Perfect for applying hotfixes from one branch to another!
@@ -1364,7 +1369,7 @@ Example:
 Git will then guide you through testing commits until it finds the first bad one!
 
 **What is git mv?**
-Move or rename files while keeping Git history intact. Better than manually renaming files because Git tracks the rename.
+Move or rename files while keeping Git history intact. It renames and stages in one step. Git spots renames by comparing contents, so history survives either way.
 
 Example: \`git mv old-name.js new-name.js\`
 
@@ -1378,7 +1383,7 @@ Ready to prove your mastery? The clock is ticking...`,
     "mastery.level3.story.realWorldContext":
         "Real-world Git mastery involves orchestrating complex operations under pressure, managing multiple stakeholders, and making critical decisions that affect business operations.",
     "mastery.level3.story.taskIntroduction":
-        "This is the ultimate Git challenge - combine all your skills to handle a complex, high-pressure emergency scenario.",
+        "Branch off the last good commit, cherry-pick the checkout fix from hotfix/checkout, create an annotated tag and push it.",
 
     // Archaeology Stage Levels
     "archaeology.level1.name": "Git Blame - Code Archaeology",
@@ -1498,9 +1503,9 @@ Ready to prove your mastery? The clock is ticking...`,
     "files.level4.requirement2.success": "Perfect! The rename is now part of the project history.",
     "files.level4.story.title": "A Tidy Codebase",
     "files.level4.story.narrative":
-        '"One more thing before the code review," says Alex, pointing at your file tree. "We agreed on short, consistent file names in the team. app-config.js should simply be called config.js."\n\nHe adds: "Don\'t just rename it in your file explorer! Use `git mv` instead - it renames the file and stages the change in a single step, so Git keeps track of the file\'s history."',
+        '"One more thing before the code review," says Alex, pointing at your file tree. "We agreed on short, consistent file names in the team. app-config.js should simply be called config.js."\n\nHe adds: "Don\'t just rename it in your file explorer! Use `git mv` instead - it renames the file and stages the rename in a single step."',
     "files.level4.story.realWorldContext":
-        "Renaming files happens all the time as projects grow and naming conventions evolve. With `git mv`, Git records the rename cleanly instead of seeing an unrelated deletion and a brand-new file.",
+        "Renaming files happens all the time as projects grow and naming conventions evolve. `git mv` renames and stages in one step. Git does not record renames: it recognises them by comparing file contents, so renaming by hand and staging both names gives the same history.",
     "files.level4.story.taskIntroduction":
         "Rename src/app-config.js to src/config.js with `git mv` and then commit the change.",
 

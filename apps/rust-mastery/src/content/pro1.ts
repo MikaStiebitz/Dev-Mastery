@@ -43,6 +43,13 @@ fn main() {
 }`),
                 output: "first = 1\n2\n1",
             },
+            {
+                type: "text",
+                text: L(
+                    "An `Rc` only gives read access. To change what it holds, wrap the value in a `RefCell`: `Rc::new(RefCell::new(5))`, then write through `borrow_mut()` and read through `borrow()`. The next level looks at this closely.",
+                    "Ein `Rc` gibt nur Lesezugriff. Um seinen Inhalt zu ändern, verpacke den Wert in ein `RefCell`: `Rc::new(RefCell::new(5))`, dann schreibst du über `borrow_mut()` und liest über `borrow()`. Das nächste Level sieht sich das genau an.",
+                ),
+            },
         ],
         tasks: [
             {
@@ -568,8 +575,8 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "Generics pick one concrete type per use. When values of **different types** must live together (a `Vec` of shapes) or a function must return one of several types, you need a **trait object**: `Box<dyn Shape>`. The call goes through a table of function pointers (a *vtable*), decided at run time: a small cost for flexibility. A `dyn Trait` has no known size, so it always sits behind a pointer: `&dyn Trait`, `Box<dyn Trait>`.",
-                    "Generics wählen pro Verwendung einen konkreten Typ. Müssen Werte **verschiedener Typen** zusammenleben (ein `Vec` von Formen) oder eine Funktion einen von mehreren Typen zurückgeben, brauchst du ein **Trait-Objekt**: `Box<dyn Shape>`. Der Aufruf geht über eine Tabelle von Funktionszeigern (eine *vtable*) und wird zur Laufzeit entschieden: ein kleiner Preis für Flexibilität. Ein `dyn Trait` hat keine bekannte Größe und steht deshalb immer hinter einem Zeiger: `&dyn Trait`, `Box<dyn Trait>`.",
+                    "Generics pick one concrete type per use. When values of **different types** must live together (a `Vec` of shapes) or a function must return one of several types, you need a **trait object**: `Box<dyn Shape>`. The call goes through a table of function pointers (a *vtable*), decided at run time: a small cost for flexibility. A `dyn Trait` has no known size, so it always sits behind a pointer: `&dyn Trait`, `Box<dyn Trait>`. A trait may also give a method a body, a **default** that a type keeps or overrides.",
+                    "Generics wählen pro Verwendung einen konkreten Typ. Müssen Werte **verschiedener Typen** zusammenleben (ein `Vec` von Formen) oder eine Funktion einen von mehreren Typen zurückgeben, brauchst du ein **Trait-Objekt**: `Box<dyn Shape>`. Der Aufruf geht über eine Tabelle von Funktionszeigern (eine *vtable*) und wird zur Laufzeit entschieden: ein kleiner Preis für Flexibilität. Ein `dyn Trait` hat keine bekannte Größe und steht deshalb immer hinter einem Zeiger: `&dyn Trait`, `Box<dyn Trait>`. Ein Trait darf einer Methode auch einen Rumpf geben, einen **Standard**, den ein Typ behält oder überschreibt.",
                 ),
             },
             {
@@ -906,8 +913,8 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "`thread::spawn` runs a closure on a new OS thread and returns a `JoinHandle`; `join()` waits and gives the closure's result. The thread may outlive the function that started it, so its closure must **own** what it uses: that is `move`. Two marker traits let the compiler check thread safety: `Send` (a value may be moved to another thread) and `Sync` (`&T` may be shared between threads). `Rc` is neither, and `RefCell` is `Send` but not `Sync`, so the compiler refuses to send an `Rc` or to share a `RefCell`: data races become compile errors.",
-                    "`thread::spawn` führt eine Closure in einem neuen OS-Thread aus und liefert ein `JoinHandle`; `join()` wartet und gibt das Ergebnis der Closure. Der Thread kann die startende Funktion überleben, deshalb muss seine Closure besitzen, was sie nutzt: das ist `move`. Zwei Marker-Traits lassen den Compiler die Thread-Sicherheit prüfen: `Send` (ein Wert darf in einen anderen Thread wandern) und `Sync` (`&T` darf zwischen Threads geteilt werden). `Rc` ist beides nicht, und `RefCell` ist `Send`, aber nicht `Sync`; deshalb weigert sich der Compiler, einen `Rc` zu senden oder ein `RefCell` zu teilen: Data Races werden zu Compilefehlern.",
+                    "`thread::spawn` runs a closure on a new OS thread and returns a `JoinHandle`; `join()` waits and gives the closure's result. The thread may outlive the function that started it, so its closure must **own** what it uses: that is `move`. Two marker traits let the compiler check thread safety: `Send` (a value may be moved to another thread) and `Sync` (`&T` may be shared between threads). `Rc` is neither, and `RefCell` is `Send` but not `Sync`, so the compiler refuses to send an `Rc` or to share a `RefCell`: data races become compile errors. To share ownership across threads there is `Arc<T>`, the thread-safe twin of `Rc`.",
+                    "`thread::spawn` führt eine Closure in einem neuen OS-Thread aus und liefert ein `JoinHandle`; `join()` wartet und gibt das Ergebnis der Closure. Der Thread kann die startende Funktion überleben, deshalb muss seine Closure besitzen, was sie nutzt: das ist `move`. Zwei Marker-Traits lassen den Compiler die Thread-Sicherheit prüfen: `Send` (ein Wert darf in einen anderen Thread wandern) und `Sync` (`&T` darf zwischen Threads geteilt werden). `Rc` ist beides nicht, und `RefCell` ist `Send`, aber nicht `Sync`; deshalb weigert sich der Compiler, einen `Rc` zu senden oder ein `RefCell` zu teilen: Data Races werden zu Compilefehlern. Um Eigentum über Threads zu teilen, gibt es `Arc<T>`, den thread-sicheren Zwilling von `Rc`.",
                 ),
             },
             {

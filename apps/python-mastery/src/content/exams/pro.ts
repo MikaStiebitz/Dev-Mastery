@@ -251,8 +251,8 @@ def shortest_path(graph, start, goal):
         id: "exam-task-queue",
         title: { en: "Priority task queue", de: "Aufgabenschlange mit Priorität" },
         task: {
-            en: "Write the class `TaskQueue` with `add(priority, name)`, `pop()` (returns the name with the smallest priority; with equal priorities the one added first; `IndexError` if empty), `__len__` and the generator method `drain()` that yields names in pop order until the queue is empty. Use the `heapq` module. Names can be any objects, even dicts.",
-            de: "Schreibe die Klasse `TaskQueue` mit `add(priority, name)`, `pop()` (gibt den Namen mit der kleinsten Priorität zurück; bei gleicher Priorität den zuerst hinzugefügten; `IndexError`, wenn leer), `__len__` und der Generator-Methode `drain()`, die Namen in `pop`-Reihenfolge liefert, bis die Schlange leer ist. Benutze das Modul `heapq`. Namen können beliebige Objekte sein, auch Dicts.",
+            en: "Write the class `TaskQueue` with `add(priority, name)`, `pop()` (returns the name with the smallest priority; with equal priorities the one added first; `IndexError` if empty), `__len__` and the generator method `drain()` that yields names in pop order until the queue is empty. Use the `heapq` module: `heapq.heappush(heap, item)` adds an item to a list kept as a heap, `heapq.heappop(heap)` removes and returns the smallest one (tuples compare element by element). Names can be any objects, even dicts.",
+            de: "Schreibe die Klasse `TaskQueue` mit `add(priority, name)`, `pop()` (gibt den Namen mit der kleinsten Priorität zurück; bei gleicher Priorität den zuerst hinzugefügten; `IndexError`, wenn leer), `__len__` und der Generator-Methode `drain()`, die Namen in `pop`-Reihenfolge liefert, bis die Schlange leer ist. Benutze das Modul `heapq`: `heapq.heappush(heap, item)` fügt ein Element in eine als Heap geführte Liste ein, `heapq.heappop(heap)` entfernt und liefert das kleinste (Tupel werden Element für Element verglichen). Namen können beliebige Objekte sein, auch Dicts.",
         },
         starter: py`import heapq
 
@@ -313,7 +313,7 @@ class TaskQueue:
             },
             {
                 hidden: true,
-                call: "(lambda q: (q.add(5, 'e'), q.add(3, 'c'), q.pop(), q.add(1, 'a'), q.add(4, 'd'), len(q), list(q.drain()), len(q))[2:])(TaskQueue())",
+                call: "(lambda q: (q.add(5, 'e'), q.add(3, 'c'), q.pop(), q.add(1, 'a') and None, q.add(4, 'd') and None, len(q), list(q.drain()), len(q))[2:])(TaskQueue())",
             },
             {
                 hidden: true,

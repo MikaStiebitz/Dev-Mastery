@@ -1089,8 +1089,8 @@ p.lead {
                 de: "Bei den Tags: Bei gleichem Gewicht gewinnt die letzte Regel. Ändere den Wert der späteren oder entferne sie.",
             },
             {
-                en: "`p.lead { color: #db2777; }` (or `.card .lead`), change the second `.tag` rule to `#fde68a`, and `.card { color: #1e3a8a; }`.",
-                de: "`p.lead { color: #db2777; }` (oder `.card .lead`), ändere die zweite `.tag`-Regel auf `#fde68a`, und `.card { color: #1e3a8a; }`.",
+                en: "`p.lead { color: #db2777; }` (or `body .lead`, written after it), change the second `.tag` rule to `#fde68a`, and `.card { color: #1e3a8a; }`.",
+                de: "`p.lead { color: #db2777; }` (oder `body .lead`, danach geschrieben), ändere die zweite `.tag`-Regel auf `#fde68a`, und `.card { color: #1e3a8a; }`.",
             },
         ],
         solution: {
@@ -1348,7 +1348,7 @@ p.lead { color: #db2777; }
                 kind: "tip",
                 text: {
                     en: "`em` compounds: a `1.2em` list inside a `1.2em` list is `1.44` times the base size. When in doubt, use `rem` for font sizes.",
-                    de: "`em` summiert sich: Eine `1.2em`-Liste in einer `1.2em`-Liste ist `1.44`-mal so groß wie die Basis. Im Zweifel nimm `rem` für Schriftgrößen.",
+                    de: "`em` multipliziert sich beim Verschachteln: Eine `1.2em`-Liste in einer `1.2em`-Liste ist `1.44`-mal so groß wie die Basis. Im Zweifel nimm `rem` für Schriftgrößen.",
                 },
             },
         ],
@@ -2003,7 +2003,7 @@ p.lead { color: #db2777; }
                         sel: ".band",
                         prop: "background-image",
                         // `to right` is 90deg, and a second stop at `0` snaps to the first one: the same two hard halves.
-                        match: "^linear-gradient\\((?:90deg|to right), rgb\\(244, 63, 94\\)(?: 0(?:%|px))? 50%, rgb\\(14, 165, 233\\) (?:50%|0%|0px)(?: 100%)?\\)$",
+                        match: "^linear-gradient\\((?:90deg|to right), rgb\\(244, 63, 94\\)(?: 0(?:%|px))?(?:, rgb\\(244, 63, 94\\))? 50%, rgb\\(14, 165, 233\\) (?:50%|0%|0px)(?:, rgb\\(14, 165, 233\\))?(?: 100%)?\\)$",
                         want: "linear-gradient(90deg, #f43f5e 50%, #0ea5e9 50%)",
                     },
                 ],
@@ -2155,7 +2155,7 @@ p.lead { color: #db2777; }
                         kind: "style",
                         sel: ".card",
                         prop: "box-shadow",
-                        match: "^rgba\\(0, 0, 0, 0?\\.\\d+\\) 0px 8px 24px",
+                        match: "^rgba\\(0, 0, 0, 0?\\.\\d+\\) 0px 8px 24px(?![^,]*inset)",
                         want: "0 8px 24px rgb(0 0 0 / 0.15)",
                     },
                 ],
@@ -2266,6 +2266,14 @@ p.lead { color: #db2777; }
 .chip { display: inline-block; width: 120px; height: 40px; margin-top: 32px; background: #fff; border-radius: 999px; text-align: center; line-height: 40px; box-shadow: 0 0 3px #a5b4fc; }
 `,
                 why: "a blur of 4px / 3px is not a hard shadow, and the third number of box-shadow is blur, not spread",
+            },
+            {
+                css: `body { margin: 0; padding: 24px; background: #eef2ff; }
+.card { width: 240px; padding: 20px; background: #fff; border-radius: 12px; box-shadow: inset 0 8px 24px rgb(0 0 0 / 0.15); }
+.title { margin: 32px 0 0; padding: 20px; background: #6366f1; color: #fff; font-size: 28px; text-shadow: 2px 2px 0 #1e1b4b; }
+.chip { display: inline-block; width: 120px; height: 40px; margin-top: 32px; background: #fff; border-radius: 999px; text-align: center; line-height: 40px; box-shadow: 0 0 0 3px #a5b4fc; }
+`,
+                why: "an inset shadow presses the card in instead of lifting it",
             },
         ],
     },
@@ -2553,7 +2561,7 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
                         kind: "style",
                         sel: ".profile",
                         prop: "box-shadow",
-                        match: "^rgba\\(0, 0, 0, 0?\\.\\d+\\) 0px 8px 24px",
+                        match: "^rgba\\(0, 0, 0, 0?\\.\\d+\\) 0px 8px 24px(?![^,]*inset)",
                         want: "0 8px 24px rgb(0 0 0 / 0.15)",
                     },
                     { kind: "rel", a: ".profile", b: "body", rel: "centered-x" },
@@ -2562,8 +2570,8 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
             {
                 id: "avatar",
                 prompt: {
-                    en: "The avatar: `.avatar` is a `96px` × `96px` circle with a `linear-gradient` background, centred in the card, with `16px` of space below it.",
-                    de: "Der Avatar: `.avatar` ist ein Kreis von `96px` × `96px` mit einem `linear-gradient` als Hintergrund, mittig in der Karte und mit `16px` Abstand darunter.",
+                    en: "The avatar: `.avatar` is a `96px` × `96px` circle with a `linear-gradient` background, centred in the card, with a `16px` bottom margin.",
+                    de: "Der Avatar: `.avatar` ist ein Kreis von `96px` × `96px` mit einem `linear-gradient` als Hintergrund, mittig in der Karte und mit `16px` Außenabstand (margin) unten.",
                 },
                 checks: [
                     { kind: "box", sel: ".avatar", w: 96, h: 96 },
@@ -2826,6 +2834,7 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
                     { kind: "num", sel: ".features li", prop: "padding-top", value: 8 },
                     { kind: "num", sel: ".features li", prop: "border-bottom-width", value: 1, nth: 0 },
                     { kind: "num", sel: ".features li", prop: "border-bottom-width", value: 0, nth: 2 },
+                    { kind: "style", sel: ".features li", prop: "border-bottom-color", is: "#e5e7eb", nth: 0 },
                 ],
             },
             {
@@ -2853,6 +2862,7 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
                     { kind: "style", sel: ".amount", prop: "font-weight", is: "700" },
                     { kind: "style", sel: ".cta", prop: "display", is: "block" },
                     { kind: "style", sel: ".cta", prop: "text-align", is: "center" },
+                    { kind: "style", sel: ".cta", prop: "text-decoration-line", is: "none" },
                     { kind: "style", sel: ".cta", prop: "background-color", is: "#e0e7ff", nth: 0 },
                     { kind: "state", state: "hover", sel: ".cta", prop: "background-color", is: "#c7d2fe", nth: 0 },
                 ],
@@ -2989,6 +2999,38 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
 .cta { background: #6366f1; color: #fff; }
 `,
                 why: "a last line under every item, and a later .cta rule that paints every button the same colour",
+            },
+            {
+                css: `body { margin: 0; padding: 24px; background: #f1f5f9; }
+.plans .plan { display: inline-block; vertical-align: top; box-sizing: border-box; width: 240px; margin: 0 8px; padding: 20px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+.plan-name { margin: 0 0 8px; font-size: 18px; }
+.price { margin: 0 0 16px; color: #6b7280; }
+.amount { font-size: 2.5rem; font-weight: 700; color: #111827; }
+.features { margin: 0 0 20px; padding: 0; list-style: none; }
+.features li { padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+.features li:last-child { border-bottom: 0; }
+.plan.featured { border: 2px solid #6366f1; box-shadow: 0 8px 24px rgb(99 102 241 / 0.25); }
+.cta { display: block; padding: 10px 0; background: #e0e7ff; color: #3730a3; border-radius: 8px; text-align: center; }
+.cta:hover { background: #c7d2fe; }
+.featured .cta { background: #6366f1; color: #fff; }
+`,
+                why: "the links keep their underline",
+            },
+            {
+                css: `body { margin: 0; padding: 24px; background: #f1f5f9; }
+.plans .plan { display: inline-block; vertical-align: top; box-sizing: border-box; width: 240px; margin: 0 8px; padding: 20px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+.plan-name { margin: 0 0 8px; font-size: 18px; }
+.price { margin: 0 0 16px; color: #6b7280; }
+.amount { font-size: 2.5rem; font-weight: 700; color: #111827; }
+.features { margin: 0 0 20px; padding: 0; list-style: none; }
+.features li { padding: 8px 0; border-bottom: 1px solid; }
+.features li:last-child { border-bottom: 0; }
+.plan.featured { border: 2px solid #6366f1; box-shadow: 0 8px 24px rgb(99 102 241 / 0.25); }
+.cta { display: block; padding: 10px 0; background: #e0e7ff; color: #3730a3; border-radius: 8px; text-align: center; text-decoration: none; }
+.cta:hover { background: #c7d2fe; }
+.featured .cta { background: #6366f1; color: #fff; }
+`,
+                why: "the lines take the text colour instead of `#e5e7eb`",
             },
         ],
     },

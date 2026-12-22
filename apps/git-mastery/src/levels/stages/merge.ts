@@ -232,7 +232,8 @@ const mergeLevel4 = createLevel({
             command: "git commit",
             // Concluding the merge with `git merge --continue` commits it just the same.
             alternativeCommands: ["git merge --continue"],
-            requiresArgs: ["-m"],
+            // Any way of concluding the merge counts (-m, --no-edit, the editor).
+            checkMergeExists: true,
             checkFileNotContains: { path: "/src/api.js", text: "<<<<<<<" },
             description: "merge.level4.requirement3.description",
             successMessage: "merge.level4.requirement3.success",

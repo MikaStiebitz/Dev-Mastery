@@ -91,6 +91,8 @@ export interface AclEntry {
     matches: number;
     /** TCP: only replies (ACK set), for return traffic of connections opened from inside. */
     established?: boolean;
+    /** ICMP only: just the request or just the reply. */
+    icmp?: "echo" | "echo-reply";
 }
 
 export interface Acl {

@@ -57,6 +57,7 @@ const workflowLevel1 = createLevel({
             objectiveId: 3,
             command: "git push",
             requiresArgs: ["origin"],
+            checkRemoteBranchExists: "*",
             description: "workflow.level1.requirement4.description",
             successMessage: "workflow.level1.requirement4.success",
         },
@@ -361,6 +362,10 @@ const workflowLevel4 = createLevel({
             objectiveId: 2,
             command: "git commit",
             requiresArgs: ["--amend"],
+            // Both mistakes have to be fixed: the file is in the commit and the typo is gone.
+            checkNotStaged: "/src/config.js",
+            checkNotModified: "/src/config.js",
+            checkCommitMessageAbsent: "timout",
             description: "workflow.level4.requirement2.description",
             successMessage: "workflow.level4.requirement2.success",
         },
@@ -399,10 +404,18 @@ const workflowLevel4 = createLevel({
                 {
                     message: "Initial sessions service setup",
                     files: ["/README.md", "/src/login.js", "/src/config.js"],
+                    contents: {
+                        "/src/login.js":
+                            "// Login module\nfunction login(user) {\n  const session = createSession(user);\n  return session;\n}",
+                    },
                 },
                 {
                     message: "Fix login timout",
                     files: ["/src/login.js"],
+                    contents: {
+                        "/src/login.js":
+                            "// Login module\nfunction login(user) {\n  const session = createSession(user);\n  session.refreshOnActivity = true; // Fix: keep sessions alive while the user is active\n  return session;\n}",
+                    },
                 },
             ],
             fileChanges: [

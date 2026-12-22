@@ -1125,8 +1125,8 @@ const SPOT_SECRETS: ExerciseLevel = {
                 id: "s1",
                 who: "user",
                 say: L(
-                    "Login fails with `TypeError: Cannot read properties of undefined (reading 'user')`. Here are the 15 lines of the function that crash.",
-                    "Der Login scheitert mit `TypeError: Cannot read properties of undefined (reading 'user')`. Hier sind die 15 Zeilen der Funktion, die abstürzt.",
+                    "Login fails with `TypeError: Cannot read properties of undefined (reading 'user')`. Here is the function that crashes.",
+                    "Der Login scheitert mit `TypeError: Cannot read properties of undefined (reading 'user')`. Hier ist die Funktion, die abstürzt.",
                 ),
                 code: "function currentUser(req) {\n  return req.session.user;\n}",
             },

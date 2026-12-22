@@ -300,7 +300,7 @@ fn main() {
                 type: "text",
                 text: L(
                     "When one case is enough, use `if let` (one pattern, optional `else`) or `while let` (loop as long as it matches). `let … else` binds on success and **must leave** (return, break, panic) when the pattern does not match: handy for early returns. `matches!(value, pattern)` gives a plain `bool`.",
-                    "Reicht ein Fall, nimm `if let` (ein Muster, optional `else`) oder `while let` (Schleife, solange es passt). `let … else` bindet bei Erfolg und **muss verlassen** (return, break, panic), wenn das Muster nicht passt: praktisch für frühe Rückgaben. `matches!(wert, muster)` liefert einen einfachen `bool`.",
+                    "Reicht ein Fall, nimm `if let` (ein Muster, optional `else`) oder `while let` (Schleife, solange es passt). `let … else` bindet bei Erfolg; passt das Muster nicht, **muss der `else`-Block abbrechen** (return, break, panic): praktisch für frühe Rückgaben. `matches!(wert, muster)` liefert einen einfachen `bool`.",
                 ),
             },
         ],

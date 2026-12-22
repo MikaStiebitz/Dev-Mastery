@@ -23,7 +23,8 @@ import type { Dataset } from "./types";
  * - two different customers called Noah Weber, so grouping by name merges them;
  * - customer 8 bought two consoles, so a plain join lists him twice;
  * - an order on 2026-01-31, exactly 30 days before the pinned date, and no orders in December;
- * - a staff tree one level deeper, and Mara Schulz on both lists.
+ * - a staff tree one level deeper, and Mara Schulz on both lists;
+ * - an order worth exactly 100.00 and a pending order on 2026-02-26, for `>` against `>=`.
  * The newest order has id 30 in both variants, so an order added without an id becomes number 31 on
  * either (the transaction level asks for "order 31").
  * Names are invented; any resemblance to real products or people is accidental.
@@ -278,7 +279,7 @@ INSERT INTO orders (id, customer_id, ordered_at, status) VALUES
     (13, 1, '2026-02-10', 'shipped'),
     (14, 2, '2026-02-14', 'pending'),
     (15, 9, '2026-02-18', 'shipped'),
-    (16, 4, '2026-02-22', 'pending'),
+    (16, 4, '2026-02-26', 'pending'),
     (17, 11, '2026-02-26', 'shipped'),
     (18, 5, '2026-02-28', 'pending'),
     (30, 8, '2026-03-02', 'pending');
@@ -292,7 +293,7 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
     (6, 12, 1, 65.00),
     (7, 6, 1, 20.00), (7, 2, 1, 40.00),
     (8, 8, 1, 189.00),
-    (9, 11, 1, 50.00),
+    (9, 11, 2, 50.00),
     (10, 5, 2, 7.75),
     (11, 9, 1, 9.50), (11, 4, 2, 11.00),
     (12, 7, 1, 18.90),

@@ -46,7 +46,7 @@ export const ADVANCED: CourseContent = {
                         "Ein **Punkt** ist ein Ort, ein **Vektor** eine Verschiebung mit Länge und Richtung. Der Vektor von A nach B ist B − A, seine Länge √(Δx² + Δy²) (Pythagoras).",
                     ),
                 },
-                { type: "formula", tex: "|v| = √(vx² + vy²)        a · b = ax·bx + ay·by = |a|·|b|·cos φ" },
+                { type: "formula", tex: "|v| = √(vx² + vy²)        a · b = ax·bx + ay·by = |a|·|b|·cos φ", note: l("a · b is the dot product of two vectors, a single number; φ is the angle between them. It is 0 when they are at right angles.", "a · b ist das Skalarprodukt zweier Vektoren, eine einzelne Zahl; φ ist der Winkel zwischen ihnen. Stehen sie senkrecht, ist es 0.") },
                 {
                     type: "callout",
                     tone: "note",
@@ -166,7 +166,7 @@ export const ADVANCED: CourseContent = {
                     type: "list",
                     items: [
                         l("**R(α) · R(β) = R(α + β)**: two rotations in a row add their angles (in 2D).", "**R(α) · R(β) = R(α + β)**: Zwei Drehungen hintereinander addieren ihre Winkel (in 2D)."),
-                        l("**R⁻¹ = Rᵀ = R(−θ)**: undoing a rotation is just transposing the matrix.", "**R⁻¹ = Rᵀ = R(−θ)**: Eine Drehung rückgängig machen heißt nur, die Matrix zu transponieren."),
+                        l("**R⁻¹ = Rᵀ = R(−θ)**: undoing a rotation is just transposing the matrix (swapping rows and columns).", "**R⁻¹ = Rᵀ = R(−θ)**: Eine Drehung rückgängig machen heißt nur, die Matrix zu transponieren (Zeilen und Spalten zu tauschen)."),
                         l("**det R = 1**: rotations never stretch or mirror.", "**det R = 1**: Drehungen strecken oder spiegeln nie."),
                     ],
                 },
@@ -284,7 +284,7 @@ export const ADVANCED: CourseContent = {
             exercise: {
                 kind: "frame",
                 scenario: l(
-                    "A suction cup sits at p = (2, 1) in the tool frame T. The robot has to approach the part at (1, 4) with the tool turned all the way round, θ = 180°. Place T.",
+                    "A suction cup sits at p = (2, 1) in the tool frame T. The robot has to approach the part at (1, 4) with the tool turned half a turn round, θ = 180°. Place T.",
                     "Ein Sauggreifer sitzt bei p = (2; 1) im Werkzeug-Frame T. Der Roboter soll das Teil bei (1; 4) mit komplett umgedrehtem Werkzeug anfahren, θ = 180°. Platziere T.",
                 ),
                 point: [2, 1],
@@ -311,7 +311,7 @@ export const ADVANCED: CourseContent = {
                         "Ein Roboter mit Pose T_WB in der Welt sieht ein Hindernis bei p_B in seinem eigenen Frame. Wo ist das Hindernis in der Welt? Wende die Transformation des Roboters an: **p_W = T_WB · p_B**. Bei einem am Roboter montierten Sensor kommt eine dazu: **T_WS = T_WB · T_BS**.",
                     ),
                 },
-                { type: "formula", tex: "T_WS = T_WB · T_BS        p_W = T_WS · p_S", note: l("Read the indices like dominoes: the inner letters must match and cancel (W B · B S = W S).", "Lies die Indizes wie Dominosteine: Die inneren Buchstaben müssen passen und fallen weg (W B · B S = W S).") },
+                { type: "formula", tex: "T_WS = T_WB · T_BS        p_W = T_WS · p_S", note: l("Read the indices like dominoes: the inner letters must match and cancel (W B · B S = W S). In a matrix product, each entry is one row of the left matrix times one column of the right one, summed.", "Lies die Indizes wie Dominosteine: Die inneren Buchstaben müssen passen und fallen weg (W B · B S = W S). Im Matrixprodukt ist jeder Eintrag eine Zeile der linken Matrix mal eine Spalte der rechten, aufsummiert.") },
                 {
                     type: "p",
                     text: l(
@@ -488,7 +488,7 @@ export const ADVANCED: CourseContent = {
                         "Basis, Ellbogen und Greifer bilden ein Dreieck mit den Seiten L1, L2 und dem Abstand d = √(x² + y²). Der Kosinussatz liefert den Ellbogenwinkel:",
                     ),
                 },
-                { type: "formula", tex: "cos θ2 = (x² + y² − L1² − L2²) / (2·L1·L2)\nθ2 = ± acos(…)", note: l("If the right side is above 1 or below −1, the target is out of reach.", "Ist die rechte Seite größer als 1 oder kleiner als −1, liegt das Ziel außer Reichweite.") },
+                { type: "formula", tex: "cos θ2 = (x² + y² − L1² − L2²) / (2·L1·L2)\nθ2 = ± acos(…)", note: l("acos is the inverse cosine: the angle that has this cosine. If the right side is above 1 or below −1, the target is out of reach.", "acos ist der Arkuskosinus: der Winkel, der diesen Kosinus hat. Ist die rechte Seite größer als 1 oder kleiner als −1, liegt das Ziel außer Reichweite.") },
                 { type: "h", text: l("Step 2: the shoulder aims", "Schritt 2: die Schulter zielt") },
                 { type: "formula", tex: "θ1 = atan2(y, x) − atan2(L2·sin θ2, L1 + L2·cos θ2)", note: l("Direction to the target minus the angle the bent arm adds.", "Richtung zum Ziel minus den Winkel, den der gebeugte Arm dazugibt.") },
                 { type: "demo", demo: "arm-ik", caption: l("Drag the target. The bright arm is the chosen solution, the faint one the other. Leave the ring and there is none.", "Zieh das Ziel. Der helle Arm ist die gewählte Lösung, der blasse die andere. Verlass den Ring, und es gibt keine.") },
@@ -548,8 +548,8 @@ export const ADVANCED: CourseContent = {
                 tolerance: 0.05,
                 calculator: true,
                 explain: l(
-                    "Target 1: cos θ2 = (6.25 + 2.25 − 4 − 2.25) / 6 = 0.375, θ2 = 67.98°, θ1 = atan2(1.5, 2.5) − atan2(1.5·sin θ2, 2 + 1.5·cos θ2) = 30.96° − 28.48° = 2.48°. Target 2 elbow up: θ2 = −72.14°, θ1 = 110.0°.",
-                    "Ziel 1: cos θ2 = (6,25 + 2,25 − 4 − 2,25) / 6 = 0,375, θ2 = 67,98°, θ1 = atan2(1,5; 2,5) − atan2(1,5·sin θ2; 2 + 1,5·cos θ2) = 30,96° − 28,48° = 2,48°. Ziel 2 mit Ellbogen oben: θ2 = −72,14°, θ1 = 110,0°.",
+                    "Target 1: cos θ2 = (6.25 + 2.25 − 4 − 2.25) / 6 = 0.375, θ2 = 67.98°, θ1 = atan2(1.5, 2.5) − atan2(1.5·sin θ2, 2 + 1.5·cos θ2) = 30.96° − 28.49° ≈ 2.48°. Target 2 elbow up: θ2 = −72.14°, θ1 = 110.0°.",
+                    "Ziel 1: cos θ2 = (6,25 + 2,25 − 4 − 2,25) / 6 = 0,375, θ2 = 67,98°, θ1 = atan2(1,5; 2,5) − atan2(1,5·sin θ2; 2 + 1,5·cos θ2) = 30,96° − 28,49° ≈ 2,48°. Ziel 2 mit Ellbogen oben: θ2 = −72,14°, θ1 = 110,0°.",
                 ),
             },
         },
