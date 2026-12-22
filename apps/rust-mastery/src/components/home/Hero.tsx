@@ -37,7 +37,7 @@ export function Hero() {
     const target = next ?? first;
 
     return (
-        <section className="container mx-auto grid items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
+        <section className="container mx-auto grid items-center gap-10 px-4 pt-12 pb-6 lg:grid-cols-2 lg:pt-16">
             <div className="flex min-w-0 flex-col gap-5">
                 <h1 className="font-display text-gm-ink text-[clamp(2.25rem,6vw,3.75rem)] leading-[1.05]">
                     {t("home.title.before")} <span className="text-gm-cyan">{t("home.title.accent")}</span>

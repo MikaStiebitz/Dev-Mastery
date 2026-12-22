@@ -16,7 +16,7 @@ export function PrivacyPage() {
 
 function PrivacyDe() {
     return (
-        <LegalShell title="Datenschutzerklärung" updated={LEGAL_UPDATED.de}>
+        <LegalShell title={"Datenschutz\u00ADerklärung"} updated={LEGAL_UPDATED.de}>
             <p>
                 Diese Erklärung gilt für devmastery.org mit allen Apps darunter (zum Beispiel /git, /sql, /python), für
                 gitmastery.me und für sqlmastery.app. Kurz gesagt: Du kannst alles ohne Konto nutzen, dein Fortschritt

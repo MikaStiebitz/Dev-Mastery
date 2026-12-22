@@ -95,7 +95,7 @@ export function HeroNetwork() {
                     </g>
                 </svg>
             </div>
-            <div className="border-gm-line bg-gm-void rounded-[0.9rem] border-2 px-4 py-3 font-[family-name:var(--font-code)] text-[0.78rem] leading-[1.5] sm:text-[0.84rem]" aria-hidden="true">
+            <div className="border-gm-line bg-gm-void rounded-[0.9rem] border-2 overflow-x-auto px-3 py-3 font-[family-name:var(--font-code)] text-[0.66rem] leading-[1.5] sm:px-4 sm:text-[0.84rem]" aria-hidden="true">
                 {LINES.map((line, index) => (
                     <div
                         key={index}

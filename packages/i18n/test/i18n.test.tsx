@@ -99,6 +99,50 @@ describe("LanguageProvider", () => {
         expect(screen.getByTestId("language").textContent).toBe("de");
     });
 
+    it("takes over the language picked in another app of the same origin", async () => {
+        setNavigatorLanguages(["en-US"]);
+        localStorage.setItem("test-language", "en");
+        localStorage.setItem("test-language-explicit", "1");
+        localStorage.setItem("dev-mastery-language", "de");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        await act(async () => {
+            render(
+                <LanguageProvider>
+                    <Probe />
+                </LanguageProvider>,
+            );
+        });
+        expect(screen.getByTestId("language").textContent).toBe("de");
+    });
+
+    it("keeps its own choice when the shared one is a language it does not speak", async () => {
+        setNavigatorLanguages(["en-US"]);
+        localStorage.setItem("test-language", "de");
+        localStorage.setItem("test-language-explicit", "1");
+        localStorage.setItem("dev-mastery-language", "tr");
+        localStorage.setItem("dev-mastery-language-explicit", "1");
+        await act(async () => {
+            render(
+                <LanguageProvider>
+                    <Probe />
+                </LanguageProvider>,
+            );
+        });
+        expect(screen.getByTestId("language").textContent).toBe("de");
+    });
+
+    it("writes a picked language for the other apps too", async () => {
+        setNavigatorLanguages(["en-US"]);
+        render(
+            <LanguageProvider>
+                <Probe />
+            </LanguageProvider>,
+        );
+        await act(async () => screen.getByRole("button", { name: "de" }).click());
+        expect(localStorage.getItem("dev-mastery-language")).toBe("de");
+        expect(localStorage.getItem("dev-mastery-language-explicit")).toBe("1");
+    });
+
     it("throws outside the provider", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         expect(() => render(<Probe />)).toThrow(/within a LanguageProvider/);
