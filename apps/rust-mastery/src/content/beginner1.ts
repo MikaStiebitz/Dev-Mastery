@@ -172,12 +172,13 @@ fn main() {
     println("Hello, Rust!");
 }`),
                 error: code(r`
-error[E0423]: expected function, found macro §println§
+error[E0423]: cannot find function §println§ in this scope
  --> src/main.rs:2:5
   |
 2 |     println("Hello, Rust!");
-  |     ^^^^^^^ not a function
+  |     ^^^^^^^ not found in this scope
   |
+  = note: a macro named §println§ exists in another namespace
 help: use §!§ to invoke the macro
   |
 2 |     println!("Hello, Rust!");
@@ -187,11 +188,13 @@ help: use §!§ to invoke the macro
                     {
                         code: `    print("Hello, Rust!");`,
                         message: code(r`
-error[E0423]: expected function, found macro §print§
+error[E0423]: cannot find function §print§ in this scope
  --> src/main.rs:2:5
   |
 2 |     print("Hello, Rust!");
-  |     ^^^^^ not a function`),
+  |     ^^^^^ not found in this scope
+  |
+  = note: a macro named §print§ exists in another namespace`),
                     },
                     { code: `    println!("Hello, Rust!");`, ok: true },
                     {
@@ -214,8 +217,8 @@ error: expected expression, found §@§
                     },
                 ],
                 hint: L(
-                    "The message says `println` is a macro, not a function. How is a macro called?",
-                    "Die Meldung sagt: `println` ist ein Makro, keine Funktion. Wie ruft man ein Makro auf?",
+                    "The message says there is a macro named `println`, but no function. How is a macro called?",
+                    "Die Meldung sagt: Es gibt ein Makro namens `println`, aber keine Funktion. Wie ruft man ein Makro auf?",
                 ),
                 explain: L(
                     "`println` is a macro, so it is invoked with `!`. The compiler even suggests the fix in its `help:` line.",
@@ -423,8 +426,8 @@ fn main() {
                     },
                 ],
                 hint: L(
-                    "`spaces` starts as text. What type does `len()` return?",
-                    "`spaces` ist zuerst Text. Welchen Typ liefert `len()`?",
+                    "`spaces` starts as text, but `len()` returns its length, a number. What does `mut` allow?",
+                    "`spaces` ist zuerst Text, `len()` liefert aber seine Länge, eine Zahl. Was erlaubt `mut`?",
                 ),
                 explain: L(
                     "`spaces` is a `&str`; `len()` gives a `usize`, and assigning it is error E0308 (mismatched types). With shadowing (`let spaces = spaces.len();`) it would work, because that creates a new variable.",
@@ -533,8 +536,8 @@ error[E0384]: cannot assign twice to immutable variable §total§
                     },
                 ],
                 hint: L(
-                    "`total += n` changes `total`. What does a variable need for that?",
-                    "`total += n` ändert `total`. Was braucht eine Variable dafür?",
+                    "The `for` loop runs `total += n` once for n = 1, 2 and 3, so `total` changes. What does a variable need for that?",
+                    "Die `for`-Schleife führt `total += n` einmal für n = 1, 2 und 3 aus, `total` ändert sich also. Was braucht eine Variable dafür?",
                 ),
                 explain: L(
                     "The loop changes `total`, so the binding must be `let mut`. Naming the type (`: i32`, `0u32`) does not change mutability, and `mut` without `let` is not a declaration.",
@@ -583,8 +586,8 @@ fn main() {
                 type: "note",
                 tone: "warn",
                 text: L(
-                    "Arithmetic that overflows at run time (a `u8` holding 255, plus 1) **panics** in a debug build (`cargo run`) and **wraps around** to 0 in a release build (`cargo run --release`). Say what you mean instead: `checked_add` returns an `Option`, `wrapping_add` wraps on purpose, `saturating_add` stops at the maximum.",
-                    "Rechnen, das zur Laufzeit überläuft (ein `u8` mit 255, plus 1), **panickt** im Debug-Build (`cargo run`) und **läuft** im Release-Build (`cargo run --release`) auf 0 **über**. Sag lieber, was du meinst: `checked_add` liefert ein `Option`, `wrapping_add` läuft absichtlich über, `saturating_add` bleibt beim Maximum stehen.",
+                    "Arithmetic that overflows at run time (a `u8` holding 255, plus 1) **panics** in a debug build (`cargo run`) and **wraps around** to 0 in a release build (`cargo run --release`). Say what you mean instead: `checked_add` returns an `Option` (`None` on overflow; more on `Option` later), `wrapping_add` wraps on purpose, `saturating_add` stops at the maximum.",
+                    "Rechnen, das zur Laufzeit überläuft (ein `u8` mit 255, plus 1), **panickt** im Debug-Build (`cargo run`) und **läuft** im Release-Build (`cargo run --release`) auf 0 **über**. Sag lieber, was du meinst: `checked_add` liefert ein `Option` (`None` bei Überlauf; mehr zu `Option` später), `wrapping_add` läuft absichtlich über, `saturating_add` bleibt beim Maximum stehen.",
                 ),
             },
         ],
@@ -739,8 +742,8 @@ fn main() {
                     },
                 ],
                 hint: L(
-                    "`as` neither rounds nor clamps. For the `u8`, think of what is left after 256. For the float, the decimals are cut off.",
-                    "`as` rundet nicht und begrenzt nicht. Überlege beim `u8`, was nach 256 übrig bleibt. Bei der Kommazahl fallen die Nachkommastellen weg.",
+                    "`as` never rounds, and between integers it does not clamp. For the `u8`, think of what is left after 256. For the float, the decimals are cut off.",
+                    "`as` rundet nie, und zwischen Ganzzahlen begrenzt es nicht. Überlege beim `u8`, was nach 256 übrig bleibt. Bei der Kommazahl fallen die Nachkommastellen weg.",
                 ),
                 explain: L(
                     "300 does not fit into a `u8`; `as` keeps the low 8 bits: 300 − 256 = 44. Float to integer cuts off the fraction: 7. Use `u8::try_from(x)` when you want to notice that a value does not fit.",

@@ -33,6 +33,7 @@ fn main() {
     println!("first n with n*n > 50: {found}");
 }`),
                 output: "3\n2\n1\nfirst n with n*n > 50: 8",
+                caption: L("`.rev()` walks the range backwards.", "`.rev()` durchläuft die Spanne rückwärts."),
             },
         ],
         tasks: [
@@ -537,6 +538,13 @@ fn main() {
                 output: "3\nhey!",
             },
             {
+                type: "text",
+                text: L(
+                    "The tasks use a **vector**, a list that can grow: `vec![1, 2, 3]` creates one, `v[0]` reads the first item and `v.push(4)` appends one. `push` needs `&mut` access to the vector.",
+                    "Die Aufgaben benutzen einen **Vektor**, eine Liste, die wachsen kann: `vec![1, 2, 3]` legt einen an, `v[0]` liest das erste Element und `v.push(4)` hängt eins an. `push` braucht `&mut`-Zugriff auf den Vektor.",
+                ),
+            },
+            {
                 type: "note",
                 tone: "tip",
                 text: L(
@@ -821,6 +829,10 @@ fn main() {
     }
 }`),
                 output: "Circle(1.0) has area 3.14\nRect { w: 2.0, h: 3.0 } has area 6",
+                caption: L(
+                    "`#[derive(Debug)]` lets `{:?}` print a value of your own type, handy while developing.",
+                    "`#[derive(Debug)]` erlaubt es, mit `{:?}` einen Wert deines eigenen Typs auszugeben, praktisch beim Entwickeln.",
+                ),
             },
             {
                 type: "text",
