@@ -54,6 +54,7 @@ import { ShareLevelButton } from "~/components/share/ShareButtons";
 import { SupportCard } from "~/components/support/SupportCard";
 import { resolveLevelTarget } from "~/lib/levelTarget";
 import { useAiLevel } from "@mastery/account/aiContext";
+import { AskTutorButton } from "@mastery/account/AiTrial";
 
 // Dynamically import Terminal component with SSR disabled
 const Terminal = dynamic(() => import("~/components/Terminal").then(mod => ({ default: mod.Terminal })), {
@@ -104,7 +105,7 @@ function LevelPageContent() {
     const searchParams = useSearchParams();
 
     const levelParamProcessedRef = useRef(false);
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [showHints, setShowHints] = useState(false);
     const [editableFiles, setEditableFiles] = useState<Array<{ name: string; path: string }>>([]);
     const [showStoryDialog, setShowStoryDialog] = useState(false);
@@ -609,6 +610,7 @@ function LevelPageContent() {
                                     </li>
                                 ))}
                             </ul>
+                            <AskTutorButton language={language} className="mt-2" />
                         </div>
                     )}
 

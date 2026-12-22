@@ -1,5 +1,5 @@
 /**
- * The AI tutor's routes, for accounts with Dev Mastery Pro.
+ * The AI tutor's routes, for accounts with Dev Mastery Pro, and a short free trial for those without.
  *
  *     GET  /v1/ai/status       is the tutor on for this account, and how much of today is left
  *     POST /v1/ai/chat         an answer, streamed as server-sent events (see `streamAnswer`)
@@ -11,6 +11,9 @@
  * each that cannot go over the limit, and given back if the model fails. An answer served from the
  * cache costs nothing and is not counted.
  *
+ * Without Pro an account gets `AI_TRIAL_MESSAGES` answers once, for good, within its own daily
+ * ceiling (`AI_TRIAL_DAILY_TOTAL`) inside the total brake. Speech to text stays Pro only.
+ *
  * Nothing a learner asks or is told is stored or logged; only the counts are.
  */
 
@@ -20,6 +23,8 @@ import {
     DEFAULT_DAILY_MESSAGES_PER_USER,
     DEFAULT_DAILY_MESSAGES_TOTAL,
     DEFAULT_MODEL,
+    DEFAULT_TRIAL_DAILY_TOTAL,
+    DEFAULT_TRIAL_MESSAGES,
     MAX_ANSWER_TOKENS,
     buildMessages,
     cacheKey,
@@ -50,6 +55,8 @@ interface Limits {
     messagesTotal: number;
     audioSeconds: number;
     audioSecondsTotal: number;
+    trial: number;
+    trialTotal: number;
 }
 
 function limits(env: Env): Limits {
@@ -58,6 +65,8 @@ function limits(env: Env): Limits {
         messagesTotal: configNumber(env.AI_DAILY_MESSAGES_TOTAL, DEFAULT_DAILY_MESSAGES_TOTAL),
         audioSeconds: configNumber(env.AI_DAILY_AUDIO_SECONDS_PER_USER, DEFAULT_DAILY_AUDIO_SECONDS_PER_USER),
         audioSecondsTotal: configNumber(env.AI_DAILY_AUDIO_SECONDS_TOTAL, DEFAULT_DAILY_AUDIO_SECONDS_TOTAL),
+        trial: configNumber(env.AI_TRIAL_MESSAGES, DEFAULT_TRIAL_MESSAGES),
+        trialTotal: configNumber(env.AI_TRIAL_DAILY_TOTAL, DEFAULT_TRIAL_DAILY_TOTAL),
     };
 }
 
@@ -119,6 +128,65 @@ async function releaseMessage(env: Env, userId: number, day: string, total: bool
     await env.DB.batch(statements);
 }
 
+/**
+ * What an account without Pro may still try. Nothing while the trial is switched off, and nothing
+ * (rather than an error) while migration 0011 is not applied yet.
+ */
+async function trialState(env: Env, userId: number): Promise<{ limit: number; remaining: number }> {
+    const limit = limits(env).trial;
+    if (limit <= 0) return { limit: 0, remaining: 0 };
+    try {
+        const row = await env.DB.prepare("SELECT messages FROM ai_trial WHERE user_id = ?1")
+            .bind(userId)
+            .first<{ messages: number }>();
+        return { limit, remaining: Math.max(limit - (row?.messages ?? 0), 0) };
+    } catch (error) {
+        console.error("ai trial unavailable", error instanceof Error ? error.message : String(error));
+        return { limit: 0, remaining: 0 };
+    }
+}
+
+/** Like `reserveMessage`, against the account's one-time allowance. Returns the answers used. */
+async function reserveTrial(env: Env, userId: number, limit: number): Promise<number | null> {
+    const row = await env.DB.prepare(
+        `INSERT INTO ai_trial (user_id, messages) VALUES (?1, 1)
+         ON CONFLICT(user_id) DO UPDATE SET messages = messages + 1 WHERE messages < ?2
+         RETURNING messages`,
+    )
+        .bind(userId, limit)
+        .first<{ messages: number }>();
+    return row?.messages ?? null;
+}
+
+/** Like `reserveTotal`, but a free answer must also fit under the day's ceiling for free ones. */
+async function reserveTrialTotal(env: Env, day: string, limit: number, trialLimit: number): Promise<number | null> {
+    if (limit <= 0 || trialLimit <= 0) return null;
+    const row = await env.DB.prepare(
+        `INSERT INTO ai_usage_total (day, messages, trial_messages) VALUES (?1, 1, 1)
+         ON CONFLICT(day) DO UPDATE SET messages = messages + 1, trial_messages = trial_messages + 1
+         WHERE messages < ?2 AND trial_messages < ?3
+         RETURNING messages`,
+    )
+        .bind(day, limit, trialLimit)
+        .first<{ messages: number }>();
+    return row?.messages ?? null;
+}
+
+async function releaseTrial(env: Env, userId: number, day: string, total: boolean): Promise<void> {
+    const statements = [
+        env.DB.prepare("UPDATE ai_trial SET messages = MAX(messages - 1, 0) WHERE user_id = ?1").bind(userId),
+    ];
+    if (total) {
+        statements.push(
+            env.DB.prepare(
+                `UPDATE ai_usage_total SET messages = MAX(messages - 1, 0),
+                 trial_messages = MAX(trial_messages - 1, 0) WHERE day = ?1`,
+            ).bind(day),
+        );
+    }
+    await env.DB.batch(statements);
+}
+
 /** Once a day, with the day's first answer: old counts and old cached answers go. */
 async function sweep(env: Env, day: string): Promise<void> {
     await env.DB.batch([
@@ -142,6 +210,7 @@ async function handleStatus(request: Request, env: Env, session: SessionUser): P
                 messages: Math.max(limit.messages - used.messages, 0),
                 audioSeconds: Math.max(limit.audioSeconds - used.audioSeconds, 0),
             },
+            ...(pro ? {} : { trial: await trialState(env, session.userId) }),
         },
         200,
         request,
@@ -149,12 +218,11 @@ async function handleStatus(request: Request, env: Env, session: SessionUser): P
     );
 }
 
-/** Refusals every AI route shares: no model bound, no Pro, too many requests a minute. */
+/** Refusals every AI route shares: no model bound, too many requests a minute. */
 async function precheck(request: Request, env: Env, session: SessionUser): Promise<Response | null> {
     if (!env.AI) return errorResponse("ai_unavailable", 503, request, env);
     const gate = await aiGate(env, session.userId);
     if (!gate.ok) return errorResponse("rate_limited", 429, request, env, { "Retry-After": String(gate.retryAfter) });
-    if (!(await hasPro(env, session.userId))) return errorResponse("pro_required", 403, request, env);
     return null;
 }
 
@@ -248,6 +316,9 @@ async function readAiRequest(request: Request): Promise<AiRequest | "too_large" 
 async function handleChat(request: Request, env: Env, session: SessionUser): Promise<Response> {
     const refused = await precheck(request, env, session);
     if (refused) return refused;
+    const pro = await hasPro(env, session.userId);
+    const trial = pro ? null : await trialState(env, session.userId);
+    if (trial && trial.remaining <= 0) return errorResponse("pro_required", 403, request, env);
     const parsed = await readAiRequest(request);
     if (parsed === "too_large") return errorResponse("payload_too_large", 413, request, env);
     if (!parsed) return errorResponse("malformed", 400, request, env);
@@ -265,16 +336,29 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
             .bind(key)
             .first<{ answer: string }>();
         if (hit) {
-            const used = await usage(env, session.userId, day);
-            return answerAsStream(hit.answer, Math.max(limit.messages - used.messages, 0), true, request, env);
+            const left = trial
+                ? trial.remaining
+                : Math.max(limit.messages - (await usage(env, session.userId, day)).messages, 0);
+            return answerAsStream(hit.answer, left, true, request, env);
         }
     }
 
-    const mine = await reserveMessage(env, session.userId, day, limit.messages);
-    if (mine === null) return errorResponse("ai_quota_exhausted", 429, request, env);
-    const total = await reserveTotal(env, day, limit.messagesTotal);
+    // Pro counts against its allowance of the day, a free account against its allowance for good.
+    const mine = trial
+        ? await reserveTrial(env, session.userId, trial.limit)
+        : await reserveMessage(env, session.userId, day, limit.messages);
+    if (mine === null) {
+        return trial
+            ? errorResponse("pro_required", 403, request, env)
+            : errorResponse("ai_quota_exhausted", 429, request, env);
+    }
+    const release = (total: boolean) =>
+        trial ? releaseTrial(env, session.userId, day, total) : releaseMessage(env, session.userId, day, total);
+    const total = trial
+        ? await reserveTrialTotal(env, day, limit.messagesTotal, limit.trialTotal)
+        : await reserveTotal(env, day, limit.messagesTotal);
     if (total === null) {
-        await releaseMessage(env, session.userId, day, false);
+        await release(false);
         return errorResponse("ai_busy", 503, request, env, { "Retry-After": "3600" });
     }
     if (total === 1) await sweep(env, day).catch(() => undefined);
@@ -295,14 +379,14 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
         )) as unknown as ReadableStream<Uint8Array>;
     } catch (error) {
         console.error("ai run failed", error instanceof Error ? error.message : String(error));
-        await releaseMessage(env, session.userId, day, true);
+        await release(true);
         return errorResponse("ai_unavailable", 503, request, env);
     }
 
-    const remaining = Math.max(limit.messages - mine, 0);
+    const remaining = Math.max((trial ? trial.limit : limit.messages) - mine, 0);
     const body = streamAnswer(source, remaining, async text => {
         if (!text) {
-            await releaseMessage(env, session.userId, day, true);
+            await release(true);
             return;
         }
         if (key) {
@@ -332,6 +416,7 @@ function toBase64(bytes: Uint8Array): string {
 async function handleTranscribe(request: Request, env: Env, session: SessionUser, url: URL): Promise<Response> {
     const refused = await precheck(request, env, session);
     if (refused) return refused;
+    if (!(await hasPro(env, session.userId))) return errorResponse("pro_required", 403, request, env);
     const limit = limits(env);
     const day = usageDay(Date.now());
     const used = await usage(env, session.userId, day);

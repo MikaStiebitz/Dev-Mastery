@@ -234,3 +234,17 @@ export function learnerProgress(learner: AiLearnerSource | null): string {
     if (!learner || typeof window === "undefined") return "";
     return describeLearner(learner, window.location.pathname, window.location.search).progress;
 }
+
+const OPEN_EVENT = "mastery:open-tutor";
+
+/** Open the tutor's panel from somewhere else on the page (a level's "ask the tutor" button). */
+export function openAiTutor(): void {
+    window.dispatchEvent(new Event(OPEN_EVENT));
+}
+
+export function useAiOpenRequest(open: () => void): void {
+    useEffect(() => {
+        window.addEventListener(OPEN_EVENT, open);
+        return () => window.removeEventListener(OPEN_EVENT, open);
+    }, [open]);
+}

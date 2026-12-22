@@ -64,6 +64,9 @@ export interface Env {
     AI_DAILY_MESSAGES_PER_USER?: string;
     /** Tutor answers for everybody together per UTC day: the brake on the bill. */
     AI_DAILY_MESSAGES_TOTAL?: string;
+    /** Free tutor answers per account without Pro, for good. */
+    AI_TRIAL_MESSAGES?: string;
+    AI_TRIAL_DAILY_TOTAL?: string;
     /** Seconds of dictation sent to speech-to-text, per account and day (browsers without their own). */
     AI_DAILY_AUDIO_SECONDS_PER_USER?: string;
     AI_DAILY_AUDIO_SECONDS_TOTAL?: string;

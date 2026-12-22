@@ -19,6 +19,10 @@ export const PROMPT_VERSION = "2";
 
 export const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const DEFAULT_DAILY_MESSAGES_PER_USER = 30;
+/** Answers a free account may try, once. 0 switches the trial off. */
+export const DEFAULT_TRIAL_MESSAGES = 3;
+/** Free answers of all accounts together a day, so they never use up what Pro paid for. */
+export const DEFAULT_TRIAL_DAILY_TOTAL = 300;
 export const DEFAULT_DAILY_MESSAGES_TOTAL = 2000;
 export const DEFAULT_DAILY_AUDIO_SECONDS_PER_USER = 600;
 export const DEFAULT_DAILY_AUDIO_SECONDS_TOTAL = 6 * 3600;
