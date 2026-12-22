@@ -235,6 +235,7 @@ export const en = {
     "pro.plus.ai": "The AI tutor in every app, with chat, dictation and voice",
     "pro.plus.courses": "The pro course of each app, with its exam and certificate",
     "pro.plus.certificates": "A public page for each certificate, to share or add to LinkedIn",
+    "pro.plus.presets": "Agent presets: the full library and the bundle generator in Agentic Mastery",
     "pro.plus.skins": "Five skins and the supporter badge",
     "pro.plus.perks": "The supporter perks in Git and SQL Mastery: the Barista look, the coffee command and the rest",
     "pro.faq.title": "Quick questions",

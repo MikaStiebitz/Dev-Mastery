@@ -40,6 +40,7 @@ function TermsDe() {
             <ul>
                 <li>die als Pro markierten Kurse, Level und Prüfungen in den Apps unter devmastery.org,</li>
                 <li>den KI-Tutor in allen Apps, mit einem Tageskontingent an Fragen (siehe unten),</li>
+                <li>die Agenten-Presets und den Bündel-Generator in Agentic Mastery,</li>
                 <li>die Pro-Skins für alle Apps,</li>
                 <li>öffentliche Seiten für deine Zertifikate, zum Verschicken oder für LinkedIn,</li>
                 <li>ein Supporter-Abzeichen an deinem Konto,</li>
@@ -124,6 +125,7 @@ function TermsEn() {
             <ul>
                 <li>the courses, levels and exams marked Pro in the apps under devmastery.org,</li>
                 <li>the AI tutor in every app, with a daily allowance of questions (see below),</li>
+                <li>the agent presets and the bundle generator in Agentic Mastery,</li>
                 <li>the Pro skins for every app,</li>
                 <li>public pages for your certificates, to send around or add to LinkedIn,</li>
                 <li>a supporter badge on your account,</li>
