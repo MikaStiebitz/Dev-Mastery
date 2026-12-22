@@ -15,6 +15,7 @@ import {
 import {
     AudioLines,
     BookOpen,
+    Compass,
     Gem,
     Lightbulb,
     Loader2,
@@ -32,7 +33,7 @@ import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
 import { createAiClient, type AiChatMessage, type AiMode } from "../ai";
-import { isExamPath, looksLikeLevelPath, pageContext, useAiPageState } from "../aiContext";
+import { isExamPath, learnerProgress, looksLikeLevelPath, pageContext, useAiPageState } from "../aiContext";
 import { AI_SUBJECT_LABELS, createAiTranslator, type AiTranslate } from "../aiStrings";
 import { useOptionalAccountServices } from "../services";
 import { shopKnownClosed, useShopOpen } from "../shopOpen";
@@ -104,6 +105,30 @@ function writeHistory(app: string, entries: Entry[]): void {
     }
 }
 
+const HINTS_KEY = (app: string) => `dev-mastery-ai-hints:${app}`;
+
+/** Hints asked for per level page in this browser tab, so each next hint gets more concrete. */
+function readHintCounts(app: string): Record<string, number> {
+    try {
+        const raw = JSON.parse(window.sessionStorage.getItem(HINTS_KEY(app)) ?? "{}") as unknown;
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+        return Object.fromEntries(
+            Object.entries(raw).filter((entry): entry is [string, number] => typeof entry[1] === "number"),
+        );
+    } catch {
+        return {};
+    }
+}
+
+function writeHintCounts(app: string, counts: Record<string, number>): void {
+    try {
+        const recent = Object.entries(counts).slice(-50);
+        window.sessionStorage.setItem(HINTS_KEY(app), JSON.stringify(Object.fromEntries(recent)));
+    } catch {
+        // Storage refused: hints just start over after a reload.
+    }
+}
+
 /** The path, kept current across client-side navigation (which fires no event of its own). */
 function usePathname(): string {
     const [path, setPath] = useState("");
@@ -124,14 +149,32 @@ function usePathname(): string {
 
 function inline(text: string, key: string): ReactNode[] {
     const out: ReactNode[] = [];
-    const pattern = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+    const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]\n]+\]\([^)\s]+\))/g;
     let last = 0;
     let match: RegExpExecArray | null;
     let i = 0;
     while ((match = pattern.exec(text))) {
         if (match.index > last) out.push(text.slice(last, match.index));
         const token = match[0];
-        if (token.startsWith("`")) {
+        if (token.startsWith("[")) {
+            const split = token.indexOf("](");
+            const label = token.slice(1, split);
+            const href = token.slice(split + 2, -1);
+            // Only links into this site (the tutor is told to use the level links it was given); anything
+            // else stays plain text, so an answer can never send a learner somewhere unknown.
+            out.push(
+                /^\/(?!\/)[\w\-./?=&%#]*$/.test(href) ? (
+                    <a
+                        key={`${key}-${i}`}
+                        href={href}
+                        className="text-gm-cyan decoration-gm-cyan/50 font-semibold underline underline-offset-2 hover:decoration-2">
+                        {label}
+                    </a>
+                ) : (
+                    label
+                ),
+            );
+        } else if (token.startsWith("`")) {
             out.push(
                 <code
                     key={`${key}-${i}`}
@@ -260,7 +303,8 @@ function errorText(t: AiTranslate, code: string, limit: number | null): string {
 
 function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
     const services = useOptionalAccountServices()!;
-    const { level } = useAiPageState();
+    const { level, learner } = useAiPageState();
+    const hintCounts = useRef<Record<string, number>>(readHintCounts(app));
     const client = useMemo(() => createAiClient({ baseUrl: services.billing.baseUrl }), [services.billing.baseUrl]);
     const [entries, setEntries] = useState<Entry[]>(() => readHistory(app));
     const [draft, setDraft] = useState("");
@@ -349,7 +393,10 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
             stopSpeaking();
             setReading(null);
             setNotice(null);
-            const page = pageContext(level);
+            const page = pageContext(level, learner);
+            const here = typeof window === "undefined" ? "" : window.location.pathname + window.location.search;
+            if (mode === "hint") page.hints = hintCounts.current[here] ?? 0;
+            const progress = mode === "chat" || mode === "plan" ? learnerProgress(learner) : "";
             const userEntry: Entry = {
                 id: nextId.current++,
                 role: "user",
@@ -358,7 +405,13 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
             };
             if (mode !== "chat") {
                 userEntry.content =
-                    mode === "hint" ? (page.attempt ? t("actionCheck") : t("actionHint")) : t("actionExplain");
+                    mode === "hint"
+                        ? page.attempt
+                            ? t("actionCheck")
+                            : t("actionHint")
+                        : mode === "plan"
+                          ? t("actionPlan")
+                          : t("actionExplain");
             }
             const answerId = nextId.current++;
             const history: AiChatMessage[] = [...entries, userEntry]
@@ -373,7 +426,14 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
             const result = await services.authed(token =>
                 client.ask(
                     token,
-                    { app, mode, language, page, messages: mode === "chat" ? history : [] },
+                    {
+                        app,
+                        mode,
+                        language,
+                        page,
+                        messages: mode === "chat" ? history : [],
+                        ...(progress ? { progress } : {}),
+                    },
                     delta => {
                         streamed += delta;
                         setEntries(current =>
@@ -387,6 +447,10 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
             setBusy(false);
             if (result.ok) {
                 setRemaining(result.remaining);
+                if (mode === "hint") {
+                    hintCounts.current = { ...hintCounts.current, [here]: (hintCounts.current[here] ?? 0) + 1 };
+                    writeHintCounts(app, hintCounts.current);
+                }
                 const done: Entry = { id: answerId, role: "assistant", content: result.text, cached: result.cached };
                 setEntries(current => current.map(entry => (entry.id === answerId ? done : entry)));
                 if (voiceRef.current) readAloud(done, true);
@@ -408,7 +472,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                 ),
             );
         },
-        [busy, client, entries, language, level, limit, readAloud, services, t, app],
+        [busy, client, entries, language, learner, level, limit, readAloud, services, t, app],
     );
 
     const sendRef = useRef(send);
@@ -659,7 +723,7 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
             </div>
 
             <div className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
-                {(inLevel || entries.length === 0) && (
+                {(inLevel || entries.length === 0 || learner) && (
                     <div className="flex flex-wrap gap-2">
                         {inLevel ? (
                             <>
@@ -684,12 +748,21 @@ function Chat({ app, language, t, inLevel, onClose }: ChatProps) {
                                     disabled={busy}
                                     onClick={() => void send("chat", t("suggestionWhat"))}
                                 />
-                                <QuickAction
-                                    icon={Lightbulb}
-                                    label={t("suggestionStart")}
-                                    disabled={busy}
-                                    onClick={() => void send("chat", t("suggestionStart"))}
-                                />
+                                {learner ? (
+                                    <QuickAction
+                                        icon={Compass}
+                                        label={t("actionPlan")}
+                                        disabled={busy}
+                                        onClick={() => void send("plan")}
+                                    />
+                                ) : (
+                                    <QuickAction
+                                        icon={Lightbulb}
+                                        label={t("suggestionStart")}
+                                        disabled={busy}
+                                        onClick={() => void send("chat", t("suggestionStart"))}
+                                    />
+                                )}
                             </>
                         )}
                     </div>
