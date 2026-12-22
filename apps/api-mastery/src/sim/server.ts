@@ -341,7 +341,7 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
             return value;
         };
         const page = intParam("page", 1, 10_000) ?? 1;
-        const perPage = intParam("per_page", 1, config.maxPerPage ?? 20) ?? 5;
+        const perPage = intParam("per_page", 1, config.maxPerPage ?? 20) ?? Math.min(5, config.maxPerPage ?? 5);
         const authorId = intParam("author_id", 1, 1_000_000);
         const year = intParam("year", 1, 3000);
         const minYear = intParam("min_year", 1, 3000);
@@ -747,7 +747,8 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
     }
 
     function deliver(hook: Webhook, type: string, data: Record<string, unknown>, existing?: Delivery): Delivery {
-        const payload = JSON.stringify({ id: `evt_${world.deliveries.length + 1}`, type, created_at: isoNow(), data });
+        // A redelivery is the same event again, so a receiver can recognise it by its id.
+        const payload = existing?.payload ?? JSON.stringify({ id: `evt_${world.deliveries.length + 1}`, type, created_at: isoNow(), data });
         const signature = `sha256=${hmacSha256(hook.secret, payload)}`;
         const target = parseUrl(hook.url);
         let status = 0;

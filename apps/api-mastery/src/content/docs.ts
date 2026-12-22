@@ -110,7 +110,9 @@ export const DOCS: readonly EndpointDoc[] = [
         summary: L("Replace a book with the body you send. Fields you leave out go back to their defaults.", "Ein Buch durch den gesendeten Body ersetzen. Weggelassene Felder fallen auf ihren Standard zurück."),
         auth: "writes",
         params: [
+            { name: "Content-Type", in: "header", text: L("application/json", "application/json"), required: true },
             { name: "title, author_id, genre, year", in: "body", text: L("All four are required", "Alle vier sind Pflicht"), required: true },
+            { name: "rating, copies, isbn", in: "body", text: L("Optional. Left out, rating becomes 0 and copies 1; the isbn stays.", "Optional. Ohne Angabe wird rating 0 und copies 1; die isbn bleibt.") },
             { name: "If-Match", in: "header", text: L("The ETag you last read; a stale one means 412", "Das ETag, das du zuletzt gelesen hast; ein veraltetes heißt 412") },
         ],
         statuses: [
@@ -206,6 +208,10 @@ export const DOCS: readonly EndpointDoc[] = [
             { name: "refresh_token", in: "form", text: L("For grant_type=refresh_token. It works once.", "Für grant_type=refresh_token. Es gilt nur einmal.") },
         ],
         example: "grant_type=password&username=ada%40example.com&password=pages-1",
+        note: L(
+            "grant_type=password is for practice only: real apps must not use it (RFC 9700).",
+            "grant_type=password ist nur zum Üben: Echte Apps dürfen es nicht verwenden (RFC 9700).",
+        ),
         statuses: [
             [200, L("access_token, expires_in and a refresh_token", "access_token, expires_in und ein refresh_token")],
             [400, L("invalid_request, invalid_grant or unsupported_grant_type", "invalid_request, invalid_grant oder unsupported_grant_type")],
@@ -367,7 +373,7 @@ export const DOCS: readonly EndpointDoc[] = [
         id: "flaky",
         method: "GET",
         path: "/flaky, /boom, /health",
-        summary: L("Test endpoints: /flaky fails twice before it works, /boom is always a server error, /health is fine.", "Testendpunkte: /flaky scheitert zweimal, bevor es klappt, /boom ist immer ein Serverfehler, /health ist in Ordnung."),
+        summary: L("Test endpoints: /flaky fails a few times before it works, /boom is always a server error, /health is fine.", "Testendpunkte: /flaky scheitert ein paarmal, bevor es klappt, /boom ist immer ein Serverfehler, /health ist in Ordnung."),
         statuses: [
             [200, L("OK", "OK")],
             [500, L("/boom: the server's fault", "/boom: der Fehler liegt beim Server")],

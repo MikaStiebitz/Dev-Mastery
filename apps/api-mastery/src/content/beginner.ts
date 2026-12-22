@@ -129,6 +129,10 @@ export const beginner: CourseDef = {
                     "The first digit tells you who to blame and what to do: **2xx** done, **3xx** go elsewhere, **4xx** fix your request, **5xx** the server has a problem, so try later.",
                     "Die erste Ziffer sagt, wer schuld ist und was zu tun ist: **2xx** erledigt, **3xx** geh woandershin, **4xx** korrigiere deinen Request, **5xx** der Server hat ein Problem, versuch es später.",
                 ),
+                L(
+                    "Two you will meet soon: `201 Created` means the server made something new for you. With a `3xx`, the `Location` header names the other address.",
+                    "Zwei, die dir bald begegnen: `201 Created` heißt, der Server hat etwas Neues für dich angelegt. Bei einem `3xx` nennt der Header `Location` die andere Adresse.",
+                ),
             ],
             questions: [
                 {
@@ -267,10 +271,14 @@ export const beginner: CourseDef = {
             objectives: [
                 objective(
                     "modern-fantasy",
-                    L("The response lists exactly the books that match all three filters", "Die Response listet genau die Bücher auf, die alle drei Filter erfüllen"),
+                    L("With all three filters set, the response lists exactly the matching books", "Mit allen drei Filtern listet die Response genau die passenden Bücher auf"),
                     c => {
                         const wanted = truth(c, book => book.genre === "fantasy" && book.year >= 1980 && book.rating >= 4.4);
-                        return wanted.length > 0 && sent(c, "GET", "/books").some(entry => entry.status === 200 && sameSet(listIds(entry), wanted));
+                        // The filters themselves count too: on this data two of them happen to give the same list.
+                        const filtered = sent(c, "GET", "/books").filter(
+                            entry => entry.query.genre === "fantasy" && Number(entry.query.min_year) === 1980 && Number(entry.query.min_rating) === 4.4,
+                        );
+                        return wanted.length > 0 && filtered.some(entry => entry.status === 200 && sameSet(listIds(entry), wanted));
                     },
                 ),
             ],
@@ -306,11 +314,16 @@ export const beginner: CourseDef = {
                     "top-three",
                     L("The response has the 3 best-rated books, best first", "Die Response enthält die 3 am besten bewerteten Bücher, das beste zuerst"),
                     c => {
-                        const wanted = [...c.world.books]
-                            .sort((a, b) => b.rating - a.rating || a.id - b.id)
-                            .slice(0, 3)
-                            .map(book => book.id);
-                        return sent(c, "GET", "/books").some(entry => entry.status === 200 && sameList(listIds(entry), wanted));
+                        // Compared by rating, so books with the same rating may come in either order.
+                        const wanted = c.world.books
+                            .map(book => book.rating)
+                            .sort((a, b) => b - a)
+                            .slice(0, 3);
+                        const ratingOf = (id: number) => c.world.books.find(book => book.id === id)?.rating ?? -1;
+                        return sent(c, "GET", "/books").some(entry => {
+                            const ids = listIds(entry);
+                            return entry.status === 200 && new Set(ids).size === ids.length && sameList(ids.map(ratingOf), wanted);
+                        });
                     },
                 ),
             ],
@@ -366,6 +379,10 @@ export const beginner: CourseDef = {
                 L(
                     "`POST` sends data to the server so it creates something. The data goes in the **body**. Most APIs speak JSON, so the body is JSON and you must say so with the header `Content-Type: application/json`. Without it the server does not know how to read the body.",
                     "`POST` schickt Daten an den Server, damit er etwas anlegt. Die Daten stehen im **Body**. Die meisten APIs sprechen JSON, der Body ist also JSON, und du musst das mit dem Header `Content-Type: application/json` sagen. Ohne ihn weiß der Server nicht, wie er den Body lesen soll.",
+                ),
+                L(
+                    "**JSON** is a way to write data as text: `{ \"title\": \"Dune\", \"year\": 1965 }`. Field names and texts go in double quotes, numbers do not.",
+                    "**JSON** ist eine Schreibweise für Daten als Text: `{ \"title\": \"Dune\", \"year\": 1965 }`. Feldnamen und Texte stehen in doppelten Anführungszeichen, Zahlen nicht.",
                 ),
                 L(
                     "On success the server answers **201 Created** and puts the address of the new resource in the `Location` header.",
@@ -564,6 +581,10 @@ export const beginner: CourseDef = {
                 L(
                     "Method, URL, headers, body: that is a request. Status, headers, body: that is a response. You have used all of them.",
                     "Methode, URL, Header, Body: Das ist ein Request. Status, Header, Body: Das ist eine Response. Du hast alles davon benutzt.",
+                ),
+                L(
+                    "One method you have not used yet: `HEAD` is a `GET` that answers with the status and headers only, without the body.",
+                    "Eine Methode fehlt dir noch: `HEAD` ist ein `GET`, das nur mit Status und Headern antwortet, ohne Body.",
                 ),
             ],
             questions: [

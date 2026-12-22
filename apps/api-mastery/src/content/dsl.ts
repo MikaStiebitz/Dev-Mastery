@@ -84,6 +84,22 @@ export function bearerOf(entry: Exchange): string | undefined {
     return /^Bearer\s+(\S+)$/i.exec((header(entry, "authorization") ?? "").trim())?.[1];
 }
 
+/** True when the request carried this conditional header with a real ETag: `*` matches any version. */
+export function namesETag(entry: Exchange, name: "If-Match" | "If-None-Match"): boolean {
+    const value = header(entry, name)?.trim();
+    return Boolean(value) && value !== "*";
+}
+
+/** True when /me answered 200 to a token that a refresh_token grant had issued before. */
+export function usedRefreshedToken(ctx: Ctx): boolean {
+    return got(ctx, "POST", "/oauth/token", 200)
+        .filter(entry => entry.request.body.includes("grant_type=refresh_token"))
+        .some(refresh => {
+            const token = tokenOf(refresh);
+            return Boolean(token) && got(ctx, "GET", "/me", 200).some(entry => entry.id > refresh.id && bearerOf(entry) === token);
+        });
+}
+
 /** The `error.code` of an error response. */
 export function errorCode(entry: Exchange): string | undefined {
     const code = asRecord(asRecord(entry.json)?.error)?.code;

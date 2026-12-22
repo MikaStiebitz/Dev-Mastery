@@ -89,8 +89,8 @@ export const pro: CourseDef = {
             ),
             lesson: [
                 L(
-                    "CORS has no error status. A refused preflight is an ordinary `204` that simply has **no** `Access-Control-Allow-Origin` header: the browser then blocks the page, and you see the problem only in its console.",
-                    "CORS hat keinen Fehlerstatus. Ein abgelehnter Preflight ist ein gewöhnliches `204`, das einfach **keinen** Header `Access-Control-Allow-Origin` hat: Der Browser blockiert dann die Seite, und das Problem siehst du nur in seiner Konsole.",
+                    "A server needs no error status to say no. Here a refused preflight is an ordinary `204` that simply has **no** `Access-Control-Allow-Origin` header: the browser then blocks the page, and you see the problem only in its console.",
+                    "Ein Server braucht keinen Fehlerstatus, um Nein zu sagen. Hier ist ein abgelehnter Preflight ein gewöhnliches `204`, das einfach **keinen** Header `Access-Control-Allow-Origin` hat: Der Browser blockiert dann die Seite, und das Problem siehst du nur in seiner Konsole.",
                 ),
                 L(
                     "Also compare the verb you want with `Access-Control-Allow-Methods`. An allowed origin does not allow every method.",
@@ -111,7 +111,7 @@ export const pro: CourseDef = {
                 objective(
                     "stranger",
                     L("The preflight from https://evil.example was sent and got no allow-origin", "Der Preflight von https://evil.example wurde gesendet und bekam kein Allow-Origin"),
-                    c => c.exchanges.some(entry => entry.method === "OPTIONS" && header(entry, "origin") === "https://evil.example" && Boolean(header(entry, "access-control-request-method")) && entry.status === 204 && !responseHeader(entry, "access-control-allow-origin")),
+                    c => c.exchanges.some(entry => entry.method === "OPTIONS" && header(entry, "origin") === "https://evil.example" && header(entry, "access-control-request-method")?.toUpperCase() === "POST" && entry.status === 204 && !responseHeader(entry, "access-control-allow-origin")),
                 ),
                 objective(
                     "delete",
@@ -255,9 +255,9 @@ export const pro: CourseDef = {
             docs: ["webhooks", "deliveries", "create-book"],
             starter: { method: "POST", url: "/webhooks", headers: JSON_TYPE, body: '{ "url": "https://hooks.example.com/broken", "events": ["book.created"] }' },
             objectives: [
-                objective("failed", L("A delivery failed first (the receiver answered 500)", "Eine Zustellung scheiterte zuerst (der Empfänger antwortete mit 500)"), c => c.exchanges.some(entry => entry.method === "GET" && entry.path === "/webhooks/deliveries" && JSON.stringify(entry.json).includes('"failed"'))),
+                objective("failed", L("A delivery failed first (the receiver answered 500)", "Eine Zustellung scheiterte zuerst (der Empfänger antwortete mit 500)"), c => c.exchanges.some(entry => entry.method === "GET" && /^\/webhooks\/deliveries(\/\d+)?$/.test(entry.path) && JSON.stringify(entry.json).includes('"failed"'))),
                 objective("fixed", L("The webhook's url now points to /ok", "Die URL des Webhooks zeigt jetzt auf /ok"), c => c.world.webhooks.some(hook => hook.url.endsWith("/ok"))),
-                objective("redelivered", L("The delivery was sent again and arrived", "Die Zustellung wurde erneut gesendet und kam an"), c => got(c, "POST", /^\/webhooks\/deliveries\/\d+\/redeliver$/, 200).length > 0 && c.world.deliveries.some(delivery => delivery.event === "book.created" && delivery.status === "delivered")),
+                objective("redelivered", L("The delivery was sent again and arrived", "Die Zustellung wurde erneut gesendet und kam an"), c => got(c, "POST", /^\/webhooks\/deliveries\/\d+\/redeliver$/, 200).some(entry => asRecord(entry.json)?.status === "delivered" && asRecord(entry.json)?.event === "book.created")),
             ],
             solve: api => {
                 const hook = asRecord(api.send("POST", "/webhooks", { json: { url: "https://hooks.example.com/broken", events: ["book.created"] } }).json)!;
@@ -277,6 +277,10 @@ export const pro: CourseDef = {
                 L(
                     "Each delivery carries a **signature**: `sha256=` plus an **HMAC-SHA-256** of the exact payload, keyed with your webhook's secret. You compute the same HMAC over the body you received. If it matches, the sender knew the secret and the body was not changed on the way. If it does not, throw the request away.",
                     "Jede Zustellung trägt eine **Signatur**: `sha256=` plus ein **HMAC-SHA-256** des exakten Payloads, mit dem Secret deines Webhooks als Schlüssel. Du berechnest denselben HMAC über den empfangenen Body. Stimmt er überein, kannte der Absender das Secret und der Body wurde unterwegs nicht verändert. Stimmt er nicht, wirf den Request weg.",
+                ),
+                L(
+                    "An **HMAC** is a fingerprint of a text that can only be computed with a secret key. Without the secret nobody can make one that fits.",
+                    "Ein **HMAC** ist ein Fingerabdruck eines Textes, den man nur mit einem geheimen Schlüssel berechnen kann. Ohne das Secret kann niemand einen passenden erzeugen.",
                 ),
             ],
             questions: [
@@ -634,7 +638,10 @@ export const pro: CourseDef = {
                 objective(
                     "available",
                     L("Book 9 has all its copies on the shelf again", "Buch 9 steht wieder mit allen Exemplaren im Regal"),
-                    c => c.world.books.find(book => book.id === 9)?.available === c.baseline.books.find(book => book.id === 9)?.available,
+                    // Only after a return: before anything is borrowed the shelf is full anyway.
+                    c =>
+                        c.world.loans.some(loan => loan.user_id === 2 && loan.book_id === 9 && loan.status === "returned") &&
+                        c.world.books.find(book => book.id === 9)?.available === c.baseline.books.find(book => book.id === 9)?.available,
                 ),
             ],
             solve: api => {
@@ -653,6 +660,10 @@ export const pro: CourseDef = {
                 L(
                     "Good APIs are predictable: nouns for resources, verbs from HTTP, honest status codes, errors that say what to fix, lists that can be paged, and changes that can be repeated safely.",
                     "Gute APIs sind vorhersehbar: Substantive für Ressourcen, Verben von HTTP, ehrliche Statuscodes, Fehler, die sagen, was zu beheben ist, Listen, die man seitenweise lesen kann, und Änderungen, die sich sicher wiederholen lassen.",
+                ),
+                L(
+                    "`409 Conflict` says a request clashes with data that is already there. And when a change would break existing clients, it gets a new **version**, such as `/v2`.",
+                    "`409 Conflict` sagt, dass ein Request mit schon vorhandenen Daten kollidiert. Und wenn eine Änderung bestehende Clients kaputt machen würde, bekommt sie eine neue **Version**, etwa `/v2`.",
                 ),
             ],
             questions: [

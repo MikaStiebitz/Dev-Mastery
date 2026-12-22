@@ -65,6 +65,46 @@ describe("other correct requests pass", () => {
         expect(result.complete).toBe(true);
     });
 
+    it("takes books with the same rating in either order", () => {
+        expect(play("sort-limit", [["GET", "/books?sort=-rating,-year&per_page=3"]]).complete).toBe(true);
+    });
+
+    it("takes the token of a second refresh", () => {
+        const refresh =
+            (index: number) =>
+            (session: Session): Step => [
+                "POST",
+                "/oauth/token",
+                FORM,
+                `grant_type=refresh_token&refresh_token=${field(session, "refresh_token", index)}`,
+            ];
+        const result = play("refresh-token", [
+            ["POST", "/oauth/token", FORM, "grant_type=password&username=ada%40example.com&password=pages-1"],
+            130,
+            session => ["GET", "/me", { Authorization: `Bearer ${field(session, "access_token", 0)}` }],
+            refresh(0),
+            refresh(2),
+            session => ["GET", "/me", { Authorization: `Bearer ${field(session, "access_token")}` }],
+        ]);
+        expect(result.complete).toBe(true);
+    });
+
+    it("takes a careful PUT with If-Match where the task only asks for a safe change", () => {
+        const result = play("a3-safe-edit", [
+            ["GET", "/books/6"],
+            session => {
+                const book = last(session);
+                return [
+                    "PUT",
+                    "/books/6",
+                    { ...JSON_TYPE, "If-Match": book.response.headers["etag"]! },
+                    JSON.stringify({ ...(book.json as object), rating: 3.5 }),
+                ];
+            },
+        ]);
+        expect(result.complete).toBe(true);
+    });
+
     it("follows a redirect that carries a query", () => {
         expect(
             play("follow-redirect", [
@@ -136,8 +176,8 @@ describe("sloppy answers fail", () => {
         expect(result.lost).toEqual([1]);
     });
 
-    it("catches the genre shortcut for the two oldest books on the hidden dataset", () => {
-        const result = play("b2-two-oldest", [["GET", "/books?genre=classic"]]);
+    it("catches a copied threshold for the best three on the hidden dataset", () => {
+        const result = play("sort-limit", [["GET", "/books?min_rating=4.5&sort=-rating"]]);
         expect(result.solved).toBe(true);
         expect(result.onlyHere).toBe(true);
     });
@@ -176,6 +216,41 @@ describe("sloppy answers fail", () => {
         expect(play("idempotency", [login, borrow("k"), borrow("k")]).complete).toBe(true);
     });
 
+    it("wants every filter, even where two of them give the same list", () => {
+        expect(play("combine-filters", [["GET", "/books?genre=fantasy&min_rating=4.4"]]).solved).toBe(false);
+    });
+
+    it("does not take an order or a shortlist that is right by luck", () => {
+        expect(play("b2-mystery-newest", [["GET", "/books?genre=mystery&sort=-rating"]]).solved).toBe(false);
+        expect(play("b2-two-oldest", [["GET", "/books?genre=classic&sort=year"]]).solved).toBe(false);
+    });
+
+    it("wants a real ETag, not *", () => {
+        const any = play("if-match", [["PATCH", "/books/2", { ...JSON_TYPE, "If-Match": "*" }, '{"rating":4.8}']]);
+        expect(any.done[1]).toBe(false);
+        const cached = play("etag-304", [
+            ["GET", "/books/1"],
+            ["GET", "/books/1", { "If-None-Match": "*" }],
+        ]);
+        expect(cached.done[1]).toBe(false);
+    });
+
+    it("notices a PUT that changes the author or the genre", () => {
+        const body =
+            '{"title":"A Wizard of Earthsea","author_id":1,"genre":"scifi","year":1970,"rating":4.2,"copies":2}';
+        expect(play("put-whole", [["PUT", "/books/3", JSON_TYPE, body]]).done).toEqual([true, true, false]);
+    });
+
+    it("wants the preflight for the method the task names", () => {
+        const preflight = (origin: string, method: string): Step => [
+            "OPTIONS",
+            "/books/2",
+            { Origin: origin, "Access-Control-Request-Method": method },
+        ];
+        expect(play("cors-denied", [preflight("https://evil.example", "GET")]).done[0]).toBe(false);
+        expect(play("p1-cors-no", [preflight("https://spy.example", "DELETE")]).solved).toBe(false);
+    });
+
     it("notices a PATCH that changes more than it should", () => {
         expect(play("patch-book", [["PATCH", "/books/4", JSON_TYPE, '{"year":1935,"copies":9}']]).done).toEqual([
             true,
@@ -187,6 +262,23 @@ describe("sloppy answers fail", () => {
 });
 
 describe("the simulator keeps to HTTP", () => {
+    it("redelivers the same event under the same id", () => {
+        const session = new Session("A");
+        const hook = '{"url":"https://hooks.example.com/broken","events":["book.created"]}';
+        session.send(request("POST", "/webhooks", JSON_TYPE, hook));
+        const book = '{"title":"X","author_id":2,"genre":"scifi","year":1989}';
+        session.send(request("POST", "/books", JSON_TYPE, book));
+        const first = session.world.deliveries[0]!.payload;
+        session.wait(30);
+        session.send(request("POST", "/webhooks/deliveries/1/redeliver"));
+        expect(session.world.deliveries[0]!.payload).toBe(first);
+    });
+
+    it("never hands out more books per page than its limit, also without per_page", () => {
+        const answer = new Session("A", { maxPerPage: 4 }).send(request("GET", "/books"));
+        expect((answer.json as { data: unknown[] }).data).toHaveLength(4);
+    });
+
     it("negotiates the content type by specificity and weight", () => {
         const offered = ["application/json", "text/csv"];
         expect(negotiate(undefined, offered)).toBe("application/json");

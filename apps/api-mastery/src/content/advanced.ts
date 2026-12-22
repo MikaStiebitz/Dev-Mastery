@@ -1,4 +1,4 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, tokenOf } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, unchanged, usedRefreshedToken } from "./dsl";
 import type { CourseDef } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 
@@ -180,7 +180,7 @@ export const advanced: CourseDef = {
                     L("The POST with a token answered 201", "Der POST mit Token antwortete mit 201"),
                     c => got(c, "POST", "/books", 201).some(entry => Boolean(bearerOf(entry))),
                 ),
-                objective("exists", L("\"Hyperion\" is in the catalogue", "\"Hyperion\" steht im Katalog"), c => c.world.books.some(book => book.title === "Hyperion" && book.year === 1989)),
+                objective("exists", L("\"Hyperion\" is in the catalogue", "\"Hyperion\" steht im Katalog"), c => c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2)),
             ],
             solve: api => {
                 const auth = loginAs(api, "ada@example.com", "pages-1");
@@ -204,6 +204,10 @@ export const advanced: CourseDef = {
                     "To avoid asking for the password again, the OAuth-style endpoint also hands out a **refresh token**. You swap it for a new access token: `grant_type=refresh_token`. Note the body: this endpoint takes a **form** (`application/x-www-form-urlencoded`), not JSON. A refresh token works only once.",
                     "Um nicht erneut nach dem Passwort zu fragen, gibt der OAuth-artige Endpunkt auch ein **Refresh-Token** aus. Du tauschst es gegen ein neues Access-Token: `grant_type=refresh_token`. Achte auf den Body: Dieser Endpunkt nimmt ein **Formular** (`application/x-www-form-urlencoded`), kein JSON. Ein Refresh-Token gilt nur einmal.",
                 ),
+                L(
+                    "A form body is written like a query string, `name=value&name=value`, and `@` becomes `%40`. Here you get the first token with `grant_type=password`. That is only a shortcut for practice: today's OAuth security rules (RFC 9700) forbid it in real apps, which send the user to the provider's login page instead.",
+                    "Ein Formular-Body wird wie ein Query-String geschrieben, `name=wert&name=wert`, und aus `@` wird `%40`. Das erste Token holst du hier mit `grant_type=password`. Das ist nur eine Abkürzung zum Üben: Die heutigen OAuth-Sicherheitsregeln (RFC 9700) verbieten sie in echten Apps, dort wird der Nutzer auf die Login-Seite des Anbieters geschickt.",
+                ),
             ],
             goal: L(
                 "Get a token with grant_type=password (ada@example.com / pages-1), wait until it expires and see /me answer 401. Then refresh it and call /me again.",
@@ -211,7 +215,7 @@ export const advanced: CourseDef = {
             ),
             hints: [
                 L("Body: `grant_type=password&username=ada%40example.com&password=pages-1`", "Body: `grant_type=password&username=ada%40example.com&password=pages-1`"),
-                L("The token lives 120 seconds. Use the clock to wait 130.", "Das Token lebt 120 Sekunden. Warte mit der Uhr 130."),
+                L("The token lives 120 seconds. Wait at least that long with the clock, for example 1 min twice.", "Das Token lebt 120 Sekunden. Warte mit der Uhr mindestens so lange, zum Beispiel zweimal 1 min."),
                 L("Body of the refresh: `grant_type=refresh_token&refresh_token=<the refresh_token>`", "Body der Erneuerung: `grant_type=refresh_token&refresh_token=<das refresh_token>`"),
             ],
             docs: ["oauth-token", "me"],
@@ -234,11 +238,7 @@ export const advanced: CourseDef = {
                 objective(
                     "works-again",
                     L("/me answered 200 with the new token", "/me antwortete mit 200 mit dem neuen Token"),
-                    c => {
-                        const refresh = got(c, "POST", "/oauth/token", 200).find(entry => entry.request.body.includes("grant_type=refresh_token"));
-                        const token = refresh ? tokenOf(refresh) : undefined;
-                        return Boolean(token) && got(c, "GET", "/me", 200).some(entry => bearerOf(entry) === token && entry.id > refresh!.id);
-                    },
+                    usedRefreshedToken,
                 ),
             ],
             solve: api => {
@@ -306,8 +306,8 @@ export const advanced: CourseDef = {
             ),
             lesson: [
                 L(
-                    "For a feed that keeps growing, `page=2` is a moving target: new items push old ones onto the next page. **Cursor pagination** avoids this. Each response includes a `next_cursor`, a bookmark for the last item you got. You send it back as `after`, and the server continues right behind it.",
-                    "Bei einem Feed, der ständig wächst, ist `page=2` ein bewegliches Ziel: Neue Einträge schieben alte auf die nächste Seite. **Cursor-Paginierung** vermeidet das. Jede Response enthält einen `next_cursor`, ein Lesezeichen für den letzten Eintrag, den du bekommen hast. Du schickst ihn als `after` zurück, und der Server macht direkt dahinter weiter.",
+                    "For a list that keeps growing, `page=2` can be a moving target: if the newest items come first, each new one pushes older ones onto the next page. **Cursor pagination** avoids this. Each response includes a `next_cursor`, a bookmark for the last item you got. You send it back as `after`, and the server continues right behind it.",
+                    "Bei einer Liste, die ständig wächst, kann `page=2` ein bewegliches Ziel sein: Stehen die neuesten Einträge vorn, schiebt jeder neue ältere auf die nächste Seite. **Cursor-Paginierung** vermeidet das. Jede Response enthält einen `next_cursor`, ein Lesezeichen für den letzten Eintrag, den du bekommen hast. Du schickst ihn als `after` zurück, und der Server macht direkt dahinter weiter.",
                 ),
                 L("The last page has `next_cursor: null` and `has_more: false`.", "Die letzte Seite hat `next_cursor: null` und `has_more: false`."),
             ],
@@ -377,7 +377,7 @@ export const advanced: CourseDef = {
                 objective(
                     "cached",
                     L("A repeat request with If-None-Match answered 304", "Ein wiederholter Request mit If-None-Match antwortete mit 304"),
-                    c => got(c, "GET", "/books/1", 304).some(entry => Boolean(header(entry, "if-none-match"))),
+                    c => got(c, "GET", "/books/1", 304).some(entry => namesETag(entry, "If-None-Match")),
                 ),
             ],
             solve: api => {
@@ -422,7 +422,7 @@ export const advanced: CourseDef = {
                 objective(
                     "safe",
                     L("The change was sent with If-Match (200)", "Die Änderung wurde mit If-Match gesendet (200)"),
-                    c => got(c, "PATCH", "/books/2", 200).some(entry => Boolean(header(entry, "if-match"))),
+                    c => got(c, "PATCH", "/books/2", 200).some(entry => namesETag(entry, "If-Match")),
                 ),
                 objective("stale", L("A stale ETag was refused with 412", "Ein veraltetes ETag wurde mit 412 abgelehnt"), c => got(c, "PATCH", "/books/2", 412).length > 0),
             ],
@@ -454,7 +454,7 @@ export const advanced: CourseDef = {
             goal: L("Set the year of book 3 to 1970 with a PUT, and keep every other field as it was.", "Setz das Jahr von Buch 3 mit einem PUT auf 1970 und lass jedes andere Feld, wie es war."),
             hints: [
                 L("`GET /books/3` and copy its fields.", "`GET /books/3` und kopiere die Felder."),
-                L("PUT needs title, author_id, genre and year, and you also need rating, copies and isbn to keep them.", "PUT braucht title, author_id, genre und year, und rating, copies und isbn brauchst du, um sie zu behalten."),
+                L("PUT needs title, author_id, genre and year. Send rating and copies too, or they are reset, and isbn along with them.", "PUT braucht title, author_id, genre und year. Schick auch rating und copies mit, sonst werden sie zurückgesetzt, und die isbn gleich dazu."),
             ],
             hidden: false,
             docs: ["get-book", "put-book"],
@@ -464,12 +464,8 @@ export const advanced: CourseDef = {
                 objective("year", L("The year is 1970", "Das Jahr ist 1970"), c => c.world.books.find(book => book.id === 3)?.year === 1970),
                 objective(
                     "rest",
-                    L("Title, rating, copies and isbn are unchanged", "Titel, Bewertung, Exemplare und ISBN sind unverändert"),
-                    c => {
-                        const now = c.world.books.find(book => book.id === 3);
-                        const before = c.baseline.books.find(book => book.id === 3);
-                        return Boolean(now && before && now.title === before.title && now.rating === before.rating && now.copies === before.copies && now.isbn === before.isbn);
-                    },
+                    L("Every other field is unchanged", "Alle anderen Felder sind unverändert"),
+                    c => unchanged(c, 3, ["year"]),
                 ),
             ],
             solve: api => {
@@ -513,7 +509,8 @@ export const advanced: CourseDef = {
                     L("The same POST /loans was sent twice with one Idempotency-Key", "Derselbe POST /loans wurde zweimal mit einem Idempotency-Key gesendet"),
                     c => {
                         const posts = c.exchanges.filter(entry => entry.method === "POST" && entry.path === "/loans" && Boolean(header(entry, "idempotency-key")));
-                        return posts.length >= 2 && new Set(posts.map(entry => header(entry, "idempotency-key"))).size === 1;
+                        // Some key was used twice; an earlier try with another key does not spoil the run.
+                        return new Set(posts.map(entry => header(entry, "idempotency-key"))).size < posts.length;
                     },
                 ),
                 objective("replayed", L("The server answered the repeat with the first answer", "Der Server beantwortete die Wiederholung mit der ersten Antwort"), c => c.exchanges.some(entry => entry.status === 201 && responseHeader(entry, "idempotent-replayed") === "true")),
@@ -653,7 +650,7 @@ export const advanced: CourseDef = {
                         { text: L("In a request header", "In einen Request-Header"), correct: true },
                         { text: L("In the page's public source code", "In den öffentlichen Quelltext der Seite") },
                     ],
-                    explain: L("URLs are logged and saved in history. Headers are not.", "URLs werden protokolliert und im Verlauf gespeichert. Header nicht."),
+                    explain: L("URLs are logged and saved in history. Headers usually are not.", "URLs werden protokolliert und im Verlauf gespeichert. Header normalerweise nicht."),
                 },
                 {
                     id: "304",
