@@ -45,6 +45,8 @@ import { validateSyncRequest } from "./validate";
 import { handleClassPreview, handleSetRole, isRole, routeClasses } from "./classes";
 import { routeApps } from "./appRoutes";
 import { routeExtras } from "./extrasRoutes";
+import { routeFeed } from "./feed/routes";
+import { runFeed } from "./feed/run";
 import { routeAi } from "./aiRoutes";
 import { routeCertificates, routePublicCertificates } from "./certificateRoutes";
 import {
@@ -442,6 +444,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const certificate = routePublicCertificates(request, env, path, method);
     if (certificate) return certificate;
 
+    const feed = await routeFeed(request, env, path);
+    if (feed) return feed;
+
     // Everything past this point either hashes a password or reads a session, and both need the
     // pepper. A missing secret is a deploy error, so it fails loudly rather than degrading.
     const pepper = pepperOrNull(env);
@@ -540,5 +545,9 @@ export default {
             console.error("unhandled", error instanceof Error ? error.message : String(error));
             return errorResponse("internal_error", 500, request, env);
         }
+    },
+    // The hourly cron: one source of the news feed (src/feed/run.ts).
+    async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+        await runFeed(env);
     },
 } satisfies ExportedHandler<Env>;
