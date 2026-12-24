@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The robotics formula sheet: electronics, maths and frames, kinematics, control. Every example is worked. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [

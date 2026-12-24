@@ -28,11 +28,15 @@ const GROUPS: CheatGroup[] = [
 ];
 
 describe("cheat sheet data", () => {
-    it("finds entries by name, syntax and either language", () => {
-        expect(searchCheatSheet(GROUPS, "")).toHaveLength(1);
-        expect(searchCheatSheet(GROUPS, "PRINT")[0]!.entries.map(entry => entry.id)).toEqual(["print"]);
-        expect(searchCheatSheet(GROUPS, "zählen")[0]!.entries.map(entry => entry.id)).toEqual(["len"]);
-        expect(searchCheatSheet(GROUPS, "nothing like it")).toEqual([]);
+    it("finds entries by name, syntax and words in the learner's language or English", () => {
+        const found = (query: string, language: string) =>
+            searchCheatSheet(GROUPS, query, language).flatMap(group => group.entries.map(entry => entry.id));
+        expect(found("", "en")).toHaveLength(2);
+        expect(found("PRINT", "de")).toEqual(["print"]);
+        expect(found("zählen", "de")).toEqual(["len"]);
+        expect(found("zahlen", "de")).toEqual(["len"]);
+        expect(found("count", "de")).toEqual(["len"]);
+        expect(found("nothing like it", "en")).toEqual([]);
     });
 
     it("accepts a sound sheet and names every problem of a broken one", () => {
@@ -49,10 +53,10 @@ describe("cheat sheet data", () => {
             },
         ];
         const problems = validateCheatSheet(broken);
-        expect(problems).toContain("group \"a\" title: German text is empty");
-        expect(problems).toContain("entry \"Bad Id\": the id must be a lowercase slug");
-        expect(problems).toContain("entry \"Bad Id\": no example");
-        expect(problems).toContain("entry \"dup\" appears twice");
+        expect(problems).toContain('group "a" title: German text is empty');
+        expect(problems).toContain('entry "Bad Id": the id must be a lowercase slug');
+        expect(problems).toContain('entry "Bad Id": no example');
+        expect(problems).toContain('entry "dup" appears twice');
     });
 });
 
@@ -61,7 +65,9 @@ describe("CheatSheet", () => {
         render(<CheatSheet groups={GROUPS} language="de" title="Python-Spickzettel" intro="Zum Nachschlagen." />);
         expect(screen.getByRole("heading", { name: "Grundlagen" })).toBeInTheDocument();
         expect(screen.getByText("Einen Wert ausgeben")).toBeInTheDocument();
-        fireEvent.change(screen.getByRole("searchbox", { name: "Spickzettel durchsuchen" }), { target: { value: "zählen" } });
+        fireEvent.change(screen.getByRole("searchbox", { name: "Spickzettel durchsuchen" }), {
+            target: { value: "zählen" },
+        });
         expect(screen.queryByText("Einen Wert ausgeben")).toBeNull();
         expect(screen.getByText("Elemente zählen")).toBeInTheDocument();
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });

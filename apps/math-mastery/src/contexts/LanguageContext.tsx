@@ -1,18 +1,21 @@
 "use client";
 
-import { createI18n } from "@mastery/i18n/createI18n";
+import { createI18n, useDocumentLanguage } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
-import { useCallback, useEffect } from "react";
+import { textIn } from "@mastery/i18n/text";
+import { useCallback } from "react";
 
 import { mathApp } from "~/app.config";
-import { textIn, type Text } from "~/content/types";
+import type { Text } from "~/content/types";
 import { languageSet, type Language } from "~/lib/languages";
+import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
 import { en, type TranslationKey } from "~/translations/en";
 
 const i18n = createI18n<Language>({
     languages: languageSet,
     dictionaries: { en, de },
+    catalogs,
     fallbackLanguage: "en",
     storageKey: mathApp.storageKeys.language,
     explicitKey: mathApp.storageKeys.languageExplicit,
@@ -37,11 +40,9 @@ export function useI18n() {
     return { language, setLanguage, t, pick };
 }
 
-/** Keeps `<html lang>` in step with the chosen language. */
+/** Keeps the language and the writing direction of the page in step with the chosen language. */
 export function DocumentLanguage() {
     const { language } = useLanguage();
-    useEffect(() => {
-        document.documentElement.lang = language;
-    }, [language]);
+    useDocumentLanguage(language);
     return null;
 }

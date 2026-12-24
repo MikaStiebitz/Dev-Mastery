@@ -87,7 +87,7 @@ export interface CheatSheetProps {
 export function CheatSheet({ groups, language, title, intro, messages }: CheatSheetProps) {
     const t = createAppTranslator(language, messages);
     const [query, setQuery] = useState("");
-    const shown = useMemo(() => searchCheatSheet(groups, query), [groups, query]);
+    const shown = useMemo(() => searchCheatSheet(groups, query, language), [groups, query, language]);
 
     return (
         <div className="container mx-auto max-w-5xl px-4 py-8">
@@ -162,7 +162,7 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                     {entry.examples.map(([code, description], index) => (
                                         <li key={`${index}-${code}`} className="flex items-start gap-2">
                                             <div className="min-w-0 flex-1">
-                                                <code className="text-gm-ink block overflow-x-auto [font-family:var(--font-code)] text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                                <code className="text-gm-ink block overflow-x-auto [font-family:var(--font-code)] text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
                                                     {code}
                                                 </code>
                                                 <span className="text-gm-ink-dim text-xs">

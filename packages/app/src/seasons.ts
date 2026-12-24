@@ -1,3 +1,5 @@
+import { L, type Localized } from "@mastery/i18n/text";
+
 /**
  * The calendar behind the seasonal decoration layer: which season is on today, and whether the
  * visitor switched it off. Pure and framework-free, so every app and the tests share one answer.
@@ -22,8 +24,9 @@ export interface Season {
      * only shows as a preview (`?season=<id>`). To turn one on for real, set this to true.
      */
     live: boolean;
-    /** What the toggle calls the decoration, per language. Other languages use English. */
-    name: Record<"en" | "de", string>;
+    /** What the toggle says while the decoration is off, and while it is on. */
+    turnOn: Localized;
+    turnOff: Localized;
 }
 
 /**
@@ -38,7 +41,8 @@ export const SEASONS: readonly Season[] = [
         to: [1, 3],
         particles: "confetti",
         live: false,
-        name: { en: "New Year decorations", de: "Silvester-Deko" },
+        turnOn: L("Turn on New Year decorations", "Silvester-Deko einschalten"),
+        turnOff: L("Turn off New Year decorations", "Silvester-Deko ausschalten"),
     },
     {
         id: "christmas",
@@ -46,7 +50,8 @@ export const SEASONS: readonly Season[] = [
         to: [12, 31],
         particles: "snow",
         live: true,
-        name: { en: "Christmas decorations", de: "Weihnachtsdeko" },
+        turnOn: L("Turn on Christmas decorations", "Weihnachtsdeko einschalten"),
+        turnOff: L("Turn off Christmas decorations", "Weihnachtsdeko ausschalten"),
     },
     {
         id: "halloween",
@@ -54,7 +59,8 @@ export const SEASONS: readonly Season[] = [
         to: [11, 1],
         particles: "embers",
         live: false,
-        name: { en: "Halloween decorations", de: "Halloween-Deko" },
+        turnOn: L("Turn on Halloween decorations", "Halloween-Deko einschalten"),
+        turnOff: L("Turn off Halloween decorations", "Halloween-Deko ausschalten"),
     },
     {
         id: "spring",
@@ -62,7 +68,8 @@ export const SEASONS: readonly Season[] = [
         to: [4, 30],
         particles: "petals",
         live: false,
-        name: { en: "Spring decorations", de: "Frühlingsdeko" },
+        turnOn: L("Turn on spring decorations", "Frühlingsdeko einschalten"),
+        turnOff: L("Turn off spring decorations", "Frühlingsdeko ausschalten"),
     },
 ];
 

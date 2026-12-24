@@ -1,4 +1,4 @@
-import type { Localized } from "./registry";
+import { searchKey, searchText, textIn, type Localized } from "@mastery/i18n/text";
 
 /**
  * A cheat sheet: what a learner looks up while they work. Groups of entries; an entry is one
@@ -10,7 +10,7 @@ export interface CheatEntry {
     /** A lowercase slug, unique in the sheet; the page anchors on it (`#entry-<id>`). */
     id: string;
     /** What the learner looks for: `grid-template-columns`, `404`, `Option<T>`. Shown in code type. */
-    /** Code-like names (`print()`) are plain strings; a descriptive name can be given in both languages. */
+    /** Code-like names (`print()`) are plain strings; a descriptive name is a text. */
     name: string | Localized;
     summary: Localized;
     /** The shape in one line, copyable: `Authorization: Bearer <token>`. */
@@ -27,24 +27,20 @@ export interface CheatGroup {
     entries: readonly CheatEntry[];
 }
 
-function nameText(name: string | Localized): string {
-    return typeof name === "string" ? name : `${name.en} ${name.de}`;
-}
+/** The entry's name in the language: a plain string is the same in all of them. */
+export const entryName = textIn;
 
-/** The entry's name in the language: a plain string is the same in both. */
-export function entryName(name: string | Localized, language: string): string {
-    return typeof name === "string" ? name : language === "de" ? name.de : name.en;
-}
-
-/** The entries of every group a search term matches (name, syntax and both languages of the summary). */
-export function searchCheatSheet(groups: readonly CheatGroup[], query: string): CheatGroup[] {
-    const needle = query.trim().toLowerCase();
+/** The entries of every group a search term matches: name, syntax and summary, in the language and in English. */
+export function searchCheatSheet(groups: readonly CheatGroup[], query: string, language: string): CheatGroup[] {
+    const needle = searchKey(query.trim());
     if (!needle) return [...groups];
     return groups
         .map(group => ({
             ...group,
             entries: group.entries.filter(entry =>
-                `${nameText(entry.name)} ${entry.syntax ?? ""} ${entry.summary.en} ${entry.summary.de}`.toLowerCase().includes(needle),
+                searchKey(
+                    `${searchText(entry.name, language)} ${entry.syntax ?? ""} ${searchText(entry.summary, language)}`,
+                ).includes(needle),
             ),
         }))
         .filter(group => group.entries.length > 0);

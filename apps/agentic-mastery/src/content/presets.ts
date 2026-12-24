@@ -1,3 +1,4 @@
+import { L } from "@mastery/i18n/text";
 import type { Localized } from "./types";
 
 /**
@@ -61,7 +62,6 @@ export type Preset = Base &
         | { kind: "mcp"; server: McpServer }
     );
 
-const L = (en: string, de: string): Localized => ({ en, de });
 const lines = (...rows: string[]) => `${rows.join("\n")}\n`;
 
 const rules = (title: string, commands: string[], conventions: string[]) =>

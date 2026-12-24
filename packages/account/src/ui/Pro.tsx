@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Check, Gem, Heart, Loader2, Lock, Palette } from "lucide-react";
 
+import { localize } from "@mastery/i18n/text";
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
@@ -241,7 +242,7 @@ export function ProSkinPicker({
         setCurrent(id);
     };
     const selected = canPreview ? previewing : current;
-    const name = (skin: (typeof PRO_SKINS)[number]) => (language === "de" ? skin.name.de : skin.name.en);
+    const name = (skin: (typeof PRO_SKINS)[number]) => localize(skin.name, language);
 
     return (
         <div className="space-y-2">

@@ -1,11 +1,10 @@
+import { L } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses, worded
  * the way the levels teach it (vendor-neutral). The right option comes first here; the quiz shuffles.
  */
-
-const L = (en: string, de: string) => ({ en, de });
 
 export const AGENTIC_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

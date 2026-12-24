@@ -1,8 +1,6 @@
+import { L } from "@mastery/i18n/text";
 import { PLAN_RULES } from "./rubrics";
 import type { CourseContent, Localized } from "./types";
-
-/** Shorthand for a bilingual string. */
-const L = (en: string, de: string): Localized => ({ en, de });
 
 /**
  * ADVANCED course: working with coding agents (Claude Code, Codex CLI, Cursor, Gemini CLI, Copilot agent mode, ...).

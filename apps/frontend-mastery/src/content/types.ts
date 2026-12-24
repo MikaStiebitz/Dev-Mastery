@@ -1,3 +1,5 @@
+import type { Localized } from "@mastery/i18n/text";
+
 /**
  * The shapes of Frontend Mastery's content: courses, levels, the tasks of a level and the checks that
  * grade them.
@@ -10,11 +12,7 @@
 
 export type Language = "en" | "de";
 
-/** A text in both languages. The levels are written in English and German side by side. */
-export interface Localized {
-    en: string;
-    de: string;
-}
+export type { Localized };
 
 /** Which toolchain turns the learner's code into a page. */
 export type Engine = "css" | "tailwind";

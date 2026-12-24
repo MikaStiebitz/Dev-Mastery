@@ -1,3 +1,4 @@
+import { L } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,8 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * right option comes first here; the quiz shuffles. The behaviour behind each answer was checked
  * against real SQLite.
  */
-
-const L = (en: string, de: string) => ({ en, de });
 
 export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "../src/createI18n";
 import { fillTemplate } from "../src/fillTemplate";
 import { createLanguageSet } from "../src/languages";
+import { L, loadedCatalog, localize, textId, type Catalog } from "../src/text";
 
 const languages = createLanguageSet(["de", "en"], "en");
 const { LanguageProvider, useLanguage, translate } = createI18n({
@@ -153,5 +154,121 @@ describe("fillTemplate", () => {
     it("fills every placeholder and leaves unknown ones visible", () => {
         expect(fillTemplate("{a} and {a}, {b}", { a: "x" })).toBe("x and x, {b}");
         expect(fillTemplate("{n} rows", { n: 1200 }, "de")).toBe("1.200 rows");
+    });
+});
+
+describe("catalogs", () => {
+    const set = createLanguageSet(["en", "de", "es", "tr", "fa"], "en");
+    const title = L("Catalog title", "Katalogtitel");
+    /** Resolves or rejects when the test says so, like a slow download. */
+    const downloads: Record<string, { done: (catalog: Catalog) => void; fail: () => void }> = {};
+    const download = (language: string) => () =>
+        new Promise<{ default: Catalog }>((resolve, reject) => {
+            downloads[language] = {
+                done: catalog => resolve({ default: catalog }),
+                fail: () => reject(new Error("offline")),
+            };
+        });
+    const app = createI18n({
+        languages: set,
+        dictionaries: { en: { hello: "Hello", left: "Only English" }, de: { hello: "Hallo" } },
+        catalogs: { es: download("es"), tr: download("tr"), fa: download("fa") },
+        fallbackLanguage: "en",
+        storageKey: "catalog-language",
+        explicitKey: "catalog-language-explicit",
+    });
+
+    function Page() {
+        const { language, setLanguage, t } = app.useLanguage();
+        return (
+            <div>
+                <p data-testid="page">{`${language}: ${t("hello")}, ${localize(title, language)}, ${t("left")}`}</p>
+                {set.LANGUAGES.map(({ code }) => (
+                    <button key={code} onClick={() => setLanguage(code)}>
+                        {code}
+                    </button>
+                ))}
+            </div>
+        );
+    }
+    const page = () => screen.getByTestId("page").textContent;
+    /** The download ends and the shared packages' catalog, a real file, arrives too. */
+    const finish = (language: string, ui: Catalog["ui"], text: Catalog["text"] = {}) =>
+        act(async () => {
+            downloads[language]!.done({ ui, text });
+            await vi.waitFor(() => expect(loadedCatalog(language)).toBeDefined());
+        });
+    const pick = (language: string) => act(() => screen.getByRole("button", { name: language }).click());
+
+    beforeEach(() => {
+        localStorage.clear();
+        setNavigatorLanguages(["en"]);
+        render(
+            <app.LanguageProvider>
+                <Page />
+            </app.LanguageProvider>,
+        );
+    });
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
+
+    it("switches once the catalog is there, never to half a language", async () => {
+        pick("es");
+        expect(page()).toBe("en: Hello, Catalog title, Only English");
+        await finish("es", { hello: "Hola" }, { [textId("Catalog title")]: "Título" });
+        expect(page()).toBe("es: Hola, Título, Only English");
+        expect(localStorage.getItem("catalog-language")).toBe("es");
+    });
+
+    it("shows the language asked for last, whichever download is faster", async () => {
+        pick("tr");
+        pick("de");
+        await finish("tr", { hello: "Merhaba" });
+        expect(page()).toBe("de: Hallo, Katalogtitel, Only English");
+        // Loaded by now: the next switch needs no download
+        pick("tr");
+        expect(page()).toBe("tr: Merhaba, Catalog title, Only English");
+    });
+
+    it("stays readable when a catalog cannot be loaded, and remembers the choice", async () => {
+        pick("fa");
+        await act(async () => downloads.fa!.fail());
+        expect(page()).toBe("en: Hello, Catalog title, Only English");
+        expect(localStorage.getItem("catalog-language")).toBe("fa");
+        pick("fa");
+        await finish("fa", { hello: "سلام" });
+        expect(page()).toBe("fa: سلام, Catalog title, Only English");
+    });
+});
+
+describe("a language that ships with the page", () => {
+    it("shows at once and draws again when the shared strings arrive", async () => {
+        const app = createI18n({
+            languages: createLanguageSet(["en", "hi"], "en"),
+            dictionaries: { en: { hello: "Hello" }, hi: { hello: "नमस्ते" } },
+            fallbackLanguage: "en",
+            storageKey: "shared-language",
+            explicitKey: "shared-language-explicit",
+        });
+        let drawn = 0;
+        function Page() {
+            const { setLanguage, t } = app.useLanguage();
+            drawn += 1;
+            return <button onClick={() => setLanguage("hi")}>{t("hello")}</button>;
+        }
+        localStorage.clear();
+        setNavigatorLanguages(["en"]);
+        render(
+            <app.LanguageProvider>
+                <Page />
+            </app.LanguageProvider>,
+        );
+        act(() => screen.getByRole("button").click());
+        expect(screen.getByRole("button").textContent).toBe("नमस्ते");
+        const before = drawn;
+        await vi.waitFor(() => expect(drawn).toBeGreaterThan(before));
+        cleanup();
     });
 });

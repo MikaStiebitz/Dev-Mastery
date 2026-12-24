@@ -343,6 +343,68 @@
     --gm-header-h: calc(6.25rem + 4px);
 }
 
+/*
+ * Languages in other scripts and directions. <html lang> follows the chosen language; <html dir> is
+ * "rtl" for Persian in the apps whose layout mirrors (Git Mastery's shell stays left to right).
+ *
+ * Code never mirrors: a command, a formula, an address or a diagram reads left to right inside a
+ * right-to-left page, and stands apart from the words around it. Labels in code type take the
+ * direction of their own first letter, so a Persian label still reads as Persian. These rules are
+ * unlayered, so they win over utilities.
+ */
+[dir="rtl"]
+    :is(
+        pre,
+        code,
+        kbd,
+        samp,
+        .katex,
+        .cm-editor,
+        input:is(
+            [type="email"],
+            [type="url"],
+            [type="password"],
+            [type="number"],
+            [inputmode="decimal"],
+            [inputmode="numeric"]
+        )
+    ) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+[dir="rtl"] :is(.font-code, [class*="var(--font-code)"]):not(pre, code) {
+    direction: ltr;
+    unicode-bidi: plaintext;
+}
+
+[dir="rtl"] :is(svg, canvas) {
+    direction: ltr;
+}
+
+[dir="rtl"] svg text {
+    unicode-bidi: plaintext;
+}
+
+/* Persian letters join and Hindi letters hang from one line: spacing tears both apart. */
+:lang(fa),
+:lang(hi) {
+    letter-spacing: normal !important;
+}
+
+/*
+ * The display face has no Persian or Devanagari letters: the system's face steps in, as heavy as the
+ * display face looks, with the height its marks need. Latin words in a headline keep the display face.
+ */
+:is(:lang(fa), :lang(hi)):is(.font-display, .btn-arcade) {
+    font-weight: 800;
+    font-synthesis-weight: none;
+}
+
+:is(:lang(fa), :lang(hi)).font-display {
+    line-height: 1.45;
+}
+
 /* Where a scrolled-to section or a sticky aside stops: clear of the header, with room to breathe. */
 @utility scroll-mt-header {
     scroll-margin-top: calc(var(--gm-header-h) + 1.875rem);

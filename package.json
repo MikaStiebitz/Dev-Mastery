@@ -18,6 +18,7 @@
         "test": "npm run test -w git-mastery",
         "test:run": "npm run test:run --workspaces --if-present",
         "typecheck": "npm run typecheck --workspaces --if-present",
+        "i18n": "node packages/i18n/tools/cli.mjs",
         "format": "prettier --write .",
         "supporter:init": "npm run supporter:init -w git-mastery",
         "supporter:sync": "npm run supporter:sync -w git-mastery",

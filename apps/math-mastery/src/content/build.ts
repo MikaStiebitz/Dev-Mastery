@@ -1,13 +1,8 @@
+import { L, same } from "@mastery/i18n/text";
 import { formatNumber, gcd } from "~/lib/check";
 import type { Rng } from "~/lib/math/random";
 
 import type { ChoiceOption, Localized, Task, TaskGenerator, Text } from "./types";
-
-/** A text in both languages: `L("English", "Deutsch")`. */
-export const L = (en: string, de: string): Localized => ({ en, de });
-
-/** The same text in both languages (pure math). */
-export const same = (text: string): Localized => ({ en: text, de: text });
 
 /** A generator: `gen("t1", rng => ({ kind: "number", ... }))`. */
 export function gen(id: string, make: (rng: Rng) => Omit<Task, "id">): TaskGenerator {
@@ -145,3 +140,5 @@ export function near(rng: Rng, value: number, spread = 3, count = 3): number[] {
 export function both(make: (de: boolean) => string): Localized {
     return { en: make(false), de: make(true) };
 }
+
+export { L, same };

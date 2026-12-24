@@ -1,9 +1,8 @@
+import { L as l, type Localized } from "@mastery/i18n/text";
+
 /** One reference entry per program: feeds `man`, `--help`, the cheat sheet and the playground hints. */
 
-export interface Localized {
-    en: string;
-    de: string;
-}
+export type { Localized };
 
 export interface CommandDoc {
     name: string;
@@ -29,10 +28,6 @@ export const DOC_GROUPS: { id: DocGroup; title: Localized }[] = [
     { id: "scripting", title: { en: "Scripting", de: "Skripte" } },
     { id: "system", title: { en: "System", de: "System" } },
 ];
-
-function l(en: string, de: string): Localized {
-    return { en, de };
-}
 
 export const COMMAND_DOCS: CommandDoc[] = [
     {

@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,9 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * round numbers that work without a calculator. The right option comes first here; the quiz shuffles.
  * Every value was recomputed with the app's own models (`src/lib/robotics.ts`) or by hand.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

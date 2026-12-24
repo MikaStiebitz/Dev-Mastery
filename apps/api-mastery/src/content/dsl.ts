@@ -1,9 +1,7 @@
+import { L } from "@mastery/i18n/text";
 import { parseUrl } from "~/sim/http";
 import type { Exchange } from "~/sim/session";
 import type { Ctx, Localized, Objective, SolverApi } from "./types";
-
-/** `L("English", "Deutsch")` */
-export const L = (en: string, de: string): Localized => ({ en, de });
 
 export function objective(id: string, label: Localized, test: Objective["test"], lost?: Objective["lost"]): Objective {
     return lost ? { id, label, test, lost } : { id, label, test };
@@ -166,3 +164,5 @@ export function unchanged(ctx: Ctx, id: number, except: readonly string[]): bool
     if (!now || !before) return false;
     return Object.keys(before).every(key => except.includes(key) || now[key] === before[key]);
 }
+
+export { L };

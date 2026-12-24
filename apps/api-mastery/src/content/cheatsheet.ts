@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The API cheat sheet: HTTP and REST to look up while building or reading an API. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [

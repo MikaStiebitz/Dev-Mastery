@@ -1,11 +1,10 @@
+import type { Localized } from "@mastery/i18n/text";
+import { L as loc } from "@mastery/i18n/text";
 import type { ProcSpec } from "~/shell/shell";
 import type { Session } from "~/shell/session";
 import type { FsSpec } from "~/shell/vfs";
 
-export interface Localized {
-    en: string;
-    de: string;
-}
+export type { Localized };
 
 /** A level's starting world, as authors write it: paths without a leading "/" live in the home directory. */
 export type HomeFs = Readonly<Record<string, string | import("~/shell/vfs").FileSpec>>;
@@ -95,6 +94,4 @@ export function homeFs(spec: HomeFs | undefined): FsSpec {
     return out;
 }
 
-export function loc(en: string, de: string): Localized {
-    return { en, de };
-}
+export { loc };

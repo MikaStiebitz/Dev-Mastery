@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /**
  * The networking command sheet: router and switch CLI (the common IOS-style syntax the labs use),

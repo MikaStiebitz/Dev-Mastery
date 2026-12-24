@@ -1,3 +1,4 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
 interface Localized {
@@ -23,8 +24,6 @@ interface SheetGroup {
     title: Localized;
     entries: readonly SheetEntry[];
 }
-
-const L = (en: string, de: string): Localized => ({ en, de });
 
 /** The agentic cheat sheet: prompting, agents, MCP, skills and orchestration. Vendor-neutral. */
 export const CHEAT_SHEET: readonly SheetGroup[] = [

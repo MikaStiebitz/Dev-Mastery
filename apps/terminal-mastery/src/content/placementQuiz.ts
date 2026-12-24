@@ -1,12 +1,10 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses. The
  * right option comes first here; the quiz shuffles. Every answer was checked in a real bash.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const TERMINAL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

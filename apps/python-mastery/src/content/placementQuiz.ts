@@ -1,12 +1,10 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses. The
  * right option comes first here; the quiz shuffles. Every snippet was run in CPython 3.13.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

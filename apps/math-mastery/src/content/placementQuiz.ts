@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -6,9 +7,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * only, nothing that needs the calculator. The right option comes first here; the quiz shuffles. Every
  * value was recomputed in Python.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const MATH_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

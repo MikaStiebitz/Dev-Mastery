@@ -1,9 +1,10 @@
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
+import { catalogString } from "@mastery/i18n/text";
 
 /**
- * The account dialog's own strings, in every language an app using it may need. An app passes its
- * active language; a language not listed here falls back to English, and an app can override any
- * string (or add a whole language) with `messages`.
+ * The account dialog's own strings. English and German are written here, the other languages come
+ * from the shared catalogs (packages/i18n/src/locales, docs/translations.md). An app passes its active
+ * language and can override any string with `messages`.
  *
  * The wording follows Git Mastery's account dialog, so the two games describe the same account in
  * the same words. What differs is what differs in fact: the account is shared by every Mastery app,
@@ -421,7 +422,8 @@ export function createAccountTranslator(
 ): AccountTranslate {
     const own = accountStrings[language];
     return (key, values) => {
-        const template = messages?.[key] ?? own?.[key] ?? accountStringsEn[key];
+        const template =
+            messages?.[key] ?? own?.[key] ?? catalogString(language, `account:${key}`) ?? accountStringsEn[key];
         return values ? fillTemplate(template, values, language) : template;
     };
 }

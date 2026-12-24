@@ -18,7 +18,7 @@ import { PageLayout } from "../layout/PageLayout";
 export function CheatSheetPage() {
     const { t, language, pick } = useI18n();
     const [query, setQuery] = useState("");
-    const groups = useMemo(() => searchCheatSheet(FORMULA_GROUPS, query), [query]);
+    const groups = useMemo(() => searchCheatSheet(FORMULA_GROUPS, query, language), [query, language]);
     return (
         <PageLayout>
             <div className="container mx-auto flex flex-col gap-6 px-4 py-10">

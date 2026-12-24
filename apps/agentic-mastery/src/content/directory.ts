@@ -1,3 +1,4 @@
+import { L } from "@mastery/i18n/text";
 import type { Localized } from "./types";
 
 /**
@@ -62,8 +63,6 @@ export interface DirectoryEntry {
     /** One of the most used of its kind at `DIRECTORY_CHECKED`. */
     top?: boolean;
 }
-
-const L = (en: string, de: string): Localized => ({ en, de });
 
 export const DIRECTORY: readonly DirectoryEntry[] = [
     /* ── Coding agents ────────────────────────────────────────────────────────────────────── */

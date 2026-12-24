@@ -1,9 +1,11 @@
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
+import { catalogString } from "@mastery/i18n/text";
 
 /**
  * The framework's own strings: the app switcher, the way back to the hub, the course tiers and the
- * placement question. English and German ship here; any other language falls back to English, and an
- * app can override any string (or add a language) with `messages`, like `@mastery/account`'s dialog.
+ * placement question. English and German are written here, the other languages come from the shared
+ * catalogs (packages/i18n/src/locales, docs/translations.md). An app can override any string with
+ * `messages`, like `@mastery/account`'s dialog.
  */
 
 export const appStringsEn = {
@@ -153,9 +155,9 @@ const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>>
 export type AppTranslate = (key: AppStringKey, values?: Readonly<Record<string, string | number>>) => string;
 
 export function createAppTranslator(language: string, messages?: Partial<Record<AppStringKey, string>>): AppTranslate {
-    const table = BUILT_IN[language] ?? appStringsEn;
+    const table = BUILT_IN[language];
     return (key, values) => {
-        const text = messages?.[key] ?? table[key] ?? appStringsEn[key];
+        const text = messages?.[key] ?? table?.[key] ?? catalogString(language, `app:${key}`) ?? appStringsEn[key];
         return values ? fillTemplate(text, values, language) : text;
     };
 }

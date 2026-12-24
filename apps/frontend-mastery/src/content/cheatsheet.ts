@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The frontend cheat sheet: CSS and Tailwind to look up while building a page. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [

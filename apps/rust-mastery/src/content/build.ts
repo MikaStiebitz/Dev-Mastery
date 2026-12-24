@@ -1,7 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { Localized } from "./types";
-
-/** A text in both languages: `L("English", "Deutsch")`. */
-export const L = (en: string, de: string): Localized => ({ en, de });
 
 /** Code as written: backslashes (`\n`) stay what they are. */
 export const r = String.raw;
@@ -16,3 +14,5 @@ export function code(text: string): string {
         .replace(/\n\s*$/, "")
         .replaceAll("§", "`");
 }
+
+export { L };

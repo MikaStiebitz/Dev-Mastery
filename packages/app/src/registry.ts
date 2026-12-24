@@ -1,3 +1,5 @@
+import { localize, type Localized } from "@mastery/i18n/text";
+
 /**
  * Every Mastery app, in one list: the hub's catalogue, the app switcher in every app's bar and the
  * hub's progress overview all read it, so a new app appears everywhere by being added here.
@@ -9,11 +11,7 @@
  * (`progress`) and how its account sync is addressed (`accountApp`).
  */
 
-/** A short text in the two languages every surface of the platform speaks. Other languages fall back to English. */
-export interface Localized {
-    en: string;
-    de: string;
-}
+export { localize, type Localized };
 
 /** Icons by name, so this file stays free of React. `ui/AppIcon.tsx` draws them. */
 export type AppIconName =
@@ -296,11 +294,6 @@ export function groupAppsByCategory<T extends MasteryAppEntry = MasteryAppEntry>
         category,
         apps: apps.filter(app => app.category === category.id),
     })).filter(group => group.apps.length > 0);
-}
-
-/** Picks the text for a language: German for "de", English for everything else. */
-export function localize(text: Localized, language: string): string {
-    return language === "de" ? text.de : text.en;
 }
 
 function trimSlashes(value: string): string {

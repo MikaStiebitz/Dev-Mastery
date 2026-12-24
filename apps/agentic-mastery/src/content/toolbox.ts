@@ -1,3 +1,4 @@
+import { L as t } from "@mastery/i18n/text";
 import type { Block, Choice, CourseContent, ExerciseLevel, LessonLevel, Localized, Question, QuizLevel } from "./types";
 
 /**
@@ -12,7 +13,6 @@ import type { Block, Choice, CourseContent, ExerciseLevel, LessonLevel, Localize
  * names change; re-check them when this course is touched.
  */
 
-const t = (en: string, de: string): Localized => ({ en, de });
 const lines = (...rows: string[]): string => rows.join("\n");
 
 const h = (en: string, de: string): Block => ({ type: "h", text: t(en, de) });

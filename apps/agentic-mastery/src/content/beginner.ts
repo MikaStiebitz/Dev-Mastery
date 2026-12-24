@@ -1,9 +1,8 @@
+import { L } from "@mastery/i18n/text";
 import type { Block, Choice, CourseContent, ExerciseLevel, LessonLevel, Localized, Question, QuizLevel } from "./types";
 import { BUG_RULES, SUMMARY_RULES } from "./rubrics";
 
 /* ── Small helpers ─────────────────────────────────────────────────────────────────────────── */
-
-const L = (en: string, de: string): Localized => ({ en, de });
 
 /** A correct choice. */
 const yes = (en: string, de: string): Choice => ({ text: L(en, de), correct: true });

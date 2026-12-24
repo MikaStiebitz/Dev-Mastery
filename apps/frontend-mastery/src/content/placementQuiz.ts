@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,9 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * questions name their course (layout or Tailwind), so the result can skip the one already known.
  * The right option comes first here; the quiz shuffles. The CSS answers were checked in Chromium.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

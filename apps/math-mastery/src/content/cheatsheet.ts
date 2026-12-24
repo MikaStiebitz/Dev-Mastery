@@ -1,7 +1,6 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatEntry, CheatGroup } from "@mastery/app/cheatsheet";
 import type { Localized } from "@mastery/app/registry";
-
-const L = (en: string, de: string): Localized => ({ en, de });
 
 /** One formula: id, name, summary, the formula itself (LaTeX), examples as [LaTeX, meaning]. */
 function f(

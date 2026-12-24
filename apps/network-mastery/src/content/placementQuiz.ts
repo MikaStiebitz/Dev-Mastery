@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,9 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * vendor-neutral like the app. The right option comes first here; the quiz shuffles. Address answers
  * were recomputed with Python's ipaddress module.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const NETWORK_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

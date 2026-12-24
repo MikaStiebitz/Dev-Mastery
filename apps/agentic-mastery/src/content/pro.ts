@@ -1,3 +1,4 @@
+import { L as t } from "@mastery/i18n/text";
 import type {
     Block,
     Choice,
@@ -13,7 +14,6 @@ import { BRIEF_RULES } from "./rubrics";
 
 /* ── Small authoring helpers (content only; no logic) ─────────────────────────────────────── */
 
-const t = (en: string, de: string): Localized => ({ en, de });
 const lines = (...rows: string[]): string => rows.join("\n");
 
 const h = (en: string, de: string): Block => ({ type: "h", text: t(en, de) });

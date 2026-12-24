@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,9 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * right option comes first here; the quiz shuffles. The code answers were checked with rustc
  * (edition 2021).
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

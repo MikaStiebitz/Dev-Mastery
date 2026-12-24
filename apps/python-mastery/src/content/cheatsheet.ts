@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The Python cheat sheet: what the three courses teach, to look up while coding. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [

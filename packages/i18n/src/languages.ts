@@ -1,7 +1,7 @@
 /**
  * Every language a Mastery app can be offered in, and how a first-time visitor's language is
- * guessed. Each app picks the subset it ships (Git Mastery: seven, SQL Mastery: German and English)
- * with `createLanguageSet`, which keeps the registry's detection rules and types the codes.
+ * guessed. Each app picks the set it ships (all seven, except the hub) with `createLanguageSet`,
+ * which keeps the registry's detection rules and types the codes.
  */
 
 /**
@@ -29,6 +29,9 @@ export type LanguageConfig<Code extends string = string> = {
 };
 
 export type KnownLanguage = "de" | "en" | "es" | "fa" | "hi" | "pt-BR" | "tr";
+
+/** The languages every app is offered in, English first (`createLanguageSet(ALL_LANGUAGES, "en")`). */
+export const ALL_LANGUAGES = ["en", "de", "es", "fa", "hi", "pt-BR", "tr"] as const satisfies readonly KnownLanguage[];
 
 export const LANGUAGE_REGISTRY: Readonly<Record<KnownLanguage, LanguageConfig<KnownLanguage>>> = {
     en: {
@@ -97,10 +100,10 @@ const RTL_LANGUAGES: ReadonlySet<string> = new Set<KnownLanguage>(["fa"]);
 export const isRightToLeft = (language: string): boolean => RTL_LANGUAGES.has(language);
 
 /**
- * The writing direction of a language. The site shell is still laid out left to right in every
- * language; a component built with logical properties sets this on its own root, so a Persian
- * sentence that mixes in commands reads in the right order instead of being split into
- * left-to-right runs.
+ * The writing direction of a language. The apps built with `defineApp` set it on `<html>` and lay
+ * the whole page out from it (logical properties), with code, terminals, formulas and diagrams kept
+ * left to right (`dir="ltr"`). Git Mastery's shell stays left to right in every language; there a
+ * component that carries prose sets this on its own root.
  */
 export const textDirection = (language: string): "ltr" | "rtl" => (isRightToLeft(language) ? "rtl" : "ltr");
 

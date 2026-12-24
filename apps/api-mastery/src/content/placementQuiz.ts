@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,9 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * right option comes first here; the quiz shuffles. Answers follow RFC 9110 (HTTP semantics), the
  * Fetch standard (CORS) and the GraphQL spec, as the levels teach them.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const API_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

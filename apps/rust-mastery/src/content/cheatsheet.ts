@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The Rust cheat sheet: syntax and the ideas the compiler checks, to look up while coding. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [

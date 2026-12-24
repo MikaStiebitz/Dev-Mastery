@@ -1,6 +1,10 @@
 "use client";
 
+import { L, localize } from "@mastery/i18n/text";
+
 import { useOptionalAccountServices } from "../services";
+
+const PUBLIC_PAGE = L("Public page to share (Pro)", "Öffentliche Seite zum Teilen (Pro)");
 
 /**
  * From an earned certificate to its public page: the hub's /certificates, where Pro publishes it.
@@ -13,7 +17,7 @@ export function PublicCertificateLink({ language }: { language: string }) {
         <a
             href="https://devmastery.org/certificates/"
             className="text-gm-cyan text-center text-sm font-semibold underline underline-offset-2">
-            {language.startsWith("de") ? "Öffentliche Seite zum Teilen (Pro)" : "Public page to share (Pro)"}
+            {localize(PUBLIC_PAGE, language)}
         </a>
     );
 }
