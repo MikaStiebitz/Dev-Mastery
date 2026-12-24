@@ -20,7 +20,7 @@ export function Diagnostic({ message, title }: { message: string; title?: string
     const { t } = useI18n();
     return (
         <figure className="border-gm-coral-edge bg-gm-void overflow-hidden rounded-[0.85rem] border-2">
-            <figcaption className="border-gm-coral-edge text-gm-coral flex items-center justify-between gap-2 border-b-2 px-4 py-1.5 text-[0.7rem] font-bold tracking-wide uppercase">
+            <figcaption className="border-gm-coral-edge text-gm-coral flex flex-wrap items-center justify-between gap-x-2 border-b-2 px-4 py-1.5 text-[0.7rem] font-bold tracking-wide uppercase">
                 <span>{title ?? t("code.compiler")}</span>
                 <span className="text-gm-ink-dim font-normal normal-case">{t("code.abridged")}</span>
             </figcaption>

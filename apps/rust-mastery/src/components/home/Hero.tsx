@@ -40,13 +40,24 @@ export function Hero() {
         <section className="container mx-auto grid items-center gap-10 px-4 pt-12 pb-6 lg:grid-cols-2 lg:pt-16">
             <div className="flex min-w-0 flex-col gap-5">
                 <h1 className="font-display text-gm-ink text-[clamp(2.25rem,6vw,3.75rem)] leading-[1.05]">
-                    {t("home.title.before")} <span className="text-gm-cyan">{t("home.title.accent")}</span>
+                    {/* **…** marks the words in the accent colour. */}
+                    {t("home.title")
+                        .split("**")
+                        .map((part, index) =>
+                            index % 2 === 1 ? (
+                                <span key={index} className="text-gm-cyan">
+                                    {part}
+                                </span>
+                            ) : (
+                                part
+                            ),
+                        )}
                 </h1>
                 <p className="text-gm-ink-soft max-w-xl text-lg leading-relaxed">{t("home.subtitle")}</p>
                 <div className="flex flex-wrap items-center gap-3">
                     <Link href={levelPath(target.level.id)} className="btn-arcade btn-arcade-lime">
                         {fresh ? t("home.start") : t("home.continue", { title: pick(target.level.title) })}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                     </Link>
                     <Link href="/#courses" className="btn-arcade btn-arcade-night">
                         {t("home.seeCourses")}

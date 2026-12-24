@@ -27,8 +27,7 @@ export const en = {
     "footer.trademark":
         "Rust and Ferris belong to the Rust Foundation and the Rust community. Rust Mastery is an independent project.",
 
-    "home.title.before": "Make friends with the",
-    "home.title.accent": "borrow checker",
+    "home.title": "Make friends with the **borrow checker**",
     "home.subtitle":
         "Short lessons and puzzles on ownership, borrowing, lifetimes and traits. Predict what a program prints, find the line the compiler rejects, pick the fix.",
     "home.start": "Start with level 1",
@@ -149,6 +148,7 @@ export const en = {
     "exam.finishOpen": "Finish with {n} unanswered",
     "exam.result.passed": "Exam passed!",
     "exam.result.failed": "Not passed yet",
+    "exam.result.percent": "{percent}%",
     "exam.result.score": "{solved} of {total} correct, {pass}% needed",
     "exam.certificateNeedsLevels.one": "You passed. Finish the last open level of the course to get the certificate.",
     "exam.certificateNeedsLevels.other":

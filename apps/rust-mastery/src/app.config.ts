@@ -1,6 +1,7 @@
 import { defineApp, type AchievementConfig, type PlacementQuestion } from "@mastery/app/defineApp";
+import { L, m, same } from "@mastery/i18n/text";
 
-import { L } from "~/content/build";
+import { codeText } from "~/content/codeText";
 import { COURSES } from "~/content/courses";
 import { RUST_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
@@ -8,8 +9,8 @@ const placement: readonly PlacementQuestion[] = [
     {
         id: "move",
         prompt: L(
-            'let a = String::from("hi"); let b = a; println!("{a}"); What happens?',
-            'let a = String::from("hi"); let b = a; println!("{a}"); Was passiert?',
+            m`${codeText('let a = String::from("hi"); let b = a; println!("{a}");')} What happens?`,
+            m`${codeText('let a = String::from("hi"); let b = a; println!("{a}");')} Was passiert?`,
         ),
         answers: [
             { label: L("No idea", "Keine Ahnung"), tier: "beginner" },
@@ -20,20 +21,20 @@ const placement: readonly PlacementQuestion[] = [
     {
         id: "option",
         prompt: L(
-            "What does v.get(10) return for a Vec with three elements?",
-            "Was liefert v.get(10) bei einem Vec mit drei Elementen?",
+            m`What does ${codeText("v.get(10)")} return for a Vec with three elements?`,
+            m`Was liefert ${codeText("v.get(10)")} bei einem Vec mit drei Elementen?`,
         ),
         answers: [
             { label: L("I have not used it", "Kenne ich nicht"), tier: "beginner" },
             { label: L("It panics", "Es panickt"), tier: "beginner" },
-            { label: L("None", "None"), tier: "advanced" },
+            { label: same("None"), tier: "advanced" },
         ],
     },
     {
         id: "lifetimes",
         prompt: L(
-            "What does <'a> in struct Excerpt<'a> { part: &'a str } say?",
-            "Was sagt <'a> in struct Excerpt<'a> { part: &'a str }?",
+            m`What does ${codeText("<'a>")} in ${codeText("struct Excerpt<'a> { part: &'a str }")} say?`,
+            m`Was sagt ${codeText("<'a>")} in ${codeText("struct Excerpt<'a> { part: &'a str }")}?`,
         ),
         answers: [
             { label: L("Not sure", "Bin mir nicht sicher"), tier: "beginner" },
@@ -50,8 +51,8 @@ const placement: readonly PlacementQuestion[] = [
     {
         id: "threads",
         prompt: L(
-            "Why does thread::spawn need Arc<Mutex<T>> to share a counter?",
-            "Warum braucht thread::spawn für einen geteilten Zähler Arc<Mutex<T>>?",
+            m`Why does ${codeText("thread::spawn")} need ${codeText("Arc<Mutex<T>>")} to share a counter?`,
+            m`Warum braucht ${codeText("thread::spawn")} für einen geteilten Zähler ${codeText("Arc<Mutex<T>>")}?`,
         ),
         answers: [
             { label: L("I have not done threads", "Threads habe ich nicht gemacht"), tier: "beginner" },

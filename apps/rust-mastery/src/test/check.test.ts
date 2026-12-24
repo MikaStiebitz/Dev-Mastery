@@ -109,6 +109,14 @@ describe("gradeTask", () => {
         expect(normalizeAnswer("Result<u32, ()>")).toBe(normalizeAnswer("Result< u32 ,() >"));
     });
 
+    it("reads what a Persian or Hindi keyboard types, and drops the invisible marks of a copied word", () => {
+        expect(normalizeAnswer("[i32؛ ۳]")).toBe("[i32;3]");
+        expect(normalizeAnswer("(١، २)")).toBe("(1,2)");
+        expect(normalizeAnswer("−۱")).toBe("-1");
+        expect(normalizeAnswer("\u2066i32\u2069\u200c")).toBe("i32");
+        expect(gradeTask(blank, { kind: "blank", values: ["mut", "f۶۴"] }).why).toMatchObject({ en: "a float" });
+    });
+
     it("keeps two words apart: only spaces around punctuation are ignored", () => {
         expect(normalizeAnswer("while  let")).toBe("while let");
         expect(normalizeAnswer("whilelet")).not.toBe(normalizeAnswer("while let"));

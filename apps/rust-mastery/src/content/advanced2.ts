@@ -1,4 +1,4 @@
-import { code, L, r } from "./build";
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Advanced, part two: iterators and closures, error handling, modules and tests. */
@@ -21,15 +21,15 @@ export const ADVANCED_SECOND: readonly Level[] = [
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
     let offset = 10;
-    let add = |x: i32| x + offset; // borrows offset
+    let add = |x: i32| x + offset; // ${L("borrows offset", "leiht sich offset")}
 
     let v = vec![1, 2, 3, 4];
     let big: Vec<i32> = v.iter().map(|&x| add(x)).filter(|x| x % 2 == 0).collect();
     println!("{:?}", big);
-}`),
+}`,
                 output: "[12, 14]",
             },
             {
@@ -290,7 +290,7 @@ error[E0599]: no method named §to_vec§ found for struct §Filter<I, P>§ in th
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 use std::error::Error;
 
 fn parse_sum(a: &str, b: &str) -> Result<i32, Box<dyn Error>> {
@@ -301,9 +301,9 @@ fn parse_sum(a: &str, b: &str) -> Result<i32, Box<dyn Error>> {
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("{}", parse_sum("2", "40")?);
-    println!("{}", parse_sum("2", "x")?); // returns the error from main
+    println!("{}", parse_sum("2", "x")?); // ${L("returns the error from main", "gibt den Fehler aus main zurück")}
     Ok(())
-}`),
+}`,
                 caption: L(
                     "The second call fails: the program prints the error and exits with status 1.",
                     "Der zweite Aufruf scheitert: Das Programm gibt den Fehler aus und endet mit Status 1.",
@@ -576,20 +576,20 @@ fn main() {
             },
             {
                 type: "code",
-                code: code(r`
+                code: program`
 pub fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*; // the parent module's items
+    use super::*; // ${L("the parent module's items", "alles aus dem übergeordneten Modul")}
 
     #[test]
     fn adds_two_numbers() {
         assert_eq!(add(2, 2), 4);
     }
-}`),
+}`,
                 caption: L(
                     "`cargo test` runs `adds_two_numbers`; the module is not compiled into normal builds.",
                     "`cargo test` führt `adds_two_numbers` aus; das Modul wird in normalen Builds nicht mitkompiliert.",

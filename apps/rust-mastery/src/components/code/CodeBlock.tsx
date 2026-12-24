@@ -4,7 +4,8 @@ import { Play } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { highlight, TOKEN_CLASS } from "~/lib/highlight";
+import { rightToLeftComment } from "~/lib/bidi";
+import { highlight, TOKEN_CLASS, type Token } from "~/lib/highlight";
 import { playgroundHref } from "~/lib/playground";
 
 export type LineMark = "selected" | "right" | "wrong" | "replace";
@@ -36,6 +37,18 @@ export interface CodeBlockProps {
     className?: string;
 }
 
+/** A token's text; the words of a comment in a right-to-left language run the other way. */
+function TokenText({ token }: { token: Token }): ReactNode {
+    const comment = token.kind === "comment" ? rightToLeftComment(token.text) : null;
+    if (!comment) return token.text;
+    return (
+        <>
+            {comment.code}
+            <bdi dir="rtl">{comment.words}</bdi>
+        </>
+    );
+}
+
 /**
  * Rust source in the cabinet's panel: a gutter, light highlighting, optional line choice and marks.
  * Horizontal scroll instead of wrapping, so columns line up as in an editor.
@@ -60,6 +73,7 @@ export function CodeBlock({
     return (
         <figure className={`gm-inset overflow-hidden rounded-[0.85rem] ${className}`}>
             <div
+                dir="ltr"
                 role={onToggleLine || label ? "group" : undefined}
                 aria-label={label}
                 aria-labelledby={label ? undefined : labelledBy}
@@ -82,7 +96,7 @@ export function CodeBlock({
                                         ? " "
                                         : tokens.map((token, tokenIndex) => (
                                               <span key={tokenIndex} className={TOKEN_CLASS[token.kind]}>
-                                                  {token.text}
+                                                  <TokenText token={token} />
                                               </span>
                                           ))}
                                 </span>
@@ -96,7 +110,7 @@ export function CodeBlock({
                                         type="button"
                                         disabled={disabledLines}
                                         aria-pressed={mark === "selected" || mark === "right" || mark === "wrong"}
-                                        aria-label={t("code.line", { n: number })}
+                                        aria-label={t("code.line", { n: String(number) })}
                                         onClick={() => onToggleLine(number)}
                                         className={`${base} focus-visible:outline-gm-cyan hover:bg-gm-deep w-full cursor-pointer text-start transition-colors duration-100 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:hover:bg-transparent`}>
                                         {content}
@@ -119,7 +133,7 @@ export function CodeBlock({
             )}
             {(caption || canPlay) && (
                 <figcaption className="border-gm-line text-gm-ink-dim flex flex-wrap items-center justify-between gap-2 border-t-2 px-4 py-2 text-xs">
-                    <span>{caption}</span>
+                    <span className="min-w-0">{caption}</span>
                     {canPlay && (
                         <a
                             href={playgroundHref(code)}

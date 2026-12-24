@@ -1,4 +1,4 @@
-import { code, L, r } from "./build";
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Pro, part two: shared state and channels, lifetimes in types, unsafe and macros, idioms. */
@@ -613,15 +613,15 @@ impl Parser {
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
     let mut n = 1;
-    let p = &mut n as *mut i32; // creating a raw pointer is safe...
+    let p = &mut n as *mut i32; // ${L("creating a raw pointer is safe", "einen rohen Zeiger zu erzeugen ist sicher")}
     unsafe {
-        *p += 41; // ...dereferencing it is not
+        *p += 41; // ${L("dereferencing it is not: that needs unsafe", "ihn zu dereferenzieren nicht: das braucht unsafe")}
     }
     println!("{n}");
-}`),
+}`,
                 output: "42",
             },
         ],

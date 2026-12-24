@@ -1,10 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, textIn } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { rustApp } from "~/app.config";
 import { ALL_LEVELS, COURSES } from "~/content/courses";
-import { isLocalized, type Task, type Text } from "~/content/types";
+import { RUST_PLACEMENT_QUIZ } from "~/content/placementQuiz";
+import { programText } from "~/content/program";
+import { type LessonBlock, type Level, type Task, type Text } from "~/content/types";
 import { acceptedOrders, applyFix, gradeTask } from "~/lib/check";
-import { highlight } from "~/lib/highlight";
+import { highlight, tokenize } from "~/lib/highlight";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 
 import { solutionOf } from "./solutions";
 
@@ -19,7 +25,25 @@ function forEachText(task: Task, visit: (text: Text, where: string) => void) {
         });
     }
     if (task.kind === "fix") task.options.forEach((option, index) => option.why && visit(option.why, `why ${index}`));
+    if (task.kind === "lines" || task.kind === "blank")
+        Object.entries(task.wrong ?? {}).forEach(([key, note]) => visit(note, `wrong ${key}`));
 }
+
+function forEachLevelText(level: Level, visit: (text: Text, where: string) => void) {
+    visit(level.title, "title");
+    visit(level.summary, "summary");
+    level.lesson.forEach((block, index) => {
+        if (block.type === "text" || block.type === "note") visit(block.text, `lesson ${index}`);
+        else if (block.caption) visit(block.caption, `caption ${index}`);
+    });
+}
+
+const CODES = LANGUAGES.map(language => language.code);
+/** How an option reads: without its marks, and with upper and lower case alike. */
+const shown = (text: Text, language: string) =>
+    textIn(text, language).replace(/`/g, "").trim().toLocaleLowerCase(language);
+
+beforeAll(() => loadCatalogs(catalogs));
 
 const tasks = ALL_LEVELS.flatMap(entry => entry.level.tasks.map(task => ({ entry, task })));
 
@@ -44,20 +68,41 @@ describe("the course content", () => {
         }
     });
 
-    it("translates every prose text into English and German", () => {
+    it.each(CODES)("leaves no text empty in %s", language => {
+        const filled = (id: string) => (text: Text, where: string) =>
+            expect(textIn(text, language).trim(), `${id} ${where}`).not.toBe("");
+        for (const { entry, task } of tasks) forEachText(task, filled(`${entry.level.id}/${task.id}`));
+        for (const { level } of ALL_LEVELS) forEachLevelText(level, filled(level.id));
+        for (const course of COURSES) {
+            filled(course.id)(course.title, "title");
+            filled(course.id)(course.description, "description");
+        }
+    });
+
+    it.each(CODES)("offers options that read differently in %s", language => {
         for (const { entry, task } of tasks) {
-            forEachText(task, (text, where) => {
-                if (!isLocalized(text)) return;
-                expect(text.en.trim(), `${entry.level.id}/${task.id} ${where} en`).not.toBe("");
-                expect(text.de.trim(), `${entry.level.id}/${task.id} ${where} de`).not.toBe("");
-            });
+            if (task.kind !== "choice") continue;
+            const labels = task.options.map(option => shown(option.label, language));
+            expect(new Set(labels).size, `${entry.level.id}/${task.id}`).toBe(labels.length);
         }
-        for (const { level } of ALL_LEVELS) {
-            expect(level.title.en && level.title.de && level.summary.en && level.summary.de).toBeTruthy();
-            for (const block of level.lesson) {
-                if (block.type === "text" || block.type === "note") expect(block.text.en && block.text.de).toBeTruthy();
-            }
+        for (const question of RUST_PLACEMENT_QUIZ) {
+            const labels = question.options.map(option => shown(option, language));
+            expect(new Set(labels).size, `placement ${question.id}`).toBe(labels.length);
         }
+    });
+
+    it("shows the same program in every language: only the words of a comment change", () => {
+        const programs = ALL_LEVELS.flatMap(({ level }) =>
+            level.lesson.filter((block): block is Extract<LessonBlock, { type: "code" }> => block.type === "code"),
+        );
+        const codeOf = (program: string) =>
+            program
+                .split("\n")
+                .map(line => tokenize(line).map(token => (token.kind === "comment" ? "//" : token.text)));
+        expect(programs.filter(block => typeof block.code !== "string").length).toBeGreaterThan(5);
+        for (const { code } of programs)
+            for (const language of CODES)
+                expect(codeOf(programText(code, language))).toEqual(codeOf(programText(code, "en")));
     });
 
     it("keeps no left-over placeholder characters", () => {
@@ -70,8 +115,7 @@ describe("the course content", () => {
     it("keeps code marks out of titles, which buttons, the course map and the browser tab show as plain text", () => {
         for (const course of COURSES) {
             for (const text of [course.title, ...course.levels.map(level => level.title)]) {
-                expect(text.en, text.en).not.toContain("`");
-                expect(text.de, text.de).not.toContain("`");
+                for (const language of CODES) expect(localize(text, language), text.en).not.toContain("`");
             }
         }
     });
@@ -162,7 +206,7 @@ describe("the course content", () => {
         const samples: string[] = [];
         for (const { level } of ALL_LEVELS) {
             for (const block of level.lesson) {
-                if (block.type === "code") samples.push(block.code);
+                if (block.type === "code") samples.push(...CODES.map(language => programText(block.code, language)));
                 if (block.type === "error") samples.push(block.message);
             }
         }

@@ -889,7 +889,7 @@ fn main() {
                         ),
                     },
                     { label: "4", why: L("The circle contributes 3 as well.", "Auch der Kreis trägt 3 bei.") },
-                    { label: "10", why: L("Square(2) is 4, not 2 × 2 × 2.", "Square(2) ist 4, nicht 2 × 2 × 2.") },
+                    { label: "10", why: L("`Square(2)` is 4, not 2 × 2 × 2.", "`Square(2)` ist 4, nicht 2 × 2 × 2.") },
                 ],
                 hint: L(
                     "Each element answers `area()` with its own formula. Then the results are added.",

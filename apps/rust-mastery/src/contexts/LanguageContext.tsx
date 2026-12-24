@@ -45,15 +45,17 @@ export function useI18n() {
         (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
         [raw, language],
     );
-    /** A sentence with a count in it: English and German both only tell one from many. `{n}` is the count. */
+    /** A sentence with a count in it: every language here gets by with one and many. `{n}` is the count. */
     const plural: TranslatePlural = useCallback(
         (key, count, values) => t(`${key}.${count === 1 ? "one" : "other"}`, { n: count, ...values }),
         [t],
     );
-    /** "2, 3 and 5" in the language of the page. */
+    /** "2, 3 and 5" in the language of the page. Line numbers come as strings: they read as in the gutter. */
     const list = useCallback(
         (items: readonly (string | number)[]) =>
-            new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(items.map(String)),
+            new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(
+                items.map(item => item.toLocaleString(language)),
+            ),
         [language],
     );
     const pick = useCallback((text: Text) => textIn(text, language), [language]);

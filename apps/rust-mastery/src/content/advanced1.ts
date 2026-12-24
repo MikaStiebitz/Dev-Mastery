@@ -1,11 +1,17 @@
-import { code, L, r } from "./build";
+import { m } from "@mastery/i18n/text";
+
+import { code, L, program, r } from "./build";
+import { codeText } from "./codeText";
 import type { Level } from "./types";
 
 /** Advanced, part one: Option and Result, collections, lifetimes, generics and traits. */
 export const ADVANCED_FIRST: readonly Level[] = [
     {
         id: "option-result",
-        title: L("Option, Result and the ? operator", "Option, Result und der ?-Operator"),
+        title: L(
+            m`Option, Result and the ${codeText("?")} operator`,
+            m`Option, Result und der ${codeText("?")}-Operator`,
+        ),
         summary: L("Missing values and errors as ordinary types", "Fehlende Werte und Fehler als gewöhnliche Typen"),
         lesson: [
             {
@@ -18,11 +24,11 @@ export const ADVANCED_FIRST: readonly Level[] = [
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 use std::num::ParseIntError;
 
 fn parse_double(s: &str) -> Result<i32, ParseIntError> {
-    let n: i32 = s.trim().parse()?; // on Err: return it right away
+    let n: i32 = s.trim().parse()?; // ${L("on Err: return it right away", "bei Err: sofort zurückgeben")}
     Ok(n * 2)
 }
 
@@ -31,7 +37,7 @@ fn main() {
     if let Err(e) = parse_double("x") {
         println!("error: {e}");
     }
-}`),
+}`,
                 output: "Ok(42)\nerror: invalid digit found in string",
                 caption: L(
                     "`?` returns early with the error, or unwraps the `Ok` value.",

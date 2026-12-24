@@ -1,5 +1,4 @@
-import { L } from "@mastery/i18n/text";
-import type { Localized } from "./types";
+import { L, type Localized, type Message } from "@mastery/i18n/text";
 
 /** Code as written: backslashes (`\n`) stay what they are. */
 export const r = String.raw;
@@ -13,6 +12,14 @@ export function code(text: string): string {
         .replace(/^\n/, "")
         .replace(/\n\s*$/, "")
         .replaceAll("§", "`");
+}
+
+/**
+ * A program whose comments are texts, `` program`let t = s; // ${L("moved", "verschoben")}` ``: the
+ * code is the same in every language, only the words after `//` change (`programText` reads it).
+ */
+export function program(template: TemplateStringsArray, ...comments: Localized[]): Message {
+    return { strings: code(template.raw.join("\0")).split("\0"), values: comments };
 }
 
 export { L };

@@ -5,6 +5,7 @@ import { Download, Printer } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
+import { isolate } from "~/lib/bidi";
 import { CERTIFICATE_ISSUER, CERTIFICATE_NAME_KEY, certificateId, certificateSvg } from "~/lib/certificate";
 
 /**
@@ -53,8 +54,9 @@ export function CertificatePanel({
                     exam: certificate.examPercent ?? 0,
                 }),
                 date: new Date(certificate.earnedAt).toLocaleDateString(language, { dateStyle: "long" }),
-                id,
+                id: isolate(id, language),
                 footer: t("certificate.footer", { issuer: CERTIFICATE_ISSUER }),
+                language,
             }),
         [certificate, courseTitle, id, language, name, t],
     );
@@ -82,6 +84,7 @@ export function CertificatePanel({
                     maxLength={60}
                     onChange={event => rename(event.target.value)}
                     autoComplete="name"
+                    dir="auto"
                     className="gm-field"
                 />
                 <span className="text-gm-ink-dim text-xs">{t("certificate.nameHint")}</span>

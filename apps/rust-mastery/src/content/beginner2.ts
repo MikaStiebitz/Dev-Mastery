@@ -1,4 +1,4 @@
-import { code, L, r } from "./build";
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Beginner, part two: control flow, ownership, borrowing, structs and enums. */
@@ -250,14 +250,14 @@ fn main() {
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
-    let s = String::from("hi"); // heap data, owned by s
-    let t = s;                  // moved: t owns it now
-    // println!("{s}");         // error[E0382]: s was moved
-    let u = t.clone();          // an explicit deep copy
+    let s = String::from("hi"); // ${L("heap data, owned by s", "Daten auf dem Heap, sie gehören s")}
+    let t = s;                  // ${L("moved: t owns it now", "verschoben: jetzt gehören sie t")}
+    // println!("{s}");         // error[E0382]: ${L("s was moved", "s wurde verschoben")}
+    let u = t.clone();          // ${L("an explicit deep copy", "eine ausdrückliche tiefe Kopie")}
     println!("{t} {u}");
-}`),
+}`,
                 output: "hi hi",
             },
             {

@@ -1,3 +1,5 @@
+import { latinDigits } from "@mastery/i18n/numbers";
+
 import type { Localized, Task } from "~/content/types";
 
 /**
@@ -89,12 +91,20 @@ export function isAnswered(task: Task, answer: Answer): boolean {
     }
 }
 
+/** Marks for the writing direction and zero-width spaces, which a copied word can carry along. */
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+
 /**
  * Spaces are not significant around punctuation (`Vec<i32>` equals ` Vec< i32 > `), but two words
- * stay two words: `while let` is not `whilelet`.
+ * stay two words: `while let` is not `whilelet`. Digits, commas and semicolons of a Persian or Hindi
+ * keyboard and a typographic minus count as the characters of the code.
  */
 export function normalizeAnswer(value: string): string {
-    return value
+    return latinDigits(value)
+        .replace(INVISIBLE, "")
+        .replaceAll("،", ",")
+        .replaceAll("؛", ";")
+        .replace(/[−–]/g, "-")
         .trim()
         .replace(/\s+/g, " ")
         .replace(/ ?([^\w ]) ?/g, "$1");
@@ -164,15 +174,19 @@ export function gradeTask(task: Task, answer: Answer): Grade {
             const { values } = answer as Extract<Answer, { kind: "blank" }>;
             const gaps = wrongBlanks(task, values);
             if (gaps.length === 0 && values.length === task.blanks.length) return { correct: true };
-            const noted = gaps.map(index => (values[index] ?? "").trim()).find(value => task.wrong?.[value]);
+            const chosen = gaps.map(index => normalizeAnswer(values[index] ?? ""));
             return {
                 correct: false,
-                why: noted === undefined ? undefined : task.wrong?.[noted],
+                why: chosen.map(word => noteOn(task, word)).find(note => note !== undefined),
                 detail: { kind: "blank", gaps: gaps.map(index => index + 1) },
             };
         }
     }
 }
+
+/** Why a word does not fit, when the task has a note on it. */
+const noteOn = (task: Extract<Task, { kind: "blank" }>, word: string): Localized | undefined =>
+    Object.entries(task.wrong ?? {}).find(([noted]) => normalizeAnswer(noted) === word)?.[1];
 
 /** The blanks that are wrong, so the widget can mark them. */
 export function wrongBlanks(task: Extract<Task, { kind: "blank" }>, values: readonly string[]): number[] {
