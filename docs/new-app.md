@@ -19,7 +19,7 @@ they all do the same way lives in **`@mastery/app`** (`packages/app`). What make
 | Classes                                        | `@mastery/account/classes` (`?app=<id>` on the class routes) |
 | Way back to the hub, app switcher              | `<AppSwitcher>`, `<HubLink>` (`@mastery/app`)                |
 | Arcade look, buttons, menus, dialogs           | `@mastery/ui` (`tokens.css`, `button`, `menu`, `dialog`)     |
-| Translations (en + de first)                   | `@mastery/i18n/createI18n`; framework strings are built in   |
+| Seven languages ([how](./translations.md))     | `@mastery/i18n/createI18n`; framework strings are built in   |
 | "New version" notice without a service worker  | `useUpdateAvailable` (`@mastery/app/updateCheck`)            |
 
 SQL Mastery is the reference app: its save format is the framework's, and its account wiring
@@ -232,6 +232,8 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
 ## Checklist
 
 - [ ] Registry entry `live`, with `progress` and `accountApp`
+- [ ] Seven languages: `src/locales/` with its catalogs and README, and `src/test/translations.test.ts`
+      (copy Terminal Mastery's; `npm run i18n -- sync <app>`, see [translations](./translations.md))
 - [ ] `defineApp` config with beginner, advanced and pro courses
 - [ ] Progress store, account root with `adoptHubSession`
 - [ ] App switcher in the bar, hub link in the footer, `<PlacementDialog>` in the root layout
