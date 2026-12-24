@@ -1,4 +1,4 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, truth, unchanged, usedRefreshedToken } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, m, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, truth, unchanged, usedRefreshedToken } from "./dsl";
 import type { Ctx, ExamDef, ExamTask } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 import type { Exchange } from "~/sim/session";
@@ -114,8 +114,8 @@ const beginnerPool: ExamTask[] = [
     slot(3, 20, {
         id: "b3-create-classic",
         title: L("Catalogue a classic", "Einen Klassiker aufnehmen"),
-        story: L("\"Bleak House\" has arrived.", "\"Bleak House\" ist angekommen."),
-        goal: L("Add \"Bleak House\": classic, 1853, author 4.", "Lege \"Bleak House\" an: classic, 1853, Autor 4."),
+        story: L(m`"${"Bleak House"}" has arrived.`, m`"${"Bleak House"}" ist angekommen.`),
+        goal: L(m`Add "${"Bleak House"}": ${"classic"}, 1853, author 4.`, m`Lege "${"Bleak House"}" an: ${"classic"}, 1853, Autor 4.`),
         docs: ["create-book"],
         starter: { method: "POST", url: "/books" },
         objectives: [
@@ -127,12 +127,12 @@ const beginnerPool: ExamTask[] = [
     slot(3, 20, {
         id: "b3-create-copies",
         title: L("A book with three copies", "Ein Buch mit drei Exemplaren"),
-        story: L("\"Mort\" came in three copies.", "\"Mort\" kam in drei Exemplaren."),
-        goal: L("Add \"Mort\": fantasy, 1987, author 5, 3 copies.", "Lege \"Mort\" an: fantasy, 1987, Autor 5, 3 Exemplare."),
+        story: L(m`"${"Mort"}" came in three copies.`, m`"${"Mort"}" kam in drei Exemplaren.`),
+        goal: L(m`Add "${"Mort"}": ${"fantasy"}, 1987, author 5, 3 copies.`, m`Lege "${"Mort"}" an: ${"fantasy"}, 1987, Autor 5, 3 Exemplare.`),
         docs: ["create-book"],
         starter: { method: "POST", url: "/books" },
         objectives: [
-            objective("data", L("\"Mort\" exists with 3 copies", "\"Mort\" existiert mit 3 Exemplaren"), c => c.world.books.some(book => book.title === "Mort" && book.genre === "fantasy" && book.year === 1987 && book.author_id === 5 && book.copies === 3)),
+            objective("data", L(m`"${"Mort"}" exists with 3 copies`, m`"${"Mort"}" existiert mit 3 Exemplaren`), c => c.world.books.some(book => book.title === "Mort" && book.genre === "fantasy" && book.year === 1987 && book.author_id === 5 && book.copies === 3)),
         ],
         solve: api => void api.send("POST", "/books", { json: { title: "Mort", author_id: 5, genre: "fantasy", year: 1987, copies: 3 } }),
     }),
@@ -174,11 +174,11 @@ const beginnerPool: ExamTask[] = [
         id: "b5-repair",
         title: L("Repair a request", "Einen Request reparieren"),
         story: L("This request was copied from a script. It fails.", "Dieser Request stammt aus einem Skript. Er scheitert."),
-        goal: L("Make it work so that \"Emma Woodhouse\" is created.", "Bring ihn zum Laufen, sodass \"Emma Woodhouse\" angelegt wird."),
+        goal: L(m`Make it work so that "${"Emma Woodhouse"}" is created.`, m`Bring ihn zum Laufen, sodass "${"Emma Woodhouse"}" angelegt wird.`),
         docs: ["create-book", "authors"],
         expected: [422, 415, 400],
         starter: { method: "POST", url: "/books", headers: [["Content-Type", "text/plain"]], body: '{ "title": "Emma Woodhouse", "author_id": "4", "genre": "classic", "year": 1815 }' },
-        objectives: [objective("created", L("\"Emma Woodhouse\" was created (201)", "\"Emma Woodhouse\" wurde angelegt (201)"), c => got(c, "POST", "/books", 201).length > 0 && c.world.books.some(book => book.title === "Emma Woodhouse"))],
+        objectives: [objective("created", L(m`"${"Emma Woodhouse"}" was created (201)`, m`"${"Emma Woodhouse"}" wurde angelegt (201)`), c => got(c, "POST", "/books", 201).length > 0 && c.world.books.some(book => book.title === "Emma Woodhouse"))],
         solve: api => {
             api.send("POST", "/books", { headers: { "Content-Type": "text/plain" }, body: '{ "title": "Emma Woodhouse", "author_id": "4", "genre": "classic", "year": 1815 }' });
             api.send("POST", "/books", { json: { title: "Emma Woodhouse", author_id: 4, genre: "classic", year: 1815 } });
@@ -476,7 +476,7 @@ const proPool: ExamTask[] = [
         id: "p4-gql-add",
         title: L("Add a book with GraphQL", "Ein Buch mit GraphQL anlegen"),
         story: L("The admin tool talks GraphQL.", "Das Admin-Werkzeug spricht GraphQL."),
-        goal: L("With a mutation, add \"Neverwhere\" (author 5, FANTASY, 1996) and get back its id and title.", "Lege mit einer Mutation \"Neverwhere\" an (Autor 5, FANTASY, 1996) und hol die id und den Titel zurück."),
+        goal: L(m`With a mutation, add "${"Neverwhere"}" (author 5, FANTASY, 1996) and get back its id and title.`, m`Lege mit einer Mutation "${"Neverwhere"}" an (Autor 5, FANTASY, 1996) und hol die id und den Titel zurück.`),
         docs: ["graphql"],
         starter: { method: "POST", url: "/graphql", headers: JSON_TYPE },
         objectives: [objective("added", L("The mutation created the book and returned it", "Die Mutation legte das Buch an und gab es zurück"), c => gql(c).some(entry => asRecord(gqlData(entry)?.addBook)?.title === "Neverwhere") && c.world.books.some(book => book.title === "Neverwhere" && book.genre === "fantasy" && book.year === 1996 && book.author_id === 5))],

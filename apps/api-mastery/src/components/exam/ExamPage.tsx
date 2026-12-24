@@ -12,6 +12,7 @@ import { RichText } from "~/components/RichText";
 import { EXAM_PASS_PERCENT, findCourseContent, findExam } from "~/content";
 import type { ExamDef, ExamTask } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
+import { formatClock } from "~/lib/clock";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 import { ExamTaskView } from "./ExamTaskView";
@@ -33,13 +34,8 @@ export function scoreExam(tasks: readonly ExamTask[], solved: Record<string, boo
     return { points, total, percent: total === 0 ? 0 : Math.round((points / total) * 100) };
 }
 
-function clock(seconds: number) {
-    const safe = Math.max(0, seconds);
-    return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
-}
-
 export function ExamPage({ courseId }: { courseId: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const course = findCourseContent(courseId);
@@ -159,7 +155,7 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                         role="timer"
                                         aria-label={t("exam.timeLeft")}>
                                         <Clock className="h-4 w-4" aria-hidden="true" />
-                                        {clock(remaining)}
+                                        {formatClock(remaining, language)}
                                     </span>
                                     <button type="button" onClick={() => finish(phase.tasks)} className="btn-arcade btn-arcade-lime btn-arcade-sm">
                                         <Check className="h-4 w-4" aria-hidden="true" />
@@ -220,7 +216,7 @@ function ExamResult({ courseId, tasks, solved, onRetry }: { courseId: string; ta
                                 className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${solved[task.id] ? "border-gm-lime-edge bg-gm-lime text-gm-void" : "border-gm-coral-edge bg-gm-coral text-gm-void"}`}>
                                 {solved[task.id] ? "✓" : "×"}
                             </span>
-                            <span>
+                            <span className="min-w-0">
                                 <span className="text-gm-ink block font-bold">{pick(task.title)}</span>
                                 <span className="text-gm-ink-soft block text-sm">
                                     <RichText text={pick(task.goal)} />

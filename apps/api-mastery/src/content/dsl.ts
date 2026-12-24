@@ -1,4 +1,4 @@
-import { L } from "@mastery/i18n/text";
+import { L, m, same } from "@mastery/i18n/text";
 import { parseUrl } from "~/sim/http";
 import type { Exchange } from "~/sim/session";
 import type { Ctx, Localized, Objective, SolverApi } from "./types";
@@ -165,4 +165,8 @@ export function unchanged(ctx: Ctx, id: number, except: readonly string[]): bool
     return Object.keys(before).every(key => except.includes(key) || now[key] === before[key]);
 }
 
-export { L };
+/**
+ * `L` writes a text. What a learner has to type letter for letter and a translator might be tempted to
+ * translate (a book title, a genre) goes in as a value of `m`; what is only code is `same`.
+ */
+export { L, m, same };

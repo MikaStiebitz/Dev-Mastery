@@ -50,7 +50,8 @@ export function ChallengeView({
         }
     }, [result.complete, result.mistakes, onSolved]);
 
-    const items = level.objectives.map((objective, index) => ({ label: pick(objective.label), completed: Boolean(result.done[index]) }));
+    const labels = level.objectives.map(objective => pick(objective.label));
+    const items = labels.map((label, index) => ({ label: <RichText text={label} />, completed: Boolean(result.done[index]) }));
 
     return (
         <div className="grid gap-5">
@@ -110,7 +111,7 @@ export function ChallengeView({
 
             <WorkbenchView wb={wb} docIds={level.docs} clock={level.clock} />
 
-            <TaskStatusBar result={result} labels={items.map(item => item.label)} stars={stars} next={next} onReset={wb.reset} />
+            <TaskStatusBar result={result} labels={labels} stars={stars} next={next} onReset={wb.reset} />
         </div>
     );
 }

@@ -18,7 +18,7 @@ import { CourseMap } from "./CourseMap";
 /** A static request and its answer in the hero: what the course is about, in one glance. */
 function ExchangePanel({ note }: { note: string }) {
     return (
-        <div className="gm-panel overflow-hidden" aria-hidden="true">
+        <div dir="ltr" className="gm-panel overflow-hidden" aria-hidden="true">
             <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2.5">
                 <span className="bg-gm-coral h-2.5 w-2.5 rounded-full" />
                 <span className="bg-gm-gold h-2.5 w-2.5 rounded-full" />
@@ -42,7 +42,7 @@ function ExchangePanel({ note }: { note: string }) {
                     <span className="text-gm-ink-soft mt-1 block whitespace-pre">{`{ "data": [\n    { "id": 1, "title": "Dune" }\n  ], "meta": { "total": 4 } }`}</span>
                 </p>
                 <p className="text-gm-ink-dim">
-                    <span className="text-gm-cyan">▌</span> {note}
+                    <span className="text-gm-cyan">▌</span> <bdi>{note}</bdi>
                 </p>
             </div>
         </div>
@@ -50,7 +50,7 @@ function ExchangePanel({ note }: { note: string }) {
 }
 
 export function Home() {
-    const { t, pick, language } = useI18n();
+    const { t, pick, num, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const stats = summarize(apiApp, progress);
@@ -93,17 +93,17 @@ export function Home() {
                                     <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                                     {started ? t("home.continue") : t("home.start")}
                                     <ArrowRight
-                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                         aria-hidden="true"
                                     />
                                 </Link>
                                 {started && nextContent && <p className="text-gm-ink-dim text-sm">{t("home.upNext", { level: pick(nextContent.title) })}</p>}
                             </div>
-                            <dl className="mt-10 flex justify-center gap-8 lg:justify-start">
+                            <dl className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-4 lg:justify-start">
                                 {[
-                                    [t("home.stat.levels"), `${hydrated ? stats.done : 0}/${stats.total}`],
-                                    [t("home.stat.stars"), `${hydrated ? stats.stars : 0}`],
-                                    [t("home.stat.courses"), `${coursesDone}/${COURSES.length}`],
+                                    [t("home.stat.levels"), `${num(hydrated ? stats.done : 0)}/${num(stats.total)}`],
+                                    [t("home.stat.stars"), num(hydrated ? stats.stars : 0)],
+                                    [t("home.stat.courses"), `${num(coursesDone)}/${num(COURSES.length)}`],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

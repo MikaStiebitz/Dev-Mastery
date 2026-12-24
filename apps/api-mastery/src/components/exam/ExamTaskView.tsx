@@ -24,7 +24,8 @@ export function ExamTaskView({ task, onResult }: { task: ExamTask; onResult: (id
         onResult(task.id, result.complete);
     }, [task.id, result.complete, onResult]);
 
-    const items = task.objectives.map((objective, index) => ({ label: pick(objective.label), completed: Boolean(result.done[index]) }));
+    const labels = task.objectives.map(objective => pick(objective.label));
+    const items = labels.map((label, index) => ({ label: <RichText text={label} />, completed: Boolean(result.done[index]) }));
 
     return (
         <div className="grid gap-4">
@@ -38,7 +39,7 @@ export function ExamTaskView({ task, onResult }: { task: ExamTask; onResult: (id
                 {result.solved && result.onlyHere && <p className="text-gm-gold text-sm">{t("task.onlyHere")}</p>}
             </section>
             <WorkbenchView wb={wb} docIds={task.docs} clock={task.clock} />
-            <TaskStatusBar result={result} labels={items.map(item => item.label)} onReset={wb.reset} />
+            <TaskStatusBar result={result} labels={labels} onReset={wb.reset} />
         </div>
     );
 }

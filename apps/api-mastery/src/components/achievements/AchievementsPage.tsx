@@ -15,7 +15,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 export function AchievementsPage() {
-    const { t, pick } = useI18n();
+    const { t, pick, num } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const [notice, setNotice] = useState("");
@@ -44,9 +44,9 @@ export function AchievementsPage() {
                         </h2>
                         <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                             {[
-                                [t("achievements.levels"), `${totals.done}/${totals.total}`],
-                                [t("achievements.stars"), `${totals.stars}/${totals.maxStars}`],
-                                ["XP", String(totals.xp)],
+                                [t("achievements.levels"), `${num(totals.done)}/${num(totals.total)}`],
+                                [t("achievements.stars"), `${num(totals.stars)}/${num(totals.maxStars)}`],
+                                ["XP", num(totals.xp)],
                                 [t("achievements.title"), hydrated ? t("achievements.earned", { count: earned, total: states.length }) : "…"],
                             ].map(([label, value]) => (
                                 <div key={label}>

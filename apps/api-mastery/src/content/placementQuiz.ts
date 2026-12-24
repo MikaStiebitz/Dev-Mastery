@@ -147,13 +147,13 @@ export const API_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "cors",
         tier: "pro",
-        topic: L("CORS", "CORS"),
+        topic: same("CORS"),
         prompt: L("Who enforces CORS?", "Wer setzt CORS durch?"),
         options: [
             L("The browser, based on the server's headers", "Der Browser, anhand der Header des Servers"),
             L("The API server on its own", "Der API-Server allein"),
             L("The DNS server", "Der DNS-Server"),
-            L("curl", "curl"),
+            same("curl"),
         ],
         answer: 0,
     },
@@ -203,7 +203,7 @@ export const API_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "graphql-endpoint",
         tier: "pro",
-        topic: L("GraphQL", "GraphQL"),
+        topic: same("GraphQL"),
         prompt: L(
             "How many endpoints does a typical GraphQL API have?",
             "Wie viele Endpunkte hat eine typische GraphQL-API?",

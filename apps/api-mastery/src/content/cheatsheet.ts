@@ -124,7 +124,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
     },
     {
         id: "design",
-        title: L("Design", "Entwurf"),
+        title: L("Design", "Entwurf", "designing an API"),
         entries: [
             {
                 id: "rest-urls",
@@ -251,8 +251,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("One endpoint; the client asks for exactly the fields it needs.", "Ein Endpunkt; der Client fragt genau die Felder an, die er braucht."),
                 syntax: "query {\n  user(id: 7) {\n    name\n    orders(first: 3) { id total }\n  }\n}",
                 parts: [
-                    ["query", L("Read", "Lesen")],
-                    ["mutation", L("Change", "Ändern")],
+                    ["query", L("Read", "Lesen", "what a GraphQL operation does")],
+                    ["mutation", L("Change", "Ändern", "what a GraphQL operation does")],
                     ["errors[]", L("Errors are in the body, usually with status 200", "Fehler stehen im Body, meist mit Status 200")],
                 ],
                 examples: [["POST /graphql  {\"query\": \"{ me { name } }\"}", L("A POST to the one endpoint", "Ein POST an den einen Endpunkt")]],

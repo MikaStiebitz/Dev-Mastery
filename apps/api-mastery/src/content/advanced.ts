@@ -1,4 +1,4 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, unchanged, usedRefreshedToken } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, m, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, unchanged, usedRefreshedToken } from "./dsl";
 import type { CourseDef } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 
@@ -128,7 +128,7 @@ export const advanced: CourseDef = {
             goal: L("Fetch /stats with the key key_demo_123, sent the right way.", "Hol /stats mit dem Key key_demo_123, richtig gesendet."),
             hints: [
                 L("Remove `?api_key=…` from the URL.", "Entferne `?api_key=…` aus der URL."),
-                L("Headers tab: name `X-API-Key`, value `key_demo_123`.", "Reiter Headers: Name `X-API-Key`, Wert `key_demo_123`."),
+                L("Headers tab: name `X-API-Key`, value `key_demo_123`.", "Reiter Header: Name `X-API-Key`, Wert `key_demo_123`."),
             ],
             docs: ["stats"],
             starter: { method: "GET", url: "/stats?api_key=key_demo_123" },
@@ -160,7 +160,7 @@ export const advanced: CourseDef = {
                     "Lies die `message` und den Response-Header `WWW-Authenticate`: Sie nennen das Verfahren (`Bearer`).",
                 ),
             ],
-            goal: L("Add the book \"Hyperion\" (scifi, 1989, author 2) as the logged-in ada@example.com (pages-1).", "Lege das Buch \"Hyperion\" (scifi, 1989, Autor 2) als eingeloggte ada@example.com (pages-1) an."),
+            goal: L(m`Add the book "${"Hyperion"}" (${"scifi"}, 1989, author 2) as the logged-in ada@example.com (pages-1).`, m`Lege das Buch "${"Hyperion"}" (${"scifi"}, 1989, Autor 2) als eingeloggte ada@example.com (pages-1) an.`),
             hints: [
                 L("Send the request once and read the 401.", "Schick den Request einmal ab und lies die 401."),
                 L("Log in, then add `Authorization: Bearer <token>` to the POST.", "Logge dich ein und füge dem POST `Authorization: Bearer <token>` hinzu."),
@@ -180,7 +180,7 @@ export const advanced: CourseDef = {
                     L("The POST with a token answered 201", "Der POST mit Token antwortete mit 201"),
                     c => got(c, "POST", "/books", 201).some(entry => Boolean(bearerOf(entry))),
                 ),
-                objective("exists", L("\"Hyperion\" is in the catalogue", "\"Hyperion\" steht im Katalog"), c => c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2)),
+                objective("exists", L(m`"${"Hyperion"}" is in the catalogue`, m`"${"Hyperion"}" steht im Katalog`), c => c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2)),
             ],
             solve: api => {
                 const auth = loginAs(api, "ada@example.com", "pages-1");

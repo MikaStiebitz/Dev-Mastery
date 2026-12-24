@@ -1,4 +1,4 @@
-import { asRecord, got, header, L, loginAs, objective, responseHeader } from "./dsl";
+import { asRecord, got, header, L, loginAs, m, objective, responseHeader, same } from "./dsl";
 import type { CourseDef, Ctx } from "./types";
 import type { Exchange } from "~/sim/session";
 
@@ -512,7 +512,7 @@ export const pro: CourseDef = {
                     "Hier die Überraschung: Die meisten GraphQL-Server, auch dieser, antworten **mit HTTP 200, auch wenn die Query falsch ist**. Probleme stehen in einer Liste `errors` im Body, mit einer Meldung, die oft den Fix vorschlägt. Bei GraphQL kannst du dich also nicht allein auf den Statuscode verlassen: Prüfe immer den Body.",
                 ),
             ],
-            goal: L("Add the book \"Hyperion\" (author 2, SCIFI, 1989) with a mutation. Send the draft first and read the error.", "Leg das Buch \"Hyperion\" (Autor 2, SCIFI, 1989) mit einer Mutation an. Schick erst den Entwurf ab und lies den Fehler."),
+            goal: L(m`Add the book "${"Hyperion"}" (author 2, SCIFI, 1989) with a mutation. Send the draft first and read the error.`, m`Leg das Buch "${"Hyperion"}" (Autor 2, SCIFI, 1989) mit einer Mutation an. Schick erst den Entwurf ab und lies den Fehler.`),
             hints: [
                 L("The error names the problem and what it expected.", "Der Fehler nennt das Problem und was erwartet wurde."),
                 L("Enum values are written in capitals: `SCIFI`.", "Enum-Werte werden in Großbuchstaben geschrieben: `SCIFI`."),
@@ -527,7 +527,7 @@ export const pro: CourseDef = {
             objectives: [
                 objective(
                     "created",
-                    L("The mutation created \"Hyperion\" and returned it", "Die Mutation legte \"Hyperion\" an und gab es zurück"),
+                    L(m`The mutation created "${"Hyperion"}" and returned it`, m`Die Mutation legte "${"Hyperion"}" an und gab es zurück`),
                     c => graphqlCalls(c).some(entry => asRecord(gqlData(entry)?.addBook)?.title === "Hyperion") && c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2),
                 ),
             ],
@@ -554,7 +554,7 @@ export const pro: CourseDef = {
                     options: [
                         { text: L("404: the field was not found", "404: das Feld wurde nicht gefunden") },
                         { text: L("200: look into the body for `errors`", "200: schau im Body nach `errors`"), correct: true },
-                        { text: L("500", "500") },
+                        { text: same("500") },
                     ],
                     explain: L("Most GraphQL servers report query errors in the body, with status 200. Some answer 400, so always read the body.", "Die meisten GraphQL-Server melden Query-Fehler im Body, mit Status 200. Manche antworten mit 400, lies also immer den Body."),
                 },
@@ -574,7 +574,7 @@ export const pro: CourseDef = {
                     options: [
                         { text: L("GET for queries, DELETE for removing", "GET für Queries, DELETE zum Löschen") },
                         { text: L("POST for everything, to one URL", "POST für alles, an eine URL"), correct: true },
-                        { text: L("PUT", "PUT") },
+                        { text: same("PUT") },
                     ],
                     explain: L("The operation is in the body, so the verb is normally POST.", "Die Operation steht im Body, das Verb ist also normalerweise POST."),
                 },
@@ -671,9 +671,9 @@ export const pro: CourseDef = {
                     id: "noun",
                     prompt: L("Which URL fits REST best for \"delete book 7\"?", "Welche URL passt am besten zu REST für \"Buch 7 löschen\"?"),
                     options: [
-                        { text: L("POST /deleteBook?id=7", "POST /deleteBook?id=7") },
-                        { text: L("DELETE /books/7", "DELETE /books/7"), correct: true },
-                        { text: L("GET /books/7/delete", "GET /books/7/delete") },
+                        { text: same("POST /deleteBook?id=7") },
+                        { text: same("DELETE /books/7"), correct: true },
+                        { text: same("GET /books/7/delete") },
                     ],
                     explain: L("The URL names the thing; the method says what to do with it. A GET must never change data.", "Die URL nennt die Sache, die Methode sagt, was damit zu tun ist. Ein GET darf nie Daten ändern."),
                 },
@@ -683,7 +683,7 @@ export const pro: CourseDef = {
                     options: [
                         { text: L("400: the request cannot be parsed", "400: der Request lässt sich nicht lesen") },
                         { text: L("422: the request is understood but a value is invalid", "422: der Request ist verstanden, aber ein Wert ist ungültig"), correct: true },
-                        { text: L("500", "500") },
+                        { text: same("500") },
                     ],
                     explain: L("400 is for a broken request, 422 for a request whose content does not pass validation.", "400 ist für einen kaputten Request, 422 für einen, dessen Inhalt die Prüfung nicht besteht."),
                 },
@@ -691,8 +691,8 @@ export const pro: CourseDef = {
                     id: "409",
                     prompt: L("You POST a book whose ISBN already exists. What fits best?", "Du schickst per POST ein Buch, dessen ISBN es schon gibt. Was passt am besten?"),
                     options: [
-                        { text: L("409 Conflict", "409 Conflict"), correct: true },
-                        { text: L("404 Not Found", "404 Not Found") },
+                        { text: same("409 Conflict"), correct: true },
+                        { text: same("404 Not Found") },
                         { text: L("200 OK, quietly ignoring it", "200 OK, es still ignorieren") },
                     ],
                     explain: L("409 says: the request clashes with the current state of the data.", "409 sagt: Der Request kollidiert mit dem aktuellen Zustand der Daten."),
