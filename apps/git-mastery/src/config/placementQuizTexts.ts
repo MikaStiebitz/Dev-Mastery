@@ -20,7 +20,7 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     "Merge conflicts": {
         es: "Conflictos de merge",
         fa: "تعارض‌های ادغام",
-        hi: "मर्ज टकराव",
+        hi: "मर्ज कॉन्फ्लिक्ट",
         "pt-BR": "Conflitos de merge",
         tr: "Merge çakışmaları",
     },
@@ -28,7 +28,7 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     Reset: { es: "Reset", fa: "ریست", hi: "रीसेट", "pt-BR": "Reset", tr: "Reset" },
     "Undo shared commits": {
         es: "Deshacer commits compartidos",
-        fa: "برگرداندن کامیت‌های مشترک",
+        fa: "لغو کامیت‌های مشترک",
         hi: "साझा कमिट वापस लेना",
         "pt-BR": "Desfazer commits compartilhados",
         tr: "Paylaşılan commit'leri geri almak",
@@ -77,12 +77,12 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
         fa: "کدام دستور نشان می‌دهد چه فایل‌هایی تغییر کرده‌اند و کدام‌ها استیج شده‌اند؟",
         hi: "कौन सी कमांड दिखाती है कि कौन सी फ़ाइलें बदली हैं और कौन सी स्टेज हो चुकी हैं?",
         "pt-BR": "Qual comando mostra quais arquivos mudaram e quais estão preparados?",
-        tr: "Hangi komut hangi dosyaların değiştiğini ve hangilerinin hazırlandığını gösterir?",
+        tr: "Hangi komut, hangi dosyaların değiştiğini ve hangilerinin hazırlık alanında olduğunu gösterir?",
     },
     "Which command creates the branch feature and switches to it?": {
         es: "¿Qué comando crea la rama feature y cambia a ella?",
         fa: "کدام دستور شاخهٔ feature را می‌سازد و به آن می‌رود؟",
-        hi: "कौन सी कमांड feature ब्रांच बनाती है और उस पर चली जाती है?",
+        hi: "कौन सी कमांड feature ब्रांच बनाती है और आपको उस पर ले जाती है?",
         "pt-BR": "Qual comando cria a branch feature e muda para ela?",
         tr: "Hangi komut feature branch'ini oluşturur ve ona geçer?",
     },
@@ -109,7 +109,7 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     },
     "Only downloads, your branch stays as it is": {
         es: "Solo descarga, tu rama se queda como está",
-        fa: "فقط دانلود می‌کند، شاخهٔ شما همان‌طور می‌ماند",
+        fa: "فقط دانلود می‌کند، شاخهٔ شما همان‌طور که هست می‌ماند",
         hi: "सिर्फ़ डाउनलोड करता है, आपकी ब्रांच जैसी है वैसी रहती है",
         "pt-BR": "Só baixa, sua branch fica como está",
         tr: "Yalnızca indirir, branch'in olduğu gibi kalır",
@@ -160,8 +160,8 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     // Advanced
     "A merge stopped with a conflict. You fixed the file. What next?": {
         es: "Un merge se detuvo por un conflicto. Ya arreglaste el archivo. ¿Y ahora?",
-        fa: "یک ادغام به‌خاطر تعارض متوقف شد. فایل را درست کرده‌اید. بعد چه؟",
-        hi: "एक मर्ज टकराव पर रुक गया। आपने फ़ाइल ठीक कर दी। अब क्या?",
+        fa: "یک ادغام به‌خاطر تعارض متوقف شد. فایل را درست کرده‌اید. حالا چه کار می‌کنید؟",
+        hi: "एक मर्ज कॉन्फ्लिक्ट की वजह से रुक गया। आपने फ़ाइल ठीक कर दी। अब क्या?",
         "pt-BR": "Um merge parou por causa de um conflito. Você corrigiu o arquivo. E agora?",
         tr: "Bir merge çakışma yüzünden durdu. Dosyayı düzelttin. Sırada ne var?",
     },
@@ -189,10 +189,10 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     },
     "Undoes the last commit, its changes stay staged": {
         es: "Deshace el último commit; sus cambios siguen preparados",
-        fa: "آخرین کامیت را برمی‌گرداند، تغییراتش استیج‌شده می‌مانند",
-        hi: "आखिरी कमिट वापस लेता है, उसके बदलाव स्टेज रहते हैं",
+        fa: "آخرین کامیت را لغو می‌کند، تغییراتش استیج‌شده می‌مانند",
+        hi: "आखिरी कमिट वापस लेता है, उसके बदलाव स्टेज में बने रहते हैं",
         "pt-BR": "Desfaz o último commit; as alterações continuam preparadas",
-        tr: "Son commit'i geri alır, değişiklikleri hazırlanmış kalır",
+        tr: "Son commit'i geri alır, değişikliklerini hazırlık alanında bırakır",
     },
     "Deletes the last commit and its changes": {
         es: "Borra el último commit y sus cambios",
@@ -203,10 +203,10 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     },
     "Undoes the last commit, its changes become unstaged": {
         es: "Deshace el último commit; sus cambios dejan de estar preparados",
-        fa: "آخرین کامیت را برمی‌گرداند، تغییراتش دیگر استیج‌شده نیستند",
+        fa: "آخرین کامیت را لغو می‌کند، تغییراتش دیگر استیج‌شده نیستند",
         hi: "आखिरी कमिट वापस लेता है, उसके बदलाव स्टेज से हट जाते हैं",
         "pt-BR": "Desfaz o último commit; as alterações deixam de estar preparadas",
-        tr: "Son commit'i geri alır, değişiklikleri artık hazırlanmış olmaz",
+        tr: "Son commit'i geri alır, değişikliklerini hazırlık alanından da çıkarır",
     },
     "Adds a new commit that reverses the last one": {
         es: "Añade un commit nuevo que revierte el último",
@@ -217,10 +217,10 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     },
     "A bad commit is already pushed and your team has pulled it. Safest way to undo it?": {
         es: "Un commit defectuoso ya está en el remoto y tu equipo ya hizo pull. ¿Cuál es la forma más segura de deshacerlo?",
-        fa: "یک کامیت خراب push شده و تیمتان آن را pull کرده است. امن‌ترین راه برگرداندنش چیست؟",
-        hi: "एक खराब कमिट push हो चुका है और आपकी टीम उसे pull कर चुकी है। उसे वापस लेने का सबसे सुरक्षित तरीका?",
+        fa: "یک کامیت خراب push شده و تیمتان آن را pull کرده است. امن‌ترین راه لغو کردنش چیست؟",
+        hi: "एक खराब कमिट पुश हो चुका है और आपकी टीम उसे पुल कर चुकी है। उसे वापस लेने का सबसे सुरक्षित तरीका?",
         "pt-BR":
-            "Um commit com defeito já foi enviado e sua equipe já fez pull. Qual é o jeito mais seguro de desfazê-lo?",
+            "Um commit com defeito já foi enviado e seu time já fez pull. Qual é o jeito mais seguro de desfazê-lo?",
         tr: "Hatalı bir commit push'landı ve ekibin onu pull etti. Geri almanın en güvenli yolu nedir?",
     },
     "git reset --hard HEAD~1, then git push --force": {
@@ -241,13 +241,13 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
         es: "Cuando tu rama no tiene commits propios desde que la otra se separó",
         fa: "وقتی شاخهٔ شما از زمان جدا شدن شاخهٔ دیگر کامیتی از خودش ندارد",
         hi: "जब दूसरी ब्रांच के अलग होने के बाद से आपकी ब्रांच में अपना कोई कमिट न हो",
-        "pt-BR": "Quando sua branch não tem commits próprios desde que a outra se separou",
-        tr: "Diğeri ayrıldığından beri senin branch'inde kendine ait commit yoksa",
+        "pt-BR": "Quando sua branch não ganhou commits próprios depois que a outra se separou dela",
+        tr: "Diğer branch ayrıldığından beri senin branch'ine yeni commit eklenmediyse",
     },
     "When both branches changed the same file": {
         es: "Cuando las dos ramas cambiaron el mismo archivo",
         fa: "وقتی هر دو شاخه یک فایل را تغییر داده‌اند",
-        hi: "जब दोनों ब्रांच ने एक ही फ़ाइल बदली हो",
+        hi: "जब दोनों ब्रांचों में एक ही फ़ाइल बदली गई हो",
         "pt-BR": "Quando as duas branches alteraram o mesmo arquivo",
         tr: "İki branch de aynı dosyayı değiştirdiyse",
     },
@@ -261,7 +261,7 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     "When there is a conflict": {
         es: "Cuando hay un conflicto",
         fa: "وقتی تعارضی وجود دارد",
-        hi: "जब कोई टकराव हो",
+        hi: "जब कोई कॉन्फ्लिक्ट हो",
         "pt-BR": "Quando há um conflito",
         tr: "Bir çakışma varsa",
     },
@@ -282,10 +282,10 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
         tr: "git reset --hard sonrasında bir commit kaybolmuş görünüyor. Hash'ini nerede bulursun?",
     },
     "Which command finds the commit that introduced a bug by halving the history?": {
-        es: "¿Qué comando encuentra el commit que introdujo un error partiendo el historial por la mitad una y otra vez?",
+        es: "¿Qué comando parte el historial por la mitad una y otra vez hasta encontrar el commit que introdujo un bug?",
         fa: "کدام دستور با نصف کردن پی‌درپی تاریخچه، کامیتی را پیدا می‌کند که باگ را وارد کرده است؟",
         hi: "कौन सी कमांड इतिहास को बार-बार आधा करके वह कमिट ढूँढती है जिससे बग आया?",
-        "pt-BR": "Qual comando encontra o commit que introduziu um bug dividindo o histórico ao meio várias vezes?",
+        "pt-BR": "Qual comando divide o histórico ao meio várias vezes até encontrar o commit que introduziu um bug?",
         tr: "Hangi komut geçmişi tekrar tekrar ikiye bölerek hatayı getiren commit'i bulur?",
     },
     "How do you copy one single commit from another branch onto yours?": {
@@ -304,10 +304,10 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     },
     "It gives them new hashes, so the others' history no longer matches": {
         es: "Reciben hashes nuevos y el historial de los demás deja de coincidir",
-        fa: "هش‌های تازه می‌گیرند و تاریخچهٔ بقیه دیگر با آن جور نیست",
+        fa: "هش‌های تازه می‌گیرند و دیگر با تاریخچهٔ بقیه جور نیستند",
         hi: "उन्हें नए हैश मिलते हैं, इसलिए बाकी लोगों का इतिहास मेल नहीं खाता",
         "pt-BR": "Eles recebem novos hashes, e o histórico dos outros deixa de bater",
-        tr: "Yeni hash'ler alırlar, diğerlerinin geçmişi artık uyuşmaz",
+        tr: "Commit'ler yeni hash'ler alır, bu yüzden başkalarının geçmişi artık uyuşmaz",
     },
     "Rebase deletes the commits for good": {
         es: "El rebase borra los commits para siempre",
@@ -319,7 +319,7 @@ export const QUIZ_TRANSLATIONS: Readonly<Record<string, QuizTranslation>> = {
     "Git refuses to rebase pushed commits": {
         es: "Git se niega a hacer rebase de commits que ya están en el remoto",
         fa: "Git کامیت‌های push شده را ریبیس نمی‌کند",
-        hi: "Git push किए गए कमिट को रीबेस करने से मना कर देता है",
+        hi: "पुश हो चुके कमिट को Git रीबेस नहीं करने देता",
         "pt-BR": "O Git se recusa a fazer rebase de commits já enviados",
         tr: "Git, push'lanmış commit'leri rebase etmeyi reddeder",
     },
