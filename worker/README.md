@@ -791,6 +791,15 @@ confirm a pass (exams run in the browser), so nothing may call these certificate
 shows a name only if the owner typed one, and is hidden while the account has no Pro. Migration
 `0013_certificate_shares.sql`; without it nothing can be published and every public page is 404.
 
+## The supporter board
+
+`GET /v1/supporters` is the board on the hub's home page: Pro members and supporters who entered a
+name, as `{ name, kind }`. Having Pro puts nobody on it; `POST /v1/supporters/me` `{ name, code? }`
+does, `DELETE` takes the name off again, `GET` answers the account's own entry. An account without Pro
+needs a supporter code (`src/supporterCode.ts`). An entry disappears with a refund or the account. To
+take a name off by hand, set `hidden = 1` on its `supporter_wall` row. Migration
+`0016_supporter_wall.sql`; without it the board is empty and nobody can enter.
+
 ## The "what's new" feed
 
 `GET /v1/feed` (JSON) and `GET /v1/feed.xml?lang=de|en` (RSS), shown on devmastery.org/agentic/news.
