@@ -848,7 +848,7 @@ export const HIGHER_MATH: readonly Level[] = [
                         m`Gib das Taylorpolynom vom Grad ${n} von $e^{${k === 1 ? "" : k === -1 ? "-" : k}x}$ bei $a = 0$ an.`,
                     ),
                     answer: typed,
-                    label: `T_${n}(x) =`,
+                    label: `$T_${n}(x) =$`,
                     explain:
                         k === 1
                             ? L(
@@ -928,7 +928,7 @@ export const HIGHER_MATH: readonly Level[] = [
                         m`$f(${a}) = ${c[0]!}$, $f'(${a}) = ${c[1]!}$, $f''(${a}) = ${2 * c[2]!}$. Gib das Taylorpolynom vom Grad 2 bei $a = ${a}$ an.`,
                     ),
                     answer: typed,
-                    label: "T_2(x) =",
+                    label: "$T_2(x) =$",
                     explain: L(
                         m`$T_2(x) = f(a) + f'(a)(x - a) + \\frac{f''(a)}{2}(x - a)^2$. With $\\frac{f''(a)}{2} = ${c[2]!}$: $T_2(x) = ${shown}$`,
                         m`$T_2(x) = f(a) + f'(a)(x - a) + \\frac{f''(a)}{2}(x - a)^2$. Mit $\\frac{f''(a)}{2} = ${c[2]!}$: $T_2(x) = ${shown}$`,
@@ -977,7 +977,7 @@ export const HIGHER_MATH: readonly Level[] = [
                     ),
                     answer: `${a * n}*x${n === 2 ? "" : `^${n - 1}`}*y ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : `${Math.abs(b)}*`}y^2`,
                     vars: ["x", "y"],
-                    label: "f_x =",
+                    label: "$f_x =$",
                     explain: L(
                         m`Treat $y$ like a number and differentiate in $x$: $f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${more(b)}y^2$. The $y^3$ term has no $x$, so it drops out.`,
                         m`Behandle $y$ wie eine Zahl und leite nach $x$ ab: $f_x = ${a * n}x${n - 1 === 1 ? "" : `^{${n - 1}}`}y ${more(b)}y^2$. Der $y^3$-Term enthält kein $x$ und fällt weg.`,
@@ -995,7 +995,7 @@ export const HIGHER_MATH: readonly Level[] = [
                     answer: `${a === 1 ? "" : a === -1 ? "-" : `${a}*`}x*e^(x*y) ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : `${Math.abs(b)}*`}x*cos(y)`,
                     vars: ["x", "y"],
                     domain: { x: [-1.5, 1.5], y: [-1.5, 1.5] },
-                    label: "f_y =",
+                    label: "$f_y =$",
                     explain: L(
                         m`Treat $x$ like a number. The chain rule gives $e^{xy}$ the inner derivative $x$, and $\\sin y$ becomes $\\cos y$: $f_y = ${lead(a)}x e^{xy} ${more(b)}x\\cos y$`,
                         m`Behandle $x$ wie eine Zahl. Die Kettenregel gibt $e^{xy}$ die innere Ableitung $x$, und aus $\\sin y$ wird $\\cos y$: $f_y = ${lead(a)}x e^{xy} ${more(b)}x\\cos y$`,

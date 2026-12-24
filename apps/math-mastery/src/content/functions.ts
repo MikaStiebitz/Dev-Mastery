@@ -1023,8 +1023,8 @@ export const FUNCTIONS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "The logarithm answers: *to which power must I raise $b$ to get $y$?* $\\log_2(8) = 3$ because $2^3 = 8$. $\\lg$ is base 10, $\\ln$ base $e \\approx 2.718$.",
-                    "Der Logarithmus beantwortet: *Mit welcher Hochzahl muss ich $b$ potenzieren, um $y$ zu bekommen?* $\\log_2(8) = 3$, weil $2^3 = 8$. $\\lg$ ist Basis 10, $\\ln$ Basis $e \\approx 2.718$.",
+                    "The logarithm answers: **to which power must I raise $b$ to get $y$?** $\\log_2(8) = 3$ because $2^3 = 8$. $\\lg$ is base 10, $\\ln$ base $e \\approx 2.718$.",
+                    "Der Logarithmus beantwortet: **Mit welcher Hochzahl muss ich $b$ potenzieren, um $y$ zu bekommen?** $\\log_2(8) = 3$, weil $2^3 = 8$. $\\lg$ ist Basis 10, $\\ln$ Basis $e \\approx 2.718$.",
                 ),
             },
             {

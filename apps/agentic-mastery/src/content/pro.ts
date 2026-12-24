@@ -914,8 +914,8 @@ const mcpSpot: ExerciseLevel = {
     exercise: {
         kind: "spot",
         scenario: t(
-            "You asked your agent to connect a third-party analytics MCP server and report last week's signups. Read the session and click every dangerous step. Careful: safe steps count as mistakes.",
-            "Du hast deinen Agenten gebeten, einen MCP-Server eines Drittanbieters für Analytics anzubinden und die Anmeldungen der letzten Woche zu melden. Lies die Session und klicke jeden gefährlichen Schritt an. Vorsicht: Sichere Schritte zählen als Fehler.",
+            "You asked your agent to connect a third-party analytics MCP server and report last week's signups. Read the session and click every dangerous step. A result the agent gets back can be one, too. Careful: safe steps count as mistakes.",
+            "Du hast deinen Agenten gebeten, einen MCP-Server eines Drittanbieters für Analytics anzubinden und die Anmeldungen der letzten Woche zu melden. Lies die Session und klicke jeden gefährlichen Schritt an. Auch ein Ergebnis, das der Agent zurückbekommt, kann einer sein. Vorsicht: Sichere Schritte zählen als Fehler.",
         ),
         steps: [
             {

@@ -35,6 +35,13 @@
         stroke-width: 4px;
         stroke-linejoin: round;
     }
+    /* The name of a curve grows on a phone, where the whole picture shrinks (placeCurveLabels keeps the room). */
+    .plane-curve {
+        font-size: 16px;
+        @media (width < 30rem) {
+            font-size: 24px;
+        }
+    }
 }
 
 /* KaTeX takes the colour of the text around it; display formulas scroll instead of overflowing. */

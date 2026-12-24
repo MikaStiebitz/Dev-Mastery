@@ -428,6 +428,12 @@ export const BRIEF_RULES = {
 
 /* ── Toolbox: a browser check ──────────────────────────────────────────────────────────────── */
 
+/** What a sign-up form is fed with. */
+const INPUT_EN =
+    "(?:sign-?ups?|sign ups?|registrations?|e-?mails?|address(?:es)?|passwords?|names?|usernames?|users?|accounts?|data|inputs?|values?|fields?|forms?|entry|entries|credentials)\\b";
+const INPUT_DE =
+    "(?:anmeldung\\w*|registrierung\\w*|e-?mail\\w*|mail\\w*|adress\\w*|pass(?:wort|worter)\\w*|kennwort\\w*|name\\w*|nutzer\\w*|benutzer\\w*|konto|konten|daten|eingabe\\w*|wert\\w*|feld\\w*|formular\\w*|zugangsdaten)\\b";
+
 export const BROWSER_RULES = {
     tool: says({ kind: "any", terms: ["playwright", "browser"] }, patterns => patterns.browser.tool),
     target: says(
@@ -436,8 +442,21 @@ export const BROWSER_RULES = {
     ),
     steps: mentions(
         {
-            kind: "count",
-            terms: ["fill", "type", "click", "submit", "enter", "ausfull", "eingeb", "klick", "absend", "tipp"],
+            kind: "matches",
+            patterns: [
+                ...["fill", "type", "click", "submit", "enter", "ausfull", "eingeb", "klick", "absend", "tipp"],
+                // An input to try is a step, too: "one valid signup, then an empty email".
+                [
+                    `\\b(?:valid|(?:an?|one|with) correct) (?:[\\w-]+ )?${INPUT_EN}`,
+                    `\\b(?:gultig|korrekt|richtig)e[mnrs]? (?:[\\w-]+ )?${INPUT_DE}`,
+                ].join("|"),
+                [
+                    `\\b(?:empty|blank|invalid|incorrect|malformed|incomplete|short|too long|(?:an?|one|the) (?:wrong|bad|missing)) (?:[\\w-]+ ){0,2}?${INPUT_EN}`,
+                    `\\bwithout (?:an? )?(?:@|${INPUT_EN})`,
+                    `\\b(?:leer|ungultig|falsch|fehlend|fehlerhaft|unvollstandig|kurz|zu lang)e[mnrs]? (?:[\\w-]+ ){0,2}?${INPUT_DE}`,
+                    `\\bohne (?:ein\\w* )?(?:@|${INPUT_DE})`,
+                ].join("|"),
+            ],
             min: 2,
         },
         2,

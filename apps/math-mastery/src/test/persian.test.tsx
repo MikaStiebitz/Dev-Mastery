@@ -1,3 +1,4 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,7 @@ import { renderTex } from "~/components/math/Tex";
 import { PlotterPage } from "~/components/plotter/PlotterPage";
 import { RichText } from "~/components/RichText";
 import { TaskCard } from "~/components/tasks/TaskCard";
-import { LanguageProvider, useI18n } from "~/contexts/LanguageContext";
+import { LanguageProvider, useI18n, type Translate } from "~/contexts/LanguageContext";
 import type { GraphTask, Localized, NumberTask, PointsTask } from "~/content/types";
 import type { Language } from "~/lib/languages";
 import { certificateSvg, fittingSize } from "~/lib/certificate";
@@ -40,8 +41,13 @@ async function renderIn(language: Language, node: React.ReactNode) {
     return view;
 }
 
+/** The words of the page under test: a button is looked for by the name it has in that language. */
+let t: Translate;
+
 function Loaded() {
-    return <i>{`language: ${useI18n().language}`}</i>;
+    const i18n = useI18n();
+    t = i18n.t;
+    return <i>{`language: ${i18n.language}`}</i>;
 }
 
 const isLeftToRight = (element: Element | null) => element?.closest("[dir]")?.getAttribute("dir") === "ltr";
@@ -192,7 +198,7 @@ describe("numbers on the page", () => {
                 fireEvent.change(field, { target: { value: wrong } });
                 fireEvent.click(screen.getAllByRole("button")[0]!);
             }
-            fireEvent.click(screen.getByRole("button", { name: /Show the solution|Lösung/ }));
+            fireEvent.click(screen.getByRole("button", { name: t("task.reveal") }));
             expect(field, language).toHaveValue(solution);
             const ticks = [...document.querySelectorAll(".plane-tick")].map(element => element.textContent);
             expect(ticks, language).toContain(tick);
@@ -203,15 +209,18 @@ describe("numbers on the page", () => {
 
     it("writes the shares of a chance experiment in the digits of the page", async () => {
         const sim = { kind: "coin", caption: text("سکه") } as const;
-        for (const [language, share] of [
-            ["en", /^\d+\.\d %/],
-            ["de", /^\d+,\d %/],
-            ["pt-BR", /^\d+,\d %/],
-            ["fa", /^[۰-۹]+٫[۰-۹]/],
+        for (const [language, number] of [
+            ["en", /\d+\.\d/],
+            ["de", /\d+,\d/],
+            ["pt-BR", /\d+,\d/],
+            ["tr", /\d+,\d/],
+            ["fa", /[۰-۹]+٫[۰-۹]/],
         ] as const) {
             const { container } = await renderIn(language, <SimView sim={sim} />);
             for (let throws = 0; throws < 5; throws++) fireEvent.click(screen.getAllByRole("button")[0]!);
-            expect(container.querySelector("[role=img] span")?.textContent, language).toMatch(share);
+            const share = withoutMarks(container.querySelector("[role=img] span")!.textContent!);
+            // "20,0 %", "20,0%", "%20,0": the sign stands where the language puts it.
+            expect(share.replace(number, "…"), language).toBe(withoutMarks(t("sim.percent", { value: "…" })));
             cleanup();
         }
     });

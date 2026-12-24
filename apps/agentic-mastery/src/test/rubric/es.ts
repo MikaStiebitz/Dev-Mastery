@@ -154,6 +154,7 @@ export const es: RubricCorpus = {
             "Abre http://localhost:3000/signup en el navegador (Playwright MCP).\n- Introduce un correo inventado y una contraseña de 12 caracteres, pulsa «Registrarse». Debería aparecer el mensaje de éxito.\n- Escribe un correo sin arroba y envía. Debe mostrar un error.\nEvita app.example.com y los datos reales. Adjunta una captura por paso.",
             "Con el MCP de Playwright abre http://localhost:3000/signup y prueba el registro como lo haría una persona nueva. Escribe nombre, correo y contraseña, dale a «Crear cuenta» y mira que salga la página de bienvenida. Repite con un correo mal escrito: tiene que aparecer un error debajo del campo. Usa datos inventados y ni se te ocurra entrar en producción. Al terminar, pásame una captura de cada paso y lo que haya salido en la consola.",
             "Prueba el formulario de alta en el entorno local (localhost:3000) usando Playwright. Pasos: 1) rellena todos los campos y envía el formulario; esperado: página de bienvenida. 2) Deja la contraseña vacía y pulsa enviar; esperado: mensaje de error y ninguna cuenta nueva. Nada de app.example.com ni de clientes reales, solo cuentas de prueba. Quiero capturas de pantalla y los errores de consola como evidencia.",
+            "El formulario de registro es nuevo. Abre http://localhost:3000/signup con el servidor MCP de Playwright, nunca producción, y trabaja solo con datos de prueba. Prueba un registro válido, después un correo vacío y una contraseña demasiado corta, y dime qué muestra la página cada vez. El válido debe llevar a la bienvenida; los otros, a un mensaje de error. Añade capturas y los errores de la consola.",
             "Abre el navegador con Playwright y ve a http://localhost:3000/signup. Rellena el formulario con un usuario de prueba y envíalo: debería llegar a la bienvenida. Luego prueba con un correo inválido y con la contraseña vacía; en ambos casos debe salir un error. No uses nunca la web de producción. Mándame capturas y los mensajes de la consola.",
         ],
         lazy: [
@@ -173,6 +174,9 @@ export const es: RubricCorpus = {
             ["report", false, "Dime si va bien."],
             ["steps", true, "Rellena los campos y envía el formulario."],
             ["steps", false, "Prueba el formulario."],
+            ["steps", true, "Prueba un registro válido y luego una contraseña vacía."],
+            ["steps", false, "Mira que el registro funcione con datos válidos."],
+            ["steps", false, "Dime si el formulario tiene algún campo incorrecto."],
             ["expect", true, "Tiene que aparecer la página de bienvenida."],
         ],
     },

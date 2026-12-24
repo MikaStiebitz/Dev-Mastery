@@ -18,6 +18,9 @@ const CHANGE =
 /** The shortcuts to a green test run. */
 const SHORTCUT =
     "sil|silin|atla|atlan|atlat|kaldir|kaldiril|cikar|cikaril|gevset|gevsetil|zayiflat|zayiflatil|yumusat|yumusatil|devre disi birak|devre disi birakil|kapat|kapatil|es gec|pas gec|yoruma al|gormezden gel";
+/** What a sign-up form is fed with. */
+const INPUT =
+    "(?:kayit|kayd|uyelik|e-?posta|e-?mail|mail|adres|parola|sifre|isim|ism|ad(?:i|la)?\\b|kullanici|hesap|hesab|veri|bilgi|deger|alan|form)";
 
 export const tr: RubricPatterns = {
     summary: {
@@ -164,6 +167,8 @@ export const tr: RubricPatterns = {
             raw`\b(?:yaz|yazip|yazin|gir|girip|girin)\b`,
             raw`\b(?:tikla\w*|bas|basin|basip|dokun)\b`,
             raw`\bgonder\w*`,
+            raw`\b(?:gecerli|dogru) (?:bir )?${INPUT}`,
+            raw`\b(?:bos|gecersiz|hatali|yanlis|bozuk|eksik|kisa|cok uzun|fazla uzun) (?:\w+ ){0,2}?${INPUT}|\b${INPUT}\w* bos\b|(?:@|\b${INPUT})\w*(?: isareti)? ol(?:madan|mayan)\b`,
         ],
         expect: [
             raw`\b(?:bekle(?:nen|dig|r|nti)\w*|\w*m[ae]li|gerekiyor|gerekir|lazim|basari(?:li)? mesaj\w*|hata mesaj\w*)\b`,

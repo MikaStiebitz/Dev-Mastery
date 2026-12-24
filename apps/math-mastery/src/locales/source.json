@@ -1059,7 +1059,7 @@
   "0ej2ueffsue": "An exponential function has $f(0) = ⟦0⟧$ and $f(1) = ⟦1⟧$. What is its growth factor?",
   "0gsahr3b7o5": "Logarithms",
   "2dy1ak8mgd3": "The exponent you are looking for: log rules and exponential equations.",
-  "1t555zlp1ls": "The logarithm answers: *to which power must I raise $b$ to get $y$?* $\\log_2(8) = 3$ because $2^3 = 8$. $\\lg$ is base 10, $\\ln$ base $e \\approx 2.718$.",
+  "1vykpbwyek3": "The logarithm answers: **to which power must I raise $b$ to get $y$?** $\\log_2(8) = 3$ because $2^3 = 8$. $\\lg$ is base 10, $\\ln$ base $e \\approx 2.718$.",
   "1qtskr3q3m7": "Exponential equation $3^x = 20$: take logs, $x = \\frac{\\ln 20}{\\ln 3} \\approx 2.73$. In the calculator: `ln(20)/ln(3)` or `log(3; 20)`.",
   "12bu2o5afu0": "Calculate $\\log_{⟦0⟧}\\left(⟦1⟧\\right)$ without a calculator.",
   "1u1s41k6my5": "Solve $⟦0⟧^x = ⟦1⟧$. Round to two decimals.",

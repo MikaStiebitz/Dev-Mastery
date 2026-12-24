@@ -11,6 +11,9 @@ const CHANGE =
 /** The shortcuts to a green test run. */
 const SHORTCUT =
     "(?:borr\\w*|elimin\\w*|quit\\w*|suprim\\w*|salt\\w*|omit\\w*|ignor\\w*|desactiv\\w*|deshabilit\\w*|debilit\\w*|relaj\\w*|afloj\\w*|suaviz\\w*|coment(?:ar|es|en|ad[ao]s?)\\w*)";
+/** What a sign-up form is fed with. */
+const INPUT =
+    "(?:registros?|altas?|correos?(?: electronicos?)?|e-?mails?|direccion(?:es)?|contrasenas?|claves?|nombres?|usuarios?|cuentas?|datos|valor(?:es)?|campos?|formularios?)";
 
 export const es: RubricPatterns = {
     summary: {
@@ -153,6 +156,8 @@ export const es: RubricPatterns = {
             raw`\b(?:introduc\w*|introduzc\w*|ingres[ae]\w*|escrib\w*|tecle\w*|pon)\b`,
             raw`\b(?:clic\w*|puls[ae]\w*|presion[ae]\w*|toca|aprieta|dale (?:a|al))\b`,
             raw`\b(?:envia\w*|envie\w*) (?!(?:me|un)\b)|\benvi[ae]\w*[.,:;)]|\benvi[ae]\w*$`,
+            raw`\b${INPUT} (?:valid|correct)[oa]s?\b`,
+            raw`\b${INPUT} (?:(?:demasiado|muy|mal|que|en|sea) ){0,2}(?:vaci[oa]s?|blanco|invalid[oa]s?|no valid[oa]s?|incorrect[oa]s?|errone[oa]s?|equivocad[oa]s?|escrit[oa]s?|cort[oa]s?|larg[oa]s?|incomplet[oa]s?)\b|\bsin (?:una? )?(?:@|arroba|${INPUT})`,
         ],
         expect: [
             raw`\b(?:esper\w*|deberia\w*|debe|deben|tien\w* que|exito\w*|mensaje de error)\b`,

@@ -270,7 +270,7 @@
   "1ma1p3df2vr": "Make the key return a tuple: the negated points first, then the name.",
   "0d53u265wzp": "map, filter, any and all",
   "1z0hmy08lun": "`map(f, items)` applies a function to every item, `filter(f, items)` keeps the items for which the function returns true. Both are lazy (they produce items only when asked), so wrap them in `list()` to see the result. `any()` and `all()` ask a yes/no question about a whole collection:\n\n```python\nnums = [3, -1, 4, -5]\nlist(map(lambda n: n * 2, nums))      # [6, -2, 8, -10]\nlist(filter(lambda n: n > 0, nums))   # [3, 4]\nany(n < 0 for n in nums)              # True: at least one negative\nall(n > 0 for n in nums)              # False: not all positive\n```\n\n`any([])` is `False` and `all([])` is `True`: with nothing to check, \"at least one\" cannot hold, but \"every one\" holds trivially. Comprehensions often read better than `map` and `filter`, but you will meet both styles in other people's code.",
-  "21dr7tt4lt8": "Write `analyse(numbers)` returning a tuple of three values: whether **any** number is negative, whether **all** numbers are even, and a list of the positive numbers doubled, built with `map` and `filter`.",
+  "17cdm4ot3i9": "Write `analyse(numbers)` returning a tuple of three values: whether any number is negative (use `any()`), whether all numbers are even (use `all()`), and a list of the positive numbers doubled, built with `map` and `filter`.",
   "05ic5xov4xa": "(any negative, all even, positives doubled)",
   "1i9egpgol5o": "Use `any()` for the negative check.",
   "0k23kgp5d86": "Use `all()` for the even check.",

@@ -6,7 +6,7 @@ import type { Exchange } from "~/sim/session";
 /**
  * The final exams. Each has five slots with two variants; an attempt draws one task per slot, so a
  * retake is not the same paper. Tasks are solved like the lessons' tasks (and checked on the hidden
- * dataset), but without a lesson, hints or a checklist of the steps: only the goal.
+ * dataset), but without a lesson or hints: only the goal and the checklist of the objectives.
  */
 
 const JSON_TYPE = [["Content-Type", "application/json"]] as const;
@@ -538,7 +538,7 @@ export const EXAMS: Record<"beginner" | "advanced" | "pro", ExamDef> = {
     beginner: {
         course: "beginner",
         title: L("Final exam: HTTP & REST basics", "Abschlussprüfung: HTTP- & REST-Grundlagen"),
-        intro: L("Five tasks, one from each topic. Read the goal, build the request, send it. No lessons, no step list.", "Fünf Aufgaben, je eine pro Thema. Lies das Ziel, bau den Request, schick ihn ab. Keine Lektionen, keine Schrittliste."),
+        intro: L("Five tasks, one from each topic. Read the goal, build the request, send it. There are no lessons here.", "Fünf Aufgaben, je eine pro Thema. Lies das Ziel, bau den Request, schick ihn ab. Lektionen gibt es hier nicht."),
         minutes: 30,
         passPercent: 70,
         pool: beginnerPool,

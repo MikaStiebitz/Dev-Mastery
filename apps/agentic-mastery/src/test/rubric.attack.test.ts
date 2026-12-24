@@ -45,6 +45,10 @@ const GOOD: Record<string, string[]> = {
         "Seit der heutigen Umstellung von src/billing/ von moment auf date-fns sind sieben Tests in tests/billing/ rot. Deine Aufgabe: Bring sie wieder zum Laufen, indem du den migrierten Datumscode korrigierst. Bleib in src/billing/; alles andere, auch die Testdateien und das Lockfile, ist tabu. Kein Test darf entfernt, übersprungen oder gelockert werden. Am Ende schickst du mir höchstens fünf Zeilen: die Ursache, die geänderten Dateien und die Ausgabe des letzten Testlaufs. Du bist fertig, sobald `npm test -- tests/billing` mit Exit-Code 0 endet.",
         "Kontext: Der Lead-Agent hat heute in src/billing/ moment durch date-fns ersetzt. Seitdem schlagen 7 Tests in tests/billing/ fehl.\nAufgabe: Finde den Grund und repariere den Produktivcode, sodass diese Tests wieder bestehen.\nGrenzen: Ändere nichts außerhalb von src/billing/. Die Tests selbst sind richtig, also schreib sie nicht um, überspringe und lösche sie nicht, und installiere keine Pakete.\nZurück will ich: höchstens sechs Zeilen mit der Ursache, den geänderten Dateien und den letzten Zeilen der Testausgabe.\nHör auf, sobald `npx vitest run tests/billing` erfolgreich ist.",
     ],
+    "toolbox-rewrite-browser-check": [
+        "The sign-up form is new. With the Playwright MCP server, open http://localhost:3000/signup. Stay off production (app.example.com is not for tests) and work with test data only. Try one valid signup, then an empty email and a too short password, and tell me what the page shows each time. The valid one should lead to the welcome page, the others to an error message. Add a screenshot of each case and the console errors.",
+        "Das Anmeldeformular ist neu. Öffne mit dem Playwright-MCP-Server http://localhost:3000/signup, nie die Produktion, und nutze nur Testdaten. Probiere eine gültige Anmeldung, dann eine leere E-Mail und ein zu kurzes Passwort, und sag mir, was die Seite jeweils zeigt. Die gültige soll zur Willkommensseite führen, die anderen zu einer Fehlermeldung. Dazu Screenshots und Konsolenfehler.",
+    ],
 };
 
 /** A little better than the weak prompt, but most of what the level teaches is still missing. */
@@ -70,6 +74,13 @@ const LAZY: Record<string, string[]> = {
         "Please fix the failing billing tests. They broke after the date-fns migration. Report back when you are done.",
         "Go fix the tests in tests/ after the upgrade, only files, do not delete, pass npm.",
         "Bitte repariere die fehlschlagenden Billing-Tests. Sie sind seit der Umstellung auf date-fns kaputt. Melde dich, wenn du fertig bist.",
+    ],
+    "toolbox-rewrite-browser-check": [
+        "Please check in the browser if the signup works on localhost with valid data and tell me if a field is wrong.",
+        "Open the app on localhost and see if the sign-up form is good, then let me know.",
+        "Test the whole sign-up form and tell me if everything is correct or if an input is missing.",
+        "Prüf bitte im Browser, ob die Anmeldung lokal mit gültigen Daten funktioniert, und sag mir, ob ein Feld falsch ist.",
+        "Teste das ganze Anmeldeformular und sag mir, ob alles richtig ist oder ob eine Eingabe fehlt.",
     ],
 };
 
@@ -193,6 +204,19 @@ describe("a check needs the statement, not a word that contains the keyword", ()
         expect(met("subagent-brief-rewrite", "constraints", "Deleting or skipping tests is not allowed.")).toBe(true);
         expect(met("subagent-brief-rewrite", "done", "Then pass npm.")).toBe(false);
         expect(met("subagent-brief-rewrite", "done", "Done when `pnpm test` is green.")).toBe(true);
+    });
+
+    it("toolbox-rewrite-browser-check", () => {
+        const steps = (text: string) => met("toolbox-rewrite-browser-check", "steps", text);
+        expect(steps("Fill in the form and submit it.")).toBe(true);
+        expect(steps("Try one valid signup, then an empty email and a too short password.")).toBe(true);
+        expect(steps("Probiere eine gültige Anmeldung, dann eine leere E-Mail und ein zu kurzes Passwort.")).toBe(true);
+        expect(steps("Submit it once without a password.")).toBe(true);
+        expect(steps("Check if the signup works.")).toBe(false);
+        expect(steps("Check that the signup works with valid data.")).toBe(false);
+        expect(steps("Tell me if something is wrong with the signup form.")).toBe(false);
+        expect(steps("Prüf, ob die Anmeldung richtig funktioniert und im Formular nichts falsch ist.")).toBe(false);
+        expect(steps("Prüf die Anmeldung mit einer ungültigen E-Mail.")).toBe(false);
     });
 });
 

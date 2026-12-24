@@ -993,9 +993,10 @@ export const CALCULUS: readonly Level[] = [
                     items: [
                         { kind: "fn", expr: "x^3 - 3x", tone: "cyan", label: "f" },
                         { kind: "fn", expr: "3x^2 - 3", tone: "lime", dashed: true, label: "f'" },
-                        { kind: "point", at: [-1, 2], tone: "coral", label: "H" },
-                        { kind: "point", at: [1, -2], tone: "coral", label: "T" },
-                        { kind: "point", at: [0, 0], tone: "gold", label: "W" },
+                        { kind: "point", at: [-1, 2], tone: "coral", label: "max" },
+                        { kind: "point", at: [1, -2], tone: "coral" },
+                        { kind: "text", at: [1, -2.6], text: "min", tone: "coral" },
+                        { kind: "point", at: [0, 0], tone: "gold", label: "f'' = 0" },
                     ],
                 },
                 caption: L(

@@ -64,7 +64,10 @@ export interface RubricPatterns {
     browser: Statements<
         | "tool"
         | "target"
-        /** One pattern for each kind of step; `steps` needs two different ones. */
+        /**
+         * One pattern for each kind of step; `steps` needs two different ones. The last two are inputs to try:
+         * a valid one, and a wrong one (empty, too short, without @).
+         */
         | "steps"
         | "expect"
         | "safety"

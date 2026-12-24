@@ -45,6 +45,7 @@ function texts(task: Task): { text: Text; where: string }[] {
     }
     if (task.kind === "number")
         task.fields.forEach((field, index) => field.label && list.push({ text: field.label, where: `label ${index}` }));
+    if (task.kind === "expr" && task.label) list.push({ text: task.label, where: "label" });
     return list;
 }
 
@@ -53,6 +54,9 @@ function checkText(text: Text, where: string) {
         const value = textIn(text, language);
         expect(value.trim(), `${where} is empty (${language})`).not.toBe("");
         expect(value, `${where} (${language})`).not.toMatch(/undefined|NaN|Infinity|\[object|⟦/);
+        // Outside $…$, `code` and **bold** nothing is set: a single * or T_2 would stand there as typed.
+        const bare = value.replace(/(?<!\\)\$[^$]+?(?<!\\)\$|`[^`]+`|\*\*[^*]+\*\*/g, "");
+        expect(bare, `${where} (${language}): markup nobody sets`).not.toMatch(/[*_]/);
     }
     expectFormulas(text, where);
 }

@@ -157,6 +157,7 @@ export const tr: RubricCorpus = {
             "Tarayıcıda (Playwright MCP) http://localhost:3000/signup adresini aç.\n- Hayali bir e-posta ve 12 karakterlik bir şifre yaz, “Kaydol” düğmesine bas. Başarı mesajı görünmeli.\n- @ işareti olmayan bir e-posta girip gönder. Hata göstermeli.\napp.example.com'dan ve gerçek verilerden uzak dur. Her adım için bir ekran görüntüsü ekle.",
             "Playwright ile http://localhost:3000/signup adresini aç ve kayıt formunu dene. İsim, e-posta ve parola yazıp gönder; hoş geldin sayfası gelmeli ve ismi göstermeli. Sonra bozuk bir e-postayla tekrar dene, alanın altında hata görünmesi lazım. Canlı siteye kesinlikle girme, uydurma bilgiler kullan. Bitince bana her adımın ekran görüntüsünü ve konsoldaki hataları at.",
             "Yerelde çalışan uygulamada (localhost:3000) kayıt formunu Playwright MCP sunucusuyla test et. 1) Tüm alanları doldur, Kaydol düğmesine tıkla. Beklenen: karşılama sayfası. 2) Parolayı boş bırakıp yeniden gönder. Beklenen: hata mesajı, yeni hesap açılmaz. app.example.com adresine asla gitme; yalnızca test hesapları kullan. Raporda ekran görüntüleri ve konsol çıktısı olsun.",
+            "Kayıt formu yenilendi. Playwright MCP sunucusuyla http://localhost:3000/signup adresini aç, üretim sitesinde asla deneme ve yalnızca test verileri kullan. Önce geçerli bir kaydı, sonra boş bir e-postayı ve çok kısa bir parolayı dene, sayfanın her seferinde ne gösterdiğini anlat. Geçerli olanda karşılama sayfası, diğerlerinde hata mesajı çıkmalı. Ekran görüntülerini ve konsol hatalarını da ekle.",
             "Playwright ile tarayıcıyı aç, http://localhost:3000/signup adresine git. Formu bir test kullanıcısıyla doldurup gönder: hoş geldiniz ekranı gelmeli. Sonra geçersiz e-posta ve boş parola ile dene; iki durumda da hata çıkması gerekir. Üretim sitesini asla kullanma. Bana ekran görüntülerini ve konsol mesajlarını gönder.",
         ],
         lazy: [
@@ -176,6 +177,9 @@ export const tr: RubricCorpus = {
             ["report", false, "Çalışıyor mu söyle."],
             ["steps", true, "Alanları doldur ve formu gönder."],
             ["steps", false, "Formu dene."],
+            ["steps", true, "Önce geçerli bir kayıt, sonra boş bir parola dene."],
+            ["steps", false, "Kaydın geçerli bilgilerle çalıştığına bak."],
+            ["steps", false, "Formda yanlış bir alan var mı söyle."],
             ["expect", true, "Karşılama sayfası açılmalı."],
         ],
     },

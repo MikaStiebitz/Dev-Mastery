@@ -277,6 +277,14 @@ describe("the neutral start of the preview", () => {
         expect(await passes("<p>x</p>", "html { color: #dc2626; }", check)).toBe(true);
         expect(await passes("<p>x</p>", "", check)).toBe(false);
     });
+    it("loses to Tailwind's own base and to the learner's `@layer base`", async () => {
+        const white: Check = { kind: "style", sel: "body", prop: "background-color", is: "#fff" };
+        const css = "@layer base { body { background: #dc2626; } }";
+        expect(await passes("<p>x</p>", "", white, "tailwind")).toBe(true);
+        expect(await passes("<p>x</p>", css, { ...white, is: "#dc2626" }, "tailwind")).toBe(true);
+        const lineHeight: Check = { kind: "num", sel: "p", prop: "line-height", value: 24 };
+        expect(await passes("<p>x</p>", "", lineHeight, "tailwind")).toBe(true);
+    });
 });
 
 describe("the learner's system settings", () => {

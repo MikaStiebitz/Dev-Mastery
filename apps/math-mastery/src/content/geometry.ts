@@ -283,7 +283,7 @@ export const GEOMETRY: readonly Level[] = [
                 tex: "\\sin\\alpha = \\frac{\\text{opposite}}{\\text{hypotenuse}} \\qquad \\cos\\alpha = \\frac{\\text{adjacent}}{\\text{hypotenuse}} \\qquad \\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}",
                 caption: L(
                     "Opposite and adjacent are seen from the angle α.",
-                    "Gegenkathete (opposite) und Ankathete (adjacent) sieht man vom Winkel α aus.",
+                    "Gegenkathete und Ankathete sieht man vom Winkel α aus.",
                 ),
             },
             {

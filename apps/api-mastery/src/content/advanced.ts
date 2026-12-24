@@ -395,8 +395,8 @@ export const advanced: CourseDef = {
             ),
             lesson: [
                 L(
-                    "That bug is the **lost update**. The cure is `If-Match`: when you change something, you send the ETag of the version you read. If someone changed it in between, the ETag no longer matches and the server answers **412 Precondition Failed**: read it again, then retry.",
-                    "Dieser Fehler heißt **Lost Update**. Das Gegenmittel ist `If-Match`: Wenn du etwas änderst, schickst du das ETag der Version mit, die du gelesen hast. Hat es jemand dazwischen geändert, passt das ETag nicht mehr und der Server antwortet **412 Precondition Failed**: neu lesen, dann noch einmal versuchen.",
+                    "Saving over someone else's change without noticing is called a **lost update**. The cure is `If-Match`: when you change something, you send the ETag of the version you read. If someone changed it in between, the ETag no longer matches and the server answers **412 Precondition Failed**: read it again, then retry.",
+                    "Die Änderung von jemand anderem unbemerkt zu überschreiben heißt **Lost Update**. Das Gegenmittel ist `If-Match`: Wenn du etwas änderst, schickst du das ETag der Version mit, die du gelesen hast. Hat es jemand dazwischen geändert, passt das ETag nicht mehr und der Server antwortet **412 Precondition Failed**: neu lesen, dann noch einmal versuchen.",
                 ),
                 L(
                     "This server insists: a PATCH without `If-Match` gets **428 Precondition Required**.",

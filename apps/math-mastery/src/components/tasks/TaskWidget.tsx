@@ -384,10 +384,13 @@ function simplifyLatex(node: NonNullable<ReturnType<typeof tryParse>>, language:
         .replace(/\+ -/g, "- ")
         .replace(/- -/g, "+ ")
         .replace(/(^|[^\d.}])1 \\cdot /g, "$1")
-        .replace(/(^|[^\d.}])1([a-z(\\])/g, "$1$2");
-    // Zero terms add nothing: (x - 0)^2 + 0 reads as x^2.
+        .replace(/(^|[^\d.}])1(?!\\right)([a-z(\\])/g, "$1$2");
+    // Zero terms add nothing: (x - 0)^2 + 0 reads as x^2. A function keeps its brackets: sin(x).
     for (let pass = 0; pass < 2; pass += 1) {
-        tex = tex.replace(/ [+-] 0(?![\d.{])/g, "").replace(/\\left\(([a-z])\\right\)/g, "$1");
+        tex = tex
+            .replace(/ [+-] 0(?: \\cdot [a-z])?(?![\d.{^]| \\cdot)/g, "")
+            .replace(/(?<!\\[a-z]+)\\left\(([a-z])\\right\)/g, "$1")
+            .replace(/\\left\((\\left\([^()]*\\right\))\\right\)/g, "$1");
     }
     return tex;
 }

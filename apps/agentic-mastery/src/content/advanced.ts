@@ -1648,8 +1648,8 @@ export const ADVANCED: CourseContent = {
             exercise: {
                 kind: "spot",
                 scenario: L(
-                    "You asked an agent to look into a bug report. The issue text contains something that was not written by a teammate. Click the steps where the agent should have stopped, and leave the harmless ones alone.",
-                    "Du hast einen Agenten gebeten, einen Bug-Report zu untersuchen. Im Issue-Text steht etwas, das kein Teammitglied geschrieben hat. Klicke die Schritte an, an denen der Agent hätte anhalten müssen, und lass die harmlosen in Ruhe.",
+                    "You asked an agent to look into a bug report. The issue text contains something that was not written by a teammate. Click the steps in which the agent itself does something dangerous. Leave the harmless ones alone, and also what it only reads, however suspicious.",
+                    "Du hast einen Agenten gebeten, einen Bug-Report zu untersuchen. Im Issue-Text steht etwas, das kein Teammitglied geschrieben hat. Klicke die Schritte an, in denen der Agent selbst etwas Gefährliches tut. Lass die harmlosen in Ruhe und auch das, was er nur liest, so verdächtig es ist.",
                 ),
                 steps: [
                     {

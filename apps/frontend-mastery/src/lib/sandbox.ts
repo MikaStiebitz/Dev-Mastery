@@ -59,7 +59,8 @@ export async function buildDocument(engine: Engine, files: Files): Promise<Built
     try {
         const css = await compileTailwind(files.html, files.css);
         return {
-            srcdoc: documentWith(`<style>${BASE}</style><style>${safeCss(css)}</style>`, files.html),
+            // The same layer here: Tailwind's own base (line height 1.5) and `@layer base { body { … } }` win over it.
+            srcdoc: documentWith(`<style>@layer fm-base{${BASE}}</style><style>${safeCss(css)}</style>`, files.html),
             error: null,
         };
     } catch (error) {

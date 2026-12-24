@@ -25,6 +25,10 @@ export const proExam: ExamPaper = {
                 solution:
                     "SELECT name, category, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) FROM products;",
             },
+            // The shop's prices are unique. Two equal ones at the end of a category: they share a place for RANK
+            // and for DENSE_RANK (the goal does not say which number comes after a shared place), not for ROW_NUMBER.
+            hiddenExtra:
+                "INSERT INTO products (name, category, price, stock, released) VALUES ('Pixel Socks', 'Merch', 11.00, 6, 2021);",
         },
         {
             id: "exam-p-previous-order",

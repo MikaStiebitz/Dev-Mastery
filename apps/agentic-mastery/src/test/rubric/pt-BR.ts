@@ -156,6 +156,7 @@ export const ptBR: RubricCorpus = {
             "Abra http://localhost:3000/signup no navegador (Playwright MCP).\n- Digite um e-mail inventado e uma senha de 12 caracteres e clique em “Cadastrar”. Deveria aparecer a mensagem de sucesso.\n- Digite um e-mail sem arroba e envie. Deve mostrar um erro.\nEvite app.example.com e dados reais. Anexe uma captura por passo.",
             "Usa o Playwright pra testar o cadastro no app que está rodando em http://localhost:3000. Digita um nome, um e-mail e uma senha válida, clica em Criar conta e vê se aparece a página de boas-vindas. Depois tenta com um e-mail inválido: tem que mostrar uma mensagem de erro no campo. Não encosta em produção e usa só dados fictícios. No fim me manda os prints e os erros do console.",
             "Com o servidor MCP do Playwright, verifique o formulário de cadastro no ambiente local (localhost:3000/signup). Preencha todos os campos e envie; o resultado esperado é a tela de boas-vindas com o nome. Em seguida, envie sem senha e confirme que surge um erro. Jamais acesse app.example.com e trabalhe somente com contas de teste. Relate cada passo com captura de tela e registros do console.",
+            "O formulário de cadastro é novo. Abra http://localhost:3000/signup com o servidor MCP do Playwright, nunca a produção, e trabalhe só com dados de teste. Teste um cadastro válido, depois um e-mail vazio e uma senha muito curta, e me diga o que a página mostra em cada caso. O válido deve levar às boas-vindas; os outros, a uma mensagem de erro. Junte capturas de tela e os erros do console.",
             "Abra o navegador com o Playwright e vá para http://localhost:3000/signup. Preencha o formulário com um usuário de teste e envie: deveria chegar na tela de boas-vindas. Depois tente com e-mail inválido e com a senha vazia; nos dois casos tem que aparecer um erro. Nunca use o site de produção. Me mande capturas de tela e as mensagens do console.",
         ],
         lazy: [
@@ -175,6 +176,9 @@ export const ptBR: RubricCorpus = {
             ["report", false, "Me diga logo se funcionou."],
             ["steps", true, "Preencha os campos e envie o formulário."],
             ["steps", false, "Teste o formulário."],
+            ["steps", true, "Teste um cadastro válido e depois uma senha vazia."],
+            ["steps", false, "Veja se o cadastro funciona com dados válidos."],
+            ["steps", false, "Me diga se há algum campo errado no formulário."],
             ["expect", true, "Tem que aparecer a página de boas-vindas."],
         ],
     },

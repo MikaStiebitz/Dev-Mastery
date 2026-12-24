@@ -302,6 +302,15 @@ describe("graphql", () => {
         expect(gql(s, "{ books { title }").errors?.[0]?.message).toContain("Syntax Error");
     });
 
+    it("reports a wrong field once, not once per row", () => {
+        const s = new Session("A");
+        expect(gql(s, "{ authors { name year } }").errors).toEqual([
+            { message: expect.stringContaining('Cannot query field "year" on type "Author".'), locations: [{ line: 1, column: 18 }] },
+        ]);
+        expect(gql(s, "{ authors { year books { titel author } } }").errors).toHaveLength(3);
+        expect(gql(s, "{ authors { a: year b: year } }").errors).toHaveLength(2);
+    });
+
     it("adds a book with a mutation", () => {
         const s = new Session("A");
         const result = gql(s, 'mutation { addBook(title: "X", authorId: 2, genre: SCIFI, year: 2024) { id title author { name } } }');

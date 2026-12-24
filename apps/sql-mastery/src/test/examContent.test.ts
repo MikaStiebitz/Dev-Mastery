@@ -182,10 +182,18 @@ const CASES: Record<string, { pass?: string[][]; fail: string[][]; hiddenOnly?: 
             [
                 "SELECT name, category, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) AS place FROM products ORDER BY category, place;",
             ],
+            [
+                "SELECT name, category, price, DENSE_RANK() OVER (PARTITION BY category ORDER BY price DESC) FROM products;",
+            ],
         ],
         fail: [
             ["SELECT name, category, price, RANK() OVER (ORDER BY price DESC) FROM products;"],
             ["SELECT name, category, price, RANK() OVER (PARTITION BY category ORDER BY price) FROM products;"],
+        ],
+        hiddenOnly: [
+            [
+                "SELECT name, category, price, ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC) FROM products;",
+            ],
         ],
     },
     "exam-p-previous-order": {
