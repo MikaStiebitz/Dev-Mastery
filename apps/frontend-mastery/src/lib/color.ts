@@ -1,12 +1,24 @@
+import { latinDigits } from "@mastery/i18n/numbers";
+
 /** Small colour and type maths for the rules page's tools. Pure, so it is unit-tested. */
 
+/** A size in px as it was typed: any digits, "." or "," as the decimal sign. NaN when it is no number. */
+export function parseSize(input: string): number {
+    const text = latinDigits(input).trim().replace(",", ".");
+    return /^(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : Number.NaN;
+}
+
 export function parseHex(input: string): [number, number, number] | null {
-    const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(input.trim());
+    const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(latinDigits(input).trim());
     if (!match) return null;
     let hex = match[1]!;
     if (hex.length === 3) hex = [...hex].map(char => char + char).join("");
     const value = Number.parseInt(hex, 16);
     return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+export function toHex(rgb: readonly [number, number, number]): string {
+    return `#${rgb.map(value => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function channel(value: number): number {

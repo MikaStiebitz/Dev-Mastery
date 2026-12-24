@@ -53,6 +53,11 @@
 }
 
 @layer base {
+    /* A long compound word breaks instead of pushing the page sideways on a phone. */
+    body {
+        overflow-wrap: break-word;
+    }
+
     code,
     kbd,
     pre,

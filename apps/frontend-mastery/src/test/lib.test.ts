@@ -1,13 +1,17 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { loadedCatalog, registerCatalog, textId, type Catalog } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { COURSES, EXAM_CAPSTONES } from "~/content";
-import { contrastRatio, fluidClamp, judgeContrast, parseHex } from "~/lib/color";
+import { contrastRatio, fluidClamp, judgeContrast, parseHex, parseSize, toHex } from "~/lib/color";
 import { drawExam, EXAM_LEVEL_COUNT, isExamCourse, examPercent, shuffle, taskCount } from "~/lib/exam";
 import { describeFailure, paletteName, visibleShadows } from "~/lib/failure";
-import { asHex, emulateStates, neutralMedia } from "~/lib/grade";
+import { asHex, emulateStates, neutralMedia, type Failure } from "~/lib/grade";
+import { LANGUAGES } from "~/lib/languages";
 import { battleStars } from "~/lib/scene";
-import { BATTLE_STARS } from "~/content/types";
+import { catalogs } from "~/locales";
+import { BATTLE_STARS, type Relation } from "~/content/types";
 
 describe("colour maths", () => {
     it("reads hex in three and six digits", () => {
@@ -15,6 +19,22 @@ describe("colour maths", () => {
         expect(parseHex("1a2b3c")).toEqual([26, 43, 60]);
         expect(parseHex("#12")).toBeNull();
         expect(parseHex("red")).toBeNull();
+        expect(toHex(parseHex("ABC")!)).toBe("#aabbcc");
+    });
+
+    it("reads digits of a Persian and a Hindi keyboard", () => {
+        expect(parseHex("#۱a۲b۳c")).toEqual([26, 43, 60]);
+        expect(parseSize("۱۶")).toBe(16);
+        expect(parseSize("۱۶٫۵")).toBe(16.5);
+        expect(parseSize("१६.५")).toBe(16.5);
+        expect(parseSize("۱٬۲۰۰")).toBe(1200);
+    });
+
+    it("reads a size with either decimal sign, and nothing that is no number", () => {
+        expect(parseSize(" 16.5 ")).toBe(16.5);
+        expect(parseSize("16,5")).toBe(16.5);
+        expect(parseSize(".5")).toBe(0.5);
+        for (const input of ["", " ", "-4", "16px", "1.2.3", "1e3"]) expect(parseSize(input), input).toBeNaN();
     });
 
     it("gets the WCAG ratio of black on white, 21:1", () => {
@@ -119,14 +139,14 @@ describe("the stylesheet rewrites of the grader", () => {
 describe("the wording of a failed check", () => {
     it("names the element, the property, what it is and what is wanted, with the right unit", () => {
         expect(describeFailure({ code: "num", sel: ".a", prop: "padding-top", got: 0, want: "24" }, "en")).toBe(
-            "`.a`: `padding-top` is 0px, wanted 24px.",
+            "`.a`: `padding-top` is `0px`, wanted `24px`.",
         );
         expect(describeFailure({ code: "num", sel: ".a", prop: "opacity", got: 1, want: "0.5" }, "en")).toBe(
-            "`.a`: `opacity` is 1, wanted 0.5.",
+            "`.a`: `opacity` is `1`, wanted `0.5`.",
         );
         expect(
             describeFailure({ code: "num", sel: ".a", prop: "transition-duration", got: 0, want: "0.2" }, "de"),
-        ).toBe("`.a`: `transition-duration` ist 0s, gewünscht 0.2s.");
+        ).toBe("`.a`: `transition-duration` ist `0s`, gewünscht `0.2s`.");
         expect(describeFailure({ code: "unwanted", sel: ".a", prop: "box-shadow", got: "none" }, "en")).toBe(
             "`.a`: `box-shadow` is still `none`.",
         );
@@ -147,11 +167,83 @@ describe("the wording of a failed check", () => {
     });
     it("gives a gap with both numbers", () => {
         expect(describeFailure({ code: "rel", a: ".b", b: ".a", rel: "gap-x", got: "0", want: "16" }, "en")).toBe(
-            "`.b` and `.a`: the horizontal gap is 0px, wanted 16px.",
+            "`.b` and `.a`: the horizontal gap is `0px`, wanted `16px`.",
         );
         expect(describeFailure({ code: "rel", a: ".b", b: ".a", rel: "gap-y", got: "8", want: "24" }, "de")).toBe(
-            "`.b` und `.a`: Der senkrechte Abstand ist 8px, gewünscht 24px.",
+            "`.b` und `.a`: Der senkrechte Abstand ist `8px`, gewünscht `24px`.",
         );
+    });
+});
+
+describe("a failed check in every language", () => {
+    const relations: readonly Relation[] = [
+        "right-of",
+        "below",
+        "same-row",
+        "same-column",
+        "same-width",
+        "same-height",
+        "inside",
+        "centered",
+        "centered-x",
+        "centered-y",
+        "gap-x",
+        "gap-y",
+        "apart",
+        "overlap",
+    ];
+    const failures: readonly Failure[] = [
+        { code: "missing", sel: ".a" },
+        { code: "selector", sel: ".a" },
+        { code: "count", sel: ".a", got: 1, min: 3, max: null },
+        { code: "count", sel: ".a", got: 1, min: 3, max: 3 },
+        { code: "count", sel: ".a", got: 1, min: 3, max: 5 },
+        { code: "style", sel: ".a", prop: "color", got: "red", want: "blue" },
+        { code: "style", sel: ".a", prop: "color", got: "", want: "blue" },
+        { code: "unwanted", sel: ".a", prop: "color", got: "red" },
+        { code: "unwanted", sel: ".a", prop: "color", got: "" },
+        { code: "num", sel: ".a", prop: "width", got: 1, want: "16 – 24" },
+        ...["x", "y", "w", "h"].map(part => ({ code: "box", sel: ".a", part, got: 1, want: "2" }) as const),
+        ...relations.map(rel => ({ code: "rel", a: ".a", b: ".b", rel, got: "" }) as const),
+        { code: "rel", a: ".a", b: ".b", rel: "gap-x", got: "1", want: "2" },
+        { code: "rel", a: ".a", b: ".b", rel: "gap-y", got: "1", want: "2" },
+        { code: "class", sel: ".a", class: "flex", has: false },
+        { code: "class", sel: ".a", class: "flex", has: true },
+        { code: "attr", sel: ".a", attr: "alt", got: null, want: "Cat" },
+        { code: "attr", sel: ".a", attr: "alt", got: null, want: "*" },
+        { code: "attr", sel: ".a", attr: "alt", got: "Dog", want: "Cat" },
+        { code: "text", sel: ".a", contains: "Hi" },
+        { code: "overflow", got: 500, max: 375 },
+    ];
+    beforeAll(() => loadCatalogs(catalogs));
+
+    it.each(LANGUAGES.map(({ code }) => code))("words every kind of failure, each in its own way: %s", language => {
+        const texts = failures.map(failure => describeFailure(failure, language));
+        for (const text of texts) {
+            expect(text).not.toMatch(/⟦|⟧|undefined|null/);
+            expect(text.length).toBeGreaterThan(8);
+        }
+        expect(new Set(texts).size).toBe(failures.length);
+        for (const [index, failure] of failures.entries()) if ("sel" in failure) expect(texts[index]).toContain("`.a`");
+    });
+
+    it("puts the element, its number and the width into the sentence of the catalog", () => {
+        const before = loadedCatalog("tr");
+        const sentence = (en: string, tr: string) => [textId(en), tr] as const;
+        const catalog: Catalog = {
+            ui: {},
+            text: Object.fromEntries([
+                sentence("At ⟦0⟧px wide: ⟦1⟧", "Genişlik ⟦0⟧px: ⟦1⟧"),
+                sentence("`⟦0⟧` (no. ⟦1⟧)", "`⟦0⟧` (⟦1⟧. sıradaki)"),
+                sentence("⟦0⟧ should sit below ⟦1⟧.", "⟦0⟧, ⟦1⟧ öğesinin altında durmalı."),
+            ]),
+        };
+        registerCatalog("tr", catalog);
+        const failure: Failure = { code: "rel", a: "li", b: ".top", rel: "below", got: "", nth: 2, at: 375 };
+        expect(describeFailure(failure, "tr")).toBe(
+            "Genişlik 375px: `li` (2. sıradaki), `.top` öğesinin altında durmalı.",
+        );
+        registerCatalog("tr", before ?? { ui: {}, text: {} });
     });
 });
 

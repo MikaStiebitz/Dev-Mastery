@@ -22,6 +22,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ":root {\n  --accent: #7c3aed;\n}\n.card {\n  border-left: 6px solid var(--accent);\n  padding: var(--card-pad, 16px);\n}\n.card--danger {\n  --accent: #dc2626; /* only this subtree */\n}",
+                words: [{ en: "only this subtree", de: "nur dieser Teilbaum" }],
             },
             {
                 kind: "p",
@@ -113,6 +114,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".main {\n  width: calc(100% - 200px - 16px);\n}\n.box {\n  width: min(100%, 480px); /* the smaller one wins */\n}",
+                words: [{ en: "the smaller one wins", de: "der kleinere Wert gewinnt" }],
             },
             {
                 kind: "p",
@@ -204,6 +206,12 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: "h1 {\n  /* 24px on phones, 5% of the width in between, 48px max */\n  font-size: clamp(24px, 5vw, 48px);\n}",
+                words: [
+                    {
+                        en: "24px on phones, 5% of the width in between, 48px max",
+                        de: "24px auf Handys, dazwischen 5% der Breite, höchstens 48px",
+                    },
+                ],
             },
             {
                 kind: "p",
@@ -314,6 +322,11 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".note {\n  padding-inline: 24px;  /* left + right in English */\n  padding-block: 8px;    /* top + bottom */\n  border-inline-start: 4px solid; /* left in English, right in Arabic */\n}\n.badge {\n  inset-block-start: 8px;\n  inset-inline-end: 8px;\n}",
+                words: [
+                    { en: "left + right in English", de: "links + rechts im Englischen" },
+                    { en: "top + bottom", de: "oben + unten" },
+                    { en: "left in English, right in Arabic", de: "links im Englischen, rechts im Arabischen" },
+                ],
             },
             {
                 kind: "p",
@@ -498,6 +511,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".option:has(input:checked) {\n  border-color: #16a34a;\n}\n/* reaches siblings of the match too */\n.form:has(input:checked) .submit {\n  opacity: 1;\n}",
+                words: [{ en: "reaches siblings of the match too", de: "erreicht auch Geschwister des Treffers" }],
             },
             {
                 kind: "tip",
@@ -582,6 +596,15 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".post :is(h2, h3) { }   /* (0,1,1): like .post h2 */\n:where(.post) a { }      /* (0,0,1): just like a */\n.cta { }                 /* (0,1,0): beats the line above */",
+                words: [
+                    { en: "(0,1,1): like .post h2", de: "(0,1,1): wie .post h2" },
+                    {
+                        en: "(0,0,1): just like a",
+                        de: "(0,0,1): genau wie a",
+                        context: "a is the CSS selector for a link",
+                    },
+                    { en: "(0,1,0): beats the line above", de: "(0,1,0): schlägt die Zeile darüber" },
+                ],
             },
             {
                 kind: "p",
@@ -671,6 +694,9 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".wrap {\n  container-type: inline-size; /* measure my width */\n}\n@container (min-width: 450px) {\n  .card { flex-direction: row; }\n}",
+                words: [
+                    { en: "measure my width", de: "miss meine Breite", context: "the element says so about itself" },
+                ],
             },
             {
                 kind: "p",
@@ -763,6 +789,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: "@layer vendor, components; /* the order, first to last */\n\n@layer components {\n  .btn { background: #2563eb; }\n}\n@layer vendor {\n  #app .widget button.btn { background: #9ca3af; }\n}",
+                words: [{ en: "the order, first to last", de: "die Reihenfolge, vom ersten zum letzten" }],
             },
             {
                 kind: "p",
@@ -843,6 +870,10 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".card {\n  grid-row: span 3;              /* take 3 rows of the parent */\n  display: grid;\n  grid-template-rows: subgrid;   /* and use them as my rows */\n}",
+                words: [
+                    { en: "take 3 rows of the parent", de: "nimm 3 Zeilen des Elternelements" },
+                    { en: "and use them as my rows", de: "und nutze sie als meine Zeilen" },
+                ],
             },
             {
                 kind: "p",
@@ -924,6 +955,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ".video {\n  width: 100%;\n  aspect-ratio: 16 / 9;\n}\n.avatar {\n  width: 96px;\n  aspect-ratio: 1;\n  object-fit: cover; /* crop, don't squash */\n}",
+                words: [{ en: "crop, don't squash", de: "beschneiden, nicht stauchen" }],
             },
             {
                 kind: "p",
@@ -1014,6 +1046,9 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: ":root { --brand: oklch(55% 0.2 260); }\n.btn:hover {\n  background: color-mix(in oklch, var(--brand), black 20%);\n}\n.badge {\n  /* relative colour: same colour, 20% alpha */\n  background: oklch(from var(--brand) l c h / 0.2);\n}",
+                words: [
+                    { en: "relative colour: same colour, 20% alpha", de: "relative Farbe: gleiche Farbe, 20% Alpha" },
+                ],
             },
             {
                 kind: "p",
@@ -1216,6 +1251,7 @@ export const CSS_MODERN: readonly LevelContent[] = [
                 kind: "code",
                 lang: "css",
                 code: "@view-transition { navigation: auto; }\n\n.logo { view-transition-name: logo; }\n.item {\n  view-transition-name: match-element; /* a unique name each */\n  view-transition-class: item;\n}\n::view-transition-group(*.item) { animation-duration: 300ms; }\n::view-transition-old(logo) { animation: none; }",
+                words: [{ en: "a unique name each", de: "jedes mit eigenem Namen" }],
             },
             {
                 kind: "p",

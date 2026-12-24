@@ -642,6 +642,13 @@ body { margin: 0; padding: 24px; background: #fffbeb; }
                 kind: "code",
                 lang: "css",
                 code: "color: tomato;                 /* a name */\ncolor: #3b82f6;                /* hex: red, green, blue */\ncolor: rgb(255 193 7);         /* red, green, blue 0-255 */\ncolor: hsl(140 60% 40%);       /* hue, saturation, lightness */\ncolor: rgb(0 0 0 / 0.5);       /* 50% transparent black */",
+                words: [
+                    { en: "a name", de: "ein Name", context: "a colour written as a name, like tomato" },
+                    { en: "hex: red, green, blue", de: "Hex: Rot, Grün, Blau" },
+                    { en: "red, green, blue 0-255", de: "Rot, Grün, Blau 0-255" },
+                    { en: "hue, saturation, lightness", de: "Farbton, Sättigung, Helligkeit" },
+                    { en: "50% transparent black", de: "50% durchsichtiges Schwarz" },
+                ],
             },
             {
                 kind: "tip",
@@ -827,6 +834,13 @@ body { margin: 0; padding: 24px; background: #fffbeb; }
                 kind: "code",
                 lang: "css",
                 code: 'p { }              /* type: every <p> */\n.note { }          /* class: class="note" */\n#title { }         /* id: id="title" (once per page) */\nfooter p { }       /* descendant: a <p> anywhere inside <footer> */\nh2, .note { }      /* group: h2 and .note, same rules */',
+                words: [
+                    { en: "type: every <p>", de: "Typ: jedes <p>" },
+                    { en: 'class: class="note"', de: 'Klasse: class="note"' },
+                    { en: 'id: id="title" (once per page)', de: 'id: id="title" (einmal pro Seite)' },
+                    { en: "descendant: a <p> anywhere inside <footer>", de: "Nachfahre: ein <p> irgendwo in <footer>" },
+                    { en: "group: h2 and .note, same rules", de: "Gruppe: h2 und .note, gleiche Regeln" },
+                ],
             },
             {
                 kind: "p",
@@ -1000,6 +1014,13 @@ footer p { color: #6b7280; }
                 kind: "code",
                 lang: "css",
                 code: "p.lead { color: gray; }     /* type + class: stronger */\n.lead  { color: pink; }     /* class only: loses, although it is later */",
+                words: [
+                    { en: "type + class: stronger", de: "Typ + Klasse: stärker" },
+                    {
+                        en: "class only: loses, although it is later",
+                        de: "nur Klasse: verliert, obwohl sie später kommt",
+                    },
+                ],
             },
             {
                 kind: "p",
@@ -1336,6 +1357,25 @@ p.lead { color: #db2777; }
                 kind: "code",
                 lang: "css",
                 code: "px   fixed pixels\nrem  × the root font size (16px by default): 2rem = 32px\nem   × this element's own font size: 1.5em at 20px = 30px\n%    share of the parent (for width: its content width)\nvw   1% of the viewport width: 50vw = half the window",
+                words: [
+                    { en: "fixed pixels", de: "feste Pixel" },
+                    {
+                        en: "the root font size (16px by default): 2rem = 32px",
+                        de: "Schriftgröße des Wurzelelements (Standard 16px): 2rem = 32px",
+                    },
+                    {
+                        en: "this element's own font size: 1.5em at 20px = 30px",
+                        de: "eigene Schriftgröße des Elements: 1.5em bei 20px = 30px",
+                    },
+                    {
+                        en: "share of the parent (for width: its content width)",
+                        de: "Anteil am Elternelement (bei width: dessen Inhaltsbreite)",
+                    },
+                    {
+                        en: "1% of the viewport width: 50vw = half the window",
+                        de: "1% der Viewport-Breite: 50vw = halbes Fenster",
+                    },
+                ],
             },
             {
                 kind: "p",

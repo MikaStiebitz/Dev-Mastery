@@ -10,8 +10,6 @@ import type { Localized } from "@mastery/i18n/text";
  * back computed styles and element geometry from it (`lib/grade`).
  */
 
-export type Language = "en" | "de";
-
 export type { Localized };
 
 /** Which toolchain turns the learner's code into a page. */
@@ -121,7 +119,11 @@ export interface Task {
 /** A piece of the lesson text above the editor. */
 export type LessonBlock =
     | { kind: "p"; text: Localized }
-    | { kind: "code"; lang: "css" | "html"; code: string; caption?: Localized }
+    /**
+     * A sample to read. `words` are the comments and explanations in it, in reading order and exactly as
+     * they stand in the code: they are shown in the learner's language, everything around them stays.
+     */
+    | { kind: "code"; lang: "css" | "html"; code: string; caption?: Localized; words?: readonly Localized[] }
     /** A small remark: the pitfall, the rule of thumb, the "why". */
     | { kind: "tip"; text: Localized };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Localized } from "@mastery/i18n/text";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import type { Engine, Files } from "~/content/types";
@@ -19,7 +20,7 @@ export interface PreviewProps {
     height?: number;
     title: string;
     handle?: Ref<PreviewHandle>;
-    onError?: (message: string | null) => void;
+    onError?: (message: Localized | null) => void;
     /** Wait this long after the last keystroke before re-rendering. */
     delay?: number;
     className?: string;
@@ -118,6 +119,8 @@ export function Preview({
     return (
         <div
             ref={box}
+            // The page in it is scaled from its left edge, whichever way the app reads.
+            dir="ltr"
             className={`fm-paper relative w-full overflow-hidden ${className}`}
             style={{ height: shownHeight }}>
             <iframe

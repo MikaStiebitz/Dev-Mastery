@@ -45,7 +45,7 @@ function SceneImage({ src, alt }: { src: string; alt: string }) {
 }
 
 export function BattleView({ battle, number }: { battle: BattleContent; number: number }) {
-    const { t, pick, language } = useI18n();
+    const { t, pick, language, num } = useI18n();
     const progress = useAppProgress(progressStore);
     const { files, setFiles, reset } = useDraft(battle.id, battle.starter);
     const [tab, setTab] = useState<"html" | "css">("css");
@@ -246,7 +246,7 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                                     <SceneImage src={targetUrl} alt={t("battle.targetAlt")} />
                                 </figure>
                                 <figure className="grid gap-1.5">
-                                    <figcaption className="text-gm-ink-soft flex items-center justify-between gap-2 text-xs font-bold tracking-wide uppercase">
+                                    <figcaption className="text-gm-ink-soft flex flex-wrap items-center justify-between gap-2 text-xs font-bold tracking-wide uppercase">
                                         <span>{showDiff && diff ? t("battle.difference") : t("battle.yours")}</span>
                                         {/* Without a score (Safari) there is no difference picture to show either. */}
                                         {!unavailable && (
@@ -269,22 +269,28 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                             </div>
 
                             <dl className="grid grid-cols-3 gap-2 text-center" aria-live="polite">
-                                <div className="gm-inset p-2">
-                                    <dt className="text-gm-ink-dim text-xs font-bold uppercase">{t("battle.match")}</dt>
+                                <div className="gm-inset min-w-0 p-2">
+                                    <dt className="text-gm-ink-dim text-xs font-bold break-words hyphens-auto uppercase">
+                                        {t("battle.match")}
+                                    </dt>
                                     <dd className="font-display text-gm-ink text-2xl tabular-nums">
                                         {match === null ? "–" : `${oneDecimal(match, language)}%`}
                                     </dd>
                                 </div>
-                                <div className="gm-inset p-2">
-                                    <dt className="text-gm-ink-dim text-xs font-bold uppercase">{t("battle.size")}</dt>
+                                <div className="gm-inset min-w-0 p-2">
+                                    <dt className="text-gm-ink-dim text-xs font-bold break-words hyphens-auto uppercase">
+                                        {t("battle.size")}
+                                    </dt>
                                     <dd
                                         className={`font-display text-2xl tabular-nums ${overPar ? "text-gm-coral" : "text-gm-lime"}`}>
-                                        {size}
+                                        {num(size)}
                                     </dd>
                                     <dd className="text-gm-ink-dim text-xs">{t("battle.par", { par: battle.par })}</dd>
                                 </div>
-                                <div className="gm-inset p-2">
-                                    <dt className="text-gm-ink-dim text-xs font-bold uppercase">{t("battle.stars")}</dt>
+                                <div className="gm-inset min-w-0 p-2">
+                                    <dt className="text-gm-ink-dim text-xs font-bold break-words hyphens-auto uppercase">
+                                        {t("battle.stars")}
+                                    </dt>
                                     <dd className="mt-1.5 flex justify-center">
                                         <StarRow stars={stars} size="h-6 w-6" />
                                         <span className="sr-only">{t("level.stars", { stars })}</span>
@@ -366,7 +372,7 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                                         {nextId && (
                                             <Link href={levelPath(nextId)} className="btn-arcade btn-arcade-lime">
                                                 {t("battle.next")}
-                                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                             </Link>
                                         )}
                                         <Link href="/battles/" className="btn-arcade btn-arcade-night">

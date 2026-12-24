@@ -30,7 +30,7 @@ export function LevelGate({ levelId, children }: { levelId: string; children: Re
                 className="border-gm-gold-edge bg-gm-night flex flex-wrap items-center gap-3 rounded-[0.8rem] border-2 border-dashed p-4"
                 role="status">
                 <Lock className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
-                <p className="text-gm-ink-soft min-w-0 flex-1 text-sm">{t("level.locked")}</p>
+                <p className="text-gm-ink-soft min-w-0 flex-[1_1_14rem] text-sm">{t("level.locked")}</p>
                 {previous && (
                     <Link href={levelPath(previous.id)} className="btn-arcade btn-arcade-sm btn-arcade-lime">
                         {t("level.goPrevious", { title: pick(previous.title) })}

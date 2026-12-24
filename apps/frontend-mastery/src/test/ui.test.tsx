@@ -54,7 +54,8 @@ describe("the bar", () => {
 
     it("switches to German", async () => {
         wrap(<Navbar />);
-        fireEvent.click(screen.getByRole("button", { name: "de" }));
+        fireEvent.click(screen.getByRole("button", { name: "Language: English" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Deutsch" }));
         await waitFor(() => expect(screen.getAllByText("Kurse").length).toBeGreaterThan(0));
     });
 });
@@ -101,9 +102,45 @@ describe("a lesson page", () => {
         );
     });
 
+    it("explains a code sample in the learner's language, the code itself stays", async () => {
+        const { LessonBlocks } = await import("~/components/level/LessonBlocks");
+        const blocks = COURSES[0]!.levels.flatMap(level => level.lesson).filter(block => block.kind === "code");
+        const sample = blocks.find(block => block.words?.some(word => word.en === "a name"))!;
+        const { container } = render(<LessonBlocks blocks={[sample]} language="de" />);
+        expect(container.querySelector("pre")!.textContent).toContain("color: tomato;                 /* ein Name */");
+    });
+
     it("renders a battle page too", async () => {
         const { LevelPage } = await import("~/components/level/LevelPage");
         wrap(<LevelPage id={BATTLES[0]!.id} />);
         expect(screen.getAllByText(BATTLES[0]!.title.en).length).toBeGreaterThan(0);
+    });
+});
+
+describe("the tools of the rules page", () => {
+    const code = () => document.querySelector("pre code")!.textContent;
+
+    it("reads sizes typed with Persian digits or a decimal comma, and steps them with the arrow keys", async () => {
+        const { FluidTypeTool } = await import("~/components/pages/RuleTools");
+        wrap(<FluidTypeTool />);
+        const smallest = screen.getByLabelText("Smallest size (px)");
+        const before = code();
+        expect(before).toContain("clamp(1rem,");
+        fireEvent.change(smallest, { target: { value: "۱۶" } });
+        expect(code()).toBe(before);
+        fireEvent.change(smallest, { target: { value: "17,6" } });
+        expect(code()).toContain("clamp(1.1rem,");
+        fireEvent.keyDown(smallest, { key: "ArrowDown" });
+        expect(smallest).toHaveValue("16.6");
+        fireEvent.change(smallest, { target: { value: "" } });
+        expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
+    it("reads a colour typed with Persian digits", async () => {
+        const { ContrastChecker } = await import("~/components/pages/RuleTools");
+        wrap(<ContrastChecker />);
+        const fields = screen.getAllByRole("textbox");
+        fireEvent.change(fields[0]!, { target: { value: "#۰۰۰" } });
+        expect(screen.getByText("21.0:1")).toBeInTheDocument();
     });
 });

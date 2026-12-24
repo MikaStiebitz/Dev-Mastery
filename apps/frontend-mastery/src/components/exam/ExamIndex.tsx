@@ -67,7 +67,7 @@ export function ExamIndex() {
                                             href={examPath(course.id)}
                                             className="btn-arcade btn-arcade-lime btn-arcade-sm">
                                             {result ? t("exam.again") : t("exam.start")}
-                                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                         </Link>
                                     </div>
                                     {certificate && <CertificatePanel certificate={certificate} />}

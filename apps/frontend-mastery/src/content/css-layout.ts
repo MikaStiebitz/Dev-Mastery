@@ -1860,6 +1860,10 @@ ${COLORS}`,
                 kind: "code",
                 lang: "css",
                 code: ".stage {\n  display: grid;\n  place-items: center;\n}\n.item {\n  justify-self: end;   /* horizontal, one item */\n  align-self: center;  /* vertical, one item */\n}",
+                words: [
+                    { en: "horizontal, one item", de: "waagerecht, ein Item" },
+                    { en: "vertical, one item", de: "senkrecht, ein Item" },
+                ],
             },
             {
                 kind: "tip",
@@ -2704,6 +2708,10 @@ ${COLORS}`,
                 kind: "code",
                 lang: "css",
                 code: ".menu {\n  display: flex;\n  flex-direction: column; /* phone */\n}\n@media (min-width: 600px) {\n  .menu {\n    flex-direction: row;  /* wider */\n  }\n}",
+                words: [
+                    { en: "phone", de: "Handy", context: "the layout on a phone" },
+                    { en: "wider", de: "breiter", context: "the layout on wider screens" },
+                ],
             },
             {
                 kind: "tip",

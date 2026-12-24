@@ -69,6 +69,8 @@ export interface CertificateText {
     dateLine: string;
     idLine: string;
     footer: string;
+    /** The way the learner's language is written: a Persian line ends on the left. */
+    direction?: "ltr" | "rtl";
 }
 
 const COLORS = {
@@ -117,6 +119,7 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     context.strokeRect(92, 92, WIDTH - 184, HEIGHT - 184);
 
     context.textAlign = "center";
+    context.direction = text.direction ?? "ltr";
     context.fillStyle = COLORS.sky;
     context.font = `700 44px ${mono}`;
     context.fillText("Frontend Mastery", WIDTH / 2, 210);
@@ -126,7 +129,7 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     context.fillText(text.heading, WIDTH / 2, 380);
 
     context.fillStyle = COLORS.soft;
-    context.font = `400 44px ${sans}`;
+    fit(context, text.awarded, 1600, 44, "400", sans);
     context.fillText(text.awarded, WIDTH / 2, 500);
 
     context.fillStyle = COLORS.gold;
@@ -135,7 +138,7 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     context.fillRect(WIDTH / 2 - 600, 705, 1200, 4);
 
     context.fillStyle = COLORS.soft;
-    context.font = `400 44px ${sans}`;
+    fit(context, text.body, 1600, 44, "400", sans);
     context.fillText(text.body, WIDTH / 2, 810);
 
     context.fillStyle = COLORS.sky;
@@ -143,12 +146,13 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     context.fillText(text.course, WIDTH / 2, 930);
 
     context.fillStyle = COLORS.green;
-    context.font = `600 44px ${sans}`;
+    fit(context, text.result, 1600, 44, "600", sans);
     context.fillText(text.result, WIDTH / 2, 1030);
 
     context.fillStyle = COLORS.soft;
-    context.font = `400 34px ${mono}`;
-    context.fillText(`${text.dateLine}   ·   ${text.idLine}`, WIDTH / 2, 1200);
+    const issued = `${text.dateLine}   ·   ${text.idLine}`;
+    fit(context, issued, 1700, 34, "400", mono);
+    context.fillText(issued, WIDTH / 2, 1200);
     context.fillStyle = COLORS.line;
     context.font = `400 30px ${sans}`;
     context.fillText(text.footer, WIDTH / 2, 1260);

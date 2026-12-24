@@ -1,10 +1,11 @@
 "use client";
 
+import { localDecimal } from "@mastery/i18n/numbers";
 import { useId, useState } from "react";
 
 import { CopyButton } from "~/components/CopyButton";
 import { useI18n } from "~/contexts/LanguageContext";
-import { contrastRatio, fluidClamp, judgeContrast, parseHex } from "~/lib/color";
+import { contrastRatio, fluidClamp, judgeContrast, parseHex, parseSize, toHex } from "~/lib/color";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -49,12 +50,13 @@ export function ContrastChecker() {
                         <input
                             type="color"
                             aria-label={t("tools.contrast.text")}
-                            value={a ? `#${a.map(v => v.toString(16).padStart(2, "0")).join("")}` : "#000000"}
+                            value={a ? toHex(a) : "#000000"}
                             onChange={event => setText(event.target.value)}
                             className="border-gm-line h-11 w-14 shrink-0 cursor-pointer rounded-[6px] border-2 bg-transparent"
                         />
                         <input
                             type="text"
+                            dir="ltr"
                             value={text}
                             onChange={event => setText(event.target.value)}
                             aria-invalid={!a}
@@ -68,12 +70,13 @@ export function ContrastChecker() {
                         <input
                             type="color"
                             aria-label={t("tools.contrast.background")}
-                            value={b ? `#${b.map(v => v.toString(16).padStart(2, "0")).join("")}` : "#ffffff"}
+                            value={b ? toHex(b) : "#ffffff"}
                             onChange={event => setBackground(event.target.value)}
                             className="border-gm-line h-11 w-14 shrink-0 cursor-pointer rounded-[6px] border-2 bg-transparent"
                         />
                         <input
                             type="text"
+                            dir="ltr"
                             value={background}
                             onChange={event => setBackground(event.target.value)}
                             aria-invalid={!b}
@@ -86,17 +89,13 @@ export function ContrastChecker() {
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
                 <p
                     className="border-gm-line rounded-[0.8rem] border-2 p-4 text-lg font-semibold"
-                    style={{ color: a ? text : undefined, background: b ? background : undefined }}>
+                    style={{ color: a ? toHex(a) : undefined, background: b ? toHex(b) : undefined }}>
                     {t("tools.contrast.sample")}
                 </p>
                 {verdict ? (
                     <div aria-live="polite">
                         <p className="font-display text-gm-ink text-3xl tabular-nums">
-                            {verdict.ratio.toLocaleString(language, {
-                                minimumFractionDigits: 1,
-                                maximumFractionDigits: 1,
-                            })}
-                            :1
+                            {localDecimal(verdict.ratio.toFixed(1), language)}:1
                         </p>
                         <ul className="mt-2 grid gap-1.5">
                             <Verdict ok={verdict.aa} label={t("tools.contrast.aa")} />
@@ -114,63 +113,60 @@ export function ContrastChecker() {
     );
 }
 
+/** A size or width in px. The arrow keys step it, as they do in a number field, which would refuse Persian digits. */
+function SizeField({
+    label,
+    mode,
+    value,
+    onChange,
+}: {
+    label: string;
+    mode: "decimal" | "numeric";
+    value: string;
+    onChange: (value: string) => void;
+}) {
+    const { language } = useI18n();
+    const step = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        const by = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
+        if (by === 0) return;
+        event.preventDefault();
+        const next = Math.max(1, (parseSize(value) || 0) + by);
+        onChange(localDecimal(String(Math.round(next * 1000) / 1000), language));
+    };
+    return (
+        <Field label={label}>
+            <input
+                type="text"
+                inputMode={mode}
+                autoComplete="off"
+                value={value}
+                onChange={event => onChange(event.target.value)}
+                onKeyDown={step}
+                className={INPUT}
+            />
+        </Field>
+    );
+}
+
 /** Two sizes and two widths in, a ready `clamp()` out. */
 export function FluidTypeTool() {
     const { t } = useI18n();
-    const [min, setMin] = useState(16);
-    const [max, setMax] = useState(24);
-    const [from, setFrom] = useState(320);
-    const [to, setTo] = useState(1200);
-    const value = fluidClamp(min, max, from, to);
+    const [min, setMin] = useState("16");
+    const [max, setMax] = useState("24");
+    const [from, setFrom] = useState("320");
+    const [to, setTo] = useState("1200");
+    const value = fluidClamp(parseSize(min), parseSize(max), parseSize(from), parseSize(to));
     const id = useId();
-    const number = (setter: (value: number) => void) => (event: React.ChangeEvent<HTMLInputElement>) =>
-        setter(Number(event.target.value));
     return (
         <section className="gm-panel grid gap-4 p-4 sm:p-5" aria-labelledby={`${id}-title`}>
             <h2 id={`${id}-title`} className="font-display text-gm-ink text-xl">
                 {t("tools.fluid.title")}
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Field label={t("tools.fluid.min")}>
-                    <input
-                        type="number"
-                        inputMode="decimal"
-                        min={1}
-                        value={min}
-                        onChange={number(setMin)}
-                        className={INPUT}
-                    />
-                </Field>
-                <Field label={t("tools.fluid.max")}>
-                    <input
-                        type="number"
-                        inputMode="decimal"
-                        min={1}
-                        value={max}
-                        onChange={number(setMax)}
-                        className={INPUT}
-                    />
-                </Field>
-                <Field label={t("tools.fluid.from")}>
-                    <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        value={from}
-                        onChange={number(setFrom)}
-                        className={INPUT}
-                    />
-                </Field>
-                <Field label={t("tools.fluid.to")}>
-                    <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        value={to}
-                        onChange={number(setTo)}
-                        className={INPUT}
-                    />
-                </Field>
+            <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+                <SizeField label={t("tools.fluid.min")} mode="decimal" value={min} onChange={setMin} />
+                <SizeField label={t("tools.fluid.max")} mode="decimal" value={max} onChange={setMax} />
+                <SizeField label={t("tools.fluid.from")} mode="numeric" value={from} onChange={setFrom} />
+                <SizeField label={t("tools.fluid.to")} mode="numeric" value={to} onChange={setTo} />
             </div>
             {value ? (
                 <div className="grid gap-3" aria-live="polite">

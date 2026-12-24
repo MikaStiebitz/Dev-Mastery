@@ -2,6 +2,7 @@
 
 import type { CourseCertificate } from "@mastery/app/certificate";
 import { localize } from "@mastery/app/registry";
+import { textDirection } from "@mastery/i18n/languages";
 import { Award, Download } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
@@ -56,8 +57,9 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
             dateLine: t("cert.date", { date }),
             idLine: t("cert.id", { id }),
             footer: "devmastery.org/frontend",
+            direction: textDirection(language),
         }),
-        [t, trimmed, courseTitle, certificate, date, id],
+        [t, trimmed, courseTitle, certificate, date, id, language],
     );
 
     // The preview follows the name, a moment after typing stops.
@@ -125,6 +127,7 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                 <input
                     id={nameId}
                     type="text"
+                    dir="auto"
                     value={name}
                     maxLength={60}
                     autoComplete="name"
@@ -132,7 +135,7 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                     className="border-gm-line bg-gm-void text-gm-ink focus-visible:outline-gm-cyan mt-1.5 min-h-11 w-full rounded-[6px] border-2 px-3 text-base focus-visible:outline-3 focus-visible:outline-offset-2"
                 />
                 {issued && trimmed && (
-                    <p className="text-gm-ink-dim mt-2 [font-family:var(--font-code)] text-xs">
+                    <p className="text-gm-ink-dim mt-2 [font-family:var(--font-code)] text-xs break-words">
                         {t("cert.issuedOn", { date: issued.date, id })}
                     </p>
                 )}
