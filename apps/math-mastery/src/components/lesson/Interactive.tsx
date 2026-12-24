@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { ArrowDown, Check, ListChecks, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 
@@ -205,7 +206,9 @@ export function SimView({ sim }: { sim: Sim }) {
                 })}
             </div>
             <p className="text-gm-ink-dim text-xs" aria-live="polite">
-                {t("sim.total", { n: total })} · <span className="text-gm-coral">- - -</span> {t("sim.expected")}
+                {t("sim.total", { n: total })}
+                {separator(language)}
+                <span className="text-gm-coral">- - -</span> {t("sim.expected")}
             </p>
             <div className="flex flex-wrap items-center gap-2">
                 {[1, 10, 100, 1000].map(times => (

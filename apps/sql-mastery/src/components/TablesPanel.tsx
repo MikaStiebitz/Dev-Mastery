@@ -1,12 +1,12 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import type { ExecOutcome, ResultSet } from "@mastery/sql-engine";
 import { Crosshair, KeyRound, Table2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { getEngine } from "~/lib/engine";
-import { separator } from "~/lib/separator";
 import { isNumericType } from "~/lib/sqlText";
 import { diffTable, ROWID_COLUMN, type TableDiff } from "~/lib/tableDiff";
 

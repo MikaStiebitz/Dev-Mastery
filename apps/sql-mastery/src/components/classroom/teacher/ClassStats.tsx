@@ -1,13 +1,13 @@
 "use client";
 
 import type { TeacherClassDetail } from "@mastery/account";
+import { separator } from "@mastery/i18n/languages";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { findLevel, levelCode, levelPath } from "~/content";
 import { classOverview, difficulty, formatDuration, levelStats, type LevelStats } from "~/lib/classStats";
-import { separator } from "~/lib/separator";
 
 type Order = "plan" | "hardest" | "least";
 

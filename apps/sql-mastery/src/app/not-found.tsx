@@ -4,12 +4,13 @@ import { Home } from "lucide-react";
 import Link from "next/link";
 
 import { PageLayout } from "~/components/layout/PageLayout";
-import { useI18n } from "~/contexts/LanguageContext";
+import { PageTitle, useI18n } from "~/contexts/LanguageContext";
 
 export default function NotFound() {
     const { t } = useI18n();
     return (
         <PageLayout>
+            <PageTitle id="notFound.title" />
             <section className="container mx-auto flex min-h-[60vh] flex-col items-center justify-center gap-6 px-4 py-20 text-center">
                 <p className="font-display text-gm-cyan text-[clamp(4rem,14vw,9rem)] leading-none">404</p>
                 <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere] sm:text-3xl sm:[overflow-wrap:normal]">

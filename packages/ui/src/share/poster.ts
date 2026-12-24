@@ -127,6 +127,31 @@ export function displayFont(fonts: Fonts, text: string, size: number): string {
     return needsTallLines(text) ? `800 ${size}px ${fonts.sans}` : `400 ${size}px ${fonts.display}`;
 }
 
+/** Names in a Turkish headline: they keep their English capitals. */
+const NAMES = /(\b(?:Git|GitHub|LinkedIn|SQLite|Tailwind|TypeScript|JavaScript|Mastery)\b)/;
+
+/**
+ * The display face draws a small i as a capital I, which is another letter in Turkish: "TEMELLERİ".
+ * The texts drawn in it are written in capitals first (the same rule as in tokens.css).
+ */
+export function displayCapitals(hero: PosterHero, language: string): PosterHero {
+    if (language !== "tr") return hero;
+    const capitals = (text: string) =>
+        text
+            .split(NAMES)
+            .map((part, index) => (index % 2 ? part : part.toLocaleUpperCase("tr")))
+            .join("");
+    const { title, stats, keycap, ticker, art } = hero;
+    return {
+        ...hero,
+        title: capitals(title),
+        stats: stats?.map(stat => ({ ...stat, value: capitals(stat.value) })),
+        keycap: keycap && { ...keycap, text: capitals(keycap.text) },
+        ticker: capitals(ticker),
+        art: art.kind === "score" ? { ...art, score: capitals(art.score) } : art,
+    };
+}
+
 /** Everything a card says, so the font files for all its letters are there before it is drawn. */
 function heroText({ kicker, title, subtitle, stars, stats, keycap, ticker, art }: PosterHero): string {
     return [
@@ -386,6 +411,7 @@ export interface Frame {
     theme: PosterTheme;
     spec: Spec;
     fonts: Fonts;
+    language: string;
     rtl: boolean;
 }
 
@@ -683,6 +709,10 @@ export function pill(
     return width;
 }
 
+/** "3/10", in the digits of the language. */
+const stationCount = (station: RailStation, language: string) =>
+    `${station.done.toLocaleString(language)}/${station.total.toLocaleString(language)}`;
+
 /** The stage map, small: a lane that fills with lime, one station per stage. */
 function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "rail" }>) {
     const C = frame.colors;
@@ -721,7 +751,7 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
             isCurrent(station, index) && art.currentLabel
                 ? pillWidthOf(ctx, art.currentLabel, pillFont, pillHeight) + 10 * scale
                 : 0;
-        const countWidth = measurer(ctx, countFont)(`${station.done}/${station.total}`);
+        const countWidth = measurer(ctx, countFont)(stationCount(station, frame.language));
         return Math.max(20, body.x + body.width - labelX - pillWidth - countWidth - 16 * scale);
     };
     // One size for all the names, the smallest any of them needs
@@ -764,7 +794,7 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
         }
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        const count = `${station.done}/${station.total}`;
+        const count = stationCount(station, frame.language);
         ctx.font = nameFont;
         // The rail keeps the terminal's left-to-right layout, but a Persian stage name still has to
         // run right to left inside itself, or "مقدمه‌ای بر Git" comes out in the wrong word order.
@@ -936,11 +966,12 @@ function layoutCard(frame: Frame, hero: PosterHero, t: Translate) {
 
 /** Draws a poster in one format onto a new canvas. */
 export async function renderPoster(
-    hero: PosterHero,
+    content: PosterHero,
     format: ShareFormatId,
     theme: PosterTheme,
     { t, language }: RenderPosterOptions,
 ): Promise<HTMLCanvasElement> {
+    const hero = displayCapitals(content, language);
     const spec = SPECS[format];
     const fonts = resolveFonts();
     await loadFonts(fonts, `${heroText(hero)} ${t("share.card.footer")} ${theme.brandName} 0123456789`);
@@ -951,7 +982,7 @@ export async function renderPoster(
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is not supported in this browser");
 
-    const frame: Frame = { ctx, colors: theme.colors, theme, spec, fonts, rtl: isRightToLeft(language) };
+    const frame: Frame = { ctx, colors: theme.colors, theme, spec, fonts, language, rtl: isRightToLeft(language) };
     drawBackground(frame);
     drawHeader(frame);
     layoutCard(frame, hero, t);

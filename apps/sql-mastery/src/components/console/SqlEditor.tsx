@@ -1,7 +1,7 @@
 "use client";
 
 import { hasRightToLeft, isolate } from "@mastery/i18n/bidi";
-import { isRightToLeft } from "@mastery/i18n/languages";
+import { isRightToLeft, separator } from "@mastery/i18n/languages";
 import { Button } from "@mastery/ui/button";
 import {
     ArrowUpToLine,
@@ -32,7 +32,6 @@ import {
 import { ExplainErrorLink } from "~/components/errors/ExplainErrorLink";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
 import type { SqlOptionType } from "~/lib/completion";
-import { separator } from "~/lib/separator";
 
 import { ResultTable } from "./ResultTable";
 import { ShortcutsHint } from "./ShortcutsHint";

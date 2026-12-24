@@ -9,6 +9,7 @@ import {
     type StudentClassSummary,
     type TeacherClassSummary,
 } from "@mastery/account";
+import { separator } from "@mastery/i18n/languages";
 import { ChevronRight, Loader2, Plus, Presentation, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,6 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { useI18n } from "~/contexts/LanguageContext";
 import { classPath, classroomApi, joinPath, ownClassProgress, rememberClasses } from "~/lib/classroom";
 import { useHydrated, useProgress } from "~/lib/progress";
-import { separator } from "~/lib/separator";
 
 import { PageLayout } from "../layout/PageLayout";
 import { JoinCodeForm } from "./JoinCodeForm";

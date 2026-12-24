@@ -1,6 +1,7 @@
 "use client";
 
 import { courseCertificate } from "@mastery/app";
+import { separator } from "@mastery/i18n/languages";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,7 +34,7 @@ function answerText({ task }: ExamTask, answer: Answer | undefined): Text | null
 
 /** The final exam of one course: briefing, the sheet (no feedback until the end), results with a review. */
 export function ExamRunner({ courseId }: { courseId: string }) {
-    const { t, plural, list, pick } = useI18n();
+    const { t, language, plural, list, pick } = useI18n();
     const course = findCourseContent(courseId);
     const config = rustApp.findCourse(courseId);
     const exam = rustApp.exams?.find(entry => entry.course === courseId);
@@ -136,7 +137,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                 {record && (
                     <p className="text-gm-ink-dim text-sm">
                         {plural("exam.best", record.attempts, { solved: record.bestSolved, total: record.total })}
-                        {record.passed ? ` · ${t("exam.passedBefore")}` : ""}
+                        {record.passed ? `${separator(language)}${t("exam.passedBefore")}` : ""}
                     </p>
                 )}
                 <div className="flex flex-wrap gap-3">

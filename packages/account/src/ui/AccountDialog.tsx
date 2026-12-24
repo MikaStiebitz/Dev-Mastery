@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import {
     createContext,
     useCallback,
@@ -488,7 +489,7 @@ function SignedOut({ initialMode, onDone }: { initialMode: Mode; onDone: () => v
 }
 
 export function StatusLine() {
-    const { status, pendingCount, t } = useAccount();
+    const { status, pendingCount, t, language } = useAccount();
 
     const shown = {
         syncing: {
@@ -509,7 +510,10 @@ export function StatusLine() {
             <span>
                 {shown.label}
                 {pendingCount > 0 && status !== "synced" && (
-                    <span className="text-gm-ink-dim"> · {t("status.pending", { count: pendingCount })}</span>
+                    <span className="text-gm-ink-dim">
+                        {separator(language)}
+                        {t("status.pending", { count: pendingCount })}
+                    </span>
                 )}
             </span>
         </p>
@@ -680,8 +684,8 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
                     tabIndex={-1}
                     aria-hidden="true"
                 />
-                <div className="flex gap-2">
-                    <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap gap-2">
+                    <div className="min-w-52 flex-1">
                         <PasswordInput
                             id={`${ids}-new-password`}
                             value={newPassword}

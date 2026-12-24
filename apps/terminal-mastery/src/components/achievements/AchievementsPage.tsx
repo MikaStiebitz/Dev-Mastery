@@ -42,7 +42,7 @@ function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
         <article className="certificate border-gm-gold-edge bg-gm-panel relative overflow-hidden rounded-[1.25rem] border-4 p-6 text-center sm:p-8" aria-label={`${t("certificates.of")}: ${title}`}>
             <Award className="text-gm-gold mx-auto h-10 w-10" aria-hidden="true" />
             <p className="text-gm-ink-dim mt-2 text-xs font-bold tracking-widest uppercase">{t("certificates.of")}</p>
-            <h3 className="font-display text-gm-ink mt-1 text-2xl">Terminal Mastery</h3>
+            <h3 lang="en" className="font-display text-gm-ink mt-1 text-2xl">Terminal Mastery</h3>
             <p className="text-gm-ink-soft mt-3">{t("certificates.awarded", { course: title })}</p>
             <p className="text-gm-gold mt-3 text-sm font-semibold">
                 {certificate.examPercent !== null

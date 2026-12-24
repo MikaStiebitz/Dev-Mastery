@@ -2,11 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { isolateRuns } from "./bidi";
+import { isolateRuns, plainCode, withoutMarks } from "./bidi";
+import { fillTemplate } from "./fillTemplate";
 import { LanguageLoadContext, NO_LANGUAGE_LOAD, type LanguageLoad } from "./languageLoad";
 import { textDirection, type KnownLanguage, type LanguageSet } from "./languages";
 import { sharedCatalogs } from "./locales";
-import { loadedCatalog, registerCatalog, type Catalog } from "./text";
+import { loadedCatalog, registerCatalog, textIn, type Catalog, type Localized } from "./text";
+import { usePageTitle } from "./usePageTitle";
 
 /**
  * The translation runtime every Mastery app shares. An app calls this once with its languages and
@@ -38,6 +40,17 @@ export interface LanguageContextType<Code extends string> {
 /** The one language choice of an origin: the hub's own keys, written by every app. */
 export const SHARED_LANGUAGE_KEY = "dev-mastery-language";
 export const SHARED_LANGUAGE_EXPLICIT_KEY = "dev-mastery-language-explicit";
+
+/** What a browser tab says: a string of the interface, texts of the content, and the app they are from. */
+export interface PageTitleProps<Key extends string = string> {
+    /** The key of the title, with `{course}` in it filled from `course`. */
+    id?: Key;
+    course?: Localized;
+    /** Titles of the content, such as the level and its course. */
+    texts?: readonly (string | Localized)[];
+    /** The name of the app behind the title; left out where the title says it already. */
+    app?: string;
+}
 
 export interface I18nOptions<Code extends KnownLanguage> {
     languages: LanguageSet<Code>;
@@ -252,7 +265,17 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
         return useContext(LanguageContext) ?? null;
     }
 
-    return { LanguageProvider, useLanguage, useOptionalLanguage, translate, loadLanguage };
+    /** The tab title of a page. In the default language it stays the one of the static page. */
+    function PageTitle({ id, course, texts = [], app }: PageTitleProps) {
+        const { language, t } = useLanguage();
+        const heading = id && fillTemplate(t(id), course ? { course: textIn(course, language) } : {}, language);
+        const parts = [heading, ...texts.map(text => textIn(text, language)), app].filter(part => part !== undefined);
+        const title = parts.map(part => withoutMarks(plainCode(part, language))).join(" · ");
+        usePageTitle(language === languages.DEFAULT_LANGUAGE ? null : title);
+        return null;
+    }
+
+    return { LanguageProvider, useLanguage, useOptionalLanguage, translate, loadLanguage, PageTitle };
 }
 
 /**

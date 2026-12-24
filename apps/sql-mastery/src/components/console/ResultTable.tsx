@@ -1,9 +1,9 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import type { ResultSet, SqlType } from "@mastery/sql-engine";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { separator } from "~/lib/separator";
 
 /** Numbers sit on the right like in every spreadsheet, so digits line up. */
 const alignEnd = (type: SqlType | undefined) => type === "integer" || type === "real";

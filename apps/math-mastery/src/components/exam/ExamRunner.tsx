@@ -1,6 +1,7 @@
 "use client";
 
 import { courseCertificate } from "@mastery/app";
+import { separator } from "@mastery/i18n/languages";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -22,7 +23,7 @@ type Phase = "briefing" | "run" | "results";
 
 /** The final exam of one course: briefing, the sheet (no feedback until the end), results with a review. */
 export function ExamRunner({ courseId }: { courseId: string }) {
-    const { t, pick } = useI18n();
+    const { t, language, pick } = useI18n();
     const course = findCourseContent(courseId);
     const config = mathApp.findCourse(courseId);
     const exam = mathApp.exams?.find(entry => entry.course === courseId);
@@ -90,7 +91,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                 {record && (
                     <p className="text-gm-ink-dim text-sm">
                         {t("exam.best", { solved: record.bestSolved, total: record.total, attempts: record.attempts })}
-                        {record.passed ? ` · ${t("exam.passedBefore")}` : ""}
+                        {record.passed ? `${separator(language)}${t("exam.passedBefore")}` : ""}
                     </p>
                 )}
                 <div className="flex flex-wrap gap-3">

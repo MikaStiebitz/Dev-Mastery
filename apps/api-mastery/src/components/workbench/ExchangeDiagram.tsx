@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { Laptop, Server } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -15,7 +16,7 @@ import { STATUS_STYLE } from "./status";
  * right-to-left page, so the picture does not mirror.
  */
 export function ExchangeDiagram({ exchange }: { exchange: Exchange | null }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     if (!exchange) return null;
     const { request, response } = exchange;
     const kind = statusClass(response.status, response.networkError);
@@ -61,7 +62,8 @@ export function ExchangeDiagram({ exchange }: { exchange: Exchange | null }) {
                         </span>
                     </span>
                     <span className="text-gm-ink-dim ps-1 text-[0.7rem]">
-                        <bdi>{t("diagram.to", { host: parseUrl(request.url).host || API_HOST })}</bdi> ·{" "}
+                        <bdi>{t("diagram.to", { host: parseUrl(request.url).host || API_HOST })}</bdi>
+                        {separator(language)}
                         <bdi>{headers === 1 ? t("diagram.headersOne") : t("diagram.headers", { count: headers })}</bdi>
                     </span>
                 </li>

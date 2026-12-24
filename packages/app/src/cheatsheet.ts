@@ -51,22 +51,35 @@ export const plainLine = (line: CheatLine, language: string): string => withoutM
 /** What a search compares: the backticks around code in a sentence are not typed. */
 const cheatKey = (text: string) => searchKey(text.replace(/`/g, ""));
 
-/** The entries of every group a search term matches: name, syntax and summary, in the language and in English. */
+/** Everything an entry shows, with the title of its group: what is on the page can be found. */
+const shownBy = <Line extends CheatLine>(group: CheatGroup<Line>, entry: CheatEntry<Line>): readonly CheatLine[] => [
+    group.title,
+    entry.name,
+    entry.syntax ?? "",
+    entry.summary,
+    ...(entry.parts ?? []).flat(),
+    ...entry.examples.flat(),
+];
+
+/** The entries of every group in which each word of the search stands, in the language or in English. */
 export function searchCheatSheet<Line extends CheatLine>(
     groups: readonly CheatGroup<Line>[],
     query: string,
     language: string,
 ): CheatGroup<Line>[] {
-    const needle = cheatKey(query.trim());
-    if (!needle) return [...groups];
+    const words = cheatKey(query).split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [...groups];
     return groups
         .map(group => ({
             ...group,
-            entries: group.entries.filter(entry =>
-                cheatKey(
-                    [entry.name, entry.syntax ?? "", entry.summary].map(text => searchText(text, language)).join(" "),
-                ).includes(needle),
-            ),
+            entries: group.entries.filter(entry => {
+                const shown = cheatKey(
+                    shownBy(group, entry)
+                        .map(text => searchText(text, language))
+                        .join(" "),
+                );
+                return words.every(word => shown.includes(word));
+            }),
         }))
         .filter(group => group.entries.length > 0);
 }

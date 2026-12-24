@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { apiApp } from "~/app.config";
 import { ProFrame } from "~/components/account/ProFrame";
 import { LevelPage } from "~/components/level/LevelPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, findLevelContent } from "~/content";
 
 export const dynamicParams = false;
@@ -22,9 +24,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
+    const entry = findLevelContent(id);
+    if (!entry) notFound();
     return (
-        <ProFrame locked={apiApp.isProLevel(id)}>
-            <LevelPage id={id} />
-        </ProFrame>
+        <>
+            <PageTitle texts={[entry.level.title, entry.course.title]} />
+            <ProFrame locked={apiApp.isProLevel(id)}>
+                <LevelPage id={id} />
+            </ProFrame>
+        </>
     );
 }

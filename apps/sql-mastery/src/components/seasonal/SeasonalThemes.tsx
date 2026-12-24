@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { Check, Coins, Timer } from "lucide-react";
 import { useState } from "react";
 
@@ -15,7 +16,6 @@ import {
     windowAt,
 } from "~/lib/seasonalEvents";
 import { LIMITED_ITEMS } from "~/lib/seasonalShop";
-import { separator } from "~/lib/separator";
 import { buyItem, setTheme, useCoins } from "~/lib/shopStore";
 import type { ThemeId } from "~/lib/shop";
 

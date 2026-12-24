@@ -203,7 +203,9 @@ function readSource(appRoot, files) {
                     ts.isTaggedTemplateExpression(entry) ||
                     ts.isBinaryExpression(entry) ||
                     ts.isConditionalExpression(entry);
-                if (en && de && textual(en) && textual(de) && !value("same")) {
+                // With another language beside them its author keeps every language there, or it is no text at all.
+                const more = ["es", "fr", "tr"].some(name => value(name));
+                if (en && de && textual(en) && textual(de) && !value("same") && !more) {
                     take(en, de, node, context && ts.isStringLiteralLike(context) ? context.text : undefined);
                 }
             }

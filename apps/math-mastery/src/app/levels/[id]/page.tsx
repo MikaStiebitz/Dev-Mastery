@@ -5,6 +5,7 @@ import { ProGate } from "@mastery/account/Pro";
 import { mathApp } from "~/app.config";
 import { LevelView } from "~/components/LevelView";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, findLevelContent } from "~/content/courses";
 import { pageUrl } from "~/lib/site";
 
@@ -26,9 +27,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function LevelPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    if (!findLevelContent(id)) notFound();
+    const entry = findLevelContent(id);
+    if (!entry) notFound();
     return (
         <PageLayout>
+            <PageTitle texts={[entry.level.title, entry.course.title]} />
             <div className="container mx-auto px-4 py-8 sm:py-12">
                 <ProGate locked={mathApp.isProLevel(id)}>
                     <LevelView key={id} levelId={id} />

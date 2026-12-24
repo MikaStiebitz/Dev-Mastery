@@ -1,11 +1,11 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { Database, KeyRound, Table2 } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { SAMPLE_TABLES, type SampleTable } from "~/lib/learn/sample";
-import { separator } from "~/lib/separator";
 
 import { LearnShell } from "../LearnShell";
 import { Figure, P, Section, TryHint } from "../primitives";

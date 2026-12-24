@@ -97,7 +97,7 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |deadline|son tarih||
 |at most, at least|en fazla, en az|not en çok|
 |simulated|simüle edilmiş|“is simulated”: simülasyondur|
-|AI, AI tutor|yapay zekâ, yapay zekâ eğitmeni|with â|
+|AI, AI tutor|yapay zekâ, yapay zekâ öğretmeni|with â|
 
 ## Programming
 

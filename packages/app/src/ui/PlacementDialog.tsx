@@ -1,5 +1,6 @@
 "use client";
 
+import { separator, textDirection } from "@mastery/i18n/languages";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
@@ -83,7 +84,8 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
                     </span>
                     <span className="text-gm-ink-soft block text-sm">
                         {/* A title that ends in a Latin name would pull the count behind it to its side. */}
-                        <bdi>{localize(course.title, language)}</bdi> ·{" "}
+                        <bdi dir={textDirection(language)}>{localize(course.title, language)}</bdi>
+                        {separator(language)}
                         {t("placement.levels", { count: levels.length })}
                     </span>
                 </span>

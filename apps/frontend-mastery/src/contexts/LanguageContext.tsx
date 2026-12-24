@@ -1,6 +1,6 @@
 "use client";
 
-import { createI18n, useDocumentLanguage } from "@mastery/i18n/createI18n";
+import { createI18n, useDocumentLanguage, type PageTitleProps } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { localize, type Localized } from "@mastery/i18n/text";
 import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
@@ -23,6 +23,13 @@ const i18n = createI18n<Language>({
 
 export const LanguageProvider = i18n.LanguageProvider;
 export const useLanguage = i18n.useLanguage;
+
+const APP_NAME = "Frontend Mastery";
+
+/** The browser tab of a page, in the language of the page: "Achievements · Frontend Mastery". */
+export function PageTitle(props: Omit<PageTitleProps<TranslationKey>, "app">) {
+    return <i18n.PageTitle app={props.id === "meta.title" ? undefined : APP_NAME} {...props} />;
+}
 
 export type Translate = (key: TranslationKey, values?: Readonly<Record<string, string | number>>) => string;
 

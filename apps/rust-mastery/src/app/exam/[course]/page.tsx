@@ -5,6 +5,7 @@ import { ProGate } from "@mastery/account/Pro";
 import { rustApp } from "~/app.config";
 import { ExamRunner } from "~/components/exam/ExamRunner";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { COURSES, findCourseContent } from "~/content/courses";
 
 export const dynamicParams = false;
@@ -20,9 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ course: s
 
 export default async function ExamPage({ params }: { params: Promise<{ course: string }> }) {
     const { course } = await params;
-    if (!findCourseContent(course)) notFound();
+    const content = findCourseContent(course);
+    if (!content) notFound();
     return (
         <PageLayout>
+            <PageTitle id="exam.title" course={content.title} />
             <div className="container mx-auto px-4 py-8 sm:py-12">
                 <ProGate locked={rustApp.isProExam(course)}>
                     <ExamRunner key={course} courseId={course} />

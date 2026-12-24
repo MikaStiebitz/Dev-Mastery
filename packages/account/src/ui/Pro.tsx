@@ -138,7 +138,7 @@ export function ProLock({
             <div className="space-y-2">
                 <ProBadge label={text?.label ?? t("proLevelLabel")} />
                 <h2 id={titleId} className="text-gm-ink flex items-center gap-2 text-lg font-semibold">
-                    <Lock className="h-4 w-4" aria-hidden="true" />
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                     {text?.title ?? t("proTitle")}
                 </h2>
                 <p className="text-gm-ink-dim text-sm leading-relaxed">{t("proBody")}</p>

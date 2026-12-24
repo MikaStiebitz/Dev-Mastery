@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CheatSheetPage } from "~/components/cheatsheet/CheatSheetPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { CHEAT_ENTRIES, CHEATSHEET_PATH, cheatEntryPath } from "~/lib/cheatsheet/entries";
 import { pageUrl } from "~/lib/site";
 import { CHEAT_META, CHEAT_UI } from "~/translations/cheatsheet";
@@ -25,6 +26,7 @@ const structuredData = {
 export default function CheatSheetRoute() {
     return (
         <>
+            <PageTitle texts={[CHEAT_UI["cheat.title"]]} />
             <CheatSheetPage />
             <script
                 type="application/ld+json"

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Playground } from "~/components/playground/Playground";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Playground · Terminal Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function PlaygroundPage() {
-    return <Playground />;
+    return (
+        <>
+            <PageTitle id="playground.title" />
+            <Playground />
+        </>
+    );
 }

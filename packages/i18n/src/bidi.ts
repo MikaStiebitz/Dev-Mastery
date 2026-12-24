@@ -32,8 +32,8 @@ const OWN_TEXT = new RegExp(`[${OWN}${OWN_DIGITS}]`);
 const ISLAND = /```[\s\S]*?```|`[^`]+`|(?<!\\)\$(?!\s)[^$]+(?<![\s\\])\$|\ue003[^\ue004]*\ue004/g;
 const BOLD = /\*\*(?=[^\s*])([^*]+)\*\*/g;
 const EMPHASIS = /(?<![\w*])\*(?=[^\s*])([^*\n]*[^\s*])\*(?![\w*])/g;
-/** Stand-ins while a text is taken apart: an island, a bold mark, an emphasis mark. */
-const [HIDDEN, STRONG, EM] = ["\ue000", "\ue001", "\ue002"] as const;
+/** Stand-ins while a text is taken apart: an island, a bold mark, an emphasis mark, a times sign. */
+const [HIDDEN, STRONG, EM, SIGN] = ["\ue000", "\ue001", "\ue002", "\ue005"] as const;
 const MARKUP = /[\ue001\ue002]/g;
 
 /** Between two words of the sentence. A point keeps together also with a Persian comma: "(2، 3)". */
@@ -43,7 +43,9 @@ const LIST_MARK = /^\s*(?:(?:[-•]|\d+[.)])\s+)?/;
 
 const OPERATOR = /[=<>≤≥≈≠→←↔+−±×÷·*^|]/;
 const UNIT =
-    /^\s?(?:[kMGTmµnp]?(?:m|s|g|V|A|W|F|Hz|Ω|N|J|B|b|bit|Pa)|KB|cm|min|h|°C?|K|px|r?em|fr|vw|vh|fps|rpm|rad|dB|×|€)(?![\p{L}\p{N}])/u;
+    /^\s?(?:[kMGTmµnp]?(?:m|s|g|V|A|W|F|Hz|Ω|N|J|B|b|bit|Pa)|KB|[cd]m|min|h|[kmcd]?m[²³]|°C?|K|px|r?em|fr|vw|vh|fps|rpm|rad|dB|×|€)(?![\p{L}\p{N}])/u;
+/** A formula with its unit at the end of a piece: "$1$ m" goes on with "$= 100$ cm". */
+const MEASURED = /\ue000\s(?:[kmcd]?m[²³]?|[kmµ]?g|m?s|min|h)$/;
 /** An operator of a programming language that stands alone: "!=", "=>", "&&". */
 const SIGN_WORD = /^[\s("'“]*(?=[^\s]*[<>=&|])([!<>=+\-*/&|:?%]{2,})[\s)"'”.,:;]*$/;
 
@@ -133,7 +135,8 @@ function closesOutside(piece: string, after: string): boolean {
     if (last === "!" || last === "?") return true;
     if (last === ">") return !/<[^\s<>][^]*>$/.test(piece) || !/\S/.test(previous);
     if (last === "%" || last === "°") return false;
-    if (/[/\-–]/.test(last) && OWN_LETTER.test(after)) return true;
+    // "CSS-محور", but "p-، m-"
+    if (/[/\-–]/.test(last) && OWN_LETTER.test(after) && !/[،؛؟]/.test(after)) return true;
     if (/[-−–]/.test(last)) return !/[-\p{L}]/u.test(previous);
     return /[+×*/&#$~^_\\@|]/.test(last) && !/\S/.test(previous);
 }
@@ -169,7 +172,7 @@ function isolatePiece(piece: string, before: string, after: string, apart: boole
         else if (/[([]/.test(inner[0]!) && pairsIn(inner).get(0) === inner.length - 1 && !/[,;|،؛]/.test(inner)) {
             start += 1;
             end -= 1;
-        } else if (readsWell(inner, false) && !(apart && /\p{L}/u.test(inner))) return piece;
+        } else if (readsWell(inner, false) && !(apart && /\p{L}/u.test(inner.replace(/\{\w+\}/g, "")))) return piece;
         else return piece.slice(0, start) + upright(inner) + piece.slice(end);
     }
 }
@@ -193,7 +196,8 @@ const QUOTED = /\b[a-z]+\b(?:[^.!?]*\b[a-z]+\b){2}/;
 /** Whether a chip of code or a formula only stands beside its neighbour: "`main`: JSON", not "`x` = 5 V". */
 const standsBeside = (left: string, right: string): boolean =>
     (/\ue000[)\].,:;]*$/.test(left) || /^\s+[([]?\ue000/.test(right)) &&
-    !/[=<>≤≥≈≠+\-−±×÷·*/→←↔]$/.test(left) &&
+    !/[=<>≤≥≈≠+\-−±×÷·*/→←↔\ue005]$/.test(left) &&
+    !(MEASURED.test(left) && /^\s+[\ue000\ue005]/.test(right)) &&
     !/^\s+[=<>≤≥≈≠+\-−±×÷·*/→←↔]/.test(right) &&
     !UNIT.test(right);
 
@@ -229,29 +233,37 @@ function pieces(run: string): string[] {
     return [...found, run.slice(from)].filter(Boolean);
 }
 
-function isolatePieces(run: string, before: string, after: string): string {
+function isolatePieces(run: string, before: string, after: string, joined = false): string {
     const all = pieces(run);
     return all
         .map((piece, index) => {
-            const apart = /[.!?]/.test(all[index - 1] ?? "") && /\p{L}/u.test(all[index - 2] ?? "");
+            const apart =
+                (joined && index === 0) || (/[.!?]/.test(all[index - 1] ?? "") && /\p{L}/u.test(all[index - 2] ?? ""));
             return isolatePiece(piece, all[index - 1]?.at(-1) ?? before, all[index + 1]?.[0] ?? after, apart);
         })
         .join("");
 }
 
-/** Everything between two words of the sentence. */
-function isolateRun(run: string, before: string, after: string): string {
+/**
+ * "POST، PUT، PATCH", "SQL Mastery، ۳ مرحله": without marks the comma of the sentence joins the Latin words
+ * around it into one line from left to right, and the list is read from its end.
+ */
+const LATIN_LIST = new RegExp(`\\p{Script=Latin}[^${OWN}]*[،؛]$`, "u");
+
+/** Everything between two words of the sentence; `joined` behind a Latin word and a comma. */
+function isolateRun(run: string, before: string, after: string, joined: boolean): string {
     let shown = "";
     let from = 0;
     for (const { 0: number, index } of run.matchAll(OWN_NUMBER)) {
         if (!isCount(run, index, number, before)) continue;
         const left = run.slice(from, index);
         // Behind a Latin word it would be drawn as part of that word: "SQL ۳ مرحله"
-        const absorbed = /[\p{L}\d]/u.test(left);
-        shown += isolatePieces(left, from === 0 ? before : " ", " ") + (absorbed ? upright(number) : number);
+        const first = joined && from === 0;
+        const absorbed = /[\p{L}\d]/u.test(left) || first;
+        shown += isolatePieces(left, from === 0 ? before : " ", " ", first) + (absorbed ? upright(number) : number);
         from = index + number.length;
     }
-    return shown + isolatePieces(run.slice(from), from === 0 ? before : " ", after);
+    return shown + isolatePieces(run.slice(from), from === 0 ? before : " ", after, joined && from === 0);
 }
 
 function isolateLine(line: string): string {
@@ -265,7 +277,9 @@ function isolateLine(line: string): string {
     }
     return (
         start +
-        words.replace(RUN, (run, at: number) => isolateRun(run, words[at - 1] ?? "", words[at + run.length] ?? "")) +
+        words.replace(RUN, (run, at: number) =>
+            isolateRun(run, words[at - 1] ?? "", words[at + run.length] ?? "", LATIN_LIST.test(words.slice(0, at))),
+        ) +
         rest
     );
 }
@@ -287,7 +301,7 @@ export function isolateRuns(text: string, language: string): string {
     const taken = withoutMarks(text)
         .replace(ISLAND, island => {
             islands.push(island);
-            return HIDDEN;
+            return /^\$\\(?:times|cdot)\$$/.test(island) ? SIGN : HIDDEN;
         })
         .replace(BOLD, `${STRONG}$1${STRONG}`)
         .replace(EMPHASIS, `${EM}$1${EM}`);
@@ -295,8 +309,8 @@ export function isolateRuns(text: string, language: string): string {
         .split("\n")
         .map(isolateLine)
         .join("\n")
-        .replace(/[\ue000-\ue002]/g, mark =>
-            mark === HIDDEN ? release(islands.shift()!) : mark === STRONG ? "**" : "*",
+        .replace(/[\ue000-\ue002\ue005]/g, mark =>
+            mark === HIDDEN || mark === SIGN ? release(islands.shift()!) : mark === STRONG ? "**" : "*",
         );
 }
 

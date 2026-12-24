@@ -1,6 +1,7 @@
 "use client";
 
 import { withoutMarks } from "@mastery/i18n/bidi";
+import { separator } from "@mastery/i18n/languages";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
@@ -29,7 +30,7 @@ export function RewriteView({
     draftId?: string;
     onSolved: (mistakes: number) => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const id = useId();
     const [text, setText] = useState("");
     const [grade, setGrade] = useState<Grade | null>(null);
@@ -166,7 +167,7 @@ export function RewriteView({
                     <h3 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{t("rewrite.checks")}</h3>
                     <p className={`mt-1 font-bold ${grade.passed ? "text-gm-lime" : "text-gm-coral"}`}>
                         {t("rewrite.met", { met: grade.met, total: exercise.checks.length, needed: grade.needed })}
-                        {" · "}
+                        {separator(language)}
                         {grade.passed
                             ? t("rewrite.passed")
                             : grade.keywordList

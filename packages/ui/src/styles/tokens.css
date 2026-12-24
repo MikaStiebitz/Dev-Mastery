@@ -430,6 +430,18 @@
     line-height: 1.3;
 }
 
+/*
+ * The display face draws a small i as a capital I. In Turkish that is another letter (ı), so the
+ * browser writes the capitals there: "TEMELLERİ". A name inside takes `lang="en"`, code keeps its own.
+ */
+:lang(tr):is(.font-display, .btn-arcade):not(.btn-arcade-sm) {
+    text-transform: var(--gm-turkish-capitals, uppercase);
+}
+
+:lang(tr):is(.font-display, .btn-arcade) :is(code, kbd, .font-mono, [lang="en"]) {
+    text-transform: none;
+}
+
 /* Where a scrolled-to section or a sticky aside stops: clear of the header, with room to breathe. */
 @utility scroll-mt-header {
     scroll-margin-top: calc(var(--gm-header-h) + 1.875rem);

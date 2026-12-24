@@ -107,6 +107,12 @@ export const isRightToLeft = (language: string): boolean => RTL_LANGUAGES.has(la
  */
 export const textDirection = (language: string): "ltr" | "rtl" => (isRightToLeft(language) ? "rtl" : "ltr");
 
+/**
+ * Between two facts in one line. Beside a Persian number the middle dot reads as its zero ("۲۰ · "
+ * looks like ۲۰۰), so a line from right to left gets its comma.
+ */
+export const separator = (language: string): string => (isRightToLeft(language) ? "، " : " · ");
+
 export interface LanguageSet<Code extends KnownLanguage> {
     /** The app's languages, in detection order: the first matching browser prefix wins. */
     LANGUAGES: LanguageConfig<Code>[];

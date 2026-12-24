@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { JoinPage } from "~/components/classroom/JoinPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 // One static file for every code: the code is read from ?code= in the browser.
@@ -11,5 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default function ClassroomJoinPage() {
-    return <JoinPage />;
+    return (
+        <>
+            <PageTitle id="classroom.join.title" />
+            <JoinPage />
+        </>
+    );
 }

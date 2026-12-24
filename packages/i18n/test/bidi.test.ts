@@ -84,15 +84,12 @@ describe("isolateRuns", () => {
     });
 
     it.each([
-        "پورت 443 و CSS، HTML",
         "نشانی (192.168.1.1)، ماسک 255.255.255.0؟",
         "نسخهٔ 3.11.",
         "مقدار 0.894 است",
-        "در SQL Mastery، ۳ مرحله",
         "Dev Mastery 2.0",
         "سنسور «LiDAR» و",
         "e = هدف",
-        "روش‌های GET /users و TCP/IP، HTTP/HTTPS",
         "پروتکل‌های TCP, UDP و ICMP",
         "(مثل clamp(min) یا SQL)",
         "متن پایانی. CSS... تمام",
@@ -122,6 +119,24 @@ describe("isolateRuns", () => {
         "…",
     ])("leaves %j alone", text => {
         expect(shown(text)).toBe(text);
+    });
+
+    // Without marks a browser draws "CSS، HTML" as one line from left to right: HTML comes first for the reader.
+    it.each([
+        ["پورت 443 و CSS، HTML", "پورت 443 و CSS، ⟪HTML⟫"],
+        ["روش‌های GET، POST، PUT و DELETE", "روش‌های GET، ⟪POST⟫، ⟪PUT⟫ و DELETE"],
+        ["با GET /users و TCP/IP، HTTP/HTTPS", "با GET /users و TCP/IP، ⟪HTTP/HTTPS⟫"],
+        ["دورهٔ MCP، skillها", "دورهٔ MCP، ⟪skill⟫ها"],
+        ["کلاس‌های p-، m- و gap-", "کلاس‌های ⟪p-⟫، ⟪m-⟫ و ⟪gap-⟫"],
+        ["در SQL Mastery، ۳ مرحله", "در SQL Mastery، ⟪۳⟫ مرحله"],
+        ["دورهٔ SQL، {name} و", "دورهٔ SQL، {name} و"],
+    ])("reads the list in %j from its first word", (text, expected) => {
+        expect(shown(text)).toBe(expected);
+    });
+
+    it("keeps a calculation with formulas and units together", () => {
+        expect(shown("یعنی $1$ m $= 100$ cm است")).toBe("یعنی ⟪$1$ m $= 100$ cm⟫ است");
+        expect(shown("سطح $3$ m $\\times$ $4$ m دارد")).toBe("سطح ⟪$3$ m $\\times$ $4$ m⟫ دارد");
     });
 
     it("keeps a formula with code in it together", () => {

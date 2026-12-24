@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ClassPage } from "~/components/classroom/ClassPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 // One static file for every class: the id is read from ?id= in the browser.
@@ -10,5 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function ClassroomClassPage() {
-    return <ClassPage />;
+    return (
+        <>
+            <PageTitle id="classroom.title" />
+            <ClassPage />
+        </>
+    );
 }

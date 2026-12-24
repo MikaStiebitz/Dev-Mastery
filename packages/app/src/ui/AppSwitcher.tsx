@@ -90,7 +90,7 @@ export function AppSwitcher({
                                         </span>
                                         <span className="flex min-w-0 flex-1 flex-col">
                                             <span className="text-gm-ink">{app.name}</span>
-                                            <span className="text-gm-ink-dim truncate text-xs font-medium">
+                                            <span className="text-gm-ink-dim line-clamp-2 text-xs font-medium">
                                                 {isCurrent ? t("switcher.current") : localize(app.tagline, language)}
                                             </span>
                                         </span>

@@ -194,7 +194,7 @@ export interface MenuItemProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 export const menuItemClass =
-    "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[0.7rem] px-3 py-2 text-start text-sm font-semibold text-gm-ink-soft transition-colors duration-150 outline-none hover:bg-gm-deep hover:text-gm-ink focus-visible:bg-gm-deep focus-visible:text-gm-ink focus-visible:outline-2 focus-visible:outline-gm-cyan aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-transparent aria-[current=page]:bg-gm-deep aria-[current=page]:text-gm-ink";
+    "flex min-h-11 w-full shrink-0 cursor-pointer items-center gap-3 rounded-[0.7rem] px-3 py-2 text-start text-sm font-semibold text-gm-ink-soft transition-colors duration-150 outline-none hover:bg-gm-deep hover:text-gm-ink focus-visible:bg-gm-deep focus-visible:text-gm-ink focus-visible:outline-2 focus-visible:outline-gm-cyan aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-transparent aria-[current=page]:bg-gm-deep aria-[current=page]:text-gm-ink";
 
 export function MenuItem({
     asChild = false,

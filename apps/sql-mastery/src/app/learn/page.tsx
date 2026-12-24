@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LearnIndex } from "~/components/learn/LearnIndex";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 export const metadata: Metadata = {
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function LearnPage() {
-    return <LearnIndex />;
+    return (
+        <>
+            <PageTitle id="learn.nav" />
+            <LearnIndex />
+        </>
+    );
 }

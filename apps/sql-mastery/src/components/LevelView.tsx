@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { gradeAttempt, splitStatements, statementKind, type ExecOutcome, type ResultSet } from "@mastery/sql-engine";
 import { Button } from "@mastery/ui/button";
 import {
@@ -61,7 +62,6 @@ import {
     type Stars,
 } from "~/lib/progress";
 import { startModel } from "~/lib/queryBuilder";
-import { separator } from "~/lib/separator";
 import { coinsEarned } from "~/lib/shop";
 import { expandTemplate, getToolbox, insertSnippet, toolStates, type Tool } from "~/lib/toolbox";
 

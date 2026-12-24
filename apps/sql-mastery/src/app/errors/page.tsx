@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ErrorFinder } from "~/components/errors/ErrorFinder";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ERROR_ENTRIES } from "~/lib/errors/entries";
 import { errorPath } from "~/lib/errors/links";
 import { pageUrl } from "~/lib/site";
@@ -29,6 +30,7 @@ const structuredData = {
 export default function ErrorsPage() {
     return (
         <>
+            <PageTitle texts={[FINDER_UI["finder.title"]]} />
             <ErrorFinder />
             <script
                 type="application/ld+json"

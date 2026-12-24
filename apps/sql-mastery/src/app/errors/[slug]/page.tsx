@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ErrorDetail } from "~/components/errors/ErrorDetail";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ERROR_ENTRIES, findEntry } from "~/lib/errors/entries";
 import { ERROR_TEXT } from "~/translations/errorFinder";
 
@@ -29,6 +30,12 @@ export async function generateMetadata({ params }: ErrorPageProps): Promise<Meta
 
 export default async function ErrorEntryPage({ params }: ErrorPageProps) {
     const { slug } = await params;
-    if (!findEntry(slug)) notFound();
-    return <ErrorDetail slug={slug} />;
+    const entry = findEntry(slug);
+    if (!entry) notFound();
+    return (
+        <>
+            <PageTitle texts={[entry.message ?? ERROR_TEXT[slug]!.title]} />
+            <ErrorDetail slug={slug} />
+        </>
+    );
 }

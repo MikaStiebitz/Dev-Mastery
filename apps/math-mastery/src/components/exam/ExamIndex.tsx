@@ -1,6 +1,7 @@
 "use client";
 
 import { courseCertificate, isCourseComplete } from "@mastery/app";
+import { separator } from "@mastery/i18n/languages";
 import { Award, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
@@ -12,7 +13,7 @@ import { useHydrated, useProgress } from "~/lib/progress";
 
 /** One exam per course, with the best result and whether the certificate is earned. */
 export function ExamIndex() {
-    const { t, pick } = useI18n();
+    const { t, language, pick } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const results = useExamResults();
@@ -50,7 +51,7 @@ export function ExamIndex() {
                                                 ? t("exam.index.ready")
                                                 : t("exam.index.open")}
                                         {record &&
-                                            ` · ${t("exam.best", { solved: record.bestSolved, total: record.total, attempts: record.attempts })}`}
+                                            `${separator(language)}${t("exam.best", { solved: record.bestSolved, total: record.total, attempts: record.attempts })}`}
                                     </span>
                                 </span>
                                 <ArrowRight

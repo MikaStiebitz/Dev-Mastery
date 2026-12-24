@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PresetsPage } from "~/components/presets/PresetsPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Presets for coding agents: CLAUDE.md, AGENTS.md, skills, hooks, MCP · Agentic Mastery",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function PresetsRoute() {
-    return <PresetsPage />;
+    return (
+        <>
+            <PageTitle id="presets.title" />
+            <PresetsPage />
+        </>
+    );
 }

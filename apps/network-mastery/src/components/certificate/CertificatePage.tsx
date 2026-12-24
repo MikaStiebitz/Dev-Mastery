@@ -111,7 +111,9 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 className="print-area mt-6 rounded-[1.25rem] border-4 border-[#F3CF31] bg-[#051B10] p-3 text-[#F0F8F1]"
                                 aria-label={t("certificate.heading")}>
                                 <div className="rounded-[0.9rem] border-2 border-[#007578] px-5 py-10 text-center sm:px-12 sm:py-14">
-                                    <p className="text-sm font-bold tracking-[0.2em] text-[#F3CF31] uppercase">
+                                    <p
+                                        lang="en"
+                                        className="text-sm font-bold tracking-[0.2em] text-[#F3CF31] uppercase">
                                         Network Mastery
                                     </p>
                                     <h2 className="font-display mt-3 text-[clamp(1.2rem,4.5vw,2.6rem)] leading-tight [text-wrap:balance] break-words">

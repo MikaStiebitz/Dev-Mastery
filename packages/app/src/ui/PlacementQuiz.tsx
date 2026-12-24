@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { latinDigits } from "@mastery/i18n/numbers";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { ArrowRight, Check, Gauge, Timer, X } from "lucide-react";
@@ -169,7 +170,7 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
                 />
             </div>
 
-            <fieldset className="mt-4" key={question.id}>
+            <fieldset className="mt-4 min-w-0" key={question.id}>
                 <legend className="sr-only">{t("quiz.progress", { index: index + 1, count: items.length })}</legend>
                 <p ref={promptRef} tabIndex={-1} className="text-gm-ink font-semibold outline-none">
                     <InlineText text={question.prompt} language={language} />
@@ -177,7 +178,7 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
                 {question.code && (
                     <pre
                         dir="ltr"
-                        className="bg-gm-void border-gm-line text-gm-ink mt-2 overflow-x-auto rounded-[0.75rem] border px-3 py-2 font-mono text-sm whitespace-pre-wrap">
+                        className="bg-gm-void border-gm-line text-gm-ink mt-2 overflow-x-auto rounded-[0.75rem] border px-3 py-2 font-mono text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">
                         <code>{question.code}</code>
                     </pre>
                 )}
@@ -337,7 +338,7 @@ export function QuizSummary({ result, language, t, timedOut = false, action }: Q
                             {question.code && (
                                 <code
                                     dir="ltr"
-                                    className="text-gm-ink-soft mt-1 block font-mono text-xs whitespace-pre-wrap">
+                                    className="text-gm-ink-soft mt-1 block font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
                                     {question.code}
                                 </code>
                             )}
@@ -453,7 +454,8 @@ export function QuizFlow({
                             {t("quiz.startCourse", { course: localize(start.title, language) })}
                         </span>
                         <span className="text-gm-ink-soft block text-sm">
-                            {t(`tier.${start.tier}`)} ·{" "}
+                            {t(`tier.${start.tier}`)}
+                            {separator(language)}
                             {t("placement.levels", { count: app.courseLevels(start).length })}
                         </span>
                     </span>

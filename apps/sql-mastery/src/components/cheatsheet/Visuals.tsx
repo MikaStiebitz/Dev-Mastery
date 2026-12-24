@@ -1,11 +1,11 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { useId, useMemo, useState } from "react";
 
 import { sqlLike } from "~/lib/cheatsheet/like";
 import type { CheatVisual } from "~/lib/cheatsheet/types";
 import { vennRegions } from "~/lib/learn/joins";
-import { separator } from "~/lib/separator";
 import type { CheatKey } from "~/translations/cheatsheet";
 
 import { VennIcon } from "../learn/VennIcon";

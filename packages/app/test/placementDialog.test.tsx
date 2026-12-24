@@ -50,7 +50,7 @@ describe("PlacementDialog", () => {
         expect(beginner.textContent).toMatch(/^مبتدی تازه/);
         // The title is Latin and the count starts with a digit: only the title may run left to right.
         const title = within(beginner).getByText("Basics", { selector: "bdi" });
-        expect(title.parentElement!.textContent).toBe("Basics · ۳ مرحله");
+        expect(title.parentElement!.textContent).toBe("Basics، ۳ مرحله");
     });
 
     it("counts closing it as an answer, and never asks someone who already has progress", () => {

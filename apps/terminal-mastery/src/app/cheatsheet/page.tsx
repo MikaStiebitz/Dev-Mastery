@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CheatSheetPage } from "~/components/cheatsheet/CheatSheetPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Linux command cheat sheet · Terminal Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function CheatSheetRoute() {
-    return <CheatSheetPage />;
+    return (
+        <>
+            <PageTitle id="cheat.title" />
+            <CheatSheetPage />
+        </>
+    );
 }

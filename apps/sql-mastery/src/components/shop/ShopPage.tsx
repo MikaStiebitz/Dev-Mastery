@@ -1,6 +1,6 @@
 "use client";
 
-import { textDirection } from "@mastery/i18n/languages";
+import { separator, textDirection } from "@mastery/i18n/languages";
 import { Check, Coins, Crown, Eye, Palette, Ruler, Rows3, Trophy, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -8,7 +8,6 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { summary, useHydrated } from "~/lib/progress";
 import { ShareProgressButton } from "~/components/share/ShareButtons";
 import { getRankStatus, RANKS } from "~/lib/ranks";
-import { separator } from "~/lib/separator";
 import {
     COINS_PER_LEVEL,
     COINS_THREE_STAR_BONUS,

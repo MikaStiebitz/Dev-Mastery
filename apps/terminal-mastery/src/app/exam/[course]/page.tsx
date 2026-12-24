@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { terminalApp } from "~/app.config";
 import { ProFrame } from "~/components/account/ProFrame";
 import { ExamPage } from "~/components/exam/ExamPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { COURSES } from "~/content";
 
 interface ExamRouteProps {
@@ -28,10 +29,14 @@ export async function generateMetadata({ params }: ExamRouteProps): Promise<Meta
 
 export default async function ExamRoute({ params }: ExamRouteProps) {
     const { course } = await params;
-    if (!COURSES.some(entry => entry.id === course)) notFound();
+    const content = COURSES.find(entry => entry.id === course);
+    if (!content) notFound();
     return (
-        <ProFrame locked={terminalApp.isProExam(course)}>
-            <ExamPage courseId={course} />
-        </ProFrame>
+        <>
+            <PageTitle id="exam.title" course={content.title} />
+            <ProFrame locked={terminalApp.isProExam(course)}>
+                <ExamPage courseId={course} />
+            </ProFrame>
+        </>
     );
 }

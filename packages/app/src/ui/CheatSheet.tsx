@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRightToLeft } from "@mastery/i18n/bidi";
 import { Check, Copy, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -86,6 +87,19 @@ function CodeLine({ line, language, className }: LineProps & { className: string
     );
 }
 
+/** The code type has no Persian or Hindi letters: a name made of words stands in the text type and runs like one. */
+function EntryName({ name, language }: { name: CheatLine; language: string }) {
+    const text = entryName(name, language);
+    const words = /[\p{Script=Arabic}\p{Script=Devanagari}]/u.test(text);
+    return (
+        <h3
+            dir={hasRightToLeft(text) ? "rtl" : undefined}
+            className={`text-gm-lime text-lg font-bold [overflow-wrap:anywhere] rtl:text-right ${words ? "font-sans" : "[font-family:var(--font-code)]"}`}>
+            {text}
+        </h3>
+    );
+}
+
 function PartLabel({ line, language }: LineProps) {
     const { text, dir } = showLine(line, language);
     return <bdi dir={dir}>{text}</bdi>;
@@ -146,18 +160,16 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                 key={entry.id}
                                 id={`entry-${entry.id}`}
                                 className="gm-panel @container min-w-0 scroll-mt-24 p-4">
-                                <h3 className="text-gm-lime [font-family:var(--font-code)] text-lg font-bold [overflow-wrap:anywhere] rtl:text-right">
-                                    {entryName(entry.name, language)}
-                                </h3>
+                                <EntryName name={entry.name} language={language} />
                                 <p className="text-gm-ink-soft mt-1 text-sm">
                                     <InlineText text={entry.summary} language={language} />
                                 </p>
                                 {entry.syntax ? (
-                                    <div className="bg-gm-void border-gm-line mt-3 flex items-center gap-2 rounded-[0.75rem] border px-3 py-1.5">
+                                    <div className="bg-gm-void border-gm-line mt-3 flex items-start gap-2 rounded-[0.75rem] border px-3 py-1.5">
                                         <CodeLine
                                             line={entry.syntax}
                                             language={language}
-                                            className="min-w-0 flex-1 whitespace-nowrap"
+                                            className="min-w-0 flex-1 py-1.5 leading-5 whitespace-pre"
                                         />
                                         <CopyButton
                                             text={plainLine(entry.syntax, language)}
@@ -191,7 +203,7 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                                     language={language}
                                                     className="block w-fit max-w-full [overflow-wrap:anywhere] whitespace-pre-wrap"
                                                 />
-                                                <span className="text-gm-ink-dim text-xs">
+                                                <span className="text-gm-ink-dim block text-xs">
                                                     <InlineText text={description} language={language} />
                                                 </span>
                                             </div>

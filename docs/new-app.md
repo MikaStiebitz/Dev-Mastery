@@ -224,6 +224,8 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
    deploy). Add `--indexable` for an app without a domain of its own: without it the copy sends `noindex`
    and Google drops every page (a test checks this against the registry). Also put
    `alternates: { canonical: "./" }` in the root layout, so each page names itself as canonical.
+   The `metadata` title of a page is English for everyone; `<PageTitle id="…" />` beside the page's
+   content translates the browser tab (a test asks for one on every page).
    Also the app in `.github/scripts/changed-areas.sh` and a CI job in `ci.yml`.
 4. A palette for its cabinet in `apps/hub/src/styles/palettes.css` (`.palette-terminal`, with
    `--cabinet-accent` and the ink that reads on it), a demo of its own for the big screen in

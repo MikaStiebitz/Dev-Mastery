@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { Check, Link2, Unlink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -243,7 +244,7 @@ export function MatchView({
                             ) : (
                                 <span className="text-gm-ink-dim">
                                     {t("match.pairs", { count: paired, total })}
-                                    {selected !== null && ` · ${t("match.chosen")}: ${number(selected)}`}
+                                    {selected !== null && `${separator(language)}${t("match.chosen")}: ${number(selected)}`}
                                 </span>
                             )}
                         </p>
