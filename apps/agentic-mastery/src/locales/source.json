@@ -2089,6 +2089,8 @@
   "1zluffto7th": "**Discovery**: at startup the agent loads only `name` and `description` of every skill (on the order of 100 tokens each).",
   "03awd7vnj7j": "**Activation**: when a task matches a description, the agent reads the whole `SKILL.md` body (under 5000 tokens recommended, under 500 lines).",
   "0zskxtpbx9j": "**Execution**: the agent follows the steps and loads `scripts/`, `references/` or `assets/` files only when needed. Keep references one level deep from `SKILL.md`.",
+  "0jmivjbk2f0": "`description: Helps with PDFs.`",
+  "17i06fp5p0y": "`description: Extracts text and tables from PDF files, fills forms, merges documents. Use when working with PDF files or when the user mentions forms or document extraction.`",
   "1rww4rdzrjn": "The description is the only part the agent sees before deciding. Say what and when, use the words a user would use, and write in the third person.",
   "1uht8jybq95": "Product details differ. Claude Code adds fields such as `disable-model-invocation` and `context: fork` and looks in `.claude/skills/`; Codex reads `.agents/skills/`; Gemini CLI reads `.gemini/skills/` or `.agents/skills/`. Uploading a skill to claude.ai accepts only the spec fields and rejects others, while Claude Code ignores unknown ones. Names containing `anthropic` or `claude` are reserved by Anthropic's own skill rules; that is not part of the open spec.",
   "135xzxgwkqn": "A skill is instructions plus, possibly, scripts. Install third-party skills with the same care as a dependency: read them, especially anything under `scripts/` and any broad `allowed-tools`. The MCP spec also lists an optional extension, Skills over MCP, that delivers skills through MCP servers, so the same trust questions apply there.",

@@ -16,6 +16,8 @@
   "app:switcher.soon": "به‌زودی",
   "app:nav.more": "بیشتر",
   "app:nav.menu": "منو",
+  "app:language.loading": "در حال بارگذاری زبان {language}…",
+  "app:language.failed": "زبان {language} بارگذاری نشد. اتصال اینترنت خود را بررسی کنید و دوباره تلاش کنید.",
   "app:tier.beginner": "مبتدی",
   "app:tier.advanced": "پیشرفته",
   "app:tier.pro": "حرفه‌ای",

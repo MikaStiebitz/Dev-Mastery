@@ -588,6 +588,7 @@
   "1dl26sg9qua": "**Cost** = reference bandwidth (100 Mbit/s) / interface bandwidth. Gigabit and FastEthernet both count 1 by default.",
   "2g5vmwytuah": "No neighbours?",
   "0qi1zm7d52x": "Two routers become neighbours only if they share the subnet, the area, the timers, and neither side is passive on that link. Duplicate router IDs break it too.",
+  "2fbexjdcjm5": "`router ospf`, `network … wildcard … area 0`, `router-id`.",
   "07naqo34apq": "Neighbours must share subnet, area and timers; FULL means synced.",
   "029hqem7m6g": "Make LAN ports passive.",
   "0aglgmpye8y": "Three routers, one area",

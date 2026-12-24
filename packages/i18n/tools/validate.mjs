@@ -15,7 +15,8 @@ const CODE = /```[\s\S]*?```|`[^`]+`/g;
 const MATH = /(?<!\\)\$[^$]+(?<!\\)\$/g;
 const PLACEHOLDER = /\{[A-Za-z_]\w*\}/g;
 const VALUE = /⟦\d+⟧/g;
-const URL = /https?:\/\/[^\s)»”"،。]+/g;
+/** An address without the full stop, danda or backtick after it. */
+const URL = /https?:\/\/[^\s)»”"،。`]*[^\s)»”"،。`.,;:!?।]/g;
 
 /** The formulas; the `$` of a shell variable in backticks does not open one. @param {string} text */
 const formulas = text => all(text.replace(CODE, " "), MATH).map(bareMath);

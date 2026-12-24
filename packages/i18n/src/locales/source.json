@@ -16,6 +16,8 @@
   "app:switcher.soon": "Coming soon",
   "app:nav.more": "More",
   "app:nav.menu": "Menu",
+  "app:language.loading": "Loading {language}…",
+  "app:language.failed": "Could not load {language}. Check your connection and try again.",
   "app:tier.beginner": "Beginner",
   "app:tier.advanced": "Advanced",
   "app:tier.pro": "Pro",

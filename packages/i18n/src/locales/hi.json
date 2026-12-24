@@ -16,6 +16,8 @@
   "app:switcher.soon": "जल्द आ रहा है",
   "app:nav.more": "और",
   "app:nav.menu": "मेन्यू",
+  "app:language.loading": "{language} भाषा लोड हो रही है…",
+  "app:language.failed": "{language} भाषा लोड नहीं हो सकी। अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।",
   "app:tier.beginner": "बिगिनर",
   "app:tier.advanced": "एडवांस्ड",
   "app:tier.pro": "Pro",

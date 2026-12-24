@@ -16,6 +16,8 @@
   "app:switcher.soon": "Yakında",
   "app:nav.more": "Daha fazla",
   "app:nav.menu": "Menü",
+  "app:language.loading": "{language} yükleniyor…",
+  "app:language.failed": "{language} yüklenemedi. Bağlantını kontrol edip tekrar dene.",
   "app:tier.beginner": "Başlangıç",
   "app:tier.advanced": "İleri seviye",
   "app:tier.pro": "Pro",
