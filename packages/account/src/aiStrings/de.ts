@@ -133,7 +133,6 @@ export const aiStringsDe: AiStrings = {
     talkListening: "Ich höre zu. Tippe, wenn du fertig bist.",
     talkThinking: "Denkt nach …",
     talkSpeaking: "Tippen zum Unterbrechen",
-    talkOver: "Das war's. Im Chat kannst du alles nachlesen.",
     talkEnd: "Gespräch beenden",
     talkTranscript: "Im Chat nachlesen",
     talkNoMic: "Dieser Browser kann nicht zuhören, deshalb klappt Sprechen hier nicht. Der Chat schon.",
@@ -148,7 +147,7 @@ export const aiStringsDe: AiStrings = {
     voiceSample: "Hallo! Ein Commit ist eine Momentaufnahme deines Projekts. Was möchtest du heute lernen?",
     naturalTitle: "Natürliche Stimme",
     naturalText:
-        "Eine KI-Stimme, die auf deinem Computer läuft. Sie klingt wie ein Mensch, und was du hörst, bleibt auf deinem Gerät.",
+        "Eine KI-Stimme, die auf deinem Computer läuft. Sie klingt natürlicher als die meisten Gerätestimmen, und was du hörst, bleibt auf deinem Gerät.",
     naturalChecking: "Dein Computer wird geprüft …",
     naturalUnsupported:
         "Sie braucht einen Computer mit etwas Leistung, also kein Handy. Hier spricht die Stimme deines Geräts.",

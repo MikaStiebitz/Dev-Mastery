@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AudioLines, Dumbbell, Loader2, MessageSquareText, RotateCcw, Settings2, Sparkles, X } from "lucide-react";
 
+import { textDirection } from "@mastery/i18n/languages";
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 import { TabsList } from "@mastery/ui/tabs";
@@ -254,7 +255,6 @@ export interface AiAssistantProps {
     onSignIn?: () => void;
 }
 
-/** The tutor's button and panel. Mount once per app, inside the account services. */
 /**
  * On phones the on-screen keyboard shrinks only the visual viewport, so a panel pinned to the
  * layout viewport ends up behind the keyboard. Keep it inside the visible part instead.
@@ -289,6 +289,7 @@ function usePhonePanelBox(active: boolean): CSSProperties | undefined {
     return box;
 }
 
+/** The tutor's button and panel. Mount once per app, inside the account services. */
 export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssistantProps) {
     const services = useOptionalAccountServices();
     const { pro } = useEntitlements();
@@ -360,18 +361,27 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                     aria-label={t("title")}
                     style={phoneBox}
                     className="gm-panel fixed inset-x-2 bottom-2 z-(--z-overlay) flex h-[min(42rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-[1.2rem] shadow-[0_18px_60px_rgb(0_0_0/0.5)] sm:inset-x-auto sm:end-6 sm:bottom-6 sm:h-[min(40rem,calc(100dvh-3rem))] sm:w-[25rem]">
-                    {pro ? (
-                        <Panel app={app} language={language} t={t} inLevel={inLevel} onClose={() => setOpen(false)} />
-                    ) : (
-                        <WithoutPro
-                            app={app}
-                            language={language}
-                            t={t}
-                            inLevel={inLevel}
-                            onSignIn={onSignIn}
-                            onClose={() => setOpen(false)}
-                        />
-                    )}
+                    {/* The site around it stays left to right in every language; the panel's own words do not. */}
+                    <div className="flex min-h-0 flex-1 flex-col" lang={language} dir={textDirection(language)}>
+                        {pro ? (
+                            <Panel
+                                app={app}
+                                language={language}
+                                t={t}
+                                inLevel={inLevel}
+                                onClose={() => setOpen(false)}
+                            />
+                        ) : (
+                            <WithoutPro
+                                app={app}
+                                language={language}
+                                t={t}
+                                inLevel={inLevel}
+                                onSignIn={onSignIn}
+                                onClose={() => setOpen(false)}
+                            />
+                        )}
+                    </div>
                 </section>
             )}
         </div>

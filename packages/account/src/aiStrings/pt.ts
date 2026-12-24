@@ -134,7 +134,6 @@ export const aiStringsPt: AiStrings = {
     talkListening: "Estou ouvindo. Toque quando terminar.",
     talkThinking: "Pensando…",
     talkSpeaking: "Toque para interromper",
-    talkOver: "É isso. No chat você pode reler tudo.",
     talkEnd: "Encerrar a conversa",
     talkTranscript: "Ler no chat",
     talkNoMic: "Este navegador não consegue ouvir, então falar não funciona aqui. O chat funciona.",
@@ -149,7 +148,7 @@ export const aiStringsPt: AiStrings = {
     voiceSample: "Oi! Um commit é uma foto do seu projeto. O que você quer aprender hoje?",
     naturalTitle: "Voz natural",
     naturalText:
-        "Uma voz de IA que roda no seu computador. Soa como uma pessoa, e o que você ouve não sai do seu dispositivo.",
+        "Uma voz de IA que roda no seu computador. Soa mais natural do que a maioria das vozes do dispositivo, e o que você ouve não sai dele.",
     naturalChecking: "Verificando seu computador…",
     naturalUnsupported:
         "Ela precisa de um computador com alguma potência, não de um celular. Aqui fala a voz do seu dispositivo.",

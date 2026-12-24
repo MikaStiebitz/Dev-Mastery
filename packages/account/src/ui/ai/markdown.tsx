@@ -58,6 +58,7 @@ function inline(text: string, key: string): ReactNode[] {
             out.push(
                 <code
                     key={`${key}-${i}`}
+                    dir="ltr"
                     className="bg-gm-void text-gm-cyan rounded px-1 py-0.5 font-mono text-[0.85em]">
                     {token.slice(1, -1)}
                 </code>,
@@ -85,6 +86,7 @@ export function AiMarkdown({ text }: { text: string }) {
             blocks.push(
                 <pre
                     key={`c${index}`}
+                    dir="ltr"
                     className="gm-inset gm-scroll overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed">
                     {part.replace(/\n$/, "")}
                 </pre>,

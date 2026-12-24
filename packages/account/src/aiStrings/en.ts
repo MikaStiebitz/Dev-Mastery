@@ -132,7 +132,6 @@ export const aiStringsEn = {
     talkListening: "I'm listening. Tap when you are done.",
     talkThinking: "Thinking…",
     talkSpeaking: "Tap to interrupt",
-    talkOver: "That was it. Everything is in the chat, to read again.",
     talkEnd: "End conversation",
     talkTranscript: "Read in the chat",
     talkNoMic: "This browser cannot listen, so talking does not work here. The chat does.",
@@ -147,7 +146,7 @@ export const aiStringsEn = {
     voiceSample: "Hi! A commit is a snapshot of your project. What would you like to learn today?",
     naturalTitle: "Natural voice",
     naturalText:
-        "An AI voice that runs on your computer. It sounds like a person, and nothing you hear leaves your device.",
+        "An AI voice that runs on your computer. It sounds more natural than most device voices, and nothing you hear leaves your device.",
     naturalChecking: "Checking your computer…",
     naturalUnsupported: "It needs a computer with some power, so not a phone. Here your device's own voice speaks.",
     naturalInstall: "Download once ({size} MB)",

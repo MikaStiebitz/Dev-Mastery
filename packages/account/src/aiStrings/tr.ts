@@ -133,7 +133,6 @@ export const aiStringsTr: AiStrings = {
     talkListening: "Dinliyorum. Bitince dokun.",
     talkThinking: "Düşünüyor…",
     talkSpeaking: "Araya girmek için dokun",
-    talkOver: "Bu kadardı. Hepsini sohbette yeniden okuyabilirsin.",
     talkEnd: "Konuşmayı bitir",
     talkTranscript: "Sohbette oku",
     talkNoMic: "Bu tarayıcı dinleyemiyor, bu yüzden konuşma burada çalışmıyor. Sohbet çalışıyor.",
@@ -147,7 +146,8 @@ export const aiStringsTr: AiStrings = {
     voiceTest: "Dinle",
     voiceSample: "Merhaba! Commit, projenin anlık bir görüntüsüdür. Bugün ne öğrenmek istersin?",
     naturalTitle: "Doğal ses",
-    naturalText: "Bilgisayarında çalışan bir yapay zekâ sesi. İnsan gibi duyulur ve duydukların cihazından çıkmaz.",
+    naturalText:
+        "Bilgisayarında çalışan bir yapay zekâ sesi. Çoğu cihaz sesinden daha doğal duyulur ve duydukların cihazından çıkmaz.",
     naturalChecking: "Bilgisayarın kontrol ediliyor…",
     naturalUnsupported: "Biraz güçlü bir bilgisayar gerekir, telefon yetmez. Burada cihazının kendi sesi konuşur.",
     naturalInstall: "Bir kez indir ({size} MB)",

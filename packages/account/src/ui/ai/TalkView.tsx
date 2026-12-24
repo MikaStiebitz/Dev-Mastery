@@ -8,7 +8,9 @@ import { cn } from "@mastery/ui/cn";
 
 import { AI_SESSION_TURNS, type AiSessionKind } from "../../ai";
 import type { AiStringKey } from "../../aiStrings";
+import { detectLanguage, languageName } from "../../voice/languages";
 import { createSpeaker, primeSpeech, stopSpeaking, type Speaker } from "../../voice/speaker";
+import { speakableText } from "../../voice/text";
 import { ListenLanguage } from "./parts";
 import type { Conversation, SendOptions, SendResult } from "./useConversation";
 import { useMicrophone } from "./useMicrophone";
@@ -77,19 +79,32 @@ export function TalkView({
         setNotice(null);
         setSaying(null);
         setAnswering(true);
+        let text = "";
+        let said = false;
         const own = createSpeaker(language, {
-            onSentence: setSaying,
+            onSentence: sentence => {
+                said = true;
+                setSaying(sentence);
+            },
             onEnd: finished => {
                 if (speaker.current !== own) return;
                 speaker.current = null;
                 setSaying(null);
-                if (!finished || !runningRef.current) return;
+                if (!runningRef.current) return;
                 if (last) setRun(false);
-                else listen(true);
+                // Nothing was heard: the answer stands there to read, and the learner taps when they are ready.
+                if (!said) setNotice(t("browserNone", { language: languageName(detectLanguage(text, language)) }));
+                else if (finished && !last) listen(true);
             },
         });
         speaker.current = own;
-        const result = await ask({ spoken: true, onDelta: text => own?.push(text) });
+        const result = await ask({
+            spoken: true,
+            onDelta: delta => {
+                text += delta;
+                own?.push(delta);
+            },
+        });
         setAnswering(false);
         if (result?.ok) {
             // Without any voice the answer is still there to read.
@@ -158,15 +173,11 @@ export function TalkView({
         else begin();
     };
 
-    const lastAnswer = conversation.entries.at(-1);
-    const caption =
-        phase === "listening"
-            ? mic.interim
-            : phase === "speaking"
-              ? saying
-              : phase === "idle" && !running && heard && lastAnswer?.role === "assistant"
-                ? t("talkOver")
-                : "";
+    // Between two turns the whole answer stands there, for whoever wants to read it again.
+    const lastEntry = conversation.entries.at(-1);
+    const lastAnswer = lastEntry?.role === "assistant" && !lastEntry.error ? speakableText(lastEntry.content) : "";
+    const resting = phase === "idle" && lastAnswer !== "";
+    const caption = phase === "listening" ? mic.interim : phase === "speaking" ? saying : resting ? lastAnswer : "";
     const hint = notice ?? mic.notice;
     const locked = (id: Purpose) => trial && id !== "free";
 
@@ -212,11 +223,12 @@ export function TalkView({
                 </fieldset>
             )}
 
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 py-5">
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
                 <Orb
                     phase={phase}
                     level={() => speaker.current?.level() ?? null}
                     label={t(PHASE_LABEL[phase])}
+                    small={resting || !running}
                     onTap={tap}
                 />
                 <p className="text-gm-ink text-sm font-semibold" role="status">
@@ -230,7 +242,10 @@ export function TalkView({
                             </p>
                         )}
                         <p
-                            className="text-gm-ink min-h-14 text-base leading-relaxed text-balance [overflow-wrap:anywhere]"
+                            className={cn(
+                                "text-gm-ink min-h-14 leading-relaxed text-balance [overflow-wrap:anywhere]",
+                                resting ? "text-sm" : "text-base",
+                            )}
                             dir="auto">
                             {caption}
                         </p>
@@ -289,7 +304,19 @@ const FACE: Readonly<Record<Phase, string>> = {
  * The big button of the conversation. Its bars follow the voice where the browser lets us hear it (the
  * natural voice), and otherwise just move while somebody is talking.
  */
-function Orb({ phase, level, label, onTap }: { phase: Phase; level(): number | null; label: string; onTap(): void }) {
+function Orb({
+    phase,
+    level,
+    label,
+    small,
+    onTap,
+}: {
+    phase: Phase;
+    level(): number | null;
+    label: string;
+    small: boolean;
+    onTap(): void;
+}) {
     const bars = useRef<(HTMLSpanElement | null)[]>([]);
     const levelRef = useRef(level);
     levelRef.current = level;
@@ -326,7 +353,8 @@ function Orb({ phase, level, label, onTap }: { phase: Phase; level(): number | n
             onClick={onTap}
             aria-label={label}
             className={cn(
-                "focus-visible:outline-gm-cyan grid h-32 w-32 shrink-0 cursor-pointer place-items-center rounded-full border-4 transition-[background-color,border-color,box-shadow,translate] duration-200 focus-visible:outline-3 focus-visible:outline-offset-4 active:translate-y-1 active:shadow-none motion-reduce:transition-none",
+                "focus-visible:outline-gm-cyan grid shrink-0 cursor-pointer place-items-center rounded-full border-4 transition-[background-color,border-color,box-shadow,translate,width,height] duration-200 focus-visible:outline-3 focus-visible:outline-offset-4 active:translate-y-1 active:shadow-none motion-reduce:transition-none",
+                small ? "h-24 w-24" : "h-32 w-32",
                 FACE[phase],
             )}>
             <span className="flex h-14 items-center gap-1.5" aria-hidden="true">

@@ -144,6 +144,7 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
     const wave = new Float32Array(analyser.fftSize);
     const queue: { sentence: Sentence; sound: Promise<SpokenAudio> | null }[] = [];
     let source: AudioBufferSourceNode | null = null;
+    const audible = () => context.state === "running";
     let playing = false;
     let stopped = false;
 
@@ -168,9 +169,9 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
         try {
             const { samples, sampleRate } = await item.sound!;
             // A page nobody touched yet may not make sound; the browser's voice says so instead of hanging.
-            if (context.state !== "running") {
+            if (!audible()) {
                 await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, 500))]);
-                if (context.state !== "running") throw new Error("blocked");
+                if (!audible()) throw new Error("blocked");
             }
             if (stopped) return;
             queue.shift();

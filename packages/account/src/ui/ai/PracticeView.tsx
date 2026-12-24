@@ -461,7 +461,11 @@ function Quiz({
                                         )}>
                                         {picked === question.answer ? t("answerCorrect") : t("answerWrong")}
                                     </p>
-                                    {question.why && <AiMarkdown text={question.why} />}
+                                    {question.why && (
+                                        <div dir="auto">
+                                            <AiMarkdown text={question.why} />
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Button ref={next} type="button" onClick={goOn}>

@@ -218,7 +218,12 @@ describe("talking", () => {
             this.onend?.();
         }
     }
-    const spoken: { text: string; onstart?: () => void; onend?: () => void }[] = [];
+    const spoken: {
+        text: string;
+        onstart?: () => void;
+        onend?: () => void;
+        onerror?: (event: { error: string }) => void;
+    }[] = [];
 
     beforeEach(() => {
         spoken.length = 0;
@@ -264,6 +269,20 @@ describe("talking", () => {
         fireEvent.click(button("Read in the chat"));
         const log = screen.getByRole("log");
         expect(within(log).getByText("Was ist ein Branch?")).toBeTruthy();
+        expect(Recognition.started).toBe(2);
+    });
+
+    it("leaves the answer to read when the browser has no voice for it", async () => {
+        await openTutor(["Ein Branch ist ein Zeiger auf einen Commit."]);
+        fireEvent.click(screen.getByRole("tab", { name: "Talk" }));
+        fireEvent.click(button("Tap to talk"));
+        await act(async () => Recognition.last.hear("Was ist ein Branch?"));
+        await waitFor(() => expect(spoken).toHaveLength(1));
+        await act(async () => spoken[0]!.onerror?.({ error: "synthesis-failed" }));
+        expect(screen.getAllByText("Ein Branch ist ein Zeiger auf einen Commit.").length).toBeGreaterThan(0);
+        expect(screen.getByRole("alert").textContent).toContain("no voice for Deutsch");
+        expect(Recognition.started).toBe(1);
+        fireEvent.click(button("Tap to talk"));
         expect(Recognition.started).toBe(2);
     });
 

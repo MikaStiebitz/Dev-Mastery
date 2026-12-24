@@ -138,6 +138,7 @@ export function ChatView({
                     entry.role === "user" ? (
                         <div key={entry.id} className="flex justify-end">
                             <p
+                                dir={entry.action === "review" ? "ltr" : "auto"}
                                 className={cn(
                                     "bg-gm-grape text-gm-ink max-w-[85%] min-w-0 rounded-2xl rounded-ee-md px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
                                     entry.action && "bg-gm-deep border-gm-line border-2",
@@ -145,18 +146,19 @@ export function ChatView({
                                         "gm-scroll max-h-40 overflow-y-auto font-mono text-xs leading-relaxed",
                                     entry.action && entry.action !== "review" && "italic",
                                 )}>
-                                <span className="sr-only">{t("you")}: </span>
+                                <span className="sr-only" dir="auto">{t("you")}: </span>
                                 {entry.content}
                             </p>
                         </div>
                     ) : (
                         <div key={entry.id} className="flex flex-col items-start gap-1">
                             <div
+                                dir="auto"
                                 className={cn(
                                     "gm-inset text-gm-ink-soft max-w-[92%] min-w-0 rounded-ss-md px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]",
                                     entry.error && "border-gm-coral-edge text-gm-coral",
                                 )}>
-                                <span className="sr-only">{t("tutor")}: </span>
+                                <span className="sr-only" dir="auto">{t("tutor")}: </span>
                                 {entry.content ? (
                                     <AiMarkdown text={entry.content} />
                                 ) : (
