@@ -1,13 +1,15 @@
 import type { QuizQuestion } from "@mastery/app/quiz";
 
+import { QUIZ_TRANSLATIONS } from "./placementQuizTexts";
+
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three difficulties.
  * Beginner = Intro, Files, Branches, Remote; advanced = Merge, Workflow, TeamWork, Reset, Stash;
  * pro = Rebase, Advanced, Archaeology, Mastery. The right option comes first here; the quiz shuffles.
- * Every answer was checked against real Git (2.4x).
+ * Every answer was checked against real Git (2.4x). The other five languages are in `placementQuizTexts`.
  */
 
-const L = (en: string, de: string) => ({ en, de });
+const L = (en: string, de: string) => ({ en, de, ...QUIZ_TRANSLATIONS[en] });
 
 export const GIT_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {

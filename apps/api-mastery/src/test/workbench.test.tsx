@@ -1,8 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { WorkbenchView } from "~/components/workbench/Workbench";
-import { LanguageProvider } from "~/contexts/LanguageContext";
+import { LanguageProvider, useLanguage } from "~/contexts/LanguageContext";
 import { formatClock } from "~/lib/clock";
 import { requestFrom, withPairs, type EditorDraft } from "~/lib/draft";
 import { useWorkbench } from "~/lib/useWorkbench";
@@ -10,7 +10,11 @@ import { useWorkbench } from "~/lib/useWorkbench";
 const starter = { method: "GET", url: "/books/3" };
 
 function Bench() {
-    return <WorkbenchView wb={useWorkbench({ starter })} clock />;
+    return (
+        <div lang={useLanguage().language} data-testid="bench">
+            <WorkbenchView wb={useWorkbench({ starter })} clock />
+        </div>
+    );
 }
 
 async function show(language: string) {
@@ -22,6 +26,8 @@ async function show(language: string) {
             </LanguageProvider>,
         );
     });
+    // Its catalog is a chunk of its own, which can take a moment on a busy machine
+    await waitFor(() => expect(screen.getByTestId("bench")).toHaveAttribute("lang", language), { timeout: 4000 });
 }
 
 /** The address field: the one with a path as its example. */
