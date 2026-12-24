@@ -40,7 +40,7 @@ export const en = {
     "home.eyebrow": "Python from zero to pro",
     "home.title": "Learn Python by writing it",
     "home.lead":
-        "Short levels, real Python running in your browser, and tests that check your program, not just one answer. Three courses take you from your first print() to decorators and generators.",
+        "Short levels, real Python running in your browser, and tests that check your program, not just one answer. Three courses take you from your first `print()` to decorators and generators.",
     "home.start": "Start learning",
     "home.continue": "Continue",
     "home.allDone": "All courses done: see your achievements",
@@ -94,8 +94,8 @@ export const en = {
     "editor.reset": "Reset",
     "editor.runGiven": "Run starts with the values of Test 1. Check tries all tests.",
     "editor.tryIt": "Try it with your own input",
-    "editor.stdin": "Input for input()",
-    "editor.stdinHelp": "One line per input() call.",
+    "editor.stdin": "Input for `input()`",
+    "editor.stdinHelp": "One line per `input()` call.",
     "editor.expression": "Expression to evaluate",
     "editor.expressionHelp": "Runs after your code, for example a function call. Its value is shown below.",
 
@@ -109,10 +109,12 @@ export const en = {
     "console.result": "Value:",
     "console.line": "line {line}",
     "console.trace": "How the program got there:",
-    "console.traceIn": "in {name}()",
+    "console.traceIn": "line {line}, in {name}",
     "console.traceSkipped": "... {count} more steps ...",
     "console.eofHint":
-        "input() found nothing left to read. Put one line per input() call into the box “Input for input()”.",
+        "`input()` found nothing left to read. Put one line per `input()` call into the box “Input for `input()`”.",
+    "console.keyboardHint":
+        "Python code uses the digits 0 to 9 and the signs , ; ? of an English keyboard. Type this one again with that keyboard.",
     "console.noOutput": "The program ran and printed nothing.",
     "console.timedOut": "The program took too long and was stopped. Is there a loop that never ends?",
     "console.truncated": "The program printed too much and was stopped.",
@@ -129,7 +131,7 @@ export const en = {
     "tests.given": "Given",
     "tests.givenCode": "Code that runs first ({lines} lines)",
     "tests.skipped": "Not run, because a test before it was stopped.",
-    "tests.eofHint": "Your program calls input() more often than this test has input lines.",
+    "tests.eofHint": "Your program calls `input()` more often than this test has input lines.",
     "tests.call": "Call",
     "tests.expected": "Expected",
     "tests.actual": "You got",

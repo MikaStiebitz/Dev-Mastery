@@ -1,6 +1,8 @@
 import { defineApp, type CourseConfig } from "@mastery/app/defineApp";
+import { L, m, same } from "@mastery/i18n/text";
 
 import { COURSE_LEVELS, type CourseId } from "~/content";
+import { codeText } from "~/content/codeText";
 import type { PythonLevel } from "~/content/types";
 import { PYTHON_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
@@ -59,35 +61,38 @@ export const pythonApp = defineApp({
         questions: [
             {
                 id: "slicing",
-                prompt: { en: "What does print(len([1, 2, 3][1:])) show?", de: "Was gibt print(len([1, 2, 3][1:])) aus?" },
+                prompt: L(
+                    m`What does ${codeText("print(len([1, 2, 3][1:]))")} show?`,
+                    m`Was gibt ${codeText("print(len([1, 2, 3][1:]))")} aus?`,
+                ),
                 answers: [
                     { label: { en: "I do not know yet", de: "Weiß ich noch nicht" }, tier: "beginner" },
-                    { label: { en: "3", de: "3" }, tier: "beginner" },
-                    { label: { en: "2", de: "2" }, tier: "advanced" },
+                    { label: same("3"), tier: "beginner" },
+                    { label: same("2"), tier: "advanced" },
                 ],
             },
             {
                 id: "comprehension",
-                prompt: {
-                    en: "What is [x * x for x in range(5) if x % 2]?",
-                    de: "Was ergibt [x * x for x in range(5) if x % 2]?",
-                },
+                prompt: L(
+                    m`What is ${codeText("[x * x for x in range(5) if x % 2]")}?`,
+                    m`Was ergibt ${codeText("[x * x for x in range(5) if x % 2]")}?`,
+                ),
                 answers: [
                     { label: { en: "I do not know yet", de: "Weiß ich noch nicht" }, tier: "beginner" },
-                    { label: { en: "[0, 4, 16]", de: "[0, 4, 16]" }, tier: "beginner" },
-                    { label: { en: "[1, 9]", de: "[1, 9]" }, tier: "advanced" },
+                    { label: codeText("[0, 4, 16]"), tier: "beginner" },
+                    { label: codeText("[1, 9]"), tier: "advanced" },
                 ],
             },
             {
                 id: "generator",
-                prompt: {
-                    en: "A generator yields 0, 1, 2, ... without end. After g = counter(); next(g), what does print(next(g)) show?",
-                    de: "Ein Generator liefert 0, 1, 2, ... ohne Ende. Nach g = counter(); next(g): Was gibt print(next(g)) aus?",
-                },
+                prompt: L(
+                    m`A generator yields ${codeText("0, 1, 2, ...")} without end. After ${codeText("g = counter(); next(g)")}, what does ${codeText("print(next(g))")} show?`,
+                    m`Ein Generator liefert ${codeText("0, 1, 2, ...")} ohne Ende. Nach ${codeText("g = counter(); next(g)")}: Was gibt ${codeText("print(next(g))")} aus?`,
+                ),
                 answers: [
                     { label: { en: "I do not know yet", de: "Weiß ich noch nicht" }, tier: "beginner" },
-                    { label: { en: "0", de: "0" }, tier: "advanced" },
-                    { label: { en: "1", de: "1" }, tier: "pro" },
+                    { label: same("0"), tier: "advanced" },
+                    { label: same("1"), tier: "pro" },
                 ],
             },
         ],

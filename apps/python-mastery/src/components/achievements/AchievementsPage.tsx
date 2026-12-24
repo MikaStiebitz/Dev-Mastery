@@ -38,8 +38,8 @@ export function AchievementsPage() {
                         [t("achievements.stat.stars"), hydrated ? `${total.stars}/${total.maxStars}` : `0/${total.maxStars}`],
                         [t("achievements.stat.xp"), hydrated ? String(total.xp) : "0"],
                         [t("achievements.stat.exams"), hydrated ? String(Object.keys(progress.exams ?? {}).length) : "0"],
-                    ].map(([label, value]) => (
-                        <div key={label} className="gm-panel p-3">
+                    ].map(([label, value], index) => (
+                        <div key={index} className="gm-panel p-3">
                             <dt className="text-gm-ink-dim text-xs font-bold uppercase">{label}</dt>
                             <dd className="font-display text-gm-ink mt-1 text-xl tabular-nums">{value}</dd>
                         </div>

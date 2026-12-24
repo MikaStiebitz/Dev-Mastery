@@ -46,7 +46,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 </p>
                                 <h3
                                     id={`course-${course.id}`}
-                                    className="font-display text-gm-ink mt-2 text-xl sm:text-2xl">
+                                    className="font-display text-gm-ink mt-2 text-xl break-words hyphens-auto sm:text-2xl">
                                     {localize(course.title, language)}
                                 </h3>
                                 {course.description && (
@@ -91,9 +91,9 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 const tile = (
                                     <>
                                         <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">
-                                            {index + 1}
+                                            {(index + 1).toLocaleString(language)}
                                         </span>
-                                        <span className="text-gm-ink line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
+                                        <span className="text-gm-ink line-clamp-3 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
                                             {pick(level.title)}
                                         </span>
                                         <span className="mt-auto flex h-4 items-center gap-0.5" aria-hidden="true">

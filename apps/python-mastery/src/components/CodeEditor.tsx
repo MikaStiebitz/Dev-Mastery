@@ -4,8 +4,11 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { Compartment, EditorState, Prec } from "@codemirror/state";
+import { Compartment, EditorState, Prec, StateField, type Text } from "@codemirror/state";
 import {
+    Decoration,
+    type DecorationSet,
+    Direction,
     drawSelection,
     EditorView,
     highlightActiveLine,
@@ -15,7 +18,11 @@ import {
     placeholder,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { isRightToLeft } from "@mastery/i18n/languages";
 import { useEffect, useRef } from "react";
+
+import { useI18n } from "~/contexts/LanguageContext";
+import { rightToLeftComment } from "~/lib/bidi";
 
 /**
  * The Python editor: CodeMirror with Python highlighting in the app's palette, line numbers,
@@ -93,7 +100,39 @@ const theme = EditorView.theme(
     { dark: true },
 );
 
-const compartments = { editable: new Compartment() };
+const compartments = { editable: new Compartment(), attributes: new Compartment(), wrapping: new Compartment() };
+
+/** The words of a Persian comment run from right to left inside code that runs from left to right. */
+const commentWords = Decoration.mark({ attributes: { dir: "rtl" }, bidiIsolate: Direction.RTL });
+
+function markComments(doc: Text): DecorationSet {
+    const marks = [];
+    let start = 0;
+    for (const line of doc.iterLines()) {
+        const words = rightToLeftComment(line);
+        if (words !== null) marks.push(commentWords.range(start + words, start + line.length));
+        start += line.length + 1;
+    }
+    return Decoration.set(marks);
+}
+
+const rightToLeftComments = StateField.define<DecorationSet>({
+    create: state => markComments(state.doc),
+    update: (marks, transaction) => (transaction.docChanged ? markComments(transaction.newDoc) : marks),
+    provide: field => [EditorView.decorations.from(field), EditorView.bidiIsolatedRanges.from(field)],
+});
+
+const contentAttributes = (label: string, describedBy: string | undefined) =>
+    EditorView.contentAttributes.of({
+        "aria-label": label,
+        ...(describedBy ? { "aria-describedby": describedBy } : {}),
+        spellcheck: "false",
+        autocapitalize: "off",
+        autocorrect: "off",
+    });
+
+/** A long Persian comment would start outside the box, on the right: wrap it instead. */
+const wrapping = (language: string) => (isRightToLeft(language) ? EditorView.lineWrapping : []);
 
 export interface CodeEditorProps {
     value: string;
@@ -119,6 +158,7 @@ export default function CodeEditor({
     readOnly = false,
     autoFocus = false,
 }: CodeEditorProps) {
+    const { language } = useI18n();
     const host = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
     const latest = useRef({ onChange, onRun });
@@ -164,13 +204,10 @@ export default function CodeEditor({
                         indentWithTab,
                     ]),
                     placeholderText ? placeholder(placeholderText) : [],
-                    EditorView.contentAttributes.of({
-                        "aria-label": label,
-                        ...(describedBy ? { "aria-describedby": describedBy } : {}),
-                        spellcheck: "false",
-                        autocapitalize: "off",
-                        autocorrect: "off",
-                    }),
+                    // Lowest: its element goes around those of the highlighting, not inside them
+                    Prec.lowest(rightToLeftComments),
+                    compartments.attributes.of(contentAttributes(label, describedBy)),
+                    compartments.wrapping.of(wrapping(language)),
                     compartments.editable.of([EditorView.editable.of(!readOnly), EditorState.readOnly.of(readOnly)]),
                     EditorView.updateListener.of(update => {
                         if (update.docChanged) latest.current.onChange(update.state.doc.toString());
@@ -207,11 +244,20 @@ export default function CodeEditor({
     }, [readOnly]);
 
     useEffect(() => {
+        viewRef.current?.dispatch({
+            effects: [
+                compartments.attributes.reconfigure(contentAttributes(label, describedBy)),
+                compartments.wrapping.reconfigure(wrapping(language)),
+            ],
+        });
+    }, [label, describedBy, language]);
+
+    useEffect(() => {
         if (!autoFocus || readOnly) return;
         // Not on touch screens: the keyboard would cover the task.
         if (window.matchMedia?.("(pointer: coarse)").matches) return;
         viewRef.current?.focus();
     }, [autoFocus, readOnly]);
 
-    return <div ref={host} className="h-full min-h-0" />;
+    return <div ref={host} dir="ltr" className="h-full min-h-0" />;
 }

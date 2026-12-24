@@ -2,11 +2,13 @@
 
 import type { CourseCertificate } from "@mastery/app/certificate";
 import { localize } from "@mastery/app/registry";
+import { textDirection } from "@mastery/i18n/languages";
 import { Award, Download } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { pythonApp } from "~/app.config";
 import { useI18n } from "~/contexts/LanguageContext";
+import { isolate } from "~/lib/bidi";
 import {
     canvasToBlob,
     certificateId,
@@ -49,11 +51,12 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                 certificate.examPercent !== null
                     ? t("cert.result", { percent: certificate.examPercent, stars: certificate.stars, max: certificate.maxStars })
                     : t("cert.resultNoExam", { stars: certificate.stars, max: certificate.maxStars }),
-            dateLine: t("cert.date", { date }),
-            idLine: t("cert.id", { id }),
+            dateLine: t("cert.date", { date: isolate(date, language) }),
+            idLine: t("cert.id", { id: isolate(id, language) }),
             footer: "devmastery.org/python",
+            direction: textDirection(language),
         }),
-        [t, trimmed, courseTitle, certificate, date, id],
+        [t, language, trimmed, courseTitle, certificate, date, id],
     );
 
     // The preview follows the name, a moment after typing stops.
@@ -86,7 +89,11 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
         try {
             const entry = issueCertificate(course.id, trimmed);
             setIssued(entry);
-            const finalText = { ...text, dateLine: t("cert.date", { date: entry.date }), idLine: t("cert.id", { id: certificateId(trimmed, course.id, entry.date) }) };
+            const finalText = {
+                ...text,
+                dateLine: t("cert.date", { date: isolate(entry.date, language) }),
+                idLine: t("cert.id", { id: isolate(certificateId(trimmed, course.id, entry.date), language) }),
+            };
             const url = URL.createObjectURL(await canvasToBlob(await renderCertificate(finalText)));
             const link = document.createElement("a");
             link.href = url;
@@ -118,12 +125,13 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                     value={name}
                     maxLength={60}
                     autoComplete="name"
+                    dir="auto"
                     onChange={event => setName(event.target.value)}
                     className="border-gm-line bg-gm-void text-gm-ink focus-visible:outline-gm-cyan mt-1.5 min-h-11 w-full rounded-[6px] border-2 px-3 text-base focus-visible:outline-3 focus-visible:outline-offset-2"
                 />
                 {issued && trimmed && (
                     <p className="text-gm-ink-dim mt-2 [font-family:var(--font-code)] text-xs">
-                        {t("cert.issuedOn", { date: issued.date, id })}
+                        {t("cert.issuedOn", { date: isolate(issued.date, language), id: isolate(id, language) })}
                     </p>
                 )}
                 <button

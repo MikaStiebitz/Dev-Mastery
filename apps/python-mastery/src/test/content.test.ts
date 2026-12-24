@@ -1,11 +1,18 @@
-import { gradeSubmission, type Gradable } from "@mastery/python-engine";
+import { localize } from "@mastery/i18n/text";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { gradeSubmission, stripComments, type Gradable } from "@mastery/python-engine";
 import { createNodeRunner } from "@mastery/python-engine/node";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { ADVANCED_CASES, ADVANCED_EXAM_CASES } from "~/content/cases/advanced";
 import { BEGINNER_CASES, BEGINNER_EXAM_CASES } from "~/content/cases/beginner";
 import { PRO_CASES, PRO_EXAM_CASES } from "~/content/cases/pro";
-import { COURSE_EXAMS, COURSE_IDS, COURSE_LEVELS, type CaseMap, type CourseId } from "~/content";
+import { COURSE_EXAMS, COURSE_IDS, COURSE_LEVELS, type CaseMap, type CourseId, type Localized } from "~/content";
+import { PYTHON_PLACEMENT_QUIZ } from "~/content/placementQuiz";
+import { PLAYGROUND_STARTER } from "~/content/playground";
+import { programText, type Program } from "~/content/program";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 
 /**
  * Every level and exam task runs for real: the reference solution passes its own tests, the starter
@@ -23,7 +30,32 @@ const CASES: Record<CourseId, { levels: CaseMap; exam: CaseMap }> = {
     pro: { levels: PRO_CASES, exam: PRO_EXAM_CASES },
 };
 
-const filled = (text: { en: string; de: string }) => text.en.trim().length > 0 && text.de.trim().length > 0;
+const CODES = LANGUAGES.map(language => language.code);
+const filled = (text: Localized) => CODES.every(language => localize(text, language).trim().length > 0);
+
+/** The code of a lesson's blocks, without its comments and with every string emptied to its `{fields}`. */
+const lessonCode = (lesson: string): string[] =>
+    [...lesson.matchAll(/```python\n([\s\S]*?)```/g)].map(([, block]) =>
+        stripComments(block!)
+            .replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, text =>
+                `"${(text.match(/\{[^}]*\}/g) ?? []).join("")}"`,
+            )
+            .replace(/[ \t]+$/gm, ""),
+    );
+
+/** A program without its comment lines: what must be the same in every language. */
+const codeLines = (program: string) => program.split("\n").map(line => (/^\s*#/.test(line) ? "#" : line));
+
+function checkStarter(starter: Program, id: string) {
+    const english = codeLines(programText(starter, "en"));
+    for (const language of CODES) {
+        const program = programText(starter, language);
+        expect(codeLines(program), `${id} starter in ${language}`).toEqual(english);
+        expect(program, `${id} starter in ${language} shows no markup`).not.toContain("`");
+    }
+}
+
+beforeAll(() => loadCatalogs(catalogs));
 
 function checkTests(item: Gradable) {
     expect(item.tests.length, "at least three tests").toBeGreaterThanOrEqual(3);
@@ -51,6 +83,28 @@ describe("all courses together", () => {
     });
 });
 
+describe("the playground's first program", () => {
+    it.each(CODES)("greets a person in %s", async language => {
+        const outcome = await run({ code: programText(PLAYGROUND_STARTER, language), stdin: ["Ada"] });
+        expect(outcome.error).toBeUndefined();
+        const lines = (outcome.output ?? "").trimEnd().split("\n");
+        expect(lines).toHaveLength(3);
+        for (const [index, line] of lines.entries()) {
+            expect(line).toMatch(new RegExp(`^${index + 1}: `));
+            expect(line).toContain("Ada");
+        }
+    });
+});
+
+describe("the placement quiz", () => {
+    it.each(CODES)("offers options that read differently in %s", language => {
+        for (const question of PYTHON_PLACEMENT_QUIZ) {
+            const options = question.options.map(option => localize(option, language).trim().toLocaleLowerCase(language));
+            expect(new Set(options).size, question.id).toBe(options.length);
+        }
+    });
+});
+
 for (const course of COURSE_IDS) {
     describe(`${course} course content`, () => {
         const levels = COURSE_LEVELS[course];
@@ -61,7 +115,7 @@ for (const course of COURSE_IDS) {
             expect(exam.length).toBeGreaterThanOrEqual(5);
         });
 
-        it("uses unique slug ids and texts in both languages", () => {
+        it("uses unique slug ids and texts in every language", () => {
             const ids = [...levels.map(level => level.id), ...exam.map(task => task.id)];
             expect(new Set(ids).size).toBe(ids.length);
             for (const level of levels) {
@@ -76,6 +130,21 @@ for (const course of COURSE_IDS) {
                 expect(filled(task.title), `${task.id} title`).toBe(true);
                 expect(filled(task.task), `${task.id} task`).toBe(true);
                 expect(task.points).toBeGreaterThan(0);
+            }
+        });
+
+        it("starts from the same code in every language: only the words of the comments change", () => {
+            for (const item of [...levels, ...exam]) checkStarter(item.starter, item.id);
+        });
+
+        it("shows the same code in every language's lesson, apart from comments and words in strings", () => {
+            for (const level of levels) {
+                const english = lessonCode(level.lesson.en);
+                for (const language of CODES) {
+                    expect(lessonCode(localize(level.lesson, language)), `${level.id} lesson in ${language}`).toEqual(
+                        english,
+                    );
+                }
             }
         });
 
@@ -98,7 +167,7 @@ for (const course of COURSE_IDS) {
                 const solved = await gradeSubmission(run, level, level.solution);
                 expect(solved.tests.filter(test => !test.passed), "solution").toEqual([]);
                 expect(solved.rules.every(rule => rule.passed), "solution meets its rules").toBe(true);
-                const started = await gradeSubmission(run, level, level.starter);
+                const started = await gradeSubmission(run, level, programText(level.starter, "en"));
                 expect(started.passed, "the starter must not already pass").toBe(false);
             });
 
@@ -116,7 +185,7 @@ for (const course of COURSE_IDS) {
             it("is solved by its solution and not by its starter", async () => {
                 const solved = await gradeSubmission(run, task, task.solution);
                 expect(solved.tests.filter(test => !test.passed), "solution").toEqual([]);
-                const started = await gradeSubmission(run, task, task.starter);
+                const started = await gradeSubmission(run, task, programText(task.starter, "en"));
                 expect(started.passed, "the starter must not already pass").toBe(false);
             });
 

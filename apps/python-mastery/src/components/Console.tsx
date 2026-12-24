@@ -3,41 +3,66 @@
 import type { PythonError, RunOutcome } from "@mastery/python-engine";
 import { AlertTriangle, Hourglass, RotateCw, WifiOff } from "lucide-react";
 
-import { useI18n } from "~/contexts/LanguageContext";
+import { useI18n, type Translate } from "~/contexts/LanguageContext";
+import { isolate } from "~/lib/bidi";
 import { retryPython, type PythonState } from "~/lib/engine";
 
 /** `NameError: name 'x' is not defined (line 3)`; an error without a message is just its type. */
-export function errorText(error: PythonError, line: string): string {
-    return `${error.type}${error.message ? `: ${error.message}` : ""}${error.line ? ` (${line})` : ""}`;
+export function errorText(error: PythonError, t: Translate, language: string): string {
+    const head = isolate(`${error.type}${error.message ? `: ${error.message}` : ""}`, language);
+    return error.line ? `${head} (${t("console.line", { line: String(error.line) })})` : head;
+}
+
+/** A digit, comma or joint of a Persian or Hindi keyboard, which Python refuses outside a string. */
+const OTHER_KEYBOARD = /^invalid (?:non-printable )?character .*\(?U\+(?:06|09|200[CD])/;
+
+/**
+ * A plain sentence for the errors that Python's own words do not explain: `input()` with nothing left
+ * to read is about this page, and a comma of another keyboard looks right to the person who typed it.
+ */
+export function errorHint(error: PythonError, t: Translate, eofHint: string): string | null {
+    if (error.type === "EOFError") return eofHint;
+    return error.type === "SyntaxError" && OTHER_KEYBOARD.test(error.message) ? t("console.keyboardHint") : null;
 }
 
 /**
  * An error as the learner should read it: type, message and line, then the calls that led there when
- * it happened inside a function (what Python's traceback lists), and a plain sentence for the one
- * error that is about this page rather than about Python: `input()` with nothing left to read.
+ * it happened inside a function (what Python's traceback lists), and the hint when there is one. What
+ * Python says stays English; the words around it are texts.
  */
 export function ErrorReport({ error, eofHint }: { error: PythonError; eofHint: string }) {
-    const { t } = useI18n();
-    const line = (value: number) => t("console.line", { line: value });
+    const { t, language } = useI18n();
+    const hint = errorHint(error, t, eofHint);
     return (
         <>
-            <span className="block">{errorText(error, error.line ? line(error.line) : "")}</span>
+            <span dir="auto" className="block">
+                {errorText(error, t, language)}
+            </span>
             {error.trace && (
-                <span className="text-gm-ink-dim mt-1 block">
+                <span dir="auto" className="text-gm-ink-dim mt-1 block">
                     {t("console.trace")}
                     {error.trace.map((frame, index) => (
                         <span key={index} className="block ps-3">
                             {frame.line === null
                                 ? t("console.traceSkipped", { count: frame.count ?? 0 })
-                                : `${line(frame.line)}${frame.name ? `, ${t("console.traceIn", { name: frame.name })}` : ""}${
-                                      frame.count && frame.count > 1 ? ` (×${frame.count})` : ""
+                                : `${
+                                      frame.name
+                                          ? t("console.traceIn", {
+                                                line: String(frame.line),
+                                                name: isolate(`${frame.name}()`, language),
+                                            })
+                                          : t("console.line", { line: String(frame.line) })
+                                  }${
+                                      frame.count && frame.count > 1 ? ` ${isolate(`(×${frame.count})`, language)}` : ""
                                   }`}
                         </span>
                     ))}
                 </span>
             )}
-            {error.type === "EOFError" && (
-                <span className="text-gm-ink-soft mt-1 block [font-family:var(--font-sans)]">{eofHint}</span>
+            {hint && (
+                <span dir="auto" className="text-gm-ink-soft mt-1 block [font-family:var(--font-sans)]">
+                    {hint}
+                </span>
             )}
         </>
     );
@@ -112,7 +137,7 @@ export function Console({
                     {outcome.result !== undefined && (
                         <p className="py-console text-gm-lime mt-1">
                             <span className="text-gm-ink-dim">{t("console.result")} </span>
-                            {outcome.result}
+                            <bdi dir="ltr">{outcome.result}</bdi>
                         </p>
                     )}
                     {outcome.error && (

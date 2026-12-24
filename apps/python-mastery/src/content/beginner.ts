@@ -1,3 +1,5 @@
+import { L, m, same } from "@mastery/i18n/text";
+
 import type { PythonLevel } from "./types";
 
 /**
@@ -16,13 +18,13 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Print the text `Hello, Python!` on one line.",
             de: "Gib den Text `Hello, Python!` in einer Zeile aus.",
         },
-        starter: "# Print the greeting\n",
+        starter: m`# ${L("Print the greeting", "Gib die Begrüßung aus")}\n`,
         solution: 'print("Hello, Python!")',
         // The same output every time: the hidden test only guards against an answer that is not a program at all.
         tests: [{}, { hidden: true, stdin: ["ignored"] }, { hidden: true, setup: "x = 1" }],
         hint: {
-            en: "Put the text between quotes inside the parentheses of print().",
-            de: "Setze den Text in Anführungszeichen in die Klammern von print().",
+            en: "Put the text between quotes inside the parentheses of `print()`.",
+            de: "Setze den Text in Anführungszeichen in die Klammern von `print()`.",
         },
     },
     {
@@ -36,7 +38,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The variables `a` and `b` already exist. Swap their values, so that `a` holds the old value of `b` and `b` the old value of `a`.",
             de: "Die Variablen `a` und `b` gibt es schon. Vertausche ihre Werte, sodass `a` den alten Wert von `b` hält und `b` den alten Wert von `a`.",
         },
-        starter: `# a and b already exist with some values.\n# Swap them. Do not print anything.\n`,
+        starter: m`# ${L("`a` and `b` already exist with some values.", "`a` und `b` gibt es schon, mit irgendwelchen Werten.")}\n# ${L("Swap them. Do not print anything.", "Vertausche sie. Gib nichts aus.")}\n`,
         solution: `temp = a\na = b\nb = temp`,
         tests: [
             { setup: "a = 1\nb = 2", call: "(a, b)" },
@@ -61,7 +63,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The variable `total_seconds` exists. Print the hours, the minutes and the seconds it consists of, each on its own line (3725 seconds are 1 hour, 2 minutes and 5 seconds).",
             de: "Die Variable `total_seconds` gibt es schon. Gib die Stunden, die Minuten und die Sekunden aus, aus denen sie besteht, jeweils in einer eigenen Zeile (3725 Sekunden sind 1 Stunde, 2 Minuten und 5 Sekunden).",
         },
-        starter: `# total_seconds already exists.\n# Print hours, minutes and seconds, one per line.\nhours = total_seconds // 3600\n`,
+        starter: m`# ${L("`total_seconds` already exists.", "`total_seconds` gibt es schon.")}\n# ${L("Print hours, minutes and seconds, one per line.", "Gib Stunden, Minuten und Sekunden aus, je eine Zeile.")}\nhours = total_seconds // 3600\n`,
         solution: `hours = total_seconds // 3600\nminutes = total_seconds % 3600 // 60\nseconds = total_seconds % 60\nprint(hours)\nprint(minutes)\nprint(seconds)`,
         tests: [
             { setup: "total_seconds = 3725" },
@@ -87,7 +89,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The variables `name` (text) and `age` (number) exist. Print two lines: `Hello, <name>!` and `<name> has <n> letters and is <age> years old.` where `<n>` is the length of the name.",
             de: "Die Variablen `name` (Text) und `age` (Zahl) gibt es schon. Gib zwei Zeilen aus: `Hello, <name>!` und `<name> has <n> letters and is <age> years old.`, wobei `<n>` die Länge des Namens ist.",
         },
-        starter: `# name and age already exist.\n# Line 1: Hello, <name>!\n# Line 2: <name> has <n> letters and is <age> years old.\nprint(f"Hello, {name}!")\n`,
+        starter: m`# ${L("`name` and `age` already exist.", "`name` und `age` gibt es schon.")}\n# ${L("Line 1: `Hello, <name>!`", "Zeile 1: `Hello, <name>!`")}\n# ${L("Line 2: `<name> has <n> letters and is <age> years old.`", "Zeile 2: `<name> has <n> letters and is <age> years old.`")}\nprint(f"Hello, {name}!")\n`,
         solution: `print(f"Hello, {name}!")\nprint(f"{name} has {len(name)} letters and is {age} years old.")`,
         tests: [
             { setup: "name = 'Ada'\nage = 36" },
@@ -112,7 +114,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a name, then a price (a decimal like `2.5`), then a quantity (a whole number), each on its own line. Print `<name>: <price * quantity>`, for example `Tea: 10.0`.",
             de: "Lies einen Namen, dann einen Preis (eine Dezimalzahl wie `2.5`) und dann eine Menge (eine ganze Zahl), jeweils in einer eigenen Zeile. Gib `<Name>: <Preis * Menge>` aus, zum Beispiel `Tea: 10.0`.",
         },
-        starter: `# Read name, price and quantity (one line each), then print "<name>: <price * quantity>".\nname = input()\n`,
+        starter: m`# ${L('Read name, price and quantity (one line each), then print "<name>: <price * quantity>".', 'Lies Name, Preis und Menge (je eine Zeile) und gib dann "<Name>: <Preis * Menge>" aus.')}\nname = input()\n`,
         solution: `name = input()\nprice = float(input())\nquantity = int(input())\nprint(f"{name}: {price * quantity}")`,
         tests: [
             { stdin: ["Tea", "2.5", "4"] },
@@ -137,7 +139,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The variables `a` and `b` exist. Print three lines: whether `a` is greater than `b`, whether `a` equals `b`, and whether `a` is less than or equal to `b`.",
             de: "Die Variablen `a` und `b` gibt es schon. Gib drei Zeilen aus: ob `a` größer als `b` ist, ob `a` gleich `b` ist und ob `a` kleiner oder gleich `b` ist.",
         },
-        starter: `# a and b already exist.\n# Print: a > b, a == b, and "a is less than or equal to b".\nprint(a > b)\n`,
+        starter: m`# ${L("`a` and `b` already exist.", "`a` und `b` gibt es schon.")}\n# ${L('Print: `a > b`, `a == b`, and "`a` is less than or equal to `b`".', 'Gib aus: `a > b`, `a == b` und "`a` ist kleiner oder gleich `b`".')}\nprint(a > b)\n`,
         solution: `print(a > b)\nprint(a == b)\nprint(a <= b)`,
         tests: [
             { setup: "a = 3\nb = 5" },
@@ -162,7 +164,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a whole number and print `even` if it is even, otherwise `odd`.",
             de: "Lies eine ganze Zahl und gib `even` aus, wenn sie gerade ist, sonst `odd`.",
         },
-        starter: `# Read a whole number. Print "even" or "odd".\nn = int(input())\n`,
+        starter: m`# ${L('Read a whole number. Print `"even"` or `"odd"`.', 'Lies eine ganze Zahl. Gib `"even"` oder `"odd"` aus.')}\nn = int(input())\n`,
         solution: `n = int(input())\nif n % 2 == 0:\n    print("even")\nelse:\n    print("odd")`,
         tests: [
             { stdin: ["4"] },
@@ -187,7 +189,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a score from 0 to 100 and print its grade: `A` from 90, `B` from 80, `C` from 70, `D` from 60, otherwise `F`.",
             de: "Lies eine Punktzahl von 0 bis 100 und gib die Note aus: `A` ab 90, `B` ab 80, `C` ab 70, `D` ab 60, sonst `F`.",
         },
-        starter: `# Read a score and print its grade: A (90+), B (80+), C (70+), D (60+), else F.\nscore = int(input())\nif score >= 90:\n    print("A")\n`,
+        starter: m`# ${L("Read a score and print its grade: `A` (90+), `B` (80+), `C` (70+), `D` (60+), else `F`.", "Lies eine Punktzahl und gib die Note aus: `A` (90+), `B` (80+), `C` (70+), `D` (60+), sonst `F`.")}\nscore = int(input())\nif score >= 90:\n    print("A")\n`,
         solution: `score = int(input())\nif score >= 90:\n    print("A")\nelif score >= 80:\n    print("B")\nelif score >= 70:\n    print("C")\nelif score >= 60:\n    print("D")\nelse:\n    print("F")`,
         tests: [
             { stdin: ["95"] },
@@ -204,7 +206,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
     },
     {
         id: "logic-operators",
-        title: { en: "and, or, not, in", de: "and, or, not, in" },
+        title: same("and, or, not, in"),
         lesson: {
             en: "`and`, `or` and `not` combine conditions. `a and b` needs both to be true, `a or b` needs at least one, `not a` flips the answer. `in` asks whether something is contained in a string (or, later, in a list):\n\n```python\nage = 15\nprint(age >= 13 and age < 20)   # True\nprint(age < 6 or age > 65)      # False\nprint(not age == 15)            # False\nprint('a' in 'banana')          # True\n```\n\nWhen you mix `and` with `or`, use brackets to make the order clear: `a and (b or c)`.",
             de: "`and`, `or` und `not` verknüpfen Bedingungen. `a and b` braucht beide wahr, `a or b` mindestens eine, `not a` dreht das Ergebnis um. `in` fragt, ob etwas in einem String (oder später in einer Liste) enthalten ist:\n\n```python\nage = 15\nprint(age >= 13 and age < 20)   # True\nprint(age < 6 or age > 65)      # False\nprint(not age == 15)            # False\nprint('a' in 'banana')          # True\n```\n\nWenn du `and` mit `or` mischst, setze Klammern, damit die Reihenfolge klar ist: `a and (b or c)`.",
@@ -213,7 +215,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a year and print `leap` if it is a leap year, otherwise `common`. A year is a leap year if it is divisible by 4, but not by 100, unless it is also divisible by 400 (2000 was a leap year, 1900 was not).",
             de: "Lies ein Jahr und gib `leap` aus, wenn es ein Schaltjahr ist, sonst `common`. Ein Jahr ist ein Schaltjahr, wenn es durch 4 teilbar ist, aber nicht durch 100, es sei denn, es ist auch durch 400 teilbar (2000 war ein Schaltjahr, 1900 nicht).",
         },
-        starter: `# Read a year. Print "leap" or "common".\nyear = int(input())\nif year % 4 == 0:\n    print("leap")\nelse:\n    print("common")\n`,
+        starter: m`# ${L('Read a year. Print `"leap"` or `"common"`.', 'Lies ein Jahr. Gib `"leap"` oder `"common"` aus.')}\nyear = int(input())\nif year % 4 == 0:\n    print("leap")\nelse:\n    print("common")\n`,
         solution: `year = int(input())\nif year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):\n    print("leap")\nelse:\n    print("common")`,
         tests: [
             { stdin: ["2024"] },
@@ -238,7 +240,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a whole number `n` and count down with a `while` loop: print n, n-1, ... down to 1, one per line, then print `Liftoff!`. If n is 0 or less, print only `Liftoff!`.",
             de: "Lies eine ganze Zahl `n` und zähle mit einer `while`-Schleife herunter: Gib n, n-1, ... bis 1 aus, je eine pro Zeile, und danach `Liftoff!`. Ist n gleich 0 oder kleiner, gib nur `Liftoff!` aus.",
         },
-        starter: `# Count down from n to 1 with a while loop, then print "Liftoff!".\nn = int(input())\n`,
+        starter: m`# ${L('Count down from `n` to 1 with a `while` loop, then print `"Liftoff!"`.', 'Zähle mit einer `while`-Schleife von `n` bis 1 herunter und gib dann `"Liftoff!"` aus.')}\nn = int(input())\n`,
         solution: `n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1\nprint("Liftoff!")`,
         tests: [
             { stdin: ["3"] },
@@ -250,7 +252,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         rules: [
             {
                 pattern: "\\bwhile\\b",
-                message: { en: "Use a while loop for the countdown.", de: "Benutze eine while-Schleife für den Countdown." },
+                message: { en: "Use a `while` loop for the countdown.", de: "Benutze eine `while`-Schleife für den Countdown." },
             },
         ],
         hint: {
@@ -269,7 +271,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a whole number `n` and, with a `for` loop, add up all whole numbers from 1 to n, including n. Print the sum. For n = 4 that is 1 + 2 + 3 + 4 = 10, for n = 0 it is 0.",
             de: "Lies eine ganze Zahl `n` und addiere mit einer `for`-Schleife alle ganzen Zahlen von 1 bis n, n eingeschlossen. Gib die Summe aus. Für n = 4 sind das 1 + 2 + 3 + 4 = 10, für n = 0 ist es 0.",
         },
-        starter: `# Print 1 + 2 + ... + n\nn = int(input())\ntotal = 0\n`,
+        starter: m`# ${L("Print `1 + 2 + ... + n`", "Gib `1 + 2 + ... + n` aus")}\nn = int(input())\ntotal = 0\n`,
         solution: `n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)`,
         tests: [
             { stdin: ["4"] },
@@ -281,12 +283,12 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         rules: [
             {
                 pattern: "\\bfor\\b",
-                message: { en: "Use a for loop to add the numbers up.", de: "Addiere die Zahlen mit einer for-Schleife auf." },
+                message: { en: "Use a `for` loop to add the numbers up.", de: "Addiere die Zahlen mit einer `for`-Schleife auf." },
             },
         ],
         hint: {
-            en: "`range(1, n + 1)` includes n. Add each `i` to `total` and print `total` after the loop.",
-            de: "`range(1, n + 1)` schließt n ein. Addiere jedes `i` zu `total` und gib `total` nach der Schleife aus.",
+            en: "`range(1, n + 1)` includes `n`. Add each `i` to `total` and print `total` after the loop.",
+            de: "`range(1, n + 1)` schließt `n` ein. Addiere jedes `i` zu `total` und gib `total` nach der Schleife aus.",
         },
     },
     {
@@ -300,7 +302,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The list `scores` exists and has at least one item. Add the number 100 to its end, then print the first item, the last item and the length of the list, each on its own line.",
             de: "Die Liste `scores` gibt es schon, sie hat mindestens ein Element. Hänge die Zahl 100 hinten an und gib dann das erste Element, das letzte Element und die Länge der Liste aus, jeweils in einer eigenen Zeile.",
         },
-        starter: `# scores already exists.\n# Add 100 at the end, then print the first item, the last item and the length.\n`,
+        starter: m`# ${L("`scores` already exists.", "`scores` gibt es schon.")}\n# ${L("Add 100 at the end, then print the first item, the last item and the length.", "Hänge 100 hinten an und gib dann das erste Element, das letzte Element und die Länge aus.")}\n`,
         solution: `scores.append(100)\nprint(scores[0])\nprint(scores[-1])\nprint(len(scores))`,
         tests: [
             { setup: "scores = [70, 85, 90]" },
@@ -325,7 +327,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The list `numbers` exists and has at least three items. Print a list of its three smallest items in ascending order, for example `[1, 2, 3]`.",
             de: "Die Liste `numbers` gibt es schon, sie hat mindestens drei Elemente. Gib eine Liste mit den drei kleinsten Elementen in aufsteigender Reihenfolge aus, zum Beispiel `[1, 2, 3]`.",
         },
-        starter: `# numbers already exists.\n# Print the three smallest items as a list.\n`,
+        starter: m`# ${L("`numbers` already exists.", "`numbers` gibt es schon.")}\n# ${L("Print the three smallest items as a list.", "Gib die drei kleinsten Elemente als Liste aus.")}\n`,
         solution: `numbers.sort()\nprint(numbers[:3])`,
         tests: [
             { setup: "numbers = [5, 1, 4, 2, 3]" },
@@ -350,7 +352,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The list `prices` (numbers, at least one item) exists. With a `for` loop, print the sum of all prices, and on the next line the largest price. The built-in shortcuts for this are not allowed.",
             de: "Die Liste `prices` (Zahlen, mindestens ein Element) gibt es schon. Gib mit einer `for`-Schleife die Summe aller Preise aus und in der nächsten Zeile den größten Preis. Die eingebauten Abkürzungen dafür sind nicht erlaubt.",
         },
-        starter: `# prices already exists. Use a for loop: print the sum, then the largest price.\ntotal = 0\nbest = prices[0]\n`,
+        starter: m`# ${L("`prices` already exists. Use a `for` loop: print the sum, then the largest price.", "`prices` gibt es schon. Benutze eine `for`-Schleife: Gib die Summe aus, dann den größten Preis.")}\ntotal = 0\nbest = prices[0]\n`,
         solution: `total = 0\nbest = prices[0]\nfor price in prices:\n    total += price\n    if price > best:\n        best = price\nprint(total)\nprint(best)`,
         tests: [
             { setup: "prices = [3, 5, 8]" },
@@ -362,14 +364,14 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
         rules: [
             {
                 pattern: "\\bfor\\b",
-                message: { en: "Use a for loop.", de: "Benutze eine for-Schleife." },
+                message: { en: "Use a `for` loop.", de: "Benutze eine `for`-Schleife." },
             },
             {
                 pattern: "\\b(sum|max|min)\\s*\\(",
                 mode: "forbid",
                 message: {
-                    en: "Do it by hand: no sum(), max() or min().",
-                    de: "Mach es von Hand: kein sum(), max() oder min().",
+                    en: "Do it by hand: no `sum()`, `max()` or `min()`.",
+                    de: "Mach es von Hand: kein `sum()`, `max()` oder `min()`.",
                 },
             },
         ],
@@ -380,7 +382,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
     },
     {
         id: "fizzbuzz",
-        title: { en: "FizzBuzz", de: "FizzBuzz" },
+        title: same("FizzBuzz"),
         lesson: {
             en: "Loops and conditions work together: a `for` loop goes through the numbers and an `if`/`elif` chain decides what to print for each one. When one case is a combination of two others, test the combined case **first**:\n\n```python\nfor i in range(1, 7):\n    if i % 6 == 0:\n        print('both')\n    elif i % 2 == 0:\n        print('even')\n    elif i % 3 == 0:\n        print('three')\n    else:\n        print(i)\n```\n\nIf `i % 2 == 0` came first, 6 would be printed as `even` and the `both` branch could never run.",
             de: "Schleifen und Bedingungen arbeiten zusammen: Eine `for`-Schleife läuft durch die Zahlen, und eine `if`/`elif`-Kette entscheidet, was für jede ausgegeben wird. Ist ein Fall die Kombination zweier anderer, prüfe den kombinierten Fall **zuerst**:\n\n```python\nfor i in range(1, 7):\n    if i % 6 == 0:\n        print('beide')\n    elif i % 2 == 0:\n        print('gerade')\n    elif i % 3 == 0:\n        print('drei')\n    else:\n        print(i)\n```\n\nStünde `i % 2 == 0` zuerst, würde 6 als `gerade` ausgegeben, und der Zweig `beide` könnte nie laufen.",
@@ -389,7 +391,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read a whole number `n` and print the numbers from 1 to n, one per line. Print `Fizz` instead of multiples of 3, `Buzz` instead of multiples of 5 and `FizzBuzz` instead of multiples of both.",
             de: "Lies eine ganze Zahl `n` und gib die Zahlen von 1 bis n aus, je eine pro Zeile. Gib statt Vielfachen von 3 `Fizz` aus, statt Vielfachen von 5 `Buzz` und statt Vielfachen von beiden `FizzBuzz`.",
         },
-        starter: `# Print 1..n, but Fizz for multiples of 3, Buzz for 5, FizzBuzz for both.\nn = int(input())\nfor i in range(1, n + 1):\n    print(i)\n`,
+        starter: m`# ${L("Print `1..n`, but `Fizz` for multiples of 3, `Buzz` for 5, `FizzBuzz` for both.", "Gib `1..n` aus, aber `Fizz` bei Vielfachen von 3, `Buzz` bei 5 und `FizzBuzz` bei beiden.")}\nn = int(input())\nfor i in range(1, n + 1):\n    print(i)\n`,
         solution: `n = int(input())\nfor i in range(1, n + 1):\n    if i % 15 == 0:\n        print("FizzBuzz")\n    elif i % 3 == 0:\n        print("Fizz")\n    elif i % 5 == 0:\n        print("Buzz")\n    else:\n        print(i)`,
         tests: [
             { stdin: ["7"] },
@@ -414,7 +416,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read one line of text and print three lines: the text without spaces at both ends, in upper case; the number of words in it; and the words joined with `-`.",
             de: "Lies eine Textzeile und gib drei Zeilen aus: den Text ohne Leerzeichen an beiden Enden in Großbuchstaben; die Anzahl der Wörter; und die Wörter, mit `-` verbunden.",
         },
-        starter: `# Read a line. Print: 1) stripped and upper case, 2) number of words, 3) words joined with "-".\ntext = input()\n`,
+        starter: m`# ${L('Read a line. Print: 1) stripped and upper case, 2) number of words, 3) words joined with `"-"`.', 'Lies eine Zeile. Gib aus: 1) ohne Leerzeichen am Rand, in Großbuchstaben, 2) Anzahl der Wörter, 3) Wörter mit `"-"` verbunden.')}\ntext = input()\n`,
         solution: `text = input()\nprint(text.strip().upper())\nwords = text.split()\nprint(len(words))\nprint("-".join(words))`,
         tests: [
             { stdin: ["  hello big world  "] },
@@ -439,7 +441,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "The dictionary `stock` maps item names to quantities. Read an item name and then a whole number `n`, each on its own line. Add `n` to that item's quantity (an item that is not in `stock` yet starts at `n`) and print the new quantity.",
             de: "Das Dictionary `stock` ordnet Artikelnamen Mengen zu. Lies einen Artikelnamen und dann eine ganze Zahl `n`, jeweils in einer eigenen Zeile. Addiere `n` zur Menge dieses Artikels (ein Artikel, der noch nicht in `stock` steht, beginnt bei `n`) und gib die neue Menge aus.",
         },
-        starter: `# stock already exists, e.g. {"apple": 3}.\n# Read an item and a number n, add n to the item's quantity, print the new quantity.\nitem = input()\nn = int(input())\n`,
+        starter: m`# ${L('`stock` already exists, e.g. `{"apple": 3}`.', '`stock` gibt es schon, z. B. `{"apple": 3}`.')}\n# ${L("Read an item and a number `n`, add `n` to the item's quantity, print the new quantity.", "Lies einen Artikel und eine Zahl `n`, addiere `n` zur Menge des Artikels und gib die neue Menge aus.")}\nitem = input()\nn = int(input())\n`,
         solution: `item = input()\nn = int(input())\nif item in stock:\n    stock[item] = stock[item] + n\nelse:\n    stock[item] = n\nprint(stock[item])`,
         tests: [
             { setup: "stock = {'apple': 3, 'pear': 0}", stdin: ["apple", "4"] },
@@ -466,7 +468,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Write a function `bigger(a, b)` that returns the larger of two numbers (if they are equal, return that number). It must return the value, not print it, and the built-in `max()` is not allowed.",
             de: "Schreibe eine Funktion `bigger(a, b)`, die die größere von zwei Zahlen zurückgibt (sind sie gleich, gib diese Zahl zurück). Sie muss den Wert zurückgeben, nicht ausgeben, und das eingebaute `max()` ist nicht erlaubt.",
         },
-        starter: `# Write bigger(a, b): return the larger of the two numbers.\ndef bigger(a, b):\n    pass\n`,
+        starter: m`# ${L("Write `bigger(a, b)`: return the larger of the two numbers.", "Schreibe `bigger(a, b)`: Gib die größere der beiden Zahlen zurück.")}\ndef bigger(a, b):\n    pass\n`,
         solution: `def bigger(a, b):\n    if a >= b:\n        return a\n    return b`,
         tests: [
             { call: "bigger(3, 8)" },
@@ -480,7 +482,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             {
                 pattern: "\\bmax\\s*\\(",
                 mode: "forbid",
-                message: { en: "Write the comparison yourself: no max().", de: "Schreibe den Vergleich selbst: kein max()." },
+                message: { en: "Write the comparison yourself: no `max()`.", de: "Schreibe den Vergleich selbst: kein `max()`." },
             },
         ],
         hint: {
@@ -499,7 +501,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Write a function `divide(a, b=2)` that returns two values: the whole-number quotient `a // b` and the remainder `a % b`, in this order. If `b` is left out, it is 2.",
             de: "Schreibe eine Funktion `divide(a, b=2)`, die zwei Werte zurückgibt: den ganzzahligen Quotienten `a // b` und den Rest `a % b`, in dieser Reihenfolge. Fehlt `b`, ist es 2.",
         },
-        starter: `# Write divide(a, b=2): return the quotient and the remainder.\ndef divide(a, b=2):\n    pass\n`,
+        starter: m`# ${L("Write `divide(a, b=2)`: return the quotient and the remainder.", "Schreibe `divide(a, b=2)`: Gib den Quotienten und den Rest zurück.")}\ndef divide(a, b=2):\n    pass\n`,
         solution: `def divide(a, b=2):\n    return a // b, a % b`,
         tests: [
             { call: "divide(17, 5)" },
@@ -525,7 +527,7 @@ export const BEGINNER_LEVELS: readonly PythonLevel[] = [
             en: "Read one line of text. Count how often each word occurs, ignoring upper and lower case, and print one line `word: count` for every distinct word, in order of first appearance. An empty line prints nothing.",
             de: "Lies eine Textzeile. Zähle, wie oft jedes Wort vorkommt, ohne Groß- und Kleinschreibung zu beachten, und gib für jedes verschiedene Wort eine Zeile `Wort: Anzahl` aus, in der Reihenfolge des ersten Auftretens. Eine leere Zeile gibt nichts aus.",
         },
-        starter: `# Read a line, count its words (ignoring case), print "word: count" per word.\ntext = input()\nwords = text.lower().split()\ncounts = {}\n`,
+        starter: m`# ${L('Read a line, count its words (ignoring case), print "word: count" per word.', 'Lies eine Zeile, zähle ihre Wörter (ohne auf Groß- und Kleinschreibung zu achten) und gib pro Wort "Wort: Anzahl" aus.')}\ntext = input()\nwords = text.lower().split()\ncounts = {}\n`,
         solution: `text = input()\nwords = text.lower().split()\ncounts = {}\nfor word in words:\n    if word in counts:\n        counts[word] += 1\n    else:\n        counts[word] = 1\nfor word in counts:\n    print(f"{word}: {counts[word]}")`,
         tests: [
             { stdin: ["the cat and the hat"] },

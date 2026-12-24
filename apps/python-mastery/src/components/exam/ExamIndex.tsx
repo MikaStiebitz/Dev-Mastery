@@ -37,7 +37,7 @@ export function ExamIndex() {
                                 <div className="gm-panel flex flex-wrap items-center gap-4 p-4 sm:p-5">
                                     <GraduationCap className="text-gm-cyan h-8 w-8 shrink-0" aria-hidden="true" />
                                     <div className="min-w-0 flex-1">
-                                        <h2 className="font-display text-gm-ink text-lg">{localize(course.title, language)}</h2>
+                                        <h2 className="font-display text-gm-ink text-lg break-words hyphens-auto">{localize(course.title, language)}</h2>
                                         <p className="text-gm-ink-dim text-sm">
                                             {result
                                                 ? t("exam.best", { percent: result.percent, needed })
@@ -53,7 +53,7 @@ export function ExamIndex() {
                                     {complete || !hydrated ? (
                                         <Link href={`/exam/${course.id}/`} className="btn-arcade btn-arcade-lime btn-arcade-sm">
                                             {result ? t("exam.again") : t("exam.start")}
-                                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                         </Link>
                                     ) : (
                                         <p className="text-gm-ink-dim flex items-center gap-2 text-sm">

@@ -6,6 +6,7 @@ import { localize, type Localized } from "@mastery/i18n/text";
 import { useCallback } from "react";
 
 import { pythonApp } from "~/app.config";
+import { plainCode } from "~/lib/bidi";
 import { languageSet, type Language } from "~/lib/languages";
 import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
@@ -28,11 +29,15 @@ export type Translate = (key: TranslationKey, values?: Readonly<Record<string, s
 /**
  * The app's typed view of the shared runtime: `t` only accepts keys that exist, fills placeholders
  * (numbers in the active language's format), and `pick` reads a level text in the active language.
+ * An interface string is shown as plain characters: the backticks around its code go.
  */
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
     const t: Translate = useCallback(
-        (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
+        (key, values) => {
+            const text = plainCode(raw(key), language);
+            return values ? fillTemplate(text, values, language) : text;
+        },
         [raw, language],
     );
     const pick = useCallback((text: Localized) => localize(text, language), [language]);

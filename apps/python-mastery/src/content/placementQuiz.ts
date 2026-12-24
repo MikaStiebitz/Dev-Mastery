@@ -1,5 +1,7 @@
-import { L, same } from "@mastery/i18n/text";
+import { L, m, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
+
+import { codeText } from "./codeText";
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses. The
@@ -10,10 +12,15 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "range",
         tier: "beginner",
-        topic: L("range", "range"),
+        topic: same("range"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "list(range(1, 5))",
-        options: [same("[1, 2, 3, 4]"), same("[1, 2, 3, 4, 5]"), same("[0, 1, 2, 3, 4]"), same("[1, 5]")],
+        options: [
+            codeText("[1, 2, 3, 4]"),
+            codeText("[1, 2, 3, 4, 5]"),
+            codeText("[0, 1, 2, 3, 4]"),
+            codeText("[1, 5]"),
+        ],
         answer: 0,
     },
     {
@@ -31,16 +38,16 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Slicing", "Slicing"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "'Python'[1:4]",
-        options: [same("'yth'"), same("'Pyth'"), same("'ytho'"), same("'tho'")],
+        options: [codeText("'yth'"), codeText("'Pyth'"), codeText("'ytho'"), codeText("'tho'")],
         answer: 0,
     },
     {
         id: "input-type",
         tier: "beginner",
-        topic: L("input()", "input()"),
+        topic: codeText("input()"),
         prompt: L(
-            "The user types 42. What type does input() return?",
-            "Jemand tippt 42 ein. Welchen Typ liefert input()?",
+            m`The user types 42. What type does ${codeText("input()")} return?`,
+            m`Jemand tippt 42 ein. Welchen Typ liefert ${codeText("input()")}?`,
         ),
         options: [same("str"), same("int"), same("float"), L("Whatever fits the text", "Je nachdem, was passt")],
         answer: 0,
@@ -51,7 +58,7 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Dictionaries", "Dictionaries"),
         prompt: L("What does the last line give?", "Was ergibt die letzte Zeile?"),
         code: "ages = {'ana': 30}\nages.get('bob', 0)",
-        options: [same("0"), same("None"), same("KeyError"), same("'bob'")],
+        options: [same("0"), same("None"), same("KeyError"), codeText("'bob'")],
         answer: 0,
     },
     {
@@ -60,7 +67,7 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Comprehensions", "Comprehensions"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "[x * x for x in range(4) if x % 2 == 0]",
-        options: [same("[0, 4]"), same("[0, 1, 4, 9]"), same("[4]"), same("[1, 9]")],
+        options: [codeText("[0, 4]"), codeText("[0, 1, 4, 9]"), codeText("[4]"), codeText("[1, 9]")],
         answer: 0,
     },
     {
@@ -70,10 +77,10 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "sorted(['bb', 'a', 'ccc'], key=len, reverse=True)",
         options: [
-            same("['ccc', 'bb', 'a']"),
-            same("['a', 'bb', 'ccc']"),
-            same("['ccc', 'a', 'bb']"),
-            same("['bb', 'a', 'ccc']"),
+            codeText("['ccc', 'bb', 'a']"),
+            codeText("['a', 'bb', 'ccc']"),
+            codeText("['ccc', 'a', 'bb']"),
+            codeText("['bb', 'a', 'ccc']"),
         ],
         answer: 0,
     },
@@ -83,20 +90,20 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Sets", "Sets"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "{1, 2, 3} & {2, 3, 4}",
-        options: [same("{2, 3}"), same("{1, 2, 3, 4}"), same("{1, 4}"), same("{1}")],
+        options: [codeText("{2, 3}"), codeText("{1, 2, 3, 4}"), codeText("{1, 4}"), codeText("{1}")],
         answer: 0,
     },
     {
         id: "enumerate",
         tier: "advanced",
-        topic: L("enumerate", "enumerate"),
+        topic: same("enumerate"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "list(enumerate('ab'))",
         options: [
-            same("[(0, 'a'), (1, 'b')]"),
-            same("[('a', 0), ('b', 1)]"),
-            same("[(1, 'a'), (2, 'b')]"),
-            same("['0a', '1b']"),
+            codeText("[(0, 'a'), (1, 'b')]"),
+            codeText("[('a', 0), ('b', 1)]"),
+            codeText("[(1, 'a'), (2, 'b')]"),
+            codeText("['0a', '1b']"),
         ],
         answer: 0,
     },
@@ -116,9 +123,15 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         prompt: L("What do the two prints show?", "Was zeigen die beiden prints?"),
         code: "g = (n * 2 for n in range(3))\nprint(list(g))\nprint(list(g))",
         options: [
-            L("[0, 2, 4] and then []", "[0, 2, 4] und dann []"),
-            L("[0, 2, 4] twice", "Zweimal [0, 2, 4]"),
-            L("[] and then [0, 2, 4]", "[] und dann [0, 2, 4]"),
+            L(
+                m`${codeText("[0, 2, 4]")} and then ${codeText("[]")}`,
+                m`${codeText("[0, 2, 4]")} und dann ${codeText("[]")}`,
+            ),
+            L(m`${codeText("[0, 2, 4]")} twice`, m`Zweimal ${codeText("[0, 2, 4]")}`),
+            L(
+                m`${codeText("[]")} and then ${codeText("[0, 2, 4]")}`,
+                m`${codeText("[]")} und dann ${codeText("[0, 2, 4]")}`,
+            ),
             L("An error on the second print", "Einen Fehler beim zweiten print"),
         ],
         answer: 0,
@@ -137,22 +150,25 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Decorators", "Decorators"),
         prompt: L(
-            "Writing @timer above def f(): … is the same as…",
-            "@timer über def f(): … zu schreiben ist dasselbe wie …",
+            m`Writing ${codeText("@timer")} above ${codeText("def f(): …")} is the same as…`,
+            m`${codeText("@timer")} über ${codeText("def f(): …")} zu schreiben ist dasselbe wie …`,
         ),
-        options: [same("f = timer(f)"), same("timer = f(timer)"), same("f = timer"), same("f(timer)")],
+        options: [codeText("f = timer(f)"), codeText("timer = f(timer)"), codeText("f = timer"), codeText("f(timer)")],
         answer: 0,
     },
     {
         id: "dataclass",
         tier: "pro",
         topic: L("Dataclasses", "Dataclasses"),
-        prompt: L("What does a plain @dataclass write for you?", "Was schreibt ein einfaches @dataclass für dich?"),
+        prompt: L(
+            m`What does a plain ${codeText("@dataclass")} write for you?`,
+            m`Was schreibt ein einfaches ${codeText("@dataclass")} für dich?`,
+        ),
         options: [
-            same("__init__, __repr__, __eq__"),
+            codeText("__init__, __repr__, __eq__"),
             L("A database table", "Eine Datenbanktabelle"),
             L("Getters and setters", "Getter und Setter"),
-            L("Only __hash__", "Nur __hash__"),
+            L(m`Only ${codeText("__hash__")}`, m`Nur ${codeText("__hash__")}`),
         ],
         answer: 0,
     },
@@ -162,7 +178,7 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Default arguments", "Standardargumente"),
         prompt: L("What does the last line print?", "Was gibt die letzte Zeile aus?"),
         code: "def add(x, items=[]):\n    items.append(x)\n    return items\n\nadd(1)\nprint(add(2))",
-        options: [same("[1, 2]"), same("[2]"), same("[1]"), same("[2, 1]")],
+        options: [codeText("[1, 2]"), codeText("[2]"), codeText("[1]"), codeText("[2, 1]")],
         answer: 0,
     },
 ];

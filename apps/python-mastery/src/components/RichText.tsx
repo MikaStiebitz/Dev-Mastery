@@ -1,5 +1,7 @@
 import { Fragment } from "react";
 
+import { rightToLeftComment } from "~/lib/bidi";
+
 /**
  * Level text: paragraphs separated by a blank line, `inline code`, **bold**, "- " bullet lists and
  * fenced ```python blocks. Code shows as a chip (or a block) in the editor's type, so what the text
@@ -75,6 +77,26 @@ export function Inline({ text }: { text: string }) {
     );
 }
 
+/** The lines of a code block. The words of a Persian comment run from right to left, the code does not. */
+function CodeLines({ code }: { code: string }) {
+    return code.split("\n").map((line, index) => {
+        const words = rightToLeftComment(line);
+        return (
+            <Fragment key={index}>
+                {index > 0 && "\n"}
+                {words === null ? (
+                    line
+                ) : (
+                    <>
+                        {line.slice(0, words)}
+                        <bdi dir="rtl">{line.slice(words)}</bdi>
+                    </>
+                )}
+            </Fragment>
+        );
+    });
+}
+
 export function RichText({ text, className = "" }: { text: string; className?: string }) {
     return (
         <div className={`grid gap-3 ${className}`}>
@@ -102,7 +124,9 @@ export function RichText({ text, className = "" }: { text: string; className?: s
                                 key={index}
                                 tabIndex={0}
                                 className="bg-gm-void border-gm-line text-gm-ink overflow-x-auto rounded-[0.6rem] border-2 px-3 py-2 [font-family:var(--font-code)] text-[0.8125rem] leading-relaxed">
-                                <code>{block.code}</code>
+                                <code>
+                                    <CodeLines code={block.code} />
+                                </code>
                             </pre>
                         );
                 }

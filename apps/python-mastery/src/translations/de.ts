@@ -41,7 +41,7 @@ export const de: Record<TranslationKey, string> = {
     "home.eyebrow": "Python von null bis Profi",
     "home.title": "Lerne Python, indem du es schreibst",
     "home.lead":
-        "Kurze Level, echtes Python in deinem Browser und Tests, die dein Programm prüfen statt nur eine Antwort. Drei Kurse führen dich vom ersten print() bis zu Decorators und Generatoren.",
+        "Kurze Level, echtes Python in deinem Browser und Tests, die dein Programm prüfen statt nur eine Antwort. Drei Kurse führen dich vom ersten `print()` bis zu Decorators und Generatoren.",
     "home.start": "Jetzt lernen",
     "home.continue": "Weitermachen",
     "home.allDone": "Alle Kurse geschafft: zu deinen Erfolgen",
@@ -96,8 +96,8 @@ export const de: Record<TranslationKey, string> = {
     "editor.reset": "Zurücksetzen",
     "editor.runGiven": "Ausführen startet mit den Werten aus Test 1. Prüfen probiert alle Tests.",
     "editor.tryIt": "Mit eigener Eingabe ausprobieren",
-    "editor.stdin": "Eingabe für input()",
-    "editor.stdinHelp": "Eine Zeile pro input()-Aufruf.",
+    "editor.stdin": "Eingabe für `input()`",
+    "editor.stdinHelp": "Eine Zeile pro `input()`-Aufruf.",
     "editor.expression": "Ausdruck auswerten",
     "editor.expressionHelp": "Läuft nach deinem Code, zum Beispiel ein Funktionsaufruf. Sein Wert erscheint unten.",
 
@@ -112,10 +112,12 @@ export const de: Record<TranslationKey, string> = {
     "console.result": "Wert:",
     "console.line": "Zeile {line}",
     "console.trace": "So kam das Programm dorthin:",
-    "console.traceIn": "in {name}()",
+    "console.traceIn": "Zeile {line}, in {name}",
     "console.traceSkipped": "... {count} weitere Schritte ...",
     "console.eofHint":
-        "input() hat nichts mehr zu lesen gefunden. Trage im Feld „Eingabe für input()“ eine Zeile pro input()-Aufruf ein.",
+        "`input()` hat nichts mehr zu lesen gefunden. Trage im Feld „Eingabe für `input()`“ eine Zeile pro `input()`-Aufruf ein.",
+    "console.keyboardHint":
+        "Python-Code verwendet die Ziffern 0 bis 9 und die Zeichen , ; ? einer englischen Tastatur. Tippe dieses Zeichen damit noch einmal.",
     "console.noOutput": "Das Programm lief und hat nichts ausgegeben.",
     "console.timedOut": "Das Programm hat zu lange gebraucht und wurde gestoppt. Gibt es eine Schleife ohne Ende?",
     "console.truncated": "Das Programm hat zu viel ausgegeben und wurde gestoppt.",
@@ -133,7 +135,7 @@ export const de: Record<TranslationKey, string> = {
     "tests.given": "Gegeben",
     "tests.givenCode": "Code, der vorher läuft ({lines} Zeilen)",
     "tests.skipped": "Nicht gelaufen, weil ein Test davor gestoppt wurde.",
-    "tests.eofHint": "Dein Programm ruft input() öfter auf, als dieser Test Eingabezeilen hat.",
+    "tests.eofHint": "Dein Programm ruft `input()` öfter auf, als dieser Test Eingabezeilen hat.",
     "tests.call": "Aufruf",
     "tests.expected": "Erwartet",
     "tests.actual": "Du hast",
