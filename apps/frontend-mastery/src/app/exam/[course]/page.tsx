@@ -33,7 +33,7 @@ export default async function Page({ params }: Props) {
     return (
         <>
             <PageTitle id="exam.eyebrow" texts={[content.title]} />
-            <ProFrame locked={frontendApp.isProExam(course)}>
+            <ProFrame exam locked={frontendApp.isProExam(course)}>
                 <ExamPage courseId={course} />
             </ProFrame>
         </>

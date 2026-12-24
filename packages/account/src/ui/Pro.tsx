@@ -113,10 +113,13 @@ export function ProLock({
     className,
     href,
     onSignIn,
+    exam = false,
     text,
 }: {
     className?: string;
     href?: string;
+    /** An exam is locked, not a level. */
+    exam?: boolean;
     /** Opens an app's own sign-in, where it does not use the shared account dialog (Git Mastery). */
     onSignIn?: () => void;
     /** What the lock calls the thing behind it, where that is not a level. */
@@ -136,10 +139,10 @@ export function ProLock({
     return (
         <section className={cn("gm-panel mx-auto max-w-xl space-y-4 p-6", className)} aria-labelledby={titleId}>
             <div className="space-y-2">
-                <ProBadge label={text?.label ?? t("proLevelLabel")} />
+                <ProBadge label={text?.label ?? t(exam ? "proExamLabel" : "proLevelLabel")} />
                 <h2 id={titleId} className="text-gm-ink flex items-center gap-2 text-lg font-semibold">
                     <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {text?.title ?? t("proTitle")}
+                    {text?.title ?? t(exam ? "proExamTitle" : "proTitle")}
                 </h2>
                 <p className="text-gm-ink-dim text-sm leading-relaxed">{t("proBody")}</p>
             </div>
@@ -188,6 +191,7 @@ export function ProGate({
     href,
     frame,
     onSignIn,
+    exam,
     text,
 }: {
     onSignIn?: () => void;
@@ -198,13 +202,14 @@ export function ProGate({
     href?: string;
     frame?: (lock: ReactNode) => ReactNode;
     /** Passed to the lock, see `ProLock`. */
+    exam?: boolean;
     text?: { label: string; title: string };
 }) {
     const state = useProLock(locked);
     if (state === "open") return <>{children}</>;
     const body =
         state === "locked" ? (
-            <ProLock className={className} href={href} text={text} onSignIn={onSignIn} />
+            <ProLock className={className} href={href} exam={exam} text={text} onSignIn={onSignIn} />
         ) : (
             <div className="min-h-[40vh]" aria-busy="true" />
         );

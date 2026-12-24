@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExprTask, GraphTask, NumberTask, PointsTask, SetTask } from "~/content/types";
-import { gradeTask, prettyInput, readNumber, solutionOf, splitSet } from "~/lib/check";
+import { emptyAnswer, gradeTask, isAnswered, prettyInput, readNumber, solutionOf, splitSet } from "~/lib/check";
 import { parse } from "~/lib/math/expr";
 import { isCollected, isExpanded, isFactored } from "~/lib/check";
 
@@ -434,6 +434,9 @@ describe("points and graphs", () => {
         };
         expect(gradeTask(task, { kind: "graph", values: { a: 0, d: -3 } }).correct).toBe(true);
         expect(gradeTask(task, { kind: "graph", values: { a: 1, d: 2 } }).correct).toBe(false);
+        // Sliders nobody touched are no answer: the exam counts and warns with this
+        expect(isAnswered(task, emptyAnswer(task))).toBe(false);
+        expect(isAnswered(task, { kind: "graph", values: { a: 1, d: 1 } })).toBe(true);
     });
 });
 

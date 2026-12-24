@@ -1,6 +1,7 @@
 "use client";
 
 import { isLevelUnlocked, nextOpenLevel, newlyEarned, starsFor } from "@mastery/app";
+import { Names } from "@mastery/app/Names";
 import { localize } from "@mastery/app/registry";
 import { separator } from "@mastery/i18n/languages";
 import { ArrowRight, CheckCircle2, Lightbulb, Lock, Play, RotateCcw, ShieldCheck } from "lucide-react";
@@ -132,7 +133,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                 <section className="container mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-20 text-center">
                     <Lock className="text-gm-gold h-10 w-10" aria-hidden="true" />
                     <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere]">
-                        {pick(content.title)}
+                        <Names text={pick(content.title)} language={language} />
                     </h1>
                     <p className="text-gm-ink-soft">{t("level.locked")}</p>
                     {open && (
@@ -163,7 +164,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-3">
                         <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere] sm:text-3xl">
-                            {pick(content.title)}
+                            <Names text={pick(content.title)} language={language} />
                         </h1>
                         {done && <StarRow stars={done.stars} label={t("level.stars", { stars: done.stars })} />}
                     </div>

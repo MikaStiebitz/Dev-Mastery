@@ -108,6 +108,8 @@ export function seasonalCss(): string {
         // On phones the text starts closer to it: smaller and higher, it hangs in the margin above.
         `@media (max-width:639px){.mastery-decor-toggle[data-placement="nav"]{top:calc(100% + 4px);width:24px;height:24px;}.mastery-decor-toggle[data-placement="nav"]::before{height:4px;}}`,
         `.mastery-decor-toggle[data-placement="nav"][data-on="true"]{animation:mastery-decor-sway 4s ease-in-out infinite;}`,
+        // An open menu starts right below the bar: the ornament would hang over its first entry.
+        `[data-mastery-nav]:has([aria-expanded="true"]) .mastery-decor-toggle[data-placement="nav"]{opacity:0;pointer-events:none;}`,
         // Scrolled: content now passes under the bar, so the ornament steps aside (keyboard focus brings it back).
         `.mastery-decor-toggle[data-placement="nav"][data-scrolled="true"]:not(:focus-visible){opacity:0;translate:0 -10px;pointer-events:none;}`,
         `.mastery-decor-toggle[data-placement="corner"]{position:fixed;inset-inline-start:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:calc(var(--z-sticky,30) + 2);width:36px;height:36px;opacity:.85;}`,

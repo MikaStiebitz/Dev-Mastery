@@ -128,6 +128,9 @@ export function displayFont(fonts: Fonts, text: string, size: number): string {
     return needsTallLines(text) ? `800 ${size}px ${fonts.sans}` : `400 ${size}px ${fonts.display}`;
 }
 
+/** Capitals with a mark above or below, which a tight line pushes into its neighbours. */
+const ACCENTED = /[\u00c0-\u017f]/;
+
 /** Names in a Turkish headline: they keep their English capitals. */
 const NAMES = /(\b(?:Git|GitHub|LinkedIn|SQLite|Tailwind|TypeScript|JavaScript|Mastery)\b)/;
 
@@ -484,7 +487,7 @@ function drawHead(frame: Frame, hero: PosterHero, column: Column, draw: boolean)
     const fitted = fitText(hero.title, column.width, spec.title.lines, spec.title.max, spec.title.min, size =>
         measurer(ctx, titleFont(size)),
     );
-    const lineHeight = fitted.size * (needsTallLines(hero.title) ? 1.3 : 1.04);
+    const lineHeight = fitted.size * (needsTallLines(hero.title) ? 1.3 : ACCENTED.test(hero.title) ? 1.16 : 1.04);
     for (const line of fitted.lines) {
         y += lineHeight;
         if (draw) textAt(frame, line, start, y - fitted.size * 0.16, titleFont(fitted.size), C.ink);

@@ -250,7 +250,7 @@ function StageRow({
                     current ? "mark-amber text-gm-cyan" : isDone ? "text-gm-lime" : "text-gm-ink-dim"
                 }`}>
                 <span aria-hidden="true">{number}</span>
-                {current && <Play className="h-3 w-3 fill-current rtl:rotate-180" aria-hidden="true" />}
+                {current && <Play className="h-3 w-3 fill-current" aria-hidden="true" />}
                 {isDone && !current && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
                 {!unlocked && !isDone && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
             </div>
@@ -373,7 +373,7 @@ function LevelRow({ levelId }: { levelId: string }) {
                             <span
                                 className="border-gm-cyan-edge bg-gm-cyan text-gm-void flex items-center gap-1 rounded-[6px] border-2 px-2 py-0.5 text-xs font-bold shadow-[0_2px_0_var(--color-gm-cyan-edge)]"
                                 aria-hidden="true">
-                                <Play className="h-3 w-3 fill-current rtl:rotate-180" />
+                                <Play className="h-3 w-3 fill-current" />
                                 <span className="max-sm:hidden">{t("courses.startLevel")}</span>
                             </span>
                         )}

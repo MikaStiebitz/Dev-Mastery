@@ -22,6 +22,7 @@
         "./MasteryNavbar": "./src/ui/MasteryNavbar.tsx",
         "./LanguageMenu": "./src/ui/LanguageMenu.tsx",
         "./InlineText": "./src/ui/InlineText.tsx",
+        "./Names": "./src/ui/Names.tsx",
         "./navFit": "./src/navFit.ts",
         "./HubLink": "./src/ui/HubLink.tsx",
         "./LegalLinks": "./src/ui/LegalLinks.tsx",

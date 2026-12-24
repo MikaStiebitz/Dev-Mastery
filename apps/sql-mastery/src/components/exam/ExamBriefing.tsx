@@ -105,7 +105,7 @@ export function ExamBriefing({ course, exam, certificate, record, onStart }: Exa
                                 type="button"
                                 onClick={onStart}
                                 className={`btn-arcade btn-arcade-sm ${record?.passed ? "btn-arcade-night" : "btn-arcade-lime"}`}>
-                                <Play className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden="true" />
+                                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                                 {record?.passed ? t("exam.retake") : t("exam.start")}
                             </button>
                         </>

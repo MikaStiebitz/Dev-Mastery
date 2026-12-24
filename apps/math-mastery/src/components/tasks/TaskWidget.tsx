@@ -22,6 +22,7 @@ import {
 } from "~/content/types";
 import { formatNumber, readCoordinate, type Answer, type Grade } from "~/lib/check";
 import { toLatex, tryParse } from "~/lib/math/expr";
+import { plainTex } from "~/lib/plainTex";
 
 export interface WidgetProps<T extends Task, A extends Answer> {
     task: T;
@@ -96,11 +97,7 @@ function NumberWidget({
                 value={answer.values[index] ?? ""}
                 onChange={value => set(index, value)}
                 label={task.columns ? undefined : label}
-                ariaLabel={
-                    label
-                        ? t("task.field.named", { name: label.replace(/\$/g, "") })
-                        : t("task.field", { n: index + 1 })
-                }
+                ariaLabel={label ? t("task.field.named", { name: plainTex(label) }) : t("task.field", { n: index + 1 })}
                 unit={field.unit}
                 disabled={locked}
                 invalid={grade?.wrongFields?.includes(index)}

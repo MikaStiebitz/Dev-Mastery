@@ -135,7 +135,10 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
                 <ol className="text-gm-ink-dim flex max-h-24 flex-col-reverse overflow-y-auto text-end [font-family:var(--font-code)] text-xs">
                     {history.map((entry, index) => (
                         <li key={index}>
-                            {entry.input} = <span className="text-gm-ink-soft">{show(entry.result)}</span>
+                            {/* The Persian word for "error" would turn the line around */}
+                            <bdi dir="ltr">
+                                {entry.input} = <span className="text-gm-ink-soft">{show(entry.result)}</span>
+                            </bdi>
                         </li>
                     ))}
                 </ol>
@@ -159,7 +162,7 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
                 <p
                     className="text-gm-cyan min-h-6 text-end [font-family:var(--font-code)] text-base tabular-nums"
                     aria-live="polite">
-                    {live ? `= ${show(live)}` : ""}
+                    <bdi dir="ltr">{live ? `= ${show(live)}` : ""}</bdi>
                 </p>
             </div>
             <div className="flex items-center justify-between gap-2">

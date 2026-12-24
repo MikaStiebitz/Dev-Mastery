@@ -23,7 +23,7 @@ interface ExamResultsProps {
 
 /** After the exam: passed or not, which tasks were solved, and the certificate when it is earned. */
 export function ExamResults({ course, exam, outcome, certificate, onRetry }: ExamResultsProps) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const tone = outcome.passed ? "text-gm-lime" : "text-gm-coral";
     // The button that led here (the last task's "See the result", "Hand in") is gone with the exam.
     // Without this the keyboard would start again at the top of the page and a screen reader would
@@ -72,7 +72,7 @@ export function ExamResults({ course, exam, outcome, certificate, onRetry }: Exa
                                 key={id}
                                 className="border-gm-rule grid min-h-12 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-stretch border-t first:border-t-0">
                                 <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex items-center justify-center border-e [font-family:var(--font-code)] text-xs">
-                                    {index + 1}
+                                    {(index + 1).toLocaleString(language)}
                                 </span>
                                 <span className="text-gm-ink flex items-center px-3 py-2 text-[0.9375rem] font-semibold">
                                     {task ? pick(task.title) : id}

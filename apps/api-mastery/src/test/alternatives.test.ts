@@ -241,6 +241,20 @@ describe("sloppy answers fail", () => {
         expect(cached.done[1]).toBe(false);
     });
 
+    it("wants the 412 for the ETag that worked before, not for a made-up one", () => {
+        const patch = (etag: string): Step => [
+            "PATCH",
+            "/books/2",
+            { ...JSON_TYPE, "If-Match": etag },
+            '{"rating":4.8}',
+        ];
+        let etag = "";
+        const good = (session: Session) => patch((etag = last(session).response.headers.etag!));
+        const made = play("if-match", [patch('"made-up"'), ["GET", "/books/2"], good]);
+        expect(made.done).toEqual([true, true, false]);
+        expect(play("if-match", [["GET", "/books/2"], good, () => patch(etag)]).done).toEqual([true, true, true]);
+    });
+
     it("notices a PUT that changes the author or the genre", () => {
         const body =
             '{"title":"A Wizard of Earthsea","author_id":1,"genre":"scifi","year":1970,"rating":4.2,"copies":2}';

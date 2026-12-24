@@ -775,7 +775,7 @@ export const beginnerCourse: Course = {
                     task: {
                         kind: "state",
                         solution: "UPDATE products SET stock = 5 WHERE stock = 0;",
-                        checkQuery: "SELECT id, name, stock FROM products ORDER BY id;",
+                        checkQuery: "SELECT id, name, category, price, stock, released FROM products ORDER BY id;",
                         ordered: true,
                     },
                 },
@@ -812,7 +812,8 @@ export const beginnerCourse: Course = {
                     task: {
                         kind: "state",
                         solution: "DELETE FROM orders WHERE status = 'cancelled';",
-                        checkQuery: "SELECT id, status FROM orders ORDER BY id;",
+                        checkQuery:
+                            "SELECT id, customer_id, product_id, quantity, ordered_at, status FROM orders ORDER BY id;",
                         ordered: true,
                     },
                 },
@@ -895,7 +896,7 @@ export const beginnerCourse: Course = {
                         kind: "state",
                         solution:
                             "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';",
-                        checkQuery: "SELECT id, vip FROM customers ORDER BY id;",
+                        checkQuery: "SELECT id, name, city, email, joined, vip FROM customers ORDER BY id;",
                         ordered: true,
                         requireKeywords: ["ALTER TABLE"],
                     },

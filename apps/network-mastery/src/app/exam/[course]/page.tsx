@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ course: strin
     return (
         <>
             <PageTitle id="exam.title" course={content.title} />
-            <ProFrame locked={networkApp.isProExam(course)}>
+            <ProFrame exam locked={networkApp.isProExam(course)}>
                 <ExamPage courseId={course} />
             </ProFrame>
         </>

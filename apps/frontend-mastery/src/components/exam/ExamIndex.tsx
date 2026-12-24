@@ -2,6 +2,7 @@
 
 import { courseCertificate } from "@mastery/app/certificate";
 import { isCourseComplete } from "@mastery/app";
+import { Names } from "@mastery/app/Names";
 import { localize } from "@mastery/app/registry";
 import { useAppProgress } from "@mastery/app/store";
 import { Award, ArrowRight, GraduationCap, Lock } from "lucide-react";
@@ -42,7 +43,7 @@ export function ExamIndex() {
                                         <GraduationCap className="text-gm-cyan h-8 w-8 shrink-0" aria-hidden="true" />
                                         <div className="min-w-0 flex-[1_1_12rem]">
                                             <h2 className="font-display text-gm-ink text-lg">
-                                                {localize(course.title, language)}
+                                                <Names text={localize(course.title, language)} language={language} />
                                             </h2>
                                             <p className="text-gm-ink-dim text-sm">
                                                 {result

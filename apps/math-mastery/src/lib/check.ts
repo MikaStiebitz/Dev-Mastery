@@ -830,7 +830,8 @@ export function isAnswered(task: Task, answer: Answer): boolean {
         case "points":
             return answer.points.length > 0;
         case "graph":
-            return task.kind === "graph";
+            // Where the sliders stand at the start is never the answer (a test checks it)
+            return task.kind === "graph" && task.sliders.some(({ name, value }) => answer.values[name] !== value);
     }
 }
 

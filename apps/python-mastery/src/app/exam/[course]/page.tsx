@@ -28,7 +28,7 @@ export default async function ExamCoursePage({ params }: ExamPageProps) {
     return (
         <>
             <PageTitle id="exam.heading" course={content.title} />
-            <ProFrame locked={pythonApp.isProExam(course)}>
+            <ProFrame exam locked={pythonApp.isProExam(course)}>
                 <ExamRunner courseId={course} />
             </ProFrame>
         </>

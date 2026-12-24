@@ -24,7 +24,7 @@
   "account.nav.status.offline": "Çevrimdışı, ilerlemen sonra kaydedilecek",
   "account.nav.status.paused": "Kaydetme duraklatıldı",
   "footer.tagline": "API'lerin nasıl konuştuğunu öğren: istekleri ve yanıtları oku, sonra kendininkileri yaz.",
-  "footer.privacy": "Alıştırma sunucusu dâhil her şey tarayıcında çalışır. Hiçbir istek cihazından çıkmaz (tek istisna, yalnızca ona soru sorduğunda Pro'daki yapay zekâ eğitmenidir) ve giriş yapmadığın sürece ilerlemen burada kalır.",
+  "footer.privacy": "Alıştırma sunucusu dâhil her şey tarayıcında çalışır. Hiçbir istek cihazından çıkmaz (tek istisna, yalnızca ona soru sorduğunda Pro'daki yapay zekâ öğretmenidir) ve giriş yapmadığın sürece ilerlemen burada kalır.",
   "footer.nav": "Sayfa altı gezinme",
   "footer.source": "Kaynak kodu",
   "home.kicker": "HTTP · REST · Auth · Webhook · GraphQL",

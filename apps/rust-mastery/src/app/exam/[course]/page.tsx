@@ -27,7 +27,7 @@ export default async function ExamPage({ params }: { params: Promise<{ course: s
         <PageLayout>
             <PageTitle id="exam.title" course={content.title} />
             <div className="container mx-auto px-4 py-8 sm:py-12">
-                <ProGate locked={rustApp.isProExam(course)}>
+                <ProGate exam locked={rustApp.isProExam(course)}>
                     <ExamRunner key={course} courseId={course} />
                 </ProGate>
             </div>

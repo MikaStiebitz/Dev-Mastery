@@ -130,6 +130,8 @@ export const accountStringsEn = {
     nothingToRestore: "Everything you bought is already here.",
     manageBilling: "Receipts and invoices",
     proTitle: "This is a Pro level",
+    proExamTitle: "This is a Pro exam",
+    proExamLabel: "Pro exam",
     proBody:
         "Most of Dev Mastery is free and stays free. Pro is a one-time purchase that unlocks the pro levels in every app, plus skins and a supporter badge.",
     proPerkCourses: "The pro levels and their exams in every app",
@@ -331,6 +333,8 @@ export const accountStringsDe: AccountStrings = {
     nothingToRestore: "Alles, was du gekauft hast, ist schon da.",
     manageBilling: "Belege und Rechnungen",
     proTitle: "Das ist ein Pro-Level",
+    proExamTitle: "Das ist eine Pro-Prüfung",
+    proExamLabel: "Pro-Prüfung",
     proBody:
         "Fast alles bei Dev Mastery ist kostenlos und bleibt es. Pro ist ein einmaliger Kauf und schaltet die Pro-Level in jeder App frei, dazu Skins und ein Supporter-Abzeichen.",
     proPerkCourses: "Die Pro-Level und ihre Prüfungen in jeder App",

@@ -1,6 +1,7 @@
 "use client";
 
 import { newlyEarned } from "@mastery/app/achievements";
+import { Names } from "@mastery/app/Names";
 import { starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
@@ -130,7 +131,9 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
                         <div className="grid min-w-0 gap-5">
                             <header>
-                                <h1 className="font-display text-gm-ink text-3xl leading-tight sm:text-4xl">{title}</h1>
+                                <h1 className="font-display text-gm-ink text-3xl leading-tight sm:text-4xl">
+                                    <Names text={title} language={language} />
+                                </h1>
                                 <p className="text-gm-cyan mt-2 text-sm font-semibold">
                                     <RichText text={pick(level.goal)} />
                                 </p>

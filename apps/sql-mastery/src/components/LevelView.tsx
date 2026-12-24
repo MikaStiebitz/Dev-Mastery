@@ -1,5 +1,6 @@
 "use client";
 
+import { Names } from "@mastery/app/Names";
 import { separator } from "@mastery/i18n/languages";
 import { gradeAttempt, splitStatements, statementKind, type ExecOutcome, type ResultSet } from "@mastery/sql-engine";
 import { Button } from "@mastery/ui/button";
@@ -672,7 +673,8 @@ export function LevelView({ levelId }: { levelId: string }) {
             <div className="container mx-auto p-3 sm:p-4">
                 <ClassBanner levelId={entry.level.id} className="mb-3 sm:mb-4" />
                 <ClassLevelNotice levelId={entry.level.id} className="mb-3 sm:mb-4" />
-                <header className="mb-4 flex items-start justify-between gap-3 sm:mb-5">
+                {/* On a phone the winter ornament hangs into the corner, so the line stops before it */}
+                <header className="mb-4 flex items-start justify-between gap-3 pe-8 sm:mb-5 sm:pe-0">
                     <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                             <span className="level-code">{levelCode(entry)}</span>
@@ -685,7 +687,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                             </span>
                         </p>
                         <h1 className="font-display text-gm-ink mt-2 text-2xl leading-[1.05] [text-wrap:balance] [overflow-wrap:anywhere] sm:text-3xl sm:[overflow-wrap:normal]">
-                            {pick(entry.level.title)}
+                            <Names text={pick(entry.level.title)} language={language} />
                         </h1>
                     </div>
                     {hydrated && record && (

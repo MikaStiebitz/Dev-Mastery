@@ -110,7 +110,7 @@
   "editor.method": "मेथड",
   "editor.url": "पाथ और क्वेरी",
   "editor.send": "भेजें",
-  "editor.host": "api.shelf.test को जाती है, एक ऐसा सर्वर जो सिर्फ़ आपके ब्राउज़र में है।",
+  "editor.host": "रिक्वेस्ट api.shelf.test पर जाती है, जो सिर्फ़ आपके ब्राउज़र में चलने वाला सर्वर है।",
   "editor.name": "नाम",
   "editor.nameOf": "नाम {index}",
   "editor.value": "मान",

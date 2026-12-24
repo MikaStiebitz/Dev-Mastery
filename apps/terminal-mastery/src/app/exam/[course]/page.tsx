@@ -34,7 +34,7 @@ export default async function ExamRoute({ params }: ExamRouteProps) {
     return (
         <>
             <PageTitle id="exam.title" course={content.title} />
-            <ProFrame locked={terminalApp.isProExam(course)}>
+            <ProFrame exam locked={terminalApp.isProExam(course)}>
                 <ExamPage courseId={course} />
             </ProFrame>
         </>

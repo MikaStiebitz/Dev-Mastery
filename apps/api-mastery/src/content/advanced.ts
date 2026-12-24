@@ -424,7 +424,15 @@ export const advanced: CourseDef = {
                     L("The change was sent with If-Match (200)", "Die Änderung wurde mit If-Match gesendet (200)"),
                     c => got(c, "PATCH", "/books/2", 200).some(entry => namesETag(entry, "If-Match")),
                 ),
-                objective("stale", L("A stale ETag was refused with 412", "Ein veraltetes ETag wurde mit 412 abgelehnt"), c => got(c, "PATCH", "/books/2", 412).length > 0),
+                objective(
+                    "stale",
+                    L("A stale ETag was refused with 412", "Ein veraltetes ETag wurde mit 412 abgelehnt"),
+                    // The one that worked before: a made-up ETag gets a 412 too, but shows nothing
+                    c => {
+                        const used = got(c, "PATCH", "/books/2", 200).map(entry => header(entry, "If-Match")?.trim());
+                        return got(c, "PATCH", "/books/2", 412).some(entry => used.includes(header(entry, "If-Match")?.trim()));
+                    },
+                ),
             ],
             solve: api => {
                 const read = api.send("GET", "/books/2");

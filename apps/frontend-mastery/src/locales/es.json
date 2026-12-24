@@ -1375,7 +1375,7 @@
   "20ne81i89ai": "Container queries: @container, @md:",
   "0gc4kt6fydo": "Haz que un componente se adapte al espacio que recibe, no a la pantalla.",
   "0ntpcyueq4f": "`md:` pregunta qué ancho tiene la **pantalla**. Pero, en una misma pantalla, la tarjeta de perfil puede estar a la vez en una barra lateral estrecha y en una columna principal ancha. Marca el elemento envolvente con `@container`, y `@md:` en cualquier elemento de dentro pregunta qué ancho tiene **ese contenedor** (28rem, 448px, para `@md`).",
-  "0d92z80dk40": "Las container queries vienen incluidas en v4, sin plugin. La query mira el **ancestro** `@container` más cercano, nunca el propio elemento. Tamaños: `@xs` 20rem, `@sm` 24rem, `@md` 28rem, `@lg` 32rem …",
+  "0d92z80dk40": "Las container queries vienen incluidas en v4, sin plugin. La query mira el **ancestro** `@container` más cercano, nunca el propio elemento. Tamaños: `@xs` 20rem, `@sm` 24rem, `@md` 28rem, `@lg` 32rem…",
   "11wravpgp1f": "Convierte `.narrow` y `.wide` en contenedores y haz que los dos `.profile` pasen a ser una fila en cuanto su contenedor mida al menos `@md` (448px) de ancho.",
   "0sodngi9b99": "`@container` va en el elemento envolvente (`aside`, `main`); `@md:flex-row`, en el `.profile` que está dentro.",
   "0zwmhm1wr13": "`class=\"narrow @container …\"`, `class=\"wide @container …\"` y dos veces `profile flex flex-col gap-3 @md:flex-row`.",

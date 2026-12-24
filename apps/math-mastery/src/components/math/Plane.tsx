@@ -6,6 +6,7 @@ import { useId, useMemo, useRef, type PointerEvent, type ReactNode } from "react
 import { useI18n } from "~/contexts/LanguageContext";
 import type { FigureItem, Pt, Text, Tone } from "~/content/types";
 import { evaluate, localNumbers, tryParse, type Node } from "~/lib/math/expr";
+import { plainTex } from "~/lib/plainTex";
 
 /**
  * The coordinate plane every figure, graph task and the plotter draw on: an SVG with one unit the
@@ -506,7 +507,7 @@ export function Plane({
             ref={svgRef}
             viewBox={`0 0 ${width} ${height}`}
             role="img"
-            aria-label={label}
+            aria-label={plainTex(label)}
             onPointerDown={onPick ? pick : undefined}
             className={`bg-gm-void border-gm-line block h-auto w-full touch-manipulation rounded-[0.85rem] border-2 ${
                 onPick ? "cursor-crosshair" : ""

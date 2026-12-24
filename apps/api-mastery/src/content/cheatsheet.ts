@@ -236,7 +236,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
         entries: [
             {
                 id: "webhooks",
-                name: "Webhooks",
+                name: L("Webhooks", "Webhooks"),
                 summary: L("The server calls you when something happens, instead of you polling.", "Der Server ruft dich an, wenn etwas passiert, statt dass du abfragst."),
                 parts: [
                     [L("Signature header", "Signatur-Header"), L("Verify it (HMAC) before you trust the body", "Prüfe die Signatur (HMAC), bevor du dem Body traust")],

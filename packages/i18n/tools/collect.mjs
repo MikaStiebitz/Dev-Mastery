@@ -403,8 +403,11 @@ export async function collectTexts(appRoot) {
         entries.set(id, { id, ...entry });
     };
     pairs.forEach(add);
+    // What the content takes over from a shared package (the hub lists every app) comes with the shared catalogs
+    const shared = JSON.parse(fs.readFileSync(path.join(SHARED_ROOT, "src", "locales", "source.json"), "utf8")).text;
     for (const { module, trail, ...text } of walkContent(modules)) {
         const at = positions.get(text.en);
+        if (!at && textId(text.en, text.context) in shared) continue;
         add({ ...text, file: at?.file ?? `src/${module}`, line: at?.line ?? 0, role: at?.role || trail });
     }
 

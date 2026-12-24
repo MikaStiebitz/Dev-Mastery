@@ -1294,7 +1294,8 @@ export const advancedCourse: Course = {
                         solution:
                             "UPDATE products SET price = price * 1.1 WHERE id IN (SELECT product_id FROM reviews GROUP BY product_id HAVING AVG(rating) >= 4.5);",
                         // Rounded, so `ROUND(price * 1.1, 2)` and `price * 110 / 100` count as well.
-                        checkQuery: "SELECT id, ROUND(price, 2) FROM products ORDER BY id;",
+                        checkQuery:
+                            "SELECT id, name, category, ROUND(price, 2), stock, released, supplier_id FROM products ORDER BY id;",
                         ordered: true,
                     },
                 },
@@ -1337,7 +1338,7 @@ export const advancedCourse: Course = {
                     task: {
                         kind: "state",
                         solution: "DELETE FROM reviews WHERE product_id IN (SELECT id FROM products WHERE stock = 0);",
-                        checkQuery: "SELECT id, product_id FROM reviews ORDER BY id;",
+                        checkQuery: "SELECT id, product_id, customer_id, rating, reviewed_at FROM reviews ORDER BY id;",
                         ordered: true,
                     },
                 },

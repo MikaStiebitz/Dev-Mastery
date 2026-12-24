@@ -30,7 +30,7 @@
   "home.sample": "Un programa que no compila",
   "features.heading": "Cómo funciona Rust Mastery",
   "features.errors.title": "Mensajes reales del compilador",
-  "features.errors.body": "Las respuestas incorrectas muestran el error que da el propio rustc, con su código (E0382, E0499, E0106 …). Aprendes a leer al compilador, no a tenerle miedo.",
+  "features.errors.body": "Las respuestas incorrectas muestran el error que da el propio rustc, con su código (E0382, E0499, E0106…). Aprendes a leer al compilador, no a tenerle miedo.",
   "features.tasks.title": "Cinco tipos de tareas",
   "features.tasks.body": "Predice la salida, haz clic en la línea rechazada, elige la corrección, ordena las líneas para que compilen, rellena el hueco. Nunca un editor en blanco.",
   "features.local.title": "Rápida, sin conexión, privada",
@@ -134,7 +134,7 @@
   "exam.review": "Revisión",
   "exam.review.right": "Correcto",
   "exam.review.wrong": "Incorrecto",
-  "exam.review.level": "Practicar esto en su nivel",
+  "exam.review.level": "Practicar esto en el nivel",
   "exam.review.yours": "Tu respuesta",
   "exam.review.solution": "La respuesta correcta",
   "exam.review.none": "Sin responder",
@@ -1301,6 +1301,6 @@
   "21u52uz0esj": "`cargo doc` genera la documentación.",
   "25yn6xnjh6j": "`cargo lint` no existe.",
   "1egg2q9dyiy": "`cargo fmt` solo da formato al código. El linter es una herramienta aparte.",
-  "1aancl6686j": "`cargo clippy` ejecuta cientos de lints (clones innecesarios, parámetros `&Vec`, bucles manuales …). `cargo fmt` solo da formato, `cargo doc` genera la documentación y `cargo lint` no existe."
+  "1aancl6686j": "`cargo clippy` ejecuta cientos de lints (clones innecesarios, parámetros `&Vec`, bucles manuales…). `cargo fmt` solo da formato, `cargo doc` genera la documentación y `cargo lint` no existe."
  }
 }

@@ -478,7 +478,7 @@ export function SqlEditor({
                         {sql.busy ? (
                             <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                         ) : (
-                            <Play className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+                            <Play className="h-4 w-4" aria-hidden="true" />
                         )}
                         {hasSelection ? t("console.runSelection") : t("console.run")}
                         <kbd

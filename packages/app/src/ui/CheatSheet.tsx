@@ -8,6 +8,7 @@ import { entryName, plainLine, searchCheatSheet, showLine, type CheatGroup, type
 import { localize } from "../registry";
 import { createAppTranslator, type AppStringKey } from "../strings";
 import { InlineText } from "./InlineText";
+import { Names } from "./Names";
 
 /**
  * Puts text on the clipboard. The async clipboard needs a secure page and the permission; where it is
@@ -150,7 +151,7 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
             {shown.map(group => (
                 <section key={group.id} className="mt-10" aria-labelledby={`group-${group.id}`}>
                     <h2 id={`group-${group.id}`} className="font-display text-gm-cyan mb-4 text-xl">
-                        {localize(group.title, language)}
+                        <Names text={localize(group.title, language)} language={language} />
                     </h2>
                     <div className="grid gap-4 md:grid-cols-2">
                         {group.entries.map(entry => (
@@ -169,7 +170,7 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                         <CodeLine
                                             line={entry.syntax}
                                             language={language}
-                                            className="min-w-0 flex-1 py-1.5 leading-5 whitespace-pre"
+                                            className="min-w-0 flex-1 py-1.5 leading-5 [overflow-wrap:anywhere] whitespace-pre-wrap"
                                         />
                                         <CopyButton
                                             text={plainLine(entry.syntax, language)}

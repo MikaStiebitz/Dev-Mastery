@@ -1002,7 +1002,9 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                       };
             }),
             gen("volume", rng => {
-                const value = rng.int(2, 40) / 10;
+                const tenths = rng.int(2, 40);
+                // Not "1 litres"
+                const value = (tenths === 10 ? 11 : tenths) / 10;
                 return {
                     kind: "number",
                     prompt: L(

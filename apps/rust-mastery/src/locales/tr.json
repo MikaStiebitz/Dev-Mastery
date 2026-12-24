@@ -1056,7 +1056,7 @@
   "0gcbjsejtat": "`RefCell`, `Cell` ve çalışma zamanında denetlenen ödünç alma kuralları",
   "1ve5wqe631r": "Bazen ödünç alma kurallarına uyulduğu derleme zamanında kanıtlanamaz, ama sen kodun doğru olduğunu bilirsin. `RefCell<T>` denetimi **çalışma zamanına** kaydırır: `borrow()` ve `borrow_mut()` birer guard (bekçi) verir; kurallar çiğnenecek olursa (biri hâlâ yaşarken ikinci bir `borrow_mut`) program **panic verir**. `Cell<T>`, `Copy` değerleri için `get`/`set` ile çalışan hafif sürümdür. `Rc<RefCell<T>>` ise klasik birleşimdir: tek thread'de, hem paylaşılan hem değiştirilebilen veri.",
   "28omlavbzrl": "İki işaretçi de aynı `Vec` değerini gösterir, bu yüzden eklenen iki öğe de kalır.",
-  "0pl5dgm60ow": "`log` ve `a` iki ayrı sahiptir.",
+  "0pl5dgm60ow": "İki ayrı sahip var: `log` ve `a`.",
   "1npeh60q0qo": "Panic verir: iki `borrow_mut` çağrısı var",
   "1hrtapnvcah": "Her `borrow_mut()` guard'ı kendi deyiminin sonunda drop edilir, bu yüzden hiç çakışmazlar.",
   "05yaoipy44c": "`a` ve `log` aynı vektörü gösterir. Her `borrow_mut()` kendi satırının sonunda biter.",

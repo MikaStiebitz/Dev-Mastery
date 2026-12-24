@@ -647,7 +647,7 @@
   "25vrx28qlvv": "`..` üst klasördür.",
   "27pb118cyh4": "`../..` yazarak tek seferde çıkabilirsin.",
   "05bl4msmyrn": "Tek adımda her yere",
-  "1j1ri486ji2": "Sistem, log'larını `/var/log` içinde tutar. Sen onları okumak istiyorsun.",
+  "1j1ri486ji2": "Sistem, loglarını `/var/log` içinde tutar. Sen onları okumak istiyorsun.",
   "1kg2c3uowun": "Nerede olursan ol, tek bir `cd` komutuyla `/var/log` dizinine git.",
   "1j0xlssdetv": "`/` ile başlayan yol mutlaktır: kök dizinden başlar ve nerede olursan ol çalışır.",
   "0zhx245bb9d": "Yola eğik çizgiyle başla.",

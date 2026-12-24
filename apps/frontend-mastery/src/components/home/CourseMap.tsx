@@ -2,6 +2,7 @@
 
 import { isLevelUnlocked, isCourseComplete, summarize } from "@mastery/app";
 import type { CourseConfig } from "@mastery/app/defineApp";
+import { Names } from "@mastery/app/Names";
 import { localize } from "@mastery/app/registry";
 import { courseCertificate } from "@mastery/app/certificate";
 import { Award, GraduationCap, Lock, Star } from "lucide-react";
@@ -52,7 +53,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 <h3
                                     id={`course-${course.id}`}
                                     className="font-display text-gm-ink mt-2 text-xl sm:text-2xl">
-                                    {localize(course.title, language)}
+                                    <Names text={localize(course.title, language)} language={language} />
                                 </h3>
                                 {course.description && (
                                     <p className="text-gm-ink-soft mt-1 max-w-2xl text-sm">

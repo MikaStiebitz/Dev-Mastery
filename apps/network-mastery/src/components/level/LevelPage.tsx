@@ -1,6 +1,7 @@
 "use client";
 
 import { newlyEarned } from "@mastery/app/achievements";
+import { Names } from "@mastery/app/Names";
 import { isLevelUnlocked, nextOpenLevel, starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowLeft, ArrowRight, ClipboardCheck, Lock, Trophy } from "lucide-react";
@@ -25,7 +26,7 @@ import { LessonView } from "./LessonView";
 import { QuizView } from "./QuizView";
 
 export function LevelPage({ id }: { id: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const [earned, setEarned] = useState<readonly string[]>([]);
@@ -88,7 +89,7 @@ export function LevelPage({ id }: { id: string }) {
                             </span>
                         </p>
                         <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.75rem)] leading-[1.05] [text-wrap:balance] break-words hyphens-auto [hyphenate-limit-chars:12_4_4]">
-                            {pick(level.title)}
+                            <Names text={pick(level.title)} language={language} />
                         </h1>
                         <p className="text-gm-ink-soft mt-2 max-w-2xl">
                             <RichText text={pick(level.summary)} />

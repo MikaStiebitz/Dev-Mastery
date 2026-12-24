@@ -166,8 +166,9 @@ function isolatePiece(piece: string, before: string, after: string, apart: boole
     for (;;) {
         const inner = piece.slice(start, end);
         if (!inner) return piece;
-        if (opensOutside(inner, piece[start - 1] ?? before)) start += 1;
-        else if (closesOutside(inner, piece[end] ?? after)) end -= 1;
+        // Three dots are one sign and stay together
+        if (opensOutside(inner, piece[start - 1] ?? before)) start += inner.startsWith("...") ? 3 : 1;
+        else if (closesOutside(inner, piece[end] ?? after)) end -= inner.endsWith("...") ? 3 : 1;
         // "(5 V)" are the sentence's brackets, "(2, 3)" and "(2 | 3)" the point's
         else if (/[([]/.test(inner[0]!) && pairsIn(inner).get(0) === inner.length - 1 && !/[,;|،؛]/.test(inner)) {
             start += 1;

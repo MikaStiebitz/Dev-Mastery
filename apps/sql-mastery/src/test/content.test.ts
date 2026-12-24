@@ -1002,6 +1002,21 @@ describe("answers given in several runs", () => {
         });
     }
 
+    it("notices a change to a column the task did not name", async () => {
+        const spoiled: Record<string, string> = {
+            update: "UPDATE products SET price = 5;",
+            delete: "UPDATE orders SET quantity = 1;",
+            "alter-table": "UPDATE customers SET city = 'Bonn';",
+            "update-subquery": "UPDATE products SET stock = 0;",
+            "delete-subquery": "UPDATE reviews SET rating = 5;",
+        };
+        for (const [id, mistake] of Object.entries(spoiled)) {
+            const { solution } = findLevel(id)!.level.task;
+            expect((await grade(id, [solution])).passed, id).toBe(true);
+            expect((await grade(id, [mistake, solution])).passed, id).toBe(false);
+        }
+    });
+
     it("still wants the keyword of a query level in the query that answers it", async () => {
         const result = await grade("distinct", [
             "SELECT DISTINCT category FROM products;",
