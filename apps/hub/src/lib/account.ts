@@ -1,6 +1,13 @@
 "use client";
 
-import { createAccountClient, normalizeBaseUrl, type ApiResult, type AuthSuccess, type Empty, type Session } from "@mastery/account";
+import {
+    createAccountClient,
+    normalizeBaseUrl,
+    type ApiResult,
+    type AuthSuccess,
+    type Empty,
+    type Session,
+} from "@mastery/account";
 import { fetchAccountProgress, type ProgressByApp, type SavesByApp } from "@mastery/app/hubProgress";
 import { createHubSessionStore, resolveHubSession } from "@mastery/app/hubSession";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -21,6 +28,8 @@ export type AccountStatus = "idle" | "loading" | "ready" | "offline";
 
 export interface HubAccount {
     enabled: boolean;
+    /** The Worker's address; empty in a build without accounts. */
+    baseUrl: string;
     session: Session | null;
     status: AccountStatus;
     /** Each live app's progress in the account, once loaded. */
@@ -109,6 +118,7 @@ export function useHubAccount(baseUrl: string = ACCOUNT_API_URL): HubAccount {
 
     return {
         enabled,
+        baseUrl,
         session,
         status,
         progress,

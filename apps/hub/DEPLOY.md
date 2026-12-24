@@ -63,9 +63,9 @@ domains and deploys (gitmastery.me via `deploy.yml`, sqlmastery.app via `deploy-
 2. Add `apps/<name>/wrangler.hub.jsonc` with routes `devmastery.org/<name>` and
    `devmastery.org/<name>/*`, and a job in `deploy-hub.yml` (build, `stage-subpath.mjs apps/<name> <name>`,
    deploy `--config wrangler.hub.jsonc`).
-3. Mark it `live` in the registry (`packages/app/src/registry.ts`, `domain: null`): the hub's cabinet,
-   progress board and every app switcher read it from there. Add a palette in
-   `apps/hub/src/styles/palettes.css`. The whole recipe, account and Worker included, is in
+3. Mark it `live` in the registry (`packages/app/src/registry.ts`, `domain: null`): the hub's
+   game wall, progress page and every app switcher read it from there. Add a palette in
+   `apps/hub/src/styles/palettes.css` and a demo in `apps/hub/src/components/home/demos/`. The whole recipe, account and Worker included, is in
    [docs/new-app.md](../../docs/new-app.md).
 
 ## Local preview

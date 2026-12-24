@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcon } from "@mastery/app/AppIcon";
-import { FileText, Github, Heart, Scale, ShieldCheck } from "lucide-react";
+import { FileText, Gem, Github, Heart, Scale, ShieldCheck } from "lucide-react";
 
 import { useSponsor } from "~/components/support/SupportRoot";
 
@@ -19,17 +19,17 @@ export function Footer() {
     const sponsor = useSponsor();
     return (
         <footer className="border-gm-line bg-gm-void border-t-2">
-            <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+            <div className="mx-auto grid max-w-6xl gap-x-10 gap-y-6 px-4 pt-10 pb-6 sm:px-6 lg:grid-cols-[1fr_2.4fr]">
                 <div>
                     <div className="flex items-center gap-2.5">
                         <Mark />
                         <span className="font-display text-gm-ink text-lg">Dev Mastery</span>
                     </div>
-                    <p className="text-gm-ink-soft mt-4 max-w-xs text-sm leading-relaxed">{t("footer.tagline")}</p>
+                    <p className="text-gm-ink-soft mt-3 max-w-xs text-sm leading-relaxed">{t("footer.tagline")}</p>
                 </div>
 
                 <nav aria-label={t("footer.nav")}>
-                    <ul className="grid grid-cols-1 gap-x-4 min-[360px]:max-md:grid-cols-2">
+                    <ul className="grid grid-cols-1 gap-x-4 min-[360px]:grid-cols-2 sm:grid-cols-4">
                         {GAMES.map(game => (
                             <li key={game.id}>
                                 <a href={game.path} className={linkClass}>
@@ -38,10 +38,20 @@ export function Footer() {
                                 </a>
                             </li>
                         ))}
+                        <li>
+                            <a href="/pro/" className={linkClass}>
+                                <Gem className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                                {t("nav.pro.tip")}
+                            </a>
+                        </li>
                     </ul>
                 </nav>
-
-                <ul className="flex flex-col">
+            </div>
+            <div className="border-gm-line mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 border-t-2 px-4 py-4 sm:px-6">
+                <p className="text-gm-ink-dim me-auto py-2 text-xs max-lg:w-full" suppressHydrationWarning>
+                    © {new Date().getFullYear()} Mikkon Studios
+                </p>
+                <ul className="contents">
                     <li>
                         <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                             <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
@@ -55,7 +65,7 @@ export function Footer() {
                                 onClick={sponsor.openSponsor}
                                 className={`${linkClass} cursor-pointer`}>
                                 <Heart className="text-gm-gold h-4 w-4" aria-hidden="true" />
-                                {t("support.nav.tip")}
+                                {t("support.nav")}
                             </button>
                         </li>
                     )}
@@ -78,12 +88,6 @@ export function Footer() {
                         </a>
                     </li>
                 </ul>
-            </div>
-            <div className="border-gm-line mx-auto max-w-6xl border-t-2 px-4 py-5 sm:px-6">
-                <p className="font-code text-gm-ink-dim text-xs" suppressHydrationWarning>
-                    <span className="text-gm-cyan">$</span> devmastery --version {new Date().getFullYear()}
-                </p>
-                <p className="text-gm-ink-dim mt-2 text-xs">© Mikkon Studios</p>
             </div>
         </footer>
     );

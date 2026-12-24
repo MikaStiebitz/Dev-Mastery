@@ -1,4 +1,5 @@
 import { certificatesEn } from "./certificates";
+import { homeEn } from "./home";
 import { overviewEn } from "./overview";
 
 /**
@@ -9,6 +10,7 @@ import { overviewEn } from "./overview";
  * every language.
  */
 export const en = {
+    ...homeEn,
     ...overviewEn,
     ...certificatesEn,
     "meta.title": "Dev Mastery: learn Git, SQL and more by playing",
@@ -67,73 +69,7 @@ export const en = {
     "support.nudge.already": "I already support",
     "support.nudge.note": "This question comes back rarely, and never while you play.",
 
-    "hero.lede":
-        "Real commands, real databases, right in your browser. No install, no account. Pick a game and type your first command in seconds.",
-    "hero.pick": "Pick a game",
-    "hero.continue": "Continue {game}",
-    "hero.allGames": "All games",
-
-    "games.title": "Pick your game",
-    "games.intro": "Every game runs on its own, right here on devmastery.org. Your account works in all of them.",
-    "games.play": "Play {game}",
-    "games.continue": "Continue {game}",
-    "games.ownDomain": "Also at {domain}",
-    "games.levels.one": "1 level cleared",
-    "games.levels.other": "{count} levels cleared",
-    "games.coins.one": "1 coin",
-    "games.coins.other": "{count} coins",
-    "games.stars.one": "1 star",
-    "games.stars.other": "{count} stars",
-    "games.fresh": "Not started yet",
-
-    "git.pitch":
-        "Type real Git commands into a terminal and watch the commit graph react. Branch, merge, rebase and rescue without breaking anything.",
-    "git.facts": "Terminal · commit graph · 7 languages · exam + certificate",
-    "sql.pitch":
-        "Real SQLite runs in your browser. Write queries, change tables and see every row the moment you press run.",
-    "sql.facts": "SQLite in the browser · query editor · exam + certificate",
-    "frontend.pitch":
-        "Learn CSS and Tailwind v4 by writing it. Tasks are checked against the page the browser really renders, plus CSS battles scored by pixels, a component gallery and a final exam.",
-    "frontend.facts": "Live preview · CSS and Tailwind v4 · CSS battles · exam + certificate",
-    "terminal.pitch":
-        "Learn the Linux shell in a terminal that lives in your browser. Navigate folders, chain commands with pipes, search with grep and find, set permissions, manage processes and write scripts. Every level checks what your commands did, not what you typed.",
-    "terminal.facts":
-        "Simulated Bash in the browser · files, pipes, permissions, scripts · 3 courses · exam + certificate",
-    "rust.pitch":
-        "Think like the compiler. Predict what a program prints, find the line the borrow checker rejects and pick the fix; every wrong answer shows the real rustc message. No download, it works offline.",
-    "rust.facts": "Ownership and borrowing puzzles · rustc messages · 3 courses · exam + certificate",
-    "math.pitch":
-        "From fractions to eigenvalues. Drag points and graphs in real coordinate systems, every task comes with fresh numbers and is checked by computing, and the calculator joins in once the math gets serious.",
-    "math.facts": "Grade 5 to university · interactive graphs · calculator · 10 courses · exams + certificates",
-    "python.pitch":
-        "Real Python runs in your browser. Write programs from your first print to classes and generators, and every solution is checked by running it.",
-    "python.facts": "Python in the browser · code editor · 3 courses · exam + certificate",
-    "agentic.pitch":
-        "Learn to prompt well and to work with coding agents without losing control: plan first, small steps, check the diff, MCP servers, skills and orchestration. Rewrite prompts, build real config files and spot the risky step.",
-    "agentic.facts":
-        "Prompting to orchestration · rubric and builder exercises · 4 courses · tool directory · exam + certificate",
-    "robotics.pitch":
-        "The theory behind robots, hands-on: pick resistors for real circuits, drive an H-bridge, rotate coordinate frames, steer a robot arm and solve its inverse kinematics, program a wheeled robot and tune a PID controller on a live simulation. A built-in calculator for the maths.",
-    "robotics.facts":
-        "Electronics to inverse kinematics and PID · live simulations · calculator · 3 courses · exam + certificate",
-    "network.pitch":
-        "Build networks in your browser: type commands into simulated routers and switches, plug in PCs, set up VLANs, trunks, OSPF, DHCP, ACLs and NAT, and watch the topology change. Every lab is checked against the live network, and subnetting drills train the maths until it is quick.",
-    "network.facts":
-        "Simulated router and switch consoles · live topology · subnetting drills · 3 courses · exam + certificate",
-    "api.pitch":
-        "Send real-looking HTTP requests to a practice server that lives in your browser. Read status codes, headers and JSON, log in with tokens, page through lists, handle retries and webhooks and ask for exactly the data you need with GraphQL. Tasks are checked against the server's data, and a hidden second dataset catches copied answers.",
-    "api.facts": "Practice server in the browser · request and response side by side · 3 courses · exam + certificate",
-
-    "next.title": "Next in the cabinet",
-    "next.intro": "The next apps on the way. They will live right here, at devmastery.org, with the same account.",
-    "next.idea": "Coming",
-
     "progress.title": "Your progress",
-    "progress.intro":
-        "Every app at a glance: how far you are, per difficulty, and what you played last. Without an account this is what this browser saved; signed in, your account joins in, on every device.",
-    "progress.none": "Nothing played yet. Pick an app and type your first command.",
-    "progress.fromDevice": "on this device",
-    "progress.fromAccount": "in your account",
     "account.title": "Your account",
     "account.intro":
         "Optional, and one for every Mastery app. Sign in here once and you are signed in to every app on this site.",
@@ -148,16 +84,6 @@ export const en = {
     "account.signOutHint": "Signs you out on this site, in every app.",
     "account.disabled": "Accounts are not available in this build. Your progress stays in your browser.",
     "account.close": "Close",
-
-    "rules.title": "House rules",
-    "rules.intro":
-        "One arcade, one account. Play without signing in, or sign in once here to keep your progress on every device.",
-    "rules.file": "house-rules.txt",
-    "rules.1": "Ad-free, and almost everything is free. Pro is an optional one-time purchase.",
-    "rules.2": "No account needed. Your progress stays in your browser.",
-    "rules.3": "One optional account for every game, synced across devices.",
-    "rules.4": "Source-available: all the code is readable on GitHub.",
-    "rules.repo": "View the code",
 
     "footer.tagline": "Learn developer tools by playing them.",
     "footer.nav": "Footer",

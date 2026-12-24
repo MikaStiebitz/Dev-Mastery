@@ -1,7 +1,8 @@
 "use client";
 
+import { useOptionalAccountServices } from "@mastery/account/services";
 import { Dialog, DialogContent, DialogTitle } from "@mastery/ui/dialog";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 
@@ -20,14 +21,21 @@ export function useAccountDialog(): AccountDialogContextValue | null {
 }
 
 /**
- * Sign in, register and manage the account without leaving the page: the same panel as on the
- * progress board, opened from the bar's account chip. Absent entirely in a build without accounts.
+ * Sign in, register and manage the account without leaving the page, opened from the bar's account
+ * chip or anything else on a page. Absent entirely in a build without accounts.
+ *
+ * Coming back from Google with news for the reader (it failed, or the accounts are linked now), it
+ * opens by itself: the message is part of the panel.
  */
 export function AccountDialogProvider({ children }: { children: ReactNode }) {
     const { t } = useI18n();
     const account = useAccount();
     const [open, setOpen] = useState(false);
     const openAccount = useCallback(() => setOpen(true), []);
+    const returned = useOptionalAccountServices()?.returnSignal?.kind;
+    useEffect(() => {
+        if (returned === "auth-error" || returned === "linked") setOpen(true);
+    }, [returned]);
     const value = useMemo(() => ({ openAccount }), [openAccount]);
 
     return (

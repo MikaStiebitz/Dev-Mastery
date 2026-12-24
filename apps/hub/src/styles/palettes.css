@@ -28,6 +28,7 @@
     --color-gm-ink-dim: oklch(0.72 0.05 292);
     /* The cabinet's sticker: Git's main line. */
     --cabinet-accent: var(--color-gm-grape);
+    --cabinet-ink: var(--color-gm-ink);
 }
 
 .palette-sql {
@@ -51,6 +52,7 @@
     --color-gm-ink-dim: oklch(0.73 0.045 254);
     /* The cabinet's sticker: SQL's amber signature. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-agentic {
@@ -74,6 +76,7 @@
     --color-gm-ink-dim: oklch(0.73 0.04 200);
     /* The cabinet's sticker: Agentic's orchid signature. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-frontend {
@@ -97,6 +100,7 @@
     --color-gm-ink-dim: oklch(0.75 0.03 70);
     /* The cabinet's sticker: Frontend's pink signature. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-python {
@@ -120,6 +124,7 @@
     --color-gm-ink-dim: oklch(0.74 0.035 214);
     /* The cabinet's sticker: Python's sky blue. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-terminal {
@@ -143,6 +148,7 @@
     --color-gm-ink-dim: oklch(0.74 0.045 164);
     /* The cabinet's sticker: Terminal's magenta signature on phosphor green. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-rust {
@@ -166,6 +172,7 @@
     --color-gm-ink-dim: oklch(0.74 0.03 60);
     /* The cabinet's sticker: Rust's rust orange. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-api {
@@ -189,6 +196,7 @@
     --color-gm-ink-dim: oklch(0.74 0.035 60);
     /* The cabinet's sticker: API Mastery's turquoise signature. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-math {
@@ -212,6 +220,7 @@
     --color-gm-ink-dim: oklch(0.76 0.03 140);
     /* The cabinet's sticker: Math Mastery's yellow chalk. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-robotics {
@@ -235,6 +244,7 @@
     --color-gm-ink-dim: oklch(0.74 0.036 154);
     /* The cabinet's sticker: Robotics' signal yellow. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
 
 .palette-network {
@@ -258,4 +268,5 @@
     --color-gm-ink-dim: oklch(0.75 0.04 330);
     /* The cabinet's sticker: Network Mastery's fibre-optic aqua. */
     --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
 }
