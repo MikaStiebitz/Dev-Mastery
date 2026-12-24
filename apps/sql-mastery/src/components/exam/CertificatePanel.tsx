@@ -132,6 +132,7 @@ export function CertificatePanel({ certificate }: { certificate: Certificate }) 
                 <input
                     id={nameId}
                     type="text"
+                    dir="auto"
                     value={name}
                     maxLength={60}
                     autoComplete="name"

@@ -1,21 +1,24 @@
+import { L, pairTexts, same, type Localized } from "@mastery/i18n/text";
+
 /**
  * Strings of the error finder (/errors/), kept in their own file like every feature module. They are
  * read through `useErrorText` (components/errors/useErrorText.ts) and not through the app's typed
- * `t`, so the file touches neither en.ts nor de.ts. Inline code is marked with backticks and shown
- * by RichText. The key parity test in test/errorFinder.test.ts keeps both languages in step.
+ * `t`, so the file touches neither en.ts nor de.ts. Written as an English and a German table each,
+ * and paired into texts, so the catalogs of the other languages list every line. Inline code is
+ * marked with backticks and shown by RichText. test/errorFinder.test.ts keeps all languages in step.
  */
 
-export type FinderLanguage = "en" | "de";
-
 /** The prose of one entry. `title` names the problem, `summary` is the line in the list. */
-export interface EntryText {
-    title: string;
-    summary: string;
+interface EntryProse<Text> {
+    title: Text;
+    summary: Text;
     /** Why it happens. */
-    cause: string;
+    cause: Text;
     /** What to do instead. */
-    fix: string;
+    fix: Text;
 }
+
+export type EntryText = EntryProse<Localized>;
 
 const ui = {
     en: {
@@ -24,9 +27,6 @@ const ui = {
         "finder.title": "Help, my SQL does not work",
         "finder.lead":
             "Paste the message SQLite gave you, or describe what went wrong. You get the cause, a fix, and a level that trains it. Every message here was produced by real SQLite.",
-        "finder.meta.title": "SQL error finder · SQL Mastery",
-        "finder.meta.description":
-            "Paste a SQLite error message such as “no such column” or “ambiguous column name” and see why it happens, how to fix it, and where to practise.",
         "finder.search.label": "Search for an error message or a problem",
         "finder.search.placeholder": "Paste an error or describe the problem",
         "finder.search.clear": "Clear search",
@@ -36,10 +36,6 @@ const ui = {
         "finder.search.one": "1 match",
         "finder.browse": "All entries",
         "finder.count": "{count} errors and traps",
-        "finder.examples.1": "no such column: nam",
-        "finder.examples.2": "ambiguous column name: id",
-        "finder.examples.3": "WHERE = NULL finds nothing",
-        "finder.examples.4": "misuse of aggregate function COUNT()",
 
         "finder.cat.names": "Names and quotes",
         "finder.cat.syntax": "Syntax",
@@ -51,8 +47,6 @@ const ui = {
 
         "finder.kind.error": "Error message",
         "finder.kind.silent": "No error, wrong result",
-        "finder.kind.errorShort": "error",
-        "finder.kind.silentShort": "silent",
 
         "finder.detail.back": "All errors",
         "finder.detail.says": "SQLite says",
@@ -87,9 +81,6 @@ const ui = {
         "finder.title": "Hilfe, mein SQL geht nicht",
         "finder.lead":
             "Füge die Meldung ein, die SQLite dir gegeben hat, oder beschreibe, was schiefgeht. Du bekommst die Ursache, eine Lösung und ein Level, das es trainiert. Jede Meldung hier stammt von echtem SQLite.",
-        "finder.meta.title": "SQL-Fehlerfinder · SQL Mastery",
-        "finder.meta.description":
-            "Füge eine SQLite-Fehlermeldung wie „no such column“ oder „ambiguous column name“ ein und sieh, warum sie auftritt, wie du sie behebst und wo du üben kannst.",
         "finder.search.label": "Nach einer Fehlermeldung oder einem Problem suchen",
         "finder.search.placeholder": "Fehlermeldung einfügen oder Problem beschreiben",
         "finder.search.clear": "Suche löschen",
@@ -100,10 +91,6 @@ const ui = {
         "finder.search.one": "1 Treffer",
         "finder.browse": "Alle Einträge",
         "finder.count": "{count} Fehler und Fallen",
-        "finder.examples.1": "no such column: nam",
-        "finder.examples.2": "ambiguous column name: id",
-        "finder.examples.3": "WHERE = NULL findet nichts",
-        "finder.examples.4": "misuse of aggregate function COUNT()",
 
         "finder.cat.names": "Namen und Anführungszeichen",
         "finder.cat.syntax": "Syntax",
@@ -115,8 +102,6 @@ const ui = {
 
         "finder.kind.error": "Fehlermeldung",
         "finder.kind.silent": "Kein Fehler, falsches Ergebnis",
-        "finder.kind.errorShort": "Fehler",
-        "finder.kind.silentShort": "still",
 
         "finder.detail.back": "Alle Fehler",
         "finder.detail.says": "SQLite sagt",
@@ -146,15 +131,33 @@ const ui = {
 
         "finder.console.explain": "Fehler erklären",
     },
-} satisfies Record<FinderLanguage, Record<string, string>>;
+} satisfies Record<"en" | "de", Record<string, string>>;
 
-export type FinderKey = keyof (typeof ui)["en"];
-export const FINDER_UI: Record<FinderLanguage, Record<FinderKey, string>> = ui;
+export type FinderKey = keyof (typeof ui)["en"] | "finder.kind.errorShort" | "finder.kind.silentShort";
+export const FINDER_UI: Readonly<Record<FinderKey, Localized>> = {
+    ...pairTexts(ui.en, ui.de),
+    "finder.kind.errorShort": L("error", "Fehler", "badge: SQLite stops with an error message"),
+    "finder.kind.silentShort": L("silent", "still", "badge: no error message, but a wrong result"),
+};
 
-type Text = Record<FinderLanguage, EntryText>;
-const e = (en: EntryText, de: EntryText): Text => ({ en, de });
+/** The page's title and description for search engines, which read the static English export. */
+export const FINDER_META = {
+    title: "SQL error finder · SQL Mastery",
+    description:
+        "Paste a SQLite error message such as “no such column” or “ambiguous column name” and see why it happens, how to fix it, and where to practise.",
+};
 
-export const ERROR_TEXT: Record<string, Text> = {
+/** Searches to try: three messages as SQLite prints them, and one said in words. */
+export const FINDER_EXAMPLES: readonly Localized[] = [
+    same("no such column: nam"),
+    same("ambiguous column name: id"),
+    L("WHERE = NULL finds nothing", "WHERE = NULL findet nichts"),
+    same("misuse of aggregate function COUNT()"),
+];
+
+const e = (en: EntryProse<string>, de: EntryProse<string>): EntryText => pairTexts(en, de);
+
+export const ERROR_TEXT: Record<string, EntryText> = {
     "no-such-column": e(
         {
             title: "A column does not exist",

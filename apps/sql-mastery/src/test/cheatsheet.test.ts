@@ -1,13 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, registerCatalog, textId } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { DATASETS } from "~/content";
 import { CHEAT_ENTRIES, cheatCategories, findCheatEntry } from "~/lib/cheatsheet/entries";
 import { searchCheatSheet } from "~/lib/cheatsheet/search";
 import { CHEAT_CATEGORIES } from "~/lib/cheatsheet/types";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 import { CHEAT_UI, type CheatKey } from "~/translations/cheatsheet";
 
-const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
+const codes = LANGUAGES.map(language => language.code);
+const placeholders = (value: string) => [...value.matchAll(/\{([\w.]+)\}/g)].map(match => match[1]!).sort();
 const backticks = (value: string) => (value.match(/`/g) ?? []).length;
+
+beforeAll(() => loadCatalogs(catalogs));
 
 describe("cheat sheet entries", () => {
     it("have unique ids that work as anchors", () => {
@@ -16,11 +23,10 @@ describe("cheat sheet entries", () => {
         for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]*$/);
     });
 
-    it("fill every topic, and every topic has a name in both languages", () => {
+    it("fill every topic, and every topic has a name", () => {
         expect(cheatCategories().map(group => group.category)).toEqual([...CHEAT_CATEGORIES]);
         for (const category of CHEAT_CATEGORIES) {
-            expect(CHEAT_UI.en[`cheat.cat.${category}`]).toBeTruthy();
-            expect(CHEAT_UI.de[`cheat.cat.${category}`]).toBeTruthy();
+            expect(CHEAT_UI[`cheat.cat.${category}`]?.en).toBeTruthy();
         }
     });
 
@@ -33,25 +39,24 @@ describe("cheat sheet entries", () => {
         }
     });
 
-    it("have every text in both languages, with code marks that close", () => {
+    it("have every text in every language, with code marks that close", () => {
         for (const entry of CHEAT_ENTRIES) {
             for (const field of ["title", "summary", "explain", "tip"] as const) {
                 const text = entry[field];
                 if (!text) continue;
-                for (const language of ["en", "de"] as const) {
-                    expect(text[language].trim(), `${entry.id}.${field}.${language}`).not.toBe("");
-                    expect(backticks(text[language]) % 2, `${entry.id}.${field}.${language}`).toBe(0);
+                for (const language of codes) {
+                    expect(localize(text, language).trim(), `${entry.id}.${field}.${language}`).not.toBe("");
+                    expect(backticks(localize(text, language)) % 2, `${entry.id}.${field}.${language}`).toBe(0);
                 }
             }
         }
     });
 
-    it("name every hole of their syntax in both languages", () => {
+    it("name every hole and every comment of their syntax", () => {
         for (const entry of CHEAT_ENTRIES) {
             for (const hole of placeholders(entry.syntax)) {
-                const key = `cheat.hole.${hole}` as CheatKey;
-                expect(CHEAT_UI.en[key], `${entry.id}: {${hole}}`).toBeTruthy();
-                expect(CHEAT_UI.de[key], `${entry.id}: {${hole}}`).toBeTruthy();
+                const key = `cheat.${hole.startsWith("note.") ? hole : `hole.${hole}`}` as CheatKey;
+                expect(CHEAT_UI[key]?.en, `${entry.id}: {${hole}}`).toBeTruthy();
             }
         }
     });
@@ -65,10 +70,13 @@ describe("cheat sheet entries", () => {
 });
 
 describe("cheat sheet strings", () => {
-    it("have the same keys and placeholders in both languages", () => {
-        expect(Object.keys(CHEAT_UI.de).sort()).toEqual(Object.keys(CHEAT_UI.en).sort());
-        for (const key of Object.keys(CHEAT_UI.en) as CheatKey[]) {
-            expect(placeholders(CHEAT_UI.de[key]), key).toEqual(placeholders(CHEAT_UI.en[key]));
+    it("have the same placeholders in every language", () => {
+        for (const [key, text] of Object.entries(CHEAT_UI)) {
+            for (const language of codes) {
+                const shown = localize(text, language);
+                expect(shown.trim(), `${key} ${language}`).not.toBe("");
+                expect(placeholders(shown), `${key} ${language}`).toEqual(placeholders(text.en));
+            }
         }
     });
 });
@@ -103,5 +111,17 @@ describe("cheat sheet search", () => {
     it("needs every word to match, and an empty query finds nothing", () => {
         expect(searchCheatSheet(CHEAT_ENTRIES, "join xylophone", "en")).toEqual([]);
         expect(searchCheatSheet(CHEAT_ENTRIES, "   ", "en")).toEqual([]);
+    });
+
+    it("reads the language on screen and English", () => {
+        const { en } = findCheatEntry("avg")!.title;
+        const withTitle = (language: "fa" | "hi" | "tr", title: string, query: string) => {
+            registerCatalog(language, { ui: {}, text: { [textId(en)]: title } });
+            return searchCheatSheet(CHEAT_ENTRIES, query, language)[0]?.id;
+        };
+        expect(withTitle("tr", "Işıklı Ortalama", "ISIKLI ORTALAMA")).toBe("avg");
+        expect(withTitle("fa", "میانگینِ ستون‌ها", "ميانگين، ستونها")).toBe("avg");
+        expect(withTitle("hi", "औसत निकालना", "औसत")).toBe("avg");
+        expect(withTitle("hi", "औसत निकालना", "average")).toBe("avg");
     });
 });

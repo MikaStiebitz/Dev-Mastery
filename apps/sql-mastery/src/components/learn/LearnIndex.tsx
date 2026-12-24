@@ -33,9 +33,9 @@ export function LearnIndex() {
                     />
                     <div className="container mx-auto grid items-center gap-12 px-4 pt-12 pb-16 sm:pt-16 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14 lg:pb-20">
                         <div className="max-w-[38rem]">
-                            <p className="text-gm-cyan flex items-center gap-2 [font-family:var(--font-code)] text-sm">
+                            <p className="text-gm-cyan flex items-center gap-2 text-sm">
                                 <BookOpen className="h-4 w-4" aria-hidden="true" />
-                                {t("learn.tab")}
+                                <span className="[font-family:var(--font-code)]">{t("learn.tab")}</span>
                             </p>
                             <h1 className="font-display text-gm-ink mt-4 text-[clamp(2.1rem,6vw,4.25rem)] leading-[0.98] tracking-[0.01em] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                                 {t("learn.index.title")}
@@ -75,7 +75,7 @@ export function LearnIndex() {
                         <div
                             className="bg-gm-deep/50 border-gm-line text-gm-ink-dim hidden grid-cols-[3.5rem_minmax(0,1fr)_13rem] border-b-2 text-xs font-semibold sm:grid"
                             aria-hidden="true">
-                            <span className="border-gm-line border-e px-4 py-2 text-end [font-family:var(--font-code)]">
+                            <span className="border-gm-line border-e px-4 py-2 text-end [font-family:var(--font-code)] rtl:border-s rtl:border-e-0 rtl:text-start">
                                 {t("learn.toc.number")}
                             </span>
                             <span className="px-4 py-2">{t("learn.toc.chapter")}</span>
@@ -90,7 +90,7 @@ export function LearnIndex() {
                                         <Link
                                             href={chapterPath(slug)}
                                             className="group hover:bg-gm-deep/50 focus-visible:outline-gm-cyan grid grid-cols-[3rem_minmax(0,1fr)] transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-3 sm:grid-cols-[3.5rem_minmax(0,1fr)_13rem]">
-                                            <span className="bg-gm-gutter border-gm-line text-gm-ink-dim group-hover:text-gm-cyan row-span-2 border-e px-3 pt-5 text-end [font-family:var(--font-code)] text-sm sm:row-span-1 sm:px-4">
+                                            <span className="bg-gm-gutter border-gm-line text-gm-ink-dim group-hover:text-gm-cyan row-span-2 border-e px-3 pt-5 text-end [font-family:var(--font-code)] text-sm sm:row-span-1 sm:px-4 rtl:border-s rtl:border-e-0 rtl:text-start">
                                                 {chapterLabel(slug)}
                                             </span>
                                             <span className="min-w-0 px-4 py-4 sm:py-5">

@@ -24,7 +24,6 @@ import { usePathname } from "next/navigation";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { coursePath, findLevel } from "~/content";
-import { LANGUAGES } from "~/lib/languages";
 import { summary, useHydrated, useProgress } from "~/lib/progress";
 import { useCoins } from "~/lib/shopStore";
 import { GIT_MASTERY_URL, HUB_URL, REPOSITORY_URL } from "~/lib/site";
@@ -33,6 +32,7 @@ import { AccountButton } from "./AccountButton";
 import { SupportButton } from "../support/SupportButton";
 import { useSponsor } from "../support/SupportRoot";
 import { Brand, BrandMark } from "./Brand";
+import { LanguageMenu } from "./LanguageMenu";
 
 /**
  * A lean version of Git Mastery's bar: the same sticky void strip with a 2px rule, the keycap, the
@@ -41,7 +41,7 @@ import { Brand, BrandMark } from "./Brand";
  * below lg they move into one labelled menu, where a phone also finds support and the repository.
  */
 export function Navbar() {
-    const { t, language, setLanguage } = useI18n();
+    const { t, language } = useI18n();
     const pathname = usePathname();
     const progress = useProgress();
     const hydrated = useHydrated();
@@ -133,14 +133,14 @@ export function Navbar() {
                 <Menu
                     label={t("nav.menu")}
                     align="start"
-                    className="lg:hidden"
-                    triggerClassName="text-gm-ink-soft hover:bg-gm-night hover:text-gm-ink focus-visible:outline-gm-cyan aria-expanded:bg-gm-deep aria-expanded:text-gm-ink inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2"
+                    className="min-w-0 lg:hidden"
+                    triggerClassName="text-gm-ink-soft hover:bg-gm-night hover:text-gm-ink focus-visible:outline-gm-cyan aria-expanded:bg-gm-deep aria-expanded:text-gm-ink inline-flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-full px-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2"
                     trigger={
                         <>
                             <MenuIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>{t("nav.menu")}</span>
+                            <span className="shrink-0">{t("nav.menu")}</span>
                             {currentLink && (
-                                <span className="text-gm-ink-dim hidden font-medium md:inline">
+                                <span className="text-gm-ink-dim hidden truncate font-medium md:inline">
                                     · {currentLink.label}
                                 </span>
                             )}
@@ -201,7 +201,7 @@ export function Navbar() {
 
                 <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
                     {/* XP and coins in one link to the shop. On a phone it drops the pill and stacks
-                        the numbers over small labels, so it fits next to the language switch. */}
+                        the numbers over small labels, so it fits next to the language menu. */}
                     <NavTip label={t("shop.nav")}>
                         <Link
                             href="/shop/"
@@ -231,27 +231,7 @@ export function Navbar() {
                         </Link>
                     </NavTip>
 
-                    <div
-                        role="group"
-                        aria-label={t("nav.language")}
-                        className="gm-inset flex items-center gap-0.5 rounded-full p-0.5">
-                        {LANGUAGES.map(option => (
-                            <button
-                                key={option.code}
-                                type="button"
-                                lang={option.code}
-                                aria-pressed={language === option.code}
-                                title={option.nativeName}
-                                onClick={() => setLanguage(option.code)}
-                                className={`focus-visible:outline-gm-cyan h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 sm:min-w-9 ${
-                                    language === option.code
-                                        ? "bg-gm-grape text-gm-ink"
-                                        : "text-gm-ink-dim hover:text-gm-ink"
-                                }`}>
-                                {option.code}
-                            </button>
-                        ))}
-                    </div>
+                    <LanguageMenu />
 
                     <SupportButton />
 

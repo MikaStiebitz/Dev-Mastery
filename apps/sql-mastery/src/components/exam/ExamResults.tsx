@@ -71,14 +71,14 @@ export function ExamResults({ course, exam, outcome, certificate, onRetry }: Exa
                             <li
                                 key={id}
                                 className="border-gm-rule grid min-h-12 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-stretch border-t first:border-t-0">
-                                <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex items-center justify-center border-e [font-family:var(--font-code)] text-xs">
+                                <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex items-center justify-center border-e [font-family:var(--font-code)] text-xs rtl:border-s rtl:border-e-0">
                                     {index + 1}
                                 </span>
                                 <span className="text-gm-ink flex items-center px-3 py-2 text-[0.9375rem] font-semibold">
                                     {task ? pick(task.title) : id}
                                 </span>
                                 <span
-                                    className={`flex items-center gap-1.5 px-3 [font-family:var(--font-code)] text-xs font-semibold ${
+                                    className={`flex items-center gap-1.5 px-3 text-xs font-semibold ${
                                         solved ? "text-gm-lime" : "text-gm-coral"
                                     }`}>
                                     {solved ? (
@@ -86,7 +86,9 @@ export function ExamResults({ course, exam, outcome, certificate, onRetry }: Exa
                                     ) : (
                                         <X className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
                                     )}
-                                    {solved ? t("exam.result.taskSolved") : t("exam.result.taskOpen")}
+                                    <span className="[font-family:var(--font-code)]">
+                                        {solved ? t("exam.result.taskSolved") : t("exam.result.taskOpen")}
+                                    </span>
                                 </span>
                             </li>
                         );

@@ -69,20 +69,23 @@ const en = {
     "learn.tables.count": "3 tables",
     "learn.tables.columns": "{count} columns",
     "learn.tables.typesTab": "types",
-    "learn.tables.thing.products": "product",
-    "learn.tables.thing.customers": "customer",
-    "learn.tables.thing.orders": "order",
     "learn.tables.caption": "{shown} of {total} rows",
     "learn.tables.readout.row": "Row",
     "learn.tables.readout.column": "Column",
     "learn.tables.readout.type": "Type",
     "learn.tables.readout.value": "Value",
-    "learn.tables.readout.rowValue": "the {thing} with id {id}",
+    "learn.tables.readout.rowValue.products": "the product with id {id}",
+    "learn.tables.readout.rowValue.customers": "the customer with id {id}",
+    "learn.tables.readout.rowValue.orders": "the order with id {id}",
     "learn.tables.readout.columnValue": "{column}, in every row",
     "learn.tables.readout.idle": "Point at a cell to see what it is.",
     "learn.tables.readout.null": "NULL: no value here",
-    "learn.tables.alt":
-        "The first rows of the table {table}. Each row is one {thing}, each column one property, with its type under the name.",
+    "learn.tables.alt.products":
+        "The first rows of the table products. Each row is one product, each column one property, with its type under the name.",
+    "learn.tables.alt.customers":
+        "The first rows of the table customers. Each row is one customer, each column one property, with its type under the name.",
+    "learn.tables.alt.orders":
+        "The first rows of the table orders. Each row is one order, each column one property, with its type under the name.",
     "learn.tables.types.title": "Data types",
     "learn.tables.types.body":
         "Every column says what kind of value it holds. SQLite knows only a few basic types; the Byte Shop uses three of them, plus NULL for a missing value.",
@@ -204,7 +207,7 @@ const en = {
     "learn.quiz.why.customers-products": "Many on both sides, linked through the orders table.",
     "learn.quiz.why.customers-cards": "At most one card per customer, one owner per card.",
     "learn.quiz.why.products-orders": "A product is in many orders; each order holds exactly one product.",
-    "learn.quiz.group": "Cardinality of {pair}",
+    "learn.quiz.group": "Cardinality: {pair}",
     "learn.quiz.right": "Right.",
     "learn.quiz.wrong": "Not quite.",
     "learn.quiz.score": "{correct} of {total} right",
@@ -395,20 +398,23 @@ const de: Record<keyof typeof en, string> = {
     "learn.tables.count": "3 Tabellen",
     "learn.tables.columns": "{count} Spalten",
     "learn.tables.typesTab": "typen",
-    "learn.tables.thing.products": "Produkt",
-    "learn.tables.thing.customers": "Kunde",
-    "learn.tables.thing.orders": "Bestellung",
     "learn.tables.caption": "{shown} von {total} Zeilen",
     "learn.tables.readout.row": "Zeile",
     "learn.tables.readout.column": "Spalte",
     "learn.tables.readout.type": "Typ",
     "learn.tables.readout.value": "Wert",
-    "learn.tables.readout.rowValue": "{thing} mit der id {id}",
+    "learn.tables.readout.rowValue.products": "Produkt mit der id {id}",
+    "learn.tables.readout.rowValue.customers": "Kunde mit der id {id}",
+    "learn.tables.readout.rowValue.orders": "Bestellung mit der id {id}",
     "learn.tables.readout.columnValue": "{column}, in jeder Zeile",
     "learn.tables.readout.idle": "Zeig auf eine Zelle, um zu sehen, was sie ist.",
     "learn.tables.readout.null": "NULL: hier fehlt der Wert",
-    "learn.tables.alt":
-        "Die ersten Zeilen der Tabelle {table}. Jede Zeile ist ein Ding der Sorte {thing}, jede Spalte eine Eigenschaft, mit ihrem Typ unter dem Namen.",
+    "learn.tables.alt.products":
+        "Die ersten Zeilen der Tabelle products. Jede Zeile ist ein Produkt, jede Spalte eine Eigenschaft, mit ihrem Typ unter dem Namen.",
+    "learn.tables.alt.customers":
+        "Die ersten Zeilen der Tabelle customers. Jede Zeile ist ein Kunde, jede Spalte eine Eigenschaft, mit ihrem Typ unter dem Namen.",
+    "learn.tables.alt.orders":
+        "Die ersten Zeilen der Tabelle orders. Jede Zeile ist eine Bestellung, jede Spalte eine Eigenschaft, mit ihrem Typ unter dem Namen.",
     "learn.tables.types.title": "Datentypen",
     "learn.tables.types.body":
         "Jede Spalte legt fest, welche Art Wert sie enthält. SQLite kennt nur wenige Grundtypen; der Byte Shop nutzt drei davon, dazu NULL für einen fehlenden Wert.",
@@ -531,7 +537,7 @@ const de: Record<keyof typeof en, string> = {
     "learn.quiz.why.customers-cards": "Höchstens eine Karte pro Kunde, ein Besitzer pro Karte.",
     "learn.quiz.why.products-orders":
         "Ein Produkt steckt in vielen Bestellungen; jede Bestellung enthält genau ein Produkt.",
-    "learn.quiz.group": "Kardinalität von {pair}",
+    "learn.quiz.group": "Kardinalität: {pair}",
     "learn.quiz.right": "Richtig.",
     "learn.quiz.wrong": "Noch nicht.",
     "learn.quiz.score": "{correct} von {total} richtig",

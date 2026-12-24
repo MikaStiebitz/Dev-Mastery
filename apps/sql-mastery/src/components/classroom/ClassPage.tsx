@@ -184,7 +184,9 @@ function StudentClassView({ summary }: { summary: StudentClassSummary }) {
                     <p className="text-gm-ink-dim [font-family:var(--font-code)] text-xs">
                         {t("classroom.mine.note", { teacher: summary.teacher })}
                     </p>
-                    <p className="text-gm-ink mt-2 leading-relaxed whitespace-pre-line">{summary.note}</p>
+                    <p className="text-gm-ink mt-2 leading-relaxed whitespace-pre-line" dir="auto">
+                        {summary.note}
+                    </p>
                 </section>
             )}
 

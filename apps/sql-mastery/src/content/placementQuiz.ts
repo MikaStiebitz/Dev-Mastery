@@ -1,4 +1,4 @@
-import { L } from "@mastery/i18n/text";
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -17,10 +17,10 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "Welche Klausel behält nur die Zeilen mit einem Preis unter 10?",
         ),
         options: [
-            L("WHERE price < 10", "WHERE price < 10"),
-            L("ORDER BY price < 10", "ORDER BY price < 10"),
-            L("LIMIT price < 10", "LIMIT price < 10"),
-            L("IF price < 10", "IF price < 10"),
+            same("WHERE price < 10"),
+            same("ORDER BY price < 10"),
+            same("LIMIT price < 10"),
+            same("IF price < 10"),
         ],
         answer: 0,
     },
@@ -41,16 +41,16 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "is-null",
         tier: "beginner",
-        topic: L("NULL", "NULL"),
+        topic: same("NULL"),
         prompt: L(
             "How do you find customers without an e-mail address (NULL)?",
             "Wie findest du Kunden ohne E-Mail-Adresse (NULL)?",
         ),
         options: [
-            L("WHERE email IS NULL", "WHERE email IS NULL"),
-            L("WHERE email = NULL", "WHERE email = NULL"),
-            L("WHERE email = ''", "WHERE email = ''"),
-            L("WHERE NOT email", "WHERE NOT email"),
+            same("WHERE email IS NULL"),
+            same("WHERE email = NULL"),
+            same("WHERE email = ''"),
+            same("WHERE NOT email"),
         ],
         answer: 0,
     },
@@ -85,7 +85,7 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "count-column",
         tier: "advanced",
-        topic: L("COUNT", "COUNT"),
+        topic: same("COUNT"),
         prompt: L(
             "Which rows does COUNT(email) leave out, unlike COUNT(*)?",
             "Welche Zeilen lässt COUNT(email) weg, anders als COUNT(*)?",
@@ -101,23 +101,23 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "having",
         tier: "advanced",
-        topic: L("HAVING", "HAVING"),
+        topic: same("HAVING"),
         prompt: L(
             "After GROUP BY customer_id, keep only customers with more than 5 orders:",
             "Nach GROUP BY customer_id nur Kunden mit mehr als 5 Bestellungen behalten:",
         ),
         options: [
-            L("HAVING COUNT(*) > 5", "HAVING COUNT(*) > 5"),
-            L("WHERE COUNT(*) > 5", "WHERE COUNT(*) > 5"),
-            L("LIMIT 5", "LIMIT 5"),
-            L("ORDER BY COUNT(*) > 5", "ORDER BY COUNT(*) > 5"),
+            same("HAVING COUNT(*) > 5"),
+            same("WHERE COUNT(*) > 5"),
+            same("LIMIT 5"),
+            same("ORDER BY COUNT(*) > 5"),
         ],
         answer: 0,
     },
     {
         id: "left-join",
         tier: "advanced",
-        topic: L("LEFT JOIN", "LEFT JOIN"),
+        topic: same("LEFT JOIN"),
         prompt: L(
             "A customer without orders, in this query, appears…",
             "Ein Kunde ohne Bestellungen erscheint in dieser Abfrage …",
@@ -134,7 +134,7 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "group-by",
         tier: "advanced",
-        topic: L("GROUP BY", "GROUP BY"),
+        topic: same("GROUP BY"),
         prompt: L("What does this return?", "Was liefert das?"),
         code: "SELECT city, COUNT(*) FROM customers GROUP BY city;",
         options: [
@@ -148,7 +148,7 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "coalesce",
         tier: "advanced",
-        topic: L("COALESCE", "COALESCE"),
+        topic: same("COALESCE"),
         prompt: L("What does COALESCE(phone, 'none') return?", "Was liefert COALESCE(phone, 'none')?"),
         options: [
             L("phone, or 'none' when phone is NULL", "phone, oder 'none', wenn phone NULL ist"),
@@ -175,7 +175,7 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "cte",
         tier: "pro",
-        topic: L("WITH (CTEs)", "WITH (CTEs)"),
+        topic: same("WITH (CTEs)"),
         prompt: L("What does WITH big AS (SELECT …) define?", "Was legt WITH big AS (SELECT …) an?"),
         options: [
             L("A named subquery for this one statement", "Eine benannte Unterabfrage nur für diese Anweisung"),
@@ -223,7 +223,7 @@ export const SQL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "Which constraint stops two accounts with the same e-mail?",
             "Welcher Constraint verhindert zwei Konten mit derselben E-Mail?",
         ),
-        options: [L("UNIQUE", "UNIQUE"), L("DEFAULT", "DEFAULT"), L("NOT NULL", "NOT NULL"), L("COLLATE", "COLLATE")],
+        options: [same("UNIQUE"), same("DEFAULT"), same("NOT NULL"), same("COLLATE")],
         answer: 0,
     },
 ];

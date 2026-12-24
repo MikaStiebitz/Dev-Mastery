@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CertificatePanel } from "~/components/exam/CertificatePanel";
 import { courseLevels, findCourse } from "~/content";
 import { LanguageProvider } from "~/contexts/LanguageContext";
-import { certificateFacts, getCertificate, getIssued } from "~/lib/certificate";
+import { certificateFacts, certificateText, getCertificate, getIssued, renderCertificate } from "~/lib/certificate";
 import { sqlShareAdapter } from "~/lib/share/adapter";
 import { kindOf, type CertificateShareCard } from "~/lib/share/kinds";
 import { de } from "~/translations/de";
@@ -105,6 +105,32 @@ describe("the certificate share card", () => {
             });
         }
     }
+
+    it("mirrors the certificate for Persian, and never sets Persian or Hindi words letter by letter", async () => {
+        const placed: { text: string; x: number; direction: unknown }[] = [];
+        vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => {
+            const context = recordingContext(texts) as unknown as CanvasRenderingContext2D;
+            const fillText = (text: string, x: number) => placed.push({ text, x, direction: context.direction });
+            return Object.assign(context, { fillText });
+        });
+        const words = (language: string, seal: string, badge: string) =>
+            certificateText(card(), key => ({ "cert.img.seal": seal, "cert.img.badge1": badge })[key] ?? key, language);
+        const nameAt = () => placed.find(({ text }) => text === "Ada Lovelace")!;
+
+        await renderCertificate(words("en", "SEAL", "BADGE"));
+        expect(nameAt()).toMatchObject({ x: 150, direction: "ltr" });
+        expect(placed.map(({ text }) => text)).not.toContain("BADGE");
+
+        placed.length = 0;
+        await renderCertificate(words("fa", "گواهی پایان دوره", "گواهی"));
+        expect(nameAt()).toMatchObject({ x: 2000 - 150, direction: "rtl" });
+        expect(placed.map(({ text }) => text)).toEqual(expect.arrayContaining(["گواهی", "پایان", "دوره"]));
+
+        placed.length = 0;
+        await renderCertificate(words("hi", "पाठ्यक्रम पूरा", "प्रमाणपत्र"));
+        expect(nameAt()).toMatchObject({ x: 150, direction: "ltr" });
+        expect(placed.map(({ text }) => text)).toEqual(expect.arrayContaining(["प्रमाणपत्र", "पाठ्यक्रम", "पूरा"]));
+    });
 
     it("puts the certificate's ID on the certificate image", async () => {
         await sqlShareAdapter.render(card(), "certificate", { t, language: "en" });

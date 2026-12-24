@@ -58,7 +58,7 @@ function SelfJoin() {
                 <SqlBlock code={SELF_JOIN_SQL} />
                 <div className="border-gm-line border-t-2">
                     {set ? (
-                        <div className="scroll-frame gm-scroll">
+                        <div className="scroll-frame gm-scroll" dir="ltr">
                             <table className="sql-grid w-full min-w-max">
                                 <thead>
                                     <tr>

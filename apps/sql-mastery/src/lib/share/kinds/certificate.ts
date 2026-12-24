@@ -1,7 +1,7 @@
+import { localize } from "@mastery/i18n/text";
 import type { PosterHero } from "@mastery/ui/share/poster";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 
-import type { Localized } from "~/content";
 import { canvasToBlob, certificateText, renderCertificate, type CertificateFacts } from "~/lib/certificate";
 import { SITE_URL } from "~/lib/site";
 
@@ -14,8 +14,6 @@ export interface CertificateShareCard extends CertificateFacts {
     /** The certificate's title in the language the card was made in, for the caption. */
     courseName: string;
 }
-
-const titleIn = (title: Localized, language: string) => title[language as keyof Localized] ?? title.en;
 
 export const certificateKind: ShareKind<CertificateShareCard> = {
     titleKey: "share.dialog.title.certificate",
@@ -35,7 +33,7 @@ export const certificateKind: ShareKind<CertificateShareCard> = {
         const number = (value: number) => value.toLocaleString(language);
         return {
             kicker: t("share.card.certificateKicker"),
-            title: titleIn(card.title, language),
+            title: localize(card.title, language),
             subtitle: card.name,
             stats: [
                 { value: number(card.levelsTotal), label: t("share.card.levels"), tone: C.lime },

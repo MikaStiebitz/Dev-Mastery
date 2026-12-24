@@ -95,7 +95,7 @@ function Toc({ current }: { current: ChapterSlug }) {
                                         : "text-gm-ink-soft hover:bg-gm-deep/60 hover:text-gm-ink"
                                 }`}>
                                 <span
-                                    className={`border-gm-line self-stretch border-e pe-2.5 pt-0.5 text-end [font-family:var(--font-code)] text-xs ${active ? "text-gm-cyan" : "text-gm-ink-dim"}`}>
+                                    className={`border-gm-line self-stretch border-e pe-2.5 pt-0.5 text-end [font-family:var(--font-code)] text-xs rtl:border-s rtl:border-e-0 rtl:ps-2.5 rtl:pe-0 rtl:text-start ${active ? "text-gm-cyan" : "text-gm-ink-dim"}`}>
                                     {chapterLabel(slug)}
                                 </span>
                                 <span className={`leading-snug ${active ? "font-semibold" : ""}`}>
@@ -217,7 +217,7 @@ function Pager({ slug }: { slug: ChapterSlug }) {
                         {t("learn.pager.previous")}
                     </span>
                     <span className="text-gm-ink font-semibold">
-                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm">
+                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm rtl:ms-2 rtl:me-0">
                             {chapterLabel(previous)}
                         </span>
                         {t(`learn.chapter.${previous}.title`)}
@@ -239,7 +239,7 @@ function Pager({ slug }: { slug: ChapterSlug }) {
                         <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
                     </span>
                     <span className="text-gm-ink font-semibold">
-                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm">
+                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm rtl:ms-2 rtl:me-0">
                             {chapterLabel(next)}
                         </span>
                         {t(`learn.chapter.${next}.title`)}
@@ -274,15 +274,17 @@ export function LearnShell({ slug, lede, children }: { slug: ChapterSlug; lede: 
                     </aside>
                     <article className="max-w-[52rem] min-w-0">
                         <header className="mb-12">
-                            <p className="text-gm-ink-dim flex items-center gap-2 [font-family:var(--font-code)] text-sm">
+                            <p className="text-gm-ink-dim flex items-center gap-2 text-sm">
                                 <Icon className="text-gm-cyan h-4 w-4" aria-hidden="true" />
                                 <Link
                                     href="/learn/"
-                                    className="hover:text-gm-ink rounded underline-offset-4 hover:underline">
+                                    className="hover:text-gm-ink rounded [font-family:var(--font-code)] underline-offset-4 hover:underline">
                                     {t("learn.tab")}
                                 </Link>
-                                <span aria-hidden="true">/</span>
-                                <span>{chapterLabel(slug)}</span>
+                                <span className="[font-family:var(--font-code)]" aria-hidden="true">
+                                    /
+                                </span>
+                                <span className="[font-family:var(--font-code)]">{chapterLabel(slug)}</span>
                                 <span className="sr-only">
                                     {t("learn.chapterOf", { number: chapterNumber(slug), total: CHAPTER_SLUGS.length })}
                                 </span>

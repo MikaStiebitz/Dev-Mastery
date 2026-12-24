@@ -36,7 +36,7 @@ export const NUMBERS: CheatEntry[] = [
         id: "round",
         category: "numbers",
         name: "ROUND()",
-        title: { en: "Round", de: "Runden" },
+        title: { en: "Round", de: "Runden", context: "to round a number" },
         summary: {
             en: "Rounds to a number of decimals; without one, to a whole number.",
             de: "Rundet auf eine Zahl von Nachkommastellen; ohne Angabe auf eine ganze Zahl.",

@@ -676,7 +676,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                             <span className="level-code">{levelCode(entry)}</span>
                             <span className="text-gm-ink-dim [font-family:var(--font-code)] text-xs sm:text-sm">
-                                {pick(entry.course.title)} · {t("level.level")} {entry.number} ·{" "}
+                                {pick(entry.course.title)} · {t("level.number", { number: entry.number })} ·{" "}
                                 {pick(entry.stage.title)}
                             </span>
                         </p>

@@ -29,7 +29,7 @@ export function MiniTableView({
             <figcaption className="text-gm-cyan mb-1 [font-family:var(--font-code)] text-xs font-semibold">
                 {name}
             </figcaption>
-            <div className="data-frame gm-scroll">
+            <div className="data-frame gm-scroll" dir="ltr">
                 <table className="data-grid">
                     <thead>
                         <tr>

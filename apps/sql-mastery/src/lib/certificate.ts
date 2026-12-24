@@ -1,4 +1,6 @@
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
+import { isRightToLeft } from "@mastery/i18n/languages";
+import { L, localize } from "@mastery/i18n/text";
 
 import { courseLevels, type Course, type Localized } from "~/content";
 import { findExam } from "~/content/exams";
@@ -30,13 +32,13 @@ export const CERTIFICATE_SIZE = { width: 2000, height: 1414 } as const;
 
 /** The name a certificate gives each course: fuller than the course tab's "Beginner". */
 const CERTIFICATE_TITLES: Record<string, Localized> = {
-    beginner: { en: "SQL Fundamentals", de: "SQL-Grundlagen" },
-    "sql-advanced": { en: "Advanced SQL", de: "SQL für Fortgeschrittene" },
-    "sql-pro": { en: "Professional SQL", de: "SQL für Profis" },
+    beginner: L("SQL Fundamentals", "SQL-Grundlagen"),
+    "sql-advanced": L("Advanced SQL", "SQL für Fortgeschrittene"),
+    "sql-pro": L("Professional SQL", "SQL für Profis"),
 };
 
 export function certificateTitle(course: Course): Localized {
-    return CERTIFICATE_TITLES[course.id] ?? { en: `SQL ${course.title.en}`, de: `SQL ${course.title.de}` };
+    return CERTIFICATE_TITLES[course.id] ?? course.title;
 }
 
 export interface Certificate {
@@ -204,6 +206,8 @@ export interface CertificateText {
     idLine: string;
     badge: [string, string];
     seal: string;
+    /** Written right to left: the whole sheet is mirrored. */
+    rightToLeft: boolean;
 }
 
 /** What the certificate says, independent of the language it is written in. */
@@ -247,18 +251,18 @@ export function certificateText(
 ): CertificateText {
     const date = issueDate(facts.date);
     const id = getCertificateId(facts.name, facts.courseId, date);
-    const title = facts.title[language as keyof Localized] ?? facts.title.en;
     return {
         name: facts.name,
         date: date.toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
         completed: t("cert.img.completed"),
-        title,
+        title: localize(facts.title, language),
         scope: fillTemplate(t("cert.img.scope"), { levels: facts.levelsTotal, stages: facts.stagesTotal }, language),
         exam: fillTemplate(t("cert.img.exam"), { solved: facts.examSolved, total: facts.examTotal }, language),
         role: t("cert.img.role"),
         idLine: fillTemplate(t("cert.img.id"), { id }),
         badge: [t("cert.img.badge1"), t("cert.img.badge2")],
         seal: t("cert.img.seal"),
+        rightToLeft: isRightToLeft(language),
     };
 }
 
@@ -333,9 +337,9 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     ctx.fillStyle = COLORS.paper;
     ctx.fillRect(0, 0, W, H);
 
-    // The navy band on the right, with an amber ribbon and the seal.
+    // The navy band at the end of the line (right, in Persian left), with an amber ribbon and the seal.
     const bandWidth = 560;
-    const bx = W - bandWidth;
+    const bx = text.rightToLeft ? 0 : W - bandWidth;
     const cx = bx + bandWidth / 2;
     ctx.fillStyle = COLORS.band;
     ctx.fillRect(bx, 0, bandWidth, H);
@@ -354,58 +358,71 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     drawSpaced(ctx, text.badge[0], cx, 900, 10);
     drawSpaced(ctx, text.badge[1], cx, 950, 10);
 
-    const L = 150;
-    const maxWidth = bx - L - 120;
-    ctx.textAlign = "left";
+    const margin = 150;
+    const start = text.rightToLeft ? W - margin : margin;
+    const forward = text.rightToLeft ? -1 : 1;
+    const maxWidth = W - bandWidth - margin - 120;
+    ctx.direction = text.rightToLeft ? "rtl" : "ltr";
+    ctx.textAlign = "start";
     ctx.textBaseline = "alphabetic";
 
     ctx.fillStyle = COLORS.sub;
     ctx.font = `400 34px ${SANS}`;
-    ctx.fillText(text.date, L, 250);
+    ctx.fillText(text.date, start, 250);
 
     ctx.fillStyle = COLORS.ink;
     fitText(ctx, text.name.trim(), maxWidth, 132, SERIF);
-    ctx.fillText(text.name.trim(), L, 420);
+    ctx.fillText(text.name.trim(), start, 420);
 
     ctx.fillStyle = COLORS.sub;
-    ctx.font = `400 36px ${SANS}`;
-    ctx.fillText(text.completed, L, 520);
+    fitText(ctx, text.completed, maxWidth, 36, SANS);
+    ctx.fillText(text.completed, start, 520);
 
     ctx.fillStyle = COLORS.ink;
     fitText(ctx, text.title, maxWidth, 84, SANS, 700);
-    ctx.fillText(text.title, L, 635);
+    ctx.fillText(text.title, start, 635);
 
     ctx.fillStyle = COLORS.sub;
     fitText(ctx, text.scope, maxWidth, 32, SANS);
-    ctx.fillText(text.scope, L, 720);
+    ctx.fillText(text.scope, start, 720);
     fitText(ctx, text.exam, maxWidth, 32, SANS);
-    ctx.fillText(text.exam, L, 768);
+    ctx.fillText(text.exam, start, 768);
 
     // The signature.
     ctx.fillStyle = COLORS.ink;
     ctx.font = `400 110px ${SCRIPT}`;
-    ctx.fillText(CERTIFICATE_SIGNATORY, L + 10, 1090);
+    ctx.fillText(CERTIFICATE_SIGNATORY, start + 10 * forward, 1090);
     ctx.strokeStyle = COLORS.line;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(L, 1116);
-    ctx.lineTo(L + 560, 1116);
+    ctx.moveTo(start, 1116);
+    ctx.lineTo(start + 560 * forward, 1116);
     ctx.stroke();
     ctx.fillStyle = COLORS.ink;
     ctx.font = `600 30px ${SANS}`;
-    ctx.fillText(CERTIFICATE_SIGNATORY, L, 1162);
+    ctx.fillText(CERTIFICATE_SIGNATORY, start, 1162);
     ctx.fillStyle = COLORS.sub;
     ctx.font = `400 26px ${SANS}`;
-    ctx.fillText(text.role, L, 1200);
+    ctx.fillText(text.role, start, 1200);
 
     ctx.fillStyle = COLORS.faint;
     ctx.font = `400 24px ${SANS}`;
-    ctx.fillText(text.idLine, L, H - 90);
+    ctx.fillText(text.idLine, start, H - 90);
 
     return canvas;
 }
 
+/** Persian letters join and Hindi letters hang from one line, so neither can be set letter by letter. */
+const JOINED_SCRIPT = /[\p{Script=Arabic}\p{Script=Devanagari}]/u;
+
 function drawSpaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, spacing: number) {
+    if (JOINED_SCRIPT.test(text)) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.fillText(text, cx, y);
+        ctx.restore();
+        return;
+    }
     const chars = [...text];
     const widths = chars.map(c => ctx.measureText(c).width + spacing);
     let x = cx - (widths.reduce((a, b) => a + b, 0) - spacing) / 2;
@@ -459,15 +476,29 @@ function drawSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
     ctx.fillStyle = "#FFFFFF";
     ctx.font = `600 ${Math.round(r * 0.15)}px ${SANS}`;
     ctx.textAlign = "center";
-    const chars = [...label];
-    chars.forEach((ch, i) => {
-        const angle = (i / chars.length) * Math.PI * 2 - Math.PI / 2;
+    const radius = r - 35;
+    const drawAt = (piece: string, angle: number) => {
         ctx.save();
-        ctx.translate(cx + (r - 35) * Math.cos(angle), cy + (r - 35) * Math.sin(angle));
+        ctx.translate(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
         ctx.rotate(angle + Math.PI / 2);
-        ctx.fillText(ch, 0, 6);
+        ctx.fillText(piece, 0, 6);
         ctx.restore();
-    });
+    };
+    if (JOINED_SCRIPT.test(label)) {
+        // Word by word, each as wide as it is, the rest of the ring shared out between them
+        const words = label.split(/\s+/).filter(Boolean);
+        const spans = words.map(word => ctx.measureText(word).width / radius);
+        const gap = Math.max(0, (Math.PI * 2 - spans.reduce((a, b) => a + b, 0)) / words.length);
+        const turn = /\p{Script=Arabic}/u.test(label) ? -1 : 1;
+        let angle = -Math.PI / 2;
+        words.forEach((word, i) => {
+            drawAt(word, angle + (turn * spans[i]!) / 2);
+            angle += turn * (spans[i]! + gap);
+        });
+    } else {
+        const chars = [...label];
+        chars.forEach((ch, i) => drawAt(ch, (i / chars.length) * Math.PI * 2 - Math.PI / 2));
+    }
     drawMark(ctx, cx - r * 0.5, cy - r * 0.5, r, "#FFFFFF");
 }
 

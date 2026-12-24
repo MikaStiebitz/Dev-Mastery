@@ -1,12 +1,15 @@
 // @vitest-environment node
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize } from "@mastery/i18n/text";
 import { createNodeSandboxFactory } from "@mastery/sql-engine/node";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { ALL_LEVELS, COURSES, findCourse } from "~/content";
 import { EXAMS, examPath, findExam, findExamTask } from "~/content/exams";
 import { examVerdict, gradeExamTask } from "~/lib/exam/grade";
 import { taskCount } from "~/lib/exam/rules";
 import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 
 /**
  * The exams' own test, like the courses' content test: every task's solution passes on both
@@ -15,6 +18,8 @@ import { LANGUAGES } from "~/lib/languages";
  */
 
 const factory = createNodeSandboxFactory();
+
+beforeAll(() => loadCatalogs(catalogs));
 
 const grade = (taskId: string, history: string[]) => {
     const found = findExamTask(taskId)!;
@@ -329,11 +334,22 @@ describe("exam structure", () => {
             const schema = findCourse(exam.course)!.dataset.schema;
             for (const task of exam.pool) {
                 for (const { code } of LANGUAGES) {
-                    expect(task.title[code].trim(), task.id).not.toBe("");
-                    expect(task.goal[code].trim(), task.id).not.toBe("");
+                    expect(localize(task.title, code).trim(), `${task.id} ${code}`).not.toBe("");
+                    expect(localize(task.goal, code).trim(), `${task.id} ${code}`).not.toBe("");
                 }
                 expect(schema).toContain(`CREATE TABLE ${task.focusTable} (`);
                 if (task.task.kind === "state") expect(task.task.checkQuery, task.id).toMatch(/ORDER BY/);
+            }
+        }
+    });
+
+    it("names the values an answer needs as they stand in the data, in every language", () => {
+        for (const task of EXAMS.flatMap(exam => exam.pool)) {
+            const values = [...task.task.solution.matchAll(/'%?([^'%]*)%?'/g)]
+                .map(match => match[1]!)
+                .filter(value => /\p{L}{2}/u.test(value));
+            for (const { code } of LANGUAGES) {
+                for (const value of values) expect(localize(task.goal, code), `${task.id} ${code}`).toContain(value);
             }
         }
     });

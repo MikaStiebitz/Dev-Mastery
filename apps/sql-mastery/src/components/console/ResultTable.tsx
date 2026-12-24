@@ -36,7 +36,7 @@ export function ResultTable({ set, className = "" }: ResultTableProps) {
 
     return (
         <figure className={`my-2 max-w-full ${className}`}>
-            <div className="data-frame gm-scroll">
+            <div className="data-frame gm-scroll" dir="ltr">
                 <table className="data-grid">
                     <thead>
                         <tr>

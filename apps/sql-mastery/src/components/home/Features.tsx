@@ -42,7 +42,7 @@ function Verdict({ pass, children }: { pass: boolean; children: ReactNode }) {
 /** A one-column result grid in the sheet grammar. Rows marked wrong are struck through in coral. */
 function MiniGrid({ rows, wrong = [] }: { rows: string[]; wrong?: string[] }) {
     return (
-        <div className="data-frame">
+        <div className="data-frame" dir="ltr">
             <table className="data-grid">
                 <thead>
                     <tr>

@@ -243,6 +243,7 @@ export function TablesPanel({
                     id={panelId}
                     aria-labelledby={active ? tabId(active) : undefined}
                     tabIndex={0}
+                    dir="ltr"
                     className="bg-gm-night gm-scroll focus-visible:outline-gm-cyan relative min-h-0 flex-1 overflow-auto focus-visible:outline-3 focus-visible:-outline-offset-3">
                     {diff && (
                         <table className="data-grid">
@@ -346,9 +347,7 @@ export function TablesPanel({
                                                             <>
                                                                 <span aria-hidden="true">
                                                                     <span className="text-gm-ink-dim">{before}</span>
-                                                                    <span className="text-gm-ink-dim mx-1.5 inline-block rtl:-scale-x-100">
-                                                                        →
-                                                                    </span>
+                                                                    <span className="text-gm-ink-dim mx-1.5">→</span>
                                                                     <span className="text-gm-lime font-semibold">
                                                                         {cell}
                                                                     </span>
@@ -370,7 +369,9 @@ export function TablesPanel({
                         </table>
                     )}
                     {diff && diff.rows.length === 0 && (
-                        <p className="text-gm-ink-soft p-3 text-sm">{t("tables.empty")}</p>
+                        <p className="text-gm-ink-soft p-3 text-start text-sm" dir="auto">
+                            {t("tables.empty")}
+                        </p>
                     )}
                 </div>
             </div>
@@ -392,7 +393,7 @@ export function TablesPanel({
                                               count: diff.counts.changed,
                                               columns: changedNames.join(", "),
                                           })
-                                        : `${diff.counts.changed} ${t("tables.legend.changed")}`}
+                                        : t("tables.changedCount", { count: diff.counts.changed })}
                                 </span>
                             )}
                             {diff.counts.added > 0 && (

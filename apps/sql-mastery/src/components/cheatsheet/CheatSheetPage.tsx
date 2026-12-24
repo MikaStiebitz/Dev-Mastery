@@ -97,11 +97,11 @@ export function CheatSheetPage() {
         <PageLayout>
             <div className="container mx-auto px-4 pt-10 pb-24 sm:pt-14">
                 <header className="max-w-[46rem]">
-                    <p className="text-gm-cyan flex items-center gap-2 [font-family:var(--font-code)] text-sm">
+                    <p className="text-gm-cyan flex items-center gap-2 text-sm">
                         <BookOpen className="h-4 w-4" aria-hidden="true" />
-                        {text("cheat.tab")}
+                        <span className="[font-family:var(--font-code)]">{text("cheat.tab")}</span>
                     </p>
-                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.5rem)] leading-[1] [text-wrap:balance]">
+                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.5rem)] leading-[1] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                         {text("cheat.title")}
                     </h1>
                     <p className="text-gm-ink-soft mt-5 text-lg leading-relaxed text-pretty">{text("cheat.lead")}</p>
@@ -216,7 +216,7 @@ function CategoryNav({ groups }: { groups: ReturnType<typeof cheatCategories> })
                     <li key={category} className="shrink-0">
                         <a
                             href={`#${categoryAnchor(category)}`}
-                            className="border-gm-line text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan lg:hover:bg-gm-deep/60 flex min-h-9 items-center justify-between gap-3 rounded-full border px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 lg:rounded-[6px] lg:border-0 lg:px-2">
+                            className="border-gm-line text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan lg:hover:bg-gm-deep/60 flex min-h-9 items-center justify-between gap-3 rounded-full border px-3 text-sm font-semibold whitespace-nowrap focus-visible:outline-3 focus-visible:outline-offset-2 lg:rounded-[6px] lg:border-0 lg:px-2 lg:whitespace-normal">
                             {text(`cheat.cat.${category}`)}
                             <span className="text-gm-ink-dim text-xs font-normal tabular-nums">{entries.length}</span>
                         </a>

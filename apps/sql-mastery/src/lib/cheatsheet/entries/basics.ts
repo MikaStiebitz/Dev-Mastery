@@ -179,7 +179,7 @@ export const BASICS: CheatEntry[] = [
             en: "`--` comments out the rest of the line, `/* … */` everything in between. Good for explaining why a query does something, or for switching a line off while you try things.",
             de: "`--` macht den Rest der Zeile zum Kommentar, `/* … */` alles dazwischen. Gut, um zu erklären, warum eine Abfrage etwas tut, oder um beim Ausprobieren eine Zeile abzuschalten.",
         },
-        example: "SELECT name, price -- price in euros\nFROM products\n/* WHERE stock > 0 */\nLIMIT 3;",
+        example: "SELECT name, price -- EUR\nFROM products\n/* WHERE stock > 0 */\nLIMIT 3;",
         terms: ["kommentar", "comment", "notiz"],
     },
 ];

@@ -36,6 +36,7 @@ import {
     type LevelRule,
     type TeacherClassDetail,
 } from "@mastery/account";
+import { searchKey, searchText } from "@mastery/i18n/text";
 import {
     ArrowDown,
     ArrowUp,
@@ -636,14 +637,14 @@ function Library({
     onRemove: (ids: readonly string[]) => void;
     className: string;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const searchId = useId();
     const [query, setQuery] = useState("");
     const inPlan = useMemo(() => new Set(plan), [plan]);
-    const needle = query.trim().toLocaleLowerCase();
+    const needle = searchKey(query).trim();
     const matches = (entry: LevelEntry) =>
         !needle ||
-        pick(entry.level.title).toLocaleLowerCase().includes(needle) ||
+        searchKey(searchText(entry.level.title, language)).includes(needle) ||
         levelCode(entry).includes(needle) ||
         entry.level.id.includes(needle);
 
@@ -667,6 +668,7 @@ function Library({
                     <input
                         id={searchId}
                         type="search"
+                        dir="auto"
                         value={query}
                         onChange={event => setQuery(event.target.value)}
                         placeholder={t("classTeach.library.search")}

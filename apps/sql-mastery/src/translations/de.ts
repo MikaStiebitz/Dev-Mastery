@@ -39,8 +39,7 @@ export const de: Record<TranslationKey, string> = {
     "footer.engine": "SQLite {version} (WebAssembly)",
     "footer.nav": "Fußzeile",
 
-    "home.title": "Lerne SQL",
-    "home.title2": "spielend",
+    "home.title": "Lerne SQL *spielend*",
     "home.subtitle":
         "Kurze Level in einem kleinen Spieleladen. Du schreibst echtes SQL, eine echte Datenbank antwortet, und jede Antwort wird an ihrem Ergebnis geprüft.",
     "home.start": "Jetzt lernen",
@@ -77,7 +76,7 @@ export const de: Record<TranslationKey, string> = {
     "home.cta.title": "Deine erste Abfrage dauert zehn Sekunden.",
     "home.cta.button": "Jetzt schreiben",
 
-    "level.level": "Level",
+    "level.number": "Level {number}",
     "level.notFound": "Dieses Level gibt es nicht.",
     "level.backHome": "Zurück zum Kurs",
     "level.tab.task": "Aufgabe",

@@ -172,14 +172,17 @@ function TeacherHub({ classes }: { classes: TeacherClassSummary[] }) {
                                             </span>
                                             {/* On a phone the other columns fold into one line under the name. */}
                                             <span className="text-gm-ink-dim mt-1 block [font-family:var(--font-code)] text-xs sm:hidden">
-                                                {formatCode(item.code)} · {item.memberCount}{" "}
-                                                {t("classroom.teacher.colMembers")} ·{" "}
+                                                {formatCode(item.code)} ·{" "}
+                                                {item.memberCount === 1
+                                                    ? t("classroom.roster.countOne")
+                                                    : t("classroom.roster.count", { count: item.memberCount })}{" "}
+                                                ·{" "}
                                                 {item.joinOpen
                                                     ? t("classroom.teacher.open")
                                                     : t("classroom.teacher.closed")}
                                             </span>
                                         </span>
-                                        <span className="border-gm-rule text-gm-cyan hidden self-stretch border-s px-4 py-4 [font-family:var(--font-code)] text-sm sm:block">
+                                        <span className="border-gm-rule text-gm-cyan hidden self-stretch border-s px-4 py-4 [font-family:var(--font-code)] text-sm sm:block rtl:border-s-0 rtl:border-e">
                                             {formatCode(item.code)}
                                         </span>
                                         <span className="border-gm-rule text-gm-ink hidden self-stretch border-s px-4 py-4 text-end tabular-nums sm:block">
@@ -252,6 +255,7 @@ function CreateClassForm({ onCancel }: { onCancel: () => void }) {
                 </label>
                 <input
                     id={`${id}-name`}
+                    dir="auto"
                     value={name}
                     onChange={event => {
                         setName(event.target.value);
@@ -283,6 +287,7 @@ function CreateClassForm({ onCancel }: { onCancel: () => void }) {
                 </label>
                 <textarea
                     id={`${id}-note`}
+                    dir="auto"
                     value={note}
                     onChange={event => setNote(event.target.value)}
                     rows={3}

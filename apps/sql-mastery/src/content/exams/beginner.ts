@@ -29,8 +29,8 @@ export const beginnerExam: ExamPaper = {
             slot: 1,
             title: { en: "Missing e-mails", de: "Fehlende E-Mails" },
             goal: {
-                en: "Find the customers from Berlin or Hamburg who have no e-mail address. Show `name` and `city`.",
-                de: "Finde die Kundinnen und Kunden aus Berlin oder Hamburg, die keine E-Mail-Adresse haben. Zeige `name` und `city`.",
+                en: "Find the customers from `Berlin` or `Hamburg` who have no e-mail address. Show `name` and `city`.",
+                de: "Finde die Kundinnen und Kunden aus `Berlin` oder `Hamburg`, die keine E-Mail-Adresse haben. Zeige `name` und `city`.",
             },
             focusTable: "customers",
             task: {

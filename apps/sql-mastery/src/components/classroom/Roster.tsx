@@ -94,7 +94,7 @@ export function Roster({
                         ))}
                     </div>
                 )}
-                <span className="text-gm-ink-dim ms-auto [font-family:var(--font-code)] text-xs">
+                <span className="text-gm-ink-dim ms-auto [font-family:var(--font-code)] text-xs rtl:ms-0 rtl:me-auto">
                     {t("classroom.roster.updated", { time })}
                 </span>
                 <button
@@ -155,7 +155,7 @@ export function Roster({
                                             <Link
                                                 href={levelPath(entry.level.id)}
                                                 title={pick(entry.level.title)}
-                                                aria-label={`${t("level.level")} ${entry.number}: ${pick(entry.level.title)}`}
+                                                aria-label={`${t("level.number", { number: entry.number })}: ${pick(entry.level.title)}`}
                                                 className="hover:text-gm-cyan focus-visible:outline-gm-cyan inline-flex h-7 min-w-7 items-center justify-center rounded px-1 focus-visible:outline-2">
                                                 {entry.number}
                                             </Link>

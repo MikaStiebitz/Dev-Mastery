@@ -55,6 +55,7 @@ const en = {
     "arcade.clause.slots": "Your order",
     "arcade.clause.pool": "Clauses",
     "arcade.clause.wrongTap": "Not next. {left} tries left.",
+    "arcade.clause.wrongTapOne": "Not next. 1 try left.",
     "arcade.clause.why.written":
         "Written order is fixed by the grammar: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
     "arcade.clause.why.logical":
@@ -160,6 +161,7 @@ const de: Record<keyof typeof en, string> = {
     "arcade.clause.slots": "Deine Reihenfolge",
     "arcade.clause.pool": "Klauseln",
     "arcade.clause.wrongTap": "Die kommt noch nicht. Noch {left} Versuche.",
+    "arcade.clause.wrongTapOne": "Die kommt noch nicht. Noch 1 Versuch.",
     "arcade.clause.why.written":
         "Die Schreibreihenfolge legt die Grammatik fest: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
     "arcade.clause.why.logical":

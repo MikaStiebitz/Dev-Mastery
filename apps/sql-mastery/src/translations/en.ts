@@ -38,8 +38,8 @@ export const en = {
     "footer.engine": "SQLite {version} (WebAssembly)",
     "footer.nav": "Footer",
 
-    "home.title": "Learn SQL by",
-    "home.title2": "playing",
+    // The words between the asterisks get the tilted sticker
+    "home.title": "Learn SQL by *playing*",
     "home.subtitle":
         "Short levels in a little game shop. You write real SQL, a real database answers, and every answer is checked by its result.",
     "home.start": "Start learning",
@@ -76,7 +76,7 @@ export const en = {
     "home.cta.title": "Your first query takes ten seconds.",
     "home.cta.button": "Write it now",
 
-    "level.level": "Level",
+    "level.number": "Level {number}",
     "level.notFound": "This level does not exist.",
     "level.backHome": "Back to the course",
     "level.tab.task": "Task",

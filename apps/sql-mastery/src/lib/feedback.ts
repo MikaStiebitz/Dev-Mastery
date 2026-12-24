@@ -32,6 +32,9 @@ export function formatValue(value: SqlValue): string {
 
 export const formatRow = (row: readonly SqlValue[]) => `(${row.map(formatValue).join(", ")})`;
 
+/** A row inside a sentence: kept left to right (U+2066 … U+2069) where the sentence runs the other way. */
+const rowInText = (row: readonly SqlValue[]) => `\u2066${formatRow(row)}\u2069`;
+
 /** Whether any of the learner's scripts changed data (INSERT, UPDATE, DELETE, DDL). */
 export function changesData(scripts: readonly string[]): boolean {
     return scripts.some(script =>
@@ -84,8 +87,8 @@ function describeMismatch(mismatch: Mismatch, task: SqlTask, t: Translate, error
             // In a state task the expected rows are the answer; showing a missing one would give it
             // away, so only the stray row is named there.
             if (mismatch.missing && !state)
-                lines.push(t("feedback.missingExample", { row: formatRow(mismatch.missing) }));
-            if (mismatch.extra) lines.push(t("feedback.extraExample", { row: formatRow(mismatch.extra) }));
+                lines.push(t("feedback.missingExample", { row: rowInText(mismatch.missing) }));
+            if (mismatch.extra) lines.push(t("feedback.extraExample", { row: rowInText(mismatch.extra) }));
             return lines.join(" ");
         }
     }

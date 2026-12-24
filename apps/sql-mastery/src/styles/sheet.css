@@ -51,6 +51,12 @@
     font-size: 0.8125rem;
     line-height: 1;
     white-space: nowrap;
+    /* Without a title beside it, a name too long for a phone wraps instead of pushing the meta cells out. */
+    &:has(+ .sheet-title:empty) {
+        padding-block: 0.5rem;
+        line-height: 1.2;
+        white-space: normal;
+    }
 }
 
 @utility sheet-title {

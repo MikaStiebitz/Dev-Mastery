@@ -1,6 +1,7 @@
 "use client";
 
 import { CODE_LENGTH, isValidCode, normalizeCode } from "@mastery/account";
+import { latinDigits } from "@mastery/i18n/numbers";
 import { AlertTriangle, Search } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
@@ -18,7 +19,7 @@ export function JoinCodeForm({ initialCode = "", onCode }: { initialCode?: strin
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        const code = normalizeCode(value);
+        const code = normalizeCode(latinDigits(value));
         if (code.length !== CODE_LENGTH) {
             setProblem(t("classroom.code.incomplete", { count: code.length }));
         } else if (!isValidCode(code)) {
@@ -42,6 +43,8 @@ export function JoinCodeForm({ initialCode = "", onCode }: { initialCode?: strin
                         setValue(event.target.value);
                         setProblem(null);
                     }}
+                    dir="ltr"
+                    lang="en"
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}

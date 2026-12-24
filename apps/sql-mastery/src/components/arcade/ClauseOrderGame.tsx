@@ -36,7 +36,8 @@ function ClauseRoundView({ round, revealed, resolve }: RoundProps<ClauseRound>) 
             resolve(false);
             return;
         }
-        setNotice(t("arcade.clause.wrongTap", { left: MAX_MISTAKES + 1 - count }));
+        const left = MAX_MISTAKES + 1 - count;
+        setNotice(left === 1 ? t("arcade.clause.wrongTapOne") : t("arcade.clause.wrongTap", { left }));
     };
 
     // After the round the slots show the whole answer; the clauses the player had not placed yet are dimmed.
@@ -65,7 +66,7 @@ function ClauseRoundView({ round, revealed, resolve }: RoundProps<ClauseRound>) 
                         const late = revealed && index >= placed.length;
                         return (
                             <li key={index} className="flex min-h-10 items-stretch">
-                                <span className="bg-gm-gutter text-gm-ink-dim border-gm-rule flex w-9 shrink-0 items-center justify-center border-e [font-family:var(--font-code)] text-xs tabular-nums">
+                                <span className="bg-gm-gutter text-gm-ink-dim border-gm-rule flex w-9 shrink-0 items-center justify-center border-e [font-family:var(--font-code)] text-xs tabular-nums rtl:border-s rtl:border-e-0">
                                     {index + 1}
                                 </span>
                                 <span

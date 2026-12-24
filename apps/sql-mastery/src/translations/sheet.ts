@@ -14,6 +14,7 @@ const en = {
     "level.objectives.count": "{done} of {total} done",
 
     "tables.changedIn": "{count} changed in {columns}",
+    "tables.changedCount": "{count} changed",
     "tables.addedCount": "{count} added",
     "tables.removedCount": "{count} deleted",
     "tables.was": "was {before}, now {after}",
@@ -46,6 +47,7 @@ const de: Record<keyof typeof en, string> = {
     "level.objectives.count": "{done} von {total} erledigt",
 
     "tables.changedIn": "{count} geändert in {columns}",
+    "tables.changedCount": "{count} geändert",
     "tables.addedCount": "{count} neu",
     "tables.removedCount": "{count} gelöscht",
     "tables.was": "vorher {before}, jetzt {after}",

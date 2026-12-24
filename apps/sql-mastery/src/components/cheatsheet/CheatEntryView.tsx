@@ -349,9 +349,11 @@ function RunResult({ outcome }: { outcome: ExecOutcome }) {
     if (outcome.results.length === 0) {
         return (
             <p className="text-gm-lime mt-3 text-sm">
-                {outcome.changes > 0
-                    ? text("cheat.result.changes", { count: outcome.changes })
-                    : text("cheat.result.done")}
+                {outcome.changes === 0
+                    ? text("cheat.result.done")
+                    : outcome.changes === 1
+                      ? text("cheat.result.changedOne")
+                      : text("cheat.result.changes", { count: outcome.changes })}
             </p>
         );
     }

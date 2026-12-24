@@ -18,6 +18,7 @@ function BugRoundView({ round, revealed, resolve }: RoundProps<BugPuzzle>) {
     const [missed, setMissed] = useState<number[]>([]);
     const [found, setFound] = useState(false);
     const words = bugWords(round);
+    const left = MAX_MISTAKES + 1 - missed.length;
 
     const tap = (index: number) => {
         if (revealed || missed.includes(index)) return;
@@ -69,7 +70,7 @@ function BugRoundView({ round, revealed, resolve }: RoundProps<BugPuzzle>) {
                 </p>
                 {!revealed && missed.length > 0 && (
                     <p className="text-gm-coral mt-2 text-sm" aria-live="polite">
-                        {t("arcade.clause.wrongTap", { left: MAX_MISTAKES + 1 - missed.length })}
+                        {left === 1 ? t("arcade.clause.wrongTapOne") : t("arcade.clause.wrongTap", { left })}
                     </p>
                 )}
             </div>

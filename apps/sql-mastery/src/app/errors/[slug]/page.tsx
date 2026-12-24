@@ -20,10 +20,10 @@ export async function generateMetadata({ params }: ErrorPageProps): Promise<Meta
     const { slug } = await params;
     const entry = findEntry(slug);
     if (!entry) return {};
-    const prose = ERROR_TEXT[slug]!.en;
+    const prose = ERROR_TEXT[slug]!;
     return {
-        title: `${entry.message ?? prose.title} · SQL Mastery`,
-        description: `${prose.summary.replace(/`/g, "")} ${prose.fix.replace(/`/g, "")}`,
+        title: `${entry.message ?? prose.title.en} · SQL Mastery`,
+        description: `${prose.summary.en.replace(/`/g, "")} ${prose.fix.en.replace(/`/g, "")}`,
     };
 }
 

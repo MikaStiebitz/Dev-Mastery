@@ -36,7 +36,9 @@ export function ExamBriefing({ course, exam, certificate, record, onStart }: Exa
         <div className="flex flex-col gap-4 sm:gap-6">
             <header>
                 <p className="level-code w-fit">{pick(course.title)}</p>
-                <h1 className="font-display text-gm-ink mt-2 text-3xl leading-[1.05] sm:text-4xl">{t("exam.title")}</h1>
+                <h1 className="font-display text-gm-ink mt-2 text-3xl leading-[1.05] [overflow-wrap:anywhere] sm:text-4xl sm:[overflow-wrap:normal]">
+                    {t("exam.title")}
+                </h1>
                 <p className="text-gm-ink-soft mt-3 max-w-[62ch] text-base leading-relaxed sm:text-lg">
                     {t("exam.lead", values)}
                 </p>

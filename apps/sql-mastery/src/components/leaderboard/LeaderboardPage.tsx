@@ -235,9 +235,9 @@ export function LeaderboardPage() {
         <PageLayout>
             <section className="container mx-auto px-4 pt-10 pb-24 sm:pt-14">
                 <div className="mx-auto max-w-3xl">
-                    <h1 className="font-display text-gm-ink flex items-center gap-3 text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em]">
+                    <h1 className="font-display text-gm-ink flex items-center gap-3 text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                         <Trophy className="text-gm-gold h-8 w-8 shrink-0" aria-hidden="true" />
-                        <span className="[text-wrap:balance]">{t("leaderboard.title")}</span>
+                        <span className="min-w-0 [text-wrap:balance]">{t("leaderboard.title")}</span>
                     </h1>
                     <p className="text-gm-ink-soft mt-4 mb-4 max-w-[42rem] text-lg leading-relaxed text-pretty">
                         {t("leaderboard.subtitle")}

@@ -388,7 +388,9 @@ export function SqlEditor({
                         <span
                             className={`absolute inset-[3px] rounded-full ${sql.status === "failed" ? "bg-gm-coral" : "bg-gm-cyan"}`}></span>
                     </span>
-                    <span className="truncate">{path}</span>
+                    <span className="truncate" dir="ltr">
+                        {path}
+                    </span>
                 </span>
                 <span className="sheet-title" />
                 <button

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Home } from "~/components/home/Home";
 import { Navbar } from "~/components/layout/Navbar";
 import { quizBankProblems } from "@mastery/app/quiz";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, searchKey } from "@mastery/i18n/text";
 
 import { Placement, PLACEMENT_KEY } from "~/components/home/Placement";
 import { SQL_PLACEMENT_QUIZ } from "~/content/placementQuiz";
@@ -12,7 +14,9 @@ import { LevelView } from "~/components/LevelView";
 import { Playground, PLAYGROUND_DATASET_KEY } from "~/components/Playground";
 import { courseLevels, coursePath, courseQuery, findCourse, levelPath } from "~/content";
 import { LanguageProvider } from "~/contexts/LanguageContext";
+import { LANGUAGES } from "~/lib/languages";
 import { PROGRESS_KEY } from "~/lib/progress";
+import { catalogs } from "~/locales";
 import { en } from "~/translations/en";
 
 /** The pieces that let a learner move between courses: switcher, skip ahead, level navigation. */
@@ -198,6 +202,17 @@ describe("placement question", () => {
 
     it("has a valid quiz bank", () => {
         expect(quizBankProblems(SQL_PLACEMENT_QUIZ)).toEqual([]);
+    });
+
+    it("keeps the quiz options apart in every language", async () => {
+        await loadCatalogs(catalogs);
+        for (const { code } of LANGUAGES) {
+            for (const question of SQL_PLACEMENT_QUIZ) {
+                const options = question.options.map(option => searchKey(localize(option, code)).trim());
+                expect(options, `${question.id} ${code}`).not.toContain("");
+                expect(new Set(options).size, `${question.id} ${code}`).toBe(options.length);
+            }
+        }
     });
 
     it("asks only once, and never someone who has played already", () => {

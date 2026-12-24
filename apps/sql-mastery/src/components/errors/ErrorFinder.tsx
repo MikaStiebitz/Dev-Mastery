@@ -9,13 +9,12 @@ import { errorPath } from "~/lib/errors/links";
 import { search } from "~/lib/errors/search";
 import { errorIndex } from "~/lib/errors/searchDocs";
 import { ERROR_CATEGORIES, type ErrorEntry } from "~/lib/errors/types";
+import { FINDER_EXAMPLES } from "~/translations/errorFinder";
 
 import { PageLayout } from "../layout/PageLayout";
 import { RichText } from "../RichText";
 import { Sheet } from "../sheet/Sheet";
 import { useErrorText } from "./useErrorText";
-
-const EXAMPLE_KEYS = ["finder.examples.1", "finder.examples.2", "finder.examples.3", "finder.examples.4"] as const;
 
 /** One letter matches too much to mean anything. */
 const isSearching = (query: string) => Array.from(query.trim()).length >= 2;
@@ -35,7 +34,7 @@ function KindBadge({ kind }: { kind: ErrorEntry["kind"] }) {
 }
 
 function EntryRow({ entry }: { entry: ErrorEntry }) {
-    const { entry: textOf } = useErrorText();
+    const { entry: textOf, pick } = useErrorText();
     const prose = textOf(entry.slug);
     return (
         <li className="border-gm-rule border-b last:border-b-0">
@@ -44,11 +43,11 @@ function EntryRow({ entry }: { entry: ErrorEntry }) {
                 className="group hover:bg-gm-deep/50 focus-visible:outline-gm-cyan flex items-start gap-3 px-4 py-3.5 transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-3 sm:px-5">
                 <span className="min-w-0 flex-1">
                     <span className="text-gm-ink flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold">
-                        {prose.title}
+                        {pick(prose.title)}
                         <KindBadge kind={entry.kind} />
                     </span>
                     <span className="text-gm-ink-soft mt-1 block text-sm leading-relaxed text-pretty">
-                        <RichText text={prose.summary} />
+                        <RichText text={pick(prose.summary)} />
                     </span>
                     {entry.message && (
                         <code
@@ -69,7 +68,7 @@ function EntryRow({ entry }: { entry: ErrorEntry }) {
 
 /** /errors/: paste an error or describe a problem, get the entries that fit; or browse them all. */
 export function ErrorFinder() {
-    const { text } = useErrorText();
+    const { text, pick, language } = useErrorText();
     const [query, setQuery] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -92,19 +91,21 @@ export function ErrorFinder() {
     const searching = isSearching(query);
     const hits = useMemo(
         () =>
-            searching ? search(errorIndex, query).flatMap(hit => ERROR_ENTRIES.find(e => e.slug === hit.id) ?? []) : [],
-        [query, searching],
+            searching
+                ? search(errorIndex(language), query).flatMap(hit => ERROR_ENTRIES.find(e => e.slug === hit.id) ?? [])
+                : [],
+        [query, searching, language],
     );
 
     return (
         <PageLayout>
             <div className="container mx-auto px-4 pt-10 pb-24 sm:pt-14">
                 <header className="max-w-[44rem]">
-                    <p className="text-gm-cyan flex items-center gap-2 [font-family:var(--font-code)] text-sm">
+                    <p className="text-gm-cyan flex items-center gap-2 text-sm">
                         <Bug className="h-4 w-4" aria-hidden="true" />
-                        {text("finder.tab")}
+                        <span className="[font-family:var(--font-code)]">{text("finder.tab")}</span>
                     </p>
-                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.5rem)] leading-[1] [text-wrap:balance]">
+                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.5rem)] leading-[1] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                         {text("finder.title")}
                     </h1>
                     <p className="text-gm-ink-soft mt-5 text-lg leading-relaxed text-pretty">{text("finder.lead")}</p>
@@ -145,13 +146,13 @@ export function ErrorFinder() {
                     {!query && (
                         <p className="text-gm-ink-dim mt-3 flex flex-wrap items-center gap-2 text-sm">
                             {text("finder.search.try")}
-                            {EXAMPLE_KEYS.map(key => (
+                            {FINDER_EXAMPLES.map(example => (
                                 <button
-                                    key={key}
+                                    key={example.en}
                                     type="button"
-                                    onClick={() => update(text(key))}
+                                    onClick={() => update(pick(example))}
                                     className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer rounded-full border px-3 py-1 [font-family:var(--font-code)] text-xs focus-visible:outline-3 focus-visible:outline-offset-2">
-                                    {text(key)}
+                                    {pick(example)}
                                 </button>
                             ))}
                         </p>

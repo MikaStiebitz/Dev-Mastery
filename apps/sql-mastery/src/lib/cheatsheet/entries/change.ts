@@ -154,7 +154,7 @@ export const CHANGE: CheatEntry[] = [
             en: "Groups changes so that they all count, or none of them.",
             de: "Bündelt Änderungen, sodass alle gelten oder keine.",
         },
-        syntax: "BEGIN;\n    {statements}\nCOMMIT;   -- keep\nROLLBACK; -- undo",
+        syntax: "BEGIN;\n    {statements}\nCOMMIT;   -- {note.keep}\nROLLBACK; -- {note.undo}",
         explain: {
             en: "After `BEGIN`, changes are only provisional. `COMMIT` makes them permanent, `ROLLBACK` throws them all away, as if nothing happened. The classic case is a transfer: take from one account and add to another, never just one of the two.",
             de: "Nach `BEGIN` sind Änderungen nur vorläufig. `COMMIT` macht sie dauerhaft, `ROLLBACK` wirft alle weg, als wäre nichts passiert. Der Klassiker ist eine Überweisung: von einem Konto abbuchen und auf ein anderes buchen, nie nur eins von beiden.",
