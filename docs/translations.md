@@ -93,5 +93,8 @@ addresses, formulas, versions, values a task asks for) keeps 0-9 in every langua
 ## Offline
 
 The service worker saves every page on the first visit but not the catalogs of languages nobody asked for
-(`mastery-catalog:<language>` marks them for `packages/pwa`). The catalog in use is saved as soon as the
-worker runs.
+(`mastery-catalog:<language>`, the first entry of each file, marks them for the build; keep it). The catalog
+in use is saved as soon as the worker runs, and an update brings the new catalogs of the languages the device
+has used. A language that was never opened needs a connection the first time. Import a catalog only in
+`src/locales/index.ts` and only with `import()`: anything else puts it into every visitor's download, and the
+build warns about it. Details: `packages/pwa/README.md`.
