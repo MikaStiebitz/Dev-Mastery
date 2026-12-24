@@ -1,5 +1,5 @@
 import { exists, mode, names, text } from "~/engine/checks";
-import { loc, type HomeFs, type Level } from "../types";
+import { loc, same, type HomeFs, type Level } from "../types";
 
 const LOG = [
     "2026-12-06 08:01:12 INFO  server started",
@@ -537,7 +537,7 @@ export const ADVANCED: readonly Level[] = [
                 prompt: loc("Which number is `rw-r--r--`?", "Welche Zahl ist `rw-r--r--`?"),
                 choices: [loc("755", "755"), loc("644", "644"), loc("600", "600")],
                 answer: 1,
-                explain: loc("rw- = 4+2 = 6, r-- = 4, r-- = 4.", "rw- = 4+2 = 6, r-- = 4, r-- = 4."),
+                explain: same("rw- = 4+2 = 6, r-- = 4, r-- = 4."),
             },
             {
                 prompt: loc("A directory shows `drwx------`. Who can enter it?", "Ein Ordner zeigt `drwx------`. Wer darf hinein?"),
@@ -553,7 +553,7 @@ export const ADVANCED: readonly Level[] = [
                     loc("Owner read only", "Besitzer nur lesen"),
                 ],
                 answer: 0,
-                explain: loc("7 = rwx, 5 = r-x, 5 = r-x.", "7 = rwx, 5 = r-x, 5 = r-x."),
+                explain: same("7 = rwx, 5 = r-x, 5 = r-x."),
             },
         ],
     },
@@ -647,7 +647,7 @@ export const ADVANCED: readonly Level[] = [
     {
         id: "advanced-quiz",
         kind: "quiz",
-        title: loc("Pipes and search check", "Check: Pipes und Suche"),
+        title: loc("Pipes and search check", "Check: Pipes und Suche", "title of a short quiz"),
         story: loc("Make sure the tools are in the right place in your head.", "Prüfe, ob die Werkzeuge im Kopf am richtigen Platz liegen."),
         task: loc("Answer all questions.", "Beantworte alle Fragen."),
         fs: {},

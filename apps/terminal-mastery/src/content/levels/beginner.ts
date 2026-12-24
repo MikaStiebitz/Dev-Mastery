@@ -91,7 +91,7 @@ export const BEGINNER: readonly Level[] = [
     {
         id: "up-and-around",
         kind: "challenge",
-        title: loc("Back up", "Wieder nach oben"),
+        title: loc("Back up", "Wieder nach oben", "going up to the parent folder, not a backup copy"),
         story: loc(
             "You wandered deep into `projects/app/src` and want to get back out to `projects`.",
             "Du bist tief in `projects/app/src` gelandet und willst zurück nach `projects`.",
@@ -638,7 +638,7 @@ export const BEGINNER: readonly Level[] = [
             },
             {
                 prompt: loc("Which key brings back your previous command?", "Mit welcher Taste holst du deinen vorherigen Befehl zurück?"),
-                choices: [loc("Arrow up", "Pfeil nach oben"), loc("Escape", "Escape"), loc("Home", "Pos1")],
+                choices: [loc("Arrow up", "Pfeil nach oben"), loc("Escape", "Escape", "a key on the keyboard"), loc("Home", "Pos1", "a key on the keyboard")],
                 answer: 0,
                 explain: loc(
                     "The up arrow walks back through your history. `!!` repeats the last command too.",
@@ -660,7 +660,7 @@ export const BEGINNER: readonly Level[] = [
     {
         id: "beginner-quiz",
         kind: "quiz",
-        title: loc("Shell basics check", "Check: Shell-Grundlagen"),
+        title: loc("Shell basics check", "Check: Shell-Grundlagen", "title of a short quiz"),
         story: loc(
             "A short test of the ideas behind the commands you just used.",
             "Ein kurzer Test der Ideen hinter den Befehlen, die du gerade benutzt hast.",

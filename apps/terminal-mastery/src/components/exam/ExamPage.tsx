@@ -20,13 +20,15 @@ import type { RunResult } from "~/shell/session";
 
 type Phase = "intro" | "running" | "done";
 
-function formatTime(seconds: number): string {
-    const minutes = Math.floor(seconds / 60);
-    return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+/** "4:05", in the digits of the language. */
+function formatTime(seconds: number, language: string): string {
+    const show = (value: number, minimumIntegerDigits: number) =>
+        new Intl.NumberFormat(language, { minimumIntegerDigits, useGrouping: false }).format(value);
+    return `${show(Math.floor(seconds / 60), 1)}:${show(seconds % 60, 2)}`;
 }
 
 export function ExamPage({ courseId }: { courseId: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, num, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const course = terminalApp.courses.find(entry => entry.id === courseId)!;
@@ -136,13 +138,13 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                         className={`focus-visible:outline-gm-cyan h-10 w-10 cursor-pointer rounded-lg border-2 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 ${
                                             solved.has(task.id) ? "border-gm-lime-edge bg-gm-lime text-gm-void" : i === index ? "border-gm-cyan bg-gm-deep text-gm-ink" : "border-gm-line bg-gm-deep text-gm-ink-soft"
                                         }`}>
-                                        {i + 1}
+                                        {num(i + 1)}
                                     </button>
                                 ))}
                             </nav>
                             <span className={`ms-auto inline-flex items-center gap-1.5 text-sm font-bold ${secondsLeft < 60 ? "text-gm-coral" : "text-gm-ink-soft"}`} role="timer">
                                 <Clock className="h-4 w-4" aria-hidden="true" />
-                                {t("exam.time", { time: formatTime(secondsLeft) })}
+                                {t("exam.time", { time: formatTime(secondsLeft, language) })}
                             </span>
                             <button
                                 type="button"

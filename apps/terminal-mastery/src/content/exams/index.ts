@@ -3,7 +3,7 @@ import { loc, type Level } from "../types";
 
 function task(
     id: string,
-    title: [string, string],
+    title: [en: string, de: string, context?: string],
     taskText: [string, string],
     rest: Pick<Level, "fs" | "goal"> & Partial<Pick<Level, "cwd" | "procs" | "mustUse">>,
 ): Level {
@@ -115,7 +115,7 @@ const PRO_EXAM: readonly Level[] = [
         },
         mustUse: ["pkill"],
     }),
-    task("ex-p-export", ["Environment", "Umgebung"], ["Make `EDITOR` hold `nano` for the programs you start.", "Lass `EDITOR` für die von dir gestarteten Programme `nano` enthalten."], {
+    task("ex-p-export", ["Environment", "Umgebung", "environment variables"], ["Make `EDITOR` hold `nano` for the programs you start.", "Lass `EDITOR` für die von dir gestarteten Programme `nano` enthalten."], {
         fs: {},
         goal: { kind: "state", check: s => s.shell.vars.get("EDITOR") === "nano" && s.shell.exported.has("EDITOR"), solution: ["export EDITOR=nano"] },
     }),

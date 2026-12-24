@@ -57,7 +57,7 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
                         : verdict.detail === "mode"
                           ? t("level.verdict.scriptMode", { file: scriptFile ?? "" })
                           : verdict.detail === "status"
-                            ? t("level.verdict.scriptStatus", { call: verdict.call ?? "", status: verdict.status ?? 0 })
+                            ? t("level.verdict.scriptStatus", { call: verdict.call ?? "", status: String(verdict.status ?? 0) })
                             : t("level.verdict.script", { call: verdict.call ?? "" });
                 setMessage(explicit || ran ? text : null);
             } else {

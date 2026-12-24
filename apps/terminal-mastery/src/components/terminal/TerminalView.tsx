@@ -1,7 +1,9 @@
 "use client";
 
+import { latinDigits } from "@mastery/i18n/numbers";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
+import { useI18n } from "~/contexts/LanguageContext";
 import type { RunResult, Session } from "~/shell/session";
 
 type Entry =
@@ -35,16 +37,24 @@ export interface TerminalViewProps {
 const ANSI_CODES = /\u001b\[[0-9;?]*[A-Za-z]/g;
 
 /**
- * Phones "improve" what is typed: curly quotes, and a long dash for two hyphens. A shell needs the
- * plain characters, so they are put back as they come in.
+ * Phones "improve" what is typed: curly quotes, and a long dash for two hyphens. A Persian or Hindi
+ * keyboard writes ۷۵۵ or ७५५. A shell needs the plain characters, so they are put back as they come in.
  */
 export function plainTyping(text: string): string {
-    return text
+    return latinDigits(text)
         .replace(/[\u2018\u2019\u201A]/g, "'")
-        .replace(/[\u201C\u201D\u201E]/g, '"')
+        .replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"')
         .replace(/\u2014/g, "--")
         .replace(/\u2013/g, "-")
         .replace(/\u2026/g, "...");
+}
+
+/**
+ * The letter of a shortcut such as Ctrl+L. On a Persian or Hindi keyboard layout the key reports its own
+ * letter, so there its place on the keyboard counts.
+ */
+export function shortcutLetter(event: { key: string; code: string }): string {
+    return (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
 }
 
 /**
@@ -52,6 +62,7 @@ export function plainTyping(text: string): string {
  * Tab. All commands run in the in-memory Session; nothing here touches the visitor's machine.
  */
 export function TerminalView({ session, onRun, onEdit, welcome, disabled, label, className = "", handle, autoFocus }: TerminalViewProps) {
+    const { language } = useI18n();
     const [entries, setEntries] = useState<Entry[]>(() => [{ k: "note" }]);
     const [value, setValue] = useState("");
     const [path, setPath] = useState(() => session.prompt().path);
@@ -72,6 +83,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
     const submit = useCallback(
         (line: string) => {
             const before = session.prompt().path;
+            session.world.language = language;
             const result = session.exec(line);
             const added: Entry[] = [{ k: "cmd", path: before, text: line }];
             for (const chunk of result.chunks) {
@@ -84,7 +96,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
             if (result.editor) onEdit?.(result.editor);
             onRun?.(result);
         },
-        [session, onRun, onEdit],
+        [session, language, onRun, onEdit],
     );
 
     useImperativeHandle(handle, () => ({ focus: () => inputRef.current?.focus(), run: line => submit(line) }), [submit]);
@@ -125,17 +137,17 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
                     { k: "out", stream: "out", text: `${completion.choices.join("  ")}\n` },
                 ]);
             }
-        } else if (event.ctrlKey && event.key.toLowerCase() === "l") {
+        } else if (event.ctrlKey && shortcutLetter(event) === "l") {
             event.preventDefault();
             setEntries([]);
-        } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
+        } else if (event.ctrlKey && shortcutLetter(event) === "c") {
             // With text marked in the prompt, Ctrl+C is "copy" as everywhere else.
             const input = event.currentTarget;
             if (input.selectionStart !== input.selectionEnd) return;
             event.preventDefault();
             setEntries(current => [...current, { k: "cmd", path, text: `${value}^C` }]);
             setValue("");
-        } else if (event.ctrlKey && event.key.toLowerCase() === "u") {
+        } else if (event.ctrlKey && shortcutLetter(event) === "u") {
             event.preventDefault();
             setValue("");
         }
@@ -143,6 +155,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
 
     return (
         <div
+            dir="ltr"
             role="log"
             aria-label={label}
             aria-live="polite"
@@ -162,7 +175,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
                 {entries.map((entry, index) => {
                     if (entry.k === "note") {
                         return welcome ? (
-                            <p key={index} className="text-gm-ink-dim whitespace-pre-wrap">
+                            <p key={index} dir="auto" className="text-gm-ink-dim whitespace-pre-wrap">
                                 {welcome}
                             </p>
                         ) : null;

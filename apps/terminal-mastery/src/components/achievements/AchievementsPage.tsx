@@ -41,7 +41,7 @@ function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
                 <span className="text-gm-gold text-sm font-semibold">
                     {certificate.examPercent !== null
                         ? t("certificates.score", { percent: certificate.examPercent, stars: certificate.stars, max: certificate.maxStars })
-                        : `${certificate.stars} / ${certificate.maxStars}`}
+                        : t("certificates.stars", { stars: certificate.stars, max: certificate.maxStars })}
                 </span>
             </div>
             <p className="text-gm-ink-dim mt-1 text-sm">{date}</p>

@@ -38,6 +38,8 @@ export interface World {
     clearRequested: boolean;
     /** Set when a command met a real option this practice shell does not have: that is no mistake of the learner's. */
     notSimulated: boolean;
+    /** The learner's language, for what the simulator itself has to say (`words.ts`). */
+    language: string;
 }
 
 /** The three streams of one command. Output is pushed as it is produced. */

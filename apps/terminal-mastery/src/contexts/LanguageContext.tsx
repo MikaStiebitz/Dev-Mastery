@@ -35,7 +35,12 @@ export function useI18n() {
         [raw, language],
     );
     const pick = useCallback((text: Localized) => localize(text, language), [language]);
-    return { language, setLanguage, t, pick };
+    /** A number that stands alone (a position, a count), in the digits the sentences of `t` use. */
+    const num = useCallback(
+        (value: number) => new Intl.NumberFormat(language, { useGrouping: false }).format(value),
+        [language],
+    );
+    return { language, setLanguage, t, pick, num };
 }
 
 /** Keeps the language and the writing direction of the page in step with the chosen language. */

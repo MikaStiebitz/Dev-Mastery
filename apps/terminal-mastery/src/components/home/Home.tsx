@@ -53,7 +53,7 @@ export function Home() {
                     </div>
                     {started ? <p className="text-gm-ink-dim mt-4 text-sm">{t("home.progress", { done: stats.done, total: stats.total, stars: stats.stars })}</p> : null}
                 </div>
-                <figure className="crt gm-inset overflow-hidden rounded-[1.1rem]" aria-label={t("home.demo.title")}>
+                <figure dir="ltr" className="crt gm-inset overflow-hidden rounded-[1.1rem]" aria-label={t("home.demo.title")}>
                     <figcaption className="border-gm-line text-gm-ink-dim flex items-center gap-2 border-b px-4 py-2 text-xs font-bold tracking-wide uppercase">
                         <span className="bg-gm-coral h-2.5 w-2.5 rounded-full" aria-hidden="true" />
                         <span className="bg-gm-gold h-2.5 w-2.5 rounded-full" aria-hidden="true" />

@@ -1,9 +1,12 @@
 /** Programs that work on files and directories: ls, cp, mv, rm, mkdir, chmod, find, ... */
 
+import { L, m } from "@mastery/i18n/text";
+
 import { globToRegExp } from "../glob";
 import { formatTime, humanSize, modeString, parseOctal, typeChar } from "../format";
 import type { Ctx, NativeCommand } from "../types";
 import { FsError, basename, compareNames, dirname, joinPath, normalizePath, type Node } from "../vfs";
+import { say } from "../words";
 import { fsFail, joinLines, lines, optionError, parseOpts, readInputs } from "./util";
 
 // ── ls ──────────────────────────────────────────────────────────────────────
@@ -254,7 +257,11 @@ function headTail(which: "head" | "tail"): NativeCommand {
         });
         // `tail -f` would now wait for new lines until Ctrl+C. Nothing writes to a file while it waits here.
         if (parsed.flags.has("f") || parsed.flags.has("F")) {
-            ctx.io.err("tail: (practice shell) here -f stops at once: no program adds lines to the file. On a real system it keeps watching until you press Ctrl+C.\n");
+            const note = L(
+                "(practice shell) here -f stops at once: no program adds lines to the file. On a real system it keeps watching until you press Ctrl+C.",
+                "(Übungs-Shell) hier endet -f sofort: Kein Programm hängt Zeilen an die Datei an. Auf einem echten System wartet es auf neue Zeilen, bis du Strg+C drückst.",
+            );
+            ctx.io.err(`tail: ${say(ctx.shell.world, note)}\n`);
         }
         return failedBefore.any ? 1 : 0;
     };
@@ -900,7 +907,11 @@ const realpath: NativeCommand = ctx => {
 const nano: NativeCommand = ctx => {
     const name = ctx.args.find(arg => !arg.startsWith("-"));
     if (!name) {
-        ctx.io.err(`${ctx.name}: give the file to edit, for example: ${ctx.name} notes.txt\n`);
+        const note = L(
+            m`give the file to edit, for example: ${`${ctx.name} notes.txt`}`,
+            m`nenne die Datei, die du bearbeiten willst, zum Beispiel: ${`${ctx.name} notes.txt`}`,
+        );
+        ctx.io.err(`${ctx.name}: ${say(ctx.shell.world, note)}\n`);
         return 1;
     }
     const path = ctx.shell.resolve(name);

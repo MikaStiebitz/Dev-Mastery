@@ -1,10 +1,13 @@
 "use client";
 
+import { latinDigits } from "@mastery/i18n/numbers";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Save, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
+
+import { shortcutLetter } from "./TerminalView";
 
 /**
  * `nano` in the page: a plain text area in a dialog. Tab inserts four spaces, Ctrl+S (or ⌘S) saves.
@@ -31,7 +34,7 @@ export function ScriptEditor({
     }
 
     function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        if ((event.ctrlKey || event.metaKey) && shortcutLetter(event) === "s") {
             event.preventDefault();
             save();
         } else if (event.key === "Tab" && !event.shiftKey) {
@@ -60,9 +63,10 @@ export function ScriptEditor({
                         </Dialog.Close>
                     </div>
                     <textarea
+                        dir="ltr"
                         autoFocus
                         value={text}
-                        onChange={event => setText(event.target.value)}
+                        onChange={event => setText(latinDigits(event.target.value))}
                         onKeyDown={onKeyDown}
                         spellCheck={false}
                         autoCapitalize="off"
@@ -71,7 +75,11 @@ export function ScriptEditor({
                         className="gm-field min-h-[18rem] flex-1 resize-none [font-family:var(--font-code)] text-sm leading-6"
                         style={{ fontVariantLigatures: "none" }}
                     />
-                    {error ? <p className="text-gm-coral text-sm">{error}</p> : null}
+                    {error ? (
+                        <p dir="ltr" className="text-gm-coral text-sm">
+                            {error}
+                        </p>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-3">
                         <p className="text-gm-ink-dim me-auto text-xs">{t("editor.hint")}</p>
                         <button type="button" onClick={onCancel} className="btn-arcade btn-arcade-night btn-arcade-sm">

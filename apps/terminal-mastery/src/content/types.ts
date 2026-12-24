@@ -1,5 +1,5 @@
 import type { Localized } from "@mastery/i18n/text";
-import { L as loc } from "@mastery/i18n/text";
+import { L as loc, same } from "@mastery/i18n/text";
 import type { ProcSpec } from "~/shell/shell";
 import type { Session } from "~/shell/session";
 import type { FsSpec } from "~/shell/vfs";
@@ -94,4 +94,4 @@ export function homeFs(spec: HomeFs | undefined): FsSpec {
     return out;
 }
 
-export { loc };
+export { loc, same };

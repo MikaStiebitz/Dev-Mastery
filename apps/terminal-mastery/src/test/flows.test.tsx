@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { ExamPage } from "~/components/exam/ExamPage";
+import { plainTyping, shortcutLetter } from "~/components/terminal/TerminalView";
 import { Home } from "~/components/home/Home";
 import { LevelView } from "~/components/level/LevelView";
 import { choiceOrder } from "~/components/level/QuizBody";
@@ -100,6 +101,46 @@ describe("playing a level", () => {
         }
         expect(await screen.findByText("Level solved!")).toBeInTheDocument();
         expect(progressStore.read().levels[quiz.id]?.stars).toBe(3);
+    });
+});
+
+describe("other languages", () => {
+    it("keeps the terminal left to right in Persian, and a right command still counts", async () => {
+        localStorage.setItem("terminal-mastery-language", "fa");
+        await show(<LevelView levelId="where-am-i" />);
+        const terminal = await screen.findByRole("log");
+        expect(terminal).toHaveAttribute("dir", "ltr");
+        expect(within(terminal).getByText(/Tab/)).toHaveAttribute("dir", "auto");
+        typeLine("pwd");
+        expect(await screen.findByRole("status")).toBeInTheDocument();
+        expect(progressStore.read().levels["where-am-i"]?.stars).toBe(3);
+    });
+
+    it("writes the exam's clock in the digits of the language", async () => {
+        localStorage.setItem("terminal-mastery-language", "fa");
+        for (const level of COURSES[0]!.levels) progressStore.complete(level.id, 3);
+        await show(<ExamPage courseId="beginner" />);
+        await act(async () => {
+            fireEvent.click(document.querySelector("main .btn-arcade-lime")!);
+        });
+        expect(screen.getByRole("timer")).toHaveTextContent("۱۵:۰۰");
+    });
+
+    it("gives the shell plain quotes and dashes, whatever a phone made of them", () => {
+        expect(plainTyping("echo “hi” „du“ «hola» ‘x’ –n —help …")).toBe(`echo "hi" "du" "hola" 'x' -n --help ...`);
+    });
+
+    it("reads the digits of a Persian and a Hindi keyboard", () => {
+        expect(plainTyping("chmod ۷۵۵ run.sh")).toBe("chmod 755 run.sh");
+        expect(plainTyping("head -n ३ notes.txt")).toBe("head -n 3 notes.txt");
+    });
+
+    it("knows a shortcut on a keyboard with other letters", () => {
+        expect(shortcutLetter({ key: "L", code: "KeyL" })).toBe("l");
+        expect(shortcutLetter({ key: "م", code: "KeyL" })).toBe("l");
+        // Dvorak: the letter counts, not the place
+        expect(shortcutLetter({ key: "c", code: "KeyI" })).toBe("c");
+        expect(shortcutLetter({ key: "Enter", code: "Enter" })).toBe("enter");
     });
 });
 

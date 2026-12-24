@@ -1,5 +1,5 @@
 import { exists, inCwd, isDir, names, running, text } from "~/engine/checks";
-import { loc, type Level } from "../types";
+import { loc, same, type Level } from "../types";
 import type { ProcSpec } from "~/shell/shell";
 
 const SERVER_PROCS: readonly ProcSpec[] = [
@@ -122,7 +122,7 @@ export const PRO: readonly Level[] = [
         quiz: [
             {
                 prompt: loc("Which signal can a program not ignore?", "Welches Signal kann ein Programm nicht ignorieren?"),
-                choices: [loc("SIGTERM (15)", "SIGTERM (15)"), loc("SIGKILL (9)", "SIGKILL (9)"), loc("SIGHUP (1)", "SIGHUP (1)")],
+                choices: [same("SIGTERM (15)"), same("SIGKILL (9)"), same("SIGHUP (1)")],
                 answer: 1,
                 explain: loc("KILL is handled by the kernel itself, so no cleanup is possible. Try TERM first.", "KILL erledigt der Kernel selbst, ein Aufräumen ist nicht möglich. Versuche zuerst TERM."),
             },
@@ -605,7 +605,7 @@ export const PRO: readonly Level[] = [
     {
         id: "pro-quiz",
         kind: "quiz",
-        title: loc("Scripting check", "Check: Skripte"),
+        title: loc("Scripting check", "Check: Skripte", "title of a short quiz"),
         story: loc("A last look at the traps scripts have.", "Ein letzter Blick auf die Fallen von Skripten."),
         task: loc("Answer all questions.", "Beantworte alle Fragen."),
         concept: loc(

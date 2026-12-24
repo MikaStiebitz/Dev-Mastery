@@ -14,7 +14,7 @@ import { progressStore, useProgress } from "~/lib/progress";
 
 /** All three courses, each with its level map, lock state, exam and certificate. */
 export function CourseMap() {
-    const { t, pick } = useI18n();
+    const { t, pick, num } = useI18n();
     const progress = useProgress();
 
     return (
@@ -64,8 +64,8 @@ export function CourseMap() {
                                         const isNext = next?.level.id === entry.level.id;
                                         const body = (
                                             <>
-                                                <span className="text-gm-ink-dim w-6 shrink-0 text-xs font-bold">{entry.index + 1}</span>
-                                                <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-semibold" title={pick(entry.level.title)}>{pick(entry.level.title)}</span>
+                                                <span className="text-gm-ink-dim w-6 shrink-0 text-xs font-bold">{num(entry.index + 1)}</span>
+                                                <span className="min-w-0 flex-1 text-sm leading-snug font-semibold break-words" title={pick(entry.level.title)}>{pick(entry.level.title)}</span>
                                                 {record ? <StarRow stars={record.stars} label={t("level.solved.stars", { stars: record.stars })} className="shrink-0 [&_svg]:h-3 [&_svg]:w-3" /> : open ? isNext ? <Play className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" /> : null : <Lock className="text-gm-ink-dim h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                                             </>
                                         );
@@ -111,8 +111,9 @@ export function CourseMap() {
                                     complete ? (
                                         <Link href={examPath(course.id)} className="btn-arcade btn-arcade-grape btn-arcade-sm">
                                             <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-                                            {t("course.exam")}
-                                            {examResult ? ` · ${examResult.percent}%` : ""}
+                                            {examResult
+                                                ? t("course.examResult", { percent: examResult.percent })
+                                                : t("course.exam")}
                                         </Link>
                                     ) : (
                                         <span className="text-gm-ink-dim inline-flex items-center gap-1.5 text-sm">

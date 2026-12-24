@@ -1,4 +1,4 @@
-import { L as l, type Localized } from "@mastery/i18n/text";
+import { L as l, same, searchKey, searchText, type Localized } from "@mastery/i18n/text";
 
 /** One reference entry per program: feeds `man`, `--help`, the cheat sheet and the playground hints. */
 
@@ -92,7 +92,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "cat [OPTION]... [FILE]...",
         summary: l("print files, joined one after another", "gibt Dateien hintereinander aus"),
         options: [
-            ["-n", l("number all lines", "alle Zeilen nummerieren")],
+            ["-n", l("number all lines", "alle Zeilen nummerieren", "put a number in front of each line")],
             ["-A", l("show tabs and line ends", "Tabs und Zeilenenden sichtbar machen")],
         ],
         examples: [["cat a.txt b.txt", l("both files, one after the other", "beide Dateien nacheinander")]],
@@ -238,9 +238,9 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "wc [-lwc] [FILE]...",
         summary: l("count lines, words and bytes", "zählt Zeilen, Wörter und Bytes"),
         options: [
-            ["-l", l("lines", "Zeilen")],
-            ["-w", l("words", "Wörter")],
-            ["-c", l("bytes", "Bytes")],
+            ["-l", l("lines", "Zeilen", "what the option counts")],
+            ["-w", l("words", "Wörter", "what the option counts")],
+            ["-c", l("bytes", "Bytes", "what the option counts")],
         ],
         examples: [["ls | wc -l", l("how many entries?", "wie viele Einträge?")]],
     },
@@ -251,7 +251,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         summary: l("sort lines", "sortiert Zeilen"),
         options: [
             ["-n", l("numeric order (10 after 9)", "numerisch (10 nach 9)")],
-            ["-r", l("reverse", "umgekehrt")],
+            ["-r", l("reverse", "umgekehrt", "sort order")],
             ["-u", l("drop duplicate lines", "doppelte Zeilen entfernen")],
             ["-k N", l("sort by field N", "nach Feld N sortieren")],
             ["-t C", l("field separator C", "Feldtrenner C")],
@@ -537,7 +537,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "alias [NAME='COMMAND']",
         summary: l("give a command another name", "gibt einem Befehl einen zweiten Namen"),
         options: [],
-        examples: [["alias ll='ls -alF'", l("a shortcut", "eine Abkürzung")]],
+        examples: [["alias ll='ls -alF'", l("a shortcut", "eine Abkürzung", "a short name for a longer command")]],
     },
     {
         name: "source",
@@ -585,7 +585,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "which COMMAND...",
         summary: l("show where a command lives", "zeigt, wo ein Befehl liegt"),
         options: [],
-        examples: [["which grep", l("/usr/bin/grep", "/usr/bin/grep")]],
+        examples: [["which grep", same("/usr/bin/grep")]],
     },
     {
         name: "man",
@@ -600,7 +600,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         group: "system",
         synopsis: "uname [-a]",
         summary: l("print system information", "gibt Systeminformationen aus"),
-        options: [["-a", l("everything", "alles")]],
+        options: [["-a", l("everything", "alles", "all system information")]],
         examples: [["uname -a", l("kernel and machine", "Kernel und Rechner")]],
     },
     {
@@ -612,6 +612,11 @@ export const COMMAND_DOCS: CommandDoc[] = [
         examples: [["df -h", l("how full is the disk?", "wie voll ist die Platte?")]],
     },
 ];
+
+/** Whether an entry of the cheat sheet belongs to a search, in the learner's language and in English. */
+export function matchesDoc(doc: CommandDoc, query: string, language: string): boolean {
+    return searchKey(`${doc.name} ${doc.synopsis} ${searchText(doc.summary, language)}`).includes(searchKey(query.trim()));
+}
 
 /** The entry for a command name, or null. */
 export function findDoc(name: string): CommandDoc | null {

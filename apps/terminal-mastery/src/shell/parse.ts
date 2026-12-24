@@ -5,6 +5,8 @@
  * there are lines to read) here-documents. Arrays are left out.
  */
 
+import { L, textIn, type Localized } from "@mastery/i18n/text";
+
 import { unescapeEcho } from "./format";
 
 // ── Syntax tree ─────────────────────────────────────────────────────────────
@@ -64,7 +66,16 @@ export interface AndOr {
 }
 export type List = AndOr[];
 
-export class ParseError extends Error {}
+/** A line the shell cannot read: bash's own message, or a text where the simulator explains itself. */
+export class ParseError extends Error {
+    constructor(
+        readonly text: string | Localized,
+        /** The code the text is about, shown in front of it. */
+        readonly at = "",
+    ) {
+        super(at + textIn(text, "en"));
+    }
+}
 
 // ── Tokenizer ───────────────────────────────────────────────────────────────
 
@@ -261,7 +272,10 @@ export function tokenize(input: string): Token[] {
     }
     if (pending.length > 0) {
         throw new ParseError(
-            "a here-document (<<) needs its lines below the command, so it only works inside a script. Here, use <<< 'text' or echo",
+            L(
+                "a here-document (<<) needs its lines below the command, so it only works inside a script. Here, use <<< 'text' or echo",
+                "ein Here-Dokument (<<) braucht seine Zeilen unter dem Befehl und geht deshalb nur in einem Skript. Nimm hier <<< 'text' oder echo",
+            ),
         );
     }
     return tokens;
@@ -843,7 +857,13 @@ class Parser {
             if (words.length === 0) {
                 const assign = /^([A-Za-z_][A-Za-z0-9_]*)(\+?=)(.*)$/s.exec(token.raw);
                 if (assign && assign[3] === "" && this.tokens[this.pos + 1]?.type === "op" && (this.tokens[this.pos + 1] as { op: string }).op === "(") {
-                    throw new ParseError(`${assign[1]}=(...): arrays are not part of this practice shell. Use separate variables, or loop over a list: for x in a b c`);
+                    throw new ParseError(
+                        L(
+                            "arrays are not part of this practice shell. Use separate variables, or loop over a list: for x in a b c",
+                            "Arrays kennt diese Übungs-Shell nicht. Nimm einzelne Variablen oder lauf über eine Liste: for x in a b c",
+                        ),
+                        `${assign[1]}=(...): `,
+                    );
                 }
                 if (assign) {
                     assigns.push({ name: assign[1]!, value: parseWord(assign[3]!), append: assign[2] === "+=" });

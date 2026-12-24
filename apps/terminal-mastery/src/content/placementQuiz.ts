@@ -169,7 +169,7 @@ export const TERMINAL_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "background",
         tier: "pro",
-        topic: L("Jobs", "Jobs"),
+        topic: L("Jobs", "Jobs", "background jobs of the shell"),
         prompt: L(
             "Which ending runs a command in the background?",
             "Welches Zeichen am Ende startet einen Befehl im Hintergrund?",
