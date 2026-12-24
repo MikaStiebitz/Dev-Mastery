@@ -174,6 +174,13 @@ describe("the drills", () => {
         }
     });
 
+    it("a binary drill never asks for the same octet twice", () => {
+        for (let seed = 0; seed < 200; seed += 1) {
+            const values = binaryRounds(String(seed), "mixed", 12).map(round => round.value);
+            expect(new Set(values).size).toBe(12);
+        }
+    });
+
     it("fill answers compare by format", () => {
         expect(fillCorrect("ip", "10.0.0.1", " 10.0.0.1 ")).toBe(true);
         expect(fillCorrect("number", "8", "08")).toBe(true);

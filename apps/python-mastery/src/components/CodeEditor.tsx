@@ -18,6 +18,7 @@ import {
     placeholder,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { uprightParts } from "@mastery/i18n/bidi";
 import { isRightToLeft } from "@mastery/i18n/languages";
 import { useEffect, useRef } from "react";
 
@@ -104,13 +105,20 @@ const compartments = { editable: new Compartment(), attributes: new Compartment(
 
 /** The words of a Persian comment run from right to left inside code that runs from left to right. */
 const commentWords = Decoration.mark({ attributes: { dir: "rtl" }, bidiIsolate: Direction.RTL });
+/** A piece of code in those words, "1..n" or "f()", runs like the code again. */
+const codeInWords = Decoration.mark({ attributes: { dir: "ltr" }, bidiIsolate: Direction.LTR });
 
 function markComments(doc: Text): DecorationSet {
     const marks = [];
     let start = 0;
     for (const line of doc.iterLines()) {
         const words = rightToLeftComment(line);
-        if (words !== null) marks.push(commentWords.range(start + words, start + line.length));
+        if (words !== null) {
+            const from = start + words;
+            marks.push(commentWords.range(from, start + line.length));
+            for (const part of uprightParts(line.slice(words)))
+                marks.push(codeInWords.range(from + part.from, from + part.to));
+        }
         start += line.length + 1;
     }
     return Decoration.set(marks);

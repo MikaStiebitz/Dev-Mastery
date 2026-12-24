@@ -39,6 +39,7 @@ function fail(message) {
 
 /** @param {string} name */
 function rootOf(name) {
+    if (!name) return fail(`Name an app: ${fs.readdirSync(APPS).join(", ")} or shared.`);
     if (name === "shared") return SHARED_ROOT;
     const root = [name, `${name}-mastery`].map(folder => path.join(APPS, folder)).find(folder => fs.existsSync(folder));
     return root ?? fail(`No app "${name}" in apps/.`);

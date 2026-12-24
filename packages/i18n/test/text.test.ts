@@ -64,6 +64,17 @@ describe("localize", () => {
     });
 });
 
+describe("a line of formulas, which no catalog lists", () => {
+    it("ends with a danda in Hindi and with a full stop everywhere else", () => {
+        for (const text of [L("$a = 2$. $b = 3.5$.", "$a = 2$. $b = 3{,}5$."), same("$a = 2$. $b = 3.5$.")]) {
+            expect(localize(text, "hi")).toBe("$a = 2$। $b = 3.5$।");
+            expect(localize(text, "es")).toBe("$a = 2$. $b = 3.5$.");
+        }
+        expect(localize(L(m`$x = ${1.5}$.`, m`$x = ${1.5}$.`), "hi")).toBe("$x = 1.5$।");
+        expect(localize(same("192.168.1.1"), "hi")).toBe("192.168.1.1");
+    });
+});
+
 describe("textId", () => {
     it("tells texts and meanings apart and stays the same between builds", () => {
         expect(textId("Hello")).toBe(textId("Hello"));

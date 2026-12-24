@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { commentWords, isolate, isolateRuns, isolateWords, plainCode, withoutMarks } from "../src/bidi";
+import { commentWords, isolate, isolateRuns, isolateWords, plainCode, uprightParts, withoutMarks } from "../src/bidi";
 import { fillTemplate } from "../src/fillTemplate";
 import { L, localize, m, registerCatalog, same, searchKey, searchText, textId, textIn } from "../src/text";
 
@@ -181,6 +181,12 @@ describe("single pieces", () => {
         expect(commentWords("x = 1  # مقدار x", /^[^#]*#\s*/)).toBe(9);
         expect(commentWords("x = 1  # value", /^[^#]*#\s*/)).toBeNull();
         expect(commentWords("x = 'مقدار'", /^[^#]*#\s*/)).toBeNull();
+    });
+
+    it("finds the pieces of code in those words, by their place in the text", () => {
+        const words = "مجموع 1..n را با f() حساب می‌کند";
+        expect(uprightParts(words).map(({ from, to }) => words.slice(from, to))).toEqual(["1..n", "f()"]);
+        expect(uprightParts("مقدار x")).toEqual([]);
     });
 
     it("keeps the words in a formula at their places", () => {

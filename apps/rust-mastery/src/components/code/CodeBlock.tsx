@@ -1,6 +1,6 @@
 "use client";
 
-import { commentWords } from "@mastery/i18n/bidi";
+import { commentWords, isolateRuns } from "@mastery/i18n/bidi";
 import { Play } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -47,7 +47,7 @@ function TokenText({ token }: { token: Token }): ReactNode {
     return (
         <>
             {token.text.slice(0, words)}
-            <bdi dir="rtl">{token.text.slice(words)}</bdi>
+            <bdi dir="rtl">{isolateRuns(token.text.slice(words), "fa")}</bdi>
         </>
     );
 }

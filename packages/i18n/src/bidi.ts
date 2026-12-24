@@ -329,3 +329,21 @@ export function commentWords(line: string, code: RegExp): number | null {
     const start = code.exec(line)?.[0].length;
     return start !== undefined && hasRightToLeft(line.slice(start)) ? start : null;
 }
+
+/**
+ * The pieces `isolateRuns` would mark in the words of such a comment ("1..n", "f()"), by position: for
+ * an editor, whose text must not change.
+ */
+export function uprightParts(words: string): { from: number; to: number }[] {
+    const parts: { from: number; to: number }[] = [];
+    const open: number[] = [];
+    let at = 0;
+    for (const sign of isolateRuns(words, "fa")) {
+        if (sign === LTR_ISOLATE) open.push(at);
+        else if (sign === END_ISOLATE) {
+            const from = open.pop();
+            if (from !== undefined && open.length === 0) parts.push({ from, to: at });
+        } else at += sign.length;
+    }
+    return parts;
+}

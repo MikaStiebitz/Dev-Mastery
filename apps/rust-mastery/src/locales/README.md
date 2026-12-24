@@ -27,8 +27,9 @@ of 12 tasks and a certificate.
 
 ## How the texts are marked up
 
-- `` `code` `` and `**bold**` in lessons, prompts, hints, reasons and explanations. Nothing else.
-- Options of a task ("It does not compile: `a` was moved") and the lines under an example know the same two marks.
+- `` `code` ``, `**bold**` (also around code) and `*emphasis*` in lessons, prompts, hints, reasons and
+  explanations. Nothing else.
+- Options of a task ("It does not compile: `a` was moved") and the lines under an example know the same marks.
 - `home.title` is the headline: `**…**` marks the words in the accent colour. Mark the words that say
   "borrow checker", with an ending or a verb next to them if the sentence needs it.
 - Short texts in lower case without a full stop ("moved: t owns it now") are comments behind `//` in a

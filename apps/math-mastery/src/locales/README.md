@@ -48,7 +48,7 @@ teacher uses in class. The word lists are in `docs/translation-glossary/` under 
 ## What stays
 
 - Letters drawn in a figure: A, B, P, Q, G and H (the sides of a triangle), Q₁, Q₃, the quadrants I to IV,
-  T and N in the tree diagram (hit and miss; the sentence below the figure explains them).
+  ✓ and ✗ in the tree diagram (hit and miss).
 - Matrix E is the identity matrix and $\mathbb{R}$, $\binom{n}{k}$, $\bar{x}$, $(2 \mid 1)$ are written this way everywhere.
 - Names of people, "Q.E.D.", and names of methods (Newton, Gauss, Sarrus, Laplace) in the usual spelling of your language.
 

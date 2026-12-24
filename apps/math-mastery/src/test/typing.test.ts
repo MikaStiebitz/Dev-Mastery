@@ -220,6 +220,14 @@ describe("a formula that every language shares", () => {
         expect(localizeTex("0.\\overline{3}", "en")).toBe("0.\\overline{3}");
     });
 
+    it("puts the percent sign in front of the number in Turkish", () => {
+        expect(localizeTex("\\frac{12}{48} = 25\\,\\%", "tr")).toBe("\\frac{12}{48} = \\%25");
+        expect(localizeTex("9.2\\,\\%", "tr")).toBe("\\%9{,}2");
+        expect(localizeTex("-10\\,\\%", "tr")).toBe("-\\%10");
+        expect(localizeTex("p\\,\\%", "tr")).toBe("\\%p");
+        for (const language of ["en", "de", "hi"]) expect(localizeTex("25\\,\\%", language)).toBe("25\\,\\%");
+    });
+
     it("keeps sin, cos, tan, log, ln and lim in every language", () => {
         const tex = "\\sin x + \\cos x + \\tan x + \\log x + \\ln x + \\lim_{x \\to 0} x";
         for (const language of CODES) expect(localizeTex(tex, language)).toBe(tex);

@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { rightToLeftComment } from "~/lib/comment";
 
 /**
@@ -8,10 +9,7 @@ import { rightToLeftComment } from "~/lib/comment";
  * says looks like what you will type. No HTML is ever taken from the text.
  */
 
-type Block =
-    | { kind: "paragraph"; text: string }
-    | { kind: "list"; items: string[] }
-    | { kind: "code"; code: string };
+type Block = { kind: "paragraph"; text: string } | { kind: "list"; items: string[] } | { kind: "code"; code: string };
 
 export function parseBlocks(text: string): Block[] {
     const blocks: Block[] = [];
@@ -89,7 +87,7 @@ function CodeLines({ code }: { code: string }) {
                 ) : (
                     <>
                         {line.slice(0, words)}
-                        <bdi dir="rtl">{line.slice(words)}</bdi>
+                        <bdi dir="rtl">{isolateRuns(line.slice(words), "fa")}</bdi>
                     </>
                 )}
             </Fragment>

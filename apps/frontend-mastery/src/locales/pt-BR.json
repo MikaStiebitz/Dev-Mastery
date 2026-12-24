@@ -208,7 +208,7 @@
   "tools.contrast.background": "Cor de fundo",
   "tools.contrast.sample": "Um pequeno jabuti xereta viu dez cegonhas felizes.",
   "tools.contrast.invalid": "Digite as duas cores em hexadecimal, como #1a2b3c.",
-  "tools.contrast.aa": "AA, texto normal (4,5:1)",
+  "tools.contrast.aa": "AA, texto normal (4.5:1)",
   "tools.contrast.aaa": "AAA, texto normal (7:1)",
   "tools.contrast.aaLarge": "AA, texto grande e partes da interface (3:1)",
   "tools.fluid.title": "Tipografia fluida com clamp()",

@@ -157,8 +157,14 @@ export function binaryRounds(seed: string, direction: "to-binary" | "to-decimal"
     const random = seededRandom(seed);
     // Mask octets show up most in practice; mix them in.
     const common = [128, 192, 224, 240, 248, 252, 254, 255];
+    const asked = new Set<number>();
     return Array.from({ length: count }, (_, index) => {
-        const value = random() < 0.35 ? common[Math.floor(random() * common.length)]! : Math.floor(random() * 256);
+        // No octet twice in one drill: in a mixed one the first round would show the answer of the second
+        let value: number;
+        do {
+            value = random() < 0.35 ? common[Math.floor(random() * common.length)]! : Math.floor(random() * 256);
+        } while (asked.has(value));
+        asked.add(value);
         const ask = direction === "mixed" ? (index % 2 === 0 ? "to-binary" : "to-decimal") : direction;
         return { value, ask };
     });

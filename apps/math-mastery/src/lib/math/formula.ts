@@ -145,9 +145,13 @@ const asOperator = (word: string): string => (/^[A-Za-z]+$/.test(word) ? word : 
 /** The point of a decimal number, also before a repeating digit: 2.5 and 0.\overline{3}. */
 const DECIMAL_POINT = /(\d)\.(?=\d|\\overline\{\d)/g;
 
-/** A formula as a language writes it: 2{,}5 for 2.5, ggT for gcd, and the words of shared formulas. */
+/** A percentage in a formula: 20\,\%, 7{,}5\,\% or p\,\%. */
+const PERCENTAGE = /(\d+(?:\{,\}\d+)?|\bp)(?:\\,)?\\%/g;
+
+/** A formula as a language writes it: 2{,}5 for 2.5, %20 for 20 %, ggT for gcd, and the words of shared formulas. */
 export function localizeTex(tex: string, language: string): string {
     let out = usesDecimalComma(language) ? tex.replace(DECIMAL_POINT, "$1{,}") : tex;
+    if (language === "tr") out = out.replace(PERCENTAGE, "\\%$1");
     if (!out.includes("\\text{") && !out.includes("\\gcd") && !out.includes("\\operatorname{")) return out;
     if (language !== "en") out = out.replace(/\\gcd(?![a-zA-Z])/g, "\\operatorname{gcd}");
     for (const { find, put, word, keep } of FORMULA_WORDS) {

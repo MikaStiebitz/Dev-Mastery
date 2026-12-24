@@ -177,6 +177,18 @@ describe("right-to-left text around code", () => {
     });
 });
 
+describe("a Persian comment in the editor", () => {
+    it("runs from right to left, and the code in it from left to right", () => {
+        const code = "x = 1  # مجموع 1..n را با f() حساب می‌کند\n";
+        const { container } = render(<CodeEditor value={code} onChange={() => {}} label="Code" />, {
+            wrapper: LanguageProvider,
+        });
+        const words = container.querySelector(".cm-line [dir=rtl]")!;
+        expect(words).toHaveTextContent("مجموع 1..n را با f() حساب می‌کند");
+        expect([...words.querySelectorAll("[dir=ltr]")].map(part => part.textContent)).toEqual(["1..n", "f()"]);
+    });
+});
+
 describe("an interface string with code in it", () => {
     it("is shown without its backticks", () => {
         const { result } = renderHook(() => useI18n(), { wrapper: LanguageProvider });

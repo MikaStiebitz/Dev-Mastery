@@ -125,6 +125,13 @@ export const loadedCatalog = (language: string): Catalog | undefined => catalogs
 export const catalogString = (language: string, key: string): string | undefined => catalogs.get(language)?.ui[key];
 
 /**
+ * What no catalog lists because it has no words, a line of formulas: "$a = 2$." A Hindi sentence ends
+ * with a danda, also behind a formula.
+ */
+const wordless = (text: string, language: string): string =>
+    language === "hi" ? text.replace(/(?<=\$)\.(?=\s|$)/g, "।") : text;
+
+/**
  * The words in a language: the text's own, else the catalog's, else the English ones. `held` keeps the
  * values that are code together for `isolateRuns`.
  */
@@ -133,14 +140,14 @@ function wordsOf(text: Localized, language: string, held = false): string {
     if (language === "de") return text.de || text.en;
     const own = text[language as "es"];
     if (own) return own;
-    if (text.same) return text.en;
+    if (text.same) return wordless(text.en, language);
     const catalog = catalogs.get(language);
     if (text.message) {
         const pattern = catalog?.text[textId(messagePattern(text.message.strings), text.context)];
         // Without a translation the sentence is English, and so are the texts inside it
-        return pattern ? fillPattern(pattern, text.message, language, held) : text.en;
+        return pattern ? fillPattern(pattern, text.message, language, held) : wordless(text.en, language);
     }
-    return catalog?.text[textId(text.en, text.context)] || text.en;
+    return catalog?.text[textId(text.en, text.context)] || wordless(text.en, language);
 }
 
 /**
