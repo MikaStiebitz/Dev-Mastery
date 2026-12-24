@@ -105,6 +105,8 @@ export function seasonalCss(): string {
         `.mastery-decor-toggle[data-placement="nav"]{position:absolute;top:calc(100% + 10px);inset-inline-end:max(12px,env(safe-area-inset-right));width:28px;height:28px;z-index:1;transform-origin:50% -10px;}`,
         // The hook it hangs from.
         `.mastery-decor-toggle[data-placement="nav"]::before{content:"";position:absolute;bottom:100%;left:50%;width:2px;height:10px;margin-left:-1px;background:var(--color-gm-line,#4a3f66);pointer-events:none;}`,
+        // On phones the text starts closer to it: smaller and higher, it hangs in the margin above.
+        `@media (max-width:639px){.mastery-decor-toggle[data-placement="nav"]{top:calc(100% + 4px);width:24px;height:24px;}.mastery-decor-toggle[data-placement="nav"]::before{height:4px;}}`,
         `.mastery-decor-toggle[data-placement="nav"][data-on="true"]{animation:mastery-decor-sway 4s ease-in-out infinite;}`,
         // Scrolled: content now passes under the bar, so the ornament steps aside (keyboard focus brings it back).
         `.mastery-decor-toggle[data-placement="nav"][data-scrolled="true"]:not(:focus-visible){opacity:0;translate:0 -10px;pointer-events:none;}`,

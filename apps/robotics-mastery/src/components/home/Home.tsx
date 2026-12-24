@@ -12,6 +12,7 @@ import { PageLayout } from "~/components/layout/PageLayout";
 import { COURSES, levelPath } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
 import { isCourseComplete } from "@mastery/app/progress";
+import { outOf } from "@mastery/i18n/numbers";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 import { CourseMap } from "./CourseMap";
@@ -83,12 +84,9 @@ export function Home() {
                             </div>
                             <dl className="mt-10 flex justify-center gap-8 lg:justify-start">
                                 {[
-                                    [
-                                        t("home.stat.levels"),
-                                        `${number(hydrated ? stats.done : 0)}/${number(stats.total)}`,
-                                    ],
+                                    [t("home.stat.levels"), outOf(hydrated ? stats.done : 0, stats.total, language)],
                                     [t("home.stat.stars"), number(hydrated ? stats.stars : 0)],
-                                    [t("home.stat.courses"), `${number(coursesDone)}/${number(COURSES.length)}`],
+                                    [t("home.stat.courses"), outOf(coursesDone, COURSES.length, language)],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

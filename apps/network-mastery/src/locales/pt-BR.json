@@ -317,7 +317,7 @@
   "lpm.via": "Próximo salto",
   "lpm.to": "Para {destination}",
   "lpm.choose": "Escolher …",
-  "lpm.drop": "Nenhuma rota: descartado",
+  "lpm.drop": "Nenhuma: o pacote é descartado",
   "stp.legend": "VLAN {vlan}. Abaixo de cada switch: a prioridade de bridge e o endereço MAC dele. Custos das portas: FastEthernet 19, GigabitEthernet 4. Clique no rótulo de uma porta para marcá-la como bloqueada.",
   "stp.root": "Bridge raiz",
   "stp.rootPort": "Porta raiz de {device}",

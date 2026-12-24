@@ -2,6 +2,7 @@
 
 import { newlyEarned } from "@mastery/app/achievements";
 import { useAppProgress } from "@mastery/app/store";
+import { percentText } from "@mastery/i18n/numbers";
 import { ArrowRight, CheckCircle2, Eye, Lightbulb, RotateCcw, Send, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,7 +17,6 @@ import { BATTLE_COURSE, BATTLES, nextEntry } from "~/content";
 import { BATTLE_STARS, SCENE, type BattleContent, type Files } from "~/content/types";
 import { useDraft } from "~/lib/drafts";
 import { levelPath } from "~/lib/levels";
-import { percentText } from "~/lib/percent";
 import { progressStore } from "~/lib/progress";
 import { battleStars, differenceDataUrl, matchPercent, rasterise, sizeOf } from "~/lib/scene";
 import { useSceneUrl } from "~/lib/useScene";

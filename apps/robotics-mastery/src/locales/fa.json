@@ -151,7 +151,7 @@
   "certificate.nameHint": "نام شما روی این دستگاه می‌ماند و هرگز به حساب کاربری فرستاده نمی‌شود.",
   "certificate.completed": "این دوره را به پایان رسانده است:",
   "certificate.in": "{course} در Robotics Mastery",
-  "certificate.score": "آزمون نهایی {percent}٪ · {stars} از {max} ستاره",
+  "certificate.score": "آزمون نهایی {percent}٪، {stars} از {max} ستاره",
   "certificate.date": "تاریخ دریافت: {date}",
   "certificate.print": "چاپ یا ذخیره به‌صورت PDF",
   "certificate.locked.title": "هنوز گواهینامه‌ای نیست",

@@ -4,6 +4,7 @@ import { achievementStates } from "@mastery/app/achievements";
 import { certificates } from "@mastery/app/certificate";
 import { summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
+import { outOf } from "@mastery/i18n/numbers";
 import { Award, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,7 +16,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 export function AchievementsPage() {
-    const { t, pick, num } = useI18n();
+    const { t, pick, num, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const [notice, setNotice] = useState("");
@@ -44,10 +45,10 @@ export function AchievementsPage() {
                         </h2>
                         <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                             {[
-                                [t("achievements.levels"), `${num(totals.done)}/${num(totals.total)}`],
-                                [t("achievements.stars"), `${num(totals.stars)}/${num(totals.maxStars)}`],
+                                [t("achievements.levels"), outOf(totals.done, totals.total, language)],
+                                [t("achievements.stars"), outOf(totals.stars, totals.maxStars, language)],
                                 ["XP", num(totals.xp)],
-                                [t("achievements.title"), hydrated ? `${num(earned)}/${num(states.length)}` : "…"],
+                                [t("achievements.title"), hydrated ? outOf(earned, states.length, language) : "…"],
                             ].map(([label, value]) => (
                                 <div key={label}>
                                     <dt className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{label}</dt>

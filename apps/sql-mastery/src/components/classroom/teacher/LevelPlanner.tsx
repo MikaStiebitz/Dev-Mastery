@@ -36,6 +36,7 @@ import {
     type LevelRule,
     type TeacherClassDetail,
 } from "@mastery/account";
+import { outOf } from "@mastery/i18n/numbers";
 import { searchKey, searchText } from "@mastery/i18n/text";
 import {
     ArrowDown,
@@ -385,9 +386,7 @@ function PlanSheet({
                 <h3 id="plan-title" className="sheet-title">
                     {t("classTeach.plan.title")}
                 </h3>
-                <span className="sheet-meta tabular-nums">
-                    {plan.length.toLocaleString(language)}/{CLASS_LIMITS.levelsMax.toLocaleString(language)}
-                </span>
+                <span className="sheet-meta tabular-nums">{outOf(plan.length, CLASS_LIMITS.levelsMax, language)}</span>
             </div>
             <div className="border-gm-rule flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
                 <p className="text-gm-ink-dim min-w-0 flex-1 text-xs leading-relaxed">{t("classTeach.plan.lead")}</p>

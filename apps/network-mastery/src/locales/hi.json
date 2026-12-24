@@ -317,7 +317,7 @@
   "lpm.via": "नेक्स्ट हॉप",
   "lpm.to": "{destination} के लिए",
   "lpm.choose": "चुनें …",
-  "lpm.drop": "कोई मेल नहीं: पैकेट ड्रॉप हो जाता है",
+  "lpm.drop": "कोई नहीं: पैकेट ड्रॉप हो जाता है",
   "stp.legend": "VLAN {vlan}। हर स्विच के नीचे उसकी ब्रिज प्रायोरिटी और MAC एड्रेस लिखे हैं। पोर्ट की कॉस्ट: FastEthernet 19, GigabitEthernet 4। किसी पोर्ट पर ब्लॉक का निशान लगाने के लिए उसके नाम पर क्लिक करें।",
   "stp.root": "Root bridge",
   "stp.rootPort": "{device} का root port",

@@ -44,7 +44,7 @@
   "courses.progress": "{done}/{total} seviye",
   "courses.exam": "Sınav",
   "courses.examPassed": "Sınav %{percent}",
-  "courses.locked": "Önce bir önceki kursu bitir ya da başlangıç sorusunu cevapla. Herhangi bir seviyeyi doğrudan da açabilirsin.",
+  "courses.locked": "Önce bir önceki kursu bitir ya da yukarıdaki “Seviyeni ölç” testiyle nereden başlayacağını öğren. İstediğin seviyeyi doğrudan da açabilirsin.",
   "courses.levelLocked": "Kilitli",
   "courses.overview": "{courses} kurs, {sections} konu ve {levels} seviye; tamamlanan seviye: {done}. Konularını görmek için bir kursa dokun.",
   "courses.topics": "Bir konuya atla",

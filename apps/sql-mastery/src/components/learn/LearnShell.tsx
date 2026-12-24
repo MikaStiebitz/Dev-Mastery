@@ -1,5 +1,6 @@
 "use client";
 
+import { outOf } from "@mastery/i18n/numbers";
 import {
     ArrowLeft,
     ArrowRight,
@@ -75,9 +76,7 @@ function Toc({ current }: { current: ChapterSlug }) {
                 </Link>
                 <span className="sheet-title" />
                 <span className="sheet-meta" title={t("learn.toc.read", { read: count, total: CHAPTER_SLUGS.length })}>
-                    <span aria-hidden="true">
-                        {count.toLocaleString(language)}/{CHAPTER_SLUGS.length.toLocaleString(language)}
-                    </span>
+                    <span aria-hidden="true">{outOf(count, CHAPTER_SLUGS.length, language)}</span>
                     <span className="sr-only">{t("learn.toc.read", { read: count, total: CHAPTER_SLUGS.length })}</span>
                 </span>
             </div>

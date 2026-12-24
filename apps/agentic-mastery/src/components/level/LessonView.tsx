@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRightToLeft } from "@mastery/i18n/bidi";
 import { textIn } from "@mastery/i18n/text";
 import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb } from "lucide-react";
 import { useState } from "react";
@@ -189,7 +190,9 @@ function BlockView({ block }: { block: Block }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-start gap-2 rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    {textIn(item.label, language)}
+                                    <bdi dir={hasRightToLeft(textIn(item.label, language)) ? "rtl" : "ltr"}>
+                                        {textIn(item.label, language)}
+                                    </bdi>
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
                                 {item.note && <span className="text-gm-ink-dim block text-sm">{pick(item.note)}</span>}

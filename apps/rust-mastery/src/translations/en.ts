@@ -53,7 +53,7 @@ export const en = {
     "courses.exam": "Exam",
     "courses.examPassed": "Exam {percent}%",
     "courses.locked":
-        "Finish the previous course first, or answer the placement question above. You can also open any level directly from the path.",
+        "Finish the previous course first, or find out with “Test your level” above where to start. You can also open any level directly.",
     "courses.levelLocked": "Locked",
 
     "level.of": "Level {n} of {total}",

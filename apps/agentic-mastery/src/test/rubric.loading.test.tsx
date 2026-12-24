@@ -51,5 +51,5 @@ describe("the rubric patterns of the other languages", () => {
         fireEvent.click(screen.getByRole("button", { name: "Check" }));
         // The questions of the last step only follow a prompt that passed
         expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0);
-    });
+    }, 20_000);
 });

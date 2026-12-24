@@ -96,7 +96,7 @@ describe("cards", () => {
         const persian = (key: string) => (fa.ui as Record<string, string>)[key] ?? key;
         const card = { ...levelCard(), levelCode: "1.03", courseName: "پایه‌ها" };
         const hero = kindOf(card).hero(card, { t: persian, language: "fa" });
-        expect(hero.kicker).toBe("مرحلهٔ 1.03 · پایه‌ها");
+        expect(hero.kicker).toBe("مرحلهٔ 1.03، پایه‌ها");
     });
 
     it("links an arcade score to the arcade", () => {

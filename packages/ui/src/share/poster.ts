@@ -1,4 +1,5 @@
 import { isRightToLeft } from "@mastery/i18n/languages";
+import { outOf } from "@mastery/i18n/numbers";
 
 import { canvasToBlob } from "./canvas";
 import type { SharePalette } from "./palette";
@@ -709,10 +710,6 @@ export function pill(
     return width;
 }
 
-/** "3/10", in the digits of the language. */
-const stationCount = (station: RailStation, language: string) =>
-    `${station.done.toLocaleString(language)}/${station.total.toLocaleString(language)}`;
-
 /** The stage map, small: a lane that fills with lime, one station per stage. */
 function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "rail" }>) {
     const C = frame.colors;
@@ -751,7 +748,7 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
             isCurrent(station, index) && art.currentLabel
                 ? pillWidthOf(ctx, art.currentLabel, pillFont, pillHeight) + 10 * scale
                 : 0;
-        const countWidth = measurer(ctx, countFont)(stationCount(station, frame.language));
+        const countWidth = measurer(ctx, countFont)(outOf(station.done, station.total, frame.language));
         return Math.max(20, body.x + body.width - labelX - pillWidth - countWidth - 16 * scale);
     };
     // One size for all the names, the smallest any of them needs
@@ -794,7 +791,7 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
         }
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        const count = stationCount(station, frame.language);
+        const count = outOf(station.done, station.total, frame.language);
         ctx.font = nameFont;
         // The rail keeps the terminal's left-to-right layout, but a Persian stage name still has to
         // run right to left inside itself, or "مقدمه‌ای بر Git" comes out in the wrong word order.
@@ -804,7 +801,6 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
         ctx.fillText(name, cursor, y + 1);
         cursor += ctx.measureText(name).width + 12 * scale;
         ctx.font = countFont;
-        ctx.direction = "ltr";
         ctx.fillStyle = complete ? C.lime : C.inkDim;
         ctx.fillText(count, cursor, y + 1);
     });

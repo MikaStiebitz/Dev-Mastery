@@ -317,7 +317,7 @@
   "lpm.via": "Siguiente salto",
   "lpm.to": "Hacia {destination}",
   "lpm.choose": "Elegir …",
-  "lpm.drop": "Ninguna ruta: se descarta",
+  "lpm.drop": "Ninguna: el paquete se descarta",
   "stp.legend": "VLAN {vlan}. Debajo de cada switch: su prioridad de puente y su dirección MAC. Costo de los puertos: FastEthernet 19, GigabitEthernet 4. Haz clic en la etiqueta de un puerto para marcarlo como bloqueado.",
   "stp.root": "Puente raíz",
   "stp.rootPort": "Puerto raíz de {device}",

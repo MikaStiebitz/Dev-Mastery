@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { useAppProgress } from "@mastery/app/store";
 import { ProCourseNote } from "@mastery/account/Pro";
+import { outOf } from "@mastery/i18n/numbers";
 
 import { frontendApp } from "~/app.config";
 import { BATTLE_COURSE } from "~/content";
@@ -64,7 +65,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 <p className="text-gm-ink text-sm font-bold tabular-nums">
                                     {hydrated
                                         ? t("course.progress", { done: stats.done, total: stats.total })
-                                        : `${num(0)}/${num(stats.total)}`}
+                                        : outOf(0, stats.total, language)}
                                 </p>
                                 <div
                                     className="bg-gm-void mt-1.5 h-2 w-32 overflow-hidden rounded-full"

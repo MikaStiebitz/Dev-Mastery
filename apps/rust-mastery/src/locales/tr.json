@@ -39,7 +39,7 @@
   "courses.progress": "{done}/{total} seviye",
   "courses.exam": "Sınav",
   "courses.examPassed": "Sınav %{percent}",
-  "courses.locked": "Önce bir önceki kursu bitir ya da yukarıdaki “Seviyeni ölç” testiyle nereden başlayacağını belirle. İstediğin seviyeyi listeden doğrudan da açabilirsin.",
+  "courses.locked": "Önce bir önceki kursu bitir ya da yukarıdaki “Seviyeni ölç” testiyle nereden başlayacağını öğren. İstediğin seviyeyi doğrudan da açabilirsin.",
   "courses.levelLocked": "Kilitli",
   "level.of": "Seviye {n}/{total}",
   "level.stars": "3 yıldızdan {n}",

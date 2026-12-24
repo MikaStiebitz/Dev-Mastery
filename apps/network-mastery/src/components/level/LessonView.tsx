@@ -174,7 +174,7 @@ function BlockView({ block }: { block: Block }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-start gap-2 rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    {item.label}
+                                    <bdi dir="ltr">{item.label}</bdi>
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
                                 {item.note && (

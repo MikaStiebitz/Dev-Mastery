@@ -3,6 +3,7 @@
 import { achievementStates, summarize } from "@mastery/app";
 import { certificates } from "@mastery/app/certificate";
 import { localize } from "@mastery/app/registry";
+import { outOf, percentText } from "@mastery/i18n/numbers";
 import { Award, Lock, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 
@@ -36,8 +37,8 @@ export function AchievementsPage() {
 
                 <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
-                        [t("achievements.stat.levels"), `${number(hydrated ? total.done : 0)}/${number(total.total)}`],
-                        [t("achievements.stat.stars"), `${number(hydrated ? total.stars : 0)}/${number(total.maxStars)}`],
+                        [t("achievements.stat.levels"), outOf(hydrated ? total.done : 0, total.total, language)],
+                        [t("achievements.stat.stars"), outOf(hydrated ? total.stars : 0, total.maxStars, language)],
                         [t("achievements.stat.xp"), number(hydrated ? total.xp : 0)],
                         [t("achievements.stat.exams"), number(hydrated ? Object.keys(progress.exams ?? {}).length : 0)],
                     ].map(([label, value], index) => (
@@ -86,7 +87,7 @@ export function AchievementsPage() {
                                         className="gm-panel text-gm-ink hover:text-gm-cyan focus-visible:outline-gm-cyan flex items-center gap-3 p-3 text-sm font-semibold focus-visible:outline-3">
                                         <Award className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
                                         {localize(course.title, language)}
-                                        <span className="text-gm-ink-dim ms-auto text-xs">{certificate.examPercent === null ? "" : `${number(certificate.examPercent)}%`}</span>
+                                        <span className="text-gm-ink-dim ms-auto text-xs">{certificate.examPercent === null ? "" : percentText(certificate.examPercent, language)}</span>
                                     </Link>
                                 </li>
                             );

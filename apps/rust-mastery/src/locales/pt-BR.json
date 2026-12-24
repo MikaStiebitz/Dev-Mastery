@@ -39,7 +39,7 @@
   "courses.progress": "{done} de {total} níveis",
   "courses.exam": "Prova",
   "courses.examPassed": "Prova {percent}%",
-  "courses.locked": "Conclua primeiro o curso anterior ou responda à pergunta de nivelamento acima. Você também pode abrir qualquer nível direto na trilha.",
+  "courses.locked": "Conclua primeiro o curso anterior ou descubra acima, em “Testar seu nível”, por onde começar. Você também pode abrir qualquer nível diretamente.",
   "courses.levelLocked": "Bloqueado",
   "level.of": "Nível {n} de {total}",
   "level.stars": "{n} de 3 estrelas",

@@ -4,6 +4,7 @@ import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, isCourseComplete, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
+import { outOf } from "@mastery/i18n/numbers";
 import { ArrowRight, Eye, FlaskConical, Play, ShieldCheck, Webhook } from "lucide-react";
 import Link from "next/link";
 
@@ -103,9 +104,9 @@ export function Home() {
                             </div>
                             <dl className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-4 lg:justify-start">
                                 {[
-                                    [t("home.stat.levels"), `${num(hydrated ? stats.done : 0)}/${num(stats.total)}`],
+                                    [t("home.stat.levels"), outOf(hydrated ? stats.done : 0, stats.total, language)],
                                     [t("home.stat.stars"), num(hydrated ? stats.stars : 0)],
-                                    [t("home.stat.courses"), `${num(coursesDone)}/${num(COURSES.length)}`],
+                                    [t("home.stat.courses"), outOf(coursesDone, COURSES.length, language)],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

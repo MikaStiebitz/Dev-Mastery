@@ -1,4 +1,5 @@
 import { SHARED_LANGUAGE_EXPLICIT_KEY, SHARED_LANGUAGE_KEY } from "@mastery/i18n/createI18n";
+import { outOf } from "@mastery/i18n/numbers";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,7 +28,7 @@ async function figures(language: Language, page: ReactNode) {
             <AccountRoot>{page}</AccountRoot>
         </LanguageProvider>,
     );
-    await screen.findByText(language === "fa" ? /^۳\/[۰-۹]+$/ : /^3\/\d+$/);
+    await screen.findByText(language === "fa" ? /^۳ از [۰-۹]+$/ : /^3\/\d+$/);
     return [...document.querySelectorAll("dl dd")].map(figure => figure.textContent!);
 }
 
@@ -39,15 +40,10 @@ afterEach(cleanup);
 
 describe("the figures of the learner's progress", () => {
     const levels = networkApp.levels.length;
-    const persian = (value: number) => value.toLocaleString("fa");
 
     it("are written in the digits of the language on the achievements page", async () => {
         const [done, stars, xp, last] = await figures("fa", <AchievementsPage />);
-        expect([done, stars, xp]).toEqual([
-            `${persian(3)}/${persian(levels)}`,
-            `${persian(9)}/${persian(levels * 3)}`,
-            "۳۰",
-        ]);
+        expect([done, stars, xp]).toEqual([outOf(3, levels, "fa"), outOf(9, levels * 3, "fa"), "۳۰"]);
         expect(last).not.toMatch(/\d/);
         cleanup();
         expect((await figures("en", <AchievementsPage />)).slice(0, 3)).toEqual([
@@ -59,8 +55,8 @@ describe("the figures of the learner's progress", () => {
 
     it("are written in the digits of the language on the home page", async () => {
         const [done, stars, courses] = await figures("fa", <Home />);
-        expect([done, stars]).toEqual([`${persian(3)}/${persian(levels)}`, "۹"]);
-        expect(courses).toMatch(/^۰\/[۰-۹]$/);
+        expect([done, stars]).toEqual([outOf(3, levels, "fa"), "۹"]);
+        expect(courses).toMatch(/^۰ از [۰-۹]$/);
         cleanup();
         expect((await figures("en", <Home />)).slice(0, 2)).toEqual([`3/${levels}`, "9"]);
     });

@@ -44,7 +44,7 @@
   "courses.progress": "{done} de {total} níveis",
   "courses.exam": "Prova",
   "courses.examPassed": "Prova {percent}%",
-  "courses.locked": "Conclua primeiro o curso anterior ou responda à pergunta de nivelamento. Você também pode abrir qualquer nível diretamente.",
+  "courses.locked": "Conclua primeiro o curso anterior ou descubra acima, em “Testar seu nível”, por onde começar. Você também pode abrir qualquer nível diretamente.",
   "courses.levelLocked": "Bloqueado",
   "courses.overview": "{courses} cursos com {sections} temas e {levels} níveis; níveis concluídos: {done}. Toque em um curso para ver os temas.",
   "courses.topics": "Ir para um tema",

@@ -48,7 +48,7 @@ export const levelEn = {
     "order.position": "Step {index} of {count}",
     "order.placed": "{count} of {total} in the right place",
 
-    "match.instruction": "Pick an item on the left, then its partner on the right.",
+    "match.instruction": "Pick an item from the first list, then its partner from the second.",
     "match.left": "Concept",
     "match.right": "Match",
     "match.chosen": "Chosen",
@@ -104,7 +104,7 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "order.position": "Schritt {index} von {count}",
     "order.placed": "{count} von {total} an der richtigen Stelle",
 
-    "match.instruction": "Wähle links einen Begriff, dann rechts den passenden Partner.",
+    "match.instruction": "Wähle in der ersten Liste einen Begriff, dann in der zweiten den passenden Partner.",
     "match.left": "Begriff",
     "match.right": "Passend dazu",
     "match.chosen": "Ausgewählt",

@@ -61,7 +61,7 @@ describe("the achievements page", () => {
         save({ [ids[0]!]: 3, [ids[1]!]: 1 });
         renderIn("fa", <AchievementsPage />);
         expect(
-            await within(await screen.findByTestId("achievement-getting-going")).findByText(/^۲\/[۰-۹]+$/),
+            await within(await screen.findByTestId("achievement-getting-going")).findByText(/^۲ از [۰-۹]+$/),
         ).toBeVisible();
     });
 

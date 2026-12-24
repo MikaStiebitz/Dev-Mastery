@@ -4,12 +4,12 @@ import { achievementStates, summarize } from "@mastery/app";
 import { certificates } from "@mastery/app/certificate";
 import { localize } from "@mastery/app/registry";
 import { useAppProgress } from "@mastery/app/store";
+import { outOf, percentText } from "@mastery/i18n/numbers";
 import { Award, Lock, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 
 import { frontendApp } from "~/app.config";
 import { useI18n } from "~/contexts/LanguageContext";
-import { percentText } from "~/lib/percent";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 import { PageLayout } from "../layout/PageLayout";
@@ -36,8 +36,8 @@ export function AchievementsPage() {
 
                 <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
-                        [t("achievements.stat.levels"), `${num(hydrated ? total.done : 0)}/${num(total.total)}`],
-                        [t("achievements.stat.stars"), `${num(hydrated ? total.stars : 0)}/${num(total.maxStars)}`],
+                        [t("achievements.stat.levels"), outOf(hydrated ? total.done : 0, total.total, language)],
+                        [t("achievements.stat.stars"), outOf(hydrated ? total.stars : 0, total.maxStars, language)],
                         [t("achievements.stat.xp"), num(hydrated ? total.xp : 0)],
                         [t("achievements.stat.exams"), num(hydrated ? Object.keys(progress.exams ?? {}).length : 0)],
                     ].map(([label, value]) => (

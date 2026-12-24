@@ -1,3 +1,4 @@
+import { outOf } from "@mastery/i18n/numbers";
 import type { PosterHero, RailStation } from "@mastery/ui/share/poster";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 
@@ -39,7 +40,7 @@ export const progressKind: ShareKind<ProgressShareCard> = {
             title: card.rankName,
             stats: [
                 {
-                    value: `${number(card.levelsDone)}/${number(card.levelsTotal)}`,
+                    value: outOf(card.levelsDone, card.levelsTotal, language),
                     label: t("share.card.levels"),
                     tone: C.lime,
                 },

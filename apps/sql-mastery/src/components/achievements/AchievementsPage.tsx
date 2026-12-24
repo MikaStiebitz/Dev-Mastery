@@ -1,5 +1,6 @@
 "use client";
 
+import { outOf } from "@mastery/i18n/numbers";
 import { Lock, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -127,7 +128,7 @@ export function AchievementsPage() {
                                                         />
                                                     </span>
                                                     <span className="text-gm-ink-dim text-xs tabular-nums">
-                                                        {number(achievement.current)}/{number(achievement.target)}
+                                                        {outOf(achievement.current, achievement.target, language)}
                                                     </span>
                                                 </div>
                                             )}

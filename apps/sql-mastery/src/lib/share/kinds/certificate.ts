@@ -1,3 +1,4 @@
+import { outOf } from "@mastery/i18n/numbers";
 import { localize } from "@mastery/i18n/text";
 import type { PosterHero } from "@mastery/ui/share/poster";
 import { fillTemplate } from "@mastery/ui/share/platforms";
@@ -42,7 +43,7 @@ export const certificateKind: ShareKind<CertificateShareCard> = {
             stats: [
                 { value: number(card.levelsTotal), label: t("share.card.levels"), tone: C.lime },
                 {
-                    value: `${number(card.examSolved)}/${number(card.examTotal)}`,
+                    value: outOf(card.examSolved, card.examTotal, language),
                     label: t("share.card.examTasks"),
                     tone: C.gold,
                 },
@@ -52,7 +53,7 @@ export const certificateKind: ShareKind<CertificateShareCard> = {
                 kind: "score",
                 path: `~/certificates/${card.courseId}.db`,
                 scoreLabel: t("share.card.examScore"),
-                score: `${number(card.examSolved)}/${number(card.examTotal)}`,
+                score: outOf(card.examSolved, card.examTotal, language),
                 best: null,
             },
         };

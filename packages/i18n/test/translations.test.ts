@@ -16,6 +16,10 @@ describe("translations", () => {
         expect(report.collected.text.length).toBeGreaterThan(20);
     });
 
+    it("leaves out lists that already hold every language, such as the words that tell languages apart", () => {
+        expect(report.collected.text.filter(entry => entry.file.includes("voice/languages"))).toEqual([]);
+    });
+
     it.each(CATALOG_LANGUAGES)("has every text in %s", language => {
         expect(report.byLanguage[language]!.missing).toEqual([]);
         expect(report.byLanguage[language]!.errors).toEqual([]);

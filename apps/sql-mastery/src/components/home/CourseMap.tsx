@@ -1,5 +1,6 @@
 "use client";
 
+import { outOf } from "@mastery/i18n/numbers";
 import { Check, LayoutGrid, List, Lock, Play, Star, Trophy, Unlock } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -239,7 +240,7 @@ function StageRow({
     const done = stage.levels.filter(level => hydrated && progress.levels[level.id]).length;
     const total = stage.levels.length;
     const isDone = done === total;
-    const doneOfTotal = `${done.toLocaleString(language)}/${total.toLocaleString(language)}`;
+    const doneOfTotal = outOf(done, total, language);
     const number = String(index + 1).padStart(2, "0");
 
     return (

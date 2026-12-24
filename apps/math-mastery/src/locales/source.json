@@ -44,7 +44,7 @@
   "courses.progress": "{done} of {total} levels",
   "courses.exam": "Exam",
   "courses.examPassed": "Exam {percent}%",
-  "courses.locked": "Finish the previous course first, or answer the placement question. You can also open any level directly.",
+  "courses.locked": "Finish the previous course first, or find out with “Test your level” above where to start. You can also open any level directly.",
   "courses.levelLocked": "Locked",
   "courses.overview": "{courses} courses with {sections} topics and {levels} levels, {done} levels done. Tap a course to see its topics.",
   "courses.topics": "Jump to a topic",

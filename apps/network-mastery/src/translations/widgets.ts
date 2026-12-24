@@ -110,7 +110,7 @@ export const widgetsEn = {
     "lpm.via": "Next hop",
     "lpm.to": "To {destination}",
     "lpm.choose": "Choose …",
-    "lpm.drop": "No match: the packet is dropped",
+    "lpm.drop": "None: the packet is dropped",
 
     "stp.legend": "VLAN {vlan}. Under each switch: its bridge priority and MAC address. Port costs: FastEthernet 19, GigabitEthernet 4. Click a port label to mark it as blocked.",
     "stp.root": "Root bridge",
@@ -246,7 +246,7 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "lpm.via": "Next Hop",
     "lpm.to": "Nach {destination}",
     "lpm.choose": "Auswählen …",
-    "lpm.drop": "Kein Treffer: das Paket wird verworfen",
+    "lpm.drop": "Keine: das Paket wird verworfen",
 
     "stp.legend": "VLAN {vlan}. Unter jedem Switch: Bridge-Priorität und MAC-Adresse. Portkosten: FastEthernet 19, GigabitEthernet 4. Klick auf ein Port-Label markiert ihn als blockiert.",
     "stp.root": "Root Bridge",

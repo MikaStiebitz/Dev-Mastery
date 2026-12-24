@@ -1,3 +1,4 @@
+import { outOf, percentText } from "@mastery/i18n/numbers";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 import type { PosterHero, RailStation, ShareFormatId } from "@mastery/ui/share/poster";
 
@@ -41,9 +42,6 @@ export interface CertificateShareCard {
 export type RoboticsShareCard = ProgressShareCard | CertificateShareCard;
 
 const number = (value: number, language: string) => value.toLocaleString(language);
-/** "85%" with the sign of the language: "%85" in Turkish, "۸۵٪" in Persian. */
-const percent = (value: number, language: string) =>
-    (value / 100).toLocaleString(language, { style: "percent" }).replace(/\s/g, "");
 
 export function shareText(card: RoboticsShareCard, t: ShareTranslate, language: string): string {
     return card.kind === "progress"
@@ -67,7 +65,7 @@ export function heroOf(card: RoboticsShareCard, { t, language }: ShareContext): 
             title: t("share.card.progressTitle"),
             stats: [
                 {
-                    value: `${number(card.levelsDone, language)}/${number(card.levelsTotal, language)}`,
+                    value: outOf(card.levelsDone, card.levelsTotal, language),
                     label: t("share.card.levels"),
                     tone: C.lime,
                 },
@@ -91,7 +89,7 @@ export function heroOf(card: RoboticsShareCard, { t, language }: ShareContext): 
         stats: [
             { value: number(card.levelsTotal, language), label: t("share.card.levels"), tone: C.lime },
             {
-                value: `${number(card.stars, language)}/${number(card.maxStars, language)}`,
+                value: outOf(card.stars, card.maxStars, language),
                 label: t("share.card.stars"),
                 tone: C.gold,
             },
@@ -101,7 +99,7 @@ export function heroOf(card: RoboticsShareCard, { t, language }: ShareContext): 
             kind: "score",
             path: `~/certificates/${card.courseId}.md`,
             scoreLabel: t("share.card.exam"),
-            score: percent(card.examPercent, language),
+            score: percentText(card.examPercent, language),
             best: null,
         },
     };

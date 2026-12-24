@@ -50,7 +50,7 @@ export const de: Record<TranslationKey, string> = {
     "courses.exam": "Prüfung",
     "courses.examPassed": "Prüfung {percent}%",
     "courses.locked":
-        "Schließe zuerst den vorigen Kurs ab oder beantworte oben die Einstiegsfrage. Du kannst jedes Level auch direkt aus dem Pfad öffnen.",
+        "Schließe zuerst den Kurs davor ab oder finde oben mit „Wissen testen“ heraus, wo du einsteigst. Du kannst jedes Level auch direkt öffnen.",
     "courses.levelLocked": "Gesperrt",
     "level.of": "Level {n} von {total}",
     "level.stars": "{n} von 3 Sternen",

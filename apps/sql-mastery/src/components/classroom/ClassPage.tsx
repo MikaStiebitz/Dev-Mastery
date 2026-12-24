@@ -1,6 +1,7 @@
 "use client";
 
 import { parseClassId, type ApiFailure, type ClassView, type StudentClassSummary } from "@mastery/account";
+import { outOf } from "@mastery/i18n/numbers";
 import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -200,9 +201,7 @@ function StudentClassView({ summary }: { summary: StudentClassSummary }) {
                     <h2 id="mine-progress" className="sheet-title">
                         {t("classroom.mine.progress")}
                     </h2>
-                    <span className="sheet-meta">
-                        {own.done.toLocaleString(language)}/{own.total.toLocaleString(language)}
-                    </span>
+                    <span className="sheet-meta">{outOf(own.done, own.total, language)}</span>
                 </div>
                 <ul>
                     {own.groups.map(group => {

@@ -37,3 +37,13 @@ export const usesDecimalComma = (language: string): boolean => COMMA_LANGUAGES.h
 export function localDecimal(text: string, language: string): string {
     return usesDecimalComma(language) ? text.replace(".", ",") : text;
 }
+
+/** "3/16" for a count of a whole. In Persian the slash is a decimal point: there it is "۳ از ۱۶". */
+export const outOf = (done: number, total: number, language: string): string =>
+    [done, total].map(count => count.toLocaleString(language)).join(language === "fa" ? " از " : "/");
+
+/** 84% in English and German, %84 in Turkish, ۸۴٪ in Persian. */
+export const percentText = (percent: number, language: string, digits = 0): string =>
+    (percent / 100)
+        .toLocaleString(language, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits })
+        .replace(/\s/g, "");

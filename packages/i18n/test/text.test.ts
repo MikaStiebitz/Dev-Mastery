@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { latinDigits, localDecimal, slashAsPoint } from "../src/numbers";
+import { latinDigits, localDecimal, outOf, percentText, slashAsPoint } from "../src/numbers";
 import {
     L,
     localize,
@@ -116,6 +116,16 @@ describe("search", () => {
 });
 
 describe("numbers", () => {
+    it("writes a count of a whole, without the slash that is a decimal point in Persian", () => {
+        expect(outOf(3, 16, "en")).toBe("3/16");
+        expect(outOf(3, 16, "fa")).toBe("۳ از ۱۶");
+    });
+
+    it("puts the percent sign where the language has it", () => {
+        expect(["en", "de", "tr", "fa"].map(language => percentText(84, language))).toEqual(["84%", "84%", "%84", "۸۴٪"]);
+        expect(percentText(99.5, "tr", 1)).toBe("%99,5");
+    });
+
     it("reads the digits of a Persian, Arabic or Hindi keyboard", () => {
         expect(latinDigits("۱۲٫۵")).toBe("12.5");
         expect(latinDigits("١٬٠٠٠")).toBe("1000");

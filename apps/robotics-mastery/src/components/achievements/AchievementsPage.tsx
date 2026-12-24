@@ -4,6 +4,7 @@ import { achievementStates } from "@mastery/app/achievements";
 import { certificates } from "@mastery/app/certificate";
 import { summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
+import { outOf } from "@mastery/i18n/numbers";
 import { Award, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -50,13 +51,10 @@ export function AchievementsPage() {
                         </h2>
                         <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                             {[
-                                [t("share.card.levels"), `${number(totals.done)}/${number(totals.total)}`],
-                                [t("share.card.stars"), `${number(totals.stars)}/${number(totals.maxStars)}`],
+                                [t("share.card.levels"), outOf(totals.done, totals.total, language)],
+                                [t("share.card.stars"), outOf(totals.stars, totals.maxStars, language)],
                                 [t("share.card.xp"), number(totals.xp)],
-                                [
-                                    t("achievements.title"),
-                                    hydrated ? `${number(earned)}/${number(states.length)}` : "…",
-                                ],
+                                [t("achievements.title"), hydrated ? outOf(earned, states.length, language) : "…"],
                             ].map(([label, value]) => (
                                 <div key={label}>
                                     <dt className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">

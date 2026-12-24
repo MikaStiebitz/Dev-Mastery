@@ -183,7 +183,7 @@ function ExamResult({ courseId, tasks, solved, onRetry }: { courseId: string; ta
     const score = scoreExam(tasks, solved);
     const passed = score.percent >= EXAM_PASS_PERCENT;
     return (
-        <div className="mt-6 grid max-w-3xl gap-6">
+        <div className="mx-auto mt-6 grid max-w-3xl gap-6">
             <div className={`gm-panel p-6 text-center ${passed ? "border-gm-lime-edge" : "border-gm-coral-edge"}`} role="status">
                 <p className={`font-display text-3xl ${passed ? "text-gm-lime" : "text-gm-coral"}`}>{passed ? t("exam.result.passed") : t("exam.result.failed")}</p>
                 <p className="text-gm-ink mt-2 text-lg">{t("exam.result.score", { points: score.points, total: score.total, percent: score.percent })}</p>

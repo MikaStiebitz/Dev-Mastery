@@ -317,7 +317,7 @@
   "lpm.via": "Sonraki durak",
   "lpm.to": "Hedef: {destination}",
   "lpm.choose": "Seç …",
-  "lpm.drop": "Eşleşme yok: paket atılır",
+  "lpm.drop": "Hiçbiri: paket atılır",
   "stp.legend": "VLAN {vlan}. Her switch'in altında bridge önceliği ve MAC adresi yazar. Port maliyetleri: FastEthernet 19, GigabitEthernet 4. Bir portu bloke olarak işaretlemek için etiketine tıkla.",
   "stp.root": "Root bridge",
   "stp.rootPort": "{device} için root portu",

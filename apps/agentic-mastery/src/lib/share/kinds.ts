@@ -1,3 +1,4 @@
+import { outOf, percentText } from "@mastery/i18n/numbers";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 import type { PosterHero, RailStation, ShareFormatId } from "@mastery/ui/share/poster";
 
@@ -64,7 +65,7 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
             title: t("share.card.progressTitle"),
             stats: [
                 {
-                    value: `${number(card.levelsDone, language)}/${number(card.levelsTotal, language)}`,
+                    value: outOf(card.levelsDone, card.levelsTotal, language),
                     label: t("share.card.levels"),
                     tone: C.lime,
                 },
@@ -88,7 +89,7 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
         stats: [
             { value: number(card.levelsTotal, language), label: t("share.card.levels"), tone: C.lime },
             {
-                value: `${number(card.stars, language)}/${number(card.maxStars, language)}`,
+                value: outOf(card.stars, card.maxStars, language),
                 label: t("share.card.stars"),
                 tone: C.gold,
             },
@@ -98,8 +99,7 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
             kind: "score",
             path: `~/certificates/${card.courseId}.md`,
             scoreLabel: t("share.card.exam"),
-            // 92% in English and Spanish, %92 in Turkish, ۹۲٪ in Persian
-            score: (card.examPercent / 100).toLocaleString(language, { style: "percent" }).replace(/\s/g, ""),
+            score: percentText(card.examPercent, language),
             best: null,
         },
     };
