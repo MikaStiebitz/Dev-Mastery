@@ -26,8 +26,7 @@ export const de: Record<TranslationKey, string> = {
     "footer.source": "Quellcode",
     "footer.trademark":
         "Rust und Ferris gehören der Rust Foundation und der Rust-Community. Rust Mastery ist ein unabhängiges Projekt.",
-    "home.title.before": "Freunde dich mit dem",
-    "home.title.accent": "Borrow Checker an",
+    "home.title": "Freunde dich mit dem **Borrow Checker an**",
     "home.subtitle":
         "Kurze Lektionen und Rätsel zu Ownership, Borrowing, Lifetimes und Traits. Sage vorher, was ein Programm ausgibt, finde die Zeile, die der Compiler ablehnt, wähle die Korrektur.",
     "home.start": "Mit Level 1 starten",
@@ -51,7 +50,7 @@ export const de: Record<TranslationKey, string> = {
     "courses.exam": "Prüfung",
     "courses.examPassed": "Prüfung {percent}%",
     "courses.locked":
-        "Schließe zuerst den vorigen Kurs ab oder beantworte oben die Einstiegsfrage. Du kannst jedes Level auch direkt aus dem Pfad öffnen.",
+        "Schließe zuerst den Kurs davor ab oder finde oben mit „Wissen testen“ heraus, wo du einsteigst. Du kannst jedes Level auch direkt öffnen.",
     "courses.levelLocked": "Gesperrt",
     "level.of": "Level {n} von {total}",
     "level.stars": "{n} von 3 Sternen",
@@ -142,6 +141,7 @@ export const de: Record<TranslationKey, string> = {
     "exam.finishOpen": "Mit {n} offenen abgeben",
     "exam.result.passed": "Prüfung bestanden!",
     "exam.result.failed": "Noch nicht bestanden",
+    "exam.result.percent": "{percent}%",
     "exam.result.score": "{solved} von {total} richtig, {pass}% nötig",
     "exam.certificateNeedsLevels.one":
         "Bestanden. Schließe das letzte offene Level des Kurses ab, um das Zertifikat zu bekommen.",

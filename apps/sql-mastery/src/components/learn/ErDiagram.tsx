@@ -117,7 +117,7 @@ function Diagram({
                                     ? "border-gm-cyan-edge bg-gm-cyan text-gm-void"
                                     : "border-gm-grape-hi bg-gm-void text-gm-ink hover:bg-gm-deep"
                             }`}>
-                            1:n
+                            <span>1:n</span>
                         </button>
                     );
                 })}

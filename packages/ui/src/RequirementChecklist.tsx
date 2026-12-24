@@ -35,7 +35,7 @@ export function RequirementChecklist({ items, className = "" }: RequirementCheck
                         {item.completed && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                     </span>
                     <span
-                        className={`text-sm sm:text-base ${
+                        className={`min-w-0 text-sm break-words sm:text-base ${
                             item.completed
                                 ? "text-gm-lime decoration-gm-lime-edge line-through decoration-2"
                                 : "text-gm-ink-soft"

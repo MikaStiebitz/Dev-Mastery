@@ -3,6 +3,7 @@
 import { createCertificateClient, type EarnedCertificate } from "@mastery/account/certificates";
 import type { ApiResult } from "@mastery/account/client";
 import { useAccountServices } from "@mastery/account/services";
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { Button } from "@mastery/ui/button";
 import { ArrowLeft, Award, Gem } from "lucide-react";
 import Link from "next/link";
@@ -11,6 +12,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccountDialog } from "~/components/account/AccountDialog";
 import { useI18n } from "~/contexts/LanguageContext";
 import { courseLabel, linkedInAddUrl } from "~/lib/certificates";
+
+import { CourseName } from "./CourseName";
 
 type State = { pro: boolean; certificates: EarnedCertificate[] } | "loading" | "failed";
 
@@ -86,7 +89,7 @@ function PublicPage({
                         <Button asChild>
                             <a
                                 href={linkedInAddUrl({
-                                    name: label,
+                                    name: withoutMarks(label),
                                     issuedAt: certificate.issuedAt,
                                     url,
                                     id: share.id,
@@ -185,7 +188,9 @@ export function CertificatesPage() {
                                 <div className="flex items-start gap-3">
                                     <Award className="text-gm-gold mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
                                     <div>
-                                        <h2 className="font-display text-gm-ink text-lg leading-tight">{label}</h2>
+                                        <h2 className="font-display text-gm-ink text-lg leading-tight">
+                                            <CourseName app={certificate.app} course={certificate.course} />
+                                        </h2>
                                         {certificate.issuedAt && (
                                             <p className="text-gm-ink-dim text-sm">
                                                 {t("cert.earned", {

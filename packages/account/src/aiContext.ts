@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { AiPageContext } from "./ai";
@@ -136,7 +137,7 @@ function isAnnouncement(element: Element): boolean {
 }
 
 const tidy = (text: string) =>
-    text
+    withoutMarks(text)
         .replace(/[ \t\u00a0]+/g, " ")
         .replace(/ *\n */g, "\n")
         .replace(/\n{3,}/g, "\n\n")
@@ -217,9 +218,9 @@ export function pageContext(level: AiLevelInfo | null, learner: AiLearnerSource 
     if (typeof window === "undefined") return { title: "", url: "", text: "", attempt: "", level: false };
     const { text, attempt, feedback } = readPage();
     const path = window.location.pathname;
-    const where = learner ? describeLearner(learner, path, window.location.search).location : "";
+    const where = learner ? withoutMarks(describeLearner(learner, path, window.location.search).location) : "";
     return {
-        title: level?.title || document.title,
+        title: withoutMarks(level?.title || document.title),
         url: path,
         text,
         attempt,
@@ -232,7 +233,7 @@ export function pageContext(level: AiLevelInfo | null, learner: AiLearnerSource 
 /** The learner's progress for a request, or "" when this app tells the tutor none. */
 export function learnerProgress(learner: AiLearnerSource | null): string {
     if (!learner || typeof window === "undefined") return "";
-    return describeLearner(learner, window.location.pathname, window.location.search).progress;
+    return withoutMarks(describeLearner(learner, window.location.pathname, window.location.search).progress);
 }
 
 const OPEN_EVENT = "mastery:open-tutor";

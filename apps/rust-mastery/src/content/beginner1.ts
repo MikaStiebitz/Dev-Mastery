@@ -1,4 +1,4 @@
-import { code, L, r } from "./build";
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Beginner, part one: the toolchain, bindings, types and functions. */
@@ -271,14 +271,14 @@ error: expected expression, found §@§
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
     let mut score = 10;
     score += 5;
 
-    let score = score * 2; // shadowing: a new binding with the same name
+    let score = score * 2; // ${L("shadowing: a new binding with the same name", "Shadowing: eine neue Bindung mit demselben Namen")}
     println!("{score}");
-}`),
+}`,
                 output: "30",
                 caption: L(
                     "`let` can reuse a name (shadowing). The new binding may even have another type; `mut` never allows that.",
@@ -451,8 +451,8 @@ fn main() {
                         "`let` ist außerhalb einer Funktion nicht erlaubt.",
                     ),
                     mut: L(
-                        "`mut` only goes after `let`. It declares nothing by itself.",
-                        "`mut` steht nur hinter `let`. Allein deklariert es nichts.",
+                        "`mut` does not declare anything by itself. A variable that may change is declared with `let mut`.",
+                        "`mut` deklariert allein nichts. Eine Variable, die sich ändern darf, deklariert man mit `let mut`.",
                     ),
                     var: L("Rust has no `var` keyword.", "Rust kennt kein Schlüsselwort `var`."),
                 },
@@ -518,8 +518,8 @@ error: invalid variable declaration
 2 |     mut total = 0;
   |     ^^^`),
                         why: L(
-                            "`mut` does not declare anything by itself. It only goes after `let`.",
-                            "`mut` deklariert allein nichts. Es steht nur hinter `let`.",
+                            "`mut` does not declare anything by itself. A variable that may change is declared with `let mut`.",
+                            "`mut` deklariert allein nichts. Eine Variable, die sich ändern darf, deklariert man mit `let mut`.",
                         ),
                     },
                     {
@@ -564,15 +564,15 @@ error[E0384]: cannot assign twice to immutable variable §total§
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
     let tuple: (i32, f64, char) = (500, 6.4, 'x');
     let array = [10, 20, 30];
     let big = 300_i32;
 
     println!("{} {}", tuple.0, array[1]);
-    println!("{}", big as u8); // §as§ converts on purpose and may wrap
-}`),
+    println!("{}", big as u8); // ${L("`as` converts on purpose and may wrap", "`as` wandelt bewusst um und kann überlaufen")}
+}`,
                 output: "500 20\n44",
             },
             {
@@ -810,9 +810,9 @@ help: you can convert a §u8§ to an §i32§
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn add(a: i32, b: i32) -> i32 {
-    a + b // no semicolon: this is the return value
+    a + b // ${L("no semicolon: this is the return value", "kein Semikolon: das ist der Rückgabewert")}
 }
 
 fn main() {
@@ -821,7 +821,7 @@ fn main() {
         x + 1
     };
     println!("{} {}", add(2, 3), y);
-}`),
+}`,
                 output: "5 4",
             },
             {

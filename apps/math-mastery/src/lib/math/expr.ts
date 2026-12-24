@@ -1,3 +1,5 @@
+import { latinDigits, usesDecimalComma } from "@mastery/i18n/numbers";
+
 /**
  * The expression engine behind every answer field, the calculator and the plotter: a small parser
  * for what people type ("2x^2 - 3x + 1", "√2/2", "sin(30)", "3,5"), an evaluator and a LaTeX printer
@@ -38,12 +40,21 @@ export class ParseError extends Error {
     }
 }
 
-/** Functions by name, with how many arguments they take. Aliases map to one canonical name. */
+/**
+ * Functions by name, with how many arguments they take. Aliases map to one canonical name: "wurzel" as
+ * a German class says it, "sen" and "tg" as Spanish, Brazilian and Turkish schoolbooks print sin and tan.
+ */
 const FUNCTIONS: Record<string, { name: string; arity: number }> = {
     sin: { name: "sin", arity: 1 },
     cos: { name: "cos", arity: 1 },
     tan: { name: "tan", arity: 1 },
     cot: { name: "cot", arity: 1 },
+    sen: { name: "sin", arity: 1 },
+    tg: { name: "tan", arity: 1 },
+    ctg: { name: "cot", arity: 1 },
+    cotg: { name: "cot", arity: 1 },
+    arcsen: { name: "asin", arity: 1 },
+    arctg: { name: "atan", arity: 1 },
     asin: { name: "asin", arity: 1 },
     acos: { name: "acos", arity: 1 },
     atan: { name: "atan", arity: 1 },
@@ -55,6 +66,8 @@ const FUNCTIONS: Record<string, { name: string; arity: number }> = {
     tanh: { name: "tanh", arity: 1 },
     sqrt: { name: "sqrt", arity: 1 },
     wurzel: { name: "sqrt", arity: 1 },
+    raiz: { name: "sqrt", arity: 1 },
+    karekok: { name: "sqrt", arity: 1 },
     cbrt: { name: "cbrt", arity: 1 },
     root: { name: "root", arity: 2 },
     ln: { name: "ln", arity: 1 },
@@ -134,10 +147,28 @@ export const VULGAR_FRACTIONS: Readonly<Record<string, string>> = {
 
 const VULGAR = new RegExp(`(\\d*)([${Object.keys(VULGAR_FRACTIONS).join("")}])`, "g");
 
+/**
+ * What a Persian, Arabic or Hindi keyboard types, in the signs the rules below know: digits, the decimal
+ * sign, comma, semicolon and percent sign, the two letters Arabic keyboards write differently, and no
+ * invisible direction marks. Everything a learner types passes through here before it is read.
+ */
+export function latinInput(input: string): string {
+    return latinDigits(input)
+        .replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+        .replace(/؛/g, ";")
+        .replace(/،/g, ",")
+        .replace(/٪/g, "%")
+        .replace(/ي/g, "ی")
+        .replace(/ك/g, "ک");
+}
+
 /** What a learner may type that the parser does not read directly. */
 export function normalizeInput(input: string): string {
     return (
-        input
+        latinInput(input)
+            // The two root words with a letter the tokenizer does not take: "raíz(2)", "karekök(2)".
+            .replace(/raíz/gi, "raiz")
+            .replace(/karekök/gi, "karekok")
             .replace(VULGAR, (_, whole: string, char: string) =>
                 whole ? `(${whole}+${VULGAR_FRACTIONS[char]})` : `(${VULGAR_FRACTIONS[char]})`,
             )
@@ -672,10 +703,15 @@ const FN_LATEX: Record<string, string> = {
     max: "\\max",
 };
 
-/** A number as typed, with a decimal comma for German. */
+/** A number as typed, with a decimal comma for the languages that write one. */
 export function numberLatex(raw: string, language = "en"): string {
     const text = raw.includes("e") ? sciLatex(raw) : raw;
-    return language === "de" ? text.replace(".", "{,}") : text;
+    return usesDecimalComma(language) ? text.replace(".", "{,}") : text;
+}
+
+/** Every number in a plain text, with a decimal comma for the languages that write one: "0,5x + 1,25". */
+export function localNumbers(text: string, language: string): string {
+    return usesDecimalComma(language) ? text.replace(/(\d)\.(\d)/g, "$1,$2") : text;
 }
 
 function sciLatex(raw: string): string {

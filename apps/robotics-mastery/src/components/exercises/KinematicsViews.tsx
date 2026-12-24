@@ -11,7 +11,7 @@ import { ArmDrawing, DriveRobot, Obstacle, PathLine, Workspace } from "~/compone
 import { ease, useTween } from "~/components/widgets/useTween";
 import type { ArmExercise, DriveExercise, FrameExercise } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
-import { formatNumber } from "~/lib/calc";
+import { formatNumber, formatPair } from "~/lib/calc";
 import { allOk, armChecks, DRIVE_BODY, driveResult, frameChecks, readNumber } from "~/lib/exercises";
 import { distance, forwardKinematics, poseMatrix, transformPoint, type DriveSegment, type Pose2 } from "~/lib/robotics";
 
@@ -33,7 +33,7 @@ export function fitView(points: readonly (readonly [number, number])[], margin =
 export function MatrixView({ rows, label }: { rows: number[][]; label: string }) {
     const { language } = useI18n();
     return (
-        <figure className="flex items-center gap-3">
+        <figure dir="ltr" className="flex items-center gap-3 rtl:justify-end">
             <figcaption className="text-gm-ink-soft font-[family-name:var(--font-code)] text-sm font-bold">
                 {label} =
             </figcaption>
@@ -165,11 +165,11 @@ export function FrameView({ exercise, onSolved }: { exercise: FrameExercise; onS
                         items={[
                             {
                                 label: t("frame.local"),
-                                value: `(${fmt(exercise.point[0])}; ${fmt(exercise.point[1])})`,
+                                value: `(${formatPair(exercise.point[0], exercise.point[1], language, 3)})`,
                             },
                             {
                                 label: t("frame.world"),
-                                value: `(${fmt(landed[0])}; ${fmt(landed[1])})`,
+                                value: `(${formatPair(landed[0], landed[1], language, 3)})`,
                                 tone: "text-gm-cyan",
                             },
                         ]}
@@ -331,8 +331,13 @@ export function ArmView({ exercise, onSolved }: { exercise: ArmExercise; onSolve
                           ))}
                     <Readout
                         items={[
-                            { label: t("arm.tip"), value: `(${fmt(tip[0])}; ${fmt(tip[1])})`, tone: "text-gm-cyan" },
-                            { label: t("arm.distance"), value: fmt(distance(tip, target.point)) },
+                            {
+                                label: t("arm.tip"),
+                                value: `(${formatPair(tip[0], tip[1], language, 3)})`,
+                                tone: "text-gm-cyan",
+                            },
+                            // Rounded, or a solved target reads "7.51e-5".
+                            { label: t("arm.distance"), value: fmt(Number(distance(tip, target.point).toFixed(3))) },
                             ...(joints === 3 ? [{ label: t("arm.heading"), value: `${fmt(heading)}°` }] : []),
                         ]}
                     />
@@ -486,8 +491,11 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
                             const unreadable = row[key].trim() !== "" && !p[key].ok;
                             return (
                                 <label className="flex min-w-0 flex-col justify-end gap-1">
-                                    <span className="text-gm-ink-dim text-xs leading-tight font-bold">{label}</span>
+                                    <span className="text-gm-ink-dim text-xs leading-tight font-bold break-words">
+                                        {label}
+                                    </span>
                                     <input
+                                        dir="ltr"
                                         aria-label={`${label} ${i + 1}`}
                                         value={row[key]}
                                         onChange={event =>
@@ -537,7 +545,7 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
                                     {field("right", t("drive.right"))}
                                     {field("time", t("drive.time"))}
                                 </div>
-                                <p className="text-gm-ink-soft font-[family-name:var(--font-code)] text-xs tabular-nums">
+                                <p className="text-gm-ink-soft font-[family-name:var(--font-code)] text-xs tabular-nums rtl:text-right">
                                     {v === null || w === null
                                         ? "v = – · ω = –"
                                         : `v = ${fmt(v)} m/s · ω = ${fmt(w)} °/s`}
@@ -563,7 +571,7 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
                     items={[
                         {
                             label: t("drive.end"),
-                            value: `(${fmt(path[path.length - 1]!.x)}; ${fmt(path[path.length - 1]!.y)})`,
+                            value: `(${formatPair(path[path.length - 1]!.x, path[path.length - 1]!.y, language, 3)})`,
                             tone: "text-gm-cyan",
                         },
                         { label: t("drive.endHeading"), value: `${fmt(path[path.length - 1]!.theta)}°` },

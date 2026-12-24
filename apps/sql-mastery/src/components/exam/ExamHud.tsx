@@ -52,7 +52,7 @@ export const ExamHud = memo(function ExamHud({
     onSubmit,
     onTimeUp,
 }: ExamHudProps) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const now = useNow();
     const remaining = timeLeft({ startedAt, limitMs }, now);
     const solved = tasks.filter(task => task.solved).length;
@@ -84,7 +84,9 @@ export const ExamHud = memo(function ExamHud({
     const clock = formatClock(remaining);
 
     return (
-        <div className="border-gm-line bg-gm-void sticky top-(--gm-header-h) z-[calc(var(--z-sticky)_-_1)] border-b-2">
+        <div
+            data-exam-hud
+            className="border-gm-line bg-gm-void sticky top-(--gm-header-h) z-[calc(var(--z-sticky)_-_1)] border-b-2">
             <p className="sr-only" aria-live="assertive">
                 {announcement}
             </p>
@@ -115,7 +117,7 @@ export const ExamHud = memo(function ExamHud({
                                         {task.solved ? (
                                             <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
                                         ) : (
-                                            index + 1
+                                            (index + 1).toLocaleString(language)
                                         )}
                                     </button>
                                 </li>

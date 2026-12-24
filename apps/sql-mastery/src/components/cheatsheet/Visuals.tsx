@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { useId, useMemo, useState } from "react";
 
 import { sqlLike } from "~/lib/cheatsheet/like";
@@ -48,7 +49,10 @@ export function ClauseOrder({ className = "" }: { className?: string }) {
     );
     return (
         <figure className={`${frame} ${className}`}>
-            <div className="grid grid-cols-[auto_2.5rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[auto_5rem_minmax(0,1fr)]">
+            {/* The lines run from the left column to the right one, in every language. */}
+            <div
+                className="grid grid-cols-[auto_2.5rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[auto_5rem_minmax(0,1fr)]"
+                dir="ltr">
                 <p className="text-gm-ink-dim pb-2 text-xs font-semibold">{text("cheat.visual.written")}</p>
                 <span />
                 <p className="text-gm-ink-dim pb-2 text-xs font-semibold">{text("cheat.visual.runs")}</p>
@@ -99,7 +103,7 @@ export function ClauseOrder({ className = "" }: { className?: string }) {
                             style={{ height: ROW }}>
                             {chip(word, index)}
                             <span className="text-gm-ink-soft max-w-full truncate text-xs max-sm:ps-5 max-sm:text-[11px]">
-                                {text(STEP[word])}
+                                <bdi>{text(STEP[word])}</bdi>
                             </span>
                         </li>
                     ))}
@@ -390,7 +394,7 @@ const countOf = (category: string) => SAMPLE.filter(row => row.category === cate
 
 function MiniTable({ head, rows }: { head: string[]; rows: { cells: string[]; tone: string }[] }) {
     return (
-        <table className="w-full border-collapse [font-family:var(--font-code)] text-[11px]">
+        <table className="w-full border-collapse [font-family:var(--font-code)] text-[11px]" dir="ltr">
             <thead>
                 <tr>
                     {head.map(cell => (
@@ -428,13 +432,13 @@ function MiniTable({ head, rows }: { head: string[]; rows: { cells: string[]; to
 }
 
 function GroupVsWindow() {
-    const { text } = useCheatText();
+    const { text, language } = useCheatText();
     const groups = ["Game", "Console"];
     return (
         <figure className={`${frame} grid gap-4 md:grid-cols-3`}>
             <div className="min-w-0">
                 <p className="text-gm-ink-dim mb-1 text-xs font-semibold">
-                    {text("cheat.visual.before")} · {text("cheat.visual.rows", { count: SAMPLE.length })}
+                    products · {text("cheat.visual.rows", { count: SAMPLE.length })}
                 </p>
                 <MiniTable
                     head={["category", "name"]}
@@ -443,7 +447,7 @@ function GroupVsWindow() {
             </div>
             <div className="min-w-0">
                 <p className="text-gm-ink-dim mb-1 [font-family:var(--font-code)] text-xs font-semibold">
-                    {text("cheat.visual.groupBy")}
+                    GROUP BY category
                 </p>
                 <MiniTable
                     head={["category", "COUNT(*)"]}
@@ -453,12 +457,14 @@ function GroupVsWindow() {
                     }))}
                 />
                 <p className="text-gm-ink-soft mt-1.5 text-xs">
-                    {text("cheat.visual.rows", { count: groups.length })} · {text("cheat.visual.groupNote")}
+                    {text("cheat.visual.rows", { count: groups.length })}
+                    {separator(language)}
+                    {text("cheat.visual.groupNote")}
                 </p>
             </div>
             <div className="min-w-0">
                 <p className="text-gm-ink-dim mb-1 truncate [font-family:var(--font-code)] text-xs font-semibold">
-                    {text("cheat.visual.window")}
+                    COUNT(*) OVER (PARTITION BY category)
                 </p>
                 <MiniTable
                     head={["category", "name", "n"]}
@@ -468,7 +474,9 @@ function GroupVsWindow() {
                     }))}
                 />
                 <p className="text-gm-ink-soft mt-1.5 text-xs">
-                    {text("cheat.visual.rows", { count: SAMPLE.length })} · {text("cheat.visual.windowNote")}
+                    {text("cheat.visual.rows", { count: SAMPLE.length })}
+                    {separator(language)}
+                    {text("cheat.visual.windowNote")}
                 </p>
             </div>
         </figure>

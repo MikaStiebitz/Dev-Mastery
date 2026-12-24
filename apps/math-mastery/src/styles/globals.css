@@ -24,6 +24,10 @@
             system-ui,
             sans-serif;
         font-variant-numeric: tabular-nums;
+        /* The whole picture shrinks on a phone; its numbers have to stay readable. */
+        @media (width < 30rem) {
+            font-size: 18px;
+        }
     }
     .plane-label {
         font:
@@ -34,6 +38,16 @@
         stroke: var(--color-gm-void);
         stroke-width: 4px;
         stroke-linejoin: round;
+        @media (width < 30rem) {
+            font-size: 18px;
+        }
+    }
+    /* The name of a curve grows on a phone, where the whole picture shrinks (placeCurveLabels keeps the room). */
+    .plane-curve {
+        font-size: 16px;
+        @media (width < 30rem) {
+            font-size: 24px;
+        }
     }
 }
 
@@ -46,6 +60,22 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding-block: 0.15em;
+}
+
+/*
+ * Words inside a formula. A Persian word must not pull the numbers beside it into its own direction
+ * (25 % از 80 would come out as 80 از 25 %), so each one is an island that takes the direction of its
+ * first letter. Letters KaTeX's font does not have come from the same face as the text around.
+ */
+[dir="rtl"] .katex :is(.text, .mop) {
+    unicode-bidi: plaintext;
+}
+/* A formula too wide for its box scrolls from its first sign. */
+[dir="rtl"] .katex-display {
+    direction: ltr;
+}
+:is(:lang(fa), :lang(hi)) .katex .text {
+    font-family: KaTeX_Main, var(--font-sans);
 }
 
 /* Printing a certificate prints the certificate and nothing else. */

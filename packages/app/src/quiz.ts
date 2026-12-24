@@ -1,5 +1,5 @@
 import type { CourseConfig, MasteryApp, Tier } from "./defineApp";
-import type { Localized } from "./registry";
+import { localize, type Localized } from "./registry";
 
 /**
  * The placement quiz: an optional one-minute test on the first-visit question, for learners who would
@@ -191,10 +191,15 @@ const SLUG = /^[a-z][a-z0-9-]{0,47}$/;
 /**
  * Every rule a bank must follow, as a list of problems (empty when it is fine). `defineApp` throws on
  * them; Git and SQL Mastery, which keep their own placement screens, check their banks in a test.
+ *
+ * Pass the app's languages to check the translations too: two options that differ in English can still
+ * read the same in another language. Only a test can do that, because the catalogs have to be loaded
+ * (`loadCatalogs`), and at runtime they arrive after the config.
  */
 export function quizBankProblems(
     bank: readonly QuizQuestion[],
     courseTier?: (courseId: string) => Tier | undefined,
+    languages: readonly string[] = ["en", "de"],
 ): string[] {
     const problems: string[] = [];
     const ids = new Set<string>();
@@ -212,10 +217,14 @@ export function quizBankProblems(
         for (const text of [question.prompt, question.topic, ...question.options]) {
             if (!text.en.trim() || !text.de.trim()) problems.push(`${name}: a text is missing in English or German`);
         }
-        const labels = question.options.map(option => option.en.trim().toLowerCase());
-        if (new Set(labels).size !== labels.length) problems.push(`${name}: two options read the same`);
-        const labelsDe = question.options.map(option => option.de.trim().toLowerCase());
-        if (new Set(labelsDe).size !== labelsDe.length) problems.push(`${name}: two German options read the same`);
+        for (const language of languages) {
+            const labels = question.options.map(option =>
+                localize(option, language).trim().toLocaleLowerCase(language),
+            );
+            if (new Set(labels).size !== labels.length) {
+                problems.push(`${name}: two options read the same (${language})`);
+            }
+        }
         if (question.course !== undefined && courseTier) {
             const tier = courseTier(question.course);
             if (!tier) problems.push(`${name}: unknown course "${question.course}"`);

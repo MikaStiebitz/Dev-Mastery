@@ -1,9 +1,8 @@
+import { L, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
-const L = (en: string, de: string) => ({ en, de });
-
 /** The frontend cheat sheet: CSS and Tailwind to look up while building a page. */
-export const CHEAT_GROUPS: readonly CheatGroup[] = [
+export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
     {
         id: "foundations",
         title: L("Foundations", "Grundlagen"),
@@ -33,7 +32,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     [":is(h1, h2)  :where()  :not()", L("Group or exclude; :where adds no specificity", "Gruppieren oder ausschließen; :where bringt keine Spezifität")],
                     [".card:has(img)", L("Parent selector: a card that contains an image", "Eltern-Selektor: eine Karte, die ein Bild enthält")],
                 ],
-                examples: [["input:focus-visible { outline: 3px solid; }", L("A focus ring for keyboard users only", "Ein Fokusring nur für Tastaturnutzer")]],
+                examples: [["button:focus-visible { outline: 3px solid; }", L("A focus ring for keyboard users only", "Ein Fokusring nur für Tastaturnutzer")]],
             },
             {
                 id: "units",
@@ -113,7 +112,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Take an element out of the normal flow only when you must.", "Ein Element nur aus dem normalen Fluss nehmen, wenn es sein muss."),
                 parts: [
                     ["relative", L("Stay in flow; becomes the anchor for children", "Im Fluss bleiben; wird Anker für Kinder")],
-                    ["absolute", L("Placed against the nearest positioned parent", "Platziert am nächsten positionierten Elternelement")],
+                    ["absolute", L("Placed against the nearest positioned ancestor", "Platziert am nächsten positionierten Vorfahren")],
                     ["fixed", L("Placed against the viewport", "Platziert am Viewport")],
                     ["sticky", L("Normal, until it reaches its top offset", "Normal, bis es seinen oberen Versatz erreicht")],
                     ["inset: 0", L("top, right, bottom and left at once", "top, right, bottom und left zugleich")],
@@ -138,10 +137,10 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("Images", "Bilder"),
                 summary: L("Size them, so the page does not jump while they load.", "Gib ihnen eine Größe, damit die Seite beim Laden nicht springt."),
                 parts: [
-                    ["width / height attributes", L("Reserve the space before the image arrives", "Platz reservieren, bevor das Bild da ist")],
+                    ["width=\"800\" height=\"450\"", L("Reserve the space before the image arrives", "Platz reservieren, bevor das Bild da ist")],
                     ["max-width: 100%; height: auto", L("Never wider than the container", "Nie breiter als der Container")],
                     ["object-fit: cover", L("Fill a box and crop, keep the ratio", "Eine Box füllen und beschneiden, Seitenverhältnis erhalten")],
-                    ["aspect-ratio: 16 / 9", L("Keep a shape", "Eine Form halten")],
+                    ["aspect-ratio: 16 / 9", L("Keep a shape", "Eine Form halten", "the shape of an image or a box: width to height")],
                     ["loading=\"lazy\" / decoding=\"async\"", L("Load off-screen images later", "Bilder außerhalb des Bildschirms später laden")],
                 ],
                 examples: [["<img src=\"a.avif\" alt=\"A red kite\" width=\"800\" height=\"450\">", L("Always write a real alt text", "Immer einen echten Alt-Text schreiben")]],
@@ -180,7 +179,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Animate only transform and opacity: they are cheap. Respect reduced motion.", "Nur transform und opacity animieren: sie sind günstig. Reduzierte Bewegung respektieren."),
                 syntax: ".btn { transition: transform 150ms ease-out; }\n.btn:hover { transform: translateY(-2px); }\n\n@keyframes fade { from { opacity: 0; } to { opacity: 1; } }",
                 parts: [
-                    ["animation: fade 300ms both", L("Run the keyframes", "Die Keyframes abspielen")],
+                    ["animation: fade 300ms both", L("Run the keyframes", "Die Keyframes abspielen", "play the animation")],
                     ["@media (prefers-reduced-motion: reduce)", L("Turn it off there", "Dort abschalten")],
                 ],
                 examples: [["@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }", L("A simple safety net", "Ein einfaches Sicherheitsnetz")]],
@@ -199,7 +198,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
     },
     {
         id: "tailwind",
-        title: L("Tailwind CSS", "Tailwind CSS"),
+        title: same("Tailwind CSS"),
         entries: [
             {
                 id: "tw-spacing",
@@ -231,7 +230,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Size, weight and color as classes.", "Größe, Gewicht und Farbe als Klassen."),
                 parts: [
                     ["text-sm text-xl", L("Font size (with a sensible line height)", "Schriftgröße (mit passender Zeilenhöhe)")],
-                    ["font-medium font-bold", L("Weight", "Gewicht")],
+                    ["font-medium font-bold", L("Weight", "Gewicht", "font weight")],
                     ["text-slate-700 bg-white/80", L("Color; /80 is 80% opacity", "Farbe; /80 sind 80 % Deckkraft")],
                     ["truncate  line-clamp-2", L("Cut long text with an ellipsis", "Langen Text mit Auslassungspunkten kürzen")],
                 ],
@@ -274,7 +273,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Use the element that means the thing. It brings keyboard and screen reader support for free.", "Nimm das Element, das die Sache bedeutet. Es bringt Tastatur- und Screenreader-Unterstützung gratis mit."),
                 parts: [
                     ["header nav main section article footer", L("Page structure", "Seitenstruktur")],
-                    ["button vs a", L("button does something; a goes somewhere", "button tut etwas; a geht irgendwohin")],
+                    ["<button>  <a>", L("button does something; a goes somewhere", "button tut etwas; a geht irgendwohin")],
                     ["h1 → h2 → h3", L("One h1; do not skip levels", "Ein h1; keine Ebenen überspringen")],
                     ["label for=\"id\"", L("Every input needs a label", "Jedes Eingabefeld braucht ein Label")],
                 ],
@@ -286,10 +285,10 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Five checks that catch most problems.", "Fünf Prüfungen, die die meisten Probleme finden."),
                 parts: [
                     ["Tab", L("Can you reach and use everything with the keyboard? Is the focus visible?", "Erreichst und bedienst du alles mit der Tastatur? Ist der Fokus sichtbar?")],
-                    ["Contrast", L("4.5:1 for text, 3:1 for large text and icons", "4,5:1 für Text, 3:1 für großen Text und Icons")],
+                    ["4.5:1 / 3:1", L("Contrast: 4.5:1 for text, 3:1 for large text and icons", "Kontrast: 4,5:1 für Text, 3:1 für großen Text und Icons")],
                     ["alt", L("Describe what the image says; alt=\"\" if it is decoration", "Beschreibe, was das Bild aussagt; alt=\"\" wenn es Dekoration ist")],
-                    ["Zoom 200%", L("Nothing is cut off or overlapping", "Nichts wird abgeschnitten oder überlappt")],
-                    ["Target size", L("At least 24 × 24 px, better 44 × 44 for touch", "Mindestens 24 × 24 px, für Touch besser 44 × 44")],
+                    ["200%", L("Zoom in: nothing is cut off or overlapping", "Hineinzoomen: Nichts wird abgeschnitten oder überlappt")],
+                    ["24 × 24 px", L("The smallest target to click or tap, better 44 × 44 for touch", "Das kleinste Ziel zum Klicken oder Tippen, für Touch besser 44 × 44")],
                 ],
                 examples: [[".visually-hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }", L("Hide text visually but keep it for screen readers", "Text optisch verstecken, aber für Screenreader behalten")]],
             },

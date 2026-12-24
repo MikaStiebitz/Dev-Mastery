@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { frontendApp } from "~/app.config";
 import { ProFrame } from "~/components/account/ProFrame";
 import { LevelPage } from "~/components/level/LevelPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ALL_LEVEL_IDS, findEntry } from "~/content";
 
 interface Props {
@@ -34,10 +35,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
     const { id } = await params;
-    if (!findEntry(id)) notFound();
+    const entry = findEntry(id);
+    if (!entry) notFound();
     return (
-        <ProFrame locked={frontendApp.isProLevel(id)}>
-            <LevelPage id={id} />
-        </ProFrame>
+        <>
+            <PageTitle
+                texts={entry.type === "battle" ? [entry.battle.title] : [entry.level.title, entry.course.title]}
+            />
+            <ProFrame locked={frontendApp.isProLevel(id)}>
+                <LevelPage id={id} />
+            </ProFrame>
+        </>
     );
 }

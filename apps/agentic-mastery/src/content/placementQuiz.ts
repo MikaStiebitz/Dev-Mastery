@@ -1,11 +1,10 @@
+import { L } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses, worded
  * the way the levels teach it (vendor-neutral). The right option comes first here; the quiz shuffles.
  */
-
-const L = (en: string, de: string) => ({ en, de });
 
 export const AGENTIC_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
@@ -51,7 +50,7 @@ export const AGENTIC_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         options: [
             L(
                 "Goal, audience and format, e.g. 5 bullets for managers",
-                "Ziel, Zielgruppe und Format, z. B. 5 Stichpunkte für die Chefin",
+                "Ziel, Zielgruppe und Format, z. B. 5 Stichpunkte für Führungskräfte",
             ),
             L("Saying please several times", "Mehrmals bitte sagen"),
             L("Writing it in capital letters", "Alles in Großbuchstaben schreiben"),
@@ -235,14 +234,14 @@ export const AGENTIC_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "subagent",
         tier: "pro",
-        topic: L("Subagents", "Subagenten"),
-        prompt: L("Why hand a big search to a subagent?", "Warum gibst du eine große Suche an einen Subagenten ab?"),
+        topic: L("Subagents", "Subagents"),
+        prompt: L("Why hand a big search to a subagent?", "Warum gibst du eine große Suche an einen Subagent ab?"),
         options: [
             L(
                 "It works in its own context and returns only the result",
                 "Er arbeitet in eigenem Kontext und liefert nur das Ergebnis zurück",
             ),
-            L("Subagents never make mistakes", "Subagenten machen nie Fehler"),
+            L("Subagents never make mistakes", "Subagents machen nie Fehler"),
             L("It is always cheaper", "Es ist immer billiger"),
             L("It skips all permissions", "Er überspringt alle Berechtigungen"),
         ],

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { DirectoryPage } from "~/components/directory/DirectoryPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Directory: coding agents, MCP servers, skills and plugins · Agentic Mastery",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function DirectoryRoute() {
-    return <DirectoryPage />;
+    return (
+        <>
+            <PageTitle id="directory.title" />
+            <DirectoryPage />
+        </>
+    );
 }

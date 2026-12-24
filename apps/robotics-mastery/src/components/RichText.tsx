@@ -1,4 +1,23 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+const UNIT = "(?:%|°|[µmkM]?Ω|[mk]?[VWN]|[mµ]?A|m?Ah|[µm]?s|[kcm]?m|k?g|[kM]?Hz|rad|rpm)(?![\\p{L}\\p{M}\\d])";
+const NUMBER = "[−-]?\\d[\\d.,]*";
+const PAIR = `\\(${NUMBER}[;,] ${NUMBER}\\)`;
+const NAME = "(?<![\\p{L}\\p{M}\\d])[A-Za-zθα][a-z\\d]? = ";
+const GLUED = new RegExp(`((?:${NAME})?${NUMBER} ${UNIT}|${NAME}${NUMBER}°?|(?:${NAME})?${PAIR})`, "gu");
+
+/** Plain text in which the end of a line cannot part "7.2 V", "5 %", "(4, 3)" or "θ = 90°". */
+export function GluedUnits({ text }: { text: string }) {
+    return text.split(GLUED).map((part, index) =>
+        index % 2 === 1 ? (
+            <span key={index} className="whitespace-nowrap">
+                {part}
+            </span>
+        ) : (
+            part
+        ),
+    );
+}
 
 /**
  * The only markup a content string may use: `code` in backticks and **bold**. Everything else is
@@ -11,7 +30,7 @@ export function renderInline(text: string): ReactNode[] {
     let key = 0;
     for (const match of text.matchAll(pattern)) {
         const index = match.index ?? 0;
-        if (index > last) parts.push(<Fragment key={key++}>{text.slice(last, index)}</Fragment>);
+        if (index > last) parts.push(<GluedUnits key={key++} text={text.slice(last, index)} />);
         const token = match[0];
         if (token.startsWith("`")) {
             parts.push(
@@ -24,13 +43,13 @@ export function renderInline(text: string): ReactNode[] {
         } else {
             parts.push(
                 <strong key={key++} className="text-gm-ink font-semibold">
-                    {token.slice(2, -2)}
+                    <GluedUnits text={token.slice(2, -2)} />
                 </strong>,
             );
         }
         last = index + token.length;
     }
-    if (last < text.length) parts.push(<Fragment key={key++}>{text.slice(last)}</Fragment>);
+    if (last < text.length) parts.push(<GluedUnits key={key++} text={text.slice(last)} />);
     return parts;
 }
 

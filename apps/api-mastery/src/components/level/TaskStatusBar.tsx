@@ -3,6 +3,7 @@
 import { ArrowRight, PartyPopper, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
 import type { Grade } from "~/lib/grade";
@@ -67,11 +68,13 @@ export function TaskStatusBar({
                                 <TriangleAlert className="text-gm-gold mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                             )}
                             <span>
-                                {lost !== undefined
-                                    ? t("task.lost", { step: labels[lost] ?? "" })
-                                    : result.solved && result.onlyHere
-                                      ? t("task.onlyHereShort")
-                                      : t("task.progress", { done, count: result.done.length })}
+                                {lost !== undefined ? (
+                                    <RichText text={t("task.lost", { step: labels[lost] ?? "" })} />
+                                ) : result.solved && result.onlyHere ? (
+                                    t("task.onlyHereShort")
+                                ) : (
+                                    t("task.progress", { done, count: result.done.length })
+                                )}
                             </span>
                         </p>
                         {lost !== undefined && (

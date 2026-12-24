@@ -114,7 +114,7 @@ function ForgotPasswordBody() {
         return (
             <button
                 type="button"
-                className="text-gm-cyan text-sm underline-offset-4 hover:underline"
+                className="text-gm-cyan text-start text-sm underline-offset-4 hover:underline"
                 onClick={() => setOpen(true)}>
                 {t("forgotPassword")}
             </button>
@@ -149,7 +149,7 @@ function ForgotPasswordBody() {
                 onChange={event => setEmail(event.target.value)}
             />
             {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={busy || email.trim().length === 0}>
                     {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                     {t("resetSend")}
@@ -236,7 +236,9 @@ function AccountSecurityBody() {
             <div aria-live="polite">{notice && <Notice tone={notice.tone}>{notice.text}</Notice>}</div>
 
             <form className="space-y-2" noValidate onSubmit={saveEmail} aria-labelledby={`${ids}-email-title`}>
-                <p id={`${ids}-email-title`} className="text-gm-ink flex items-center gap-2 text-sm font-semibold">
+                <p
+                    id={`${ids}-email-title`}
+                    className="text-gm-ink flex flex-wrap items-center gap-2 text-sm font-semibold">
                     <Mail className="h-4 w-4" aria-hidden="true" />
                     {t("emailSection")}
                     {profile.emailVerified && (

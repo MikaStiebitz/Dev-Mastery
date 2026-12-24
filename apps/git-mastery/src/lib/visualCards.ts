@@ -1,3 +1,4 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { normalizeCommandLine, splitCommandRespectingQuotes } from "~/commands/base/CommandParser";
 import type { LevelRequirement, LevelType } from "~/types";
 
@@ -404,7 +405,8 @@ export function cardForRequirement(requirement: LevelRequirement): GitCard | und
  * Commands a piece of level text mentions: everything in `backticks`, plus bare `git …` runs in
  * prose like "Start by stashing: git stash".
  */
-export function extractCommands(text: string): string[] {
+export function extractCommands(shown: string): string[] {
+    const text = withoutMarks(shown);
     const found: string[] = [];
 
     for (const match of text.matchAll(/`([^`]+)`/g)) {

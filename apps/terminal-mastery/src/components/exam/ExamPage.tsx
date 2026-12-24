@@ -20,13 +20,15 @@ import type { RunResult } from "~/shell/session";
 
 type Phase = "intro" | "running" | "done";
 
-function formatTime(seconds: number): string {
-    const minutes = Math.floor(seconds / 60);
-    return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+/** "4:05", in the digits of the language. */
+function formatTime(seconds: number, language: string): string {
+    const show = (value: number, minimumIntegerDigits: number) =>
+        new Intl.NumberFormat(language, { minimumIntegerDigits, useGrouping: false }).format(value);
+    return `${show(Math.floor(seconds / 60), 1)}:${show(seconds % 60, 2)}`;
 }
 
 export function ExamPage({ courseId }: { courseId: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, num, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const course = terminalApp.courses.find(entry => entry.id === courseId)!;
@@ -136,13 +138,13 @@ export function ExamPage({ courseId }: { courseId: string }) {
                                         className={`focus-visible:outline-gm-cyan h-10 w-10 cursor-pointer rounded-lg border-2 text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 ${
                                             solved.has(task.id) ? "border-gm-lime-edge bg-gm-lime text-gm-void" : i === index ? "border-gm-cyan bg-gm-deep text-gm-ink" : "border-gm-line bg-gm-deep text-gm-ink-soft"
                                         }`}>
-                                        {i + 1}
+                                        {num(i + 1)}
                                     </button>
                                 ))}
                             </nav>
                             <span className={`ms-auto inline-flex items-center gap-1.5 text-sm font-bold ${secondsLeft < 60 ? "text-gm-coral" : "text-gm-ink-soft"}`} role="timer">
                                 <Clock className="h-4 w-4" aria-hidden="true" />
-                                {t("exam.time", { time: formatTime(secondsLeft) })}
+                                {t("exam.time", { time: formatTime(secondsLeft, language) })}
                             </span>
                             <button
                                 type="button"
@@ -251,7 +253,7 @@ function ExamTask({
                     <RichText text={pick(task.task)} />
                 </p>
                 {task.goal?.kind === "script" ? (
-                    <p className="text-gm-ink-dim text-xs">
+                    <p className="text-gm-ink-dim text-xs leading-relaxed">
                         <RichText text={t("level.script.hint", { file: task.goal.path })} />
                     </p>
                 ) : null}
@@ -261,7 +263,7 @@ function ExamTask({
                         <RichText text={note} />
                     </p>
                 ) : null}
-                <div className="mt-auto flex flex-wrap gap-2">
+                <div className="mt-auto flex flex-wrap justify-between gap-x-2 gap-y-3">
                     <button ref={nextButton} type="button" onClick={onNext} className={`btn-arcade btn-arcade-sm ${done ? "btn-arcade-lime" : "btn-arcade-night"}`}>
                         {done ? (allDone ? t("exam.finish") : t("exam.next")) : t("exam.skip")}
                     </button>
@@ -273,7 +275,7 @@ function ExamTask({
                             setVersion(v => v + 1);
                             setNote(null);
                         }}
-                        className="btn-arcade btn-arcade-night btn-arcade-sm ms-auto">
+                        className="btn-arcade btn-arcade-night btn-arcade-sm">
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
                         {t("exam.reset")}
                     </button>

@@ -1,6 +1,8 @@
 "use client";
 
 import { AppIcon } from "@mastery/app/AppIcon";
+import { separator } from "@mastery/i18n/languages";
+import { outOf, percentText } from "@mastery/i18n/numbers";
 import { ArrowLeft, ArrowRight, Award, Check, CircleDashed } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -20,7 +22,7 @@ import { PipRow } from "./Pips";
 
 /** The exam and certificate state of one tier, as one short status next to its bar. */
 function TierStatus({ tier }: { tier: TierOverview }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     if (tier.certificatesTotal === 0) return null;
     if (tier.certificates === tier.certificatesTotal) {
         return (
@@ -35,7 +37,7 @@ function TierStatus({ tier }: { tier: TierOverview }) {
             <span className="text-gm-lime inline-flex items-center gap-1.5 text-xs font-bold">
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("progress.examPassed")}
-                {tier.examPercent !== null ? ` · ${tier.examPercent}%` : ""}
+                {tier.examPercent !== null ? `${separator(language)}${percentText(tier.examPercent, language)}` : ""}
             </span>
         );
     }
@@ -59,7 +61,9 @@ function AppCard({ app, now }: { app: AppOverview; now: number }) {
                     <AppIcon name={game.icon} className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-gm-ink text-lg leading-tight">{game.name}</h3>
+                    <h3 lang="en" className="font-display text-gm-ink text-lg leading-tight">
+                        {game.name}
+                    </h3>
                     <p className="text-gm-ink-dim text-sm tabular-nums">
                         {app.started
                             ? t("progress.levelsOf", { done: app.done, total: app.total })
@@ -67,7 +71,7 @@ function AppCard({ app, now }: { app: AppOverview; now: number }) {
                     </p>
                 </div>
                 <p className={`font-display text-2xl tabular-nums ${app.started ? "text-gm-lime" : "text-gm-ink-dim"}`}>
-                    {t("progress.percent", { percent: percentLabel(app.done, app.percent) })}
+                    {percentLabel(app.done, app.percent, language)}
                 </p>
             </div>
 
@@ -83,7 +87,7 @@ function AppCard({ app, now }: { app: AppOverview; now: number }) {
                         <div className="flex items-baseline justify-between gap-3">
                             <span className="text-gm-ink text-sm font-bold">{t(`progress.tier.${tier.tier}`)}</span>
                             <span className="text-gm-ink-soft text-sm font-semibold tabular-nums">
-                                {tier.done} / {tier.total}
+                                {outOf(tier.done, tier.total, language)}
                             </span>
                         </div>
                         <div
@@ -173,7 +177,7 @@ export function ProgressPage() {
                     </h2>
                     <p className="flex items-baseline gap-x-3">
                         <span className="font-display text-gm-ink text-[clamp(3.2rem,12vw,5.5rem)] leading-none tabular-nums">
-                            {overview.done}
+                            {overview.done.toLocaleString(language)}
                         </span>
                         <span className="text-gm-ink-soft text-base leading-tight font-semibold">
                             {t("progress.of", { total: overview.total })}
@@ -189,15 +193,19 @@ export function ProgressPage() {
                         className="mt-5"
                     />
                     <p className="font-display text-gm-lime mt-3 text-2xl tabular-nums">
-                        {t("progress.percent", { percent: percentLabel(overview.done, overview.percent) })}
+                        {percentLabel(overview.done, overview.percent, language)}
                     </p>
                     <p className="text-gm-ink-soft mt-4 text-sm leading-relaxed">
                         {t("progress.overall.levels", {
                             apps: overview.appsStarted,
                             allApps: overview.apps.length,
                         })}
-                        {overview.stars > 0 ? ` · ${tn("progress.overall.stars", overview.stars)}` : ""}
-                        {overview.coins > 0 ? ` · ${tn("progress.overall.coins", overview.coins)}` : ""}
+                        {overview.stars > 0
+                            ? `${separator(language)}${tn("progress.overall.stars", overview.stars)}`
+                            : ""}
+                        {overview.coins > 0
+                            ? `${separator(language)}${tn("progress.overall.coins", overview.coins)}`
+                            : ""}
                     </p>
                     <div className="mt-4">
                         <OverviewFacts overview={overview} />

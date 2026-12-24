@@ -16,15 +16,21 @@ import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } fr
 import { Compartment, EditorState, Prec, type Extension } from "@codemirror/state";
 import {
     type Command,
+    Decoration,
+    type DecorationSet,
     drawSelection,
     EditorView,
     highlightActiveLine,
     highlightActiveLineGutter,
     keymap,
     lineNumbers,
+    MatchDecorator,
     placeholder,
+    ViewPlugin,
+    type ViewUpdate,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { hasRightToLeft } from "@mastery/i18n/bidi";
 
 import { sqlCompletions, type SchemaTable, type SqlOptionType } from "~/lib/completion";
 
@@ -148,6 +154,39 @@ const theme = EditorView.theme(
     { dark: true },
 );
 
+/** A word of a right-to-left script that is drawn apart from what is beside it. */
+const ownWord = Decoration.mark({ attributes: { dir: "auto" }, bidiIsolate: null });
+
+/**
+ * Persian words in a query keep the order of the query: without this "SET ستون = مقدار", as a template
+ * writes it, is drawn as value, "=", column. A quoted text and a comment are one piece.
+ */
+const ownWords = new MatchDecorator({
+    regexp: /'[^']*'?|--.*|[\u0590-\u08ff\u200c\ufb1d-\ufdff\ufe70-\ufefc]+/g,
+    decorate: (add, from, to, [text]) => {
+        if (!hasRightToLeft(text)) return;
+        const start = /^(?:'|--\s*)?/.exec(text)![0].length;
+        const end = start === 1 && text.endsWith("'") ? 1 : 0;
+        add(from + start, to - end, ownWord);
+    },
+});
+
+const rightToLeftWords = ViewPlugin.define<{ words: DecorationSet; update: (update: ViewUpdate) => void }>(
+    view => ({
+        words: ownWords.createDeco(view),
+        update(update) {
+            this.words = ownWords.updateDeco(update, this.words);
+        },
+    }),
+    {
+        provide: plugin => {
+            const words = (view: EditorView) => view.plugin(plugin)?.words ?? Decoration.none;
+            // Outside the colours of the syntax, so that one word is one element
+            return [EditorView.outerDecorations.of(words), Prec.lowest(EditorView.bidiIsolatedRanges.of(words))];
+        },
+    },
+);
+
 export interface EditorCallbacks {
     /** The tables of the live database, read at each suggestion so they follow CREATE and ALTER. */
     tables: () => readonly SchemaTable[];
@@ -265,6 +304,7 @@ export function createState({ doc, callbacks, placeholder: hint, attributes, edi
             EditorView.lineWrapping,
             sql({ dialect: SQLite }),
             syntaxHighlighting(highlight),
+            rightToLeftWords,
             autocompletion({
                 override: [
                     completionSource({

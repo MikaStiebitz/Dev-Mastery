@@ -46,5 +46,5 @@ export function type5Display(secret: string): string {
         }
         return out;
     };
-    return `$1$${pick(a, 4)}$${pick(b ^ a, 22)}`;
+    return `$1$${pick(a, 4)}$${pick((b ^ a) >>> 0, 22)}`;
 }

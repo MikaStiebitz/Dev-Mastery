@@ -1,9 +1,12 @@
+import { SHARED_LANGUAGE_EXPLICIT_KEY, SHARED_LANGUAGE_KEY } from "@mastery/i18n/createI18n";
+import { loadCatalogs } from "@mastery/i18n/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ExerciseSwitch } from "~/components/level/LevelPage";
 import { QuizView } from "~/components/level/QuizView";
+import { Readout } from "~/components/widgets/Controls";
 import {
     ALL_LEVELS,
     type Exercise,
@@ -15,6 +18,7 @@ import {
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { correctIndexes } from "~/lib/exercises";
 import { E12_VALUES, transformPoint, type Bridge } from "~/lib/robotics";
+import { catalogs } from "~/locales";
 
 import { DRIVE_REFERENCES, armAnswer, circuitAnswer } from "./solutions";
 
@@ -265,6 +269,15 @@ describe("a wrong attempt is not a solution", () => {
         expect(onSolved).not.toHaveBeenCalled();
         expect(screen.getByRole("status").textContent).toMatch(/short/i);
     });
+
+    it("the H-bridge says what the motor does instead, in a whole sentence", () => {
+        const level = first("hbridge");
+        render(wrap(<ExerciseSwitch level={level} onSolved={vi.fn()} />));
+        const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+        fireEvent.click(buttons[0]!); // S1 alone: the circuit is not closed
+        click("Check");
+        expect(screen.getByRole("status").textContent).toBe("Not quite: no current flows now.");
+    });
 });
 
 describe("number fields", () => {
@@ -283,6 +296,17 @@ describe("number fields", () => {
         expect(onSolved).toHaveBeenCalledWith(0);
         // The check button is gone: the focus lands on the verdict, not on the page's top.
         expect(document.activeElement?.textContent).toContain("Solved");
+    });
+
+    it("Persian digits are as good as 0-9, and need no translation back", () => {
+        const onSolved = vi.fn();
+        render(wrap(<ExerciseSwitch level={numeric} onSolved={onSolved} />));
+        const persian = (text: string) => text.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]!).replace(".", "٫");
+        numeric.exercise.parts.forEach((part, index) => setValue(fields()[index]!, persian(String(part.answer))));
+        // The "= 12.5" under a field is for calculations, not for a number that is already one.
+        expect(document.body.textContent).not.toMatch(/= \d/);
+        click("Check");
+        expect(onSolved).toHaveBeenCalledWith(0);
     });
 
     it("an entry that is not a number is pointed out and costs no attempt", () => {
@@ -337,6 +361,36 @@ describe("keyboard focus in a quiz", () => {
             }
         });
         expect(document.activeElement).toBe(screen.getByRole("status"));
+    });
+});
+
+describe("in Persian", () => {
+    beforeAll(() => loadCatalogs(catalogs));
+    const first = (kind: Exercise["kind"]) => exerciseLevels.find(level => level.exercise.kind === kind)!;
+    const show = (kind: Exercise["kind"]) => {
+        localStorage.setItem(SHARED_LANGUAGE_KEY, "fa");
+        localStorage.setItem(SHARED_LANGUAGE_EXPLICIT_KEY, "1");
+        render(wrap(<ExerciseSwitch level={first(kind)} onSolved={vi.fn()} />));
+    };
+    afterEach(() => localStorage.clear());
+
+    it("a match and an order count in Persian digits", () => {
+        show("match");
+        fireEvent.click(document.querySelectorAll("button[aria-pressed]")[1]!);
+        expect(screen.getByRole("status").textContent).toMatch(/: ۲$/);
+        cleanup();
+        show("order");
+        expect([...document.querySelectorAll("ol > li")].map(row => row.textContent![0]).slice(0, 3)).toEqual([
+            "۱",
+            "۲",
+            "۳",
+        ]);
+    });
+
+    it("a label with Persian words runs from right to left, also behind a Latin letter", () => {
+        render(wrap(<Readout items={["p در T", "x", "0.5 A"].map(label => ({ label, value: "1" }))} />));
+        expect(screen.getByText("p در T")).toHaveAttribute("dir", "rtl");
+        expect(screen.getByText("x")).toHaveAttribute("dir", "ltr");
     });
 });
 

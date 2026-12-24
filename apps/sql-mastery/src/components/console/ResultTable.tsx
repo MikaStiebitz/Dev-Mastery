@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import type { ResultSet, SqlType } from "@mastery/sql-engine";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -30,13 +31,13 @@ interface ResultTableProps {
  * never reads as the text "NULL", and a wide result scrolls sideways inside its frame.
  */
 export function ResultTable({ set, className = "" }: ResultTableProps) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const count = set.rows.length;
     const types = columnTypes(set);
 
     return (
         <figure className={`my-2 max-w-full ${className}`}>
-            <div className="data-frame gm-scroll">
+            <div className="data-frame gm-scroll" dir="ltr">
                 <table className="data-grid">
                     <thead>
                         <tr>
@@ -74,7 +75,7 @@ export function ResultTable({ set, className = "" }: ResultTableProps) {
             </div>
             <figcaption className="sheet-caption mt-1">
                 {count === 0 ? t("console.noRows") : count === 1 ? t("console.row") : t("console.rows", { count })}
-                {set.truncated ? ` · ${t("console.truncated", { count })}` : ""}
+                {set.truncated ? `${separator(language)}${t("console.truncated", { count })}` : ""}
             </figcaption>
         </figure>
     );

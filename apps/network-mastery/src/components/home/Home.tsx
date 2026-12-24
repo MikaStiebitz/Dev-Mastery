@@ -12,6 +12,7 @@ import { PageLayout } from "~/components/layout/PageLayout";
 import { COURSES, levelPath } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
 import { isCourseComplete } from "@mastery/app/progress";
+import { outOf } from "@mastery/i18n/numbers";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 import { CourseMap } from "./CourseMap";
@@ -30,6 +31,8 @@ export function Home() {
     const coursesDone = hydrated
         ? networkApp.courses.filter(course => isCourseComplete(networkApp, progress, course)).length
         : 0;
+
+    const number = (value: number) => value.toLocaleString(language);
 
     const features = [
         { icon: SquareTerminal, title: t("home.practice.arm.title"), text: t("home.practice.arm.text") },
@@ -69,7 +72,7 @@ export function Home() {
                                     <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                                     {started ? t("home.continue") : t("home.start")}
                                     <ArrowRight
-                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                         aria-hidden="true"
                                     />
                                 </Link>
@@ -81,9 +84,9 @@ export function Home() {
                             </div>
                             <dl className="mt-10 flex justify-center gap-8 lg:justify-start">
                                 {[
-                                    [t("home.stat.levels"), `${hydrated ? stats.done : 0}/${stats.total}`],
-                                    [t("home.stat.stars"), `${hydrated ? stats.stars : 0}`],
-                                    [t("home.stat.courses"), `${coursesDone}/${COURSES.length}`],
+                                    [t("home.stat.levels"), outOf(hydrated ? stats.done : 0, stats.total, language)],
+                                    [t("home.stat.stars"), number(hydrated ? stats.stars : 0)],
+                                    [t("home.stat.courses"), outOf(coursesDone, COURSES.length, language)],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

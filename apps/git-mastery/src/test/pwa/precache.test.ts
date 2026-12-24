@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     MAX_ASSET_BYTES,
     buildPrecacheManifest,
+    catalogIn,
     computeCacheVersion,
     precacheDecision,
     precacheUrl,
@@ -77,6 +78,13 @@ describe("precacheDecision", () => {
         expect(precacheDecision(file("_next/static/media/font.woff2", 2_000_000))).toEqual({ include: true });
     });
 
+    it("leaves out a language catalog, but not a chunk that holds one next to other code", () => {
+        const chunk = file("_next/static/chunks/d5305e655de8bbf7.js", 117_000);
+        const alone = precacheDecision({ ...chunk, catalog: { language: "es", alone: true } });
+        expect(alone.include ? "" : alone.reason).toBe("es catalog, saved once that language is used");
+        expect(precacheDecision({ ...chunk, catalog: { language: "es", alone: false } })).toEqual({ include: true });
+    });
+
     it.each([
         ["hero-rails.mp4", "video"],
         ["hero-rails.webm", "video"],
@@ -109,6 +117,46 @@ describe("precacheDecision", () => {
     it("accepts Windows path separators", () => {
         expect(precacheDecision(file("intro\\index.html"))).toEqual({ include: true });
         expect(precacheDecision(file("public\\hero-rails.mp4")).include).toBe(false);
+    });
+});
+
+describe("catalogIn", () => {
+    // The two shapes Turbopack writes: a small JSON file as an object literal, a big one as a string.
+    const chunk = (...modules: string[]) =>
+        `(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,${modules.join(",")}]);`;
+    const spanish = `86921,t=>{t.v({catalog:"mastery-catalog:es",ui:{},text:{}})}`;
+    const brazilian = `16098,e=>{e.v(JSON.parse('{"catalog":"mastery-catalog:pt-BR","ui":{"a":"d\\'água"},"text":{}}'))}`;
+
+    it.each([
+        ["an object literal", spanish, "es"],
+        ["a JSON string", brazilian, "pt-BR"],
+    ])("recognises a chunk that is one catalog, written as %s", (_shape, module, language) => {
+        expect(catalogIn(chunk(module))).toEqual({ language, alone: true });
+    });
+
+    it("recognises two catalogs of one language in one chunk (an app's and the shared packages')", () => {
+        const shared = `91130,t=>{t.v({catalog:"mastery-catalog:es",ui:{b:"c"},text:{}})}`;
+        expect(catalogIn(chunk(spanish, shared))).toEqual({ language: "es", alone: true });
+    });
+
+    it.each([
+        ["app code", `123,(e,t,r)=>{let n=e.i(456);e.s(["Home",()=>n.jsx("main",{})])}`],
+        ["another language", brazilian],
+        ["another JSON file", `123,e=>{e.v({levels:[]})}`],
+    ])("does not take a chunk with a catalog and %s for a catalog", (_other, module) => {
+        expect(catalogIn(chunk(spanish, module))?.alone).toBe(false);
+        expect(catalogIn(chunk(module, spanish))?.alone).toBe(false);
+    });
+
+    it("does not take a file of a shape it does not know for a catalog", () => {
+        const webpack = `(self.webpackChunk=self.webpackChunk||[]).push([[7],{7:e=>{e.exports={catalog:"mastery-catalog:es"}}}]);`;
+        expect(catalogIn(webpack)).toEqual({ language: "es", alone: false });
+        expect(catalogIn(`const marker = "mastery-catalog:es"`)).toEqual({ language: "es", alone: false });
+    });
+
+    it("finds nothing in the app's other code", () => {
+        expect(catalogIn(chunk(`123,e=>{e.v({levels:[]})}`))).toBeUndefined();
+        expect(catalogIn("")).toBeUndefined();
     });
 });
 
@@ -172,6 +220,25 @@ describe("buildPrecacheManifest", () => {
             ].sort(),
         );
         expect(entries.length + skipped.length).toBe(EXPORT.length);
+    });
+
+    it("lists the catalogs it left out by language, for the worker", () => {
+        const catalog = (name: string, language: string, alone = true) => ({
+            ...file(`_next/static/chunks/${name}.js`),
+            catalog: { language, alone },
+        });
+        const files = [catalog("d", "fa"), catalog("c", "es"), catalog("a", "es"), catalog("b", "tr", false)];
+        const { entries, skipped, catalogs } = buildPrecacheManifest([...EXPORT, ...files], "/preview");
+        const chunks = "/preview/_next/static/chunks";
+
+        expect(catalogs).toEqual({ es: [`${chunks}/a.js`, `${chunks}/c.js`], fa: [`${chunks}/d.js`] });
+        const urls = entries.map(entry => entry.url);
+        expect(urls).toContain(`${chunks}/b.js`);
+        for (const url of Object.values(catalogs).flat()) expect(urls).not.toContain(url);
+        expect(skipped.filter(({ reason }) => reason.includes("catalog"))).toHaveLength(3);
+        // Written into sw.js, so the order must not depend on the file system either.
+        const backwards = buildPrecacheManifest([...EXPORT, ...files].reverse(), "/preview").catalogs;
+        expect(JSON.stringify(backwards)).toBe(JSON.stringify(catalogs));
     });
 
     it("carries the basePath into every URL", () => {

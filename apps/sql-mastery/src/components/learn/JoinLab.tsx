@@ -98,7 +98,7 @@ function ResultGrid({
     // Rows arrive one after the other; on a long CROSS JOIN they come faster.
     const delay = type === "cross" ? 35 : 110;
     return (
-        <div className="scroll-frame gm-scroll">
+        <div className="scroll-frame gm-scroll" dir="ltr">
             <table className="sql-grid w-full min-w-max max-sm:text-xs" onMouseLeave={() => onHover(null)}>
                 <thead>
                     <tr>
@@ -224,7 +224,7 @@ export function JoinLab() {
     const stepText = (() => {
         if (!set || active === null || !pair) return t("learn.joins.step.idle");
         const customer = SLICE_CUSTOMERS.find(c => c.id === pair.customerId)?.name ?? "";
-        const values = { number: active + 1, customer, order: pair.orderId ?? "" };
+        const values = { number: active + 1, customer, order: String(pair.orderId ?? "") };
         if (pair.customerId === null) return t("learn.joins.step.rightOnly", values);
         if (pair.orderId === null) return t("learn.joins.step.leftOnly", values);
         return t(type === "cross" ? "learn.joins.step.cross" : "learn.joins.step.both", values);
@@ -310,15 +310,15 @@ export function JoinLab() {
             </div>
 
             <div>
-                <div className="bg-gm-deep border-gm-line flex flex-wrap items-center gap-x-4 gap-y-1 border-b-2 px-4 py-2 [font-family:var(--font-code)] text-xs">
-                    <span className="text-gm-cyan font-semibold">result</span>
-                    <span className="text-gm-ink-dim">
+                <div className="bg-gm-deep border-gm-line flex flex-wrap items-center gap-x-4 gap-y-1 border-b-2 px-4 py-2 text-xs">
+                    <span className="text-gm-cyan [font-family:var(--font-code)] font-semibold">result</span>
+                    <span className="text-gm-ink-dim [font-family:var(--font-code)]">
                         {set ? (rowCount === 1 ? t("learn.row") : t("learn.rows", { count: rowCount })) : ""}
                     </span>
                     {set && (
                         <span className="text-gm-lime ms-auto flex items-center gap-1.5">
                             <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-                            {t("learn.realOutput")}
+                            <span className="[font-family:var(--font-code)]">{t("learn.realOutput")}</span>
                         </span>
                     )}
                 </div>

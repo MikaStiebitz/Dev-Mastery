@@ -19,7 +19,7 @@ they all do the same way lives in **`@mastery/app`** (`packages/app`). What make
 | Classes                                        | `@mastery/account/classes` (`?app=<id>` on the class routes) |
 | Way back to the hub, app switcher              | `<AppSwitcher>`, `<HubLink>` (`@mastery/app`)                |
 | Arcade look, buttons, menus, dialogs           | `@mastery/ui` (`tokens.css`, `button`, `menu`, `dialog`)     |
-| Translations (en + de first)                   | `@mastery/i18n/createI18n`; framework strings are built in   |
+| Seven languages ([how](./translations.md))     | `@mastery/i18n/createI18n`; framework strings are built in   |
 | "New version" notice without a service worker  | `useUpdateAvailable` (`@mastery/app/updateCheck`)            |
 
 SQL Mastery is the reference app: its save format is the framework's, and its account wiring
@@ -224,6 +224,8 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
    deploy). Add `--indexable` for an app without a domain of its own: without it the copy sends `noindex`
    and Google drops every page (a test checks this against the registry). Also put
    `alternates: { canonical: "./" }` in the root layout, so each page names itself as canonical.
+   The `metadata` title of a page is English for everyone; `<PageTitle id="…" />` beside the page's
+   content translates the browser tab (a test asks for one on every page).
    Also the app in `.github/scripts/changed-areas.sh` and a CI job in `ci.yml`.
 4. A palette for its cabinet in `apps/hub/src/styles/palettes.css` (`.palette-terminal`, with
    `--cabinet-accent` and the ink that reads on it), a demo of its own for the big screen in
@@ -234,6 +236,8 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
 ## Checklist
 
 - [ ] Registry entry `live`, with `progress` and `accountApp`
+- [ ] Seven languages: `src/locales/` with its catalogs and README, and `src/test/translations.test.ts`
+      (copy Terminal Mastery's; `npm run i18n -- sync <app>`, see [translations](./translations.md))
 - [ ] `defineApp` config with beginner, advanced and pro courses
 - [ ] Progress store, account root with `adoptHubSession`
 - [ ] App switcher in the bar, hub link in the footer, `<PlacementDialog>` in the root layout

@@ -1,9 +1,12 @@
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { useId, useMemo, useRef, type PointerEvent, type ReactNode } from "react";
 
-import type { FigureItem, Pt, Tone } from "~/content/types";
-import { evaluate, tryParse, type Node } from "~/lib/math/expr";
+import { useI18n } from "~/contexts/LanguageContext";
+import type { FigureItem, Pt, Text, Tone } from "~/content/types";
+import { evaluate, localNumbers, tryParse, type Node } from "~/lib/math/expr";
+import { plainTex } from "~/lib/plainTex";
 
 /**
  * The coordinate plane every figure, graph task and the plotter draw on: an SVG with one unit the
@@ -38,8 +41,8 @@ export function labelStep(span: number): number {
     return 10 * power;
 }
 
-function niceNumber(value: number): string {
-    return String(Number(value.toFixed(6)));
+function niceNumber(value: number, language: string): string {
+    return localNumbers(String(Number(value.toFixed(6))), language);
 }
 
 export interface PlaneGeometry {
@@ -97,6 +100,114 @@ export function graphPath(
     return path;
 }
 
+/** Left, top, right, bottom in pixels. */
+type Box = readonly [number, number, number, number];
+
+const overlap = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/** The room a letter takes on a phone, where it is largest: of a curve's name and of a point's name. */
+const CURVE_LETTER = { width: 13.5, height: 26 };
+const POINT_LETTER = { width: 11, height: 23 };
+/** The same for a sign of an axis number. */
+const TICK_LETTER = 11;
+
+/** Where a centred text has to stand so that the edge of the picture cuts nothing off. */
+function inside(x: number, text: string, letter: number): number {
+    const half = (withoutMarks(text).length * letter) / 2 + 3;
+    return Math.min(Math.max(x, half), WIDTH - half);
+}
+
+export interface CurveLabel {
+    /** Which item it names. */
+    index: number;
+    text: string;
+    /** The middle of the text, in pixels. */
+    x: number;
+    y: number;
+}
+
+/**
+ * Where the names of the curves stand: beside their curve, as far right as there is room, inside the
+ * picture and clear of every curve, point and other name, and of the numbers on the axes.
+ */
+export function placeCurveLabels(
+    items: readonly FigureItem[],
+    view: View,
+    written: (text: Text) => string,
+): CurveLabel[] {
+    const { width, height, toPx } = geometry(view);
+    const steps = 240;
+    /** Server and browser may differ in the last digit of a sine or a power; the page must not. */
+    const round = (value: number) => Math.round(value * 10) / 10;
+    const taken: Box[] = [];
+    const curves: { index: number; text: string; points: [number, number][] }[] = [];
+    items.forEach((item, index) => {
+        if (item.kind === "point") {
+            const [x, y] = toPx(...item.at);
+            const wide = item.label ? written(item.label).length * POINT_LETTER.width : 0;
+            taken.push([x - 8, y - 8, x + 8, y + 8]);
+            if (wide) taken.push([x + 9, y - 9 - POINT_LETTER.height, x + 9 + wide, y - 4]);
+        }
+        if (item.kind === "text") {
+            const [x, y] = toPx(...item.at);
+            const half = (written(item.text).length * POINT_LETTER.width) / 2;
+            taken.push([x - half, y - POINT_LETTER.height, x + half, y + 5]);
+        }
+        const node = item.kind === "fn" ? tryParse(item.expr) : null;
+        if (item.kind !== "fn" || !node) return;
+        const from = Math.max(view[0], item.domain?.[0] ?? view[0]);
+        const to = Math.min(view[1], item.domain?.[1] ?? view[1]);
+        const points = Array.from({ length: steps + 1 }, (_, step): [number, number] => {
+            const x = from + ((to - from) * step) / steps;
+            const [px, py] = toPx(x, evaluate(node, { x }));
+            return [round(px), round(py)];
+        });
+        points.forEach(([x, y], step) => {
+            const [nextX, nextY] = points[step + 1] ?? [x, y];
+            if (Number.isFinite(y + nextY)) taken.push([x, Math.min(y, nextY), nextX, Math.max(y, nextY)]);
+        });
+        if (item.label) curves.push({ index, text: written(item.label), points });
+    });
+
+    const [originX, originY] = toPx(0, 0);
+    const axisX = Math.min(Math.max(originY, 0), height);
+    const axisY = Math.min(Math.max(originX, 0), width);
+    /** The axes with their numbers, and their names at the ends. */
+    const scales: readonly Box[] = [
+        [0, axisX - 2, width, axisX + 22],
+        [axisY - 30, 0, axisY + 2, height],
+        [width - 28, axisX - 22, width, axisX],
+        [axisY, 0, axisY + 22, 22],
+    ];
+
+    return curves.flatMap(({ index, text, points }) => {
+        const w = (text.length * CURVE_LETTER.width) / 2;
+        const h = CURVE_LETTER.height / 2;
+        let best: { x: number; y: number; box: Box; cost: number } | null = null;
+        for (let step = 1; step < steps; step += 1) {
+            const [px, py] = points[step]!;
+            const [dx, dy] = [points[step + 1]![0] - points[step - 1]![0], points[step + 1]![1] - points[step - 1]![1]];
+            const length = Math.hypot(dx, dy);
+            if (!Number.isFinite(length) || py < 0 || py > height) continue;
+            // Straight away from the curve, just so far that the nearest corner of the text clears it.
+            const away = (w * Math.abs(dy) + h * Math.abs(dx)) / length + 7;
+            for (const side of [1, -1]) {
+                const [x, y] = [px + (side * away * dy) / length, py - (side * away * dx) / length];
+                const box: Box = [x - w, y - h, x + w, y + h];
+                if (box[0] < 5 || box[1] < 5 || box[2] > width - 5 || box[3] > height - 5) continue;
+                const cost =
+                    taken.filter(other => overlap(other, box)).length * 1000 +
+                    scales.filter(scale => overlap(scale, box)).length * 100 -
+                    (step / steps) * 100;
+                if (!best || cost < best.cost) best = { x, y, box, cost };
+            }
+        }
+        if (!best) return [];
+        taken.push(best.box);
+        return [{ index, text, x: round(best.x), y: round(best.y) }];
+    });
+}
+
 function Arrowheads({ prefix }: { prefix: string }) {
     return (
         <defs>
@@ -118,8 +229,11 @@ function Arrowheads({ prefix }: { prefix: string }) {
 }
 
 function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefix: string }) {
+    const { pick, language } = useI18n();
     const { toPx } = geometry(view);
     const color = TONE_COLOR[item.tone ?? "cyan"];
+    /** What stands next to a shape: a word in the learner's language, 0.5 with its decimal comma. */
+    const written = (text: Text) => localNumbers(pick(text), language);
     switch (item.kind) {
         case "fn": {
             const node = tryParse(item.expr);
@@ -149,7 +263,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                     />
                     {item.label && (
                         <text x={px + 9} y={py - 9} className="plane-label" fill={color}>
-                            {item.label}
+                            {written(item.label)}
                         </text>
                     )}
                 </g>
@@ -171,7 +285,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                     />
                     {item.label && (
                         <text x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 - 6} className="plane-label" fill={color}>
-                            {item.label}
+                            {written(item.label)}
                         </text>
                     )}
                 </g>
@@ -204,7 +318,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                                 textAnchor="middle"
                                 className="plane-label"
                                 fill={color}>
-                                {label}
+                                {written(label)}
                             </text>
                         );
                     })}
@@ -227,7 +341,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                     />
                     {item.label && (
                         <text x={(x1 + x2) / 2 + 8} y={(y1 + y2) / 2 - 8} className="plane-label" fill={color}>
-                            {item.label}
+                            {written(item.label)}
                         </text>
                     )}
                 </g>
@@ -267,9 +381,15 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
         }
         case "text": {
             const [px, py] = toPx(...item.at);
+            const text = written(item.text);
             return (
-                <text x={px} y={py} textAnchor="middle" className="plane-label" fill={color}>
-                    {item.text}
+                <text
+                    x={inside(px, text, POINT_LETTER.width)}
+                    y={py}
+                    textAnchor="middle"
+                    className="plane-label"
+                    fill={color}>
+                    {text}
                 </text>
             );
         }
@@ -316,6 +436,7 @@ export function Plane({
     label,
     className,
 }: PlaneProps) {
+    const { pick: read, language } = useI18n();
     const prefix = useId().replace(/:/g, "");
     const svgRef = useRef<SVGSVGElement>(null);
     const [xmin, xmax, ymin, ymax] = view;
@@ -353,9 +474,16 @@ export function Plane({
         return { x, y };
     }, [axes, equal, xmin, xmax, ymin, ymax]);
 
+    const curveLabels = useMemo(
+        () => placeCurveLabels(items, [xmin, xmax, ymin, ymax], text => localNumbers(read(text), language)),
+        [items, xmin, xmax, ymin, ymax, read, language],
+    );
+
     const [originX, originY] = toPx(0, 0);
     const axisX = Math.min(Math.max(originY, 0), height);
     const axisY = Math.min(Math.max(originX, 0), width);
+    /** The numbers of the y axis stand on its left, unless the edge of the picture would cut them. */
+    const tickRoom = 8 + TICK_LETTER * Math.max(0, ...ticks.y.map(value => niceNumber(value, language).length));
 
     const pick = (event: PointerEvent<SVGSVGElement>) => {
         if (!onPick || !svgRef.current) return;
@@ -379,7 +507,7 @@ export function Plane({
             ref={svgRef}
             viewBox={`0 0 ${width} ${height}`}
             role="img"
-            aria-label={label}
+            aria-label={plainTex(label)}
             onPointerDown={onPick ? pick : undefined}
             className={`bg-gm-void border-gm-line block h-auto w-full touch-manipulation rounded-[0.85rem] border-2 ${
                 onPick ? "cursor-crosshair" : ""
@@ -421,15 +549,16 @@ export function Plane({
                     </text>
                     {ticks.x.map(value => {
                         const [px] = toPx(value, 0);
+                        const number = niceNumber(value, language);
                         return (
                             <g key={`tx${value}`}>
                                 <line x1={px} x2={px} y1={axisX - 4} y2={axisX + 4} stroke="var(--color-gm-ink-dim)" />
                                 <text
-                                    x={px}
+                                    x={inside(px, number, TICK_LETTER)}
                                     y={Math.min(axisX + 18, height - 4)}
                                     textAnchor="middle"
                                     className="plane-tick">
-                                    {niceNumber(value)}
+                                    {number}
                                 </text>
                             </g>
                         );
@@ -440,11 +569,11 @@ export function Plane({
                             <g key={`ty${value}`}>
                                 <line x1={axisY - 4} x2={axisY + 4} y1={py} y2={py} stroke="var(--color-gm-ink-dim)" />
                                 <text
-                                    x={axisY > 30 ? axisY - 8 : axisY + 8}
-                                    y={py + 4}
-                                    textAnchor={axisY > 30 ? "end" : "start"}
+                                    x={axisY > tickRoom ? axisY - 8 : axisY + 8}
+                                    y={Math.min(py + 5, height - 4)}
+                                    textAnchor={axisY > tickRoom ? "end" : "start"}
                                     className="plane-tick">
-                                    {niceNumber(value)}
+                                    {niceNumber(value, language)}
                                 </text>
                             </g>
                         );
@@ -454,6 +583,18 @@ export function Plane({
             <g clipPath={`url(#${prefix}-clip)`}>
                 {items.map((item, index) => (
                     <ItemShape key={index} item={item} view={view} prefix={prefix} />
+                ))}
+                {curveLabels.map(({ index, text, x, y }) => (
+                    <text
+                        key={index}
+                        x={x}
+                        y={y}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="plane-label plane-curve"
+                        fill={TONE_COLOR[items[index]!.tone ?? "cyan"]}>
+                        {text}
+                    </text>
                 ))}
                 {children}
             </g>

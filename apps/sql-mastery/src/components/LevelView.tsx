@@ -1,5 +1,7 @@
 "use client";
 
+import { Names } from "@mastery/app/Names";
+import { separator } from "@mastery/i18n/languages";
 import { gradeAttempt, splitStatements, statementKind, type ExecOutcome, type ResultSet } from "@mastery/sql-engine";
 import { Button } from "@mastery/ui/button";
 import {
@@ -80,7 +82,7 @@ import { ToolboxStrip } from "./toolbox/ToolboxStrip";
 type Panel = "task" | "tables";
 
 function LevelContent({ entry }: { entry: LevelEntry }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useProgress();
     const { level, course } = entry;
     const record = progress.levels[level.id];
@@ -292,7 +294,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                                 t("shop.earned.level", { coins: reward.coins }),
                             ]
                                 .filter(Boolean)
-                                .join(" · ")}
+                                .join(separator(language))}
                         </p>
                     )}
                 </div>
@@ -373,7 +375,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                             <span className="truncate">{t("level.tab.tables")}</span>
                             {sql.schema.length > 0 && (
                                 <span className="type-tag" aria-hidden="true">
-                                    {sql.schema.length}
+                                    {sql.schema.length.toLocaleString(language)}
                                 </span>
                             )}
                         </button>
@@ -653,7 +655,7 @@ function StepLink({ href, label, title, icon }: { href?: string; label: string; 
 }
 
 export function LevelView({ levelId }: { levelId: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const hydrated = useHydrated();
     const progress = useProgress();
     const entry = findLevel(levelId);
@@ -671,17 +673,21 @@ export function LevelView({ levelId }: { levelId: string }) {
             <div className="container mx-auto p-3 sm:p-4">
                 <ClassBanner levelId={entry.level.id} className="mb-3 sm:mb-4" />
                 <ClassLevelNotice levelId={entry.level.id} className="mb-3 sm:mb-4" />
-                <header className="mb-4 flex items-start justify-between gap-3 sm:mb-5">
+                {/* On a phone the winter ornament hangs into the corner, so the line stops before it */}
+                <header className="mb-4 flex items-start justify-between gap-3 pe-8 sm:mb-5 sm:pe-0">
                     <div className="min-w-0">
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                             <span className="level-code">{levelCode(entry)}</span>
                             <span className="text-gm-ink-dim [font-family:var(--font-code)] text-xs sm:text-sm">
-                                {pick(entry.course.title)} · {t("level.level")} {entry.number} ·{" "}
-                                {pick(entry.stage.title)}
+                                {[
+                                    pick(entry.course.title),
+                                    t("level.number", { number: entry.number }),
+                                    pick(entry.stage.title),
+                                ].join(separator(language))}
                             </span>
                         </p>
                         <h1 className="font-display text-gm-ink mt-2 text-2xl leading-[1.05] [text-wrap:balance] [overflow-wrap:anywhere] sm:text-3xl sm:[overflow-wrap:normal]">
-                            {pick(entry.level.title)}
+                            <Names text={pick(entry.level.title)} language={language} />
                         </h1>
                     </div>
                     {hydrated && record && (

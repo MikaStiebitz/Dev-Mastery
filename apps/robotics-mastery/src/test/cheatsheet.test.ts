@@ -1,12 +1,27 @@
-import { validateCheatSheet } from "@mastery/app/cheatsheet";
-import { describe, expect, it } from "vitest";
+import { plainLine, validateCheatSheet } from "@mastery/app/cheatsheet";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { CHEAT_GROUPS } from "~/content/cheatsheet";
+import { LANGUAGES } from "~/lib/languages";
 import { bridgeState } from "~/lib/robotics";
+import { catalogs } from "~/locales";
+
+beforeAll(() => loadCatalogs(catalogs));
 
 describe("the robotics formula sheet", () => {
-    it("is sound: slugs, both languages, at least one example per entry", () => {
+    it.each(LANGUAGES.map(language => language.code))("is sound in %s: slugs, no empty text, examples", language => {
         expect(validateCheatSheet(CHEAT_GROUPS)).toEqual([]);
+        for (const entry of CHEAT_GROUPS.flatMap(group => group.entries)) {
+            const labels = (entry.parts ?? []).map(([label]) => plainLine(label, language));
+            expect(new Set(labels).size, `${entry.id}: labels differ`).toBe(labels.length);
+        }
+    });
+
+    it("shows the words in a formula in the learner's language", () => {
+        const pid = CHEAT_GROUPS.flatMap(group => group.entries).find(entry => entry.id === "pid")!;
+        expect(plainLine(pid.syntax!, "en")).toContain("e = setpoint − measurement");
+        expect(plainLine(pid.syntax!, "de")).toContain("e = Sollwert − Messwert");
     });
 });
 
@@ -19,10 +34,7 @@ it("names the H-bridge switches the way the exercise's model reads them", () => 
             for (const name of combo.split(" + ")) bridge[keys[name as keyof typeof keys]] = true;
             return bridgeState(bridge);
         });
-    expect(rows.filter(row => row[0] !== "all open").map(row => states(row[0]))).toEqual([
-        ["forward"],
-        ["reverse"],
-        ["brake"],
-        ["short", "short"],
-    ]);
+    // The switches are plain strings; "all open" is the one label in words.
+    const combos = rows.flatMap(([label]) => (typeof label === "string" ? [label] : []));
+    expect(combos.map(states)).toEqual([["forward"], ["reverse"], ["brake"], ["short", "short"]]);
 });

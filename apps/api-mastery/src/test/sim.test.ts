@@ -302,6 +302,30 @@ describe("graphql", () => {
         expect(gql(s, "{ books { title }").errors?.[0]?.message).toContain("Syntax Error");
     });
 
+    it("reports a wrong field once, not once per row", () => {
+        const s = new Session("A");
+        expect(gql(s, "{ authors { name year } }").errors).toEqual([
+            { message: expect.stringContaining('Cannot query field "year" on type "Author".'), locations: [{ line: 1, column: 18 }] },
+        ]);
+        expect(gql(s, "{ authors { year books { titel author } } }").errors).toHaveLength(3);
+        expect(gql(s, "{ authors { a: year b: year } }").errors).toHaveLength(2);
+    });
+
+    it("refuses two answers under one name, before it changes anything", () => {
+        const s = new Session("A");
+        const conflict = gql(s, "{ books(genre: SCIFI) { title } books(genre: FANTASY) { title } }");
+        expect(conflict.data).toBeUndefined();
+        expect(conflict.errors?.map(error => error.message)).toEqual([
+            'Fields "books" conflict because they have differing arguments. Use different aliases on the fields to fetch both if this was intentional.',
+        ]);
+        expect(gql(s, "{ authors { name: born name } }").errors?.[0]?.message).toContain('"born" and "name" are different fields');
+        // The same question twice is one answer.
+        expect(gql(s, "{ book(id: 1) { title title } book(id: 1) { title } }").data).toEqual({ book: { title: "Dune" } });
+        const add = (title: string) => `addBook(title: "${title}", authorId: 2, genre: SCIFI, year: 2024) { id }`;
+        expect(gql(s, `mutation { ${add("X")} ${add("Y")} }`).errors).toHaveLength(1);
+        expect(s.world.books).toHaveLength(14);
+    });
+
     it("adds a book with a mutation", () => {
         const s = new Session("A");
         const result = gql(s, 'mutation { addBook(title: "X", authorId: 2, genre: SCIFI, year: 2024) { id title author { name } } }');

@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { Link2, Unlink } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -23,7 +24,7 @@ export function MatchView({
     seed: string;
     onSolved: (mistakes: number) => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const rights = useMemo(
         () =>
             shuffled(
@@ -40,7 +41,8 @@ export function MatchView({
     const [solved, setSolved] = useState(false);
 
     const usedRights = new Set(Object.values(assignment));
-    const number = (leftId: string) => exercise.pairs.findIndex(pair => pair.id === leftId) + 1;
+    const number = (leftId: string) =>
+        (exercise.pairs.findIndex(pair => pair.id === leftId) + 1).toLocaleString(language);
 
     const pickLeft = (id: string) => {
         if (solved || locked.includes(id)) return;
@@ -184,7 +186,7 @@ export function MatchView({
                     </button>
                     <p role="status" className="text-gm-ink-dim text-sm">
                         {t("match.pairs", { count: paired, total })}
-                        {selected !== null && ` · ${t("match.chosen")}: ${number(selected)}`}
+                        {selected !== null && `${separator(language)}${t("match.chosen")}: ${number(selected)}`}
                     </p>
                 </div>
             )}

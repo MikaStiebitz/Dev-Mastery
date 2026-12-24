@@ -8,12 +8,6 @@ import type { Exchange, HistoryEntry } from "~/sim/session";
 
 import { STATUS_STYLE } from "./status";
 
-export function formatClock(seconds: number): string {
-    const minutes = Math.floor(seconds / 60);
-    const rest = Math.round(seconds % 60);
-    return `${minutes}:${String(rest).padStart(2, "0")}`;
-}
-
 /** Everything sent so far, newest at the bottom; pick one to look at its answer again. */
 export function HistoryList({
     history,
@@ -26,7 +20,7 @@ export function HistoryList({
     onSelect: (id: number) => void;
     onRestore: (exchange: Exchange) => void;
 }) {
-    const { t } = useI18n();
+    const { t, num } = useI18n();
     if (history.length === 0) {
         return <p className="text-gm-ink-dim text-sm">{t("history.empty")}</p>;
     }
@@ -49,11 +43,11 @@ export function HistoryList({
                             type="button"
                             onClick={() => onSelect(entry.id)}
                             aria-current={selected ? "true" : undefined}
-                            className={`focus-visible:outline-gm-cyan flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 text-start text-xs transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2 ${
+                            className={`focus-visible:outline-gm-cyan flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-start text-xs transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2 ${
                                 selected ? "bg-gm-deep" : "hover:bg-gm-night"
                             }`}>
-                            <span className="text-gm-ink-dim w-5 shrink-0 tabular-nums">{entry.id}</span>
-                            <span className="text-gm-ink min-w-0 flex-1 truncate font-[family-name:var(--font-code)]">
+                            <span className="text-gm-ink-dim w-5 shrink-0 tabular-nums">{num(entry.id)}</span>
+                            <span className="text-gm-ink line-clamp-3 min-w-0 flex-1 font-[family-name:var(--font-code)] break-all">
                                 <strong>{entry.method}</strong> {entry.path}
                             </span>
                             <span className={`shrink-0 rounded-full border px-2 py-0.5 font-bold tabular-nums ${style.chip}`}>

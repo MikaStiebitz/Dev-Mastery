@@ -1,22 +1,42 @@
+import { ALL_LANGUAGES } from "@mastery/i18n/languages";
+import { localDecimal } from "@mastery/i18n/numbers";
+import { L as makeText, m as makeMessage, same } from "@mastery/i18n/text";
 import { formatNumber, gcd } from "~/lib/check";
 import type { Rng } from "~/lib/math/random";
 
 import type { ChoiceOption, Localized, Task, TaskGenerator, Text } from "./types";
-
-/** A text in both languages: `L("English", "Deutsch")`. */
-export const L = (en: string, de: string): Localized => ({ en, de });
-
-/** The same text in both languages (pure math). */
-export const same = (text: string): Localized => ({ en: text, de: text });
 
 /** A generator: `gen("t1", rng => ({ kind: "number", ... }))`. */
 export function gen(id: string, make: (rng: Rng) => Omit<Task, "id">): TaskGenerator {
     return { id, gen: make };
 }
 
-/** A number for math text: no float noise. German gets its decimal comma when rendered. */
+/** A number for math text: no float noise. Languages with a decimal comma get it when rendered. */
 export function num(value: number): string {
     return formatNumber(value);
+}
+
+/** A number that stands outside a formula, as an answer option does: "7.5", or "7,5" where that is written. */
+export function decimal(value: string): Localized {
+    const others = ALL_LANGUAGES.map(language => [language, localDecimal(value, language)]);
+    return { ...Object.fromEntries(others), en: value, de: localDecimal(value, "de") };
+}
+
+/** A percentage that stands outside a formula: "70 %", and "70%", "%70" or "۷۰٪" where that is written. */
+export function percent(value: number): Localized {
+    const sign = value < 0 ? "−" : "";
+    const size = String(Math.abs(value));
+    const persian = size.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]!);
+    const spaced = `${sign}${size} %`;
+    return {
+        en: spaced,
+        de: spaced,
+        es: spaced,
+        hi: spaced,
+        "pt-BR": `${sign}${size}%`,
+        tr: `${sign}%${size}`,
+        fa: `${sign}${persian}٪`,
+    };
 }
 
 /** A number with its sign for the middle of a sum: "+ 3", "- 3". */
@@ -108,7 +128,7 @@ export function choices(
     wrong: readonly (Text | { label: Text; why?: Localized })[],
     max = 4,
 ): ChoiceOption[] {
-    const key = (text: Text) => JSON.stringify(text);
+    const key = (text: Text) => (typeof text === "string" ? text : JSON.stringify([text.en, text.de]));
     const seen = new Set([key(correct)]);
     const options: ChoiceOption[] = [{ label: correct, correct: true }];
     for (const entry of wrong) {
@@ -141,7 +161,10 @@ export function near(rng: Rng, value: number, spread = 3, count = 3): number[] {
     return [...result];
 }
 
-/** Hint and explanation texts often only differ in numbers: write them once for both languages. */
-export function both(make: (de: boolean) => string): Localized {
-    return { en: make(false), de: make(true) };
-}
+/**
+ * Names of this module's own, not a re-export: bundled with the content, a call is then a short `n(…)`
+ * and not `(0, module.L)(…)`, several thousand times.
+ */
+export const L = makeText;
+export const m = makeMessage;
+export { same };

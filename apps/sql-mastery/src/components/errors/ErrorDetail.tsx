@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { findLevel, levelCode } from "~/content";
-import { useI18n } from "~/contexts/LanguageContext";
 import { findEntry } from "~/lib/errors/entries";
 import { ERRORS_PATH, errorPath, practicePath, stagePlayground } from "~/lib/errors/links";
 import type { ErrorEntry } from "~/lib/errors/types";
@@ -46,8 +45,7 @@ function TryButton({ entry, sql, label }: { entry: ErrorEntry; sql: string; labe
 }
 
 export function ErrorDetail({ slug }: { slug: string }) {
-    const { text, entry: textOf } = useErrorText();
-    const { pick } = useI18n();
+    const { text, entry: textOf, pick } = useErrorText();
     const entry = findEntry(slug);
     if (!entry) return null;
     const prose = textOf(slug);
@@ -68,11 +66,11 @@ export function ErrorDetail({ slug }: { slug: string }) {
                         {text(`finder.cat.${entry.category}` as const)} ·{" "}
                         {entry.kind === "error" ? text("finder.kind.error") : text("finder.kind.silent")}
                     </p>
-                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.9rem,5vw,3.25rem)] leading-[1.02] [text-wrap:balance]">
-                        {prose.title}
+                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.9rem,5vw,3.25rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                        {pick(prose.title)}
                     </h1>
                     <p className="text-gm-ink-soft mt-4 text-lg leading-relaxed text-pretty">
-                        <RichText text={prose.summary} />
+                        <RichText text={pick(prose.summary)} />
                     </p>
 
                     <div className="mt-8 grid gap-6">
@@ -92,9 +90,9 @@ export function ErrorDetail({ slug }: { slug: string }) {
                                 </p>
                             ) : (
                                 entry.bad && (
-                                    <p className="text-gm-gold flex items-start gap-2 [font-family:var(--font-code)] text-sm">
+                                    <p className="text-gm-gold flex items-start gap-2 text-sm">
                                         <TriangleAlert className="mt-[0.2em] h-4 w-4 shrink-0" aria-hidden="true" />
-                                        <span>
+                                        <span className="[font-family:var(--font-code)]">
                                             {text("finder.detail.does")}: <OutcomeText outcome={entry.bad} />
                                         </span>
                                     </p>
@@ -110,7 +108,7 @@ export function ErrorDetail({ slug }: { slug: string }) {
                                 {text("finder.detail.why")}
                             </h2>
                             <p className="text-gm-ink-soft mt-2 leading-relaxed text-pretty">
-                                <RichText text={prose.cause} />
+                                <RichText text={pick(prose.cause)} />
                             </p>
                         </section>
 
@@ -119,16 +117,16 @@ export function ErrorDetail({ slug }: { slug: string }) {
                                 {text("finder.detail.fix")}
                             </h2>
                             <p className="text-gm-ink-soft mt-2 leading-relaxed text-pretty">
-                                <RichText text={prose.fix} />
+                                <RichText text={pick(prose.fix)} />
                             </p>
                         </section>
 
                         <Sheet tab={text("finder.detail.fixed")} bodyClassName="grid gap-4 p-4">
                             <Code>{entry.fixed}</Code>
                             {entry.kind === "silent" && entry.good && (
-                                <p className="text-gm-lime flex items-start gap-2 [font-family:var(--font-code)] text-sm">
+                                <p className="text-gm-lime flex items-start gap-2 text-sm">
                                     <CheckCircle2 className="mt-[0.2em] h-4 w-4 shrink-0" aria-hidden="true" />
-                                    <span>
+                                    <span className="[font-family:var(--font-code)]">
                                         {text("finder.detail.does")}: <OutcomeText outcome={entry.good} />
                                     </span>
                                 </p>
@@ -185,7 +183,7 @@ export function ErrorDetail({ slug }: { slug: string }) {
                                             <Link
                                                 href={errorPath(related)}
                                                 className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-9 items-center rounded-full border-2 px-3.5 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2">
-                                                {textOf(related).title}
+                                                {pick(textOf(related).title)}
                                             </Link>
                                         </li>
                                     ))}

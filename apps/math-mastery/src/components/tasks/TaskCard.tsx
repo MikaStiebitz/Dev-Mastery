@@ -7,7 +7,7 @@ import { FigureView } from "~/components/math/FigureView";
 import { RichText } from "~/components/RichText";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
 import type { Localized, Task } from "~/content/types";
-import { emptyAnswer, gradeTask, isAnswered, solutionOf, type Answer, type Grade } from "~/lib/check";
+import { emptyAnswer, gradeTask, isAnswered, localAnswer, solutionOf, type Answer, type Grade } from "~/lib/check";
 
 import { TaskWidget } from "./TaskWidget";
 
@@ -84,7 +84,7 @@ export function TaskCard({
     onForward,
     onBack,
 }: TaskCardProps) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [answer, setAnswer] = useState<Answer>(() => review?.answer ?? emptyAnswer(task));
     const [grade, setGrade] = useState<Grade | null>(() => (review ? { correct: true } : null));
     const [solved, setSolved] = useState(review !== undefined);
@@ -119,11 +119,12 @@ export function TaskCard({
     };
 
     const reveal = () => {
-        setAnswer(solutionOf(task));
+        const solution = localAnswer(solutionOf(task), language);
+        setAnswer(solution);
         setGrade({ correct: true });
         setRevealed(true);
         setSolved(true);
-        onSolved?.({ answer: solutionOf(task), revealed: true });
+        onSolved?.({ answer: solution, revealed: true });
     };
 
     const reason = grade && !grade.correct ? reasonText(t, grade) : null;
@@ -157,7 +158,7 @@ export function TaskCard({
                 {grade && !grade.correct && !solved && (
                     <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-2 rounded-[0.85rem] border-2 p-4">
                         <p className="text-gm-coral flex items-center gap-2 font-bold">
-                            <X className="h-4 w-4" aria-hidden="true" />
+                            <X className="h-4 w-4 shrink-0" aria-hidden="true" />
                             {grade.reason === "parse" || grade.reason === "parse-at"
                                 ? t("task.unreadable")
                                 : grade.reason && FORMAT_REASONS.has(grade.reason)
@@ -178,9 +179,9 @@ export function TaskCard({
                         <p
                             className={`${revealed ? "text-gm-gold" : "text-gm-lime"} flex items-center gap-2 font-bold`}>
                             {revealed ? (
-                                <Eye className="h-4 w-4" aria-hidden="true" />
+                                <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
                             ) : (
-                                <Check className="h-4 w-4" aria-hidden="true" />
+                                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                             )}
                             {revealed ? t("task.revealed") : t("task.right")}
                         </p>
@@ -198,7 +199,7 @@ export function TaskCard({
                 {hint && !task.hint && notes && !solved && (
                     <div className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
                         <p className="text-gm-ink font-semibold">{t("task.hint.notes")}</p>
-                        <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5">
+                        <ul className="mt-1.5 flex list-disc flex-col gap-1 ps-5">
                             {notes.map((line, index) => (
                                 <li key={index}>
                                     <RichText text={pick(line)} />
@@ -224,7 +225,7 @@ export function TaskCard({
                                   })
                         }>
                         {last && !review ? t("task.finish") : t("task.next")}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                     </button>
                 ) : (
                     <button type="button" className="btn-arcade btn-arcade-lime" disabled={!ready} onClick={check}>
@@ -249,7 +250,7 @@ export function TaskCard({
                 )}
                 {onBack && (
                     <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={onBack}>
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         {t("task.back")}
                     </button>
                 )}

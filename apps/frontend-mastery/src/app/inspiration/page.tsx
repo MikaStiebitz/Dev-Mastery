@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { InspirationPage } from "~/components/pages/InspirationPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Inspiration · Frontend Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function Route() {
-    return <InspirationPage />;
+    return (
+        <>
+            <PageTitle id="inspiration.title" />
+            <InspirationPage />
+        </>
+    );
 }

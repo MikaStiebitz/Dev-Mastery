@@ -20,6 +20,7 @@ import {
     X,
     XCircle,
 } from "lucide-react";
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { Button } from "~/components/ui/button";
 import { useLanguage } from "~/contexts/LanguageContext";
 import { textDirection } from "~/lib/languages";
@@ -94,12 +95,16 @@ type ScrollTarget = "rootIfAbove" | "root" | "status" | "graphIfHidden" | "outpu
 
 const k = (key: string) => `${KEY_PREFIX}.${key}`;
 
-/** Number placeholders: plain text, unlike the Git placeholders `RichText` renders as code. */
-function fill(template: string, params: Record<string, string | number>): string {
-    return Object.entries(params).reduce(
+/**
+ * Number placeholders: plain text, unlike the Git placeholders `RichText` renders as code. With the
+ * language, a Persian text gets the marks that keep "+8" and "HEAD@{1}" in order.
+ */
+function fill(template: string, params: Record<string, string | number>, language?: string): string {
+    const filled = Object.entries(params).reduce(
         (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
         template,
     );
+    return language ? isolateRuns(filled, language) : filled;
 }
 
 /** "+8" or "−10", with a real minus sign. */
@@ -663,7 +668,7 @@ export function ReflogRescue({ onComplete, onClose, difficulty = "beginner", rew
                             className="btn-arcade btn-arcade-gold relative">
                             <Coins className="h-4 w-4" aria-hidden="true" />
                             {reward
-                                ? fill(t("minigame.claimCoins"), { coins: reward.coins })
+                                ? fill(t("minigame.claimCoins"), { coins: reward.coins }, language)
                                 : t("minigame.claimReward")}
                             {reward && reward.coins > reward.base && (
                                 <CoinMultiplierMark
@@ -735,7 +740,7 @@ export function ReflogRescue({ onComplete, onClose, difficulty = "beginner", rew
               ] as const
           )
               .filter(([key, points]) => key === "score.base" || points !== 0)
-              .map(([key, points]) => fill(t(k(key)), { points: signed(points) }))
+              .map(([key, points]) => fill(t(k(key)), { points: signed(points) }, language))
         : [];
 
     return (
@@ -943,7 +948,7 @@ export function ReflogRescue({ onComplete, onClose, difficulty = "beginner", rew
                             title={
                                 selected === null
                                     ? undefined
-                                    : fill(t(k("action.inspect")), { selector: selector(selected) })
+                                    : fill(t(k("action.inspect")), { selector: selector(selected) }, language)
                             }
                             className="h-auto min-h-12 flex-1 justify-between gap-3 py-2 whitespace-normal">
                             <span className="flex min-w-0 items-center gap-2">
@@ -993,12 +998,16 @@ export function ReflogRescue({ onComplete, onClose, difficulty = "beginner", rew
                     )}
                     {phase === "hunt" && inspectedEntry && inspectedCommit && lastInspected !== null && (
                         <p className="sr-only">
-                            {fill(t(k("console.announce")), {
-                                selector: selector(lastInspected),
-                                subject: inspectedCommit.subject,
-                                date: relativeDate(inspectedCommit.minutesAgo),
-                                summary: diffSummary(inspectedCommit.files),
-                            })}
+                            {fill(
+                                t(k("console.announce")),
+                                {
+                                    selector: selector(lastInspected),
+                                    subject: inspectedCommit.subject,
+                                    date: relativeDate(inspectedCommit.minutesAgo),
+                                    summary: diffSummary(inspectedCommit.files),
+                                },
+                                language,
+                            )}
                         </p>
                     )}
                     {phase === "rescue" && (
@@ -1102,7 +1111,7 @@ export function ReflogRescue({ onComplete, onClose, difficulty = "beginner", rew
                                                     : "border-gm-line text-gm-ink-soft"
                                             }`}
                                             data-testid="round-points">
-                                            {fill(t(k("points")), { points: answer.score.total })}
+                                            {fill(t(k("points")), { points: answer.score.total }, language)}
                                         </span>
                                     </div>
                                     <p

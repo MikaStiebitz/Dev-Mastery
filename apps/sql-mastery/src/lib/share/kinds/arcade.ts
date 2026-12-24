@@ -20,7 +20,8 @@ export interface ArcadeShareCard {
 
 export const arcadeKind: ShareKind<ArcadeShareCard> = {
     titleKey: "share.dialog.title.arcade",
-    text: (card, t) => fillTemplate(t("share.text.arcade"), { score: card.score, game: card.gameName }),
+    text: (card, t, language) =>
+        fillTemplate(t("share.text.arcade"), { score: card.score, game: card.gameName }, language),
     url: () => `${SITE_URL}/arcade/`,
     filenameSubject: card => `arcade-${card.gameId}`,
     hero: (card, { t, language }): PosterHero => {
@@ -41,7 +42,7 @@ export const arcadeKind: ShareKind<ArcadeShareCard> = {
                 path: `~/arcade/${card.gameId}.db`,
                 scoreLabel: t("share.card.arcadeScore"),
                 score: number(card.score),
-                best: newBest ? null : fillTemplate(t("share.card.arcadeBest"), { score: number(best) }),
+                best: newBest ? null : fillTemplate(t("share.card.arcadeBest"), { score: best }, language),
             },
         };
     },

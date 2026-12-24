@@ -411,7 +411,9 @@ class Execution {
         private readonly definitions: VariableDefinition[] = [],
     ) {}
 
+    /** One error per mistake in the document: a wrong field is not reported again for every row it is read from. */
     error(message: string, field?: { line: number; column: number }) {
+        if (field && this.errors.some(entry => entry.message === message && entry.locations?.[0]?.line === field.line && entry.locations[0].column === field.column)) return;
         this.errors.push(field ? { message, locations: [{ line: field.line, column: field.column }] } : { message });
     }
 
@@ -622,6 +624,29 @@ class Execution {
     }
 }
 
+const argsOf = (field: Field) => JSON.stringify(Object.entries(field.args).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+/**
+ * Two answers cannot share one name: the same name twice is only valid for the same field with the same
+ * arguments (GraphQL specification, "Field Selection Merging"). Everything else needs an alias.
+ */
+function reportConflicts(fields: readonly Field[], execution: Execution) {
+    const first = new Map<string, Field>();
+    for (const field of fields) {
+        const key = field.alias ?? field.name;
+        const other = first.get(key) ?? field;
+        first.set(key, other);
+        const reason =
+            other.name !== field.name
+                ? `"${other.name}" and "${field.name}" are different fields`
+                : argsOf(other) !== argsOf(field)
+                  ? "they have differing arguments"
+                  : null;
+        if (reason) execution.error(`Fields "${key}" conflict because ${reason}. Use different aliases on the fields to fetch both if this was intentional.`, field);
+        if (field.selection) reportConflicts(field.selection, execution);
+    }
+}
+
 function coerceVariables(
     definitions: VariableDefinition[],
     supplied: Record<string, unknown>,
@@ -714,6 +739,9 @@ export function executeGraphQL(
     if (errors.length > 0) return { errors };
 
     const execution = new Execution(world, variables, errors, operation.variables);
+    // Before anything runs: a refused mutation must not add a book.
+    reportConflicts(operation.selection, execution);
+    if (errors.length > 0) return { errors };
     const data =
         operation.type === "query" ? execution.query(operation.selection) : execution.mutation(operation.selection, addBook);
     // A mistake in the document is a validation error: no data at all, as in a real server.

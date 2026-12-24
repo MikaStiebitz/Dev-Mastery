@@ -21,6 +21,7 @@ export const MARKERS = /** @type {const} */ ({
     BASE_PATH: '/* @inject BASE_PATH */ ""',
     PRECACHE_URLS: "/* @inject PRECACHE_URLS */ []",
     BUILD_ID: '/* @inject BUILD_ID */ "development"',
+    CATALOGS: "/* @inject CATALOGS */ {}",
 });
 
 /**
@@ -30,6 +31,8 @@ export const MARKERS = /** @type {const} */ ({
  * @property {string} version cache version for this build
  * @property {string} basePath normalised basePath
  * @property {readonly string[]} precacheUrls
+ * @property {Readonly<Record<string, readonly string[]>>} [catalogs] the language catalogs left out of
+ *     the precache, by language (buildPrecacheManifest)
  * @property {string} [buildId] the commit this build came from (src/config/buildId.js); the page
  *     compares it with its own to tell whether a waiting update is news to the player
  */
@@ -38,7 +41,15 @@ export const MARKERS = /** @type {const} */ ({
  * @param {AssembleInput} input
  * @returns {string} the worker script
  */
-export function assembleServiceWorker({ template, runtime, version, basePath, precacheUrls, buildId = "development" }) {
+export function assembleServiceWorker({
+    template,
+    runtime,
+    version,
+    basePath,
+    precacheUrls,
+    catalogs = {},
+    buildId = "development",
+}) {
     if (/^\s*import\s/m.test(runtime)) {
         throw new Error("sw-runtime.js must not import anything: it is inlined into the worker as plain text.");
     }
@@ -64,6 +75,7 @@ export function assembleServiceWorker({ template, runtime, version, basePath, pr
     source = replaceOnce(source, MARKERS.BASE_PATH, JSON.stringify(basePath));
     source = replaceOnce(source, MARKERS.PRECACHE_URLS, JSON.stringify(precacheUrls, null, 4));
     source = replaceOnce(source, MARKERS.BUILD_ID, JSON.stringify(buildId));
+    source = replaceOnce(source, MARKERS.CATALOGS, JSON.stringify(catalogs, null, 4));
 
     if (/^\s*(?:import|export)\s/m.test(source)) {
         throw new Error("The assembled worker still contains an import or export statement.");

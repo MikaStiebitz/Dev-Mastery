@@ -1,10 +1,13 @@
 // @vitest-environment node
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize } from "@mastery/i18n/text";
 import { DEFAULT_DETERMINISM, gradeAttempt } from "@mastery/sql-engine";
 import { createNodeSandboxFactory } from "@mastery/sql-engine/node";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { ALL_LEVELS, COURSES, courseLevels, findCourse, findLevel, hiddenSeed, visibleSeed } from "~/content";
 import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 
 /**
  * The courses' own test: every level is solvable, the hidden data actually tests something, and the
@@ -13,6 +16,9 @@ import { LANGUAGES } from "~/lib/languages";
  */
 
 const factory = createNodeSandboxFactory();
+const codes = LANGUAGES.map(language => language.code);
+
+beforeAll(() => loadCatalogs(catalogs));
 
 /** Levels whose answer cannot depend on the shop's rows. */
 const SAME_ON_BOTH = new Set([
@@ -25,6 +31,10 @@ const SAME_ON_BOTH = new Set([
     "check-constraint",
     "foreign-key",
 ]);
+
+/** The text values of a statement ('Munich', 'Super%'), without dates and single letters. */
+const wordsInQuotes = (sql: string) =>
+    [...sql.matchAll(/'([^']*)'/g)].map(match => match[1]!).filter(value => /\p{L}{2}/u.test(value));
 
 const grade = (levelId: string, history: string[]) => {
     const entry = findLevel(levelId)!;
@@ -76,17 +86,17 @@ describe("course structure", () => {
     });
 
     it("writes every text in every language", () => {
-        const codes = LANGUAGES.map(language => language.code);
         for (const course of COURSES) {
             for (const stage of course.stages) {
                 for (const text of [stage.title, stage.summary]) {
-                    for (const code of codes) expect(text[code].trim(), `${stage.id}`).not.toBe("");
+                    for (const code of codes) expect(localize(text, code).trim(), `${stage.id} ${code}`).not.toBe("");
                 }
                 for (const level of stage.levels) {
                     const texts = [level.title, level.goal, level.lesson, ...level.objectives, ...level.hints];
                     if (level.story) texts.push(level.story);
                     for (const text of texts) {
-                        for (const code of codes) expect(text[code].trim(), `${level.id}`).not.toBe("");
+                        for (const code of codes)
+                            expect(localize(text, code).trim(), `${level.id} ${code}`).not.toBe("");
                     }
                     expect(level.objectives.length, level.id).toBeGreaterThan(0);
                     expect(level.hints.length, level.id).toBeGreaterThanOrEqual(2);
@@ -99,9 +109,22 @@ describe("course structure", () => {
         for (const { level } of ALL_LEVELS) {
             const texts = [level.title, level.goal, level.lesson, ...level.objectives, ...level.hints];
             for (const text of texts) {
-                for (const value of Object.values(text)) {
+                for (const code of codes) {
+                    const value = localize(text, code);
                     expect((value.match(/`/g) ?? []).length % 2, `${level.id}: ${value}`).toBe(0);
                 }
+            }
+        }
+    });
+
+    it("names the values an answer needs as they stand in the data, in every language", () => {
+        // `Munich` stays `Munich`: a translated city would send the learner looking for a row that is not there.
+        for (const { level } of ALL_LEVELS) {
+            const texts = [level.goal, ...level.objectives, ...level.hints];
+            const values = wordsInQuotes(level.task.solution);
+            for (const code of codes) {
+                const shown = texts.map(text => localize(text, code)).join("\n");
+                for (const value of values) expect(shown, `${level.id} ${code}`).toContain(value);
             }
         }
     });
@@ -109,7 +132,10 @@ describe("course structure", () => {
     it("shows lesson examples that find rows in the shop the learner sees", async () => {
         // A beginner tries the example right away; "No rows" would read as "this does not work".
         for (const { course, level } of ALL_LEVELS) {
-            const examples = [...level.lesson.en.matchAll(/`((?:SELECT|WITH) [^`]+;)`/g)].map(match => match[1]!);
+            const lessons = codes.map(code => localize(level.lesson, code));
+            const examples = new Set(
+                lessons.flatMap(text => [...text.matchAll(/`((?:SELECT|WITH) [^`]+;)`/g)].map(match => match[1]!)),
+            );
             for (const sql of examples) {
                 const sandbox = await factory(visibleSeed(course));
                 const outcome = await sandbox.exec(sql);
@@ -160,14 +186,14 @@ describe.each(ALL_LEVELS.map(entry => [entry.level.id, entry] as const))("level 
 
     it("passes the hint's own code where the last hint is a full answer", async () => {
         const last = entry.level.hints[entry.level.hints.length - 1]!;
-        for (const text of Object.values(last)) {
+        for (const text of new Set(codes.map(language => localize(last, language)))) {
             const code = /^`([^`]+)`$/.exec(text.trim())?.[1];
             if (!code) continue;
             // A state task's last hint can be the second of two statements; replay the first hint's
             // code ahead of it when the hint alone does not reach the goal.
             const result = await grade(id, [code]);
             if (!result.passed && entry.level.task.kind === "state") {
-                const first = /`(CREATE TABLE[^`]+)`/.exec(Object.values(entry.level.hints[0]!)[0]!)?.[1];
+                const first = /`(CREATE TABLE[^`]+)`/.exec(entry.level.hints[0]!.en)?.[1];
                 expect(first, `${id}: last hint does not pass on its own`).toBeTruthy();
                 expect((await grade(id, [first!, code])).passed).toBe(true);
             } else {
@@ -975,6 +1001,21 @@ describe("answers given in several runs", () => {
             expect(result.passed).toBe(true);
         });
     }
+
+    it("notices a change to a column the task did not name", async () => {
+        const spoiled: Record<string, string> = {
+            update: "UPDATE products SET price = 5;",
+            delete: "UPDATE orders SET quantity = 1;",
+            "alter-table": "UPDATE customers SET city = 'Bonn';",
+            "update-subquery": "UPDATE products SET stock = 0;",
+            "delete-subquery": "UPDATE reviews SET rating = 5;",
+        };
+        for (const [id, mistake] of Object.entries(spoiled)) {
+            const { solution } = findLevel(id)!.level.task;
+            expect((await grade(id, [solution])).passed, id).toBe(true);
+            expect((await grade(id, [mistake, solution])).passed, id).toBe(false);
+        }
+    });
 
     it("still wants the keyword of a query level in the query that answers it", async () => {
         const result = await grade("distinct", [

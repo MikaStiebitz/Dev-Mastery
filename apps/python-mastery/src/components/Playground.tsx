@@ -3,6 +3,8 @@
 import { Play, RotateCcw } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
+import { PLAYGROUND_STARTER } from "~/content/playground";
+import { programText } from "~/content/program";
 import { useI18n } from "~/contexts/LanguageContext";
 import { inputLines, useDraft } from "~/lib/drafts";
 import { usePython, warmUpPython } from "~/lib/engine";
@@ -12,27 +14,13 @@ import { Console } from "./Console";
 import { Editor } from "./Editor";
 import { PageLayout } from "./layout/PageLayout";
 
-/** The first program, in the learner's language: the comment and the texts, never the code. */
-const STARTER = {
-    en: `# A free Python sandbox. Press Run (Ctrl/Cmd+Enter).
-name = input("Your name? ")
-for i in range(3):
-    print(f"{i + 1}: Hello, {name}!")
-`,
-    de: `# Eine freie Python-Spielwiese. Drücke Ausführen (Strg/Cmd+Enter).
-name = input("Wie heißt du? ")
-for i in range(3):
-    print(f"{i + 1}: Hallo, {name}!")
-`,
-} as const;
-
 /** A free sandbox: the editor, your own input for input(), and the console. Nothing here counts as progress. */
 export function Playground() {
     const { t, language } = useI18n();
     const grading = useGrading();
     const python = usePython();
     const editorHelp = useId();
-    const { code, setCode, reset } = useDraft("playground", STARTER[language]);
+    const { code, setCode, reset } = useDraft("playground", programText(PLAYGROUND_STARTER, language));
     const [stdin, setStdin] = useState("Ada");
 
     useEffect(() => warmUpPython(), []);
@@ -61,7 +49,7 @@ export function Playground() {
                             <span className="pointer-coarse:hidden">{t("editor.keys")}</span>
                             <span className="pointer-fine:hidden">{t("editor.keysTouch")}</span>
                         </p>
-                        <div className="mt-3 flex gap-2">
+                        <div className="mt-3 flex flex-wrap gap-2">
                             <button
                                 type="button"
                                 onClick={onRun}

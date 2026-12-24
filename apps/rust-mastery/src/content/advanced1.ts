@@ -1,11 +1,16 @@
-import { code, L, r } from "./build";
+import { m, same } from "@mastery/i18n/text";
+
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Advanced, part one: Option and Result, collections, lifetimes, generics and traits. */
 export const ADVANCED_FIRST: readonly Level[] = [
     {
         id: "option-result",
-        title: L("Option, Result and the ? operator", "Option, Result und der ?-Operator"),
+        title: L(
+            m`Option, Result and the ${same("?")} operator`,
+            m`Option, Result und der ${same("?")}-Operator`,
+        ),
         summary: L("Missing values and errors as ordinary types", "Fehlende Werte und Fehler als gewöhnliche Typen"),
         lesson: [
             {
@@ -18,11 +23,11 @@ export const ADVANCED_FIRST: readonly Level[] = [
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 use std::num::ParseIntError;
 
 fn parse_double(s: &str) -> Result<i32, ParseIntError> {
-    let n: i32 = s.trim().parse()?; // on Err: return it right away
+    let n: i32 = s.trim().parse()?; // ${L("on Err: return it right away", "bei Err: sofort zurückgeben")}
     Ok(n * 2)
 }
 
@@ -31,7 +36,7 @@ fn main() {
     if let Err(e) = parse_double("x") {
         println!("error: {e}");
     }
-}`),
+}`,
                 output: "Ok(42)\nerror: invalid digit found in string",
                 caption: L(
                     "`?` returns early with the error, or unwraps the `Ok` value.",
@@ -87,8 +92,8 @@ fn main() {
                     "`parse()` liefert ein `Result`. `.ok()` macht aus `Ok(n)` ein `Some(n)` und aus jedem `Err` ein `None`.",
                 ),
                 explain: L(
-                    "`ok()` converts `Result<T, E>` into `Option<T>`, dropping the error. The type of `parse::<i32>()` comes from the return type.",
-                    "`ok()` wandelt `Result<T, E>` in `Option<T>` und wirft den Fehler weg. Der Typ von `parse::<i32>()` ergibt sich aus dem Rückgabetyp.",
+                    "`ok()` converts `Result<T, E>` into `Option<T>` and discards the error. The return type `Option<i32>` tells `s.parse()` to produce an `i32`.",
+                    "`ok()` wandelt `Result<T, E>` in `Option<T>` um und wirft den Fehler weg. Der Rückgabetyp `Option<i32>` sagt `s.parse()`, dass ein `i32` herauskommen soll.",
                 ),
             },
             {
@@ -280,7 +285,7 @@ fn main() {
                 ),
                 explain: L(
                     "`unwrap` panics, and the message names the cause: called `Option::unwrap()` on a `None` value. In real code prefer `match`, `if let`, `unwrap_or` or `?`.",
-                    "`unwrap` panickt, und die Meldung nennt den Grund: called `Option::unwrap()` on a `None` value. In echtem Code besser `match`, `if let`, `unwrap_or` oder `?`.",
+                    "`unwrap` panickt, und die Meldung nennt den Grund: „called `Option::unwrap()` on a `None` value“. In echtem Code besser `match`, `if let`, `unwrap_or` oder `?`.",
                 ),
             },
         ],
@@ -501,8 +506,8 @@ fn main() {
                     "`entry(w).or_insert(0)` beginnt jedes neue Wort bei 0, dann zählt `+= 1` es.",
                 ),
                 explain: L(
-                    "`entry(key).or_insert(0)` returns a mutable reference to the counter (creating it at 0), and `*… += 1` increments through it: a=3, b=2, c=1.",
-                    "`entry(key).or_insert(0)` liefert eine veränderliche Referenz auf den Zähler (und legt ihn mit 0 an), `*… += 1` erhöht ihn darüber: a=3, b=2, c=1.",
+                    "`entry(key).or_insert(0)` returns a mutable reference to the counter (creating it at 0 if the key is new), and `*… += 1` increments through it: a=3, b=2, c=1.",
+                    "`entry(key).or_insert(0)` liefert eine veränderliche Referenz auf den Zähler (und legt ihn mit 0 an, wenn der Schlüssel neu ist), `*… += 1` erhöht ihn darüber: a=3, b=2, c=1.",
                 ),
             },
             {
@@ -510,7 +515,7 @@ fn main() {
                 kind: "blank",
                 prompt: L(
                     "Which method returns an `Option` instead of panicking when the index is out of range?",
-                    "Welche Methode liefert ein `Option`, statt bei einem Index außerhalb zu panicken?",
+                    "Welche Methode liefert ein `Option`, statt bei einem Index außerhalb des Bereichs zu panicken?",
                 ),
                 code: code(r`
 fn main() {
@@ -554,8 +559,8 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "A **lifetime** is the stretch of code during which a reference is valid. Usually the compiler infers them. When a function returns a reference, it must know which input it comes from, and when it cannot guess you write it down: `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` says \"the result lives no longer than **both** inputs\". Annotations never change how long anything lives; they only describe relations so the checker can prove references stay valid.",
-                    "Eine **Lebensdauer** (lifetime) ist der Codeabschnitt, in dem eine Referenz gültig ist. Meist leitet der Compiler sie ab. Gibt eine Funktion eine Referenz zurück, muss er wissen, aus welcher Eingabe sie stammt, und wenn er das nicht erraten kann, schreibst du es hin: `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` sagt „das Ergebnis lebt höchstens so lange wie **beide** Eingaben“. Annotationen ändern nie, wie lange etwas lebt; sie beschreiben nur Beziehungen, damit der Checker beweisen kann, dass Referenzen gültig bleiben.",
+                    "A **lifetime** is the stretch of code during which a reference is valid. Usually the compiler infers them. When a function returns a reference, it must know which input it comes from, and when it cannot guess you write it down: `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` says \"the result is valid only while **both** inputs are\". Annotations never change how long anything lives; they only describe relations so the checker can prove references stay valid.",
+                    "Eine **Lebensdauer** (lifetime) ist der Codeabschnitt, in dem eine Referenz gültig ist. Meist leitet der Compiler sie ab. Gibt eine Funktion eine Referenz zurück, muss er wissen, aus welcher Eingabe sie stammt, und wenn er das nicht erraten kann, schreibst du es hin: `fn longest<'a>(a: &'a str, b: &'a str) -> &'a str` sagt „das Ergebnis ist nur so lange gültig, wie **beide** Eingaben gültig sind“. Annotationen ändern nie, wie lange etwas lebt; sie beschreiben nur Beziehungen, damit der Checker beweisen kann, dass Referenzen gültig bleiben.",
                 ),
             },
             {
@@ -585,8 +590,8 @@ fn main() {
                 id: "t1",
                 kind: "lines",
                 prompt: L(
-                    "Which line holds the borrow that does not live long enough?",
-                    "Welche Zeile enthält den Borrow, der nicht lange genug lebt?",
+                    "Which line borrows a value that does not live long enough?",
+                    "Welche Zeile borgt einen Wert, der nicht lange genug lebt?",
                 ),
                 code: code(r`
 fn main() {
@@ -1078,7 +1083,7 @@ error[E0277]: §Meters§ doesn't implement §std::fmt::Display§
                 kind: "blank",
                 prompt: L(
                     "Which derive lets `{:?}` print the struct?",
-                    "Welches `derive` erlaubt es, den Struct mit `{:?}` auszugeben?",
+                    "Welches `derive` erlaubt es, das Struct mit `{:?}` auszugeben?",
                 ),
                 code: code(r`
 #[derive(__1__)]

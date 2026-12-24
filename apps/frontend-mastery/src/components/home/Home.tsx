@@ -4,6 +4,7 @@ import { continueLevel, isCourseUnlocked, isFresh, summarize } from "@mastery/ap
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { useAppProgress } from "@mastery/app/store";
+import { L } from "@mastery/i18n/text";
 import { ArrowRight, Layers, Swords, WifiOff } from "lucide-react";
 import Link from "next/link";
 
@@ -22,8 +23,8 @@ const HERO_CSS = [
     { text: "  padding: clamp(1rem, 4vw, 2rem);", tone: "gold" },
     { text: "  border-radius: 1rem;", tone: "ink" },
     { text: "}", tone: "ink" },
-    { text: "/* now it fits every screen */", tone: "dim" },
 ] as const;
+const HERO_COMMENT = L("now it fits every screen", "jetzt passt es auf jeden Bildschirm", "a comment in a CSS snippet");
 
 export function Home() {
     const { t, language, pick } = useI18n();
@@ -54,7 +55,7 @@ export function Home() {
                         {next ? (
                             <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
                                 {total.done > 0 ? t("home.continue") : t("home.start")}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         ) : hydrated ? (
                             <Link href="/achievements/" className="btn-arcade btn-arcade-lime">
@@ -65,7 +66,7 @@ export function Home() {
                                 href={levelPath(frontendApp.levels[0]!.level.id)}
                                 className="btn-arcade btn-arcade-lime">
                                 {t("home.start")}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         )}
                         <Link href="/playground/" className="btn-arcade btn-arcade-night">
@@ -97,15 +98,16 @@ export function Home() {
                             <span
                                 key={index}
                                 className={`block min-h-[1.6em] ${
-                                    line.tone === "gold"
-                                        ? "text-gm-gold"
-                                        : line.tone === "dim"
-                                          ? "text-gm-ink-dim italic"
-                                          : "text-gm-ink"
+                                    line.tone === "gold" ? "text-gm-gold" : "text-gm-ink"
                                 }`}>
                                 {line.text}
                             </span>
                         ))}
+                        <span className="text-gm-ink-dim block min-h-[1.6em] italic">
+                            {"/* "}
+                            <bdi>{pick(HERO_COMMENT)}</bdi>
+                            {" */"}
+                        </span>
                     </pre>
                 </figure>
             </section>

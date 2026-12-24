@@ -188,7 +188,9 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
     const freeClass = "board-row board-row-free w-full cursor-pointer";
     const free = (
         <>
-            <span className="board-rank">{rank(entries.length + 1)}</span>
+            <span className="board-rank">
+                <bdi dir="ltr">{rank(entries.length + 1)}</bdi>
+            </span>
             <span className="font-display flex-1 text-start">
                 {t("board.free")}
                 <span className="board-caret" aria-hidden="true" />
@@ -206,9 +208,11 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
             <ol className="gm-scroll max-h-[21rem] overflow-y-auto pt-2" tabIndex={entries.length > 7 ? 0 : undefined}>
                 {entries.map((entry, index) => (
                     <li key={index} className="board-row" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
-                        <span className="board-rank">{rank(index + 1)}</span>
-                        <span className="text-gm-ink min-w-0 flex-1 truncate font-semibold" dir="auto">
-                            {entry.name}
+                        <span className="board-rank">
+                            <bdi dir="ltr">{rank(index + 1)}</bdi>
+                        </span>
+                        <span className="text-gm-ink min-w-0 flex-1 truncate font-semibold">
+                            <bdi>{entry.name}</bdi>
                         </span>
                         {index === mine ? (
                             <span className="bg-gm-lime text-gm-void rounded-md px-1.5 text-xs font-bold">
@@ -239,7 +243,9 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
                         key={`blank-${index}`}
                         aria-hidden="true"
                         className={`board-row opacity-45 ${index >= 2 ? "board-row-spare" : ""}`}>
-                        <span className="board-rank">{rank(entries.length + 2 + index)}</span>
+                        <span className="board-rank">
+                            <bdi dir="ltr">{rank(entries.length + 2 + index)}</bdi>
+                        </span>
                         <span className="border-gm-line h-0 flex-1 border-b-3 border-dotted" />
                     </li>
                 ))}

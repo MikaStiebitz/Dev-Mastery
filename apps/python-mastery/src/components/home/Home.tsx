@@ -49,7 +49,7 @@ export function Home() {
                         {next ? (
                             <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
                                 {total.done > 0 ? t("home.continue") : t("home.start")}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         ) : hydrated ? (
                             <Link href="/achievements/" className="btn-arcade btn-arcade-lime">
@@ -58,7 +58,7 @@ export function Home() {
                         ) : (
                             <Link href={levelPath(pythonApp.levels[0]!.level.id)} className="btn-arcade btn-arcade-lime">
                                 {t("home.start")}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         )}
                         <Link href="/playground/" className="btn-arcade btn-arcade-night">

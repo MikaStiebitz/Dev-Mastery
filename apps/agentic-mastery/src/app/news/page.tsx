@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { NewsPage } from "~/components/news/NewsPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "News: coding agents and MCP · Agentic Mastery",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function NewsRoute() {
-    return <NewsPage />;
+    return (
+        <>
+            <PageTitle id="news.title" />
+            <NewsPage />
+        </>
+    );
 }

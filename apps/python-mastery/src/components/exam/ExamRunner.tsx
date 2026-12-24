@@ -3,12 +3,14 @@
 import { courseCertificate } from "@mastery/app/certificate";
 import { isCourseComplete, newlyEarned } from "@mastery/app";
 import { localize } from "@mastery/app/registry";
+import { isRightToLeft } from "@mastery/i18n/languages";
 import type { GradeOutcome } from "@mastery/python-engine";
 import { Check, Lock, Play, RotateCcw, Send } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { pythonApp } from "~/app.config";
+import { programText } from "~/content/program";
 import { useI18n } from "~/contexts/LanguageContext";
 import { inputLines, useDraft } from "~/lib/drafts";
 import { usePython, warmUpPython } from "~/lib/engine";
@@ -168,7 +170,10 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                 <tr key={task.id} className="border-gm-line border-t">
                                     <td className="text-gm-ink py-2">{pick(task.title)}</td>
                                     <td className="text-gm-ink-soft py-2 text-end tabular-nums">
-                                        {Math.round(taskScore(task, grades[task.id]))} / {task.points}
+                                        <bdi dir="ltr">
+                                            {Math.round(taskScore(task, grades[task.id])).toLocaleString(language)} /{" "}
+                                            {task.points.toLocaleString(language)}
+                                        </bdi>
                                     </td>
                                 </tr>
                             ))}
@@ -231,7 +236,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                         : "border-gm-line text-gm-ink-dim hover:text-gm-ink"
                                 }`}>
                                 {full && <Check className="text-gm-lime h-4 w-4" strokeWidth={3} aria-hidden="true" />}
-                                {position + 1}
+                                {(position + 1).toLocaleString(language)}
                                 <span className="text-gm-ink-dim text-xs tabular-nums">
                                     {grade
                                         ? t("exam.navScore", { score, points: entry.points })
@@ -260,7 +265,11 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                         <p role="alert" className="text-gm-gold text-sm font-semibold">
                             {unanswered.length === 1
                                 ? t("exam.unanswered.one", { number: unanswered[0]! })
-                                : t("exam.unanswered.other", { numbers: unanswered.join(", ") })}
+                                : t("exam.unanswered.other", {
+                                      numbers: unanswered
+                                          .map(number => number.toLocaleString(language))
+                                          .join(isRightToLeft(language) ? "، " : ", "),
+                                  })}
                         </p>
                     )}
                     <button type="button" onClick={finish} className="btn-arcade btn-arcade-lime btn-arcade-sm">
@@ -282,11 +291,11 @@ function ExamTaskPanel({
     grade: GradeOutcome | undefined;
     onGrade: (grade: GradeOutcome) => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const grading = useGrading();
     const python = usePython();
     const editorHelp = useId();
-    const { code, setCode, reset } = useDraft(`exam:${task.id}`, task.starter);
+    const { code, setCode, reset } = useDraft(`exam:${task.id}`, programText(task.starter, language));
     const firstVisible = task.tests.find(test => !test.hidden);
     const [stdin, setStdin] = useState(firstVisible?.stdin?.join("\n") ?? "");
     const resultsRef = useRef<HTMLDivElement>(null);

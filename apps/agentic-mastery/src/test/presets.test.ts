@@ -137,12 +137,20 @@ describe("files per tool", () => {
             "Bearer ${env:GITHUB_PAT}",
         );
 
-        expect(file("copilot")[0]!.path).toBe(".vscode/mcp.json");
-        const copilot = JSON.parse(file("copilot")[0]!.content);
-        expect(copilot.servers.github.headers.Authorization).toBe("Bearer ${input:github-pat}");
-        expect(copilot.inputs).toEqual([
-            { type: "promptString", id: "github-pat", description: "GITHUB_PAT", password: true },
-        ]);
+        expect(file("copilot").map(entry => entry.path)).toEqual([".mcp.json"]);
+        const copilot = JSON.parse(file("copilot")[0]!.content).mcpServers;
+        expect(copilot.github).toEqual({
+            type: "http",
+            url: "https://api.githubcopilot.com/mcp/readonly",
+            headers: { Authorization: "Bearer ${GITHUB_PAT}" },
+            tools: ["*"],
+        });
+        expect(copilot.playwright).toEqual({
+            type: "stdio",
+            command: "npx",
+            args: ["@playwright/mcp@latest"],
+            tools: ["*"],
+        });
 
         expect(file("codex")[0]!.path).toBe(".codex/config.toml");
         const toml = file("codex")[0]!.content;

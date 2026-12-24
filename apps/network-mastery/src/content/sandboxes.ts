@@ -1,5 +1,6 @@
 import { link, l3switch, pc, router, server, switch2, cloud, type Scenario } from "~/lib/net/scenario";
 
+import { ROLE } from "./roles";
 import type { Localized } from "./types";
 
 /** Free-play networks for the lab page and the console demo: nothing graded, everything allowed. */
@@ -34,7 +35,7 @@ export const SANDBOXES: readonly Sandbox[] = [
                     switch2("SW1", 50, 26),
                     pc("PC1", 22, 46),
                     pc("PC2", 50, 46),
-                    server("SRV1", 78, 46, "Web"),
+                    server("SRV1", 78, 46, ROLE.web),
                 ],
                 links: [
                     link("R1", "g0/0", "SW1", "g0/1"),
@@ -54,8 +55,8 @@ export const SANDBOXES: readonly Sandbox[] = [
         id: "campus",
         title: { en: "Campus switches", de: "Campus-Switches" },
         text: {
-            en: "Three switches in a triangle, a layer-3 switch on top and PCs in two departments. Try VLANs, trunks and spanning tree.",
-            de: "Drei Switches im Dreieck, ein Layer-3-Switch obendrauf und PCs aus zwei Abteilungen. Probier VLANs, Trunks und Spanning Tree.",
+            en: "Two switches and a layer-3 switch in a triangle, with PCs in two departments. Try VLANs, trunks and spanning tree.",
+            de: "Zwei Switches und ein Layer-3-Switch im Dreieck, dazu PCs aus zwei Abteilungen. Probier VLANs, Trunks und Spanning Tree.",
         },
         network: {
             topology: {
@@ -63,10 +64,10 @@ export const SANDBOXES: readonly Sandbox[] = [
                     l3switch("CORE", 50, 4),
                     switch2("SW1", 25, 24),
                     switch2("SW2", 75, 24),
-                    pc("PC1", 12, 46, "Sales"),
-                    pc("PC2", 38, 46, "Tech"),
-                    pc("PC3", 62, 46, "Sales"),
-                    pc("PC4", 88, 46, "Tech"),
+                    pc("PC1", 12, 46, ROLE.sales),
+                    pc("PC2", 38, 46, ROLE.tech),
+                    pc("PC3", 62, 46, ROLE.sales),
+                    pc("PC4", 88, 46, ROLE.tech),
                 ],
                 links: [
                     link("CORE", "g0/1", "SW1", "g0/1"),
@@ -129,7 +130,7 @@ export const SANDBOXES: readonly Sandbox[] = [
         network: {
             topology: {
                 devices: [
-                    cloud("NET", 50, -14, "Internet"),
+                    cloud("NET", 50, -14, ROLE.internet),
                     router("EDGE", 50, 8),
                     switch2("SW1", 50, 28),
                     pc("PC1", 28, 48),

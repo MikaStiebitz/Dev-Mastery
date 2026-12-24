@@ -23,7 +23,7 @@ export const TEXT: CheatEntry[] = [
         example:
             "SELECT name || ' (' || city || ')' AS with_city,\n       CONCAT_WS(' · ', name, city, email) AS card\nFROM customers;",
         related: ["group-concat", "printf", "coalesce"],
-        terms: ["verketten", "concatenate", "verbinden", "zusammenfügen", "plus", "string"],
+        terms: ["verketten", "concatenate", "verbinden", "zusammenfügen", "plus", "string", "concatenar"],
     },
     {
         id: "length",
@@ -54,8 +54,8 @@ export const TEXT: CheatEntry[] = [
         },
         syntax: "UPPER({text})\nLOWER({text})",
         explain: {
-            en: "Handy for comparisons that ignore case: `LOWER(email) = 'anna@example.com'`. Without extra modules SQLite only changes the letters A to Z, so `ä` stays `ä`.",
-            de: "Praktisch für Vergleiche ohne Groß- und Kleinschreibung: `LOWER(email) = 'anna@example.com'`. Ohne Zusatzmodule ändert SQLite nur A bis Z, `ä` bleibt also `ä`.",
+            en: "Handy for comparisons that ignore case: `LOWER(email) = 'anna@example.com'`. Without extra modules SQLite only changes the letters A to Z, so `LOWER('Ä')` stays `Ä`.",
+            de: "Praktisch für Vergleiche ohne Groß- und Kleinschreibung: `LOWER(email) = 'anna@example.com'`. Ohne Zusatzmodule ändert SQLite nur A bis Z, `LOWER('Ä')` bleibt also `Ä`.",
         },
         example: "SELECT UPPER(name) AS loud, LOWER(category) AS quiet\nFROM products;",
         related: ["case-insensitive"],

@@ -73,6 +73,11 @@ describe("the finder page", () => {
 });
 
 describe("an entry page", () => {
+    it("counts one column as one column", () => {
+        render(wrap(<ErrorDetail slug="not-in-null" />));
+        expect(screen.getByText(/8 rows, 1 column$/)).toBeInTheDocument();
+    });
+
     it("shows the message, the cause, the fix and a level that trains it", () => {
         render(wrap(<ErrorDetail slug="ambiguous-column" />));
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A column name exists in two tables");

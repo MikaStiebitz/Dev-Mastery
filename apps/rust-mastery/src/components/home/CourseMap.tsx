@@ -14,7 +14,7 @@ import { useHydrated, useProgress } from "~/lib/progress";
 
 /** The three courses with their levels: done, open or locked, with stars and the course's exam. */
 export function CourseMap() {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     // The static page knows no progress: render the first visit's state, then the real one.
@@ -45,7 +45,7 @@ export function CourseMap() {
                                 )}
                                 <ProCourseNote freeLevels={rustApp.proFreeLevels(course.id)} className="mt-2" />
                             </div>
-                            <div className="flex items-center gap-3 text-sm">
+                            <div className="flex flex-wrap items-center gap-3 text-sm">
                                 <span className="text-gm-ink-dim tabular-nums">
                                     {t("courses.progress", { done: summary.done, total: summary.total })}
                                 </span>
@@ -68,7 +68,7 @@ export function CourseMap() {
                                     <>
                                         <span className="flex items-center justify-between gap-2">
                                             <span className="text-gm-ink-dim text-xs font-bold tabular-nums">
-                                                {index + 1}
+                                                {(index + 1).toLocaleString(language)}
                                             </span>
                                             {record ? (
                                                 <span className="flex items-center gap-1.5">
@@ -81,27 +81,27 @@ export function CourseMap() {
                                                 </span>
                                             ) : null}
                                         </span>
-                                        <span className="text-gm-ink font-semibold">{pick(level.title)}</span>
+                                        <span className="text-gm-ink font-semibold break-words hyphens-auto">
+                                            {pick(level.title)}
+                                        </span>
                                         <span className="text-gm-ink-dim text-xs leading-snug">
-                                            <RichText
-                                                text={pick(
-                                                    findLevelContent(level.id)?.level.summary ?? { en: "", de: "" },
-                                                )}
-                                            />
+                                            <RichText text={pick(findLevelContent(level.id)?.level.summary ?? "")} />
                                         </span>
                                     </>
                                 ) : (
                                     <>
                                         <span className="flex items-center justify-between gap-2">
                                             <span className="text-gm-ink-dim text-xs font-bold tabular-nums">
-                                                {index + 1}
+                                                {(index + 1).toLocaleString(language)}
                                             </span>
                                             <Lock
                                                 className="text-gm-ink-dim h-4 w-4"
                                                 aria-label={t("courses.levelLocked")}
                                             />
                                         </span>
-                                        <span className="text-gm-ink-soft font-semibold">{pick(level.title)}</span>
+                                        <span className="text-gm-ink-soft font-semibold break-words hyphens-auto">
+                                            {pick(level.title)}
+                                        </span>
                                     </>
                                 );
                                 const base =

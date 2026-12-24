@@ -91,6 +91,8 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 <input
                                     id={nameId}
                                     type="text"
+                                    // Empty, it follows the page, so the placeholder does too
+                                    dir={name ? "auto" : undefined}
                                     value={name}
                                     maxLength={60}
                                     autoComplete="name"
@@ -105,12 +107,12 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 className="print-area mt-6 rounded-[1.25rem] border-4 border-[#f0834e] bg-[#1e130c] p-3 text-[#faf4ee]"
                                 aria-label={t("certificate.heading")}>
                                 <div className="rounded-[0.9rem] border-2 border-[#5a3927] px-5 py-10 text-center sm:px-12 sm:py-14">
-                                    <p className="text-sm font-bold tracking-[0.2em] text-[#f0834e] uppercase">API Mastery</p>
+                                    <p lang="en" className="text-sm font-bold tracking-[0.2em] text-[#f0834e] uppercase">API Mastery</p>
                                     <h2 className="font-display mt-3 text-[clamp(1.35rem,4.5vw,2.6rem)] leading-tight hyphens-auto [overflow-wrap:anywhere] [text-wrap:balance]">
                                         {t("certificate.heading")}
                                     </h2>
                                     <p className="mt-8 text-sm text-[#e0d1c4]">{t("certificate.awardedTo")}</p>
-                                    <p className="font-display mt-2 min-h-[1.2em] text-[clamp(1.5rem,4vw,2.4rem)] break-words text-[#91f16e]">
+                                    <p dir="auto" className="font-display mt-2 min-h-[1.2em] text-[clamp(1.5rem,4vw,2.4rem)] break-words text-[#91f16e]">
                                         {trimmed || "—"}
                                     </p>
                                     <p className="mt-6 text-sm text-[#e0d1c4]">{t("certificate.completed")}</p>

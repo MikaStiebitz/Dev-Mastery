@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
 
 import { CheatSheetPage } from "~/components/cheatsheet/CheatSheetPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { CHEAT_ENTRIES, CHEATSHEET_PATH, cheatEntryPath } from "~/lib/cheatsheet/entries";
 import { pageUrl } from "~/lib/site";
-import { CHEAT_UI } from "~/translations/cheatsheet";
+import { CHEAT_META, CHEAT_UI } from "~/translations/cheatsheet";
 
-export const metadata: Metadata = {
-    title: CHEAT_UI.en["cheat.meta.title"],
-    description: CHEAT_UI.en["cheat.meta.description"],
-};
+export const metadata: Metadata = CHEAT_META;
 
 /** The page is a reference, so it says so to search engines: a list of defined terms with anchors. */
 const structuredData = {
     "@context": "https://schema.org",
     "@type": "DefinedTermSet",
-    name: CHEAT_UI.en["cheat.title"],
+    name: CHEAT_UI["cheat.title"].en,
     url: pageUrl(CHEATSHEET_PATH),
     inLanguage: "en",
     hasDefinedTerm: CHEAT_ENTRIES.map(entry => ({
@@ -28,6 +26,7 @@ const structuredData = {
 export default function CheatSheetRoute() {
     return (
         <>
+            <PageTitle texts={[CHEAT_UI["cheat.title"]]} />
             <CheatSheetPage />
             <script
                 type="application/ld+json"

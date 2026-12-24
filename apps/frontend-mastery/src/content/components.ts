@@ -1173,7 +1173,7 @@ body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-fa
     {
         id: "toast",
         category: "feedback",
-        title: { en: "Toast", de: "Toast" },
+        title: { en: "Toast", de: "Toast", context: "a short message that pops up on the page" },
         blurb: {
             en: "A short confirmation that fades in and offers one action. It must not steal focus, and it needs a close button for people who read slowly.",
             de: "Eine kurze Bestätigung, die einblendet und eine Aktion anbietet. Sie darf den Fokus nicht stehlen und braucht einen Schließen-Button für Menschen, die langsam lesen.",

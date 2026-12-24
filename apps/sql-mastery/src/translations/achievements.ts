@@ -62,7 +62,7 @@ const en = {
     "achievement.advanced-course.desc": "Finish every level of the advanced course.",
     "achievement.pro-course.name": "Pro course",
     "achievement.pro-course.desc": "Finish every level of the pro course.",
-    "achievement.flawless.name": "Clean run",
+    "achievement.flawless.name": "Flawless",
     "achievement.flawless.desc": "Get three stars on a level.",
     "achievement.perfectionist.name": "Perfectionist",
     "achievement.perfectionist.desc": "Get three stars on 20 levels.",
@@ -71,7 +71,6 @@ const en = {
     "achievement.flawless-course.name": "Spotless beginner",
     "achievement.flawless-course.desc": "Three stars on every level of the beginner course.",
 
-    "leaderboard.nav": "Leaderboard",
     "leaderboard.title": "Leaderboard",
     "leaderboard.subtitle":
         "Points for every level you finish: 10 each, 5 more for three stars. Anyone with an account is on it unless they switch it off.",
@@ -97,7 +96,6 @@ const en = {
     "leaderboard.colScore": "Points",
     "leaderboard.you": "you",
     "leaderboard.viewProfile": "Open the profile of {name}",
-    "leaderboard.points": "{count} points",
     "leaderboard.footnote":
         "Points follow the progress your devices send to the server. It cannot replay your queries, so the board is for fun, not a contest.",
     "leaderboard.updated": "Updated {time}",
@@ -164,7 +162,7 @@ const de: Record<keyof typeof en, string> = {
     "achievement.advanced-course.desc": "Schaffe jedes Level des Fortgeschrittenenkurses.",
     "achievement.pro-course.name": "Profikurs",
     "achievement.pro-course.desc": "Schaffe jedes Level des Profikurses.",
-    "achievement.flawless.name": "Saubere Runde",
+    "achievement.flawless.name": "Makellos",
     "achievement.flawless.desc": "Hole drei Sterne in einem Level.",
     "achievement.perfectionist.name": "Perfektionist",
     "achievement.perfectionist.desc": "Hole drei Sterne in 20 Leveln.",
@@ -173,7 +171,6 @@ const de: Record<keyof typeof en, string> = {
     "achievement.flawless-course.name": "Makelloser Einsteiger",
     "achievement.flawless-course.desc": "Drei Sterne in jedem Level des Einsteigerkurses.",
 
-    "leaderboard.nav": "Rangliste",
     "leaderboard.title": "Rangliste",
     "leaderboard.subtitle":
         "Punkte für jedes geschaffte Level: 10 pro Level, 5 mehr für drei Sterne. Wer ein Konto hat, steht drin, außer er schaltet es ab.",
@@ -199,7 +196,6 @@ const de: Record<keyof typeof en, string> = {
     "leaderboard.colScore": "Punkte",
     "leaderboard.you": "du",
     "leaderboard.viewProfile": "Profil von {name} öffnen",
-    "leaderboard.points": "{count} Punkte",
     "leaderboard.footnote":
         "Die Punkte folgen dem Fortschritt, den deine Geräte an den Server schicken. Er kann deine Abfragen nicht nachspielen, die Liste ist also zum Spaß da, kein Wettkampf.",
     "leaderboard.updated": "Stand {time}",

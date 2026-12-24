@@ -109,7 +109,7 @@
     justify-content: center;
     gap: 0.6rem;
     min-height: 3.25rem;
-    padding: 0 1.5rem;
+    padding: 0.375rem 1.5rem;
     border-radius: 1rem;
     border: 2px solid var(--btn-edge);
     background: var(--btn-face);
@@ -117,7 +117,8 @@
     font-family: var(--font-display);
     font-size: 1rem;
     letter-spacing: 0.02em;
-    line-height: 1;
+    line-height: 1.15;
+    text-align: center;
     box-shadow: 0 var(--btn-lift) 0 var(--btn-edge);
     transform: translateY(0);
     transition:
@@ -128,6 +129,9 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 
+    & > svg {
+        flex-shrink: 0;
+    }
     &:hover {
         filter: brightness(1.06);
         transform: translateY(-2px);
@@ -174,7 +178,7 @@
 @utility btn-arcade-sm {
     --btn-lift: 4px;
     min-height: 2.75rem;
-    padding: 0 1rem;
+    padding: 0.375rem 1rem;
     border-radius: 0.85rem;
     font-family: var(--font-sans);
     font-weight: 600;
@@ -341,6 +345,106 @@
 
 :root[data-offline] {
     --gm-header-h: calc(6.25rem + 4px);
+}
+
+/*
+ * Languages in other scripts and directions. <html lang> follows the chosen language; <html dir> is
+ * "rtl" for Persian in the apps whose layout mirrors (Git Mastery's shell stays left to right).
+ *
+ * Code never mirrors: a command, a formula, an address or a diagram reads left to right inside a
+ * right-to-left page, and stands apart from the words around it. These rules are unlayered, so they
+ * win over utilities; an element that says `dir` itself is left alone.
+ */
+[dir="rtl"]
+    :is(
+        pre,
+        code,
+        kbd,
+        samp,
+        .katex,
+        .cm-editor,
+        input:is(
+            [type="email"],
+            [type="url"],
+            [type="password"],
+            [type="number"],
+            [inputmode="decimal"],
+            [inputmode="numeric"]
+        )
+    ):not([dir="rtl"], [dir="auto"]) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/*
+ * A label in code type takes the direction of its own first letter, so "git add ." keeps its order and
+ * a Persian label still reads as Persian. Only the text: borders, margins and the row of an icon and
+ * its label follow the page. A row that is code itself (the words of a query, a matrix) says dir="ltr".
+ */
+[dir="rtl"] :is(.font-code, [class*="var(--font-code)"]):not(pre, code, [dir]),
+[dir="rtl"]
+    :is(.font-code, [class*="var(--font-code)"]):is(.flex, .inline-flex, .grid, .inline-grid):not([dir])
+    > :not([dir]),
+[dir="rtl"] :is(.font-code, [class*="var(--font-code)"]):not([dir]) :is(p, li, dt, dd, th, td, button):not([dir]) {
+    unicode-bidi: plaintext;
+}
+
+[dir="rtl"] :is(input, select, textarea):is(.font-code, [class*="var(--font-code)"]):not([dir]) {
+    direction: ltr;
+}
+
+/* The hint in an empty code editor is a sentence of the page's language. */
+[dir="rtl"] .cm-placeholder {
+    unicode-bidi: plaintext;
+}
+
+/* The drawing inside, not the svg itself: an icon's own margins and offsets follow the page. */
+[dir="rtl"] :is(svg > *, canvas) {
+    direction: ltr;
+}
+
+[dir="rtl"] svg text {
+    unicode-bidi: plaintext;
+}
+
+/* Persian letters join and Hindi letters hang from one line: spacing tears both apart. */
+:lang(fa),
+:lang(hi) {
+    letter-spacing: normal !important;
+}
+
+/*
+ * The display face has no Persian or Devanagari letters: the system's face steps in, as heavy as the
+ * display face looks, with the height its marks need. Latin words in a headline keep the display face.
+ */
+:is(:lang(fa), :lang(hi)):is(.font-display, .btn-arcade) {
+    font-weight: 800;
+    font-synthesis-weight: none;
+}
+
+:is(:lang(fa), :lang(hi)).font-display {
+    line-height: 1.45;
+}
+
+:is(:lang(fa), :lang(hi)).btn-arcade {
+    line-height: 1.3;
+}
+
+/* Capitals with an accent or a dot (MATEMÁTICAS, İYİ) reach above a tight line and into the one before. */
+:is(:lang(es), :lang(pt), :lang(tr)):is(h1, h2, h3).font-display {
+    line-height: 1.2;
+}
+
+/*
+ * The display face draws a small i as a capital I. In Turkish that is another letter (ı), so the
+ * browser writes the capitals there: "TEMELLERİ". A name inside takes `lang="en"`, code keeps its own.
+ */
+:lang(tr):is(.font-display, .btn-arcade):not(.btn-arcade-sm) {
+    text-transform: var(--gm-turkish-capitals, uppercase);
+}
+
+:lang(tr):is(.font-display, .btn-arcade) :is(code, kbd, .font-mono, [lang="en"]) {
+    text-transform: none;
 }
 
 /* Where a scrolled-to section or a sticky aside stops: clear of the header, with room to breathe. */

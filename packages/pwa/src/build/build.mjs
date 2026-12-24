@@ -19,7 +19,7 @@ import { Script } from "node:vm";
 
 import { assembleServiceWorker } from "./assemble.js";
 import { resolveBasePath } from "../basePath.js";
-import { buildPrecacheManifest, computeCacheVersion } from "./precache.js";
+import { buildPrecacheManifest, catalogIn, computeCacheVersion } from "./precache.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -41,7 +41,7 @@ export async function buildServiceWorker({ appRoot, appId, appName, basePathVari
 
     const basePath = resolveBasePath(env, basePathVariable);
     const files = await exportedFiles(outDir);
-    const { entries, skipped } = buildPrecacheManifest(files, basePath);
+    const { entries, skipped, catalogs } = buildPrecacheManifest(files, basePath);
     const version = computeCacheVersion(entries);
 
     const [template, runtime] = await Promise.all([
@@ -54,6 +54,7 @@ export async function buildServiceWorker({ appRoot, appId, appName, basePathVari
         version,
         basePath,
         precacheUrls: entries.map(entry => entry.url),
+        catalogs,
         buildId,
         appId,
         appName,
@@ -72,6 +73,13 @@ export async function buildServiceWorker({ appRoot, appId, appName, basePathVari
     for (const { path, reason } of skipped) {
         console.log(`  not precached: ${path} (${reason})`);
     }
+    for (const { path, catalog } of files) {
+        if (!catalog || catalog.alone) continue;
+        console.warn(
+            `⚠ ${path} holds the ${catalog.language} catalog together with other code, so every visitor downloads it. ` +
+                `A catalog belongs in a chunk of its own: check who imports the file apart from src/locales/index.ts.`,
+        );
+    }
 }
 
 /**
@@ -86,10 +94,11 @@ function parentOf(dirent) {
 }
 
 /**
- * Every file under `dir`, with its path relative to out/, its size and a hash of its content.
+ * Every file under `dir`, with its path relative to out/, its size, a hash of its content and, for a
+ * script, the language catalog in it.
  *
  * @param {string} dir
- * @returns {Promise<{ path: string; size: number; hash: string }[]>}
+ * @returns {Promise<import("./precache.js").ExportedFile[]>}
  */
 async function exportedFiles(dir) {
     const dirents = await readdir(dir, { recursive: true, withFileTypes: true });
@@ -104,6 +113,7 @@ async function exportedFiles(dir) {
                 path: relative(dir, absolute).split(sep).join("/"),
                 size: content.byteLength,
                 hash: createHash("sha256").update(content).digest("hex"),
+                catalog: absolute.endsWith(".js") ? catalogIn(content.toString("utf8")) : undefined,
             };
         }),
     );

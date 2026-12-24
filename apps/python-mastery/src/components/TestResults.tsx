@@ -5,10 +5,16 @@ import { Check, EyeOff, X } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { ErrorReport, errorText } from "./Console";
+import { ErrorReport, errorHint, errorText } from "./Console";
+import { Inline } from "./RichText";
 
 /** Set-up code up to this many lines is shown in full; longer code folds away behind a summary. */
 const SETUP_INLINE_LINES = 4;
+
+/** The two columns of a test: its label, and code or output in the console's type. */
+const LABEL =
+    "text-gm-ink-dim w-24 shrink-0 [font-family:var(--font-code)] [overflow-wrap:anywhere] rtl:[font-family:var(--font-sans)]";
+const VALUE = "min-w-0 [font-family:var(--font-code)] [overflow-wrap:anywhere]";
 
 /** What one visible test feeds in, in a line: the inputs, or the expression that is evaluated. */
 export function describeTest(test: PythonTest): string {
@@ -32,7 +38,7 @@ export function TestResults({
     grade: GradeOutcome | null;
     checking: number | null;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const results: readonly (TestResult | undefined)[] = tests.map((_, index) => grade?.tests[index]);
 
     return (
@@ -56,7 +62,9 @@ export function TestResults({
                                 key={index}
                                 className="border-gm-coral-edge bg-gm-night text-gm-ink flex items-start gap-2 rounded-[0.6rem] border-2 px-3 py-2 text-sm">
                                 <X className="text-gm-coral mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                                {pick(rule.rule.message)}
+                                <span className="min-w-0">
+                                    <Inline text={pick(rule.rule.message)} />
+                                </span>
                             </li>
                         ))}
                 </ul>
@@ -94,7 +102,9 @@ export function TestResults({
                                     ) : hidden ? (
                                         <EyeOff className="h-3 w-3" />
                                     ) : (
-                                        <span className="text-[10px] font-bold">{index + 1}</span>
+                                        <span className="text-[10px] font-bold">
+                                            {(index + 1).toLocaleString(language)}
+                                        </span>
                                     )}
                                 </span>
                                 <span className="text-gm-ink font-semibold">
@@ -111,18 +121,20 @@ export function TestResults({
                                 </span>
                             </div>
                             {!hidden && (
-                                <dl className="mt-2 grid gap-1 [font-family:var(--font-code)] text-xs">
+                                <dl className="mt-2 grid gap-1 text-xs">
                                     {test.setup && (
                                         <div className="flex gap-2">
-                                            <dt className="text-gm-ink-dim w-20 shrink-0">{t("tests.given")}</dt>
-                                            <dd className="text-gm-ink min-w-0 flex-1">
+                                            <dt className={LABEL}>{t("tests.given")}</dt>
+                                            <dd className={`${VALUE} text-gm-ink flex-1`}>
                                                 {test.setup.split("\n").length <= SETUP_INLINE_LINES ? (
-                                                    <pre className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                                                    <pre className="w-fit max-w-full [overflow-wrap:anywhere] whitespace-pre-wrap">
                                                         {test.setup}
                                                     </pre>
                                                 ) : (
                                                     <details>
-                                                        <summary className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer focus-visible:outline-2">
+                                                        <summary
+                                                            dir="auto"
+                                                            className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer focus-visible:outline-2">
                                                             {t("tests.givenCode", {
                                                                 lines: test.setup.split("\n").length,
                                                             })}
@@ -137,28 +149,27 @@ export function TestResults({
                                     )}
                                     {describeTest(test) !== "" && (
                                         <div className="flex gap-2">
-                                            <dt className="text-gm-ink-dim w-20 shrink-0">
+                                            <dt className={LABEL}>
                                                 {test.call !== undefined ? t("tests.call") : t("tests.input")}
                                             </dt>
-                                            <dd className="text-gm-ink min-w-0 [overflow-wrap:anywhere]">
-                                                {describeTest(test)}
-                                            </dd>
+                                            <dd className={`${VALUE} text-gm-ink`}>{describeTest(test)}</dd>
                                         </div>
                                     )}
                                     {result && (
                                         <>
-                                            <div className="flex gap-2">
-                                                <dt className="text-gm-ink-dim w-20 shrink-0">{t("tests.expected")}</dt>
-                                                <dd className="text-gm-lime min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
-                                                    {result.expected === "" ? t("tests.nothing") : result.expected}
-                                                </dd>
-                                            </div>
+                                            {/* A skipped test carries no expected value: an empty one would read as "nothing". */}
+                                            {!result.skipped && (
+                                                <div className="flex gap-2">
+                                                    <dt className={LABEL}>{t("tests.expected")}</dt>
+                                                    <dd className={`${VALUE} text-gm-lime whitespace-pre-wrap`}>
+                                                        {result.expected === "" ? t("tests.nothing") : result.expected}
+                                                    </dd>
+                                                </div>
+                                            )}
                                             {!result.passed && (
                                                 <div className="flex gap-2">
-                                                    <dt className="text-gm-ink-dim w-20 shrink-0">
-                                                        {t("tests.actual")}
-                                                    </dt>
-                                                    <dd className="text-gm-coral min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                                                    <dt className={LABEL}>{t("tests.actual")}</dt>
+                                                    <dd className={`${VALUE} text-gm-coral whitespace-pre-wrap`}>
                                                         {result.skipped ? (
                                                             t("tests.skipped")
                                                         ) : result.timedOut ? (
@@ -189,9 +200,12 @@ export function TestResults({
                                         : result.timedOut
                                           ? t("console.timedOut")
                                           : result.error
-                                            ? `${errorText(result.error, result.error.line ? t("console.line", { line: result.error.line }) : "")}${
-                                                  result.error.type === "EOFError" ? ` ${t("tests.eofHint")}` : ""
-                                              }`
+                                            ? [
+                                                  errorText(result.error, t, language),
+                                                  errorHint(result.error, t, t("tests.eofHint")),
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(" ")
                                             : result.truncated
                                               ? t("console.truncated")
                                               : t("tests.hiddenFailed")}

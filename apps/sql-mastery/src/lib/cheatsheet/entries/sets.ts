@@ -22,7 +22,7 @@ export const SETS: CheatEntry[] = [
         example: `${GAMES}\nUNION\n${CHEAP}\nORDER BY name;`,
         visual: { kind: "set", op: "union" },
         related: ["union-all", "intersect", "except"],
-        terms: ["vereinigung", "union", "stapeln", "kombinieren", "combine"],
+        terms: ["vereinigung", "union", "stapeln", "kombinieren", "combine", "união"],
     },
     {
         id: "union-all",

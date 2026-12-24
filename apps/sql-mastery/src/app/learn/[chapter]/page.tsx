@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { LearnChapter } from "~/components/learn/LearnChapter";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { CHAPTER_SLUGS, isChapterSlug } from "~/lib/learn/chapters";
 import { en } from "~/translations/en";
 
@@ -28,5 +29,10 @@ export async function generateMetadata({ params }: ChapterPageProps): Promise<Me
 export default async function ChapterPage({ params }: ChapterPageProps) {
     const { chapter } = await params;
     if (!isChapterSlug(chapter)) notFound();
-    return <LearnChapter slug={chapter} />;
+    return (
+        <>
+            <PageTitle id={`learn.chapter.${chapter}.title`} />
+            <LearnChapter slug={chapter} />
+        </>
+    );
 }

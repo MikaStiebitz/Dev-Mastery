@@ -2,21 +2,23 @@
 
 import { achievementStates } from "@mastery/app/achievements";
 import { certificates, type CourseCertificate } from "@mastery/app/certificate";
-import { Award, Lock, Printer, Share2, Trophy } from "lucide-react";
+import { withoutMarks } from "@mastery/i18n/bidi";
+import { Award, Check, Lock, Printer, Share2, Trophy } from "lucide-react";
+import { useState } from "react";
 
 import { terminalApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
-import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
 import { useProgress } from "~/lib/progress";
 
 function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
     const { t, pick, language } = useI18n();
+    const [copied, setCopied] = useState(false);
     const course = terminalApp.courses.find(entry => entry.id === certificate.course);
     if (!course) return null;
     const title = pick(course.title);
     const date = new Date(certificate.earnedAt).toLocaleDateString(language, { year: "numeric", month: "long", day: "numeric" });
-    const text = t("certificates.shareText", { course: title });
+    const text = withoutMarks(t("certificates.shareText", { course: title }));
 
     async function share() {
         if (navigator.share) {
@@ -26,7 +28,13 @@ function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
                 /* the learner closed the sheet */
             }
         } else {
-            await navigator.clipboard?.writeText(`${text} ${window.location.href}`);
+            try {
+                await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
+            } catch {
+                /* the browser refused the clipboard */
+            }
         }
     }
 
@@ -34,16 +42,13 @@ function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
         <article className="certificate border-gm-gold-edge bg-gm-panel relative overflow-hidden rounded-[1.25rem] border-4 p-6 text-center sm:p-8" aria-label={`${t("certificates.of")}: ${title}`}>
             <Award className="text-gm-gold mx-auto h-10 w-10" aria-hidden="true" />
             <p className="text-gm-ink-dim mt-2 text-xs font-bold tracking-widest uppercase">{t("certificates.of")}</p>
-            <h3 className="font-display text-gm-ink mt-1 text-2xl">Terminal Mastery</h3>
+            <h3 lang="en" className="font-display text-gm-ink mt-1 text-2xl">Terminal Mastery</h3>
             <p className="text-gm-ink-soft mt-3">{t("certificates.awarded", { course: title })}</p>
-            <div className="mt-3 flex items-center justify-center gap-2">
-                <StarRow stars={3} label="" className="hidden" />
-                <span className="text-gm-gold text-sm font-semibold">
-                    {certificate.examPercent !== null
-                        ? t("certificates.score", { percent: certificate.examPercent, stars: certificate.stars, max: certificate.maxStars })
-                        : `${certificate.stars} / ${certificate.maxStars}`}
-                </span>
-            </div>
+            <p className="text-gm-gold mt-3 text-sm font-semibold">
+                {certificate.examPercent !== null
+                    ? t("certificates.score", { percent: certificate.examPercent, stars: certificate.stars, max: certificate.maxStars })
+                    : t("certificates.stars", { stars: certificate.stars, max: certificate.maxStars })}
+            </p>
             <p className="text-gm-ink-dim mt-1 text-sm">{date}</p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 print:hidden">
                 <button type="button" onClick={() => window.print()} className="btn-arcade btn-arcade-night btn-arcade-sm">
@@ -51,8 +56,8 @@ function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
                     {t("certificates.print")}
                 </button>
                 <button type="button" onClick={() => void share()} className="btn-arcade btn-arcade-grape btn-arcade-sm">
-                    <Share2 className="h-4 w-4" aria-hidden="true" />
-                    {t("certificates.share")}
+                    {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+                    {copied ? t("cheat.copied") : t("certificates.share")}
                 </button>
             </div>
         </article>

@@ -17,7 +17,7 @@ import { ExploreView, FigureView } from "~/components/math/FigureView";
 import { Tex } from "~/components/math/Tex";
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import type { Guide, LessonBlock, Level } from "~/content/types";
+import { isLocalized, type Guide, type LessonBlock, type Level } from "~/content/types";
 
 import { QuickCheckView, SimView, StepExample } from "./Interactive";
 import { LabView } from "./LabView";
@@ -80,35 +80,42 @@ export function LessonBlocks({ blocks }: { blocks: readonly LessonBlock[] }) {
                         return <SimView key={index} sim={block.sim} />;
                     case "check":
                         return <QuickCheckView key={index} check={block.check} />;
-                    case "table":
+                    case "table": {
+                        // A table headed by formulas is maths and keeps its order, also where it scrolls; one headed by
+                        // words follows the page.
+                        const dir = block.ltr || !block.head.some(isLocalized) ? "ltr" : undefined;
                         return (
-                            <figure key={index} className="overflow-x-auto">
-                                <table className="border-gm-line mx-auto border-collapse border-2 text-sm">
-                                    <thead>
-                                        <tr>
-                                            {block.head.map((cell, cellIndex) => (
-                                                <th
-                                                    key={cellIndex}
-                                                    className="bg-gm-deep text-gm-ink border-gm-line border px-3 py-1.5 font-semibold">
-                                                    <RichText text={pick(cell)} />
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {block.rows.map((row, rowIndex) => (
-                                            <tr key={rowIndex}>
-                                                {row.map((cell, cellIndex) => (
-                                                    <td
+                            <figure key={index}>
+                                <div dir={dir} className="overflow-x-auto">
+                                    <table
+                                        dir={dir}
+                                        className="border-gm-line mx-auto border-collapse border-2 text-sm">
+                                        <thead>
+                                            <tr>
+                                                {block.head.map((cell, cellIndex) => (
+                                                    <th
                                                         key={cellIndex}
-                                                        className="text-gm-ink-soft border-gm-line border px-3 py-1.5 text-center">
+                                                        className="bg-gm-deep text-gm-ink border-gm-line border px-2 py-1.5 font-semibold sm:px-3">
                                                         <RichText text={pick(cell)} />
-                                                    </td>
+                                                    </th>
                                                 ))}
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            {block.rows.map((row, rowIndex) => (
+                                                <tr key={rowIndex}>
+                                                    {row.map((cell, cellIndex) => (
+                                                        <td
+                                                            key={cellIndex}
+                                                            className="text-gm-ink-soft border-gm-line border px-2 py-1.5 text-center sm:px-3">
+                                                            <RichText text={pick(cell)} />
+                                                        </td>
+                                                    ))}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                                 {block.caption && (
                                     <figcaption className="text-gm-ink-dim mt-1 text-center text-sm">
                                         <RichText text={pick(block.caption)} />
@@ -116,6 +123,7 @@ export function LessonBlocks({ blocks }: { blocks: readonly LessonBlock[] }) {
                                 )}
                             </figure>
                         );
+                    }
                 }
             })}
         </div>
@@ -157,7 +165,7 @@ const SECTION_ICON: Record<SectionId, LucideIcon> = {
  * A row of links on top jumps to each part.
  */
 export function LessonView({ level }: { level: Level }) {
-    const { t, pick } = useI18n();
+    const { t, pick, count } = useI18n();
     const guide = level.guide;
 
     const sections: { id: SectionId; body: ReactNode }[] = [];
@@ -245,7 +253,7 @@ export function LessonView({ level }: { level: Level }) {
                                 key={id}
                                 href={`#${id}`}
                                 className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                <span className="text-gm-ink-dim text-xs tabular-nums">{index + 1}</span>
+                                <span className="text-gm-ink-dim text-xs tabular-nums">{count(index + 1)}</span>
                                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t(`lesson.section.${id}`)}
                             </a>

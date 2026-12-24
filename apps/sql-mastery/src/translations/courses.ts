@@ -5,7 +5,6 @@
 export const coursesEn = {
     "courses.nav": "Courses",
     "courses.switcher": "Courses",
-    "courses.number": "Course {number}",
     "courses.levels": "{count} levels",
     "courses.progress": "{done} of {total} done",
     "courses.complete": "Course complete",
@@ -42,7 +41,6 @@ export type CoursesKey = keyof typeof coursesEn;
 export const coursesDe: Record<CoursesKey, string> = {
     "courses.nav": "Kurse",
     "courses.switcher": "Kurse",
-    "courses.number": "Kurs {number}",
     "courses.levels": "{count} Level",
     "courses.progress": "{done} von {total} geschafft",
     "courses.complete": "Kurs abgeschlossen",

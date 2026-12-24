@@ -1,30 +1,45 @@
-import { describe, expect, it } from "vitest";
+import { quizBankProblems } from "@mastery/app/quiz";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, same, type Localized } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
     ALL_LEVELS,
     CORE_COURSE_IDS,
     COURSES,
     EXAM_QUESTIONS,
+    findLevelContent,
     type Exercise,
     type Question,
     type Rule,
 } from "~/content";
+import { AGENTIC_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { assemble, validateBuilder, type Picks } from "~/lib/builders";
-import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, riskIds, shuffled } from "~/lib/exercises";
+import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, orderPlaced, riskIds, shuffled } from "~/lib/exercises";
+import { LANGUAGES } from "~/lib/languages";
 import { gradeRewrite, ruleMet } from "~/lib/rubric";
+import { catalogs } from "~/locales";
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
-/** Every `{ en, de }` pair found anywhere in a value, with where it was found. */
-function localizedTexts(value: unknown, path = "content"): { path: string; en: unknown; de: unknown }[] {
+/** What a learner reads has to work in every language, also in those that come from a catalog. */
+const CODES = LANGUAGES.map(({ code }) => code);
+beforeAll(() => loadCatalogs(catalogs));
+
+/** Every text found anywhere in a value, with where it was found. */
+function localizedTexts(value: unknown, path = "content"): { path: string; text: Localized }[] {
     if (typeof value !== "object" || value === null) return [];
-    const record = value as Record<string, unknown>;
-    if ("en" in record || "de" in record) {
-        if (Object.keys(record).every(key => key === "en" || key === "de")) {
-            return [{ path, en: record.en, de: record.de }];
-        }
+    if ("en" in value || "de" in value) return [{ path, text: value as Localized }];
+    return Object.entries(value).flatMap(([key, inner]) => localizedTexts(inner, `${path}.${key}`));
+}
+
+/** Texts a learner has to tell apart: none is empty, and no two read the same. */
+function checkDistinct(texts: readonly Localized[], where: string) {
+    for (const language of CODES) {
+        const shown = texts.map(text => localize(text, language).trim());
+        expect(shown, `${where} (${language}): a text is empty`).not.toContain("");
+        expect(new Set(shown).size, `${where} (${language}): ${shown.join(" | ")}`).toBe(shown.length);
     }
-    return Object.entries(record).flatMap(([key, inner]) => localizedTexts(inner, `${path}.${key}`));
 }
 
 function stringsOf(value: unknown): string[] {
@@ -41,10 +56,15 @@ function checkQuestion(question: Question, where: string) {
     if (question.multiple) expect(right, `${where}: multiple needs 2+ correct`).toBeGreaterThanOrEqual(2);
     else expect(right, `${where}: exactly one correct`).toBe(1);
     expect(right, `${where}: not everything is correct`).toBeLessThan(question.choices.length);
+    checkDistinct(
+        question.choices.map(choice => choice.text),
+        where,
+    );
 }
 
 function checkRule(rule: Rule, where: string) {
     if (rule.kind === "regex") expect(() => new RegExp(rule.pattern, rule.flags ?? "i"), where).not.toThrow();
+    if (rule.kind === "matches") expect(rule.patterns.length, where).toBeGreaterThanOrEqual(rule.min);
     if (rule.kind === "and" || rule.kind === "or") rule.rules.forEach((inner, i) => checkRule(inner, `${where}.${i}`));
     if (rule.kind === "not") checkRule(rule.rule, where);
     if (rule.kind === "any" || rule.kind === "count") {
@@ -63,11 +83,11 @@ function checkExercise(exercise: Exercise, where: string) {
             );
             exercise.checks.forEach(check => checkRule(check.rule, `${where}.${check.id}`));
             expect(exercise.selfCheck.length, `${where}: self-check`).toBeGreaterThanOrEqual(1);
-            for (const language of ["en", "de"] as const) {
-                const model = gradeRewrite(exercise, exercise.model[language]);
+            for (const language of CODES) {
+                const model = gradeRewrite(exercise, localize(exercise.model, language));
                 const missing = model.results.filter(result => !result.met).map(result => result.check.id);
                 expect(missing, `${where}: the ${language} model answer passes every check`).toEqual([]);
-                const weak = gradeRewrite(exercise, exercise.weak[language]);
+                const weak = gradeRewrite(exercise, localize(exercise.weak, language));
                 expect(weak.passed, `${where}: the ${language} weak prompt must fail`).toBe(false);
                 expect(
                     weak.met,
@@ -97,6 +117,10 @@ function checkExercise(exercise: Exercise, where: string) {
                     `${where}.${slot.id}: at least one wrong option`,
                 ).toBeGreaterThanOrEqual(1);
                 correct[slot.id] = ok[0]!.id;
+                checkDistinct(
+                    slot.options.map(option => option.label ?? same(option.text)),
+                    `${where}.${slot.id}`,
+                );
             }
             // Every combination of ok options is a valid file.
             for (const slot of exercise.slots) {
@@ -138,14 +162,26 @@ function checkExercise(exercise: Exercise, where: string) {
             expect(new Set(ids).size, where).toBe(ids.length);
             expect(orderCorrect(exercise, ids), where).toBe(true);
             expect(orderCorrect(exercise, shuffled(ids, where)), `${where}: the shuffle is not solved`).toBe(false);
+            for (const group of exercise.anyOrder ?? []) {
+                const places = group.map(id => ids.indexOf(id)).sort((a, b) => a - b);
+                expect(places[0], `${where}: the group's ids exist`).toBeGreaterThanOrEqual(0);
+                expect(places.at(-1)! - places[0]!, `${where}: the group stands together`).toBe(group.length - 1);
+            }
+            checkDistinct(
+                exercise.items.map(item => item.text),
+                where,
+            );
             break;
         }
         case "match": {
             expect(exercise.pairs.length, `${where}: 4 to 6 pairs`).toBeGreaterThanOrEqual(4);
             expect(exercise.pairs.length, `${where}: 4 to 6 pairs`).toBeLessThanOrEqual(6);
-            expect(new Set(exercise.pairs.map(pair => pair.right.en)).size, `${where}: right sides differ`).toBe(
-                exercise.pairs.length,
-            );
+            for (const side of ["left", "right"] as const) {
+                checkDistinct(
+                    exercise.pairs.map(pair => pair[side]),
+                    `${where}.${side}`,
+                );
+            }
             expect(
                 matchCorrect(exercise, Object.fromEntries(exercise.pairs.map(pair => [pair.id, pair.id]))),
                 where,
@@ -165,11 +201,14 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
     it("has de and en for every string, and no untranslated copies of prose", () => {
         const texts = localizedTexts(course);
         expect(texts.length).toBeGreaterThan(50);
-        for (const text of texts) {
-            expect(typeof text.en === "string" && text.en.trim().length > 0, `${text.path}.en`).toBe(true);
-            expect(typeof text.de === "string" && text.de.trim().length > 0, `${text.path}.de`).toBe(true);
-            if (typeof text.en === "string" && text.en.length > 60) {
-                expect(text.de, `${text.path}: German is a copy of the English`).not.toBe(text.en);
+        for (const { path, text } of texts) {
+            expect(typeof text.en === "string" && text.en.trim().length > 0, `${path}.en`).toBe(true);
+            expect(typeof text.de === "string" && text.de.trim().length > 0, `${path}.de`).toBe(true);
+            if (text.en.length > 60 && !text.same) {
+                expect(text.de, `${path}: German is a copy of the English`).not.toBe(text.en);
+            }
+            for (const language of CODES) {
+                expect(localize(text, language).trim().length, `${path} (${language})`).toBeGreaterThan(0);
             }
         }
     });
@@ -220,6 +259,47 @@ describe("across the app", () => {
     it("never repeats a level id between courses", () => {
         const ids = ALL_LEVELS.map(entry => entry.level.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(AGENTIC_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
+    });
+
+    it("takes steps that need no order among themselves in either order, and nothing else", () => {
+        const order = (id: string) => {
+            const level = findLevelContent(id)?.level;
+            if (level?.kind !== "exercise" || level.exercise.kind !== "order") throw new Error(id);
+            return level.exercise;
+        };
+        const agents = order("multi-agent-order");
+        const swapped = ["decompose", "worktrees", "briefs", "parallel", "review", "integrate", "full-tests"];
+        expect(orderCorrect(agents, swapped)).toBe(true);
+        expect(orderPlaced(agents, swapped)).toBe(7);
+        const early = ["decompose", "briefs", "parallel", "worktrees", "review", "integrate", "full-tests"];
+        expect(orderCorrect(agents, early)).toBe(false);
+        expect(orderPlaced(agents, early)).toBe(5);
+        expect(
+            orderCorrect(
+                agents,
+                agents.items.map(() => "briefs"),
+            ),
+        ).toBe(false);
+
+        const loop = order("order-prompting-loop");
+        expect(orderCorrect(loop, ["goal", "format", "context", "run", "check", "refine", "save"])).toBe(true);
+        expect(orderCorrect(loop, ["context", "goal", "format", "run", "check", "refine", "save"])).toBe(false);
+
+        // The page shuffles by the level's id: neither level opens with a right order.
+        for (const [id, exercise] of [
+            ["multi-agent-order", agents],
+            ["order-prompting-loop", loop],
+        ] as const) {
+            const start = shuffled(
+                exercise.items.map(item => item.id),
+                id,
+            );
+            expect(orderCorrect(exercise, start), id).toBe(false);
+        }
     });
 
     it("has the courses in their permanent order", () => {

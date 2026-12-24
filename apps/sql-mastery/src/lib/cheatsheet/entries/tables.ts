@@ -31,7 +31,7 @@ export const TABLES: CheatEntry[] = [
             en: "SQLite knows five storage types: integer, real, text, blob and NULL.",
             de: "SQLite kennt fünf Speicherarten: Ganzzahl, Kommazahl, Text, Blob und NULL.",
         },
-        syntax: "{column} INTEGER  -- 42\n{column} REAL     -- 29.99\n{column} TEXT     -- 'Berlin', '2026-03-02'\n{column} BLOB     -- raw bytes",
+        syntax: "{column} INTEGER  -- 42\n{column} REAL     -- 29.99\n{column} TEXT     -- 'Berlin', '2026-03-02'\n{column} BLOB     -- {note.bytes}",
         explain: {
             en: "A column's type is only a preference: SQLite converts where it can (`'5'` into an `INTEGER` column becomes 5) and otherwise stores what it gets. Names like `VARCHAR(50)` or `DECIMAL` are accepted and mapped to these. Dates are `TEXT`, booleans are `INTEGER` 0 and 1.",
             de: "Der Typ einer Spalte ist nur ein Wunsch: SQLite wandelt um, wo es geht (`'5'` in einer `INTEGER`-Spalte wird 5), und speichert sonst, was kommt. Namen wie `VARCHAR(50)` oder `DECIMAL` werden akzeptiert und auf diese abgebildet. Daten sind `TEXT`, Wahrheitswerte `INTEGER` 0 und 1.",
@@ -177,7 +177,7 @@ export const TABLES: CheatEntry[] = [
             "CREATE VIEW order_overview AS\nSELECT o.id, o.ordered_at, o.status, c.name AS customer\nFROM orders AS o\nJOIN customers AS c ON c.id = o.customer_id;\n\nSELECT * FROM order_overview WHERE status = 'pending';",
         writes: true,
         related: ["with", "create-table-as"],
-        terms: ["view", "sicht", "ansicht", "gespeicherte abfrage", "saved query", "virtuelle tabelle"],
+        terms: ["view", "sicht", "ansicht", "gespeicherte abfrage", "saved query", "virtuelle tabelle", "görünüm"],
     },
     {
         id: "create-trigger",

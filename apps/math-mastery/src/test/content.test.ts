@@ -1,36 +1,36 @@
 // @vitest-environment node
-import katex from "katex";
-import { describe, expect, it } from "vitest";
+import { quizBankProblems } from "@mastery/app/quiz";
+import { usesDecimalComma } from "@mastery/i18n/numbers";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { textIn } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { mathApp } from "~/app.config";
-import { localizeTex } from "~/components/math/Tex";
 import { ALL_LEVELS, COURSES } from "~/content/courses";
+import { MATH_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { isGenerator, isLocalized, type LessonBlock, type Task, type Text } from "~/content/types";
-import { emptyAnswer, fieldValue, formatNumber, gradeTask, sameFunction, solutionOf } from "~/lib/check";
+import {
+    emptyAnswer,
+    fieldValue,
+    formatNumber,
+    gradeTask,
+    localAnswer,
+    readCoordinate,
+    sameFunction,
+    solutionOf,
+    type Answer,
+} from "~/lib/check";
+import type { Language } from "~/lib/languages";
 import { evaluate, parse } from "~/lib/math/expr";
 import { resolveTask } from "~/lib/tasks";
+import { catalogs } from "~/locales";
+
+import { CODES, expectFormulas, expectSharedTex, shown, typedIn } from "./texts";
 
 /** How often every generator runs: enough to hit its edge cases, fast enough for CI. */
 const SEEDS = Number(process.env.MATH_SEEDS ?? 120);
 
-/** Every `$…$` of a text, with the German decimal comma applied as the app does. */
-function formulas(text: string): string[] {
-    return [...text.matchAll(/(?<!\\)\$([^$]+?)(?<!\\)\$/g)].map(match => match[1]!);
-}
-
-function assertTex(tex: string, where: string) {
-    const german = localizeTex(tex, "de");
-    if (/\\gcd|\\operatorname\{lcm\}|\\text\{ of \}|\\text\{(opposite|adjacent|hypotenuse|distance)\}/.test(german)) {
-        throw new Error(`${where}: English words left in the German formula "${tex}"`);
-    }
-    for (const variant of [tex, german]) {
-        try {
-            katex.renderToString(variant, { throwOnError: true, strict: "ignore" });
-        } catch (error) {
-            throw new Error(`${where}: KaTeX cannot render "${variant}": ${(error as Error).message}`);
-        }
-    }
-}
+beforeAll(() => loadCatalogs(catalogs));
 
 function texts(task: Task): { text: Text; where: string }[] {
     const list: { text: Text; where: string }[] = [
@@ -45,18 +45,55 @@ function texts(task: Task): { text: Text; where: string }[] {
         });
     }
     if (task.kind === "number")
-        task.fields.forEach((field, index) => field.label && list.push({ text: field.label, where: `label ${index}` }));
+        task.fields.forEach((field, index) => {
+            if (!field.label) return;
+            list.push({ text: field.label, where: `label ${index}` });
+            // "max" is "maks" in Turkish: a word outside a formula is written with L.
+            if (!isLocalized(field.label))
+                expect(field.label.replace(/\$[^$]*\$/g, ""), "a word nobody can translate").not.toMatch(/\p{L}{2}/u);
+        });
+    if (task.kind === "expr" && task.label) list.push({ text: task.label, where: "label" });
     return list;
 }
 
-function checkTexts(task: Task, where: string) {
-    for (const { text, where: part } of texts(task)) {
-        const variants = isLocalized(text) ? [text.en, text.de] : [text];
-        for (const value of variants) {
-            expect(value.trim(), `${where} ${part} is empty`).not.toBe("");
-            expect(value, `${where} ${part}`).not.toMatch(/undefined|NaN|Infinity|\[object/);
-            for (const tex of formulas(value)) assertTex(tex, `${where} ${part}`);
-        }
+function checkText(text: Text, where: string) {
+    for (const language of CODES) {
+        const value = textIn(text, language);
+        expect(value.trim(), `${where} is empty (${language})`).not.toBe("");
+        expect(value, `${where} (${language})`).not.toMatch(/undefined|NaN|Infinity|\[object|⟦/);
+        // Outside $…$, `code` and **bold** nothing is set: a single * or T_2 would stand there as typed.
+        const bare = value.replace(/(?<!\\)\$[^$]+?(?<!\\)\$|`[^`]+`|\*\*[^*]+\*\*/g, "");
+        expect(bare, `${where} (${language}): markup nobody sets`).not.toMatch(/[*_]/);
+    }
+    expectFormulas(text, where);
+}
+
+/** The model answer as a learner would type it in a language. With a comma it is what "Show the solution" writes. */
+function typedAnswer(answer: Answer, language: Language): Answer {
+    if (usesDecimalComma(language)) return localAnswer(answer, language);
+    switch (answer.kind) {
+        case "number":
+            return { ...answer, values: answer.values.map(value => typedIn(value, language)) };
+        case "expr":
+        case "set":
+            return { ...answer, value: typedIn(answer.value, language) };
+        default:
+            return answer;
+    }
+}
+
+/** Numbers as many in Iran write them, with "۲/۵" for 2.5. */
+const withSlash = (value: string) => typedIn(value, "fa").replaceAll("٫", "/");
+
+function slashedAnswer(answer: Answer): Answer {
+    switch (answer.kind) {
+        case "number":
+            return { ...answer, values: answer.values.map(withSlash) };
+        case "expr":
+        case "set":
+            return { ...answer, value: withSlash(answer.value) };
+        default:
+            return answer;
     }
 }
 
@@ -87,8 +124,13 @@ function wellFormed(task: Task, where: string) {
         case "choice": {
             expect(task.options.length, `${where} options`).toBeGreaterThanOrEqual(2);
             expect(task.options.filter(option => option.correct).length, `${where} exactly one correct option`).toBe(1);
-            const labels = task.options.map(option => JSON.stringify(option.label));
-            expect(new Set(labels).size, `${where} distinct options: ${labels.join(" | ")}`).toBe(labels.length);
+            // Two options may differ in English and read the same in another language.
+            for (const language of CODES) {
+                const labels = task.options.map(option => shown(option.label, language));
+                expect(new Set(labels).size, `${where} distinct options (${language}): ${labels.join(" | ")}`).toBe(
+                    labels.length,
+                );
+            }
             break;
         }
         case "number":
@@ -191,6 +233,10 @@ describe("the course content", () => {
         }
     });
 
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(MATH_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
+    });
+
     it("gives every level a lesson and four to six tasks, with unique ids", () => {
         const levelIds = new Set<string>();
         for (const { level } of ALL_LEVELS) {
@@ -205,43 +251,61 @@ describe("the course content", () => {
         }
     });
 
-    it("writes every lesson in both languages, with formulas KaTeX can render", () => {
-        const check = (text: { en: string; de: string }, where: string) => {
-            expect(text.en.trim(), `${where} en`).not.toBe("");
-            expect(text.de.trim(), `${where} de`).not.toBe("");
-            for (const value of [text.en, text.de]) for (const tex of formulas(value)) assertTex(tex, where);
-        };
+    it("writes every lesson in every language, with formulas KaTeX can render", () => {
         for (const { level } of ALL_LEVELS) {
-            check(level.title, `${level.id} title`);
-            check(level.summary, `${level.id} summary`);
+            checkText(level.title, `${level.id} title`);
+            checkText(level.summary, `${level.id} summary`);
             level.lesson.forEach((block: LessonBlock, index) => {
                 const where = `${level.id} lesson ${index}`;
                 switch (block.type) {
                     case "text":
                     case "note":
-                        check(block.text, where);
+                        checkText(block.text, where);
                         break;
                     case "math":
                         for (const line of typeof block.tex === "string" ? [block.tex] : block.tex)
-                            assertTex(line, where);
-                        if (block.caption) check(block.caption, where);
+                            expectSharedTex(line, where);
+                        if (block.caption) checkText(block.caption, where);
                         break;
                     case "example":
-                        check(block.title, where);
-                        block.steps.forEach(step => check(step, where));
+                        checkText(block.title, where);
+                        block.steps.forEach(step => checkText(step, where));
                         break;
                     case "table":
                         for (const cell of [...block.head, ...block.rows.flat()]) {
-                            if (isLocalized(cell)) check(cell, where);
-                            else for (const tex of formulas(cell)) assertTex(tex, where);
+                            if (cell !== "") checkText(cell, where);
                         }
                         break;
                     case "figure":
                     case "explore":
-                        if (block.caption) check(block.caption, where);
+                        if (block.caption) checkText(block.caption, where);
                         break;
                 }
             });
+        }
+    });
+
+    it("draws no numbers that empty a task or give its answer away", () => {
+        const never: readonly [level: string, task: string, prompt: RegExp][] = [
+            // 4^(2/2) has the exponent 1
+            ["powers-roots", "fractional-exponent", /\\frac\{(\d)\}\{\1\}/],
+            // the example in the task is sqrt(13)
+            ["pythagoras", "exact", /\$2\$ and \$3\$|\$3\$ and \$2\$/],
+            // "the side a" and "the other side" are two sides
+            ["similarity", "scale", /sides \$(\d+)\$ cm and \$\1\$ cm/],
+            // "1 of 20 pupils have"
+            ["percent", "rate", /^1 of /],
+            // "0.5, 0.3, 0.2" cannot be read where the decimal sign is a comma
+            ["expected-value", "expected", /\d\.\d+, /],
+        ];
+        for (const [levelId, taskId, prompt] of never) {
+            const level = ALL_LEVELS.find(entry => entry.level.id === levelId)?.level;
+            const source = level?.tasks.find(task => task.id === taskId);
+            expect(source, `${levelId}/${taskId}`).toBeDefined();
+            for (let seed = 1; seed <= SEEDS; seed += 1) {
+                const task = resolveTask(source!, seed * 7919, levelId);
+                expect(textIn(task.prompt, "en"), `${levelId}/${taskId} seed ${seed}`).not.toMatch(prompt);
+            }
         }
     });
 
@@ -253,13 +317,31 @@ describe("the course content", () => {
                     for (let seed = 1; seed <= runs; seed += 1) {
                         const task = resolveTask(source, seed * 7919, level.id);
                         const where = `${level.id}/${source.id} seed ${seed}`;
-                        checkTexts(task, where);
+                        for (const { text, where: part } of texts(task)) checkText(text, `${where} ${part}`);
                         wellFormed(task, where);
                         const grade = gradeTask(task, solutionOf(task));
                         expect(
                             grade.correct,
                             `${where}: the model answer is rejected (${grade.reason ?? "wrong"}) ${JSON.stringify(solutionOf(task))}`,
                         ).toBe(true);
+                        for (const language of CODES) {
+                            const typed = typedAnswer(solutionOf(task), language);
+                            expect(
+                                gradeTask(task, typed).correct,
+                                `${where}: the answer as typed in ${language} is rejected ${JSON.stringify(typed)}`,
+                            ).toBe(true);
+                        }
+                        const slashed = slashedAnswer(solutionOf(task));
+                        expect(
+                            gradeTask(task, slashed).correct,
+                            `${where}: the answer with a Persian slash is rejected ${JSON.stringify(slashed)}`,
+                        ).toBe(true);
+                        if (task.kind === "points" && slashed.kind === "points")
+                            for (const value of slashed.points.flat())
+                                expect(
+                                    readCoordinate(withSlash(formatNumber(value)), task.snap ?? 1),
+                                    `${where}: the coordinate ${withSlash(formatNumber(value))}`,
+                                ).toBeCloseTo(value, 9);
                         const miss = nearMiss(task);
                         if (miss)
                             expect(

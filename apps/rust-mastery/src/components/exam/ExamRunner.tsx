@@ -1,6 +1,7 @@
 "use client";
 
 import { courseCertificate } from "@mastery/app";
+import { separator } from "@mastery/i18n/languages";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { RichText } from "~/components/RichText";
 import { TaskWidget } from "~/components/tasks/TaskWidget";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findCourseContent } from "~/content/courses";
-import { textIn } from "~/content/types";
+import { isLocalized, type Text } from "~/content/types";
 import { emptyAnswer, isAttempted, solutionAnswer, type Answer } from "~/lib/check";
 import { drawExam, EXAM_SIZE, gradeExam, readExamRun, writeExamRun, type ExamGrade, type ExamTask } from "~/lib/exam";
 import { recordExamOutcome, useExamResults } from "~/lib/examResults";
@@ -22,14 +23,10 @@ type Phase = "briefing" | "run" | "results";
 
 const NO_CHANGE = () => {};
 
-/** What the learner had answered, in a line of text for the review. Null where a line cannot say it. */
-function answerText(entry: ExamTask, answer: Answer | undefined, language: string): string | null {
-    const { task } = entry;
+/** What the learner had answered, for the review: a text, or code as it is ("" deletes lines). Null where a line cannot say it. */
+function answerText({ task }: ExamTask, answer: Answer | undefined): Text | null {
     if (!answer || answer.kind !== task.kind) return null;
-    if (task.kind === "choice" && answer.kind === "choice") {
-        const option = task.options[answer.index];
-        return option ? textIn(option.label, language) : null;
-    }
+    if (task.kind === "choice" && answer.kind === "choice") return task.options[answer.index]?.label ?? null;
     if (task.kind === "fix" && answer.kind === "fix") return task.options[answer.index]?.code.trim() ?? null;
     if (answer.kind === "blank") return answer.values.join("  ·  ");
     return null;
@@ -37,7 +34,7 @@ function answerText(entry: ExamTask, answer: Answer | undefined, language: strin
 
 /** The final exam of one course: briefing, the sheet (no feedback until the end), results with a review. */
 export function ExamRunner({ courseId }: { courseId: string }) {
-    const { t, plural, list, pick, language } = useI18n();
+    const { t, language, plural, list, pick } = useI18n();
     const course = findCourseContent(courseId);
     const config = rustApp.findCourse(courseId);
     const exam = rustApp.exams?.find(entry => entry.course === courseId);
@@ -140,13 +137,13 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                 {record && (
                     <p className="text-gm-ink-dim text-sm">
                         {plural("exam.best", record.attempts, { solved: record.bestSolved, total: record.total })}
-                        {record.passed ? ` · ${t("exam.passedBefore")}` : ""}
+                        {record.passed ? `${separator(language)}${t("exam.passedBefore")}` : ""}
                     </p>
                 )}
                 <div className="flex flex-wrap gap-3">
                     <button type="button" className="btn-arcade btn-arcade-lime" onClick={start}>
                         {record ? t("exam.retake") : t("exam.start")}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                     </button>
                     <Link href="/exam/" className="btn-arcade btn-arcade-night">
                         {t("exam.all")}
@@ -201,7 +198,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                         className="btn-arcade btn-arcade-night"
                         disabled={index === 0}
                         onClick={() => go(index - 1)}>
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         {t("exam.previous")}
                     </button>
                     {lastTask ? (
@@ -214,7 +211,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                     ) : (
                         <button type="button" className="btn-arcade btn-arcade-lime" onClick={() => go(index + 1)}>
                             {t("exam.next")}
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         </button>
                     )}
                     {!lastTask && answered === tasks.length && (
@@ -236,7 +233,9 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                     className={`font-display text-3xl outline-none ${grade?.passed ? "text-gm-lime" : "text-gm-coral"}`}>
                     {grade?.passed ? t("exam.result.passed") : t("exam.result.failed")}
                 </h1>
-                <p className="text-gm-ink text-5xl font-bold tabular-nums">{grade?.percent}%</p>
+                <p className="text-gm-ink text-5xl font-bold tabular-nums">
+                    {t("exam.result.percent", { percent: grade?.percent ?? 0 })}
+                </p>
                 <p className="text-gm-ink-soft text-sm">
                     {t("exam.result.score", {
                         solved: grade?.solved ?? 0,
@@ -271,7 +270,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                         const ok = grade?.correct[position] === true;
                         const given = answers[entry.id];
                         const attempted = given ? isAttempted(entry.task, given) : false;
-                        const yours = attempted ? answerText(entry, given, language) : null;
+                        const yours = attempted ? answerText(entry, given) : null;
                         const pickedLines =
                             attempted && given?.kind === "lines" ? [...given.lines].sort((a, b) => a - b) : [];
                         return (
@@ -303,8 +302,12 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                             t("exam.review.none")
                                         ) : pickedLines.length > 0 ? (
                                             plural("exam.review.lines", pickedLines.length, {
-                                                lines: list(pickedLines),
+                                                lines: list(pickedLines.map(String)),
                                             })
+                                        ) : yours === "" ? (
+                                            t("task.fix.delete")
+                                        ) : yours && isLocalized(yours) ? (
+                                            <RichText text={pick(yours)} />
                                         ) : yours ? (
                                             <code className="rs-code whitespace-pre-wrap">{yours}</code>
                                         ) : (

@@ -1,7 +1,9 @@
+import { same, type Localized } from "@mastery/i18n/text";
+
 import type { Engine, Files } from "~/content/types";
 import { SCENE } from "~/content/types";
 
-import { compileTailwind } from "./tailwind/compile";
+import { compileTailwind, TailwindError } from "./tailwind/compile";
 
 /**
  * The page the learner's code is rendered in: a sandboxed iframe's `srcdoc`.
@@ -38,7 +40,7 @@ function safeCss(css: string): string {
 export interface BuiltDocument {
     srcdoc: string;
     /** A Tailwind problem (a syntax error in the stylesheet), shown instead of the preview going blank. */
-    error: string | null;
+    error: Localized | null;
 }
 
 export async function buildDocument(engine: Engine, files: Files): Promise<BuiltDocument> {
@@ -57,12 +59,14 @@ export async function buildDocument(engine: Engine, files: Files): Promise<Built
     try {
         const css = await compileTailwind(files.html, files.css);
         return {
-            srcdoc: documentWith(`<style>${BASE}</style><style>${safeCss(css)}</style>`, files.html),
+            // The same layer here: Tailwind's own base (line height 1.5) and `@layer base { body { … } }` win over it.
+            srcdoc: documentWith(`<style>@layer fm-base{${BASE}}</style><style>${safeCss(css)}</style>`, files.html),
             error: null,
         };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { srcdoc: documentWith(`<style>${BASE}</style>`, files.html), error: message };
+        const text =
+            error instanceof TailwindError ? error.text : same(error instanceof Error ? error.message : String(error));
+        return { srcdoc: documentWith(`<style>${BASE}</style>`, files.html), error: text };
     }
 }
 

@@ -27,7 +27,7 @@ export interface ShareKind<Card> {
     /** Formats offered for the card; default the three social ones. */
     formats?: (card: Card) => string[];
     /** The caption without the link. */
-    text: (card: Card, t: ShareTranslate) => string;
+    text: (card: Card, t: ShareTranslate, language: string) => string;
     /** Where the link leads. Must be a page that exists in the static export. */
     url: (card: Card) => string;
     /** The subject part of the file name, e.g. `level-1-03`. Letters, digits and dashes. */

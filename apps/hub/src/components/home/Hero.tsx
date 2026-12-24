@@ -3,6 +3,7 @@
 import { useProAccess } from "@mastery/account/Pro";
 import { ArrowDown, Check, Gem, Play } from "lucide-react";
 
+import { AppName, Fill } from "~/components/Fill";
 import { useI18n } from "~/contexts/LanguageContext";
 import { shortName, type Game } from "~/lib/games";
 import type { AppOverview } from "~/lib/overview";
@@ -44,7 +45,12 @@ export function Hero({
                         {lastGame ? (
                             <a href={lastGame.path} className="btn-arcade btn-arcade-lime">
                                 <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                                {t("hero.continue", { game: shortName(lastGame) })}
+                                <span>
+                                    <Fill
+                                        id="hero.continue"
+                                        values={{ game: <AppName>{shortName(lastGame)}</AppName> }}
+                                    />
+                                </span>
                             </a>
                         ) : (
                             <a href="#games" className="btn-arcade btn-arcade-lime">
@@ -57,7 +63,7 @@ export function Hero({
                             {pro ? (
                                 t("hero.board")
                             ) : (
-                                <span>
+                                <span lang="en">
                                     <span className="max-sm:sr-only lg:max-xl:sr-only">Dev Mastery </span>Pro
                                 </span>
                             )}

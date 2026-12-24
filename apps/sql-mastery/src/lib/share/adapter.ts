@@ -10,7 +10,7 @@ const isSocial = (format: string): format is ShareFormatId => (SOCIAL_FORMATS as
 /** What the shared share dialog needs to know about SQL Mastery's cards: it asks each card's kind. */
 export const sqlShareAdapter: ShareAdapter<SqlShareCard> = {
     formats: card => kindOf(card).formats?.(card) ?? [...SOCIAL_FORMATS],
-    text: (card, t) => kindOf(card).text(card, t),
+    text: (card, t, language) => kindOf(card).text(card, t, language),
     url: card => kindOf(card).url(card),
     filename: (card, format) => {
         const subject = kindOf(card).filenameSubject(card);

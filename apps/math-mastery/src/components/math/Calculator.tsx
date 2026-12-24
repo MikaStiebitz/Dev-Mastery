@@ -1,10 +1,11 @@
 "use client";
 
+import { localDecimal, usesDecimalComma } from "@mastery/i18n/numbers";
 import { Calculator as CalculatorIcon, Delete, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { calculate } from "~/lib/calculator";
+import { calculate, type CalcResult } from "~/lib/calculator";
 import type { AngleMode } from "~/lib/math/expr";
 
 const ANGLE_KEY = "math-mastery-calculator-angle";
@@ -13,7 +14,7 @@ interface Key {
     label: string;
     /** What it types; a function name opens its bracket. */
     insert?: string;
-    action?: "equals" | "clear" | "delete" | "ans";
+    action?: "equals" | "clear" | "delete" | "ans" | "decimal";
     tone?: "op" | "fn" | "go" | "danger";
     name?: string;
 }
@@ -50,7 +51,8 @@ const KEYS: readonly Key[] = [
     { label: "+", insert: "+", tone: "op" },
     { label: "−", insert: "-", tone: "op" },
     { label: "0", insert: "0" },
-    { label: ",", insert: ",", name: "decimal" },
+    // Shows and types the decimal sign of the language
+    { label: ".", action: "decimal" },
     { label: ";", insert: ";", tone: "op" },
     { label: "Ans", action: "ans", tone: "op" },
     { label: "=", action: "equals", tone: "go" },
@@ -66,13 +68,14 @@ const TONE: Record<NonNullable<Key["tone"]> | "digit", string> = {
 
 /**
  * A scientific calculator: type or tap, Enter or = evaluates, Ans is the last result. Degrees by
- * default, as in school; the mode is remembered on this device.
+ * default, as in school; the mode is remembered on this device. Keys and calculations run from left to
+ * right in every language.
  */
 export function CalculatorPad({ compact = false }: { compact?: boolean }) {
     const { t, language } = useI18n();
     const [input, setInput] = useState("");
     const [angle, setAngle] = useState<AngleMode>("deg");
-    const [history, setHistory] = useState<{ input: string; text: string }[]>([]);
+    const [history, setHistory] = useState<{ input: string; result: CalcResult }[]>([]);
     const [ans, setAns] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -96,12 +99,13 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
     };
 
     const live = useMemo(() => (input.trim() ? calculate(input, ans, angle) : null), [input, ans, angle]);
-    const show = (text: string) => (language === "de" ? text.replace(".", ",") : text);
+    const decimal = usesDecimalComma(language) ? "," : ".";
+    const show = (result: CalcResult) => (result.ok ? localDecimal(result.text, language) : t("calc.error"));
 
     const equals = () => {
         if (!input.trim()) return;
         const result = calculate(input, ans, angle);
-        setHistory(previous => [{ input, text: result.text }, ...previous].slice(0, 6));
+        setHistory(previous => [{ input, result }, ...previous].slice(0, 6));
         if (result.ok) {
             setAns(result.value);
             setInput("");
@@ -112,7 +116,7 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
         if (key.action === "equals") return equals();
         if (key.action === "clear") return setInput("");
         if (key.action === "delete") return setInput(previous => previous.slice(0, -1));
-        const text = key.action === "ans" ? "Ans" : (key.insert ?? "");
+        const text = key.action === "ans" ? "Ans" : key.action === "decimal" ? decimal : (key.insert ?? "");
         const field = inputRef.current;
         const start = field?.selectionStart ?? input.length;
         const end = field?.selectionEnd ?? input.length;
@@ -126,12 +130,15 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
     };
 
     return (
-        <div className="flex flex-col gap-2">
+        <div dir="ltr" className="flex flex-col gap-2">
             <div className="bg-gm-void border-gm-line flex flex-col gap-1 rounded-[0.75rem] border-2 p-3">
                 <ol className="text-gm-ink-dim flex max-h-24 flex-col-reverse overflow-y-auto text-end [font-family:var(--font-code)] text-xs">
                     {history.map((entry, index) => (
                         <li key={index}>
-                            {entry.input} = <span className="text-gm-ink-soft">{show(entry.text)}</span>
+                            {/* The Persian word for "error" would turn the line around */}
+                            <bdi dir="ltr">
+                                {entry.input} = <span className="text-gm-ink-soft">{show(entry.result)}</span>
+                            </bdi>
                         </li>
                     ))}
                 </ol>
@@ -155,7 +162,7 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
                 <p
                     className="text-gm-cyan min-h-6 text-end [font-family:var(--font-code)] text-base tabular-nums"
                     aria-live="polite">
-                    {live ? `= ${show(live.text)}` : ""}
+                    <bdi dir="ltr">{live ? `= ${show(live)}` : ""}</bdi>
                 </p>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -189,11 +196,11 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
                         key={key.label}
                         type="button"
                         onClick={() => press(key)}
-                        aria-label={key.name}
+                        aria-label={key.action === "decimal" ? t("calc.decimal") : key.name}
                         className={`${TONE[key.tone ?? "digit"]} focus-visible:outline-gm-cyan ${
                             compact ? "h-9" : "h-11"
                         } rounded-[0.6rem] border-2 font-semibold transition-[filter,border-color] duration-100 focus-visible:outline-2 active:translate-y-px`}>
-                        {key.label === "," && language !== "de" ? "." : key.label}
+                        {key.action === "decimal" ? decimal : key.label}
                     </button>
                 ))}
             </div>
@@ -212,7 +219,7 @@ export function CalculatorDock() {
                 onClick={() => setOpen(value => !value)}
                 aria-expanded={open}
                 aria-controls="calculator-panel"
-                className="btn-arcade btn-arcade-night btn-arcade-sm">
+                className="btn-arcade btn-arcade-night btn-arcade-sm shrink-0 whitespace-nowrap">
                 <CalculatorIcon className="h-4 w-4" aria-hidden="true" />
                 {t("calc.toggle")}
             </button>
@@ -220,7 +227,7 @@ export function CalculatorDock() {
                 <section
                     id="calculator-panel"
                     aria-label={t("calc.title")}
-                    className="gm-panel fixed inset-x-2 bottom-2 z-40 flex max-h-[85dvh] flex-col gap-2 overflow-y-auto rounded-[1rem] p-3 shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[22rem]">
+                    className="gm-panel fixed inset-x-2 bottom-2 z-40 flex max-h-[85dvh] flex-col gap-2 overflow-y-auto rounded-[1rem] p-3 shadow-2xl sm:inset-x-auto sm:end-4 sm:bottom-4 sm:w-[22rem]">
                     <header className="flex items-center justify-between">
                         <h2 className="font-display text-gm-ink flex items-center gap-2 text-sm">
                             <CalculatorIcon className="text-gm-cyan h-4 w-4" aria-hidden="true" />

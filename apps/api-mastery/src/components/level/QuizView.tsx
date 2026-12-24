@@ -82,7 +82,7 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
                     <h2 ref={heading} tabIndex={-1} className="text-gm-ink text-lg font-bold outline-none">
                         <RichText text={pick(question.prompt)} />
                     </h2>
-                    <ul className="mt-4 grid gap-2" role="radiogroup" aria-label={pick(question.prompt)}>
+                    <ul className="mt-4 grid gap-2" role="radiogroup" aria-label={pick(question.prompt).replaceAll("`", "")}>
                         {question.options.map((option, position) => {
                             const isPicked = picked === position;
                             const showRight = checked && option.correct;
@@ -111,7 +111,7 @@ export function QuizView({ level, onSolved }: { level: QuizLevel; onSolved: (mis
                                             {showRight && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                                             {showWrong && <X className="h-3.5 w-3.5" strokeWidth={3} />}
                                         </span>
-                                        <span className="text-gm-ink">
+                                        <span className="text-gm-ink min-w-0 break-words">
                                             <RichText text={pick(option.text)} />
                                         </span>
                                     </button>

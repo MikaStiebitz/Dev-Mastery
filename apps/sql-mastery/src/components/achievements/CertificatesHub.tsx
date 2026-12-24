@@ -131,7 +131,7 @@ function CourseCertificate({ certificate }: { certificate: Certificate }) {
                             href={courseOpen ? `/levels/${nextLevel.level.id}/` : coursePath(course.id)}
                             className="btn-arcade btn-arcade-night btn-arcade-sm">
                             {courseOpen ? (
-                                <Play className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden="true" />
+                                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                             ) : (
                                 <Lock className="h-4 w-4" aria-hidden="true" />
                             )}

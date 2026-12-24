@@ -6,6 +6,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { completeLine, expectsSecret, helpFor, newSession, promptOf, runTerminal, type Session } from "~/lib/net/cli";
 import { isHostKind } from "~/lib/net/model";
 import type { Network } from "~/lib/net/network";
+import { isHelpSign, typedText } from "~/lib/net/typed";
 
 export interface ConsoleLine {
     text: string;
@@ -75,7 +76,8 @@ export function Terminal({
         if (state.lines.length > MAX_LINES) state.lines.splice(0, state.lines.length - MAX_LINES);
     };
 
-    const run = (line: string) => {
+    const run = (typed: string) => {
+        const line = typedText(typed);
         push({ text: `${prompt}${secret ? "" : line}`, kind: "in" });
         if (!secret && line.trim()) {
             if (state.history[state.history.length - 1] !== line) state.history.push(line);
@@ -94,14 +96,15 @@ export function Terminal({
 
     /** `?`: lists what may come next and leaves the typed text where it is. */
     const help = (typed: string) => {
+        const line = typedText(typed);
         push(
-            { text: `${prompt}${typed}?`, kind: "in" },
-            ...helpFor(network, session, typed).map(text => ({ text, kind: "out" as const })),
+            { text: `${prompt}${line}?`, kind: "in" },
+            ...helpFor(network, session, line).map(text => ({ text, kind: "out" as const })),
         );
         setTick(value => value + 1);
     };
 
-    const complete = () => setInput(completeLine(network, session, input));
+    const complete = () => setInput(completeLine(network, session, typedText(input)));
 
     const recall = (direction: "up" | "down") => {
         if (state.history.length === 0) return;
@@ -131,12 +134,14 @@ export function Terminal({
             complete();
             return;
         }
-        if (event.key === "?" && !onHost) {
+        if (isHelpSign(event.key) && !onHost) {
             event.preventDefault();
             help(input);
             return;
         }
-        if ((event.key === "z" || event.key === "Z") && event.ctrlKey && !onHost) {
+        // A keyboard without Latin letters names its own letter: there the place of the key counts.
+        const isZ = /^[a-z]$/i.test(event.key) ? /^z$/i.test(event.key) : event.code === "KeyZ";
+        if (isZ && event.ctrlKey && !onHost) {
             event.preventDefault();
             run("end");
             return;
@@ -169,11 +174,13 @@ export function Terminal({
             <div
                 ref={screen}
                 role="log"
+                dir="ltr"
                 aria-label={t("term.output", { device: network.name(active.device) })}
                 className={`gm-scroll overflow-y-auto px-3.5 pt-3 pb-1 font-[family-name:var(--font-code)] text-[0.84rem] leading-[1.45] ${height}`}>
                 {state.lines.map((line, index) => (
                     <div
                         key={index}
+                        dir={line.kind === "note" ? "auto" : undefined}
                         className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${
                             line.kind === "in"
                                 ? "text-gm-ink"
@@ -195,7 +202,7 @@ export function Terminal({
                             const value = event.target.value;
                             setCursor(null);
                             // Touch keyboards send no key name, so a `?` typed there arrives here, at the end of the line.
-                            if (!secret && !onHost && value.endsWith("?") && value.length === input.length + 1) {
+                            if (!secret && !onHost && isHelpSign(value.slice(-1)) && value.length === input.length + 1) {
                                 const typed = value.slice(0, -1);
                                 setInput(typed);
                                 help(typed);
@@ -216,6 +223,7 @@ export function Terminal({
             {keys.length > 0 && (
                 <div
                     role="group"
+                    dir="ltr"
                     aria-label={t("term.keys")}
                     className="border-gm-line hidden flex-wrap gap-1.5 border-t px-2 py-2 pointer-coarse:flex">
                     {keys.map(key => (

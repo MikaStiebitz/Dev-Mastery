@@ -1,5 +1,6 @@
 "use client";
 
+import { isolate } from "@mastery/i18n/bidi";
 import type { ExecOutcome, ResultSet } from "@mastery/sql-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -92,7 +93,7 @@ export const keywordKey = (id: string) => `toolbox.kw.${id}` as TranslationKey;
 export const holeKey = (hole: HoleName) => `toolbox.hole.${hole}` as const satisfies TranslationKey;
 
 export function useSqlConsole({ seed, draftKey, onScript, onReset, replay }: UseSqlConsoleOptions) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const draft = useConsoleDraft(draftKey);
     /** Every script and command that ran, oldest first, for Ctrl+↑/↓; one copy of repeats in a row. */
     const [history, setHistory] = useState<string[]>([]);
@@ -108,8 +109,8 @@ export function useSqlConsole({ seed, draftKey, onScript, onReset, replay }: Use
     /** The run that new entries belong to. */
     const currentRun = useRef(0);
     // The latest callbacks, without re-opening the database when the caller re-renders.
-    const callbacks = useRef({ onScript, onReset, t });
-    callbacks.current = { onScript, onReset, t };
+    const callbacks = useRef({ onScript, onReset, t, language });
+    callbacks.current = { onScript, onReset, t, language };
     // Read when the database opens only: what is replayed is where the page left off at that moment.
     const replayRef = useRef(replay);
 
@@ -177,7 +178,7 @@ export function useSqlConsole({ seed, draftKey, onScript, onReset, replay }: Use
 
     const runCommand = useCallback(
         async (input: string) => {
-            const { t } = callbacks.current;
+            const { t, language } = callbacks.current;
             const [command = "", ...args] = input.trim().split(/\s+/);
             const id = dbRef.current;
             switch (command.toLowerCase()) {
@@ -206,7 +207,9 @@ export function useSqlConsole({ seed, draftKey, onScript, onReset, replay }: Use
                         });
                         return;
                     }
-                    const pattern = expandTemplate(card.template, hole => t(holeKey(hole))).text;
+                    const pattern = expandTemplate(isolate(card.template, language), hole =>
+                        isolate(t(holeKey(hole)), language),
+                    ).text;
                     push({
                         kind: "command",
                         input,

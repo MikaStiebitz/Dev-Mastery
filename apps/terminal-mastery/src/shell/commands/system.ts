@@ -1,8 +1,11 @@
 /** Programs about the system: processes, users, the date, the environment, running scripts. */
 
+import { L, m, same } from "@mastery/i18n/text";
+
 import { findInPath } from "../builtins";
 import { COMMAND_DOCS, findDoc } from "../../content/commandDocs";
-import type { NativeCommand } from "../types";
+import type { NativeCommand, World } from "../types";
+import { say } from "../words";
 import { optionError, parseOpts, readInputs } from "./util";
 
 const ps: NativeCommand = ctx => {
@@ -14,7 +17,12 @@ const ps: NativeCommand = ctx => {
         if (arg.startsWith("--sort=")) sortKey = arg.slice(7);
         else if (arg === "--sort" || arg === "k") sortKey = ctx.args[++index];
         else if (arg.startsWith("--")) {
-            ctx.io.err(`ps: unknown option '${arg}' in this practice shell. Try \`ps aux\` and sort with \`sort\`.\n`);
+            const option = same(`'${arg}'`);
+            const note = L(
+                m`unknown option ${option} in this practice shell. Try \`ps aux\` and sort with \`sort\`.`,
+                m`Option ${option} kennt diese Übungs-Shell nicht. Probiere \`ps aux\` und sortiere mit \`sort\`.`,
+            );
+            ctx.io.err(`ps: ${say(ctx.shell.world, note)}\n`);
             return 1;
         } else plain.push(arg);
     }
@@ -38,7 +46,13 @@ const ps: NativeCommand = ctx => {
         const field = sortKey.replace(/^[-+]/, "").replace(/^%/, "p");
         const value = (proc: (typeof list)[number]) => (field === "pcpu" || field === "cpu" ? proc.cpu : field === "pmem" || field === "mem" || field === "rss" || field === "vsz" ? proc.mem : field === "pid" ? proc.pid : null);
         if (value(mine) === null) {
-            ctx.io.err(`ps: unknown sort specifier '${sortKey}'. Known here: %cpu, %mem, pid (a leading - sorts largest first).\n`);
+            const wanted = same(`'${sortKey}'`);
+            const known = same("%cpu, %mem, pid");
+            const note = L(
+                m`unknown sort specifier ${wanted}. Known here: ${known} (a leading - sorts largest first).`,
+                m`unbekannter Sortierschlüssel ${wanted}. Hier gibt es: ${known} (ein - davor sortiert das Größte nach oben).`,
+            );
+            ctx.io.err(`ps: ${say(ctx.shell.world, note)}\n`);
             return 1;
         }
         list.sort((a, b) => (descending ? value(b)! - value(a)! : value(a)! - value(b)!));
@@ -259,7 +273,11 @@ const bash: NativeCommand = ctx => {
     }
     const [file, ...rest] = args;
     if (!file) {
-        ctx.io.err("bash: starting another interactive shell is not supported here. Use `bash script.sh` or `bash -c '...'`.\n");
+        const note = L(
+            "starting another interactive shell is not supported here. Use `bash script.sh` or `bash -c '...'`.",
+            "eine weitere interaktive Shell lässt sich hier nicht starten. Nimm `bash script.sh` oder `bash -c '...'`.",
+        );
+        ctx.io.err(`bash: ${say(ctx.shell.world, note)}\n`);
         return 1;
     }
     return ctx.shell.runFile(file, rest, ctx.io, options);
@@ -276,29 +294,34 @@ const man: NativeCommand = ctx => {
         ctx.io.err(`No manual entry for ${name}\n`);
         return 16;
     }
+    const { world } = ctx.shell;
     const upper = doc.name.toUpperCase();
-    let text = `${upper}(1)                       User Commands                       ${upper}(1)\n\nNAME\n       ${doc.name} - ${doc.summary.en}\n\nSYNOPSIS\n       ${doc.synopsis}\n`;
+    let text = `${upper}(1)                       User Commands                       ${upper}(1)\n\nNAME\n       ${doc.name} - ${say(world, doc.summary)}\n\nSYNOPSIS\n       ${doc.synopsis}\n`;
     if (doc.options.length > 0) {
         text += "\nOPTIONS\n";
-        for (const [flag, description] of doc.options) text += `       ${flag}\n              ${description.en}\n`;
+        for (const [flag, description] of doc.options) text += `       ${flag}\n              ${say(world, description)}\n`;
     }
     if (doc.examples.length > 0) {
         text += "\nEXAMPLES\n";
-        for (const [command, description] of doc.examples) text += `       ${command}\n              ${description.en}\n`;
+        for (const [command, description] of doc.examples) text += `       ${command}\n              ${say(world, description)}\n`;
     }
-    text += `\n(Press q to leave a real man page. This short version is printed in full.)\n`;
+    const note = L(
+        "(Press q to leave a real man page. This short version is printed in full.)",
+        "(Eine echte Man-Page verlässt du mit q. Diese Kurzfassung steht hier vollständig.)",
+    );
+    text += `\n${say(world, note)}\n`;
     ctx.io.out(text);
     return 0;
 };
 
 /** `--help` for any program that has an entry in the command docs. */
-export function helpFor(name: string): string | null {
+export function helpFor(name: string, world: World): string | null {
     const doc = findDoc(name);
     if (!doc) return null;
-    let text = `Usage: ${doc.synopsis}\n${doc.summary.en}\n`;
+    let text = `Usage: ${doc.synopsis}\n${say(world, doc.summary)}\n`;
     if (doc.options.length > 0) {
         text += "\n";
-        for (const [flag, description] of doc.options) text += `  ${flag.padEnd(22)}${description.en}\n`;
+        for (const [flag, description] of doc.options) text += `  ${flag.padEnd(22)}${say(world, description)}\n`;
     }
     return text;
 }

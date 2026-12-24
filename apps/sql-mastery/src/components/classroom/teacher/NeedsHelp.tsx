@@ -55,7 +55,7 @@ export function NeedsHelp({ detail, loadedAt }: { detail: TeacherClassDetail; lo
                                         <span className="text-gm-ink-soft truncate">{pick(entry.level.title)}</span>
                                     </Link>
                                 )}
-                                <span className="flex items-center gap-3 [font-family:var(--font-code)] text-xs tabular-nums">
+                                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 [font-family:var(--font-code)] text-xs whitespace-nowrap tabular-nums">
                                     <span
                                         className={`inline-flex items-center gap-1 ${item.tries >= STUCK_TRIES ? "text-gm-coral" : "text-gm-ink-soft"}`}
                                         title={t("classTeach.live.triesTitle", {

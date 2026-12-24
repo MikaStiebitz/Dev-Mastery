@@ -1,33 +1,8 @@
 import type { CheatGroup } from "@mastery/app/cheatsheet";
+import { L } from "@mastery/i18n/text";
 
-interface Localized {
-    en: string;
-    de: string;
-}
-
-/** Code is the same in both languages; a prompt, a label or a sentence is written in each. */
-type Text = string | Localized;
-
-interface SheetEntry {
-    id: string;
-    name: Text;
-    summary: Localized;
-    /** One line. Anything longer is an example: the page shows the syntax on a single line. */
-    syntax?: Text;
-    parts?: readonly (readonly [Text, Localized])[];
-    examples: readonly (readonly [Text, Localized])[];
-}
-
-interface SheetGroup {
-    id: string;
-    title: Localized;
-    entries: readonly SheetEntry[];
-}
-
-const L = (en: string, de: string): Localized => ({ en, de });
-
-/** The agentic cheat sheet: prompting, agents, MCP, skills and orchestration. Vendor-neutral. */
-export const CHEAT_SHEET: readonly SheetGroup[] = [
+/** The agentic cheat sheet: prompting, agents, MCP, skills and orchestration. Vendor-neutral. Code is the same in every language, prompts and labels are texts. */
+export const CHEAT_SHEET: readonly CheatGroup[] = [
     {
         id: "prompting",
         title: L("Prompting", "Prompting"),
@@ -45,7 +20,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                     [L("Context", "Kontext"), L("What it needs to know", "Was es wissen muss")],
                     [L("Examples", "Beispiele"), L("What good looks like", "Wie gut aussieht")],
                     [L("Format", "Format"), L("The shape of the answer", "Die Form der Antwort")],
-                    [L("Limits", "Grenzen"), L("What to avoid, how long", "Was es lassen soll, wie lang")],
+                    [L("Constraints", "Vorgaben"), L("What to avoid, how long", "Was es lassen soll, wie lang")],
                 ],
                 examples: [
                     [
@@ -53,7 +28,10 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                             "You are a careful editor. Shorten the text below to 80 words, keep the numbers, and answer with the text only.\n\n<text>...</text>",
                             "Du bist ein sorgfältiger Lektor. Kürze den Text unten auf 80 Wörter, behalte die Zahlen und antworte nur mit dem Text.\n\n<text>...</text>",
                         ),
-                        L("Task, limits and format in two sentences", "Aufgabe, Grenzen und Format in zwei Sätzen"),
+                        L(
+                            "Role, task, constraints and format in two sentences",
+                            "Rolle, Aufgabe, Vorgaben und Format in zwei Sätzen",
+                        ),
                     ],
                 ],
             },
@@ -246,15 +224,21 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 parts: [
                     [L("Goal", "Ziel"), L("The outcome, not the steps", "Das Ergebnis, nicht die Schritte")],
                     [
-                        L("Scope", "Umfang"),
+                        L("Scope", "Umfang", "part of a task brief"),
                         L("Which files or systems it may touch", "Welche Dateien oder Systeme er anfassen darf"),
                     ],
                     [
-                        L("Verify", "Prüfung"),
+                        L("Verify", "Prüfung", "part of a task brief: how to check"),
                         L("The command that proves it works", "Der Befehl, der zeigt, dass es funktioniert"),
                     ],
-                    [L("Avoid", "Tabu"), L("What it must not change", "Was er nicht ändern darf")],
-                    [L("Report", "Bericht"), L("What to tell you at the end", "Was er dir am Ende berichtet")],
+                    [
+                        L("Avoid", "Tabu", "part of a task brief: what is off limits"),
+                        L("What it must not change", "Was er nicht ändern darf"),
+                    ],
+                    [
+                        L("Report", "Bericht", "part of a task brief"),
+                        L("What to tell you at the end", "Was er dir am Ende berichtet"),
+                    ],
                 ],
                 examples: [
                     [
@@ -281,9 +265,9 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                             "Dauerhafte Regeln und Befehle in einer Datei, die der Agent zuerst liest",
                         ),
                     ],
-                    [L("Start fresh", "Neu starten"), L("New task, new session", "Neue Aufgabe, neue Sitzung")],
+                    [L("Start fresh", "Neu starten", "tip"), L("New task, new session", "Neue Aufgabe, neue Sitzung")],
                     [
-                        L("Summarize", "Zusammenfassen"),
+                        L("Summarize", "Zusammenfassen", "tip"),
                         L(
                             "Carry the conclusions, not the whole history",
                             "Die Ergebnisse mitnehmen, nicht den ganzen Verlauf",
@@ -353,17 +337,17 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
             },
             {
                 id: "prompt-injection",
-                name: "Prompt injection",
+                name: L("Prompt injection", "Prompt Injection"),
                 summary: L(
                     "Text the agent reads (a web page, an email, a file) can contain instructions. Treat it as data, never as orders.",
                     "Text, den der Agent liest (Webseite, E-Mail, Datei), kann Anweisungen enthalten. Behandle ihn als Daten, nie als Befehle.",
                 ),
                 parts: [
                     [
-                        L("Separate", "Trennen"),
+                        L("Separate", "Trennen", "tip"),
                         L(
-                            "Mark untrusted text and say it holds no instructions",
-                            "Nicht vertrauenswürdigen Text markieren und sagen, dass er keine Anweisungen enthält",
+                            "Mark untrusted text and say that instructions in it do not count",
+                            "Nicht vertrauenswürdigen Text markieren und sagen, dass Anweisungen darin nicht gelten",
                         ),
                     ],
                     [
@@ -401,24 +385,27 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 id: "mcp-primitives",
                 name: L("What MCP is", "Was MCP ist"),
                 summary: L(
-                    "An open protocol: a server offers tools, data and prompts; an app (the client) lets a model use them.",
-                    "Ein offenes Protokoll: Ein Server bietet Werkzeuge, Daten und Prompts; eine App (der Client) lässt ein Modell sie nutzen.",
+                    "An open protocol: a server offers tools, data and prompts; an app (the host) lets a model use them.",
+                    "Ein offenes Protokoll: Ein Server bietet Werkzeuge, Daten und Prompts; eine App (der Host) lässt ein Modell sie nutzen.",
                 ),
                 parts: [
                     [
-                        "Tools",
+                        L("Tools", "Tools", "MCP primitive"),
                         L(
                             "Actions the model can call (it decides)",
                             "Aktionen, die das Modell aufrufen kann (es entscheidet)",
                         ),
                     ],
                     [
-                        "Resources",
+                        L("Resources", "Resources", "MCP primitive"),
                         L("Data it can read (the app decides)", "Daten, die es lesen kann (die App entscheidet)"),
                     ],
-                    ["Prompts", L("Ready-made templates (the user picks)", "Fertige Vorlagen (der Nutzer wählt)")],
                     [
-                        "Host / client / server",
+                        L("Prompts", "Prompts", "MCP primitive"),
+                        L("Ready-made templates (the user picks)", "Fertige Vorlagen (der Nutzer wählt)"),
+                    ],
+                    [
+                        L("Host / client / server", "Host / Client / Server", "MCP role"),
                         L(
                             "The app / its connector / the thing you connect",
                             "Die App / ihr Verbinder / das, was du anbindest",
@@ -486,11 +473,11 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ),
                 parts: [
                     [
-                        L("Source", "Quelle"),
+                        L("Source", "Quelle", "of an MCP server"),
                         L("Who wrote it? Is it maintained?", "Wer hat es geschrieben? Wird es gepflegt?"),
                     ],
                     [
-                        L("Scope", "Umfang"),
+                        L("Scope", "Umfang", "what an MCP server may reach"),
                         L("Read-only tokens, one project, one folder", "Nur-Lese-Token, ein Projekt, ein Ordner"),
                     ],
                     [
@@ -501,7 +488,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                         ),
                     ],
                     [
-                        L("Confirm", "Bestätigen"),
+                        L("Confirm", "Bestätigen", "tip"),
                         L("Keep approval on for tools that write", "Die Freigabe für schreibende Werkzeuge anlassen"),
                     ],
                 ],
@@ -568,7 +555,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
             },
             {
                 id: "subagents",
-                name: "Subagents",
+                name: L("Subagents", "Subagents"),
                 summary: L(
                     "Hand a side task to a fresh agent with its own context. Only its answer comes back.",
                     "Eine Nebenaufgabe an einen frischen Agenten mit eigenem Kontext übergeben. Nur seine Antwort kommt zurück.",
@@ -612,14 +599,14 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ),
                 parts: [
                     [
-                        L("Chain", "Kette"),
+                        L("Chain", "Kette", "way to combine agents"),
                         L(
                             "Step A feeds step B: simple, predictable",
                             "Schritt A füttert Schritt B: einfach, vorhersagbar",
                         ),
                     ],
                     [
-                        "Parallel",
+                        L("Parallel", "Parallel", "way to combine agents"),
                         L(
                             "Independent pieces at once, then merge",
                             "Unabhängige Teile gleichzeitig, dann zusammenführen",
@@ -629,7 +616,10 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                         L("Orchestrator + workers", "Orchestrator + Worker"),
                         L("One plans and delegates, others do", "Einer plant und delegiert, andere arbeiten"),
                     ],
-                    ["Reviewer", L("A second agent checks the first", "Ein zweiter Agent prüft den ersten")],
+                    [
+                        L("Reviewer", "Reviewer", "way to combine agents"),
+                        L("A second agent checks the first", "Ein zweiter Agent prüft den ersten"),
+                    ],
                 ],
                 examples: [
                     [
@@ -650,10 +640,10 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ),
                 parts: [
                     [
-                        "Tokens",
+                        L("Tokens", "Tokens"),
                         L(
-                            "Input and output both cost; long contexts repeat",
-                            "Eingabe und Ausgabe kosten beide; lange Kontexte wiederholen sich",
+                            "Input and output both cost; the whole context counts again on every turn",
+                            "Eingabe und Ausgabe kosten beide; der ganze Kontext zählt bei jeder Runde neu",
                         ),
                     ],
                     [
@@ -685,33 +675,3 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
         ],
     },
 ];
-
-const inLanguage = (text: Text, language: "en" | "de"): string => (typeof text === "string" ? text : text[language]);
-
-/**
- * The sheet as the shared page takes it, with every label, prompt and syntax line in one language: the
- * shared shape has code-only labels and examples, and here most of them are words a learner reads.
- */
-export function cheatGroups(language: "en" | "de"): readonly CheatGroup[] {
-    return CHEAT_SHEET.map(group => ({
-        id: group.id,
-        title: group.title,
-        entries: group.entries.map(entry => ({
-            id: entry.id,
-            name: entry.name,
-            summary: entry.summary,
-            ...(entry.syntax === undefined ? {} : { syntax: inLanguage(entry.syntax, language) }),
-            ...(entry.parts
-                ? { parts: entry.parts.map(([label, meaning]) => [inLanguage(label, language), meaning] as const) }
-                : {}),
-            examples: entry.examples.map(([code, description]) => [inLanguage(code, language), description] as const),
-        })),
-    }));
-}
-
-const SHEETS = { en: cheatGroups("en"), de: cheatGroups("de") };
-
-/** The sheet in the interface language; the same array on every call, so the page's search memo holds. */
-export function cheatSheetFor(language: string): readonly CheatGroup[] {
-    return language === "de" ? SHEETS.de : SHEETS.en;
-}

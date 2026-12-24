@@ -1,7 +1,6 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatEntry, CheatGroup } from "@mastery/app/cheatsheet";
 import type { Localized } from "@mastery/app/registry";
-
-const L = (en: string, de: string): Localized => ({ en, de });
 
 /** One formula: id, name, summary, the formula itself (LaTeX), examples as [LaTeX, meaning]. */
 function f(
@@ -11,7 +10,7 @@ function f(
     syntax: string,
     examples: readonly (readonly [string, Localized])[],
     parts?: readonly (readonly [string, Localized])[],
-): CheatEntry {
+): CheatEntry<string> {
     return parts ? { id, name, summary, syntax, examples, parts } : { id, name, summary, syntax, examples };
 }
 
@@ -19,7 +18,7 @@ function f(
  * The formula collection: the cheat-sheet shape of the framework, with LaTeX in `syntax`, the parts'
  * labels and the examples (CheatSheetPage typesets them). Summaries and meanings may hold $math$.
  */
-export const FORMULA_GROUPS: readonly CheatGroup[] = [
+export const FORMULA_GROUPS: readonly CheatGroup<string>[] = [
     {
         id: "arithmetic",
         title: L("Arithmetic", "Arithmetik"),
@@ -294,7 +293,10 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 [
                     [
                         "A = \\frac{1}{2}ab\\sin\\gamma",
-                        L("area from two sides and the angle", "Fläche aus zwei Seiten und Winkel"),
+                        L(
+                            "area from two sides and the angle between them",
+                            "Fläche aus zwei Seiten und dem Winkel dazwischen",
+                        ),
                     ],
                 ],
             ),
@@ -357,7 +359,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 "g: \\vec{x} = \\vec{p} + t\\vec{u} \\qquad E: \\vec{n} \\cdot \\vec{x} = d",
                 [
                     [
-                        "\\text{dist}(Q, E) = \\frac{|\\vec{n} \\cdot \\vec{q} - d|}{|\\vec{n}|}",
+                        "\\text{distance}(Q, E) = \\frac{|\\vec{n} \\cdot \\vec{q} - d|}{|\\vec{n}|}",
                         L("distance point to plane", "Abstand Punkt–Ebene"),
                     ],
                 ],
@@ -389,7 +391,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
             ),
             f(
                 "counting",
-                L("Counting", "Kombinatorik"),
+                L("Counting", "Kombinatorik", "combinatorics"),
                 L("$k$ out of $n$.", "$k$ aus $n$."),
                 "n! \\qquad \\frac{n!}{(n-k)!} \\qquad \\binom{n}{k} = \\frac{n!}{k!(n-k)!} \\qquad n^k",
                 [["\\binom{49}{6} = 13\\,983\\,816", L("lotto 6 out of 49", "Lotto 6 aus 49")]],
@@ -478,7 +480,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 L("Extrema and inflection points", "Extrem- und Wendepunkte"),
                 L("Necessary and sufficient conditions.", "Notwendige und hinreichende Bedingungen."),
                 "f'(x_0) = 0,\\ f''(x_0) \\lessgtr 0 \\qquad f''(x_0) = 0,\\ f'''(x_0) \\ne 0",
-                [["x^3 - 3x: \\text{max}(-1|2),\\ \\text{min}(1|-2)", L("maximum and minimum", "Hoch- und Tiefpunkt")]],
+                [["x^3 - 3x: \\max(-1|2),\\ \\min(1|-2)", L("maximum and minimum", "Hoch- und Tiefpunkt")]],
                 [
                     ["f'' < 0", L("maximum", "Hochpunkt")],
                     ["f'' > 0", L("minimum", "Tiefpunkt")],

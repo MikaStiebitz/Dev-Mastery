@@ -14,6 +14,8 @@ export const en = {
     "cheatsheet.title": "Formula collection",
     "cheatsheet.intro":
         "The formulas of every course in one place, from the order of operations to Taylor series, to look up while you practise.",
+    "cheatsheet.search": "Search formulas",
+    "cheatsheet.search.placeholder": "Search formulas …",
     "nav.language": "Language",
     "nav.xp": "{xp} XP",
 
@@ -39,11 +41,6 @@ export const en = {
         "Try it: move the sliders until the vertex of the parabola sits on S and the curve passes through the ring.",
     "home.demo.solved": "Hit! The vertex form y = a(x − d)² + e put the vertex at (d | e).",
 
-    "home.tiers.heading": "Where do you want to start?",
-    "home.tiers.beginner": "Grade 5–7: numbers, fractions, first geometry. No calculator.",
-    "home.tiers.advanced": "Grade 7–10: algebra, functions, trigonometry, statistics. Calculator on.",
-    "home.tiers.pro": "Upper school and university: calculus, linear algebra, higher maths.",
-
     "features.heading": "How Math Mastery works",
     "features.graphs.title": "Graphs you can touch",
     "features.graphs.body":
@@ -60,9 +57,8 @@ export const en = {
     "courses.exam": "Exam",
     "courses.examPassed": "Exam {percent}%",
     "courses.locked":
-        "Finish the previous course first, or answer the placement question. You can also open any level directly.",
+        "Finish the previous course first, or find out with “Test your level” above where to start. You can also open any level directly.",
     "courses.levelLocked": "Locked",
-    "courses.jump": "Jump to a course",
     "courses.overview":
         "{courses} courses with {sections} topics and {levels} levels, {done} levels done. Tap a course to see its topics.",
     "courses.topics": "Jump to a topic",
@@ -122,6 +118,7 @@ export const en = {
     "sim.total": "{n} throws so far",
     "sim.expected": "the probability",
     "sim.run": "{n}×",
+    "sim.percent": "{value} %",
     "sim.reset": "Start over",
     "level.steps": "The steps of this level",
     "level.step.lesson": "Lesson",
@@ -136,7 +133,7 @@ export const en = {
     "task.number": "Task {n} of {total}",
     "task.kind.choice": "Choose",
     "task.kind.number": "Calculate",
-    "task.kind.expr": "Write the term",
+    "task.kind.expr": "Write the expression",
     "task.kind.set": "Solve",
     "task.kind.points": "Place points",
     "task.kind.graph": "Shape the graph",
@@ -156,7 +153,7 @@ export const en = {
     "task.format": "Check how it is written.",
     "task.field": "Answer {n}",
     "task.field.named": "Answer for {name}",
-    "task.expr.label": "Your term",
+    "task.expr.label": "Your expression",
     "task.expr.placeholder": "e.g. 3x^2 - 2x + 1",
     "task.set.label": "Solutions",
     "task.set.placeholder": "e.g. -2; 3",
@@ -169,7 +166,7 @@ export const en = {
     "task.points.y": "y coordinate",
     "task.points.add": "Place",
     "task.points.remove": "Remove point {point}",
-    "task.graph.plane": "Graph of the term with the current slider values",
+    "task.graph.plane": "Graph of the expression with the current slider values",
 
     "reason.parse": "Check the brackets and operators.",
     "reason.parse-at": "“{detail}” does not fit there. Check the brackets and operators.",
@@ -199,6 +196,8 @@ export const en = {
     "calc.input": "Calculation",
     "calc.delete": "Delete the last character",
     "calc.angleHint": "Angles in degrees (DEG) or radians (RAD). Click to switch.",
+    "calc.decimal": "decimal",
+    "calc.error": "Error",
 
     "plotter.title": "Function plotter",
     "plotter.intro":
@@ -241,6 +240,7 @@ export const en = {
     "exam.result.passed": "Exam passed!",
     "exam.result.failed": "Not passed yet",
     "exam.result.score": "{solved} of {total} correct, {pass}% needed",
+    "exam.result.percent": "{percent}%",
     "exam.certificateNeedsLevels": "You passed. Finish the remaining {n} levels of the course to get the certificate.",
     "exam.review": "Review",
     "exam.review.right": "Correct",

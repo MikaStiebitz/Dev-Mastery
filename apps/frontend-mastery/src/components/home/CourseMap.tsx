@@ -2,6 +2,7 @@
 
 import { isLevelUnlocked, isCourseComplete, summarize } from "@mastery/app";
 import type { CourseConfig } from "@mastery/app/defineApp";
+import { Names } from "@mastery/app/Names";
 import { localize } from "@mastery/app/registry";
 import { courseCertificate } from "@mastery/app/certificate";
 import { Award, GraduationCap, Lock, Star } from "lucide-react";
@@ -9,6 +10,7 @@ import Link from "next/link";
 
 import { useAppProgress } from "@mastery/app/store";
 import { ProCourseNote } from "@mastery/account/Pro";
+import { outOf } from "@mastery/i18n/numbers";
 
 import { frontendApp } from "~/app.config";
 import { BATTLE_COURSE } from "~/content";
@@ -24,7 +26,7 @@ const TIER_TONE = {
 
 /** The three courses with every level as a tile: its number, stars and whether it is open. */
 export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) => boolean }) {
-    const { t, language, pick } = useI18n();
+    const { t, language, pick, num } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
 
@@ -51,7 +53,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 <h3
                                     id={`course-${course.id}`}
                                     className="font-display text-gm-ink mt-2 text-xl sm:text-2xl">
-                                    {localize(course.title, language)}
+                                    <Names text={localize(course.title, language)} language={language} />
                                 </h3>
                                 {course.description && (
                                     <p className="text-gm-ink-soft mt-1 max-w-2xl text-sm">
@@ -64,7 +66,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 <p className="text-gm-ink text-sm font-bold tabular-nums">
                                     {hydrated
                                         ? t("course.progress", { done: stats.done, total: stats.total })
-                                        : `0/${stats.total}`}
+                                        : outOf(0, stats.total, language)}
                                 </p>
                                 <div
                                     className="bg-gm-void mt-1.5 h-2 w-32 overflow-hidden rounded-full"
@@ -108,9 +110,9 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 const tile = (
                                     <>
                                         <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">
-                                            {index + 1}
+                                            {num(index + 1)}
                                         </span>
-                                        <span className="text-gm-ink line-clamp-2 text-sm leading-snug font-semibold">
+                                        <span className="text-gm-ink text-sm leading-snug font-semibold break-words">
                                             {pick(level.title)}
                                         </span>
                                         <span className="mt-auto flex h-4 items-center gap-0.5" aria-hidden="true">
@@ -128,13 +130,13 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                     </>
                                 );
                                 const base =
-                                    "flex min-h-24 flex-col gap-1 rounded-[0.8rem] border-2 p-2.5 transition-colors duration-150";
+                                    "flex h-full min-h-24 flex-col gap-1 rounded-[0.8rem] border-2 p-2.5 transition-colors duration-150";
                                 return (
                                     <li key={level.id}>
                                         {available ? (
                                             <Link
                                                 href={levelPath(level.id)}
-                                                aria-label={`${index + 1}. ${pick(level.title)}${record ? `, ${t("level.stars", { stars: record.stars })}` : ""}`}
+                                                aria-label={`${num(index + 1)}. ${pick(level.title)}${record ? `, ${t("level.stars", { stars: record.stars })}` : ""}`}
                                                 className={`${base} focus-visible:outline-gm-cyan hover:border-gm-cyan focus-visible:outline-3 ${
                                                     record
                                                         ? "border-gm-lime-edge bg-gm-night"
@@ -144,7 +146,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                             </Link>
                                         ) : (
                                             <div
-                                                aria-label={`${index + 1}. ${pick(level.title)}, ${t("course.levelLocked")}`}
+                                                aria-label={`${num(index + 1)}. ${pick(level.title)}, ${t("course.levelLocked")}`}
                                                 className={`${base} border-gm-line bg-gm-void opacity-70`}>
                                                 {tile}
                                             </div>

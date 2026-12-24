@@ -17,6 +17,7 @@ import {
 } from "./net/ip";
 import type { Network } from "./net/network";
 import { analyze } from "./net/sim";
+import { typedAddress, typedText } from "./net/typed";
 
 /** Pure helpers for the exercises: grading, seeded rounds and the stable shuffle. */
 
@@ -138,8 +139,8 @@ export function subnetAnswer(field: SubnetField, round: SubnetRound): string {
 }
 
 export function subnetFieldCorrect(field: SubnetField, round: SubnetRound, typed: string): boolean {
-    const text = typed.trim();
-    if (field === "hosts") return fillCorrect("number", String(round.facts.hosts), text);
+    if (field === "hosts") return fillCorrect("number", String(round.facts.hosts), typed);
+    const text = typedAddress(typed);
     if (field === "prefix") return text.replace(/^\//, "") === String(round.facts.prefix);
     const ip = parseIp(text);
     return ip !== null && formatIp(ip) === subnetAnswer(field, round);
@@ -156,15 +157,21 @@ export function binaryRounds(seed: string, direction: "to-binary" | "to-decimal"
     const random = seededRandom(seed);
     // Mask octets show up most in practice; mix them in.
     const common = [128, 192, 224, 240, 248, 252, 254, 255];
+    const asked = new Set<number>();
     return Array.from({ length: count }, (_, index) => {
-        const value = random() < 0.35 ? common[Math.floor(random() * common.length)]! : Math.floor(random() * 256);
+        // No octet twice in one drill: in a mixed one the first round would show the answer of the second
+        let value: number;
+        do {
+            value = random() < 0.35 ? common[Math.floor(random() * common.length)]! : Math.floor(random() * 256);
+        } while (asked.has(value));
+        asked.add(value);
         const ask = direction === "mixed" ? (index % 2 === 0 ? "to-binary" : "to-decimal") : direction;
         return { value, ask };
     });
 }
 
 export function binaryCorrect(round: BinaryRound, typed: string): boolean {
-    const text = typed.replace(/[\s.]/g, "");
+    const text = typedText(typed).replace(/[\s.]/g, "");
     if (round.ask === "to-binary") return /^[01]{1,8}$/.test(text) && parseInt(text, 2) === round.value;
     return /^\d{1,3}$/.test(text) && Number(text) === round.value;
 }
@@ -175,9 +182,12 @@ export function binaryAnswer(round: BinaryRound): string {
 
 /* ── Fill-in answers ── */
 
+/** Case, and the dotted and dotless i of a Turkish keyboard, make no difference in a typed word. */
+const wordKey = (text: string) => text.replace(/[İı]/g, "i").toLowerCase().replace(/\s+/g, " ");
+
 /** Compares a typed answer with the solution in the part's format (addresses normalised, case ignored). */
 export function fillCorrect(format: FillFormat, answer: string, typed: string): boolean {
-    const text = typed.trim();
+    const text = format === "ip" || format === "cidr" ? typedAddress(typed) : typedText(typed).trim();
     if (!text) return false;
     switch (format) {
         case "ip": {
@@ -204,7 +214,7 @@ export function fillCorrect(format: FillFormat, answer: string, typed: string): 
         case "mac":
             return text.toLowerCase().replace(/[^0-9a-f]/g, "") === answer.toLowerCase().replace(/[^0-9a-f]/g, "");
         case "text":
-            return text.toLowerCase().replace(/\s+/g, " ") === answer.toLowerCase().replace(/\s+/g, " ");
+            return wordKey(text) === wordKey(answer);
     }
 }
 
@@ -231,7 +241,7 @@ export function checkVlsm(exercise: VlsmExercise, typed: Readonly<Record<string,
     const parsed = new Map<string, { ip: number; prefix: number }>();
     const verdicts: VlsmVerdict[] = [];
     for (const need of exercise.needs) {
-        const cidr = parseCidr(typed[need.id] ?? "");
+        const cidr = parseCidr(typedAddress(typed[need.id] ?? ""));
         if (!cidr) {
             verdicts.push({ id: need.id, ok: false, problem: "format" });
             continue;

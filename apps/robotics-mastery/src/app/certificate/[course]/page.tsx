@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { CertificatePage } from "~/components/certificate/CertificatePage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { COURSES, findCourseContent } from "~/content";
 
 export const dynamicParams = false;
@@ -19,5 +21,12 @@ export async function generateMetadata({ params }: { params: Promise<{ course: s
 
 export default async function Page({ params }: { params: Promise<{ course: string }> }) {
     const { course } = await params;
-    return <CertificatePage courseId={course} />;
+    const content = findCourseContent(course);
+    if (!content) notFound();
+    return (
+        <>
+            <PageTitle id="certificate.title" texts={[content.title]} />
+            <CertificatePage courseId={course} />
+        </>
+    );
 }

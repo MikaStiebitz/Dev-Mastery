@@ -12,7 +12,7 @@ export function Brand({ compact = false, className = "" }: { compact?: boolean; 
             className={`group focus-visible:outline-gm-cyan flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 ${className}`}>
             <BrandMark />
             {/* Compact (the phone navigation) shows only the mark, but the link keeps its name. */}
-            <span className={`font-display text-gm-ink text-lg ${compact ? "sr-only md:not-sr-only" : ""}`}>
+            <span lang="en" className={`font-display text-gm-ink text-lg ${compact ? "sr-only md:not-sr-only" : ""}`}>
                 Python Mastery
             </span>
         </Link>

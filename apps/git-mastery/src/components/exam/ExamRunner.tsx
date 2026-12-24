@@ -126,7 +126,11 @@ export function ExamRunner({
                 progressManager,
                 {
                     intro: [
-                        fill(t("exam.terminal.intro"), { n: position + 1, title: t(examTaskKeys(examTask).title) }),
+                        fill(
+                            t("exam.terminal.intro"),
+                            { n: position + 1, title: t(examTaskKeys(examTask).title) },
+                            language,
+                        ),
                         t("exam.terminal.noHints"),
                         "",
                     ],
@@ -144,7 +148,7 @@ export function ExamRunner({
             sessionsRef.current.set(examTask.id, session);
             return session;
         },
-        [progressManager, t],
+        [progressManager, t, language],
     );
 
     const session = getSession(task, index);

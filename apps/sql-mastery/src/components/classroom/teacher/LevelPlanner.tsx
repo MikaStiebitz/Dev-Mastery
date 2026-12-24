@@ -36,6 +36,8 @@ import {
     type LevelRule,
     type TeacherClassDetail,
 } from "@mastery/account";
+import { outOf } from "@mastery/i18n/numbers";
+import { searchKey, searchText } from "@mastery/i18n/text";
 import {
     ArrowDown,
     ArrowUp,
@@ -373,7 +375,7 @@ function PlanSheet({
     onSort: () => void;
     className: string;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { setNodeRef, isOver } = useDroppable({ id: PLAN_DROP_ID });
     return (
         <section
@@ -384,9 +386,7 @@ function PlanSheet({
                 <h3 id="plan-title" className="sheet-title">
                     {t("classTeach.plan.title")}
                 </h3>
-                <span className="sheet-meta tabular-nums">
-                    {plan.length}/{CLASS_LIMITS.levelsMax}
-                </span>
+                <span className="sheet-meta tabular-nums">{outOf(plan.length, CLASS_LIMITS.levelsMax, language)}</span>
             </div>
             <div className="border-gm-rule flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
                 <p className="text-gm-ink-dim min-w-0 flex-1 text-xs leading-relaxed">{t("classTeach.plan.lead")}</p>
@@ -504,14 +504,15 @@ function PlanItem({
                     <GripVertical className="h-4 w-4" aria-hidden="true" />
                 </IconButton>
                 <span
-                    className="text-gm-ink-dim w-7 shrink-0 text-end [font-family:var(--font-code)] text-xs tabular-nums"
+                    className="text-gm-ink-dim w-7 shrink-0 text-end [font-family:var(--font-code)] text-xs tabular-nums max-sm:hidden"
                     aria-hidden="true">
                     {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1">
-                    <span className="flex min-w-0 items-baseline gap-2">
+                    {/* On a phone a line of its own: beside the code only a few letters would fit. */}
+                    <span className="flex min-w-0 items-start gap-1 max-sm:flex-col sm:items-baseline sm:gap-2">
                         {entry && <span className="level-code shrink-0">{levelCode(entry)}</span>}
-                        <span className="text-gm-ink truncate text-sm font-semibold" title={name}>
+                        <span className="text-gm-ink text-sm font-semibold sm:truncate" title={name}>
                             {name}
                         </span>
                     </span>
@@ -636,14 +637,14 @@ function Library({
     onRemove: (ids: readonly string[]) => void;
     className: string;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const searchId = useId();
     const [query, setQuery] = useState("");
     const inPlan = useMemo(() => new Set(plan), [plan]);
-    const needle = query.trim().toLocaleLowerCase();
+    const needle = searchKey(query).trim();
     const matches = (entry: LevelEntry) =>
         !needle ||
-        pick(entry.level.title).toLocaleLowerCase().includes(needle) ||
+        searchKey(searchText(entry.level.title, language)).includes(needle) ||
         levelCode(entry).includes(needle) ||
         entry.level.id.includes(needle);
 
@@ -667,6 +668,8 @@ function Library({
                     <input
                         id={searchId}
                         type="search"
+                        // Empty, it follows the page, so the placeholder does too
+                        dir={query ? "auto" : undefined}
                         value={query}
                         onChange={event => setQuery(event.target.value)}
                         placeholder={t("classTeach.library.search")}

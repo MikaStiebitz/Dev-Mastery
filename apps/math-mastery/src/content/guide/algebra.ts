@@ -4,7 +4,7 @@ import { ask, br, dot, ex, fn, L, no, numberLine, plus, poly, r, rect, seg, txt,
 export const ALGEBRA_GUIDE: Record<string, Guide> = {
     "variables-terms": {
         idea: L(
-            "A recipe says “2 eggs per person”. For 3 people that is 6, for 5 it is 10. Instead of a table for every number of guests you write $2 \\cdot p$ once. That is all a variable is: a **placeholder for a number you do not want to fix yet**. A term is a calculation with such placeholders, and collecting like terms is ordinary counting: 3 boxes plus 5 boxes are 8 boxes, whatever is in a box.",
+            "A recipe says “2 eggs per person”. For 3 people that is 6, for 5 it is 10. Instead of a table for every number of guests you write $2 \\cdot p$ once. That is all a variable is: a **placeholder for a number you do not want to fix yet**. An expression is a calculation with such placeholders, and collecting like terms is ordinary counting: 3 boxes plus 5 boxes are 8 boxes, whatever is in a box.",
             "Im Rezept steht „2 Eier pro Person“. Für 3 Personen sind das 6, für 5 sind es 10. Statt einer Tabelle für jede Gästezahl schreibst du einmal $2 \\cdot p$. Mehr ist eine Variable nicht: ein **Platzhalter für eine Zahl, die du noch nicht festlegen willst**. Ein Term ist eine Rechnung mit solchen Platzhaltern, und Zusammenfassen ist gewöhnliches Zählen: 3 Kisten plus 5 Kisten sind 8 Kisten, egal was in einer Kiste steckt.",
         ),
         examples: [
@@ -46,7 +46,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 return {
                     items,
                     readouts: [
-                        { label: L("term", "Term"), tex: `${a}x + ${b}` },
+                        { label: L("expression", "Term"), tex: `${a}x + ${b}` },
                         {
                             label: L("with the value", "mit dem Wert"),
                             tex: `${a} \\cdot ${x} + ${b} = ${a * x + b}`,
@@ -56,7 +56,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "Each yellow block is one $x$, the orange block is the fixed number. Change the value of $x$: the term stays the same, its value changes. That is the difference between a term and a number.",
+                "Each yellow block is one $x$, the orange block is the fixed number. Change the value of $x$: the expression stays the same, its value changes. That is the difference between an expression and a number.",
                 "Jeder gelbe Block ist ein $x$, der orangefarbene Block die feste Zahl. Ändere den Wert von $x$: Der Term bleibt derselbe, sein Wert ändert sich. Das ist der Unterschied zwischen einem Term und einer Zahl.",
             ),
         },
@@ -111,7 +111,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
         ],
         recap: [
             L(
-                "A variable is a placeholder for a number. A term becomes a number once you substitute.",
+                "A variable is a placeholder for a number. An expression becomes a number once you substitute.",
                 "Eine Variable ist ein Platzhalter für eine Zahl. Ein Term wird zur Zahl, sobald du einsetzt.",
             ),
             L(
@@ -392,8 +392,8 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 "$(a + b)(a - b) = a^2 - b^2$: Die Mittelglieder heben sich auf.",
             ),
             L(
-                "Backwards the formulas factor: look for two squares and twice their product.",
-                "Rückwärts faktorisieren die Formeln: Suche zwei Quadrate und ihr doppeltes Produkt.",
+                "Backwards the formulas factor: look for two squares $a^2$ and $b^2$ and twice the product, $2ab$.",
+                "Rückwärts faktorisieren die Formeln: Suche zwei Quadrate $a^2$ und $b^2$ und das doppelte Produkt $2ab$.",
             ),
         ],
     },
@@ -599,7 +599,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                         seg([b, 2.5], [-b, -2.5], "gold", true),
                     ],
                     readouts: [
-                        { label: L("above", "oben"), tex: `${r(a)} ${sign} ${r(b)}` },
+                        { label: L("above", "oben", "upper line in the figure"), tex: `${r(a)} ${sign} ${r(b)}` },
                         { label: L("times $-1$", "mal $-1$"), tex: `${r(-a)} ${flipped} ${r(-b)}`, tone: "coral" },
                     ],
                     note:
@@ -739,8 +739,12 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 return {
                     items,
                     readouts: [
-                        { label: L("line 1", "Gerade 1"), tex: `y = ${r(m)}x ${plus(b)}`, tone: "cyan" },
-                        { label: L("line 2", "Gerade 2"), tex: "y = -0.5x + 2", tone: "gold" },
+                        {
+                            label: L("line 1", "Gerade 1", "straight line"),
+                            tex: `y = ${r(m)}x ${plus(b)}`,
+                            tone: "cyan",
+                        },
+                        { label: L("line 2", "Gerade 2", "straight line"), tex: "y = -0.5x + 2", tone: "gold" },
                         {
                             label: L("solution", "Lösung"),
                             tex: parallel ? "\\text{—}" : `(${r(x)} \\mid ${r(y)})`,
@@ -762,7 +766,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
             },
             caption: L(
                 "Each equation is a line; the solution of the system is the crossing point $S$. Set the slope to $-0.5$: what happens to the solution, and why?",
-                "Jede Gleichung ist eine Gerade; die Lösung des Systems ist der Schnittpunkt $S$. Stell die Steigung auf $-0{,}5$: Was passiert mit der Lösung, und warum?",
+                "Jede Gleichung ist eine Gerade; die Lösung des Systems ist der Schnittpunkt $S$. Stell die Steigung auf $-0.5$: Was passiert mit der Lösung, und warum?",
             ),
         },
         mistakes: [
@@ -910,11 +914,11 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
             ),
             L(
                 "Forgetting the second root: $x^2 = 9$ has the solutions $3$ **and** $-3$.",
-                "Die zweite Wurzel vergessen: $x^2 = 9$ hat die Lösungen $3$ **und** $-3$.",
+                "Die zweite Lösung vergessen: $x^2 = 9$ hat die Lösungen $3$ **und** $-3$.",
             ),
             L(
-                "Using the pq formula when the equation is not in normal form. First divide so that $x^2$ stands alone and the right side is 0.",
-                "Die pq-Formel anwenden, obwohl die Gleichung nicht in Normalform ist. Erst so teilen, dass $x^2$ allein steht und rechts 0.",
+                "Using the pq formula when the equation does not have the form $x^2 + px + q = 0$. First bring everything to one side so that the right side is 0, then divide so that $x^2$ stands without a number in front.",
+                "Die pq-Formel anwenden, obwohl die Gleichung nicht die Form $x^2 + px + q = 0$ hat. Bring erst alles auf eine Seite, sodass rechts 0 steht, und teile dann so, dass vor $x^2$ keine Zahl mehr steht.",
             ),
         ],
         checks: [
@@ -927,9 +931,12 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                         "$x^2 = -4$ geht mit reellen Zahlen nicht: Ein Quadrat ist nie negativ.",
                     ),
                 ),
-                no(L("one", "eine"), L("That would need $x^2 = 0$.", "Dafür müsste $x^2 = 0$ sein.")),
                 no(
-                    L("two: $2$ and $-2$", "zwei: $2$ und $-2$"),
+                    L("one", "eine", "number of solutions"),
+                    L("That would need $x^2 = 0$.", "Dafür müsste $x^2 = 0$ sein."),
+                ),
+                no(
+                    L("two: $2$ and $-2$", "zwei: $2$ und $-2$", "number of solutions"),
                     L("Those solve $x^2 - 4 = 0$. Here it is plus.", "Die lösen $x^2 - 4 = 0$. Hier steht ein Plus."),
                 ),
             ),
@@ -938,8 +945,8 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 no(
                     "$-3$; $1$",
                     L(
-                        "Each bracket must become 0: $x - 3 = 0$ gives $+3$.",
-                        "Jede Klammer muss 0 werden: $x - 3 = 0$ ergibt $+3$.",
+                        "Set each bracket to 0 on its own: $x - 3 = 0$ gives $+3$.",
+                        "Setze jede Klammer für sich gleich 0: $x - 3 = 0$ ergibt $+3$.",
                     ),
                 ),
                 yes("$3$; $-1$", L("$x - 3 = 0$ or $x + 1 = 0$.", "$x - 3 = 0$ oder $x + 1 = 0$.")),
@@ -987,10 +994,10 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 ),
             ),
             ex(
-                L("$\\sqrt{50}$ partially", "$\\sqrt{50}$ teilweise ziehen"),
+                L("Simplify $\\sqrt{50}$", "$\\sqrt{50}$ teilweise ziehen"),
                 L(
-                    "Find the largest square inside 50: $50 = 25 \\cdot 2$.",
-                    "Suche das größte Quadrat in 50: $50 = 25 \\cdot 2$.",
+                    "Find the largest square number that divides 50: $50 = 25 \\cdot 2$.",
+                    "Suche die größte Quadratzahl, die 50 teilt: $50 = 25 \\cdot 2$.",
                 ),
                 L(
                     "Split the root: $\\sqrt{25 \\cdot 2} = \\sqrt{25} \\cdot \\sqrt{2}$.",
@@ -1014,7 +1021,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                     items,
                     readouts: [
                         {
-                            label: L("power", "Potenz"),
+                            label: L("power", "Potenz", "number with an exponent"),
                             tex: n < 0 ? `${a}^{${n}} = \\frac{1}{${a ** -n}}` : `${a}^{${n}} = ${value}`,
                             tone: "gold",
                         },
@@ -1047,8 +1054,8 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 "Einen negativen Exponenten als negative Zahl lesen: $2^{-3} = \\frac{1}{8}$, nicht $-8$.",
             ),
             L(
-                "Splitting a root over a sum: $\\sqrt{9 + 16} = \\sqrt{25} = 5$, not $3 + 4$. Roots split only over products.",
-                "Eine Wurzel über eine Summe aufteilen: $\\sqrt{9 + 16} = \\sqrt{25} = 5$, nicht $3 + 4$. Wurzeln lassen sich nur über Produkte aufteilen.",
+                "Splitting a root over a sum: $\\sqrt{9 + 16} = \\sqrt{25} = 5$, not $3 + 4$. Roots split only over products and quotients.",
+                "Eine Wurzel über eine Summe aufteilen: $\\sqrt{9 + 16} = \\sqrt{25} = 5$, nicht $3 + 4$. Wurzeln lassen sich nur bei Produkten und Quotienten aufteilen.",
             ),
         ],
         checks: [
@@ -1070,7 +1077,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
             ask(
                 L("$9^{\\frac{1}{2}} = {?}$", "$9^{\\frac{1}{2}} = {?}$"),
                 no(
-                    "$4{.}5$",
+                    "$4.5$",
                     L(
                         "The exponent $\\frac{1}{2}$ is a square root, not a half.",
                         "Der Exponent $\\frac{1}{2}$ ist eine Quadratwurzel, keine Hälfte.",
@@ -1215,8 +1222,8 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 no(
                     "$v = \\frac{t}{s}$",
                     L(
-                        "Test with $s = 100$, $t = 2$: the speed is 50, not $0{.}02$.",
-                        "Test mit $s = 100$, $t = 2$: Die Geschwindigkeit ist 50, nicht $0{,}02$.",
+                        "Test with $s = 100$, $t = 2$: the speed is 50, not $0.02$.",
+                        "Test mit $s = 100$, $t = 2$: Die Geschwindigkeit ist 50, nicht $0.02$.",
                     ),
                 ),
             ),

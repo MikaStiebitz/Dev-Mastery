@@ -89,6 +89,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "legal.imprint.meta": "Impressum",
     "legal.privacy.meta": "Datenschutzerklärung",
     "legal.terms.meta": "Pro-Bedingungen",
+    "legal.languages": "Die Rechtstexte gibt es auf Deutsch und auf Englisch. Du siehst die englische Fassung.",
     "footer.privacy": "Datenschutz",
     "footer.proTerms": "Pro-Bedingungen",
     "footer.source": "Quellcode",

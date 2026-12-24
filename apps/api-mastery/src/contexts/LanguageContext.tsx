@@ -1,18 +1,21 @@
 "use client";
 
-import { createI18n } from "@mastery/i18n/createI18n";
+import { createI18n, useDocumentLanguage, type PageTitleProps } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
-import { useCallback, useEffect } from "react";
+import { localize, type Localized } from "@mastery/i18n/text";
+import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
+import { useCallback } from "react";
 
 import { apiApp } from "~/app.config";
-import type { Localized } from "~/content/types";
 import { languageSet, type Language } from "~/lib/languages";
+import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
 import { en, type TranslationKey } from "~/translations/en";
 
 const i18n = createI18n<Language>({
     languages: languageSet,
     dictionaries: { en, de },
+    catalogs,
     fallbackLanguage: "en",
     storageKey: apiApp.storageKeys.language,
     explicitKey: apiApp.storageKeys.languageExplicit,
@@ -21,24 +24,35 @@ const i18n = createI18n<Language>({
 export const LanguageProvider = i18n.LanguageProvider;
 export const useLanguage = i18n.useLanguage;
 
+const APP_NAME = "API Mastery";
+
+/** The browser tab of a page, in the language of the page: "Achievements · API Mastery". */
+export function PageTitle(props: Omit<PageTitleProps<TranslationKey>, "app">) {
+    return <i18n.PageTitle app={props.id === "meta.title" ? undefined : APP_NAME} {...props} />;
+}
+
 export type Translate = (key: TranslationKey, values?: Readonly<Record<string, string | number>>) => string;
 
-/** The typed view of the shared runtime: `t` only takes keys that exist, `pick` reads a `{ en, de }` text. */
+/** The typed view of the shared runtime: `t` only takes keys that exist, `pick` reads a content text in the language. */
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
     const t: Translate = useCallback(
         (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
         [raw, language],
     );
-    const pick = useCallback((text: Localized) => text[language] || text.en, [language]);
-    return { language, setLanguage, t, pick };
+    const pick = useCallback((text: Localized) => localize(text, language), [language]);
+    /** A number that stands alone (a position, a count), in the digits the sentences of `t` use. */
+    const num = useCallback(
+        (value: number) => new Intl.NumberFormat(language, { useGrouping: false }).format(value),
+        [language],
+    );
+    return { language, setLanguage, t, pick, num };
 }
 
-/** Keeps `<html lang>` in step with the chosen language. */
+/** Keeps the language and the writing direction of the page in step with the chosen language. */
 export function DocumentLanguage() {
     const { language } = useLanguage();
-    useEffect(() => {
-        document.documentElement.lang = language;
-    }, [language]);
+    useDocumentLanguage(language);
+    usePlainCopy(language);
     return null;
 }

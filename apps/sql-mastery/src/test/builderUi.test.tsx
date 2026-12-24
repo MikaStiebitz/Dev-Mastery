@@ -137,6 +137,35 @@ describe("QueryBuilder", () => {
         );
     });
 
+    it("reads numbers typed in Persian and Hindi digits, and leaves text values alone", () => {
+        const { onRun } = renderBuilder();
+        fireEvent.change(screen.getByLabelText(/^LIMIT/), { target: { value: "۱۰" } });
+        fireEvent.change(screen.getByLabelText(/^OFFSET/), { target: { value: "५" } });
+        fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+        fireEvent.change(screen.getByLabelText("Column, Condition 1"), { target: { value: "price" } });
+        fireEvent.change(screen.getByLabelText("Value, Condition 1"), { target: { value: "۱۹٫۵" } });
+        fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+        fireEvent.change(screen.getByLabelText("Column, Condition 2"), { target: { value: "name" } });
+        fireEvent.change(screen.getByLabelText("Value, Condition 2"), { target: { value: "بازی ۲" } });
+        fireEvent.click(screen.getByRole("button", { name: "Run" }));
+        expect(onRun).toHaveBeenCalledWith(
+            "SELECT * FROM products WHERE price = 19.5 AND name = 'بازی ۲' LIMIT 10 OFFSET 5;",
+        );
+    });
+
+    it("keeps the caret in place when a number is corrected in Persian or Hindi digits", () => {
+        renderBuilder();
+        fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+        fireEvent.change(screen.getByLabelText("Column, Condition 1"), { target: { value: "price" } });
+        for (const field of [/^LIMIT/, /^OFFSET/, "Value, Condition 1"].map(name => screen.getByLabelText(name))) {
+            fireEvent.change(field, { target: { value: "1۲34", selectionStart: 2, selectionEnd: 2 } });
+            expect([(field as HTMLInputElement).value, (field as HTMLInputElement).selectionStart]).toEqual([
+                "1234",
+                2,
+            ]);
+        }
+    });
+
     it("asks before a DELETE, with the number of rows it hits", async () => {
         const { onRun } = renderBuilder(emptyModel("delete", "products"));
         fireEvent.click(screen.getByRole("button", { name: "Run" }));

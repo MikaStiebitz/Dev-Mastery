@@ -46,7 +46,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                 </p>
                                 <h3
                                     id={`course-${course.id}`}
-                                    className="font-display text-gm-ink mt-2 text-xl sm:text-2xl">
+                                    className="font-display text-gm-ink mt-2 text-xl break-words hyphens-auto sm:text-2xl">
                                     {localize(course.title, language)}
                                 </h3>
                                 {course.description && (
@@ -87,13 +87,14 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                         <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2">
                             {levels.map(({ level, index }) => {
                                 const record = hydrated ? progress.levels[level.id] : undefined;
+                                const number = (index + 1).toLocaleString(language);
                                 const available = !hydrated || isLevelUnlocked(pythonApp, progress, level.id);
                                 const tile = (
                                     <>
                                         <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">
-                                            {index + 1}
+                                            {number}
                                         </span>
-                                        <span className="text-gm-ink line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
+                                        <span className="text-gm-ink line-clamp-3 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
                                             {pick(level.title)}
                                         </span>
                                         <span className="mt-auto flex h-4 items-center gap-0.5" aria-hidden="true">
@@ -117,7 +118,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                         {available ? (
                                             <Link
                                                 href={levelPath(level.id)}
-                                                aria-label={`${index + 1}. ${pick(level.title)}${record ? `, ${t("level.stars", { stars: record.stars })}` : ""}`}
+                                                aria-label={`${number}. ${pick(level.title)}${record ? `, ${t("level.stars", { stars: record.stars })}` : ""}`}
                                                 className={`${base} focus-visible:outline-gm-cyan hover:border-gm-cyan focus-visible:outline-3 ${
                                                     record
                                                         ? "border-gm-lime-edge bg-gm-night"
@@ -127,7 +128,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                             </Link>
                                         ) : (
                                             <div
-                                                aria-label={`${index + 1}. ${pick(level.title)}, ${t("course.levelLocked")}`}
+                                                aria-label={`${number}. ${pick(level.title)}, ${t("course.levelLocked")}`}
                                                 className={`${base} border-gm-line bg-gm-void opacity-70`}>
                                                 {tile}
                                             </div>

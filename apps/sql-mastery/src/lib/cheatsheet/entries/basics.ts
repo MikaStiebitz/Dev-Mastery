@@ -62,7 +62,7 @@ export const BASICS: CheatEntry[] = [
         },
         example: "SELECT p.name AS product,\n       p.price * p.stock AS stock_value\nFROM products AS p;",
         related: ["expressions", "inner-join"],
-        terms: ["alias", "umbenennen", "rename"],
+        terms: ["alias", "umbenennen", "rename", "apelido", "उपनाम"],
     },
     {
         id: "expressions",
@@ -99,7 +99,7 @@ export const BASICS: CheatEntry[] = [
         },
         example: "SELECT DISTINCT category\nFROM products;",
         related: ["count", "group-by", "union"],
-        terms: ["unique", "eindeutig", "duplikate", "duplicates"],
+        terms: ["unique", "eindeutig", "duplikate", "duplicates", "duplicados"],
     },
     {
         id: "order-by",
@@ -156,8 +156,8 @@ export const BASICS: CheatEntry[] = [
         },
         syntax: "SELECT {columns}\nFROM {table}\nWHERE {condition}\nGROUP BY {column}\nHAVING {condition}\nORDER BY {column}\nLIMIT {n};",
         explain: {
-            en: "Every part is optional except `SELECT`, but the ones you use must come in this order. SQLite runs them differently: first `FROM` and `WHERE`, then grouping, and `SELECT` almost last. That is why `WHERE` cannot use an alias from `SELECT`, but `ORDER BY` can.",
-            de: "Bis auf `SELECT` ist jeder Teil optional, aber die genutzten müssen in dieser Reihenfolge stehen. Ausgeführt wird anders: zuerst `FROM` und `WHERE`, dann das Gruppieren, `SELECT` erst fast am Schluss. Darum kann `WHERE` keinen Alias aus `SELECT` benutzen, `ORDER BY` aber schon.",
+            en: "Every part is optional except `SELECT`, but the ones you use must come in this order. SQLite runs them differently: first `FROM` and `WHERE`, then grouping, and `SELECT` almost last. That is why `ORDER BY` can use an alias from `SELECT`, but in most databases `WHERE` cannot. SQLite allows it there too.",
+            de: "Bis auf `SELECT` ist jeder Teil optional, aber die genutzten müssen in dieser Reihenfolge stehen. Ausgeführt wird anders: zuerst `FROM` und `WHERE`, dann das Gruppieren, `SELECT` erst fast am Schluss. Darum kann `ORDER BY` einen Alias aus `SELECT` benutzen, `WHERE` in den meisten Datenbanken aber nicht. SQLite erlaubt ihn auch dort.",
         },
         example:
             "SELECT category, COUNT(*) AS products\nFROM products\nWHERE price < 100\nGROUP BY category\nHAVING COUNT(*) > 1\nORDER BY products DESC\nLIMIT 3;",
@@ -179,7 +179,7 @@ export const BASICS: CheatEntry[] = [
             en: "`--` comments out the rest of the line, `/* … */` everything in between. Good for explaining why a query does something, or for switching a line off while you try things.",
             de: "`--` macht den Rest der Zeile zum Kommentar, `/* … */` alles dazwischen. Gut, um zu erklären, warum eine Abfrage etwas tut, oder um beim Ausprobieren eine Zeile abzuschalten.",
         },
-        example: "SELECT name, price -- price in euros\nFROM products\n/* WHERE stock > 0 */\nLIMIT 3;",
+        example: "SELECT name, price -- EUR\nFROM products\n/* WHERE stock > 0 */\nLIMIT 3;",
         terms: ["kommentar", "comment", "notiz"],
     },
 ];

@@ -1,17 +1,19 @@
 "use client";
 
-import { createI18n } from "@mastery/i18n/createI18n";
+import { createI18n, useDocumentLanguage, type PageTitleProps } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
-import { useCallback, useEffect } from "react";
+import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
+import { useCallback } from "react";
 
 import { languageSet, type Language } from "~/lib/languages";
-import { localizeTitle } from "~/lib/pageTitle";
+import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
 import { en, type TranslationKey } from "~/translations/en";
 
 const i18n = createI18n<Language>({
     languages: languageSet,
     dictionaries: { en, de },
+    catalogs,
     fallbackLanguage: "en",
     // The hub's own keys. /git and /sql share this origin under the hub but keep their own choice.
     storageKey: "dev-mastery-language",
@@ -20,6 +22,13 @@ const i18n = createI18n<Language>({
 
 export const LanguageProvider = i18n.LanguageProvider;
 export const useLanguage = i18n.useLanguage;
+
+const SITE_NAME = "Dev Mastery";
+
+/** The browser tab of a page, in the language of the page: "Your progress · Dev Mastery". */
+export function PageTitle(props: Omit<PageTitleProps<TranslationKey>, "app">) {
+    return <i18n.PageTitle app={props.id === "meta.title" ? undefined : SITE_NAME} {...props} />;
+}
 
 export type Translate = (key: TranslationKey, values?: Readonly<Record<string, string | number>>) => string;
 
@@ -62,23 +71,10 @@ export function useI18n() {
     return { language, setLanguage, t, tn };
 }
 
-/** Keeps `<html lang>` and the tab title in step with the chosen language. */
+/** Keeps the language and the writing direction of the page in step with the chosen language. */
 export function DocumentLanguage() {
-    const { language } = useI18n();
-    useEffect(() => {
-        document.documentElement.lang = language;
-    }, [language]);
-    useEffect(() => {
-        const apply = () => {
-            const next = localizeTitle(document.title, language);
-            if (next !== document.title) document.title = next;
-        };
-        apply();
-        // Next writes the page's English title again when it hydrates and on every navigation, so
-        // setting it once is not enough: follow the <title> and translate it whenever it changes.
-        const observer = new MutationObserver(apply);
-        observer.observe(document.head, { childList: true, subtree: true, characterData: true });
-        return () => observer.disconnect();
-    }, [language]);
+    const { language } = useLanguage();
+    useDocumentLanguage(language);
+    usePlainCopy(language);
     return null;
 }

@@ -1,3 +1,5 @@
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize } from "@mastery/i18n/text";
 import { compareResultSets } from "@mastery/sql-engine";
 import { createNodeSandboxFactory } from "@mastery/sql-engine/node";
 import { describe, expect, it } from "vitest";
@@ -18,6 +20,8 @@ import {
 import { drawResultRounds, RESULT_PUZZLES } from "~/lib/arcade/resultGuess";
 import { draw, maxScore, roundPoints, shuffle } from "~/lib/arcade/scoring";
 import { tableSeed } from "~/lib/arcade/types";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 
 /**
  * The arcade's puzzles are checked by the same SQLite the browser runs. A puzzle whose answer
@@ -132,10 +136,14 @@ describe("Bug Hunt", () => {
         },
     );
 
-    it("has texts in both languages and unique ids", () => {
+    it("has texts in every language and unique ids", async () => {
+        await loadCatalogs(catalogs);
         expect(new Set(BUG_PUZZLES.map(puzzle => puzzle.id)).size).toBe(BUG_PUZZLES.length);
         for (const puzzle of BUG_PUZZLES) {
-            for (const text of [puzzle.task, puzzle.why]) expect(text.en && text.de).toBeTruthy();
+            for (const text of [puzzle.task, puzzle.why]) {
+                for (const { code } of LANGUAGES)
+                    expect(localize(text, code).trim(), `${puzzle.id} ${code}`).not.toBe("");
+            }
         }
         expect(drawBugRounds(seeded())).toHaveLength(6);
     });
@@ -154,7 +162,7 @@ describe("Guess the Result", () => {
             expect(result.columns).toHaveLength(1);
             expect(result.display[0]![0]).toBe(puzzle.answer);
             expect(new Set([puzzle.answer, ...puzzle.wrong]).size).toBe(3);
-            expect(puzzle.why.en && puzzle.why.de).toBeTruthy();
+            for (const { code } of LANGUAGES) expect(localize(puzzle.why, code).trim(), code).not.toBe("");
         },
     );
 

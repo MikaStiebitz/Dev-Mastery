@@ -1,4 +1,4 @@
-import { choices, gen, L, num, round } from "./build";
+import { choices, gen, L, m, num, round } from "./build";
 import type { Level, Pt } from "./types";
 
 /** Course 3, grade 5–7: the coordinate plane, angles, areas, circles, solids, transformations, units. */
@@ -40,7 +40,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 type: "note",
                 tone: "tip",
                 text: L(
-                    "The axes split the plane into four **quadrants**, counted counter-clockwise from the top right: in quadrant II, $x < 0$ and $y > 0$.",
+                    "The axes split the plane into four **quadrants**, counted anticlockwise from the top right: in quadrant II, $x < 0$ and $y > 0$.",
                     "Die Achsen teilen die Ebene in vier **Quadranten**, gegen den Uhrzeigersinn ab rechts oben gezählt: Im II. Quadranten ist $x < 0$ und $y > 0$.",
                 ),
             },
@@ -48,18 +48,23 @@ export const GEOMETRY_BASICS: readonly Level[] = [
         tasks: [
             gen("place", rng => {
                 const at: Pt = [rng.nonzero(-5, 5), rng.nonzero(-4, 4)];
+                const [x, y] = [Math.abs(at[0]), Math.abs(at[1])];
                 return {
                     kind: "points",
                     prompt: L(
-                        `Place the point $P(${at[0]} \\mid ${at[1]})$.`,
-                        `Setze den Punkt $P(${at[0]} \\mid ${at[1]})$.`,
+                        m`Place the point $P(${at[0]} \\mid ${at[1]})$.`,
+                        m`Setze den Punkt $P(${at[0]} \\mid ${at[1]})$.`,
                     ),
                     view: [-6, 6, -5, 5],
                     answer: [at],
-                    explain: L(
-                        `${Math.abs(at[0])} ${at[0] > 0 ? "right" : "left"}, then ${Math.abs(at[1])} ${at[1] > 0 ? "up" : "down"}.`,
-                        `${Math.abs(at[0])} nach ${at[0] > 0 ? "rechts" : "links"}, dann ${Math.abs(at[1])} nach ${at[1] > 0 ? "oben" : "unten"}.`,
-                    ),
+                    explain:
+                        at[0] > 0
+                            ? at[1] > 0
+                                ? L(m`${x} right, then ${y} up.`, m`${x} nach rechts, dann ${y} nach oben.`)
+                                : L(m`${x} right, then ${y} down.`, m`${x} nach rechts, dann ${y} nach unten.`)
+                            : at[1] > 0
+                              ? L(m`${x} left, then ${y} up.`, m`${x} nach links, dann ${y} nach oben.`)
+                              : L(m`${x} left, then ${y} down.`, m`${x} nach links, dann ${y} nach unten.`),
                 };
             }),
             gen("read", rng => {
@@ -76,7 +81,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                         { label: "$x =$", answer: at[0], form: "integer" },
                         { label: "$y =$", answer: at[1], form: "integer" },
                     ],
-                    explain: L(`$Q(${at[0]} \\mid ${at[1]})$`, `$Q(${at[0]} \\mid ${at[1]})$`),
+                    explain: L(m`$Q(${at[0]} \\mid ${at[1]})$`, m`$Q(${at[0]} \\mid ${at[1]})$`),
                 };
             }),
             gen("rectangle", rng => {
@@ -87,8 +92,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `$A(${x1} \\mid ${y1})$, $B(${x2} \\mid ${y1})$ and $C(${x2} \\mid ${y2})$ are corners of a rectangle $ABCD$. Place $D$.`,
-                        `$A(${x1} \\mid ${y1})$, $B(${x2} \\mid ${y1})$ und $C(${x2} \\mid ${y2})$ sind Ecken eines Rechtecks $ABCD$. Setze $D$.`,
+                        m`$A(${x1} \\mid ${y1})$, $B(${x2} \\mid ${y1})$ and $C(${x2} \\mid ${y2})$ are corners of a rectangle $ABCD$. Place $D$.`,
+                        m`$A(${x1} \\mid ${y1})$, $B(${x2} \\mid ${y1})$ und $C(${x2} \\mid ${y2})$ sind Ecken eines Rechtecks $ABCD$. Setze $D$.`,
                     ),
                     view: [-6, 6, -5, 5],
                     answer: [[x1, y2]],
@@ -100,8 +105,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                         { kind: "segment", from: [x2, y1], to: [x2, y2], tone: "ink" },
                     ],
                     explain: L(
-                        `$D$ lies above $A$ and level with $C$: $D(${x1} \\mid ${y2})$.`,
-                        `$D$ liegt über $A$ und auf Höhe von $C$: $D(${x1} \\mid ${y2})$.`,
+                        m`$D$ lies above $A$ and level with $C$: $D(${x1} \\mid ${y2})$.`,
+                        m`$D$ liegt über $A$ und auf Höhe von $C$: $D(${x1} \\mid ${y2})$.`,
                     ),
                 };
             }),
@@ -112,15 +117,15 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `In which quadrant lies $P(${x} \\mid ${y})$?`,
-                        `In welchem Quadranten liegt $P(${x} \\mid ${y})$?`,
+                        m`In which quadrant is $P(${x} \\mid ${y})$?`,
+                        m`In welchem Quadranten liegt $P(${x} \\mid ${y})$?`,
                     ),
                     options: ["I", "II", "III", "IV"].map(q =>
                         q === quadrant ? { label: q, correct: true as const } : { label: q },
                     ),
                     explain: L(
-                        `$x ${x > 0 ? ">" : "<"} 0$ and $y ${y > 0 ? ">" : "<"} 0$: quadrant ${quadrant}.`,
-                        `$x ${x > 0 ? ">" : "<"} 0$ und $y ${y > 0 ? ">" : "<"} 0$: Quadrant ${quadrant}.`,
+                        m`$x ${x > 0 ? ">" : "<"} 0$ and $y ${y > 0 ? ">" : "<"} 0$: quadrant ${quadrant}.`,
+                        m`$x ${x > 0 ? ">" : "<"} 0$ und $y ${y > 0 ? ">" : "<"} 0$: Quadrant ${quadrant}.`,
                     ),
                 };
             }),
@@ -137,11 +142,11 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             {
                 type: "table",
                 head: [
-                    L("acute", "spitz"),
-                    L("right", "recht"),
-                    L("obtuse", "stumpf"),
-                    L("straight", "gestreckt"),
-                    L("reflex", "überstumpf"),
+                    L("acute", "spitz", "kind of angle"),
+                    L("right", "recht", "kind of angle"),
+                    L("obtuse", "stumpf", "kind of angle"),
+                    L("straight", "gestreckt", "kind of angle"),
+                    L("reflex", "überstumpf", "kind of angle"),
                 ],
                 rows: [["$< 90°$", "$= 90°$", "$90° \\ldots 180°$", "$= 180°$", "$> 180°$"]],
             },
@@ -165,15 +170,15 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             gen("kind", rng => {
                 const angle = rng.pick([rng.int(5, 85), 90, rng.int(95, 175), 180, rng.int(185, 355)]);
                 const kinds = [
-                    { label: L("acute", "spitz"), ok: angle < 90 },
-                    { label: L("right", "recht"), ok: angle === 90 },
-                    { label: L("obtuse", "stumpf"), ok: angle > 90 && angle < 180 },
-                    { label: L("straight", "gestreckt"), ok: angle === 180 },
-                    { label: L("reflex", "überstumpf"), ok: angle > 180 },
+                    { label: L("acute", "spitz", "kind of angle"), ok: angle < 90 },
+                    { label: L("right", "recht", "kind of angle"), ok: angle === 90 },
+                    { label: L("obtuse", "stumpf", "kind of angle"), ok: angle > 90 && angle < 180 },
+                    { label: L("straight", "gestreckt", "kind of angle"), ok: angle === 180 },
+                    { label: L("reflex", "überstumpf", "kind of angle"), ok: angle > 180 },
                 ];
                 return {
                     kind: "choice",
-                    prompt: L(`What kind of angle is $${angle}°$?`, `Was für ein Winkel ist $${angle}°$?`),
+                    prompt: L(m`What kind of angle is $${angle}°$?`, m`Was für ein Winkel ist $${angle}°$?`),
                     options: kinds.map(k => (k.ok ? { label: k.label, correct: true as const } : { label: k.label })),
                     explain: L(
                         "acute < 90° = right < obtuse < 180° = straight < reflex",
@@ -186,13 +191,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Two lines cross. One angle is $\\alpha = ${alpha}°$. How big is its adjacent angle $\\beta$?`,
-                        `Zwei Geraden schneiden sich. Ein Winkel ist $\\alpha = ${alpha}°$. Wie groß ist sein Nebenwinkel $\\beta$?`,
+                        m`Two lines cross. One angle is $\\alpha = ${alpha}°$. How big is its adjacent angle $\\beta$?`,
+                        m`Zwei Geraden schneiden sich. Ein Winkel ist $\\alpha = ${alpha}°$. Wie groß ist sein Nebenwinkel $\\beta$?`,
                     ),
                     fields: [{ label: "$\\beta =$", answer: 180 - alpha, unit: "°" }],
                     explain: L(
-                        `$\\beta = 180° - ${alpha}° = ${180 - alpha}°$`,
-                        `$\\beta = 180° - ${alpha}° = ${180 - alpha}°$`,
+                        m`$\\beta = 180° - ${alpha}° = ${180 - alpha}°$`,
+                        m`$\\beta = 180° - ${alpha}° = ${180 - alpha}°$`,
                     ),
                 };
             }),
@@ -202,13 +207,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A triangle has the angles $\\alpha = ${a}°$ and $\\beta = ${b}°$. How big is $\\gamma$?`,
-                        `Ein Dreieck hat die Winkel $\\alpha = ${a}°$ und $\\beta = ${b}°$. Wie groß ist $\\gamma$?`,
+                        m`A triangle has the angles $\\alpha = ${a}°$ and $\\beta = ${b}°$. How big is $\\gamma$?`,
+                        m`Ein Dreieck hat die Winkel $\\alpha = ${a}°$ und $\\beta = ${b}°$. Wie groß ist $\\gamma$?`,
                     ),
                     fields: [{ label: "$\\gamma =$", answer: 180 - a - b, unit: "°" }],
                     explain: L(
-                        `$\\gamma = 180° - ${a}° - ${b}° = ${180 - a - b}°$`,
-                        `$\\gamma = 180° - ${a}° - ${b}° = ${180 - a - b}°$`,
+                        m`$\\gamma = 180° - ${a}° - ${b}° = ${180 - a - b}°$`,
+                        m`$\\gamma = 180° - ${a}° - ${b}° = ${180 - a - b}°$`,
                     ),
                 };
             }),
@@ -217,13 +222,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In an isosceles triangle the angle at the apex is $${top}°$. How big is each base angle?`,
-                        `In einem gleichschenkligen Dreieck ist der Winkel an der Spitze $${top}°$ groß. Wie groß ist jeder Basiswinkel?`,
+                        m`In an isosceles triangle the angle at the apex is $${top}°$. How big is each base angle?`,
+                        m`In einem gleichschenkligen Dreieck ist der Winkel an der Spitze $${top}°$ groß. Wie groß ist jeder Basiswinkel?`,
                     ),
                     fields: [{ answer: (180 - top) / 2, unit: "°" }],
                     explain: L(
-                        `The base angles are equal: $(180° - ${top}°) : 2 = ${(180 - top) / 2}°$.`,
-                        `Die Basiswinkel sind gleich groß: $(180° - ${top}°) : 2 = ${(180 - top) / 2}°$.`,
+                        m`The base angles are equal: $(180° - ${top}°) : 2 = ${(180 - top) / 2}°$.`,
+                        m`Die Basiswinkel sind gleich groß: $(180° - ${top}°) : 2 = ${(180 - top) / 2}°$.`,
                     ),
                 };
             }),
@@ -286,11 +291,11 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A rectangle is $${a}$ cm long and $${b}$ cm wide. What is its area?`,
-                        `Ein Rechteck ist $${a}$ cm lang und $${b}$ cm breit. Wie groß ist sein Flächeninhalt?`,
+                        m`A rectangle is $${a}$ cm long and $${b}$ cm wide. What is its area?`,
+                        m`Ein Rechteck ist $${a}$ cm lang und $${b}$ cm breit. Wie groß ist sein Flächeninhalt?`,
                     ),
                     fields: [{ answer: a * b, unit: "cm²" }],
-                    explain: L(`$A = ${a} \\cdot ${b} = ${a * b}$ cm²`, `$A = ${a} \\cdot ${b} = ${a * b}$ cm²`),
+                    explain: L(m`$A = ${a} \\cdot ${b} = ${a * b}$ cm²`, m`$A = ${a} \\cdot ${b} = ${a * b}$ cm²`),
                 };
             }),
             gen("perimeter", rng => {
@@ -299,13 +304,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A rectangle is $${a}$ m long and $${b}$ m wide. What is its perimeter?`,
-                        `Ein Rechteck ist $${a}$ m lang und $${b}$ m breit. Wie groß ist sein Umfang?`,
+                        m`A rectangle is $${a}$ m long and $${b}$ m wide. What is its perimeter?`,
+                        m`Ein Rechteck ist $${a}$ m lang und $${b}$ m breit. Wie groß ist sein Umfang?`,
                     ),
                     fields: [{ answer: 2 * (a + b), unit: "m" }],
                     explain: L(
-                        `$u = 2 \\cdot ${a} + 2 \\cdot ${b} = ${2 * (a + b)}$ m`,
-                        `$u = 2 \\cdot ${a} + 2 \\cdot ${b} = ${2 * (a + b)}$ m`,
+                        m`$u = 2 \\cdot ${a} + 2 \\cdot ${b} = ${2 * (a + b)}$ m`,
+                        m`$u = 2 \\cdot ${a} + 2 \\cdot ${b} = ${2 * (a + b)}$ m`,
                     ),
                 };
             }),
@@ -315,11 +320,11 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A rectangle has an area of $${a * b}$ cm² and one side of $${a}$ cm. How long is the other side?`,
-                        `Ein Rechteck hat $${a * b}$ cm² Flächeninhalt und eine Seite von $${a}$ cm. Wie lang ist die andere Seite?`,
+                        m`A rectangle has an area of $${a * b}$ cm² and one side of $${a}$ cm. How long is the other side?`,
+                        m`Ein Rechteck hat $${a * b}$ cm² Flächeninhalt und eine Seite von $${a}$ cm. Wie lang ist die andere Seite?`,
                     ),
                     fields: [{ answer: b, unit: "cm" }],
-                    explain: L(`$${a * b} : ${a} = ${b}$ cm`, `$${a * b} : ${a} = ${b}$ cm`),
+                    explain: L(m`$${a * b} : ${a} = ${b}$ cm`, m`$${a * b} : ${a} = ${b}$ cm`),
                 };
             }),
             gen("l-shape", rng => {
@@ -345,14 +350,14 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                         view: [-1, 9, -1, 7],
                         items: [{ kind: "polygon", points, tone: "lime", fill: true }],
                         alt: L(
-                            `An L-shape: a ${w} by ${h} rectangle with a ${cw} by ${ch} corner missing.`,
-                            `Eine L-Form: ein ${w} mal ${h} Rechteck, dem eine Ecke von ${cw} mal ${ch} fehlt.`,
+                            m`An L-shape: a ${w} by ${h} rectangle with a ${cw} by ${ch} corner missing.`,
+                            m`Eine L-Form: ein ${w} mal ${h} Rechteck, dem eine Ecke von ${cw} mal ${ch} fehlt.`,
                         ),
                     },
                     fields: [{ answer: w * h - cw * ch, unit: "cm²" }],
                     explain: L(
-                        `Big rectangle $${w} \\cdot ${h} = ${w * h}$, minus the corner $${cw} \\cdot ${ch} = ${cw * ch}$: $${w * h - cw * ch}$ cm².`,
-                        `Großes Rechteck $${w} \\cdot ${h} = ${w * h}$, minus Ecke $${cw} \\cdot ${ch} = ${cw * ch}$: $${w * h - cw * ch}$ cm².`,
+                        m`Big rectangle $${w} \\cdot ${h} = ${w * h}$, minus the corner $${cw} \\cdot ${ch} = ${cw * ch}$: $${w * h - cw * ch}$ cm².`,
+                        m`Großes Rechteck $${w} \\cdot ${h} = ${w * h}$, minus Ecke $${cw} \\cdot ${ch} = ${cw * ch}$: $${w * h - cw * ch}$ cm².`,
                     ),
                 };
             }),
@@ -369,8 +374,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "A parallelogram can be cut and rearranged into a rectangle: $A = g \\cdot h$. A triangle is half a parallelogram. The height always stands **perpendicular** on the base.",
-                    "Ein Parallelogramm lässt sich zu einem Rechteck umlegen: $A = g \\cdot h$. Ein Dreieck ist ein halbes Parallelogramm. Die Höhe steht immer **senkrecht** auf der Grundseite.",
+                    "A parallelogram can be cut and rearranged into a rectangle. Its area is base $g$ times height $h$: $A = g \\cdot h$. A triangle is half a parallelogram. The height is always **perpendicular** to the base.",
+                    "Ein Parallelogramm lässt sich zu einem Rechteck umlegen. Sein Flächeninhalt ist Grundseite $g$ mal Höhe $h$: $A = g \\cdot h$. Ein Dreieck ist ein halbes Parallelogramm. Die Höhe steht immer **senkrecht** auf der Grundseite.",
                 ),
             },
             {
@@ -432,14 +437,14 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                             { kind: "segment", from: [apex, 0], to: [apex, h], tone: "coral", dashed: true },
                         ],
                         alt: L(
-                            `A triangle with base ${g} and height ${h}.`,
-                            `Ein Dreieck mit Grundseite ${g} und Höhe ${h}.`,
+                            m`A triangle with base ${g} and height ${h}.`,
+                            m`Ein Dreieck mit Grundseite ${g} und Höhe ${h}.`,
                         ),
                     },
                     fields: [{ answer: (g * h) / 2, unit: "cm²" }],
                     explain: L(
-                        `$g = ${g}$, $h = ${h}$: $\\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$ cm²`,
-                        `$g = ${g}$, $h = ${h}$: $\\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$ cm²`,
+                        m`$g = ${g}$, $h = ${h}$: $\\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$ cm²`,
+                        m`$g = ${g}$, $h = ${h}$: $\\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$ cm²`,
                     ),
                 };
             }),
@@ -450,14 +455,14 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A parallelogram has a base of $${g}$ cm, a slanted side of $${side}$ cm and a height of $${h}$ cm. What is its area?`,
-                        `Ein Parallelogramm hat eine Grundseite von $${g}$ cm, eine schräge Seite von $${side}$ cm und eine Höhe von $${h}$ cm. Wie groß ist sein Flächeninhalt?`,
+                        m`A parallelogram has a base of $${g}$ cm, a slanted side of $${side}$ cm and a height of $${h}$ cm. What is its area?`,
+                        m`Ein Parallelogramm hat eine Grundseite von $${g}$ cm, eine schräge Seite von $${side}$ cm und eine Höhe von $${h}$ cm. Wie groß ist sein Flächeninhalt?`,
                     ),
                     fields: [{ answer: g * h, unit: "cm²" }],
                     hint: L("The slanted side is not the height.", "Die schräge Seite ist nicht die Höhe."),
                     explain: L(
-                        `$A = g \\cdot h = ${g} \\cdot ${h} = ${g * h}$ cm²; the slanted side is not needed.`,
-                        `$A = g \\cdot h = ${g} \\cdot ${h} = ${g * h}$ cm²; die schräge Seite braucht man nicht.`,
+                        m`$A = g \\cdot h = ${g} \\cdot ${h} = ${g * h}$ cm²; the slanted side is not needed.`,
+                        m`$A = g \\cdot h = ${g} \\cdot ${h} = ${g * h}$ cm²; die schräge Seite braucht man nicht.`,
                     ),
                 };
             }),
@@ -468,13 +473,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A trapezoid has parallel sides $a = ${a}$ m and $c = ${c}$ m and the height $h = ${h}$ m. What is its area?`,
-                        `Ein Trapez hat die parallelen Seiten $a = ${a}$ m und $c = ${c}$ m und die Höhe $h = ${h}$ m. Wie groß ist sein Flächeninhalt?`,
+                        m`A trapezoid has parallel sides $a = ${a}$ m and $c = ${c}$ m and the height $h = ${h}$ m. What is its area?`,
+                        m`Ein Trapez hat die parallelen Seiten $a = ${a}$ m und $c = ${c}$ m und die Höhe $h = ${h}$ m. Wie groß ist sein Flächeninhalt?`,
                     ),
                     fields: [{ answer: ((a + c) / 2) * h, unit: "m²" }],
                     explain: L(
-                        `$\\frac{${a} + ${c}}{2} \\cdot ${h} = ${num(((a + c) / 2) * h)}$ m²`,
-                        `$\\frac{${a} + ${c}}{2} \\cdot ${h} = ${num(((a + c) / 2) * h)}$ m²`,
+                        m`$\\frac{${a} + ${c}}{2} \\cdot ${h} = ${num(((a + c) / 2) * h)}$ m²`,
+                        m`$\\frac{${a} + ${c}}{2} \\cdot ${h} = ${num(((a + c) / 2) * h)}$ m²`,
                     ),
                 };
             }),
@@ -484,13 +489,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A triangle has an area of $${num((g * h) / 2)}$ cm² and a base of $${g}$ cm. How long is the height?`,
-                        `Ein Dreieck hat $${num((g * h) / 2)}$ cm² Flächeninhalt und eine Grundseite von $${g}$ cm. Wie lang ist die Höhe?`,
+                        m`A triangle has an area of $${num((g * h) / 2)}$ cm² and a base of $${g}$ cm. How long is the height?`,
+                        m`Ein Dreieck hat $${num((g * h) / 2)}$ cm² Flächeninhalt und eine Grundseite von $${g}$ cm. Wie lang ist die Höhe?`,
                     ),
                     fields: [{ label: "$h =$", answer: h, unit: "cm" }],
                     explain: L(
-                        `$h = \\frac{2A}{g} = \\frac{${num(g * h)}}{${g}} = ${h}$ cm`,
-                        `$h = \\frac{2A}{g} = \\frac{${num(g * h)}}{${g}} = ${h}$ cm`,
+                        m`$h = \\frac{2A}{g} = \\frac{${num(g * h)}}{${g}} = ${h}$ cm`,
+                        m`$h = \\frac{2A}{g} = \\frac{${num(g * h)}}{${g}} = ${h}$ cm`,
                     ),
                 };
             }),
@@ -538,13 +543,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A circle has radius $r = ${r}$ cm. Give its area exactly (with $\\pi$).`,
-                        `Ein Kreis hat den Radius $r = ${r}$ cm. Gib seinen Flächeninhalt exakt an (mit $\\pi$).`,
+                        m`A circle has radius $r = ${r}$ cm. Give its area exactly (with $\\pi$).`,
+                        m`Ein Kreis hat den Radius $r = ${r}$ cm. Gib seinen Flächeninhalt exakt an (mit $\\pi$).`,
                     ),
                     fields: [{ label: "$A =$", answer: `${r * r}*pi`, form: "exact", unit: "cm²" }],
                     explain: L(
-                        `$A = \\pi \\cdot ${r}^2 = ${r * r}\\pi$ cm²`,
-                        `$A = \\pi \\cdot ${r}^2 = ${r * r}\\pi$ cm²`,
+                        m`$A = \\pi \\cdot ${r}^2 = ${r * r}\\pi$ cm²`,
+                        m`$A = \\pi \\cdot ${r}^2 = ${r * r}\\pi$ cm²`,
                     ),
                 };
             }),
@@ -553,13 +558,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A wheel has a diameter of $${d}$ cm. What is its circumference? Round to one decimal.`,
-                        `Ein Rad hat $${d}$ cm Durchmesser. Wie groß ist sein Umfang? Runde auf eine Nachkommastelle.`,
+                        m`A wheel has a diameter of $${d}$ cm. What is its circumference? Round to one decimal.`,
+                        m`Ein Rad hat $${d}$ cm Durchmesser. Wie groß ist sein Umfang? Runde auf eine Nachkommastelle.`,
                     ),
                     fields: [{ label: "$u \\approx$", answer: round(Math.PI * d, 1), tol: 0.051, unit: "cm" }],
                     explain: L(
-                        `$u = \\pi \\cdot ${d} \\approx ${num(round(Math.PI * d, 1))}$ cm`,
-                        `$u = \\pi \\cdot ${d} \\approx ${num(round(Math.PI * d, 1))}$ cm`,
+                        m`$u = \\pi \\cdot ${d} \\approx ${num(round(Math.PI * d, 1))}$ cm`,
+                        m`$u = \\pi \\cdot ${d} \\approx ${num(round(Math.PI * d, 1))}$ cm`,
                     ),
                 };
             }),
@@ -568,13 +573,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A circle has the area $${r * r}\\pi$ m². What is its radius?`,
-                        `Ein Kreis hat den Flächeninhalt $${r * r}\\pi$ m². Wie groß ist sein Radius?`,
+                        m`A circle has the area $${r * r}\\pi$ m². What is its radius?`,
+                        m`Ein Kreis hat den Flächeninhalt $${r * r}\\pi$ m². Wie groß ist sein Radius?`,
                     ),
                     fields: [{ label: "$r =$", answer: r, unit: "m" }],
                     explain: L(
-                        `$\\pi r^2 = ${r * r}\\pi \\Rightarrow r^2 = ${r * r} \\Rightarrow r = ${r}$ m`,
-                        `$\\pi r^2 = ${r * r}\\pi \\Rightarrow r^2 = ${r * r} \\Rightarrow r = ${r}$ m`,
+                        m`$\\pi r^2 = ${r * r}\\pi \\Rightarrow r^2 = ${r * r} \\Rightarrow r = ${r}$ m`,
+                        m`$\\pi r^2 = ${r * r}\\pi \\Rightarrow r^2 = ${r * r} \\Rightarrow r = ${r}$ m`,
                     ),
                 };
             }),
@@ -582,22 +587,28 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 const k = rng.pick([2, 3]);
                 return {
                     kind: "choice",
-                    prompt: L(
-                        `The radius of a circle is multiplied by ${k}. What happens to its area?`,
-                        `Der Radius eines Kreises wird ${k === 2 ? "verdoppelt" : "verdreifacht"}. Was passiert mit dem Flächeninhalt?`,
-                    ),
-                    options: choices(rng, L(`it is multiplied by ${k * k}`, `er wird mit ${k * k} multipliziert`), [
+                    prompt:
+                        k === 2
+                            ? L(
+                                  "The radius of a circle is multiplied by 2. What happens to its area?",
+                                  "Der Radius eines Kreises wird verdoppelt. Was passiert mit dem Flächeninhalt?",
+                              )
+                            : L(
+                                  "The radius of a circle is multiplied by 3. What happens to its area?",
+                                  "Der Radius eines Kreises wird verdreifacht. Was passiert mit dem Flächeninhalt?",
+                              ),
+                    options: choices(rng, L(m`it is multiplied by ${k * k}`, m`er wird mit ${k * k} multipliziert`), [
                         {
-                            label: L(`it is multiplied by ${k}`, `er wird mit ${k} multipliziert`),
+                            label: L(m`it is multiplied by ${k}`, m`er wird mit ${k} multipliziert`),
                             why: L(
                                 "That is true for the circumference. The area grows with r².",
                                 "Das gilt für den Umfang. Der Flächeninhalt wächst mit r².",
                             ),
                         },
-                        L(`it is multiplied by ${2 * k}`, `er wird mit ${2 * k} multipliziert`),
-                        L(`it is multiplied by ${k}π`, `er wird mit ${k}π multipliziert`),
+                        L(m`it is multiplied by ${2 * k}`, m`er wird mit ${2 * k} multipliziert`),
+                        L(m`it is multiplied by ${k}π`, m`er wird mit ${k}π multipliziert`),
                     ]),
-                    explain: L(`$\\pi (${k}r)^2 = ${k * k}\\pi r^2$`, `$\\pi (${k}r)^2 = ${k * k}\\pi r^2$`),
+                    explain: L(m`$\\pi (${k}r)^2 = ${k * k}\\pi r^2$`, m`$\\pi (${k}r)^2 = ${k * k}\\pi r^2$`),
                 };
             }),
         ],
@@ -630,13 +641,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A box is $${a}$ cm long, $${b}$ cm wide and $${c}$ cm high. What is its volume?`,
-                        `Eine Schachtel ist $${a}$ cm lang, $${b}$ cm breit und $${c}$ cm hoch. Wie groß ist ihr Volumen?`,
+                        m`A box is $${a}$ cm long, $${b}$ cm wide and $${c}$ cm high. What is its volume?`,
+                        m`Eine Schachtel ist $${a}$ cm lang, $${b}$ cm breit und $${c}$ cm hoch. Wie groß ist ihr Volumen?`,
                     ),
                     fields: [{ answer: a * b * c, unit: "cm³" }],
                     explain: L(
-                        `$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³`,
-                        `$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³`,
+                        m`$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³`,
+                        m`$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³`,
                     ),
                 };
             }),
@@ -645,13 +656,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the surface area of a cuboid with edges $${a}$ cm, $${b}$ cm and $${c}$ cm?`,
-                        `Wie groß ist die Oberfläche eines Quaders mit den Kanten $${a}$ cm, $${b}$ cm und $${c}$ cm?`,
+                        m`What is the surface area of a cuboid with edges $${a}$ cm, $${b}$ cm and $${c}$ cm?`,
+                        m`Wie groß ist die Oberfläche eines Quaders mit den Kanten $${a}$ cm, $${b}$ cm und $${c}$ cm?`,
                     ),
                     fields: [{ answer: 2 * (a * b + a * c + b * c), unit: "cm²" }],
                     explain: L(
-                        `$2 \\cdot ${a * b} + 2 \\cdot ${a * c} + 2 \\cdot ${b * c} = ${2 * (a * b + a * c + b * c)}$ cm²`,
-                        `$2 \\cdot ${a * b} + 2 \\cdot ${a * c} + 2 \\cdot ${b * c} = ${2 * (a * b + a * c + b * c)}$ cm²`,
+                        m`$2 \\cdot ${a * b} + 2 \\cdot ${a * c} + 2 \\cdot ${b * c} = ${2 * (a * b + a * c + b * c)}$ cm²`,
+                        m`$2 \\cdot ${a * b} + 2 \\cdot ${a * c} + 2 \\cdot ${b * c} = ${2 * (a * b + a * c + b * c)}$ cm²`,
                     ),
                 };
             }),
@@ -660,13 +671,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `An aquarium is $${a}$ cm long, $${b}$ cm wide and $${c}$ cm high. How many litres of water fit into it?`,
-                        `Ein Aquarium ist $${a}$ cm lang, $${b}$ cm breit und $${c}$ cm hoch. Wie viele Liter Wasser passen hinein?`,
+                        m`An aquarium is $${a}$ cm long, $${b}$ cm wide and $${c}$ cm high. How many litres of water fit into it?`,
+                        m`Ein Aquarium ist $${a}$ cm lang, $${b}$ cm breit und $${c}$ cm hoch. Wie viele Liter Wasser passen hinein?`,
                     ),
                     fields: [{ answer: (a * b * c) / 1000, unit: "ℓ" }],
                     explain: L(
-                        `$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³ $= ${num((a * b * c) / 1000)}\\,\\ell$`,
-                        `$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³ $= ${num((a * b * c) / 1000)}\\,\\ell$`,
+                        m`$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³ $= ${num((a * b * c) / 1000)}\\,\\ell$`,
+                        m`$${a} \\cdot ${b} \\cdot ${c} = ${a * b * c}$ cm³ $= ${num((a * b * c) / 1000)}\\,\\ell$`,
                     ),
                 };
             }),
@@ -677,13 +688,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A tent is a prism. Its front is a triangle with base $${g}$ dm and height $${h}$ dm, and it is $${length}$ dm long. What is its volume?`,
-                        `Ein Zelt ist ein Prisma. Seine Vorderseite ist ein Dreieck mit Grundseite $${g}$ dm und Höhe $${h}$ dm, und es ist $${length}$ dm lang. Wie groß ist sein Volumen?`,
+                        m`A tent is a prism. Its front is a triangle with base $${g}$ dm and height $${h}$ dm, and it is $${length}$ dm long. What is its volume?`,
+                        m`Ein Zelt ist ein Prisma. Seine Vorderseite ist ein Dreieck mit Grundseite $${g}$ dm und Höhe $${h}$ dm, und es ist $${length}$ dm lang. Wie groß ist sein Volumen?`,
                     ),
                     fields: [{ answer: ((g * h) / 2) * length, unit: "dm³" }],
                     explain: L(
-                        `$G = \\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$, $V = ${num((g * h) / 2)} \\cdot ${length} = ${num(((g * h) / 2) * length)}$ dm³`,
-                        `$G = \\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$, $V = ${num((g * h) / 2)} \\cdot ${length} = ${num(((g * h) / 2) * length)}$ dm³`,
+                        m`$G = \\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$, $V = ${num((g * h) / 2)} \\cdot ${length} = ${num(((g * h) / 2) * length)}$ dm³`,
+                        m`$G = \\frac{1}{2} \\cdot ${g} \\cdot ${h} = ${num((g * h) / 2)}$, $V = ${num((g * h) / 2)} \\cdot ${length} = ${num(((g * h) / 2) * length)}$ dm³`,
                     ),
                 };
             }),
@@ -699,13 +710,16 @@ export const GEOMETRY_BASICS: readonly Level[] = [
         lesson: [
             {
                 type: "table",
-                head: [L("Move", "Abbildung"), L("Rule", "Regel")],
+                head: [L("Move", "Abbildung", "reflection, rotation, translation"), L("Rule", "Regel")],
                 rows: [
                     [L("reflect in the y-axis", "an der y-Achse spiegeln"), "$(x \\mid y) \\to (-x \\mid y)$"],
                     [L("reflect in the x-axis", "an der x-Achse spiegeln"), "$(x \\mid y) \\to (x \\mid -y)$"],
                     [L("translate by (a|b)", "um (a|b) verschieben"), "$(x \\mid y) \\to (x + a \\mid y + b)$"],
                     [L("rotate 180° about O", "um 180° um O drehen"), "$(x \\mid y) \\to (-x \\mid -y)$"],
-                    [L("rotate 90° about O", "um 90° um O drehen"), "$(x \\mid y) \\to (-y \\mid x)$"],
+                    [
+                        L("rotate 90° anticlockwise about O", "um 90° gegen den Uhrzeigersinn um O drehen"),
+                        "$(x \\mid y) \\to (-y \\mid x)$",
+                    ],
                 ],
             },
             {
@@ -766,8 +780,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `Reflect the segment $AB$ in the ${axis}-axis: place $A'$ and $B'$.`,
-                        `Spiegle die Strecke $AB$ an der ${axis}-Achse: Setze $A'$ und $B'$.`,
+                        m`Reflect the segment $AB$ in the ${axis}-axis: place $A'$ and $B'$.`,
+                        m`Spiegle die Strecke $AB$ an der ${axis}-Achse: Setze $A'$ und $B'$.`,
                     ),
                     view: [-6, 6, -5, 5],
                     items: [
@@ -777,8 +791,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                     ],
                     answer: [image(a), image(b)],
                     explain: L(
-                        `$A'(${image(a)[0]} \\mid ${image(a)[1]})$, $B'(${image(b)[0]} \\mid ${image(b)[1]})$`,
-                        `$A'(${image(a)[0]} \\mid ${image(a)[1]})$, $B'(${image(b)[0]} \\mid ${image(b)[1]})$`,
+                        m`$A'(${image(a)[0]} \\mid ${image(a)[1]})$, $B'(${image(b)[0]} \\mid ${image(b)[1]})$`,
+                        m`$A'(${image(a)[0]} \\mid ${image(a)[1]})$, $B'(${image(b)[0]} \\mid ${image(b)[1]})$`,
                     ),
                 };
             }),
@@ -789,15 +803,15 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `Translate $P(${p[0]} \\mid ${p[1]})$ by the vector $\\binom{${v[0]}}{${v[1]}}$. Place $P'$.`,
-                        `Verschiebe $P(${p[0]} \\mid ${p[1]})$ um den Vektor $\\binom{${v[0]}}{${v[1]}}$. Setze $P'$.`,
+                        m`Translate $P(${p[0]} \\mid ${p[1]})$ by the vector $\\binom{${v[0]}}{${v[1]}}$. Place $P'$.`,
+                        m`Verschiebe $P(${p[0]} \\mid ${p[1]})$ um den Vektor $\\binom{${v[0]}}{${v[1]}}$. Setze $P'$.`,
                     ),
                     view: [-6, 6, -5, 5],
                     items: [{ kind: "point", at: p, label: "P" }],
                     answer: [image],
                     explain: L(
-                        `$P'(${p[0]} ${v[0] < 0 ? "-" : "+"} ${Math.abs(v[0])} \\mid ${p[1]} ${v[1] < 0 ? "-" : "+"} ${Math.abs(v[1])}) = P'(${image[0]} \\mid ${image[1]})$`,
-                        `$P'(${p[0]} ${v[0] < 0 ? "-" : "+"} ${Math.abs(v[0])} \\mid ${p[1]} ${v[1] < 0 ? "-" : "+"} ${Math.abs(v[1])}) = P'(${image[0]} \\mid ${image[1]})$`,
+                        m`$P'(${p[0]} ${v[0] < 0 ? "-" : "+"} ${Math.abs(v[0])} \\mid ${p[1]} ${v[1] < 0 ? "-" : "+"} ${Math.abs(v[1])}) = P'(${image[0]} \\mid ${image[1]})$`,
+                        m`$P'(${p[0]} ${v[0] < 0 ? "-" : "+"} ${Math.abs(v[0])} \\mid ${p[1]} ${v[1] < 0 ? "-" : "+"} ${Math.abs(v[1])}) = P'(${image[0]} \\mid ${image[1]})$`,
                     ),
                 };
             }),
@@ -807,50 +821,91 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 const image: Pt = quarter ? [-p[1], p[0]] : [-p[0], -p[1]];
                 return {
                     kind: "number",
-                    prompt: L(
-                        `Rotate $P(${p[0]} \\mid ${p[1]})$ by ${quarter ? "90° counter-clockwise" : "180°"} about the origin. Where does it land?`,
-                        `Drehe $P(${p[0]} \\mid ${p[1]})$ um ${quarter ? "90° gegen den Uhrzeigersinn" : "180°"} um den Ursprung. Wo landet er?`,
-                    ),
+                    prompt: quarter
+                        ? L(
+                              m`Rotate $P(${p[0]} \\mid ${p[1]})$ by 90° anticlockwise about the origin. Where does it land?`,
+                              m`Drehe $P(${p[0]} \\mid ${p[1]})$ um 90° gegen den Uhrzeigersinn um den Ursprung. Wo landet er?`,
+                          )
+                        : L(
+                              m`Rotate $P(${p[0]} \\mid ${p[1]})$ by 180° about the origin. Where does it land?`,
+                              m`Drehe $P(${p[0]} \\mid ${p[1]})$ um 180° um den Ursprung. Wo landet er?`,
+                          ),
                     fields: [
                         { label: "$x' =$", answer: image[0], form: "integer" },
                         { label: "$y' =$", answer: image[1], form: "integer" },
                     ],
                     explain: L(
-                        `${quarter ? "$(x \\mid y) \\to (-y \\mid x)$" : "$(x \\mid y) \\to (-x \\mid -y)$"}: $P'(${image[0]} \\mid ${image[1]})$`,
-                        `${quarter ? "$(x \\mid y) \\to (-y \\mid x)$" : "$(x \\mid y) \\to (-x \\mid -y)$"}: $P'(${image[0]} \\mid ${image[1]})$`,
+                        m`${quarter ? "$(x \\mid y) \\to (-y \\mid x)$" : "$(x \\mid y) \\to (-x \\mid -y)$"}: $P'(${image[0]} \\mid ${image[1]})$`,
+                        m`${quarter ? "$(x \\mid y) \\to (-y \\mid x)$" : "$(x \\mid y) \\to (-x \\mid -y)$"}: $P'(${image[0]} \\mid ${image[1]})$`,
                     ),
                 };
             }),
             gen("axes-of-symmetry", rng => {
                 const shapes = [
-                    { en: "a square", de: "ein Quadrat", n: 4 },
-                    { en: "a rectangle (not a square)", de: "ein Rechteck (kein Quadrat)", n: 2 },
-                    { en: "an equilateral triangle", de: "ein gleichseitiges Dreieck", n: 3 },
                     {
-                        en: "an isosceles triangle (not equilateral)",
-                        de: "ein gleichschenkliges Dreieck (nicht gleichseitig)",
+                        question: L(
+                            "How many axes of symmetry does a square have?",
+                            "Wie viele Symmetrieachsen hat ein Quadrat?",
+                        ),
+                        n: 4,
+                    },
+                    {
+                        question: L(
+                            "How many axes of symmetry does a rectangle (not a square) have?",
+                            "Wie viele Symmetrieachsen hat ein Rechteck (kein Quadrat)?",
+                        ),
+                        n: 2,
+                    },
+                    {
+                        question: L(
+                            "How many axes of symmetry does an equilateral triangle have?",
+                            "Wie viele Symmetrieachsen hat ein gleichseitiges Dreieck?",
+                        ),
+                        n: 3,
+                    },
+                    {
+                        question: L(
+                            "How many axes of symmetry does an isosceles triangle (not equilateral) have?",
+                            "Wie viele Symmetrieachsen hat ein gleichschenkliges Dreieck (nicht gleichseitig)?",
+                        ),
                         n: 1,
                     },
-                    { en: "a regular hexagon", de: "ein regelmäßiges Sechseck", n: 6 },
                     {
-                        en: "a parallelogram (not a rectangle or rhombus)",
-                        de: "ein Parallelogramm (kein Rechteck, keine Raute)",
+                        question: L(
+                            "How many axes of symmetry does a regular hexagon have?",
+                            "Wie viele Symmetrieachsen hat ein regelmäßiges Sechseck?",
+                        ),
+                        n: 6,
+                    },
+                    {
+                        question: L(
+                            "How many axes of symmetry does a parallelogram (not a rectangle or rhombus) have?",
+                            "Wie viele Symmetrieachsen hat ein Parallelogramm (kein Rechteck, keine Raute)?",
+                        ),
                         n: 0,
                     },
-                    { en: "a rhombus (not a square)", de: "eine Raute (kein Quadrat)", n: 2 },
+                    {
+                        question: L(
+                            "How many axes of symmetry does a rhombus (not a square) have?",
+                            "Wie viele Symmetrieachsen hat eine Raute (kein Quadrat)?",
+                        ),
+                        n: 2,
+                    },
                 ];
                 const shape = rng.pick(shapes);
                 return {
                     kind: "number",
-                    prompt: L(
-                        `How many axes of symmetry does ${shape.en} have?`,
-                        `Wie viele Symmetrieachsen hat ${shape.de}?`,
-                    ),
+                    prompt: shape.question,
                     fields: [{ answer: shape.n, form: "integer" }],
-                    explain: L(
-                        `${shape.n} ${shape.n === 1 ? "axis" : "axes"}.${shape.n === 0 ? " A parallelogram only has point symmetry." : ""}`,
-                        `${shape.n} ${shape.n === 1 ? "Achse" : "Achsen"}.${shape.n === 0 ? " Ein Parallelogramm ist nur punktsymmetrisch." : ""}`,
-                    ),
+                    explain:
+                        shape.n === 0
+                            ? L(
+                                  "0 axes. A parallelogram only has point symmetry.",
+                                  "0 Achsen. Ein Parallelogramm ist nur punktsymmetrisch.",
+                              )
+                            : shape.n === 1
+                              ? L("1 axis.", "1 Achse.", "axis of symmetry")
+                              : L(m`${shape.n} axes.`, m`${shape.n} Achsen.`, "axes of symmetry"),
                 };
             }),
         ],
@@ -865,7 +920,11 @@ export const GEOMETRY_BASICS: readonly Level[] = [
         lesson: [
             {
                 type: "table",
-                head: [L("Quantity", "Größe"), L("Steps", "Stufen"), L("Factor", "Faktor")],
+                head: [
+                    L("Quantity", "Größe"),
+                    L("Steps", "Stufen", "units from small to large"),
+                    L("Factor", "Faktor", "between neighbouring units"),
+                ],
                 rows: [
                     [L("length", "Länge"), "mm, cm, dm, m, km", L("10 (m to km: 1000)", "10 (m zu km: 1000)")],
                     [L("area", "Fläche"), "mm², cm², dm², m²", "100"],
@@ -903,13 +962,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Convert $${num(value)}\\,\\text{${c.from}}$ to ${c.to}.`,
-                        `Rechne $${num(value)}\\,\\text{${c.from}}$ in ${c.to} um.`,
+                        m`Convert $${num(value)}\\,\\text{${c.from}}$ to ${c.to}.`,
+                        m`Rechne $${num(value)}\\,\\text{${c.from}}$ in ${c.to} um.`,
                     ),
                     fields: [{ answer: round(value * c.f, 6), unit: c.to }],
                     explain: L(
-                        `$1\\,\\text{${c.from}} = ${c.f}\\,\\text{${c.to}}$: $${num(value)} \\cdot ${c.f} = ${num(round(value * c.f, 6))}$`,
-                        `$1\\,\\text{${c.from}} = ${c.f}\\,\\text{${c.to}}$: $${num(value)} \\cdot ${c.f} = ${num(round(value * c.f, 6))}$`,
+                        m`$1\\,\\text{${c.from}} = ${c.f}\\,\\text{${c.to}}$: $${num(value)} \\cdot ${c.f} = ${num(round(value * c.f, 6))}$`,
+                        m`$1\\,\\text{${c.from}} = ${c.f}\\,\\text{${c.to}}$: $${num(value)} \\cdot ${c.f} = ${num(round(value * c.f, 6))}$`,
                     ),
                 };
             }),
@@ -920,37 +979,42 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                     ? {
                           kind: "number",
                           prompt: L(
-                              `Convert $${value}\\,\\text{dm}^2$ to cm².`,
-                              `Rechne $${value}\\,\\text{dm}^2$ in cm² um.`,
+                              m`Convert $${value}\\,\\text{dm}^2$ to cm².`,
+                              m`Rechne $${value}\\,\\text{dm}^2$ in cm² um.`,
                           ),
                           fields: [{ answer: value * 100, unit: "cm²" }],
                           explain: L(
-                              `$1\\,\\text{dm}^2 = 100\\,\\text{cm}^2$: $${value * 100}\\,\\text{cm}^2$`,
-                              `$1\\,\\text{dm}^2 = 100\\,\\text{cm}^2$: $${value * 100}\\,\\text{cm}^2$`,
+                              m`$1\\,\\text{dm}^2 = 100\\,\\text{cm}^2$: $${value * 100}\\,\\text{cm}^2$`,
+                              m`$1\\,\\text{dm}^2 = 100\\,\\text{cm}^2$: $${value * 100}\\,\\text{cm}^2$`,
                           ),
                       }
                     : {
                           kind: "number",
                           prompt: L(
-                              `Convert $${value * 100}\\,\\text{cm}^2$ to dm².`,
-                              `Rechne $${value * 100}\\,\\text{cm}^2$ in dm² um.`,
+                              m`Convert $${value * 100}\\,\\text{cm}^2$ to dm².`,
+                              m`Rechne $${value * 100}\\,\\text{cm}^2$ in dm² um.`,
                           ),
                           fields: [{ answer: value, unit: "dm²" }],
                           explain: L(
-                              `$100\\,\\text{cm}^2 = 1\\,\\text{dm}^2$: $${value}\\,\\text{dm}^2$`,
-                              `$100\\,\\text{cm}^2 = 1\\,\\text{dm}^2$: $${value}\\,\\text{dm}^2$`,
+                              m`$100\\,\\text{cm}^2 = 1\\,\\text{dm}^2$: $${value}\\,\\text{dm}^2$`,
+                              m`$100\\,\\text{cm}^2 = 1\\,\\text{dm}^2$: $${value}\\,\\text{dm}^2$`,
                           ),
                       };
             }),
             gen("volume", rng => {
-                const value = rng.int(2, 40) / 10;
+                const tenths = rng.int(2, 40);
+                // Not "1 litres"
+                const value = (tenths === 10 ? 11 : tenths) / 10;
                 return {
                     kind: "number",
-                    prompt: L(`How many cm³ are $${num(value)}$ litres?`, `Wie viele cm³ sind $${num(value)}$ Liter?`),
+                    prompt: L(
+                        m`How many cm³ are $${num(value)}$ litres?`,
+                        m`Wie viele cm³ sind $${num(value)}$ Liter?`,
+                    ),
                     fields: [{ answer: round(value * 1000, 6), unit: "cm³" }],
                     explain: L(
-                        `$1\\,\\ell = 1\\,\\text{dm}^3 = 1000\\,\\text{cm}^3$: $${num(round(value * 1000, 6))}\\,\\text{cm}^3$`,
-                        `$1\\,\\ell = 1\\,\\text{dm}^3 = 1000\\,\\text{cm}^3$: $${num(round(value * 1000, 6))}\\,\\text{cm}^3$`,
+                        m`$1\\,\\ell = 1\\,\\text{dm}^3 = 1000\\,\\text{cm}^3$: $${num(round(value * 1000, 6))}\\,\\text{cm}^3$`,
+                        m`$1\\,\\ell = 1\\,\\text{dm}^3 = 1000\\,\\text{cm}^3$: $${num(round(value * 1000, 6))}\\,\\text{cm}^3$`,
                     ),
                 };
             }),
@@ -960,13 +1024,13 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `How many minutes are $${hours}$ h $${minutes}$ min?`,
-                        `Wie viele Minuten sind $${hours}$ h $${minutes}$ min?`,
+                        m`How many minutes are $${hours}$ h $${minutes}$ min?`,
+                        m`Wie viele Minuten sind $${hours}$ h $${minutes}$ min?`,
                     ),
                     fields: [{ answer: hours * 60 + minutes, unit: "min" }],
                     explain: L(
-                        `$${hours} \\cdot 60 + ${minutes} = ${hours * 60 + minutes}$ min`,
-                        `$${hours} \\cdot 60 + ${minutes} = ${hours * 60 + minutes}$ min`,
+                        m`$${hours} \\cdot 60 + ${minutes} = ${hours * 60 + minutes}$ min`,
+                        m`$${hours} \\cdot 60 + ${minutes} = ${hours * 60 + minutes}$ min`,
                     ),
                 };
             }),

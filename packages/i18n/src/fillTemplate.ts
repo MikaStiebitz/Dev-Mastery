@@ -1,3 +1,5 @@
+import { isolateRuns } from "./bidi";
+
 /**
  * Fills `{name}` placeholders in a translated string.
  *
@@ -9,6 +11,9 @@
  * Numbers are written in the language's own digits (Persian uses ۰–۹), like the counts that
  * `usePlural` fills in and the dates beside them. That is why a call with a number in it has to
  * name the locale: TypeScript refuses one without it, so no sentence mixes two digit systems.
+ *
+ * With the locale the sentence comes back ready to be shown: values and formulas in a Persian one
+ * carry the marks that keep them upright (./bidi), set after the values are in.
  */
 export function fillTemplate(template: string, values: Readonly<Record<string, string>>): string;
 export function fillTemplate(
@@ -21,9 +26,10 @@ export function fillTemplate(
     values: Readonly<Record<string, string | number>>,
     locale?: string,
 ): string {
-    return template.replace(/\{(\w+)\}/g, (match, name: string) => {
+    const filled = template.replace(/\{(\w+)\}/g, (match, name: string) => {
         if (!Object.hasOwn(values, name)) return match;
         const value = values[name]!;
         return typeof value === "number" ? value.toLocaleString(locale) : value;
     });
+    return locale === undefined ? filled : isolateRuns(filled, locale);
 }

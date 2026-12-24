@@ -1,21 +1,24 @@
+import { L, pairTexts, same, type Localized } from "@mastery/i18n/text";
+
 /**
  * Strings of the error finder (/errors/), kept in their own file like every feature module. They are
  * read through `useErrorText` (components/errors/useErrorText.ts) and not through the app's typed
- * `t`, so the file touches neither en.ts nor de.ts. Inline code is marked with backticks and shown
- * by RichText. The key parity test in test/errorFinder.test.ts keeps both languages in step.
+ * `t`, so the file touches neither en.ts nor de.ts. Written as an English and a German table each,
+ * and paired into texts, so the catalogs of the other languages list every line. Inline code is
+ * marked with backticks and shown by RichText. test/errorFinder.test.ts keeps all languages in step.
  */
 
-export type FinderLanguage = "en" | "de";
-
 /** The prose of one entry. `title` names the problem, `summary` is the line in the list. */
-export interface EntryText {
-    title: string;
-    summary: string;
+interface EntryProse<Text> {
+    title: Text;
+    summary: Text;
     /** Why it happens. */
-    cause: string;
+    cause: Text;
     /** What to do instead. */
-    fix: string;
+    fix: Text;
 }
+
+export type EntryText = EntryProse<Localized>;
 
 const ui = {
     en: {
@@ -24,9 +27,6 @@ const ui = {
         "finder.title": "Help, my SQL does not work",
         "finder.lead":
             "Paste the message SQLite gave you, or describe what went wrong. You get the cause, a fix, and a level that trains it. Every message here was produced by real SQLite.",
-        "finder.meta.title": "SQL error finder · SQL Mastery",
-        "finder.meta.description":
-            "Paste a SQLite error message such as “no such column” or “ambiguous column name” and see why it happens, how to fix it, and where to practise.",
         "finder.search.label": "Search for an error message or a problem",
         "finder.search.placeholder": "Paste an error or describe the problem",
         "finder.search.clear": "Clear search",
@@ -36,10 +36,6 @@ const ui = {
         "finder.search.one": "1 match",
         "finder.browse": "All entries",
         "finder.count": "{count} errors and traps",
-        "finder.examples.1": "no such column: nam",
-        "finder.examples.2": "ambiguous column name: id",
-        "finder.examples.3": "WHERE = NULL finds nothing",
-        "finder.examples.4": "misuse of aggregate function COUNT()",
 
         "finder.cat.names": "Names and quotes",
         "finder.cat.syntax": "Syntax",
@@ -51,8 +47,6 @@ const ui = {
 
         "finder.kind.error": "Error message",
         "finder.kind.silent": "No error, wrong result",
-        "finder.kind.errorShort": "error",
-        "finder.kind.silentShort": "silent",
 
         "finder.detail.back": "All errors",
         "finder.detail.says": "SQLite says",
@@ -74,6 +68,7 @@ const ui = {
 
         "finder.outcome.value": "one value: {value}",
         "finder.outcome.rows": "{rows} rows, {cols} columns",
+        "finder.outcome.rowsOneCol": "{rows} rows, 1 column",
         "finder.outcome.noRows": "no rows",
         "finder.outcome.oneRow": "1 row, {cols} columns",
         "finder.outcome.changes": "{count} rows changed",
@@ -87,9 +82,6 @@ const ui = {
         "finder.title": "Hilfe, mein SQL geht nicht",
         "finder.lead":
             "Füge die Meldung ein, die SQLite dir gegeben hat, oder beschreibe, was schiefgeht. Du bekommst die Ursache, eine Lösung und ein Level, das es trainiert. Jede Meldung hier stammt von echtem SQLite.",
-        "finder.meta.title": "SQL-Fehlerfinder · SQL Mastery",
-        "finder.meta.description":
-            "Füge eine SQLite-Fehlermeldung wie „no such column“ oder „ambiguous column name“ ein und sieh, warum sie auftritt, wie du sie behebst und wo du üben kannst.",
         "finder.search.label": "Nach einer Fehlermeldung oder einem Problem suchen",
         "finder.search.placeholder": "Fehlermeldung einfügen oder Problem beschreiben",
         "finder.search.clear": "Suche löschen",
@@ -100,10 +92,6 @@ const ui = {
         "finder.search.one": "1 Treffer",
         "finder.browse": "Alle Einträge",
         "finder.count": "{count} Fehler und Fallen",
-        "finder.examples.1": "no such column: nam",
-        "finder.examples.2": "ambiguous column name: id",
-        "finder.examples.3": "WHERE = NULL findet nichts",
-        "finder.examples.4": "misuse of aggregate function COUNT()",
 
         "finder.cat.names": "Namen und Anführungszeichen",
         "finder.cat.syntax": "Syntax",
@@ -115,8 +103,6 @@ const ui = {
 
         "finder.kind.error": "Fehlermeldung",
         "finder.kind.silent": "Kein Fehler, falsches Ergebnis",
-        "finder.kind.errorShort": "Fehler",
-        "finder.kind.silentShort": "still",
 
         "finder.detail.back": "Alle Fehler",
         "finder.detail.says": "SQLite sagt",
@@ -139,6 +125,7 @@ const ui = {
 
         "finder.outcome.value": "ein Wert: {value}",
         "finder.outcome.rows": "{rows} Zeilen, {cols} Spalten",
+        "finder.outcome.rowsOneCol": "{rows} Zeilen, 1 Spalte",
         "finder.outcome.noRows": "keine Zeilen",
         "finder.outcome.oneRow": "1 Zeile, {cols} Spalten",
         "finder.outcome.changes": "{count} Zeilen geändert",
@@ -146,15 +133,33 @@ const ui = {
 
         "finder.console.explain": "Fehler erklären",
     },
-} satisfies Record<FinderLanguage, Record<string, string>>;
+} satisfies Record<"en" | "de", Record<string, string>>;
 
-export type FinderKey = keyof (typeof ui)["en"];
-export const FINDER_UI: Record<FinderLanguage, Record<FinderKey, string>> = ui;
+export type FinderKey = keyof (typeof ui)["en"] | "finder.kind.errorShort" | "finder.kind.silentShort";
+export const FINDER_UI: Readonly<Record<FinderKey, Localized>> = {
+    ...pairTexts(ui.en, ui.de),
+    "finder.kind.errorShort": L("error", "Fehler", "badge: SQLite stops with an error message"),
+    "finder.kind.silentShort": L("silent", "still", "badge: no error message, but a wrong result"),
+};
 
-type Text = Record<FinderLanguage, EntryText>;
-const e = (en: EntryText, de: EntryText): Text => ({ en, de });
+/** The page's title and description for search engines, which read the static English export. */
+export const FINDER_META = {
+    title: "SQL error finder · SQL Mastery",
+    description:
+        "Paste a SQLite error message such as “no such column” or “ambiguous column name” and see why it happens, how to fix it, and where to practise.",
+};
 
-export const ERROR_TEXT: Record<string, Text> = {
+/** Searches to try: three messages as SQLite prints them, and one said in words. */
+export const FINDER_EXAMPLES: readonly Localized[] = [
+    same("no such column: nam"),
+    same("ambiguous column name: id"),
+    L("WHERE = NULL finds nothing", "WHERE = NULL findet nichts"),
+    same("misuse of aggregate function COUNT()"),
+];
+
+const e = (en: EntryProse<string>, de: EntryProse<string>): EntryText => pairTexts(en, de);
+
+export const ERROR_TEXT: Record<string, EntryText> = {
     "no-such-column": e(
         {
             title: "A column does not exist",
@@ -165,7 +170,7 @@ export const ERROR_TEXT: Record<string, Text> = {
         {
             title: "Eine Spalte gibt es nicht",
             summary: "SQLite findet die Spalte nicht, die du genannt hast. Meist ein Tippfehler.",
-            cause: "Der Name hinter `SELECT`, `WHERE` oder `ORDER BY` ist keine Spalte der Tabelle. Namen müssen genau stimmen: `nam` ist nicht `name`.",
+            cause: "Der Name hinter `SELECT`, `WHERE` oder `ORDER BY` ist keine Spalte der Tabelle. Namen müssen genau stimmen: `nam` ist nicht `name`, und `product_name` auch nicht.",
             fix: "Sieh dir die echten Spaltennamen an (Tabellenansicht oder `PRAGMA table_info(products);`) und korrigiere die Schreibweise.",
         },
     ),
@@ -328,7 +333,7 @@ export const ERROR_TEXT: Record<string, Text> = {
         {
             title: "Curly quotes from a document",
             summary: "Quotes copied from Word, a PDF or a blog are not SQL quotes.",
-            cause: "Text editors turn `'` into `‘ ’`. They look alike, but SQLite only knows the straight quote.",
+            cause: "Word processors turn `'` into `‘ ’`. They look alike, but SQLite only knows the straight quote.",
             fix: "Retype the quotes by hand or replace them with `'`. In your editor, turn off smart quotes for code.",
         },
         {
@@ -385,21 +390,21 @@ export const ERROR_TEXT: Record<string, Text> = {
         {
             title: "A join without a condition",
             summary: "Every row meets every row: far too many results.",
-            cause: "SQLite allows `JOIN` without `ON`. Then it pairs each product with each customer, a cross join of 13 × 12 rows.",
-            fix: "Say how the rows belong together: `JOIN customers ON orders.customer_id = customers.id`. A join of two tables should have about as many rows as the bigger one.",
+            cause: "SQLite allows `JOIN` without `ON`. Then it pairs each order with each customer, a cross join of 14 × 12 rows.",
+            fix: "Say how the rows belong together: `JOIN customers ON orders.customer_id = customers.id`. Then every order meets only its own customer, and you get one row per order.",
         },
         {
             title: "Ein Join ohne Bedingung",
             summary: "Jede Zeile trifft jede Zeile: viel zu viele Ergebnisse.",
-            cause: "SQLite erlaubt `JOIN` ohne `ON`. Dann paart es jedes Produkt mit jedem Kunden, ein Kreuzprodukt aus 13 × 12 Zeilen.",
-            fix: "Sag, welche Zeilen zusammengehören: `JOIN customers ON orders.customer_id = customers.id`. Ein Join zweier Tabellen hat etwa so viele Zeilen wie die größere.",
+            cause: "SQLite erlaubt `JOIN` ohne `ON`. Dann paart es jede Bestellung mit jedem Kunden, ein Kreuzprodukt aus 14 × 12 Zeilen.",
+            fix: "Sag, welche Zeilen zusammengehören: `JOIN customers ON orders.customer_id = customers.id`. Dann trifft jede Bestellung nur ihren eigenen Kunden, und du bekommst eine Zeile pro Bestellung.",
         },
     ),
     "left-join-where": e(
         {
             title: "LEFT JOIN that behaves like an inner join",
             summary: "A `WHERE` on the right table throws away the rows `LEFT JOIN` kept.",
-            cause: "`LEFT JOIN` keeps customers without a match, with `NULL` on the right. `WHERE orders.status = ...` is false for `NULL`, so those rows vanish again.",
+            cause: "`LEFT JOIN` keeps customers without a match, with `NULL` on the right. `WHERE orders.status = ...` is not true for `NULL`, so those rows vanish again.",
             fix: "Move the condition into the join: `LEFT JOIN orders ON ... AND orders.status = 'cancelled'`.",
         },
         {
@@ -597,14 +602,14 @@ export const ERROR_TEXT: Record<string, Text> = {
     "not-null-constraint": e(
         {
             title: "A required column is missing",
-            summary: "A column that may not be empty got no value.",
-            cause: "`name` is declared `NOT NULL`. The `INSERT` does not mention it, so it would stay empty.",
+            summary: "A column that must have a value got none.",
+            cause: "`name` is declared `NOT NULL`. The `INSERT` does not mention it, so it would be NULL.",
             fix: "Add the column and its value to the `INSERT`. Check the table definition to see which columns are required.",
         },
         {
             title: "Eine Pflichtspalte fehlt",
-            summary: "Eine Spalte, die nicht leer sein darf, hat keinen Wert bekommen.",
-            cause: "`name` ist als `NOT NULL` angelegt. Das `INSERT` erwähnt sie nicht, sie bliebe also leer.",
+            summary: "Eine Spalte, die einen Wert haben muss, hat keinen bekommen.",
+            cause: "`name` ist als `NOT NULL` angelegt. Das `INSERT` erwähnt sie nicht, sie wäre also NULL.",
             fix: "Nimm die Spalte samt Wert ins `INSERT` auf. Welche Spalten Pflicht sind, siehst du in der Tabellendefinition.",
         },
     ),
@@ -726,25 +731,25 @@ export const ERROR_TEXT: Record<string, Text> = {
             title: "SHOW TABLES is MySQL",
             summary: "`SHOW` and `DESCRIBE` do not exist in SQLite.",
             cause: "SQLite has no `SHOW TABLES`, `SHOW COLUMNS` or `DESCRIBE`. It keeps its schema in an ordinary table called `sqlite_master`.",
-            fix: "Tables: `SELECT name FROM sqlite_master WHERE type = 'table';`. Columns of one table: `PRAGMA table_info(products);`. In the console, `.tables` and `.schema` do the same.",
+            fix: "Tables: `SELECT name FROM sqlite_master WHERE type = 'table';`. Columns of one table: `PRAGMA table_info(products);`. In the editor, `.tables` and `.schema` do the same.",
         },
         {
             title: "SHOW TABLES gehört zu MySQL",
             summary: "`SHOW` und `DESCRIBE` gibt es in SQLite nicht.",
             cause: "SQLite kennt weder `SHOW TABLES` noch `SHOW COLUMNS` oder `DESCRIBE`. Das Schema liegt in einer gewöhnlichen Tabelle namens `sqlite_master`.",
-            fix: "Tabellen: `SELECT name FROM sqlite_master WHERE type = 'table';`. Spalten einer Tabelle: `PRAGMA table_info(products);`. In der Konsole erledigen das auch `.tables` und `.schema`.",
+            fix: "Tabellen: `SELECT name FROM sqlite_master WHERE type = 'table';`. Spalten einer Tabelle: `PRAGMA table_info(products);`. Im Editor erledigen das auch `.tables` und `.schema`.",
         },
     ),
     "update-join": e(
         {
             title: "UPDATE with JOIN is MySQL",
-            summary: "SQLite changes rows through a subquery, not a join.",
+            summary: "SQLite does this with a subquery or `UPDATE ... FROM`, not with `JOIN`.",
             cause: "`UPDATE t JOIN ... SET` is MySQL syntax. In SQLite `UPDATE` takes one table, and `SET` has to follow it directly.",
             fix: "Pick the rows with a subquery: `UPDATE products SET ... WHERE id IN (SELECT product_id FROM orders)`.",
         },
         {
             title: "UPDATE mit JOIN gehört zu MySQL",
-            summary: "SQLite ändert Zeilen über eine Unterabfrage, nicht über einen Join.",
+            summary: "SQLite macht das mit einer Unterabfrage oder mit `UPDATE ... FROM`, nicht mit `JOIN`.",
             cause: "`UPDATE t JOIN ... SET` ist MySQL-Syntax. In SQLite nimmt `UPDATE` eine Tabelle, und `SET` muss direkt darauf folgen.",
             fix: "Wähle die Zeilen mit einer Unterabfrage: `UPDATE products SET ... WHERE id IN (SELECT product_id FROM orders)`.",
         },

@@ -20,7 +20,7 @@ export const CHANGE: CheatEntry[] = [
             "INSERT INTO customers (name, city, joined)\nVALUES ('Mira Costa', 'Berlin', '2026-03-02'),\n       ('Oskar Lund', 'Kiel', '2026-03-02');\n\nSELECT * FROM customers ORDER BY id DESC LIMIT 3;",
         writes: true,
         related: ["insert-select", "returning", "upsert"],
-        terms: ["einfügen", "hinzufügen", "add", "neu", "new row", "anlegen"],
+        terms: ["einfügen", "hinzufügen", "add", "neu", "new row", "anlegen", "डालना"],
     },
     {
         id: "insert-select",
@@ -64,7 +64,7 @@ export const CHANGE: CheatEntry[] = [
             "UPDATE products\nSET price = ROUND(price * 0.9, 2)\nWHERE category = 'Game';\n\nSELECT name, price FROM products WHERE category = 'Game';",
         writes: true,
         related: ["delete", "transaction", "returning"],
-        terms: ["ändern", "aktualisieren", "change", "modify", "set", "bearbeiten"],
+        terms: ["ändern", "aktualisieren", "change", "modify", "set", "bearbeiten", "به‌روزرسانی", "अपडेट"],
     },
     {
         id: "delete",
@@ -84,7 +84,7 @@ export const CHANGE: CheatEntry[] = [
             "DELETE FROM orders\nWHERE status = 'cancelled';\n\nSELECT status, COUNT(*) AS orders FROM orders GROUP BY status;",
         writes: true,
         related: ["update", "transaction", "drop-table"],
-        terms: ["löschen", "entfernen", "remove", "delete", "truncate"],
+        terms: ["löschen", "entfernen", "remove", "delete", "truncate", "پاک کردن"],
     },
     {
         id: "upsert",
@@ -154,7 +154,7 @@ export const CHANGE: CheatEntry[] = [
             en: "Groups changes so that they all count, or none of them.",
             de: "Bündelt Änderungen, sodass alle gelten oder keine.",
         },
-        syntax: "BEGIN;\n    {statements}\nCOMMIT;   -- keep\nROLLBACK; -- undo",
+        syntax: "BEGIN;\n    {statements}\nCOMMIT;   -- {note.keep}\nROLLBACK; -- {note.undo}",
         explain: {
             en: "After `BEGIN`, changes are only provisional. `COMMIT` makes them permanent, `ROLLBACK` throws them all away, as if nothing happened. The classic case is a transfer: take from one account and add to another, never just one of the two.",
             de: "Nach `BEGIN` sind Änderungen nur vorläufig. `COMMIT` macht sie dauerhaft, `ROLLBACK` wirft alle weg, als wäre nichts passiert. Der Klassiker ist eine Überweisung: von einem Konto abbuchen und auf ein anderes buchen, nie nur eins von beiden.",

@@ -1,19 +1,16 @@
 /** The level screens: lessons, quizzes and the five exercise types. */
 
 export const levelEn = {
-    "level.course": "{course}",
     "level.of": "Level {index} of {count}",
     "level.back": "Course overview",
     "level.prev": "Previous level",
     "level.next": "Next level",
-    "level.nextCourse": "Next course",
     "level.toExam": "To the final exam",
     "level.locked.title": "This level is still locked",
     "level.locked.body": "Finish the level before it first. Courses open in order.",
     "level.locked.go": "Go to the next open level",
     "level.done": "Level done",
     "level.replay": "Replay",
-    "level.starsEarned": "{count} of 3 stars",
     "level.minutes": "About {count} min",
     "level.unknown": "This level does not exist.",
 
@@ -24,6 +21,7 @@ export const levelEn = {
     "lesson.why": "What changed",
     "lesson.finish": "I read it, mark as done",
     "lesson.finished": "Lesson done",
+    "lesson.code": "code",
     "lesson.copy": "Copy",
     "lesson.copied": "Copied",
     "lesson.tone.tip": "Tip",
@@ -44,17 +42,15 @@ export const levelEn = {
     "quiz.mistakes": "Mistakes: {count}. Fewer mistakes earn more stars.",
 
     "exercise.check": "Check",
-    "exercise.retry": "Try again",
     "exercise.solved": "Solved",
     "exercise.attempts": "Attempts: {count}",
     "exercise.explain": "Why it works",
     "exercise.complete": "Finish level",
-    "exercise.reset": "Reset",
 
     "rewrite.scenario": "The situation",
     "rewrite.weak": "The weak prompt",
     "rewrite.yours": "Your improved prompt",
-    "rewrite.placeholder": "Write your prompt here, in English or German.",
+    "rewrite.placeholder": "Write your prompt here, in any of this app's languages.",
     "rewrite.useWeak": "Start from the weak prompt",
     "rewrite.checks": "Rubric",
     "rewrite.met": "{met} of {total} checks met, {needed} needed",
@@ -73,11 +69,9 @@ export const levelEn = {
 
     "builder.goal": "Goal",
     "builder.preview": "Your file",
-    "builder.pick": "Choose",
     "builder.unpicked": "Pick an option for every part.",
     "builder.valid": "The validator accepts this file.",
     "builder.invalid": "The validator found problems:",
-    "builder.why": "Why",
     "builder.complete": "Check my file",
     "builder.wrongPick": "Not quite: {why}",
 
@@ -92,8 +86,6 @@ export const levelEn = {
     "spot.found": "Found {found} of {total} risks",
     "spot.check": "Check my marks",
     "spot.wrong": "Not a risk",
-    "spot.missed": "You missed this one",
-    "spot.foundOne": "Correct",
     "spot.safer": "Safer",
     "spot.hint": "Marked steps are checked all at once. Unmark by clicking again.",
 
@@ -116,19 +108,16 @@ export const levelEn = {
 } as const;
 
 export const levelDe: Record<keyof typeof levelEn, string> = {
-    "level.course": "{course}",
     "level.of": "Level {index} von {count}",
     "level.back": "Kursübersicht",
     "level.prev": "Vorheriges Level",
     "level.next": "Nächstes Level",
-    "level.nextCourse": "Nächster Kurs",
     "level.toExam": "Zur Abschlussprüfung",
     "level.locked.title": "Dieses Level ist noch gesperrt",
     "level.locked.body": "Schließe zuerst das Level davor ab. Kurse öffnen sich der Reihe nach.",
     "level.locked.go": "Zum nächsten offenen Level",
     "level.done": "Level geschafft",
     "level.replay": "Nochmal spielen",
-    "level.starsEarned": "{count} von 3 Sternen",
     "level.minutes": "Etwa {count} Min.",
     "level.unknown": "Dieses Level gibt es nicht.",
 
@@ -139,6 +128,7 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "lesson.why": "Was sich geändert hat",
     "lesson.finish": "Gelesen, als erledigt markieren",
     "lesson.finished": "Lektion erledigt",
+    "lesson.code": "Code",
     "lesson.copy": "Kopieren",
     "lesson.copied": "Kopiert",
     "lesson.tone.tip": "Tipp",
@@ -159,17 +149,15 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "quiz.mistakes": "Fehler: {count}. Weniger Fehler bringen mehr Sterne.",
 
     "exercise.check": "Prüfen",
-    "exercise.retry": "Nochmal versuchen",
     "exercise.solved": "Gelöst",
     "exercise.attempts": "Versuche: {count}",
     "exercise.explain": "Warum das funktioniert",
     "exercise.complete": "Level abschließen",
-    "exercise.reset": "Zurücksetzen",
 
     "rewrite.scenario": "Die Situation",
     "rewrite.weak": "Der schwache Prompt",
     "rewrite.yours": "Dein verbesserter Prompt",
-    "rewrite.placeholder": "Schreibe deinen Prompt hier, auf Deutsch oder Englisch.",
+    "rewrite.placeholder": "Schreibe deinen Prompt hier, in jeder Sprache dieser App.",
     "rewrite.useWeak": "Mit dem schwachen Prompt beginnen",
     "rewrite.checks": "Bewertungsraster",
     "rewrite.met": "{met} von {total} Punkten erfüllt, {needed} nötig",
@@ -188,11 +176,9 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
 
     "builder.goal": "Ziel",
     "builder.preview": "Deine Datei",
-    "builder.pick": "Auswählen",
     "builder.unpicked": "Wähle für jeden Teil eine Option.",
     "builder.valid": "Der Validator akzeptiert diese Datei.",
     "builder.invalid": "Der Validator hat Probleme gefunden:",
-    "builder.why": "Warum",
     "builder.complete": "Meine Datei prüfen",
     "builder.wrongPick": "Nicht ganz: {why}",
 
@@ -207,8 +193,6 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "spot.found": "{found} von {total} Risiken gefunden",
     "spot.check": "Markierungen prüfen",
     "spot.wrong": "Kein Risiko",
-    "spot.missed": "Das hast du übersehen",
-    "spot.foundOne": "Richtig",
     "spot.safer": "Sicherer",
     "spot.hint": "Markierte Schritte werden gemeinsam geprüft. Erneut klicken hebt die Markierung auf.",
 

@@ -5,7 +5,7 @@ import { ExternalLink, Rss } from "lucide-react";
 import { READING_LIST } from "~/content/reading";
 import { useI18n } from "~/contexts/LanguageContext";
 import { ACCOUNT_API_URL } from "~/env";
-import { weekHighlights, type NewsItem } from "~/lib/news";
+import { feedLanguage, weekHighlights, type NewsItem } from "~/lib/news";
 import { useNews } from "~/lib/useNews";
 
 import { PageLayout } from "../layout/PageLayout";
@@ -61,7 +61,9 @@ export function NewsPage() {
     const items = useNews();
     const week = items ? weekHighlights(items, Date.now()) : [];
     const rest = items?.filter(item => !week.includes(item)) ?? [];
-    const sources = [...new Set((items ?? []).map(item => item.source))].sort().join(", ");
+    const sources = [...new Set((items ?? []).map(item => item.source))]
+        .sort((a, b) => a.localeCompare(b, language))
+        .join(", ");
 
     return (
         <PageLayout>
@@ -74,7 +76,7 @@ export function NewsPage() {
                     <p className="text-gm-ink-soft max-w-3xl text-lg leading-relaxed">{t("news.lead")}</p>
                     {ACCOUNT_API_URL ? (
                         <a
-                            href={`${ACCOUNT_API_URL}/v1/feed.xml?lang=${language === "de" ? "de" : "en"}`}
+                            href={`${ACCOUNT_API_URL}/v1/feed.xml?lang=${feedLanguage(language)}`}
                             className="text-gm-gold inline-flex items-center gap-1.5 justify-self-start text-sm font-semibold underline underline-offset-4">
                             <Rss className="h-4 w-4" aria-hidden="true" />
                             {t("news.rss")}
@@ -95,7 +97,7 @@ export function NewsPage() {
                         {week.length ? <Items id="news-week" title={t("news.week")} items={week} /> : null}
                         {rest.length ? <Items id="news-all" title={t("news.all")} items={rest} /> : null}
                         <p className="border-gm-line text-gm-ink-dim border-t-2 pt-4 text-sm leading-relaxed">
-                            {t("news.auto")}. {t("news.sources", { sources })}
+                            {t("news.auto")} {t("news.sources", { sources })}
                         </p>
                     </>
                 )}

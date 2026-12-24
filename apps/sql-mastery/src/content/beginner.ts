@@ -105,12 +105,12 @@ export const beginnerCourse: Course = {
                         de: "Zeig für jedes Produkt den `name` und den Wert des Lagerbestands (`price` mal `stock`) in einer Spalte namens `stock_value`.",
                     },
                     lesson: {
-                        en: "A column can be a calculation: `+ - * /` work like on a calculator. `AS` gives the result a name: `SELECT quantity * 2 AS doubled FROM orders;`",
-                        de: "Eine Spalte kann eine Rechnung sein: `+ - * /` funktionieren wie auf dem Taschenrechner. `AS` gibt dem Ergebnis einen Namen: `SELECT quantity * 2 AS doubled FROM orders;`",
+                        en: "A column can be a calculation: `+ - * /` work like on a calculator, except that `/` drops the decimals when both numbers are whole (`7 / 2` is `3`). `AS` gives the result a name: `SELECT quantity * 2 AS doubled FROM orders;`",
+                        de: "Eine Spalte kann eine Rechnung sein: `+ - * /` funktionieren wie auf dem Taschenrechner, nur lässt `/` bei zwei ganzen Zahlen die Nachkommastellen weg (`7 / 2` ist `3`). `AS` gibt dem Ergebnis einen Namen: `SELECT quantity * 2 AS doubled FROM orders;`",
                     },
                     story: {
-                        en: "The insurance wants to know how much stock we keep. Per product, please.",
-                        de: "Die Versicherung will wissen, wie viel Ware wir lagern. Bitte pro Produkt.",
+                        en: "The insurance company wants to know what our stock is worth. Per product, please.",
+                        de: "Die Versicherung will wissen, was unser Lagerbestand wert ist. Bitte pro Produkt.",
                     },
                     objectives: [
                         {
@@ -304,8 +304,8 @@ export const beginnerCourse: Course = {
                         de: "Zeig `name` und Erscheinungsjahr (`released`) aller Produkte, die von 1990 bis 1999 erschienen sind, beide Jahre eingeschlossen.",
                     },
                     lesson: {
-                        en: "`BETWEEN low AND high` keeps values from `low` to `high`, both ends included. It is a shorter way to write `>= low AND <= high`, and works for dates too: `SELECT * FROM orders WHERE ordered_at BETWEEN '2026-01-01' AND '2026-01-31';`",
-                        de: "`BETWEEN unten AND oben` behält Werte von `unten` bis `oben`, beide Grenzen eingeschlossen. Es ist eine kürzere Schreibweise für `>= unten AND <= oben` und klappt auch mit Daten: `SELECT * FROM orders WHERE ordered_at BETWEEN '2026-01-01' AND '2026-01-31';`",
+                        en: "`BETWEEN low AND high` keeps values from `low` to `high`, both ends included. It is a shorter way to write `x >= low AND x <= high`, and works for dates too: `SELECT * FROM orders WHERE ordered_at BETWEEN '2026-01-01' AND '2026-01-31';`",
+                        de: "`BETWEEN unten AND oben` behält Werte von `unten` bis `oben`, beide Grenzen eingeschlossen. Es ist eine kürzere Schreibweise für `x >= unten AND x <= oben` und klappt auch mit Daten: `SELECT * FROM orders WHERE ordered_at BETWEEN '2026-01-01' AND '2026-01-31';`",
                     },
                     story: {
                         en: "We're doing a 90s week. Find me everything from that decade.",
@@ -775,7 +775,7 @@ export const beginnerCourse: Course = {
                     task: {
                         kind: "state",
                         solution: "UPDATE products SET stock = 5 WHERE stock = 0;",
-                        checkQuery: "SELECT id, name, stock FROM products ORDER BY id;",
+                        checkQuery: "SELECT id, name, category, price, stock, released FROM products ORDER BY id;",
                         ordered: true,
                     },
                 },
@@ -787,8 +787,8 @@ export const beginnerCourse: Course = {
                         de: "Lösche alle Bestellungen mit dem `status` `cancelled`. Alle anderen Bestellungen bleiben.",
                     },
                     lesson: {
-                        en: "`DELETE FROM table WHERE condition;` removes rows. Like `UPDATE`, without `WHERE` it hits every row. Check with a `SELECT` using the same `WHERE` first: `DELETE FROM customers WHERE city = 'Bonn';`",
-                        de: "`DELETE FROM tabelle WHERE bedingung;` entfernt Zeilen. Wie bei `UPDATE` trifft es ohne `WHERE` jede Zeile. Prüf vorher mit einem `SELECT` mit demselben `WHERE`: `DELETE FROM customers WHERE city = 'Bonn';`",
+                        en: "`DELETE FROM table WHERE condition;` removes rows. Like `UPDATE`, without `WHERE` it hits every row. First run a `SELECT` with the same `WHERE` to see which rows it would hit. Example: `DELETE FROM customers WHERE city = 'Bonn';`",
+                        de: "`DELETE FROM tabelle WHERE bedingung;` entfernt Zeilen. Wie bei `UPDATE` trifft es ohne `WHERE` jede Zeile. Schau vorher mit einem `SELECT` und demselben `WHERE` nach, welche Zeilen es treffen würde. Beispiel: `DELETE FROM customers WHERE city = 'Bonn';`",
                     },
                     story: {
                         en: "The order list is cluttered with cancelled orders. Get rid of them.",
@@ -812,7 +812,8 @@ export const beginnerCourse: Course = {
                     task: {
                         kind: "state",
                         solution: "DELETE FROM orders WHERE status = 'cancelled';",
-                        checkQuery: "SELECT id, status FROM orders ORDER BY id;",
+                        checkQuery:
+                            "SELECT id, customer_id, product_id, quantity, ordered_at, status FROM orders ORDER BY id;",
                         ordered: true,
                     },
                 },
@@ -895,7 +896,7 @@ export const beginnerCourse: Course = {
                         kind: "state",
                         solution:
                             "ALTER TABLE customers ADD COLUMN vip INTEGER DEFAULT 0; UPDATE customers SET vip = 1 WHERE joined < '2023-01-01';",
-                        checkQuery: "SELECT id, vip FROM customers ORDER BY id;",
+                        checkQuery: "SELECT id, name, city, email, joined, vip FROM customers ORDER BY id;",
                         ordered: true,
                         requireKeywords: ["ALTER TABLE"],
                     },

@@ -1,15 +1,18 @@
 "use client";
 
 import { isLevelUnlocked, nextOpenLevel, newlyEarned, starsFor } from "@mastery/app";
+import { Names } from "@mastery/app/Names";
 import { localize } from "@mastery/app/registry";
+import { separator } from "@mastery/i18n/languages";
 import { ArrowRight, CheckCircle2, Lightbulb, Lock, Play, RotateCcw, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { pythonApp } from "~/app.config";
 import { findLevel } from "~/content";
+import { programText } from "~/content/program";
 import { useI18n } from "~/contexts/LanguageContext";
-import { inputLines, useDraft } from "~/lib/drafts";
+import { inputLines, typedExpression, useDraft } from "~/lib/drafts";
 import { usePython, warmUpPython } from "~/lib/engine";
 import { levelPath, levelPosition } from "~/lib/levels";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
@@ -20,7 +23,7 @@ import { useLevelFunnel } from "~/lib/useLevelFunnel";
 import { Console } from "./Console";
 import { Editor } from "./Editor";
 import { PageLayout } from "./layout/PageLayout";
-import { RichText } from "./RichText";
+import { Inline, RichText } from "./RichText";
 import { StarRow } from "./StarRow";
 import { TestResults } from "./TestResults";
 
@@ -39,7 +42,10 @@ export function LevelView({ levelId }: { levelId: string }) {
     const python = usePython();
     const editorHelp = useId();
 
-    const { code, setCode, reset } = useDraft(`level:${levelId}`, content?.starter ?? "");
+    const { code, setCode, reset } = useDraft(
+        `level:${levelId}`,
+        content ? programText(content.starter, language) : "",
+    );
     const firstVisible = content?.tests.find(test => !test.hidden);
     const [stdin, setStdin] = useState("");
     const [expression, setExpression] = useState("");
@@ -90,7 +96,7 @@ export function LevelView({ levelId }: { levelId: string }) {
             code,
             stdin: inputLines(stdin),
             setup: firstVisible?.setup,
-            call: usesCall && expression.trim() !== "" ? expression : undefined,
+            call: usesCall && expression.trim() !== "" ? typedExpression(expression) : undefined,
         });
         if (!outcome || outcome.unavailable) return;
         noteAttempt(!outcome.ok);
@@ -126,12 +132,14 @@ export function LevelView({ levelId }: { levelId: string }) {
             <PageLayout>
                 <section className="container mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-20 text-center">
                     <Lock className="text-gm-gold h-10 w-10" aria-hidden="true" />
-                    <h1 className="font-display text-gm-ink text-2xl">{pick(content.title)}</h1>
+                    <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere]">
+                        <Names text={pick(content.title)} language={language} />
+                    </h1>
                     <p className="text-gm-ink-soft">{t("level.locked")}</p>
                     {open && (
                         <Link href={levelPath(open.level.id)} className="btn-arcade btn-arcade-lime">
                             {t("level.goToOpen", { title: pick(open.level.title) })}
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         </Link>
                     )}
                 </section>
@@ -151,11 +159,13 @@ export function LevelView({ levelId }: { levelId: string }) {
                             className="focus-visible:outline-gm-cyan hover:underline focus-visible:outline-2">
                             {localize(course.title, language)}
                         </Link>
-                        {" · "}
+                        {separator(language)}
                         {t("level.number", { number, total })}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-3">
-                        <h1 className="font-display text-gm-ink text-2xl sm:text-3xl">{pick(content.title)}</h1>
+                        <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere] sm:text-3xl">
+                            <Names text={pick(content.title)} language={language} />
+                        </h1>
                         {done && <StarRow stars={done.stars} label={t("level.stars", { stars: done.stars })} />}
                     </div>
                 </header>
@@ -177,7 +187,9 @@ export function LevelView({ levelId }: { levelId: string }) {
                             {hintShown ? (
                                 <p className="border-gm-gold-edge text-gm-ink-soft mt-3 flex items-start gap-2 rounded-[0.6rem] border-2 px-3 py-2 text-sm">
                                     <Lightbulb className="text-gm-gold mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                                    {pick(content.hint)}
+                                    <span className="min-w-0">
+                                        <Inline text={pick(content.hint)} />
+                                    </span>
                                 </p>
                             ) : (
                                 <button
@@ -264,6 +276,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                             <input
                                                 value={expression}
                                                 onChange={event => setExpression(event.target.value)}
+                                                dir="ltr"
                                                 spellCheck={false}
                                                 className="border-gm-line bg-gm-void text-gm-ink focus-visible:outline-gm-cyan min-h-10 rounded-[0.5rem] border-2 px-2 [font-family:var(--font-code)] text-xs focus-visible:outline-2"
                                             />
@@ -311,7 +324,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 <p className="mt-1 text-sm font-semibold">
                                     {t("level.xp", { xp: pythonApp.xpPerLevel })}
                                     {mistakes > 0
-                                        ? ` · ${mistakes === 1 ? t("level.mistakes.one") : t("level.mistakes.other", { count: mistakes })}`
+                                        ? `${separator(language)}${mistakes === 1 ? t("level.mistakes.one") : t("level.mistakes.other", { count: mistakes })}`
                                         : ""}
                                 </p>
                                 {solved.earned.length > 0 && (
@@ -332,14 +345,14 @@ export function LevelView({ levelId }: { levelId: string }) {
                                             href={levelPath(nextLevel.level.id)}
                                             className="btn-arcade btn-arcade-night btn-arcade-sm">
                                             {t("level.next")}
-                                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                         </Link>
                                     ) : (
                                         <Link
                                             href={`/exam/${course.id}/`}
                                             className="btn-arcade btn-arcade-night btn-arcade-sm">
                                             {t("level.toExam")}
-                                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                         </Link>
                                     )}
                                     <Link href="/#courses" className="btn-arcade btn-arcade-night btn-arcade-sm">
@@ -353,7 +366,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 href={levelPath(nextLevel.level.id)}
                                 className="text-gm-cyan inline-flex items-center gap-2 text-sm font-semibold hover:underline">
                                 {t("level.next")}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         )}
                     </div>

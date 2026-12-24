@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AchievementsPage } from "~/components/achievements/AchievementsPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 export const metadata: Metadata = {
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function Achievements() {
-    return <AchievementsPage />;
+    return (
+        <>
+            <PageTitle id="achievements.title" />
+            <AchievementsPage />
+        </>
+    );
 }

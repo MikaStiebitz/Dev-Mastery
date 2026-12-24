@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { findLevelContent } from "~/content";
 import { clearDraft, DRAFT_MAX_LENGTH, draftKey, readDraft, writeDraft } from "~/lib/draft";
 import { GRADED_LENGTH, gradeRewrite } from "~/lib/rubric";
+
+import { rewrite } from "./rubric/grade";
 
 function memoryStorage() {
     const data = new Map<string, string>();
@@ -59,25 +60,25 @@ describe("the rewrite draft", () => {
 });
 
 describe("grading very long input", () => {
-    it("stays fast on a huge paste and grades only the start", () => {
-        for (const id of [
-            "rewrite-summary",
-            "rewrite-bug-report",
-            "rewrite-plan-ready-task",
-            "subagent-brief-rewrite",
-        ]) {
-            const entry = findLevelContent(id);
-            if (!entry || entry.level.kind !== "exercise" || entry.level.exercise.kind !== "rewrite")
-                throw new Error(id);
-            const exercise = entry.level.exercise;
-            const started = performance.now();
-            for (const filler of ["a", "ab/", "x.y-", "nicht ", "only ", "1 "]) {
-                gradeRewrite(exercise, filler.repeat(400_000 / filler.length));
-            }
-            expect(performance.now() - started, id).toBeLessThan(3000);
-            // What comes after the graded part cannot turn a weak prompt into a pass.
-            const late = " ".repeat(GRADED_LENGTH) + exercise.model.en;
-            expect(gradeRewrite(exercise, exercise.weak.en + late).passed).toBe(false);
-        }
+    /** Letters, a path, and words that rules start looking from, in each language. */
+    const FILLERS = (
+        "a|ab/|x.y-|nicht |only |1 |no |solo |sin |não |só |sadece |testleri |degistirme |" +
+        "فقط |نباید |حذف |کد |सिर्फ़ |मत |बदल |टेस्ट "
+    ).split("|");
+
+    it.each([
+        "rewrite-summary",
+        "rewrite-bug-report",
+        "rewrite-plan-ready-task",
+        "subagent-brief-rewrite",
+        "toolbox-rewrite-browser-check",
+    ])("stays fast on a huge paste and grades only the start: %s", { timeout: 30_000 }, id => {
+        const exercise = rewrite(id);
+        const started = performance.now();
+        for (const filler of FILLERS) gradeRewrite(exercise, filler.repeat(400_000 / filler.length));
+        expect(performance.now() - started).toBeLessThan(500 * FILLERS.length);
+        // What comes after the graded part cannot turn a weak prompt into a pass.
+        const late = " ".repeat(GRADED_LENGTH) + exercise.model.en;
+        expect(gradeRewrite(exercise, exercise.weak.en + late).passed).toBe(false);
     });
 });

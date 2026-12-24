@@ -1,14 +1,14 @@
-import { choices, gen, L, num, paren } from "./build";
+import { choices, gen, L, m, num, paren, same } from "./build";
 import type { Level } from "./types";
 
 /** Course 1, grade 5–6: whole numbers, the order of operations, divisibility, primes, integers, powers. */
 
 const PLACES = [
-    { en: "ones", de: "Einer", power: 0 },
-    { en: "tens", de: "Zehner", power: 1 },
-    { en: "hundreds", de: "Hunderter", power: 2 },
-    { en: "thousands", de: "Tausender", power: 3 },
-    { en: "ten thousands", de: "Zehntausender", power: 4 },
+    { name: L("ones", "Einer", "place value"), power: 0 },
+    { name: L("tens", "Zehner", "place value"), power: 1 },
+    { name: L("hundreds", "Hunderter", "place value"), power: 2 },
+    { name: L("thousands", "Tausender", "place value"), power: 3 },
+    { name: L("ten thousands", "Zehntausender", "place value"), power: 4 },
 ] as const;
 
 /** Writes 45 678 with a thin space between groups of three, as print does. */
@@ -49,6 +49,7 @@ export const NUMBERS: readonly Level[] = [
             },
             {
                 type: "table",
+                ltr: true,
                 head: [
                     L("Ten thousands", "Zehntausender"),
                     L("Thousands", "Tausender"),
@@ -90,8 +91,8 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Which digit is in the **${place.en}** place of $${grouped(n)}$?`,
-                        `Welche Ziffer steht in $${grouped(n)}$ an der **${place.de}**stelle?`,
+                        m`Which digit is in the **${place.name}** place of $${grouped(n)}$?`,
+                        m`Welche Ziffer steht in $${grouped(n)}$ an der **${place.name}**stelle?`,
                     ),
                     fields: [{ answer: digit, form: "integer" }],
                     hint: L(
@@ -99,8 +100,8 @@ export const NUMBERS: readonly Level[] = [
                         "Zähle von rechts: Einer, Zehner, Hunderter, Tausender …",
                     ),
                     explain: L(
-                        `$${grouped(n)}$: the ${place.en} digit is $${digit}$.`,
-                        `$${grouped(n)}$: An der ${place.de}stelle steht $${digit}$.`,
+                        m`$${grouped(n)}$: the ${place.name} digit is $${digit}$.`,
+                        m`$${grouped(n)}$: An der ${place.name}stelle steht $${digit}$.`,
                     ),
                 };
             }),
@@ -113,13 +114,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the digit $${digit}$ in the ${place.en} place of $${grouped(fixed)}$ worth?`,
-                        `Wie viel ist die Ziffer $${digit}$ an der ${place.de}stelle von $${grouped(fixed)}$ wert?`,
+                        m`What is the digit $${digit}$ in the ${place.name} place of $${grouped(fixed)}$ worth?`,
+                        m`Wie viel ist die Ziffer $${digit}$ an der ${place.name}stelle von $${grouped(fixed)}$ wert?`,
                     ),
                     fields: [{ answer: value, form: "integer" }],
                     explain: L(
-                        `$${digit} \\cdot ${grouped(10 ** place.power)} = ${grouped(value)}$`,
-                        `$${digit} \\cdot ${grouped(10 ** place.power)} = ${grouped(value)}$`,
+                        m`$${digit} \\cdot ${grouped(10 ** place.power)} = ${grouped(value)}$`,
+                        m`$${digit} \\cdot ${grouped(10 ** place.power)} = ${grouped(value)}$`,
                     ),
                 };
             }),
@@ -131,19 +132,33 @@ export const NUMBERS: readonly Level[] = [
                 const next = Math.floor(n / 10 ** (place.power - 1)) % 10;
                 return {
                     kind: "number",
-                    prompt: L(
-                        `Round $${grouped(n)}$ to the nearest ${place.en.replace(/s$/, "")}.`,
-                        `Runde $${grouped(n)}$ auf ${place.de}.`,
-                    ),
+                    prompt:
+                        place.power === 1
+                            ? L(m`Round $${grouped(n)}$ to the nearest ten.`, m`Runde $${grouped(n)}$ auf Zehner.`)
+                            : place.power === 2
+                              ? L(
+                                    m`Round $${grouped(n)}$ to the nearest hundred.`,
+                                    m`Runde $${grouped(n)}$ auf Hunderter.`,
+                                )
+                              : L(
+                                    m`Round $${grouped(n)}$ to the nearest thousand.`,
+                                    m`Runde $${grouped(n)}$ auf Tausender.`,
+                                ),
                     fields: [{ answer: rounded, form: "integer" }],
                     hint: L(
                         "Look at the digit just right of the rounding place.",
                         "Schau auf die Ziffer direkt rechts von der Rundungsstelle.",
                     ),
-                    explain: L(
-                        `The digit to the right is $${next}$, so round ${next >= 5 ? "up" : "down"}: $${grouped(n)} \\approx ${grouped(rounded)}$.`,
-                        `Rechts daneben steht $${next}$, also wird ${next >= 5 ? "aufgerundet" : "abgerundet"}: $${grouped(n)} \\approx ${grouped(rounded)}$.`,
-                    ),
+                    explain:
+                        next >= 5
+                            ? L(
+                                  m`The digit to the right is $${next}$, so round up: $${grouped(n)} \\approx ${grouped(rounded)}$.`,
+                                  m`Rechts daneben steht $${next}$, also wird aufgerundet: $${grouped(n)} \\approx ${grouped(rounded)}$.`,
+                              )
+                            : L(
+                                  m`The digit to the right is $${next}$, so round down: $${grouped(n)} \\approx ${grouped(rounded)}$.`,
+                                  m`Rechts daneben steht $${next}$, also wird abgerundet: $${grouped(n)} \\approx ${grouped(rounded)}$.`,
+                              ),
                 };
             }),
             gen("largest", rng => {
@@ -225,11 +240,11 @@ export const NUMBERS: readonly Level[] = [
                 const result = a + b * c;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${a} + ${b} \\cdot ${c}$.`, `Berechne $${a} + ${b} \\cdot ${c}$.`),
+                    prompt: L(m`Calculate $${a} + ${b} \\cdot ${c}$.`, m`Berechne $${a} + ${b} \\cdot ${c}$.`),
                     fields: [{ answer: result, form: "integer" }],
                     explain: L(
-                        `Multiply first: $${b} \\cdot ${c} = ${b * c}$, then $${a} + ${b * c} = ${result}$.`,
-                        `Punkt vor Strich: $${b} \\cdot ${c} = ${b * c}$, dann $${a} + ${b * c} = ${result}$.`,
+                        m`Multiply first: $${b} \\cdot ${c} = ${b * c}$, then $${a} + ${b * c} = ${result}$.`,
+                        m`Punkt vor Strich: $${b} \\cdot ${c} = ${b * c}$, dann $${a} + ${b * c} = ${result}$.`,
                     ),
                 };
             }),
@@ -242,13 +257,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $(${a} + ${b}) \\cdot ${c} - ${d}$.`,
-                        `Berechne $(${a} + ${b}) \\cdot ${c} - ${d}$.`,
+                        m`Calculate $(${a} + ${b}) \\cdot ${c} - ${d}$.`,
+                        m`Berechne $(${a} + ${b}) \\cdot ${c} - ${d}$.`,
                     ),
                     fields: [{ answer: result, form: "integer" }],
                     explain: L(
-                        `$(${a} + ${b}) \\cdot ${c} - ${d} = ${a + b} \\cdot ${c} - ${d} = ${(a + b) * c} - ${d} = ${result}$`,
-                        `$(${a} + ${b}) \\cdot ${c} - ${d} = ${a + b} \\cdot ${c} - ${d} = ${(a + b) * c} - ${d} = ${result}$`,
+                        m`$(${a} + ${b}) \\cdot ${c} - ${d} = ${a + b} \\cdot ${c} - ${d} = ${(a + b) * c} - ${d} = ${result}$`,
+                        m`$(${a} + ${b}) \\cdot ${c} - ${d} = ${a + b} \\cdot ${c} - ${d} = ${(a + b) * c} - ${d} = ${result}$`,
                     ),
                 };
             }),
@@ -262,13 +277,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $${a} \\cdot ${b} - ${c} : ${d}$.`,
-                        `Berechne $${a} \\cdot ${b} - ${c} : ${d}$.`,
+                        m`Calculate $${a} \\cdot ${b} - ${c} : ${d}$.`,
+                        m`Berechne $${a} \\cdot ${b} - ${c} : ${d}$.`,
                     ),
                     fields: [{ answer: result, form: "integer" }],
                     explain: L(
-                        `$${a} \\cdot ${b} = ${a * b}$ and $${c} : ${d} = ${q}$, so $${a * b} - ${q} = ${result}$.`,
-                        `$${a} \\cdot ${b} = ${a * b}$ und $${c} : ${d} = ${q}$, also $${a * b} - ${q} = ${result}$.`,
+                        m`$${a} \\cdot ${b} = ${a * b}$ and $${c} : ${d} = ${q}$, so $${a * b} - ${q} = ${result}$.`,
+                        m`$${a} \\cdot ${b} = ${a * b}$ und $${c} : ${d} = ${q}$, also $${a * b} - ${q} = ${result}$.`,
                     ),
                 };
             }),
@@ -279,13 +294,13 @@ export const NUMBERS: readonly Level[] = [
                 const result = a - b - c;
                 return {
                     kind: "choice",
-                    prompt: L(`What is $${a} - ${b} - ${c}$?`, `Was ergibt $${a} - ${b} - ${c}$?`),
+                    prompt: L(m`What is $${a} - ${b} - ${c}$?`, m`Was ergibt $${a} - ${b} - ${c}$?`),
                     options: choices(rng, `$${result}$`, [
                         {
                             label: `$${a - (b - c)}$`,
                             why: L(
-                                `That calculates $${b} - ${c}$ first. Operations of the same rank go left to right.`,
-                                `Da wurde $${b} - ${c}$ zuerst gerechnet. Gleichrangiges geht von links nach rechts.`,
+                                m`That calculates $${b} - ${c}$ first. Operations of the same rank go left to right.`,
+                                m`Da wurde $${b} - ${c}$ zuerst gerechnet. Gleichrangiges geht von links nach rechts.`,
                             ),
                         },
                         `$${a - b + c}$`,
@@ -293,8 +308,8 @@ export const NUMBERS: readonly Level[] = [
                         `$${result - 2}$`,
                     ]),
                     explain: L(
-                        `Left to right: $${a} - ${b} = ${a - b}$, then $${a - b} - ${c} = ${result}$.`,
-                        `Von links nach rechts: $${a} - ${b} = ${a - b}$, dann $${a - b} - ${c} = ${result}$.`,
+                        m`Left to right: $${a} - ${b} = ${a - b}$, then $${a - b} - ${c} = ${result}$.`,
+                        m`Von links nach rechts: $${a} - ${b} = ${a - b}$, dann $${a - b} - ${c} = ${result}$.`,
                     ),
                 };
             }),
@@ -321,7 +336,13 @@ export const NUMBERS: readonly Level[] = [
                 rows: [
                     ["$2$", L("last digit even (0, 2, 4, 6, 8)", "letzte Ziffer gerade (0, 2, 4, 6, 8)")],
                     ["$3$", L("digit sum divisible by 3", "Quersumme durch 3 teilbar")],
-                    ["$4$", L("last two digits divisible by 4", "letzte zwei Ziffern durch 4 teilbar")],
+                    [
+                        "$4$",
+                        L(
+                            "last two digits form a number divisible by 4",
+                            "letzte zwei Ziffern bilden eine durch 4 teilbare Zahl",
+                        ),
+                    ],
                     ["$5$", L("last digit 0 or 5", "letzte Ziffer 0 oder 5")],
                     ["$9$", L("digit sum divisible by 9", "Quersumme durch 9 teilbar")],
                     ["$10$", L("last digit 0", "letzte Ziffer 0")],
@@ -357,8 +378,8 @@ export const NUMBERS: readonly Level[] = [
                     ),
                     hint: L("Add up the digits.", "Bilde die Quersumme."),
                     explain: L(
-                        `The digit sum of $${right}$ is $${digitSum(right)}$, which is divisible by 3.`,
-                        `Die Quersumme von $${right}$ ist $${digitSum(right)}$, und die ist durch 3 teilbar.`,
+                        m`The digit sum of $${right}$ is $${digitSum(right)}$, which is divisible by 3.`,
+                        m`Die Quersumme von $${right}$ ist $${digitSum(right)}$, und die ist durch 3 teilbar.`,
                     ),
                 };
             }),
@@ -366,11 +387,11 @@ export const NUMBERS: readonly Level[] = [
                 const n = rng.int(1000, 99999);
                 return {
                     kind: "number",
-                    prompt: L(`What is the digit sum of $${n}$?`, `Wie groß ist die Quersumme von $${n}$?`),
+                    prompt: L(m`What is the digit sum of $${n}$?`, m`Wie groß ist die Quersumme von $${n}$?`),
                     fields: [{ answer: digitSum(n), form: "integer" }],
                     explain: L(
-                        `$${String(n).split("").join(" + ")} = ${digitSum(n)}$`,
-                        `$${String(n).split("").join(" + ")} = ${digitSum(n)}$`,
+                        m`$${String(n).split("").join(" + ")} = ${digitSum(n)}$`,
+                        m`$${String(n).split("").join(" + ")} = ${digitSum(n)}$`,
                     ),
                 };
             }),
@@ -380,11 +401,11 @@ export const NUMBERS: readonly Level[] = [
                 const r = n % d;
                 return {
                     kind: "number",
-                    prompt: L(`What is the remainder of $${n} : ${d}$?`, `Welcher Rest bleibt bei $${n} : ${d}$?`),
+                    prompt: L(m`What is the remainder of $${n} : ${d}$?`, m`Welcher Rest bleibt bei $${n} : ${d}$?`),
                     fields: [{ answer: r, form: "integer" }],
                     explain: L(
-                        `$${n} = ${Math.floor(n / d)} \\cdot ${d} + ${r}$, so the remainder is $${r}$.`,
-                        `$${n} = ${Math.floor(n / d)} \\cdot ${d} + ${r}$, der Rest ist also $${r}$.`,
+                        m`$${n} = ${Math.floor(n / d)} \\cdot ${d} + ${r}$, so the remainder is $${r}$.`,
+                        m`$${n} = ${Math.floor(n / d)} \\cdot ${d} + ${r}$, der Rest ist also $${r}$.`,
                     ),
                 };
             }),
@@ -405,8 +426,8 @@ export const NUMBERS: readonly Level[] = [
                     ),
                     hint: L("Only the last two digits matter.", "Nur die letzten zwei Ziffern zählen."),
                     explain: L(
-                        `The last two digits of $${right}$ form $${right % 100}$, which is divisible by 4.`,
-                        `Die letzten zwei Ziffern von $${right}$ bilden $${right % 100}$, und das ist durch 4 teilbar.`,
+                        m`The last two digits of $${right}$ form $${right % 100}$, which is divisible by 4.`,
+                        m`Die letzten zwei Ziffern von $${right}$ bilden $${right % 100}$, und das ist durch 4 teilbar.`,
                     ),
                 };
             }),
@@ -416,8 +437,8 @@ export const NUMBERS: readonly Level[] = [
         id: "primes",
         title: L("Prime numbers and prime factors", "Primzahlen und Primfaktoren"),
         summary: L(
-            "The atoms of multiplication: every number is a product of primes in exactly one way.",
-            "Die Atome der Multiplikation: Jede Zahl ist auf genau eine Art ein Produkt von Primzahlen.",
+            "The atoms of multiplication: every whole number above 1 is a product of primes in exactly one way.",
+            "Die Atome der Multiplikation: Jede ganze Zahl über 1 ist auf genau eine Art ein Produkt von Primzahlen.",
         ),
         lesson: [
             {
@@ -435,18 +456,18 @@ export const NUMBERS: readonly Level[] = [
                 ),
             },
             {
-                type: "text",
-                text: L(
-                    "$2^3$ is short for $2 \\cdot 2 \\cdot 2$: the small raised number says how often the factor appears, so $3^1 = 3$, and $3^0 = 1$ means it does not appear at all.",
-                    "$2^3$ ist die Kurzform für $2 \\cdot 2 \\cdot 2$: Die kleine hochgestellte Zahl sagt, wie oft der Faktor vorkommt, also $3^1 = 3$, und $3^0 = 1$ heißt, er kommt gar nicht vor.",
-                ),
-            },
-            {
                 type: "math",
                 tex: [
                     "360 = 2 \\cdot 180 = 2 \\cdot 2 \\cdot 90 = 2 \\cdot 2 \\cdot 2 \\cdot 45",
                     "= 2^3 \\cdot 3 \\cdot 15 = 2^3 \\cdot 3^2 \\cdot 5",
                 ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "$2^3$ is short for $2 \\cdot 2 \\cdot 2$: the small raised number says how often the factor appears, so $3^1 = 3$, and $3^0 = 1$ means it does not appear at all.",
+                    "$2^3$ ist die Kurzform für $2 \\cdot 2 \\cdot 2$: Die kleine hochgestellte Zahl sagt, wie oft der Faktor vorkommt, also $3^1 = 3$, und $3^0 = 1$ heißt, er kommt gar nicht vor.",
+                ),
             },
             {
                 type: "note",
@@ -474,15 +495,15 @@ export const NUMBERS: readonly Level[] = [
                             return {
                                 label: `$${value}$`,
                                 why: L(
-                                    `$${value} = ${divisor} \\cdot ${value / divisor}$`,
-                                    `$${value} = ${divisor} \\cdot ${value / divisor}$`,
+                                    m`$${value} = ${divisor} \\cdot ${value / divisor}$`,
+                                    m`$${value} = ${divisor} \\cdot ${value / divisor}$`,
                                 ),
                             };
                         }),
                     ),
                     explain: L(
-                        `$${right}$ has no divisor between 2 and $\\sqrt{${right}}$, so it is prime.`,
-                        `$${right}$ hat keinen Teiler zwischen 2 und $\\sqrt{${right}}$, also ist sie prim.`,
+                        m`$${right}$ has no divisor between 2 and $\\sqrt{${right}}$, so it is prime.`,
+                        m`$${right}$ hat keinen Teiler zwischen 2 und $\\sqrt{${right}}$, also ist sie prim.`,
                     ),
                 };
             }),
@@ -493,12 +514,12 @@ export const NUMBERS: readonly Level[] = [
                 const n = 2 ** a * 3 ** b * 5 ** c;
                 // 60 = 2 · 2 · 3 · 5: the prime factors one by one, then counted.
                 const factors = [...Array<number>(a).fill(2), ...Array<number>(b).fill(3), ...Array<number>(c).fill(5)];
-                const missing = [b === 0 ? "$3$" : "", c === 0 ? "$5$" : ""].filter(Boolean);
+                const counted = `$${n} = ${factors.join(" \\cdot ")} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$`;
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${n}$ as $2^a \\cdot 3^b \\cdot 5^c$. Enter the exponents (0 if a prime does not occur).`,
-                        `Schreibe $${n}$ als $2^a \\cdot 3^b \\cdot 5^c$. Gib die Exponenten an (0, wenn eine Primzahl nicht vorkommt).`,
+                        m`Write $${n}$ as $2^a \\cdot 3^b \\cdot 5^c$. Enter the exponents (0 if a prime does not occur).`,
+                        m`Schreibe $${n}$ als $2^a \\cdot 3^b \\cdot 5^c$. Gib die Exponenten an (0, wenn eine Primzahl nicht vorkommt).`,
                     ),
                     fields: [
                         { label: "$a =$", answer: a, form: "integer" },
@@ -509,10 +530,18 @@ export const NUMBERS: readonly Level[] = [
                         "Divide by 2 as long as you can, then by 3, then by 5.",
                         "Teile so lange durch 2 wie möglich, dann durch 3, dann durch 5.",
                     ),
-                    explain: L(
-                        `$${n} = ${factors.join(" \\cdot ")} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$${missing.length > 0 ? `. ${missing.join(" and ")} ${missing.length > 1 ? "do" : "does"} not occur, so the exponent is $0$: any number to the power $0$ is $1$.` : ""}`,
-                        `$${n} = ${factors.join(" \\cdot ")} = 2^{${a}} \\cdot 3^{${b}} \\cdot 5^{${c}}$${missing.length > 0 ? `. ${missing.join(" und ")} ${missing.length > 1 ? "kommen" : "kommt"} nicht vor, also ist der Exponent $0$: Jede Zahl hoch $0$ ist $1$.` : ""}`,
-                    ),
+                    explain:
+                        b === 0 && c === 0
+                            ? L(
+                                  m`${counted}. $3$ and $5$ do not occur, so their exponents are $0$: $3^0 = 5^0 = 1$.`,
+                                  m`${counted}. $3$ und $5$ kommen nicht vor, also sind ihre Exponenten $0$: $3^0 = 5^0 = 1$.`,
+                              )
+                            : b === 0 || c === 0
+                              ? L(
+                                    m`${counted}. $${b === 0 ? 3 : 5}$ does not occur, so its exponent is $0$: $${b === 0 ? 3 : 5}^0 = 1$.`,
+                                    m`${counted}. $${b === 0 ? 3 : 5}$ kommt nicht vor, also ist ihr Exponent $0$: $${b === 0 ? 3 : 5}^0 = 1$.`,
+                                )
+                              : same(counted),
                 };
             }),
             gen("count", rng => {
@@ -523,13 +552,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `How many primes are there between $${from}$ and $${to}$?`,
-                        `Wie viele Primzahlen liegen zwischen $${from}$ und $${to}$?`,
+                        m`How many primes are there between $${from}$ and $${to}$?`,
+                        m`Wie viele Primzahlen liegen zwischen $${from}$ und $${to}$?`,
                     ),
                     fields: [{ answer: list.length, form: "integer" }],
                     explain: L(
-                        `They are $${list.join(", ")}$: ${list.length} primes.`,
-                        `Es sind $${list.join(", ")}$: ${list.length} Primzahlen.`,
+                        m`They are $${list.join(", ")}$: ${list.length} primes.`,
+                        m`Es sind $${list.join(", ")}$: ${list.length} Primzahlen.`,
                     ),
                 };
             }),
@@ -540,13 +569,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the smallest prime factor of $${n}$?`,
-                        `Was ist der kleinste Primfaktor von $${n}$?`,
+                        m`What is the smallest prime factor of $${n}$?`,
+                        m`Was ist der kleinste Primfaktor von $${n}$?`,
                     ),
                     fields: [{ answer: p, form: "integer" }],
                     explain: L(
-                        `$${n} = ${p} \\cdot ${q}$; no smaller prime divides it.`,
-                        `$${n} = ${p} \\cdot ${q}$; keine kleinere Primzahl teilt die Zahl.`,
+                        m`$${n} = ${p} \\cdot ${q}$; no smaller prime divides it.`,
+                        m`$${n} = ${p} \\cdot ${q}$; keine kleinere Primzahl teilt die Zahl.`,
                     ),
                 };
             }),
@@ -564,7 +593,7 @@ export const NUMBERS: readonly Level[] = [
                 type: "text",
                 text: L(
                     "The **greatest common divisor** $\\gcd(a, b)$ is the largest number that divides both. The **least common multiple** $\\operatorname{lcm}(a, b)$ is the smallest number that both divide.",
-                    "Der **größte gemeinsame Teiler** $\\operatorname{ggT}(a, b)$ ist die größte Zahl, die beide teilt. Das **kleinste gemeinsame Vielfache** $\\operatorname{kgV}(a, b)$ ist die kleinste Zahl, die von beiden geteilt wird.",
+                    "Der **größte gemeinsame Teiler** $\\gcd(a, b)$ ist die größte Zahl, die beide teilt. Das **kleinste gemeinsame Vielfache** $\\operatorname{lcm}(a, b)$ ist die kleinste Zahl, die von beiden geteilt wird.",
                 ),
             },
             {
@@ -586,7 +615,7 @@ export const NUMBERS: readonly Level[] = [
                 tone: "tip",
                 text: L(
                     "Handy check: $\\gcd(a,b) \\cdot \\operatorname{lcm}(a,b) = a \\cdot b$. Here $12 \\cdot 72 = 864 = 24 \\cdot 36$.",
-                    "Praktische Probe: $\\operatorname{ggT}(a,b) \\cdot \\operatorname{kgV}(a,b) = a \\cdot b$. Hier $12 \\cdot 72 = 864 = 24 \\cdot 36$.",
+                    "Praktische Probe: $\\gcd(a,b) \\cdot \\operatorname{lcm}(a,b) = a \\cdot b$. Hier $12 \\cdot 72 = 864 = 24 \\cdot 36$.",
                 ),
             },
         ],
@@ -601,14 +630,11 @@ export const NUMBERS: readonly Level[] = [
                 }
                 return {
                     kind: "number",
-                    prompt: L(
-                        `Find $\\gcd(${g * x}, ${g * y})$.`,
-                        `Bestimme $\\operatorname{ggT}(${g * x}, ${g * y})$.`,
-                    ),
+                    prompt: L(m`Find $\\gcd(${g * x}, ${g * y})$.`, m`Bestimme $\\gcd(${g * x}, ${g * y})$.`),
                     fields: [{ answer: g, form: "integer" }],
                     explain: L(
-                        `$${g * x} = ${g} \\cdot ${x}$ and $${g * y} = ${g} \\cdot ${y}$; $${x}$ and $${y}$ share no factor, so the gcd is $${g}$.`,
-                        `$${g * x} = ${g} \\cdot ${x}$ und $${g * y} = ${g} \\cdot ${y}$; $${x}$ und $${y}$ haben keinen gemeinsamen Teiler, also ist der ggT $${g}$.`,
+                        m`$${g * x} = ${g} \\cdot ${x}$ and $${g * y} = ${g} \\cdot ${y}$; $${x}$ and $${y}$ have no common factor except 1, so the gcd is $${g}$.`,
+                        m`$${g * x} = ${g} \\cdot ${x}$ und $${g * y} = ${g} \\cdot ${y}$; $${x}$ und $${y}$ haben außer 1 keinen gemeinsamen Teiler, also ist der ggT $${g}$.`,
                     ),
                 };
             }),
@@ -620,17 +646,20 @@ export const NUMBERS: readonly Level[] = [
                 const l = (a * b) / g;
                 return {
                     kind: "number",
-                    prompt: L(`Find $\\operatorname{lcm}(${a}, ${b})$.`, `Bestimme $\\operatorname{kgV}(${a}, ${b})$.`),
+                    prompt: L(
+                        m`Find $\\operatorname{lcm}(${a}, ${b})$.`,
+                        m`Bestimme $\\operatorname{lcm}(${a}, ${b})$.`,
+                    ),
                     fields: [{ answer: l, form: "integer" }],
                     explain:
                         g === 1
                             ? L(
-                                  `$${a}$ and $${b}$ share no factor, so the lcm is their product: $${a} \\cdot ${b} = ${l}$.`,
-                                  `$${a}$ und $${b}$ haben keinen gemeinsamen Teiler, also ist das kgV ihr Produkt: $${a} \\cdot ${b} = ${l}$.`,
+                                  m`$${a}$ and $${b}$ have no common factor except 1, so the lcm is their product: $${a} \\cdot ${b} = ${l}$.`,
+                                  m`$${a}$ und $${b}$ haben außer 1 keinen gemeinsamen Teiler, also ist das kgV ihr Produkt: $${a} \\cdot ${b} = ${l}$.`,
                               )
                             : L(
-                                  `$\\operatorname{lcm}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\gcd(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
-                                  `$\\operatorname{kgV}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\operatorname{ggT}(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
+                                  m`$\\operatorname{lcm}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\gcd(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
+                                  m`$\\operatorname{lcm}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\gcd(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
                               ),
                 };
             }),
@@ -642,8 +671,8 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Bus A leaves every ${a} minutes, bus B every ${b} minutes. Both leave together at 8:00. After how many minutes do they next leave together?`,
-                        `Bus A fährt alle ${a} Minuten, Bus B alle ${b} Minuten. Um 8:00 fahren beide gleichzeitig. Nach wie vielen Minuten fahren sie das nächste Mal gemeinsam?`,
+                        m`Bus A leaves every ${a} minutes, bus B every ${b} minutes. Both leave together at 8:00. After how many minutes do they next leave together?`,
+                        m`Bus A fährt alle ${a} Minuten, Bus B alle ${b} Minuten. Um 8:00 fahren beide gleichzeitig. Nach wie vielen Minuten fahren sie das nächste Mal gemeinsam?`,
                     ),
                     fields: [{ answer: l, form: "integer", unit: "min" }],
                     hint: L(
@@ -651,8 +680,8 @@ export const NUMBERS: readonly Level[] = [
                         "Gesucht ist ein gemeinsames Vielfaches, das kleinste.",
                     ),
                     explain: L(
-                        `$\\operatorname{lcm}(${a}, ${b}) = ${l}$ minutes.`,
-                        `$\\operatorname{kgV}(${a}, ${b}) = ${l}$ Minuten.`,
+                        m`$\\operatorname{lcm}(${a}, ${b}) = ${l}$ minutes.`,
+                        m`$\\operatorname{lcm}(${a}, ${b}) = ${l}$ Minuten.`,
                     ),
                 };
             }),
@@ -666,14 +695,14 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$\\gcd(${a}, ${b}) = ${g}$. What is $\\operatorname{lcm}(${a}, ${b})$?`,
-                        `$\\operatorname{ggT}(${a}, ${b}) = ${g}$. Wie groß ist $\\operatorname{kgV}(${a}, ${b})$?`,
+                        m`$\\gcd(${a}, ${b}) = ${g}$. What is $\\operatorname{lcm}(${a}, ${b})$?`,
+                        m`$\\gcd(${a}, ${b}) = ${g}$. Wie groß ist $\\operatorname{lcm}(${a}, ${b})$?`,
                     ),
                     fields: [{ answer: l, form: "integer" }],
                     hint: L("gcd · lcm = a · b", "ggT · kgV = a · b"),
                     explain: L(
-                        `$\\operatorname{lcm} = \\frac{${a} \\cdot ${b}}{${g}} = ${l}$`,
-                        `$\\operatorname{kgV} = \\frac{${a} \\cdot ${b}}{${g}} = ${l}$`,
+                        m`$\\operatorname{lcm} = \\frac{${a} \\cdot ${b}}{${g}} = ${l}$`,
+                        m`$\\operatorname{lcm} = \\frac{${a} \\cdot ${b}}{${g}} = ${l}$`,
                     ),
                 };
             }),
@@ -730,9 +759,9 @@ export const NUMBERS: readonly Level[] = [
                 if (a > 0 && b > 0) a = -a;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${a} + ${paren(b)}$.`, `Berechne $${a} + ${paren(b)}$.`),
+                    prompt: L(m`Calculate $${a} + ${paren(b)}$.`, m`Berechne $${a} + ${paren(b)}$.`),
                     fields: [{ answer: a + b, form: "integer" }],
-                    explain: L(`$${a} + ${paren(b)} = ${a + b}$`, `$${a} + ${paren(b)} = ${a + b}$`),
+                    explain: L(m`$${a} + ${paren(b)} = ${a + b}$`, m`$${a} + ${paren(b)} = ${a + b}$`),
                 };
             }),
             gen("subtract", rng => {
@@ -740,12 +769,12 @@ export const NUMBERS: readonly Level[] = [
                 const b = rng.nonzero(-15, -1);
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${a} - ${paren(b)}$.`, `Berechne $${a} - ${paren(b)}$.`),
+                    prompt: L(m`Calculate $${a} - ${paren(b)}$.`, m`Berechne $${a} - ${paren(b)}$.`),
                     fields: [{ answer: a - b, form: "integer" }],
                     hint: L("Minus a negative number is plus.", "Minus eine negative Zahl ist plus."),
                     explain: L(
-                        `$${a} - ${paren(b)} = ${a} + ${-b} = ${a - b}$`,
-                        `$${a} - ${paren(b)} = ${a} + ${-b} = ${a - b}$`,
+                        m`$${a} - ${paren(b)} = ${a} + ${-b} = ${a - b}$`,
+                        m`$${a} - ${paren(b)} = ${a} + ${-b} = ${a - b}$`,
                     ),
                 };
             }),
@@ -761,8 +790,8 @@ export const NUMBERS: readonly Level[] = [
                         values.filter(value => value !== min).map(value => `$${value}$`),
                     ),
                     explain: L(
-                        `On the number line $${min}$ lies furthest left.`,
-                        `Auf der Zahlengeraden liegt $${min}$ am weitesten links.`,
+                        m`On the number line $${min}$ lies furthest left.`,
+                        m`Auf der Zahlengeraden liegt $${min}$ am weitesten links.`,
                     ),
                 };
             }),
@@ -772,13 +801,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In the evening it is ${start} °C. By night the temperature falls by ${drop} degrees. How cold is it at night?`,
-                        `Abends hat es ${start} °C. Bis zur Nacht sinkt die Temperatur um ${drop} Grad. Wie kalt ist es nachts?`,
+                        m`In the evening it is ${start} °C. By night the temperature falls by ${drop} degrees. How cold is it at night?`,
+                        m`Abends hat es ${start} °C. Bis zur Nacht sinkt die Temperatur um ${drop} Grad. Wie kalt ist es nachts?`,
                     ),
                     fields: [{ answer: start - drop, form: "integer", unit: "°C" }],
                     explain: L(
-                        `$${start} - ${drop} = ${start - drop}$ °C`,
-                        `$${start} - ${drop} = ${start - drop}$ °C`,
+                        m`$${start} - ${drop} = ${start - drop}$ °C`,
+                        m`$${start} - ${drop} = ${start - drop}$ °C`,
                     ),
                 };
             }),
@@ -807,8 +836,8 @@ export const NUMBERS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Why $(-1) \\cdot (-1) = 1$? Look at the pattern $3 \\cdot (-2) = -6$, $2 \\cdot (-2) = -4$, $1 \\cdot (-2) = -2$, $0 \\cdot (-2) = 0$: each step adds 2, so $(-1) \\cdot (-2) = 2$.",
-                    "Warum $(-1) \\cdot (-1) = 1$? Sieh dir das Muster an: $3 \\cdot (-2) = -6$, $2 \\cdot (-2) = -4$, $1 \\cdot (-2) = -2$, $0 \\cdot (-2) = 0$: Jeder Schritt addiert 2, also $(-1) \\cdot (-2) = 2$.",
+                    "Why $(-1) \\cdot (-1) = 1$? Look at the pattern $3 \\cdot (-1) = -3$, $2 \\cdot (-1) = -2$, $1 \\cdot (-1) = -1$, $0 \\cdot (-1) = 0$: each step adds 1, so the next one is $(-1) \\cdot (-1) = 1$.",
+                    "Warum $(-1) \\cdot (-1) = 1$? Sieh dir das Muster an: $3 \\cdot (-1) = -3$, $2 \\cdot (-1) = -2$, $1 \\cdot (-1) = -1$, $0 \\cdot (-1) = 0$. Jeder Schritt addiert 1, also kommt als Nächstes $(-1) \\cdot (-1) = 1$.",
                 ),
             },
             {
@@ -826,12 +855,18 @@ export const NUMBERS: readonly Level[] = [
                 const b = rng.nonzero(-12, -1);
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${a} \\cdot ${paren(b)}$.`, `Berechne $${a} \\cdot ${paren(b)}$.`),
+                    prompt: L(m`Calculate $${a} \\cdot ${paren(b)}$.`, m`Berechne $${a} \\cdot ${paren(b)}$.`),
                     fields: [{ answer: a * b, form: "integer" }],
-                    explain: L(
-                        `$${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(a * b)}$, signs ${a < 0 ? "equal" : "different"}: $${a * b}$.`,
-                        `$${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(a * b)}$, Vorzeichen ${a < 0 ? "gleich" : "verschieden"}: $${a * b}$.`,
-                    ),
+                    explain:
+                        a < 0
+                            ? L(
+                                  m`$${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(a * b)}$, signs equal: $${a * b}$.`,
+                                  m`$${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(a * b)}$, Vorzeichen gleich: $${a * b}$.`,
+                              )
+                            : L(
+                                  m`$${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(a * b)}$, signs different: $${a * b}$.`,
+                                  m`$${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(a * b)}$, Vorzeichen verschieden: $${a * b}$.`,
+                              ),
                 };
             }),
             gen("divide", rng => {
@@ -839,11 +874,11 @@ export const NUMBERS: readonly Level[] = [
                 const d = rng.nonzero(-9, 9, [1, -1]);
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${q * d} : ${paren(d)}$.`, `Berechne $${q * d} : ${paren(d)}$.`),
+                    prompt: L(m`Calculate $${q * d} : ${paren(d)}$.`, m`Berechne $${q * d} : ${paren(d)}$.`),
                     fields: [{ answer: q, form: "integer" }],
                     explain: L(
-                        `$${q * d} : ${paren(d)} = ${q}$, because $${paren(q)} \\cdot ${paren(d)} = ${q * d}$.`,
-                        `$${q * d} : ${paren(d)} = ${q}$, denn $${paren(q)} \\cdot ${paren(d)} = ${q * d}$.`,
+                        m`$${q * d} : ${paren(d)} = ${q}$, because $${paren(q)} \\cdot ${paren(d)} = ${q * d}$.`,
+                        m`$${q * d} : ${paren(d)} = ${q}$, denn $${paren(q)} \\cdot ${paren(d)} = ${q * d}$.`,
                     ),
                 };
             }),
@@ -855,8 +890,8 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Is $${factors.map(paren).join(" \\cdot ")}$ positive or negative?`,
-                        `Ist $${factors.map(paren).join(" \\cdot ")}$ positiv oder negativ?`,
+                        m`Is $${factors.map(paren).join(" \\cdot ")}$ positive or negative?`,
+                        m`Ist $${factors.map(paren).join(" \\cdot ")}$ positiv oder negativ?`,
                     ),
                     options: [
                         positive
@@ -866,10 +901,17 @@ export const NUMBERS: readonly Level[] = [
                             ? { label: L("negative", "negativ") }
                             : { label: L("negative", "negativ"), correct: true },
                     ],
-                    explain: L(
-                        `${negatives} minus signs: ${negatives % 2 === 0 ? "even, so positive" : "odd, so negative"}.`,
-                        `${negatives} Minuszeichen: ${negatives % 2 === 0 ? "gerade, also positiv" : "ungerade, also negativ"}.`,
-                    ),
+                    explain: positive
+                        ? L(
+                              m`${negatives} minus signs: even, so positive.`,
+                              m`${negatives} Minuszeichen: gerade, also positiv.`,
+                          )
+                        : negatives === 1
+                          ? L("1 minus sign: odd, so negative.", "1 Minuszeichen: ungerade, also negativ.")
+                          : L(
+                                m`${negatives} minus signs: odd, so negative.`,
+                                m`${negatives} Minuszeichen: ungerade, also negativ.`,
+                            ),
                 };
             }),
             gen("mixed", rng => {
@@ -880,13 +922,13 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $${a} \\cdot (-${b}) + ${paren(c)}$.`,
-                        `Berechne $${a} \\cdot (-${b}) + ${paren(c)}$.`,
+                        m`Calculate $${a} \\cdot (-${b}) + ${paren(c)}$.`,
+                        m`Berechne $${a} \\cdot (-${b}) + ${paren(c)}$.`,
                     ),
                     fields: [{ answer: result, form: "integer" }],
                     explain: L(
-                        `$${a} \\cdot (-${b}) = ${-a * b}$, then $${-a * b} + ${paren(c)} = ${result}$.`,
-                        `$${a} \\cdot (-${b}) = ${-a * b}$, dann $${-a * b} + ${paren(c)} = ${result}$.`,
+                        m`$${a} \\cdot (-${b}) = ${-a * b}$, then $${-a * b} + ${paren(c)} = ${result}$.`,
+                        m`$${a} \\cdot (-${b}) = ${-a * b}$, dann $${-a * b} + ${paren(c)} = ${result}$.`,
                     ),
                 };
             }),
@@ -938,11 +980,11 @@ export const NUMBERS: readonly Level[] = [
                 const value = base ** exponent;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${base}^{${exponent}}$.`, `Berechne $${base}^{${exponent}}$.`),
+                    prompt: L(m`Calculate $${base}^{${exponent}}$.`, m`Berechne $${base}^{${exponent}}$.`),
                     fields: [{ answer: value, form: "integer" }],
                     explain: L(
-                        `$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
-                        `$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
+                        m`$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
+                        m`$${Array(exponent).fill(base).join(" \\cdot ")} = ${value}$`,
                     ),
                 };
             }),
@@ -950,11 +992,11 @@ export const NUMBERS: readonly Level[] = [
                 const r = rng.int(4, 15);
                 return {
                     kind: "number",
-                    prompt: L(`What is $\\sqrt{${r * r}}$?`, `Was ist $\\sqrt{${r * r}}$?`),
+                    prompt: L(m`What is $\\sqrt{${r * r}}$?`, m`Was ist $\\sqrt{${r * r}}$?`),
                     fields: [{ answer: r, form: "integer" }],
                     explain: L(
-                        `$${r}^2 = ${r * r}$, so $\\sqrt{${r * r}} = ${r}$.`,
-                        `$${r}^2 = ${r * r}$, also $\\sqrt{${r * r}} = ${r}$.`,
+                        m`$${r}^2 = ${r * r}$, so $\\sqrt{${r * r}} = ${r}$.`,
+                        m`$${r}^2 = ${r * r}$, also $\\sqrt{${r * r}} = ${r}$.`,
                     ),
                 };
             }),
@@ -965,8 +1007,8 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${num(mantissa)} \\cdot 10^{${exponent}}$ as an ordinary number.`,
-                        `Schreibe $${num(mantissa)} \\cdot 10^{${exponent}}$ als gewöhnliche Zahl.`,
+                        m`Write $${num(mantissa)} \\cdot 10^{${exponent}}$ as an ordinary number.`,
+                        m`Schreibe $${num(mantissa)} \\cdot 10^{${exponent}}$ als gewöhnliche Zahl.`,
                     ),
                     fields: [{ answer: value, form: "integer" }],
                     hint: L(
@@ -974,8 +1016,8 @@ export const NUMBERS: readonly Level[] = [
                         "Mal 10 verschiebt das Komma um eine Stelle nach rechts.",
                     ),
                     explain: L(
-                        `Move the decimal point ${exponent} places right: $${grouped(value)}$.`,
-                        `Komma um ${exponent} Stellen nach rechts: $${grouped(value)}$.`,
+                        m`Move the decimal point ${exponent} places right: $${grouped(value)}$.`,
+                        m`Komma um ${exponent} Stellen nach rechts: $${grouped(value)}$.`,
                     ),
                 };
             }),
@@ -994,16 +1036,16 @@ export const NUMBERS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Which is larger: $${a}^{${b}}$ or $${b}^{${a}}$?`,
-                        `Was ist größer: $${a}^{${b}}$ oder $${b}^{${a}}$?`,
+                        m`Which is larger: $${a}^{${b}}$ or $${b}^{${a}}$?`,
+                        m`Was ist größer: $${a}^{${b}}$ oder $${b}^{${a}}$?`,
                     ),
                     options: rng.shuffle([
                         { label: `$${a}^{${b}}$`, ...(left > right ? { correct: true as const } : {}) },
                         { label: `$${b}^{${a}}$`, ...(right > left ? { correct: true as const } : {}) },
                     ]),
                     explain: L(
-                        `$${a}^{${b}} = ${left}$ and $${b}^{${a}} = ${right}$, so ${bigger} is larger.`,
-                        `$${a}^{${b}} = ${left}$ und $${b}^{${a}} = ${right}$, also ist ${bigger} größer.`,
+                        m`$${a}^{${b}} = ${left}$ and $${b}^{${a}} = ${right}$, so ${bigger} is larger.`,
+                        m`$${a}^{${b}} = ${left}$ und $${b}^{${a}} = ${right}$, also ist ${bigger} größer.`,
                     ),
                 };
             }),
@@ -1013,15 +1055,15 @@ export const NUMBERS: readonly Level[] = [
                 const result = b * b - a * a;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $-${a}^2 + (-${b})^2$.`, `Berechne $-${a}^2 + (-${b})^2$.`),
+                    prompt: L(m`Calculate $-${a}^2 + (-${b})^2$.`, m`Berechne $-${a}^2 + (-${b})^2$.`),
                     fields: [{ answer: result, form: "integer" }],
                     hint: L(
                         "Without brackets the minus is not squared: $-3^2 = -(3^2)$.",
                         "Ohne Klammer wird das Minus nicht mitquadriert: $-3^2 = -(3^2)$.",
                     ),
                     explain: L(
-                        `$-${a}^2 = -${a * a}$ (the power comes first), $(-${b})^2 = ${b * b}$, together $-${a * a} + ${b * b} = ${result}$.`,
-                        `$-${a}^2 = -${a * a}$ (die Potenz kommt zuerst), $(-${b})^2 = ${b * b}$, zusammen $-${a * a} + ${b * b} = ${result}$.`,
+                        m`$-${a}^2 = -${a * a}$ (the power comes first), $(-${b})^2 = ${b * b}$, together $-${a * a} + ${b * b} = ${result}$.`,
+                        m`$-${a}^2 = -${a * a}$ (die Potenz kommt zuerst), $(-${b})^2 = ${b * b}$, zusammen $-${a * a} + ${b * b} = ${result}$.`,
                     ),
                 };
             }),

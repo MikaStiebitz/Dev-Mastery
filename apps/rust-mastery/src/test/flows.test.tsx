@@ -8,6 +8,7 @@ import { LevelView } from "~/components/LevelView";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, COURSES } from "~/content/courses";
+import type { FixTask } from "~/content/types";
 import { drawExam, EXAM_SIZE } from "~/lib/exam";
 import { progressStore } from "~/lib/progress";
 
@@ -30,6 +31,31 @@ const firstOfEachKind = (() => {
         for (const task of entry.level.tasks) if (!seen.has(task.kind)) seen.set(task.kind, task);
     return [...seen.values()];
 })();
+
+/** A text as the page shows it: code stands in a chip instead of between backticks. */
+const unmarked = (text: string) => text.replaceAll("`", "");
+
+describe("code in an answer and under an example", () => {
+    it("stands in code type, without its backticks", () => {
+        const task = ALL_LEVELS.flatMap(entry => entry.level.tasks).find(
+            candidate =>
+                candidate.kind === "choice" &&
+                candidate.options.some(option => typeof option.label !== "string" && option.label.en.includes("`")),
+        )!;
+        renderWithLanguage(<TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        const group = screen.getByRole("radiogroup");
+        expect(group.textContent).not.toContain("`");
+        expect(group.querySelector("code")).not.toBeNull();
+    });
+
+    it("says under the compiler's message where it comes from", () => {
+        renderWithLanguage(<LevelView levelId="ownership-move" />);
+        fireEvent.click(screen.queryByRole("button", { name: "Open it anyway" }) ?? document.body);
+        const caption = screen.getByText(/^The message for uncommenting the/);
+        expect(caption).toHaveTextContent("The message for uncommenting the println!: it names where the value moved.");
+        expect(caption.closest("figure")).toHaveTextContent("error[E0382]");
+    });
+});
 
 describe("a task card", () => {
     for (const task of firstOfEachKind) {
@@ -277,6 +303,11 @@ describe("a level", () => {
         fireEvent.click(screen.getByRole("button", { name: "Open it anyway" }));
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(locked.level.title.en);
     });
+
+    it("names the course before it on the lock of a course's first level", () => {
+        renderWithLanguage(<LevelView levelId={COURSES[1]!.levels[0]!.id} />);
+        expect(screen.getByText(`Finish "${COURSES[0]!.title.en}" first`, { exact: false })).toBeInTheDocument();
+    });
 });
 
 describe("an exam", () => {
@@ -351,8 +382,32 @@ describe("an exam", () => {
         const task = sheet[choice]!.task;
         if (task.kind !== "choice") throw new Error("expected a choice task");
         const right = task.options.find(option => option.correct)!.label;
-        expect(checked).toHaveTextContent(typeof right === "string" ? right.split("\n")[0]! : right.en);
+        expect(checked).toHaveTextContent(typeof right === "string" ? right.split("\n")[0]! : unmarked(right.en));
         vi.restoreAllMocks();
+    });
+
+    it("names a change that deletes lines in the review", () => {
+        const course = COURSES[0]!;
+        vi.spyOn(Date, "now").mockReturnValue(5);
+        const sheet = drawExam(course, 5);
+        const at = sheet.findIndex(entry => entry.task.kind === "fix");
+        const task = sheet[at]!.task as FixTask;
+        // No level offers this change today, so the test adds it
+        const options = task.options as FixTask["options"][number][];
+        options.push({ code: "" });
+        try {
+            renderWithLanguage(<ExamRunner courseId={course.id} />);
+            fireEvent.click(screen.getByRole("button", { name: "Start the exam" }));
+            sheet.forEach((entry, step) => {
+                if (step === at) fireEvent.click(screen.getByRole("radio", { name: "Delete these lines" }));
+                fireEvent.click(screen.getByRole("button", { name: step === sheet.length - 1 ? /Finish/ : "Next" }));
+            });
+            const review = screen.getAllByRole("listitem").filter(item => item.querySelector("details"))[at]!;
+            expect(review).toHaveTextContent("Your answer: Delete these lines");
+        } finally {
+            options.pop();
+            vi.restoreAllMocks();
+        }
     });
 
     it("hands out the certificate once every level is done and the exam is passed", () => {

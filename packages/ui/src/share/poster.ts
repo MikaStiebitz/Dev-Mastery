@@ -1,7 +1,9 @@
+import { isRightToLeft } from "@mastery/i18n/languages";
+import { outOf } from "@mastery/i18n/numbers";
+
 import { canvasToBlob } from "./canvas";
 import type { SharePalette } from "./palette";
-import { fillTemplate } from "./platforms";
-import { fitText, needsTallLines, truncateToWidth } from "./textLayout";
+import { fitLine, fitText, needsTallLines, truncateToWidth } from "./textLayout";
 
 /**
  * The share-card poster, drawn onto a canvas. Browser only.
@@ -116,6 +118,59 @@ function resolveFonts(): Fonts {
         sans,
         mono: mono ? `${mono}, ${FALLBACK_MONO}` : FALLBACK_MONO,
     };
+}
+
+/**
+ * The font of a headline or a big number. The display face has no Persian or Hindi letters, so these
+ * take the text face as heavy as the display face looks (the same rule as in tokens.css).
+ */
+export function displayFont(fonts: Fonts, text: string, size: number): string {
+    return needsTallLines(text) ? `800 ${size}px ${fonts.sans}` : `400 ${size}px ${fonts.display}`;
+}
+
+/** Capitals with a mark above or below, which a tight line pushes into its neighbours. */
+const ACCENTED = /[\u00c0-\u017f]/;
+
+/** Names in a Turkish headline: they keep their English capitals. */
+const NAMES = /(\b(?:Git|GitHub|LinkedIn|SQLite|Tailwind|TypeScript|JavaScript|Mastery)\b)/;
+
+/**
+ * The display face draws a small i as a capital I, which is another letter in Turkish: "TEMELLERİ".
+ * The texts drawn in it are written in capitals first (the same rule as in tokens.css).
+ */
+export function displayCapitals(hero: PosterHero, language: string): PosterHero {
+    if (language !== "tr") return hero;
+    const capitals = (text: string) =>
+        text
+            .split(NAMES)
+            .map((part, index) => (index % 2 ? part : part.toLocaleUpperCase("tr")))
+            .join("");
+    const { title, stats, keycap, ticker, art } = hero;
+    return {
+        ...hero,
+        title: capitals(title),
+        stats: stats?.map(stat => ({ ...stat, value: capitals(stat.value) })),
+        keycap: keycap && { ...keycap, text: capitals(keycap.text) },
+        ticker: capitals(ticker),
+        art: art.kind === "score" ? { ...art, score: capitals(art.score) } : art,
+    };
+}
+
+/** Everything a card says, so the font files for all its letters are there before it is drawn. */
+function heroText({ kicker, title, subtitle, stars, stats, keycap, ticker, art }: PosterHero): string {
+    return [
+        kicker,
+        title,
+        subtitle,
+        stars?.label,
+        ...(stats ?? []).flatMap(stat => [stat.value, stat.label]),
+        keycap?.text,
+        ticker,
+        ...(art.kind === "rail" ? [...art.stations.map(station => station.name), art.currentLabel] : []),
+        ...(art.kind === "score" ? [art.scoreLabel, art.score, art.best] : []),
+    ]
+        .filter(Boolean)
+        .join(" ");
 }
 
 async function loadFonts(fonts: Fonts, sample: string): Promise<void> {
@@ -360,6 +415,7 @@ export interface Frame {
     theme: PosterTheme;
     spec: Spec;
     fonts: Fonts;
+    language: string;
     rtl: boolean;
 }
 
@@ -421,27 +477,27 @@ function drawHead(frame: Frame, hero: PosterHero, column: Column, draw: boolean)
     const start = startOf(frame, column);
     let y = column.top;
 
-    const kickerFont = `600 ${spec.kicker}px ${fonts.mono}`;
-    const kicker = truncateToWidth(hero.kicker, column.width, measurer(ctx, kickerFont));
+    const kickerFont = (size: number) => `600 ${size}px ${fonts.mono}`;
+    const kicker = fitLine(hero.kicker, column.width, spec.kicker, size => measurer(ctx, kickerFont(size)));
     y += spec.kicker;
-    if (draw) textAt(frame, kicker, start, y, kickerFont, C.inkSoft);
+    if (draw) textAt(frame, kicker.text, start, y, kickerFont(kicker.size), C.inkSoft);
     y += spec.gap * 0.7;
 
-    const titleFont = (size: number) => `400 ${size}px ${fonts.display}`;
+    const titleFont = (size: number) => displayFont(fonts, hero.title, size);
     const fitted = fitText(hero.title, column.width, spec.title.lines, spec.title.max, spec.title.min, size =>
         measurer(ctx, titleFont(size)),
     );
-    const lineHeight = fitted.size * (needsTallLines(hero.title) ? 1.3 : 1.04);
+    const lineHeight = fitted.size * (needsTallLines(hero.title) ? 1.3 : ACCENTED.test(hero.title) ? 1.16 : 1.04);
     for (const line of fitted.lines) {
         y += lineHeight;
         if (draw) textAt(frame, line, start, y - fitted.size * 0.16, titleFont(fitted.size), C.ink);
     }
 
     if (hero.subtitle) {
-        const subFont = `600 ${spec.sub}px ${fonts.sans}`;
-        const sub = truncateToWidth(hero.subtitle, column.width, measurer(ctx, subFont));
+        const subFont = (size: number) => `600 ${size}px ${fonts.sans}`;
+        const sub = fitLine(hero.subtitle, column.width, spec.sub, size => measurer(ctx, subFont(size)));
         y += spec.gap * 0.5 + spec.sub;
-        if (draw) textAt(frame, sub, start, y, subFont, C.inkSoft);
+        if (draw) textAt(frame, sub.text, start, y, subFont(sub.size), C.inkSoft);
     }
     return y;
 }
@@ -464,46 +520,60 @@ function drawBadges(frame: Frame, hero: PosterHero, column: Column, direction: "
             const cx = start + sign * (size / 2 + i * (size + gap));
             if (draw) star(ctx, C, cx, y + size / 2, size, i < hero.stars.count);
         }
-        const labelFont = `700 ${spec.label}px ${fonts.sans}`;
+        const labelFont = (size: number) => `700 ${size}px ${fonts.sans}`;
+        const fitLabel = (available: number) =>
+            fitLine(hero.stars!.label, available, spec.label, size => measurer(ctx, labelFont(size)));
         const starsWidth = 3 * size + 2 * gap;
         if (direction === "row") {
-            const available = column.width - starsWidth - size * 0.5;
-            const label = truncateToWidth(hero.stars.label, available, measurer(ctx, labelFont));
-            if (draw) textAt(frame, label, start + sign * (starsWidth + size * 0.5), y + size * 0.66, labelFont, C.ink);
+            const label = fitLabel(column.width - starsWidth - size * 0.5);
+            const labelStart = start + sign * (starsWidth + size * 0.5);
+            if (draw) textAt(frame, label.text, labelStart, y + size * 0.66, labelFont(label.size), C.ink);
             y += size + Math.max(3, size / 12);
         } else {
             y += size + Math.max(3, size / 12) + spec.gap * 0.5 + spec.label;
-            const label = truncateToWidth(hero.stars.label, column.width, measurer(ctx, labelFont));
-            if (draw) textAt(frame, label, start, y, labelFont, C.ink);
+            const label = fitLabel(column.width);
+            if (draw) textAt(frame, label.text, start, y, labelFont(label.size), C.ink);
         }
         y += spec.gap;
     }
 
     if (hero.stats?.length) {
-        const valueFont = `400 ${spec.statValue}px ${fonts.display}`;
-        const labelFont = `600 ${spec.statLabel}px ${fonts.sans}`;
-        const measureValue = measurer(ctx, valueFont);
+        const row = direction === "row";
+        const slot = row ? column.width / Math.max(3, hero.stats.length) : column.width;
+        const room = row ? slot - spec.gap : column.width;
+        const valueFont = (value: string, size: number) => displayFont(fonts, value, size);
+        const labelFontAt = (size: number) => `600 ${size}px ${fonts.sans}`;
+        // One size for the labels of a row, the smallest any of them needs
+        const labelSize = Math.min(
+            ...hero.stats.map(
+                stat => fitLine(stat.label, room, spec.statLabel, size => measurer(ctx, labelFontAt(size))).size,
+            ),
+        );
+        const labelFont = labelFontAt(labelSize);
+        const fitValue = (value: string) =>
+            fitLine(value, room, spec.statValue, size => measurer(ctx, valueFont(value, size)));
         const measureLabel = measurer(ctx, labelFont);
         const block = spec.statValue + spec.statLabel * 1.5;
 
-        if (direction === "row") {
-            const slot = column.width / Math.max(3, hero.stats.length);
+        if (row) {
             hero.stats.forEach((stat, index) => {
                 const x = start + sign * index * slot;
-                const value = truncateToWidth(stat.value, slot - spec.gap, measureValue);
-                const label = truncateToWidth(stat.label, slot - spec.gap, measureLabel);
+                const value = fitValue(stat.value);
+                const label = truncateToWidth(stat.label, room, measureLabel);
                 if (draw) {
-                    textAt(frame, value, x, y + spec.statValue * 0.9, valueFont, stat.tone);
+                    const font = valueFont(value.text, value.size);
+                    textAt(frame, value.text, x, y + spec.statValue * 0.9, font, stat.tone);
                     textAt(frame, label, x, y + block, labelFont, C.inkSoft);
                 }
             });
             y += block + spec.gap;
         } else {
             for (const stat of hero.stats) {
-                const value = truncateToWidth(stat.value, column.width, measureValue);
-                const label = truncateToWidth(stat.label, column.width, measureLabel);
+                const value = fitValue(stat.value);
+                const label = truncateToWidth(stat.label, room, measureLabel);
                 if (draw) {
-                    textAt(frame, value, start, y + spec.statValue * 0.9, valueFont, stat.tone);
+                    const font = valueFont(value.text, value.size);
+                    textAt(frame, value.text, start, y + spec.statValue * 0.9, font, stat.tone);
                     textAt(frame, label, start, y + block, labelFont, C.inkSoft);
                 }
                 y += block + spec.gap * 0.6;
@@ -513,13 +583,14 @@ function drawBadges(frame: Frame, hero: PosterHero, column: Column, direction: "
     }
 
     if (hero.keycap) {
-        const font = `400 ${spec.keycap}px ${fonts.display}`;
+        const label = hero.keycap.text;
+        const fontAt = (size: number) => displayFont(fonts, label, size);
         const padX = spec.keycap * 0.9;
         const height = spec.keycap * 2.3;
         const lift = Math.round(height / 9);
-        const measure = measurer(ctx, font);
-        const text = truncateToWidth(hero.keycap.text, column.width - padX * 2, measure);
-        const width = measure(text) + padX * 2;
+        const { text, size } = fitLine(label, column.width - padX * 2, spec.keycap, at => measurer(ctx, fontAt(at)));
+        const font = fontAt(size);
+        const width = measurer(ctx, font)(text) + padX * 2;
         if (draw) {
             const x = rtl ? start - width : start;
             ctx.save();
@@ -612,6 +683,9 @@ function drawTerminal(frame: Frame, box: Box, path: string, draw: (body: Box) =>
     ctx.restore();
 }
 
+const pillWidthOf = (ctx: Ctx, text: string, font: string, height: number) =>
+    measurer(ctx, font)(text) + height * 0.42 * 2;
+
 /** A pill with mono text. Returns its width. */
 export function pill(
     ctx: Ctx,
@@ -626,7 +700,7 @@ export function pill(
     ctx.save();
     ctx.font = font;
     const padX = height * 0.42;
-    const width = ctx.measureText(text).width + padX * 2;
+    const width = pillWidthOf(ctx, text, font, height);
     roundRect(ctx, x, cy - height / 2, width, height, height / 2);
     ctx.fillStyle = face;
     ctx.fill();
@@ -665,14 +739,37 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
         ctx.fill();
     }
 
-    const nameFont = `600 ${Math.round(20 * scale)}px ${fonts.sans}`;
+    const nameFontAt = (size: number) => `600 ${size}px ${fonts.sans}`;
     const countFont = `400 ${Math.round(16 * scale)}px ${fonts.mono}`;
+    const pillFont = `600 ${Math.round(13 * scale)}px ${fonts.mono}`;
+    const pillHeight = 24 * scale;
     const labelX = x + radius + 20 * scale;
+    const isCurrent = (station: RailStation, index: number) =>
+        index === art.current && !(station.total > 0 && station.done >= station.total);
+    const roomForName = (station: RailStation, index: number) => {
+        const pillWidth =
+            isCurrent(station, index) && art.currentLabel
+                ? pillWidthOf(ctx, art.currentLabel, pillFont, pillHeight) + 10 * scale
+                : 0;
+        const countWidth = measurer(ctx, countFont)(outOf(station.done, station.total, frame.language));
+        return Math.max(20, body.x + body.width - labelX - pillWidth - countWidth - 16 * scale);
+    };
+    // One size for all the names, the smallest any of them needs
+    const nameFont = nameFontAt(
+        Math.min(
+            ...stations.map(
+                (station, index) =>
+                    fitLine(station.name, roomForName(station, index), Math.round(20 * scale), size =>
+                        measurer(ctx, nameFontAt(size)),
+                    ).size,
+            ),
+        ),
+    );
 
     stations.forEach((station, index) => {
         const y = top + index * step;
         const complete = station.total > 0 && station.done >= station.total;
-        const current = index === art.current && !complete;
+        const current = isCurrent(station, index);
         const started = station.done > 0;
 
         ctx.beginPath();
@@ -692,39 +789,21 @@ function drawRailArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "r
         }
 
         let cursor = labelX;
-        const limit = body.x + body.width;
         if (current && art.currentLabel) {
-            const width = pill(
-                ctx,
-                cursor,
-                y,
-                art.currentLabel,
-                `600 ${Math.round(13 * scale)}px ${fonts.mono}`,
-                C.lime,
-                C.void,
-                24 * scale,
-            );
-            cursor += width + 10 * scale;
+            cursor += pill(ctx, cursor, y, art.currentLabel, pillFont, C.lime, C.void, pillHeight) + 10 * scale;
         }
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
-        const count = `${station.done}/${station.total}`;
-        ctx.font = countFont;
-        const countWidth = ctx.measureText(count).width;
+        const count = outOf(station.done, station.total, frame.language);
         ctx.font = nameFont;
         // The rail keeps the terminal's left-to-right layout, but a Persian stage name still has to
         // run right to left inside itself, or "مقدمه‌ای بر Git" comes out in the wrong word order.
         ctx.direction = rtl ? "rtl" : "ltr";
-        const name = truncateToWidth(
-            station.name,
-            Math.max(20, limit - cursor - countWidth - 16 * scale),
-            measurer(ctx, nameFont),
-        );
+        const name = truncateToWidth(station.name, roomForName(station, index), measurer(ctx, nameFont));
         ctx.fillStyle = complete || current || started ? C.ink : C.inkSoft;
         ctx.fillText(name, cursor, y + 1);
         cursor += ctx.measureText(name).width + 12 * scale;
         ctx.font = countFont;
-        ctx.direction = "ltr";
         ctx.fillStyle = complete ? C.lime : C.inkDim;
         ctx.fillText(count, cursor, y + 1);
     });
@@ -742,28 +821,30 @@ function drawScoreArt(frame: Frame, body: Box, art: Extract<PosterArt, { kind: "
     ctx.textBaseline = "alphabetic";
 
     const labelSize = Math.round(20 * scale);
-    ctx.font = `600 ${labelSize}px ${fonts.mono}`;
-    ctx.fillStyle = C.inkDim;
+    const drawLabel = (text: string, baseline: number, color: string) => {
+        const fontAt = (size: number) => `600 ${size}px ${fonts.mono}`;
+        const line = fitLine(text, body.width, labelSize, size => measurer(ctx, fontAt(size)));
+        ctx.font = fontAt(line.size);
+        ctx.fillStyle = color;
+        ctx.fillText(line.text, cx, baseline);
+    };
     const scoreFit = fitText(art.score, body.width * 0.9, 1, Math.round(120 * scale), Math.round(48 * scale), size =>
-        measurer(ctx, `400 ${size}px ${fonts.display}`),
+        measurer(ctx, displayFont(fonts, art.score, size)),
     );
     const block = labelSize * 1.8 + scoreFit.size + (art.best ? labelSize * 2.2 : 0);
     let y = body.y + (body.height - block) / 2 + labelSize;
-    ctx.fillText(art.scoreLabel, cx, y);
+    drawLabel(art.scoreLabel, y, C.inkDim);
 
     y += labelSize * 0.8 + scoreFit.size * 0.9;
     // Gold numerals on a gold-edge drop: the coin counter's own treatment, blown up.
-    ctx.font = `400 ${scoreFit.size}px ${fonts.display}`;
+    ctx.font = displayFont(fonts, art.score, scoreFit.size);
     ctx.fillStyle = C.goldEdge;
     ctx.fillText(scoreFit.lines[0] ?? art.score, cx, y + Math.max(4, scoreFit.size / 16));
     ctx.fillStyle = C.gold;
     ctx.fillText(scoreFit.lines[0] ?? art.score, cx, y);
 
     if (!art.best) return;
-    y += labelSize * 2;
-    ctx.font = `600 ${labelSize}px ${fonts.mono}`;
-    ctx.fillStyle = C.inkSoft;
-    ctx.fillText(art.best, cx, y);
+    drawLabel(art.best, y + labelSize * 2, C.inkSoft);
 }
 
 function drawArt(frame: Frame, box: Box, art: PosterArt) {
@@ -790,7 +871,7 @@ function drawTicker(frame: Frame, phrase: string) {
     ctx.fillRect(-w / 2, -height / 2, w, edge);
     ctx.fillRect(-w / 2, height / 2 - edge, w, edge);
 
-    ctx.font = `400 ${size}px ${fonts.display}`;
+    ctx.font = displayFont(fonts, phrase, size);
     ctx.fillStyle = C.void;
     ctx.textBaseline = "middle";
     ctx.direction = rtl ? "rtl" : "ltr";
@@ -809,14 +890,15 @@ function drawTicker(frame: Frame, phrase: string) {
 function drawTagline(frame: Frame, text: string) {
     const C = frame.colors;
     const { ctx, spec, fonts, rtl } = frame;
+    const fontAt = (size: number) => `600 ${size}px ${fonts.sans}`;
+    const line = fitLine(text, spec.width - spec.pad * 2, spec.label, size => measurer(ctx, fontAt(size)));
     ctx.save();
-    ctx.font = `600 ${spec.label}px ${fonts.sans}`;
+    ctx.font = fontAt(line.size);
     ctx.fillStyle = C.inkSoft;
     ctx.textAlign = "center";
     ctx.direction = rtl ? "rtl" : "ltr";
     ctx.textBaseline = "alphabetic";
-    const line = truncateToWidth(text, spec.width - spec.pad * 2, measurer(ctx, ctx.font));
-    ctx.fillText(line, spec.width / 2, spec.height - spec.pad * 0.75);
+    ctx.fillText(line.text, spec.width / 2, spec.height - spec.pad * 0.75);
     ctx.restore();
 }
 
@@ -883,14 +965,15 @@ function layoutCard(frame: Frame, hero: PosterHero, t: Translate) {
 
 /** Draws a poster in one format onto a new canvas. */
 export async function renderPoster(
-    hero: PosterHero,
+    content: PosterHero,
     format: ShareFormatId,
     theme: PosterTheme,
     { t, language }: RenderPosterOptions,
 ): Promise<HTMLCanvasElement> {
+    const hero = displayCapitals(content, language);
     const spec = SPECS[format];
     const fonts = resolveFonts();
-    await loadFonts(fonts, `${hero.title} ${hero.kicker} ${theme.brandName} 0123456789`);
+    await loadFonts(fonts, `${heroText(hero)} ${t("share.card.footer")} ${theme.brandName} 0123456789`);
 
     const canvas = document.createElement("canvas");
     canvas.width = spec.width;
@@ -898,7 +981,7 @@ export async function renderPoster(
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is not supported in this browser");
 
-    const frame: Frame = { ctx, colors: theme.colors, theme, spec, fonts, rtl: language === "fa" };
+    const frame: Frame = { ctx, colors: theme.colors, theme, spec, fonts, language, rtl: isRightToLeft(language) };
     drawBackground(frame);
     drawHeader(frame);
     layoutCard(frame, hero, t);

@@ -25,15 +25,18 @@ const KEYWORDS = new Set(
 /** Characters no SQL here uses, wrapped around a hole's number so the lexer keeps it inside its token. */
 const OPEN = "";
 const CLOSE = "";
-const HOLE = /\{([a-z0-9]+)\}/g;
+const HOLE = /\{([a-z0-9.]+)\}/g;
 const MARK = new RegExp(`${OPEN}(\\d+)${CLOSE}`, "g");
 
 function Hole({ name }: { name: string }) {
     const { hole } = useCheatText();
+    // A word of a comment, nothing to fill in
+    if (name.startsWith("note.")) return hole(name);
+    // <bdi>: two Persian words with only "=" between them would swap places
     return (
-        <span className="border-gm-ink-dim/70 text-gm-ink-soft rounded-[4px] border border-dashed px-1 font-sans text-[0.92em] italic">
+        <bdi className="border-gm-ink-dim/70 text-gm-ink-soft rounded-[4px] border border-dashed px-1 font-sans text-[0.92em] italic">
             {hole(name)}
-        </span>
+        </bdi>
     );
 }
 

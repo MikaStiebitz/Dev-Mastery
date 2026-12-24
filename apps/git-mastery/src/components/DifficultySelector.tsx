@@ -19,6 +19,7 @@ import { useLanguage } from "~/contexts/LanguageContext";
 import { difficulties } from "~/config/difficulties";
 import { GIT_PLACEMENT_QUIZ } from "~/config/placementQuiz";
 import { allStages } from "~/levels";
+import { textDirection } from "~/lib/languages";
 import type { DifficultyLevel } from "~/types";
 
 interface DifficultySelectorProps {
@@ -75,6 +76,7 @@ export function DifficultySelector({ isOpen, onClose, isInitialSelection = false
     return (
         <Dialog open={isOpen} onOpenChange={() => !isInitialSelection && onClose()}>
             <DialogContent
+                dir={textDirection(language)}
                 className="sm:max-w-3xl"
                 onPointerDownOutside={e => isInitialSelection && e.preventDefault()}
                 onEscapeKeyDown={e => isInitialSelection && e.preventDefault()}

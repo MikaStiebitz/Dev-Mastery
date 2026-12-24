@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { Database, KeyRound, Table2 } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -15,7 +16,7 @@ const numeric = (type: string) => type === "INTEGER" || type === "REAL";
 
 /** The file and its three tables; picking one opens it in the table below. */
 function DatabaseFile({ selected, onSelect }: { selected: number; onSelect: (index: number) => void }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const name = useId();
     return (
         <Figure>
@@ -57,7 +58,8 @@ function DatabaseFile({ selected, onSelect }: { selected: number; onSelect: (ind
                                         {table.name}
                                     </span>
                                     <span className="text-gm-ink-dim block text-xs">
-                                        {t("learn.rows", { count: table.total })} ·{" "}
+                                        {t("learn.rows", { count: table.total })}
+                                        {separator(language)}
                                         {t("learn.tables.columns", { count: table.columns.length })}
                                     </span>
                                 </span>
@@ -82,7 +84,6 @@ export function TableExplorer({ table }: { table: SampleTable }) {
     const [pointer, setPointer] = useState<Cell | null>(null);
     const [focused, setFocused] = useState(false);
     const active = pointer ?? (focused ? focus : null);
-    const thing = t(`learn.tables.thing.${table.name}`);
 
     const moveTo = (cell: Cell) => {
         setFocus(cell);
@@ -120,7 +121,10 @@ export function TableExplorer({ table }: { table: SampleTable }) {
 
     const record: [string, React.ReactNode][] = active
         ? [
-              [t("learn.tables.readout.row"), t("learn.tables.readout.rowValue", { thing, id: id ?? "" })],
+              [
+                  t("learn.tables.readout.row"),
+                  t(`learn.tables.readout.rowValue.${table.name}`, { id: String(id ?? "") }),
+              ],
               [t("learn.tables.readout.column"), t("learn.tables.readout.columnValue", { column: column!.name })],
               [
                   t("learn.tables.readout.type"),
@@ -150,11 +154,11 @@ export function TableExplorer({ table }: { table: SampleTable }) {
                         {t("learn.tables.caption", { shown: table.rows.length, total: table.total })}
                     </span>
                 </div>
-                <div className="scroll-frame gm-scroll" onMouseLeave={() => setPointer(null)}>
+                <div className="scroll-frame gm-scroll" dir="ltr" onMouseLeave={() => setPointer(null)}>
                     <table
                         ref={gridRef}
                         role="grid"
-                        aria-label={t("learn.tables.alt", { table: table.name, thing })}
+                        aria-label={t(`learn.tables.alt.${table.name}`)}
                         aria-readonly="true"
                         className="sql-grid w-full min-w-max"
                         onKeyDown={onKeyDown}

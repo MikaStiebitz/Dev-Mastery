@@ -60,3 +60,8 @@
             "calt" 0;
     }
 }
+
+/* On a phone the season's ornament under the navbar would cover the exam's hand-in button. */
+body:has([data-exam-hud]) .mastery-decor-toggle {
+    display: none;
+}

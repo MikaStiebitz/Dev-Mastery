@@ -16,6 +16,8 @@ export const de: Record<TranslationKey, string> = {
     "cheatsheet.title": "Formelsammlung",
     "cheatsheet.intro":
         "Die Formeln aller Kurse an einem Ort, von Punkt vor Strich bis zur Taylorreihe, zum Nachschlagen beim Üben.",
+    "cheatsheet.search": "Formel suchen",
+    "cheatsheet.search.placeholder": "Formel suchen …",
     "nav.language": "Sprache",
     "nav.xp": "{xp} XP",
 
@@ -42,11 +44,6 @@ export const de: Record<TranslationKey, string> = {
         "Probier es aus: Verschiebe die Regler, bis der Scheitel der Parabel auf S liegt und sie durch den Ring geht.",
     "home.demo.solved": "Treffer! Die Scheitelpunktform y = a(x − d)² + e legt den Scheitel auf (d | e).",
 
-    "home.tiers.heading": "Wo willst du einsteigen?",
-    "home.tiers.beginner": "Klasse 5–7: Zahlen, Brüche, erste Geometrie. Ohne Taschenrechner.",
-    "home.tiers.advanced": "Klasse 7–10: Algebra, Funktionen, Trigonometrie, Statistik. Mit Taschenrechner.",
-    "home.tiers.pro": "Oberstufe und Studium: Analysis, lineare Algebra, höhere Mathematik.",
-
     "features.heading": "So funktioniert Math Mastery",
     "features.graphs.title": "Graphen zum Anfassen",
     "features.graphs.body":
@@ -63,9 +60,8 @@ export const de: Record<TranslationKey, string> = {
     "courses.exam": "Prüfung",
     "courses.examPassed": "Prüfung {percent} %",
     "courses.locked":
-        "Schließe zuerst den Kurs davor ab oder beantworte die Einstufungsfrage. Du kannst jedes Level auch direkt öffnen.",
+        "Schließe zuerst den Kurs davor ab oder finde oben mit „Wissen testen“ heraus, wo du einsteigst. Du kannst jedes Level auch direkt öffnen.",
     "courses.levelLocked": "Gesperrt",
-    "courses.jump": "Zu einem Kurs springen",
     "courses.overview":
         "{courses} Kurse mit {sections} Themen und {levels} Leveln, {done} Level geschafft. Tipp auf einen Kurs, um seine Themen zu sehen.",
     "courses.topics": "Direkt zum Thema",
@@ -125,6 +121,7 @@ export const de: Record<TranslationKey, string> = {
     "sim.total": "{n} Würfe bisher",
     "sim.expected": "die Wahrscheinlichkeit",
     "sim.run": "{n}×",
+    "sim.percent": "{value} %",
     "sim.reset": "Von vorn",
     "level.steps": "Die Schritte dieses Levels",
     "level.step.lesson": "Lektion",
@@ -204,6 +201,8 @@ export const de: Record<TranslationKey, string> = {
     "calc.input": "Rechnung",
     "calc.delete": "Letztes Zeichen löschen",
     "calc.angleHint": "Winkel in Grad (DEG) oder Bogenmaß (RAD). Klicken zum Umschalten.",
+    "calc.decimal": "Dezimaltrennzeichen",
+    "calc.error": "Fehler",
 
     "plotter.title": "Funktionsplotter",
     "plotter.intro":
@@ -246,6 +245,7 @@ export const de: Record<TranslationKey, string> = {
     "exam.result.passed": "Prüfung bestanden!",
     "exam.result.failed": "Noch nicht bestanden",
     "exam.result.score": "{solved} von {total} richtig, {pass} % nötig",
+    "exam.result.percent": "{percent}%",
     "exam.certificateNeedsLevels":
         "Bestanden. Schließe die restlichen {n} Level des Kurses ab, dann gibt es das Zertifikat.",
     "exam.review": "Auswertung",

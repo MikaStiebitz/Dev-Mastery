@@ -1,4 +1,4 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, unchanged, usedRefreshedToken } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, got, header, L, loginAs, m, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, seenIds, unchanged, usedRefreshedToken } from "./dsl";
 import type { CourseDef } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 
@@ -16,7 +16,7 @@ export const advanced: CourseDef = {
     title: L("Auth, paging & reliability", "Auth, Seiten & Zuverlässigkeit"),
     description: L(
         "Log in, handle tokens and API keys, page through long lists, cache, avoid lost updates and survive rate limits.",
-        "Einloggen, mit Tokens und API-Keys umgehen, durch lange Listen blättern, cachen, verlorene Änderungen vermeiden und Rate Limits überstehen.",
+        "Einloggen, mit Tokens und API-Keys umgehen, durch lange Listen blättern, cachen, verlorene Änderungen vermeiden und Rate-Limits überstehen.",
     ),
     levels: [
         {
@@ -36,7 +36,7 @@ export const advanced: CourseDef = {
                     "From then on every request carries the token in the `Authorization` header, in the form `Authorization: Bearer <token>`. \"Bearer\" means: whoever bears this token is let in, so keep it secret.",
                     "Danach trägt jeder Request das Token im Header `Authorization`, in der Form `Authorization: Bearer <token>`. \"Bearer\" heißt: Wer dieses Token trägt, wird eingelassen, halte es also geheim.",
                 ),
-                L("Without it you get **401 Unauthorized**, which really means \"unauthenticated\".", "Ohne es bekommst du **401 Unauthorized**, was eigentlich \"nicht authentifiziert\" bedeutet."),
+                L("Without it you get **401 Unauthorized**, which really means \"unauthenticated\".", "Ohne Token bekommst du **401 Unauthorized**, was eigentlich \"nicht authentifiziert\" bedeutet."),
             ],
             goal: L(
                 "Log in as ada@example.com (password pages-1), then call /me with her token.",
@@ -74,8 +74,8 @@ export const advanced: CourseDef = {
             id: "roles-403",
             title: L("401 or 403?", "401 oder 403?"),
             story: L(
-                "The staff list is for admins. Find out what a normal member gets to see.",
-                "Die Mitarbeiterliste ist für Admins. Finde heraus, was ein normales Mitglied zu sehen bekommt.",
+                "The user list is for admins. Find out what a normal member gets to see.",
+                "Die Nutzerliste ist für Admins. Finde heraus, was ein normales Mitglied zu sehen bekommt.",
             ),
             lesson: [
                 L(
@@ -128,7 +128,7 @@ export const advanced: CourseDef = {
             goal: L("Fetch /stats with the key key_demo_123, sent the right way.", "Hol /stats mit dem Key key_demo_123, richtig gesendet."),
             hints: [
                 L("Remove `?api_key=…` from the URL.", "Entferne `?api_key=…` aus der URL."),
-                L("Headers tab: name `X-API-Key`, value `key_demo_123`.", "Reiter Headers: Name `X-API-Key`, Wert `key_demo_123`."),
+                L("Headers tab: name `X-API-Key`, value `key_demo_123`.", "Reiter Header: Name `X-API-Key`, Wert `key_demo_123`."),
             ],
             docs: ["stats"],
             starter: { method: "GET", url: "/stats?api_key=key_demo_123" },
@@ -160,7 +160,7 @@ export const advanced: CourseDef = {
                     "Lies die `message` und den Response-Header `WWW-Authenticate`: Sie nennen das Verfahren (`Bearer`).",
                 ),
             ],
-            goal: L("Add the book \"Hyperion\" (scifi, 1989, author 2) as the logged-in ada@example.com (pages-1).", "Lege das Buch \"Hyperion\" (scifi, 1989, Autor 2) als eingeloggte ada@example.com (pages-1) an."),
+            goal: L(m`Add the book "${"Hyperion"}" (${"scifi"}, 1989, author 2) as the logged-in ada@example.com (pages-1).`, m`Lege das Buch "${"Hyperion"}" (${"scifi"}, 1989, Autor 2) als eingeloggte ada@example.com (pages-1) an.`),
             hints: [
                 L("Send the request once and read the 401.", "Schick den Request einmal ab und lies die 401."),
                 L("Log in, then add `Authorization: Bearer <token>` to the POST.", "Logge dich ein und füge dem POST `Authorization: Bearer <token>` hinzu."),
@@ -180,7 +180,7 @@ export const advanced: CourseDef = {
                     L("The POST with a token answered 201", "Der POST mit Token antwortete mit 201"),
                     c => got(c, "POST", "/books", 201).some(entry => Boolean(bearerOf(entry))),
                 ),
-                objective("exists", L("\"Hyperion\" is in the catalogue", "\"Hyperion\" steht im Katalog"), c => c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2)),
+                objective("exists", L(m`"${"Hyperion"}" is in the catalogue`, m`"${"Hyperion"}" steht im Katalog`), c => c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2)),
             ],
             solve: api => {
                 const auth = loginAs(api, "ada@example.com", "pages-1");
@@ -395,8 +395,8 @@ export const advanced: CourseDef = {
             ),
             lesson: [
                 L(
-                    "That bug is the **lost update**. The cure is `If-Match`: when you change something, you send the ETag of the version you read. If someone changed it in between, the ETag no longer matches and the server answers **412 Precondition Failed**: read it again, then retry.",
-                    "Dieser Fehler heißt **Lost Update**. Das Gegenmittel ist `If-Match`: Wenn du etwas änderst, schickst du das ETag der Version mit, die du gelesen hast. Hat es jemand dazwischen geändert, passt das ETag nicht mehr und der Server antwortet **412 Precondition Failed**: neu lesen, dann noch einmal versuchen.",
+                    "Saving over someone else's change without noticing is called a **lost update**. The cure is `If-Match`: when you change something, you send the ETag of the version you read. If someone changed it in between, the ETag no longer matches and the server answers **412 Precondition Failed**: read it again, then retry.",
+                    "Die Änderung von jemand anderem unbemerkt zu überschreiben heißt **Lost Update**. Das Gegenmittel ist `If-Match`: Wenn du etwas änderst, schickst du das ETag der Version mit, die du gelesen hast. Hat inzwischen jemand anderes das Buch geändert, passt das ETag nicht mehr und der Server antwortet **412 Precondition Failed**: neu lesen, dann noch einmal versuchen.",
                 ),
                 L(
                     "This server insists: a PATCH without `If-Match` gets **428 Precondition Required**.",
@@ -404,8 +404,8 @@ export const advanced: CourseDef = {
                 ),
             ],
             goal: L(
-                "Set the rating of book 2 to 4.8 with a correct If-Match. Then repeat the PATCH with the old ETag to see the 412.",
-                "Setz die Bewertung von Buch 2 mit einem korrekten If-Match auf 4,8. Wiederhole den PATCH dann mit dem alten ETag, um die 412 zu sehen.",
+                "Set the rating of book 2 to `4.8` with a correct If-Match. Then repeat the PATCH with the old ETag to see the 412.",
+                "Setz die Bewertung von Buch 2 mit einem korrekten If-Match auf `4.8`. Wiederhole den PATCH dann mit dem alten ETag, um die 412 zu sehen.",
             ),
             hints: [
                 L("`GET /books/2` first, to get its ETag.", "Erst `GET /books/2`, um das ETag zu holen."),
@@ -424,7 +424,15 @@ export const advanced: CourseDef = {
                     L("The change was sent with If-Match (200)", "Die Änderung wurde mit If-Match gesendet (200)"),
                     c => got(c, "PATCH", "/books/2", 200).some(entry => namesETag(entry, "If-Match")),
                 ),
-                objective("stale", L("A stale ETag was refused with 412", "Ein veraltetes ETag wurde mit 412 abgelehnt"), c => got(c, "PATCH", "/books/2", 412).length > 0),
+                objective(
+                    "stale",
+                    L("A stale ETag was refused with 412", "Ein veraltetes ETag wurde mit 412 abgelehnt"),
+                    // The one that worked before: a made-up ETag gets a 412 too, but shows nothing
+                    c => {
+                        const used = got(c, "PATCH", "/books/2", 200).map(entry => header(entry, "If-Match")?.trim());
+                        return got(c, "PATCH", "/books/2", 412).some(entry => used.includes(header(entry, "If-Match")?.trim()));
+                    },
+                ),
             ],
             solve: api => {
                 const read = api.send("GET", "/books/2");
@@ -443,8 +451,8 @@ export const advanced: CourseDef = {
             ),
             lesson: [
                 L(
-                    "`PUT` means: **this is the new, complete state of the resource**. Whatever you leave out is not \"kept\", it is reset to its default. A PUT with only title, author, genre and year silently sets the rating back to 0 and the copies back to 1.",
-                    "`PUT` heißt: **Das ist der neue, vollständige Zustand der Ressource**. Was du weglässt, bleibt nicht \"erhalten\", es wird auf den Standard zurückgesetzt. Ein PUT nur mit Titel, Autor, Genre und Jahr setzt die Bewertung still auf 0 und die Exemplare auf 1 zurück.",
+                    "`PUT` means: **this is the new, complete state of the resource**. Whatever you leave out is not \"kept\", it is reset to its default. A PUT with only title, author, genre and year silently sets the rating back to 0 and the copies back to 1. The ISBN is an exception on this server: it stays.",
+                    "`PUT` heißt: **Das ist der neue, vollständige Zustand der Ressource**. Was du weglässt, bleibt nicht \"erhalten\", es wird auf den Standard zurückgesetzt. Ein PUT nur mit Titel, Autor, Genre und Jahr setzt die Bewertung still auf 0 und die Exemplare auf 1 zurück. Die ISBN ist auf diesem Server eine Ausnahme: Sie bleibt.",
                 ),
                 L(
                     "So with PUT you first **read** the whole resource, change what you want, and send everything back.",
@@ -454,7 +462,7 @@ export const advanced: CourseDef = {
             goal: L("Set the year of book 3 to 1970 with a PUT, and keep every other field as it was.", "Setz das Jahr von Buch 3 mit einem PUT auf 1970 und lass jedes andere Feld, wie es war."),
             hints: [
                 L("`GET /books/3` and copy its fields.", "`GET /books/3` und kopiere die Felder."),
-                L("PUT needs title, author_id, genre and year. Send rating and copies too, or they are reset, and isbn along with them.", "PUT braucht title, author_id, genre und year. Schick auch rating und copies mit, sonst werden sie zurückgesetzt, und die isbn gleich dazu."),
+                L("PUT needs title, author_id, genre and year. Send rating and copies too, or they are reset. You can leave out isbn: it stays.", "PUT braucht title, author_id, genre und year. Schick auch rating und copies mit, sonst werden sie zurückgesetzt. Die isbn kannst du weglassen: Sie bleibt."),
             ],
             hidden: false,
             docs: ["get-book", "put-book"],
@@ -494,8 +502,8 @@ export const advanced: CourseDef = {
                 ),
             ],
             goal: L(
-                "Log in as ada@example.com (pages-1) and borrow book 5, sending the request twice with the same Idempotency-Key. Ada must end up with exactly one loan.",
-                "Logge dich als ada@example.com (pages-1) ein und leih Buch 5 aus, den Request zweimal mit demselben Idempotency-Key gesendet. Ada muss am Ende genau eine Ausleihe haben.",
+                "Log in as ada@example.com (pages-1) and borrow book 5, sending the request twice with the same Idempotency-Key. Ada must end up with exactly one loan of book 5.",
+                "Logge dich als ada@example.com (pages-1) ein und leih Buch 5 aus. Sende den Request dabei zweimal mit demselben Idempotency-Key. Ada muss am Ende genau eine Ausleihe von Buch 5 haben.",
             ),
             hints: [
                 L("`POST /loans` with the body `{ \"book_id\": 5 }` and the token.", "`POST /loans` mit dem Body `{ \"book_id\": 5 }` und dem Token."),
@@ -506,7 +514,7 @@ export const advanced: CourseDef = {
             objectives: [
                 objective(
                     "twice",
-                    L("The same POST /loans was sent twice with one Idempotency-Key", "Derselbe POST /loans wurde zweimal mit einem Idempotency-Key gesendet"),
+                    L("The same POST /loans was sent twice with one Idempotency-Key", "Derselbe POST /loans wurde zweimal mit demselben Idempotency-Key gesendet"),
                     c => {
                         const posts = c.exchanges.filter(entry => entry.method === "POST" && entry.path === "/loans" && Boolean(header(entry, "idempotency-key")));
                         // Some key was used twice; an earlier try with another key does not spoil the run.
@@ -578,7 +586,7 @@ export const advanced: CourseDef = {
         {
             kind: "challenge",
             id: "retry-503",
-            title: L("Retry what is worth retrying", "Wiederholen, was sich wiederholen lässt"),
+            title: L("Retry what is worth retrying", "Wiederholen, wo es sich lohnt"),
             story: L(
                 "/flaky is a service that is busy at the moment. It will answer, just not right away.",
                 "/flaky ist ein Dienst, der gerade ausgelastet ist. Er antwortet, nur nicht sofort.",

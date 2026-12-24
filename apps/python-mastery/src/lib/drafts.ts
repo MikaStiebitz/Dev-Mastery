@@ -1,3 +1,4 @@
+import { latinDigits } from "@mastery/i18n/numbers";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -27,34 +28,58 @@ function write(key: string, value: string | null) {
 /**
  * The code in the editor for `key`, starting from the saved draft or the starter. The first render is
  * always the starter (the static export has no draft), then the saved one replaces it.
+ *
+ * The starter's comments follow the page's language, so it changes while the page is open. Only an
+ * untouched starter is swapped then: what the learner typed stays, also where storage is blocked.
  */
 export function useDraft(key: string, starter: string) {
-    const [code, setCodeState] = useState(starter);
+    const [draft, setDraft] = useState<string | null>(null);
 
-    useEffect(() => {
-        setCodeState(read(key) ?? starter);
-    }, [key, starter]);
+    useEffect(() => setDraft(read(key)), [key]);
 
     const setCode = useCallback(
         (next: string) => {
-            setCodeState(next);
-            write(key, next === starter ? null : next);
+            const typed = next === starter ? null : next;
+            setDraft(typed);
+            write(key, typed);
         },
         [key, starter],
     );
 
     const reset = useCallback(() => {
+        setDraft(null);
         write(key, null);
-        setCodeState(starter);
-    }, [key, starter]);
+    }, [key]);
 
-    return { code, setCode, reset };
+    return { code: draft ?? starter, setCode, reset };
 }
 
-/** The lines `input()` will return from a text box: one per line, a final empty line ignored. */
+const NUMBER_LINE = /^\s*[-\u2212\u2013+]?\d+(?:\.\d+)?\s*$/;
+
+/**
+ * The lines `input()` will return from a text box: one per line, a final empty line ignored. A line
+ * that is a number arrives as Python reads it, whichever digits the keyboard types ("۳٫۵" as "3.5");
+ * a line of words stays exactly as typed.
+ */
 export function inputLines(text: string): string[] {
     if (text === "") return [];
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
-    return lines;
+    return lines.map(line => {
+        const plain = latinDigits(line);
+        return NUMBER_LINE.test(plain) ? plain.replace(/[\u2212\u2013]/, "-") : line;
+    });
 }
+
+/** Python code from a one-line field: digits, commas and minus signs outside a string as Python reads them. */
+export const typedExpression = (text: string): string =>
+    text
+        .split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/)
+        .map((part, index) =>
+            index % 2 === 1
+                ? part
+                : latinDigits(part)
+                      .replaceAll("،", ",")
+                      .replace(/[\u2212\u2013]/g, "-"),
+        )
+        .join("");

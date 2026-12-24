@@ -64,7 +64,7 @@ export function ExamCourseRow({ course }: { course: Course }) {
                     {state === "passed" ? (
                         <Award className="h-4 w-4" aria-hidden="true" />
                     ) : state === "ready" ? (
-                        <Play className="h-4 w-4 fill-current rtl:rotate-180" aria-hidden="true" />
+                        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                     ) : (
                         <Lock className="h-4 w-4" aria-hidden="true" />
                     )}

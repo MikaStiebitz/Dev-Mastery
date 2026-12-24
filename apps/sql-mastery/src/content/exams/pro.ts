@@ -25,14 +25,18 @@ export const proExam: ExamPaper = {
                 solution:
                     "SELECT name, category, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) FROM products;",
             },
+            // The shop's prices are unique. Two equal ones at the end of a category: they share a place for RANK
+            // and for DENSE_RANK (the goal does not say which number comes after a shared place), not for ROW_NUMBER.
+            hiddenExtra:
+                "INSERT INTO products (name, category, price, stock, released) VALUES ('Pixel Socks', 'Merch', 11.00, 6, 2021);",
         },
         {
             id: "exam-p-previous-order",
             slot: 1,
             title: { en: "Last time", de: "Letztes Mal" },
             goal: {
-                en: "For every order: `customer_id`, the order's `id`, `ordered_at`, and the date of the same customer's order before it (empty for their first order).",
-                de: "Für jede Bestellung: `customer_id`, die `id` der Bestellung, `ordered_at` und das Datum der vorherigen Bestellung derselben Person (leer bei ihrer ersten Bestellung).",
+                en: "For every order: `customer_id`, the order's `id`, `ordered_at`, and the date of the same customer's order before it (NULL for their first order).",
+                de: "Für jede Bestellung: `customer_id`, die `id` der Bestellung, `ordered_at` und das Datum der vorherigen Bestellung derselben Person (NULL bei ihrer ersten Bestellung).",
             },
             focusTable: "orders",
             task: {
@@ -142,8 +146,8 @@ COMMIT;`,
             slot: 4,
             title: { en: "Revenue at a glance", de: "Umsatz auf einen Blick" },
             goal: {
-                en: "Create a view `product_revenue` with the columns `product_id` and `revenue`: for every product that sold in a shipped order (status `shipped`), the sum of `quantity * unit_price`. It must be a view, so it stays current as orders change.",
-                de: "Leg eine View `product_revenue` an mit den Spalten `product_id` und `revenue`: für jedes Produkt, das in einer verschickten Bestellung (Status `shipped`) verkauft wurde, die Summe von `quantity * unit_price`. Es muss eine View sein, damit sie aktuell bleibt, wenn sich Bestellungen ändern.",
+                en: "Create a view `product_revenue` with the columns `product_id` and `revenue`: for every product that sold in a shipped order (status `shipped`), the sum of `quantity * unit_price` over those orders. It must be a view, so it stays current as orders change.",
+                de: "Leg eine View `product_revenue` an mit den Spalten `product_id` und `revenue`: für jedes Produkt, das in einer verschickten Bestellung (Status `shipped`) verkauft wurde, die Summe von `quantity * unit_price` über diese Bestellungen. Es muss eine View sein, damit sie aktuell bleibt, wenn sich Bestellungen ändern.",
             },
             focusTable: "order_items",
             task: {

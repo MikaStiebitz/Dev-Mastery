@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,9 +6,6 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * vendor-neutral like the app. The right option comes first here; the quiz shuffles. Address answers
  * were recomputed with Python's ipaddress module.
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const NETWORK_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
@@ -48,7 +46,7 @@ export const NETWORK_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "arp",
         tier: "beginner",
-        topic: L("ARP", "ARP"),
+        topic: same("ARP"),
         prompt: L("What does ARP find out?", "Was findet ARP heraus?"),
         options: [
             L("The MAC address that belongs to an IP address", "Die MAC-Adresse zu einer IP-Adresse"),
@@ -141,7 +139,7 @@ export const NETWORK_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "ipv6-short",
         tier: "advanced",
-        topic: L("IPv6", "IPv6"),
+        topic: same("IPv6"),
         prompt: L("What is the shortest way to write this address?", "Wie schreibst du diese Adresse am kürzesten?"),
         code: "2001:0db8:0000:0000:0000:0000:0000:0001",
         options: [same("2001:db8::1"), same("2001:db8:1"), same("2001::db8::1"), same("21:db8::1")],
@@ -150,7 +148,7 @@ export const NETWORK_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "dora",
         tier: "pro",
-        topic: L("DHCP", "DHCP"),
+        topic: same("DHCP"),
         prompt: L("The four DHCP messages, in order?", "Die vier DHCP-Nachrichten, in der richtigen Reihenfolge?"),
         options: [
             same("Discover, Offer, Request, Acknowledge"),
@@ -228,7 +226,7 @@ export const NETWORK_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "dns-a",
         tier: "pro",
-        topic: L("DNS", "DNS"),
+        topic: same("DNS"),
         prompt: L(
             "Which DNS record maps a name to an IPv4 address?",
             "Welcher DNS-Eintrag ordnet einem Namen eine IPv4-Adresse zu?",

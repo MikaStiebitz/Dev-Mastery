@@ -2,6 +2,7 @@
 
 import { AppIcon } from "@mastery/app/AppIcon";
 import { localize } from "@mastery/app/registry";
+import { separator } from "@mastery/i18n/languages";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -33,9 +34,11 @@ function DeckButton({
 /** The game's name on the lit sign, one flap per letter (read as one word). */
 function Sign({ name }: { name: string }) {
     return (
-        <h3 className="font-display min-w-0 text-[clamp(1.15rem,5.2vw,1.6rem)] leading-none whitespace-nowrap">
+        <h3
+            lang="en"
+            className="font-display min-w-0 text-[clamp(1.15rem,5.2vw,1.6rem)] leading-none whitespace-nowrap">
             <span className="sr-only">{name}</span>
-            <span aria-hidden="true" className="inline-flex whitespace-pre">
+            <span aria-hidden="true" dir="ltr" className="inline-flex whitespace-pre">
                 {[...name].map((letter, index) => (
                     <span key={index} className="sign-flap" style={{ "--i": index } as CSSProperties}>
                         {letter}
@@ -75,7 +78,7 @@ export function Stage({ screen, progress }: { screen: SelectScreen; progress: Sa
                                   : null,
                           ]
                               .filter(part => part !== null)
-                              .join(" · ")
+                              .join(separator(language))
                         : null;
                     return (
                         <div
@@ -91,6 +94,7 @@ export function Stage({ screen, progress }: { screen: SelectScreen; progress: Sa
 
                             <div
                                 aria-hidden="true"
+                                dir="ltr"
                                 className="stage-screen"
                                 data-demo-running={(active && screen.playing && !screen.rolling) || undefined}>
                                 <div key={active ? screen.run : "off"} className="h-full">

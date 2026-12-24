@@ -103,7 +103,8 @@ describe("the navbar account button", () => {
         fireEvent.click(within(dialog).getByRole("button", { name: "Keep playing without an account" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-        fireEvent.click(screen.getByRole("button", { name: "de" }));
+        fireEvent.click(screen.getByRole("button", { name: "Language: English" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Deutsch" }));
         fireEvent.click(await screen.findByRole("button", { name: "Anmelden" }));
         expect(within(await screen.findByRole("dialog")).getByText("Speichere deinen Fortschritt")).toBeVisible();
     });

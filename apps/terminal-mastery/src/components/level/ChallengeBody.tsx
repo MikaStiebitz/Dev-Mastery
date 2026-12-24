@@ -57,7 +57,7 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
                         : verdict.detail === "mode"
                           ? t("level.verdict.scriptMode", { file: scriptFile ?? "" })
                           : verdict.detail === "status"
-                            ? t("level.verdict.scriptStatus", { call: verdict.call ?? "", status: verdict.status ?? 0 })
+                            ? t("level.verdict.scriptStatus", { call: verdict.call ?? "", status: String(verdict.status ?? 0) })
                             : t("level.verdict.script", { call: verdict.call ?? "" });
                 setMessage(explicit || ran ? text : null);
             } else {
@@ -94,13 +94,13 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
                         <RichText text={pick(level.story)} />
                     </p>
                 </div>
-                <div className="border-gm-cyan-edge bg-gm-deep rounded-[0.9rem] border-2 p-4">
+                <div className="border-gm-cyan-edge bg-gm-deep rounded-[0.9rem] border-2 p-4 [&_code]:bg-gm-void">
                     <h2 className="text-gm-cyan mb-1 text-xs font-bold tracking-wide uppercase">{t("level.task")}</h2>
                     <p className="text-gm-ink leading-relaxed">
                         <RichText text={pick(level.task)} />
                     </p>
                     {scriptFile ? (
-                        <p className="text-gm-ink-dim mt-2 text-xs">
+                        <p className="text-gm-ink-dim mt-2 text-xs leading-relaxed">
                             <RichText text={t("level.script.hint", { file: scriptFile })} />
                         </p>
                     ) : null}
@@ -122,7 +122,7 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
 
                 <div className="flex flex-col gap-2">
                     {hints.slice(0, hintsShown).map((hint, index) => (
-                        <p key={index} className="bg-gm-deep text-gm-ink-soft flex gap-2 rounded-[0.85rem] px-3 py-2 text-sm">
+                        <p key={index} className="bg-gm-deep text-gm-ink-soft [&_code]:bg-gm-void flex gap-2 rounded-[0.85rem] px-3 py-2 text-sm">
                             <Lightbulb className="text-gm-gold mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>
                                 <RichText text={pick(hint)} />
@@ -135,36 +135,38 @@ export function ChallengeBody({ level, onSolved, solved }: { level: Level; onSol
                             <pre className="text-gm-lime overflow-x-auto [font-family:var(--font-code)] text-xs leading-5 whitespace-pre-wrap">{solutionText(level)}</pre>
                         </div>
                     ) : null}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {hints.length > 0 && !allHints ? (
-                            <button type="button" onClick={() => setHintsShown(count => count + 1)} className="btn-arcade btn-arcade-night btn-arcade-sm">
-                                <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                                {hintsShown === 0 ? t("level.hint.show") : t("level.hint.next")}
-                            </button>
-                        ) : null}
-                        {allHints && !solutionShown && !solved ? (
-                            <button
-                                type="button"
-                                onClick={() => setSolutionShown(true)}
-                                title={t("level.solution.warn")}
-                                className="btn-arcade btn-arcade-night btn-arcade-sm">
-                                <Eye className="h-4 w-4" aria-hidden="true" />
-                                {t("level.solution.show")}
-                            </button>
-                        ) : null}
-                        {scriptFile && !solved ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setVersion(v => v + 1);
-                                    evaluate(EMPTY_RESULT, true);
-                                }}
-                                className="btn-arcade btn-arcade-grape btn-arcade-sm">
-                                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                                {t("level.script.check")}
-                            </button>
-                        ) : null}
-                        <button type="button" onClick={reset} title={t("level.reset.hint")} className="btn-arcade btn-arcade-night btn-arcade-sm ms-auto">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {hints.length > 0 && !allHints ? (
+                                <button type="button" onClick={() => setHintsShown(count => count + 1)} className="btn-arcade btn-arcade-night btn-arcade-sm">
+                                    <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                                    {hintsShown === 0 ? t("level.hint.show") : t("level.hint.next")}
+                                </button>
+                            ) : null}
+                            {allHints && !solutionShown && !solved ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setSolutionShown(true)}
+                                    title={t("level.solution.warn")}
+                                    className="btn-arcade btn-arcade-night btn-arcade-sm">
+                                    <Eye className="h-4 w-4" aria-hidden="true" />
+                                    {t("level.solution.show")}
+                                </button>
+                            ) : null}
+                            {scriptFile && !solved ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setVersion(v => v + 1);
+                                        evaluate(EMPTY_RESULT, true);
+                                    }}
+                                    className="btn-arcade btn-arcade-grape btn-arcade-sm">
+                                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                                    {t("level.script.check")}
+                                </button>
+                            ) : null}
+                        </div>
+                        <button type="button" onClick={reset} title={t("level.reset.hint")} className="btn-arcade btn-arcade-night btn-arcade-sm">
                             <RotateCcw className="h-4 w-4" aria-hidden="true" />
                             {t("level.reset")}
                         </button>

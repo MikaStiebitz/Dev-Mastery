@@ -13,12 +13,13 @@ import { RichText } from "~/components/RichText";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findLevelContent, levelPath } from "~/content/courses";
+import { programText } from "~/content/program";
 import type { LessonBlock } from "~/content/types";
 import { gradeTask, type Answer } from "~/lib/check";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 
 function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
-    const { pick } = useI18n();
+    const { pick, language } = useI18n();
     return (
         <div className="flex flex-col gap-4">
             {blocks.map((block, index) => {
@@ -33,10 +34,10 @@ function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
                         return (
                             <CodeBlock
                                 key={index}
-                                code={block.code}
+                                code={programText(block.code, language)}
                                 playground={block.play}
                                 output={block.output}
-                                caption={block.caption ? pick(block.caption) : undefined}
+                                caption={block.caption && <RichText text={pick(block.caption)} />}
                             />
                         );
                     case "note":
@@ -52,7 +53,13 @@ function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
                             </p>
                         );
                     case "error":
-                        return <Diagnostic key={index} message={block.message} />;
+                        return (
+                            <Diagnostic
+                                key={index}
+                                message={block.message}
+                                caption={block.caption && <RichText text={pick(block.caption)} />}
+                            />
+                        );
                 }
             })}
         </div>
@@ -105,7 +112,7 @@ function writeRun(run: SavedRun | null) {
 
 /** One level: its lesson, then its tasks one by one, then the result and the way on. */
 export function LevelView({ levelId }: { levelId: string }) {
-    const { t, plural, pick } = useI18n();
+    const { t, plural, pick, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const entry = findLevelContent(levelId);
@@ -173,14 +180,14 @@ export function LevelView({ levelId }: { levelId: string }) {
     const next = rustApp.levels[rustApp.levels.findIndex(candidate => candidate.level.id === levelId) + 1];
 
     if (locked) {
+        // The first level of a course waits for the course before it.
+        const before = resolved.previous ?? rustApp.requiredCourse(resolved.course) ?? resolved.course;
         return (
             <div className="gm-panel mx-auto flex max-w-xl flex-col items-center gap-4 rounded-[1rem] p-8 text-center">
                 <Lock className="text-gm-gold h-8 w-8" aria-hidden="true" />
                 <h1 className="font-display text-gm-ink text-xl">{t("level.locked.title")}</h1>
                 <p className="text-gm-ink-soft text-sm">
-                    {t("level.locked.body", {
-                        previous: resolved.previous ? pick(resolved.previous.title) : pick(course.title),
-                    })}
+                    {t("level.locked.body", { previous: pick(before.title) })}
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
                     {resolved.previous && (
@@ -265,7 +272,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                             {started
                                 ? t("level.resumeTasks", { n: taskIndex + 1 })
                                 : t("level.startTasks", { n: level.tasks.length })}
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         </button>
                     </div>
                 </>
@@ -307,7 +314,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                     {index < taskIndex && !current ? (
                                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                     ) : null}
-                                    {index + 1}
+                                    {(index + 1).toLocaleString(language)}
                                 </button>
                             );
                         })}
@@ -364,7 +371,7 @@ export function LevelView({ levelId }: { levelId: string }) {
 
             {stage === "done" && result && (
                 <section
-                    className="gm-panel flex flex-col items-center gap-4 rounded-[1rem] p-8 text-center"
+                    className="gm-panel flex flex-col items-center gap-4 rounded-[1rem] px-4 py-8 text-center sm:px-8"
                     aria-live="polite">
                     <h2 ref={doneHeading} tabIndex={-1} className="font-display text-gm-lime text-2xl outline-none">
                         {t("level.done.title")}
@@ -383,8 +390,8 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 return (
                                     <li
                                         key={id}
-                                        className="border-gm-gold-edge bg-gm-gold/10 text-gm-gold flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-bold">
-                                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                                        className="border-gm-gold-edge bg-gm-gold/10 text-gm-gold flex items-center gap-2 rounded-[1.25rem] border-2 px-4 py-1.5 text-sm font-bold">
+                                        <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
                                         {t("level.done.achievement", { title: pick(achievement.title) })}
                                     </li>
                                 );
@@ -395,7 +402,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                         {next ? (
                             <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
                                 {t("level.done.next", { title: pick(next.level.title) })}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         ) : (
                             <Link href="/achievements/" className="btn-arcade btn-arcade-lime">

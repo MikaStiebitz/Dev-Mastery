@@ -1,9 +1,11 @@
+import { Button } from "@mastery/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@mastery/ui/dialog";
 import { Menu, MenuItem, MenuLabel } from "@mastery/ui/menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mastery/ui/tabs";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-/** @mastery/ui has no test runner of its own; its menu and tabs are checked here, next to the bar that uses them. */
+/** @mastery/ui has no test runner of its own; its primitives are checked here, next to the bar that uses them. */
 
 function menu() {
     return render(
@@ -18,6 +20,8 @@ function menu() {
 }
 
 describe("Menu", () => {
+    afterEach(() => vi.restoreAllMocks());
+
     it("closes on Escape from the button and from the page, and hands the focus back", () => {
         menu();
         const button = screen.getByRole("button", { name: "More" });
@@ -49,6 +53,22 @@ describe("Menu", () => {
         input.focus();
         fireEvent.keyDown(input, { key: "Escape" });
         expect(screen.getByRole("menu")).toBeInTheDocument();
+    });
+
+    it("moves a panel that would leave the screen back in, on either side", () => {
+        vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(375);
+        const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+        const shiftAt = (left: number, right: number) => {
+            rect.mockReturnValue({ left, right } as DOMRect);
+            const { unmount } = menu();
+            fireEvent.click(screen.getByRole("button", { name: "More" }));
+            const { translate } = screen.getByRole("menu").style;
+            unmount();
+            return translate;
+        };
+        expect(shiftAt(-42, 166)).toBe("50px");
+        expect(shiftAt(200, 408)).toBe("-41px");
+        expect(shiftAt(16, 224)).toBe("");
     });
 
     it("jumps to the next entry that starts with a typed letter, skipping disabled ones", () => {
@@ -137,5 +157,49 @@ describe("Tabs", () => {
         expect(screen.getByRole("group", { name: "Views" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "A" })).toHaveAttribute("id", "own");
         expect(screen.getByRole("tabpanel", { name: "A" })).toHaveAttribute("id", "own-panel");
+    });
+});
+
+describe("Button", () => {
+    it("lets a long label wrap, and a caller's height replace the size's own", () => {
+        render(
+            <>
+                <Button>Continuar aprendiendo</Button>
+                <Button className="h-8">Klein</Button>
+                <Button className="h-auto">Frei</Button>
+            </>,
+        );
+        const classes = (name: string) => screen.getByRole("button", { name }).className.split(" ");
+        expect(classes("Continuar aprendiendo")).toEqual(expect.arrayContaining(["min-h-11", "max-w-full"]));
+        expect(classes("Continuar aprendiendo")).not.toContain("whitespace-nowrap");
+        expect(classes("Klein")).toContain("h-8");
+        expect(classes("Klein")).not.toContain("min-h-11");
+        expect(classes("Frei")).not.toContain("min-h-11");
+    });
+});
+
+describe("DialogContent", () => {
+    afterEach(() => {
+        document.documentElement.lang = "";
+    });
+
+    const dialog = (closeLabel?: string) =>
+        render(
+            <Dialog open>
+                <DialogContent closeLabel={closeLabel} aria-describedby={undefined}>
+                    <DialogTitle>Titel</DialogTitle>
+                </DialogContent>
+            </Dialog>,
+        );
+
+    it("names its close button in the language of the page", () => {
+        document.documentElement.lang = "de";
+        dialog();
+        expect(screen.getByRole("button", { name: "Schließen" })).toBeInTheDocument();
+    });
+
+    it("takes the caller's name for it first", () => {
+        dialog("Decide later");
+        expect(screen.getByRole("button", { name: "Decide later" })).toBeInTheDocument();
     });
 });

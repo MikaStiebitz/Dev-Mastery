@@ -155,6 +155,35 @@ export function classifyRequest(request, scope) {
     return "asset";
 }
 
+/** The most files one KEEP_FILES message may name; a page runs on a few dozen. */
+export const MAX_KEPT_FILES = 200;
+
+/**
+ * Which of the files a page names in KEEP_FILES the worker saves: Next's static output of this
+ * deployment, each file once. Anything else is dropped, so no message can put a page, an answer of an
+ * API or another site's file into the cache.
+ *
+ * @param {unknown} urls absolute URLs, the way the page's resource timing lists them
+ * @param {Pick<WorkerScopeInfo, "origin" | "basePath">} scope
+ * @returns {string[]}
+ */
+export function keepableFiles(urls, scope) {
+    if (!Array.isArray(urls)) return [];
+    /** @type {Set<string>} */
+    const files = new Set();
+    for (const value of urls.slice(0, MAX_KEPT_FILES)) {
+        try {
+            // Judged by the parsed path, so `..` cannot lead out of the folder.
+            const { origin, pathname, search } = new URL(value);
+            const isStatic = pathname.startsWith(`${scope.basePath}/_next/static/`);
+            if (origin === scope.origin && isStatic && search === "") files.add(origin + pathname);
+        } catch {
+            // Not a URL.
+        }
+    }
+    return [...files];
+}
+
 /**
  * Settles like `promise`, or rejects once `ms` have passed without an answer. The original promise
  * keeps running; its late result is simply not waited for.

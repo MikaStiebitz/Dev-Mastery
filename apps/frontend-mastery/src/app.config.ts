@@ -1,4 +1,5 @@
 import { defineApp, type AppConfig } from "@mastery/app/defineApp";
+import { same } from "@mastery/i18n/text";
 
 import { ALL_ENTRIES, BATTLE_COURSE, COURSES } from "~/content";
 import { FRONTEND_PLACEMENT_QUIZ } from "~/content/placementQuiz";
@@ -53,8 +54,8 @@ export const frontendApp = defineApp({
                 },
                 answers: [
                     { label: { en: "No idea yet", de: "Keine Ahnung" }, tier: "beginner" },
-                    { label: { en: "200px", de: "200px" }, tier: "beginner" },
-                    { label: { en: "250px", de: "250px" }, tier: "advanced" },
+                    { label: same("200px"), tier: "beginner" },
+                    { label: same("250px"), tier: "advanced" },
                 ],
             },
             {
@@ -65,7 +66,7 @@ export const frontendApp = defineApp({
                 },
                 answers: [
                     { label: { en: "I would use `float`", de: "Ich würde `float` nehmen" }, tier: "beginner" },
-                    { label: { en: "`display: flex; gap: 16px`", de: "`display: flex; gap: 16px`" }, tier: "advanced" },
+                    { label: same("`display: flex; gap: 16px`"), tier: "advanced" },
                     {
                         label: {
                             en: "Flex or grid, depending on rows vs. columns",

@@ -1,15 +1,15 @@
 import { Fragment } from "react";
 
+import { isolateRuns } from "@mastery/i18n/bidi";
+import { rightToLeftComment } from "~/lib/comment";
+
 /**
- * Level text: paragraphs separated by a blank line, `inline code`, **bold**, "- " bullet lists and
- * fenced ```python blocks. Code shows as a chip (or a block) in the editor's type, so what the text
- * says looks like what you will type. No HTML is ever taken from the text.
+ * Level text: paragraphs separated by a blank line, `inline code`, **bold**, *emphasis*, "- " bullet
+ * lists and fenced ```python blocks. Code shows as a chip (or a block) in the editor's type, so what
+ * the text says looks like what you will type. No HTML is ever taken from the text.
  */
 
-type Block =
-    | { kind: "paragraph"; text: string }
-    | { kind: "list"; items: string[] }
-    | { kind: "code"; code: string };
+type Block = { kind: "paragraph"; text: string } | { kind: "list"; items: string[] } | { kind: "code"; code: string };
 
 export function parseBlocks(text: string): Block[] {
     const blocks: Block[] = [];
@@ -52,7 +52,7 @@ export function parseBlocks(text: string): Block[] {
 export function Inline({ text }: { text: string }) {
     return (
         <>
-            {text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, index) => {
+            {text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^\s*`][^*`]*\*)/g).map((part, index) => {
                 if (part.length > 1 && part.startsWith("`") && part.endsWith("`")) {
                     return (
                         <code
@@ -65,14 +65,42 @@ export function Inline({ text }: { text: string }) {
                 if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
                     return (
                         <strong key={index} className="text-gm-ink font-semibold">
-                            {part.slice(2, -2)}
+                            <Inline text={part.slice(2, -2)} />
                         </strong>
+                    );
+                }
+                if (index % 2 === 1) {
+                    // Persian letters are not slanted: there the colour alone marks the word.
+                    return (
+                        <em key={index} className="text-gm-ink rtl:not-italic">
+                            {part.slice(1, -1)}
+                        </em>
                     );
                 }
                 return <Fragment key={index}>{part}</Fragment>;
             })}
         </>
     );
+}
+
+/** The lines of a code block. The words of a Persian comment run from right to left, the code does not. */
+function CodeLines({ code }: { code: string }) {
+    return code.split("\n").map((line, index) => {
+        const words = rightToLeftComment(line);
+        return (
+            <Fragment key={index}>
+                {index > 0 && "\n"}
+                {words === null ? (
+                    line
+                ) : (
+                    <>
+                        {line.slice(0, words)}
+                        <bdi dir="rtl">{isolateRuns(line.slice(words), "fa")}</bdi>
+                    </>
+                )}
+            </Fragment>
+        );
+    });
 }
 
 export function RichText({ text, className = "" }: { text: string; className?: string }) {
@@ -102,7 +130,9 @@ export function RichText({ text, className = "" }: { text: string; className?: s
                                 key={index}
                                 tabIndex={0}
                                 className="bg-gm-void border-gm-line text-gm-ink overflow-x-auto rounded-[0.6rem] border-2 px-3 py-2 [font-family:var(--font-code)] text-[0.8125rem] leading-relaxed">
-                                <code>{block.code}</code>
+                                <code>
+                                    <CodeLines code={block.code} />
+                                </code>
                             </pre>
                         );
                 }

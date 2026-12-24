@@ -9,13 +9,15 @@ import { Network } from "./network";
  * and the hosts' address settings.
  */
 
-export function router(id: string, x: number, y: number, extra: { ports?: number; label?: string } = {}): DeviceSpec {
+type Label = DeviceSpec["label"];
+
+export function router(id: string, x: number, y: number, extra: { ports?: number; label?: Label } = {}): DeviceSpec {
     const count = extra.ports ?? 3;
     return { id, kind: "router", x, y, label: extra.label, ports: Array.from({ length: count }, (_, i) => `GigabitEthernet0/${i}`) };
 }
 
 /** An access switch: 24 FastEthernet ports and two GigabitEthernet uplinks. */
-export function switch2(id: string, x: number, y: number, extra: { label?: string; mac?: string; fast?: number } = {}): DeviceSpec {
+export function switch2(id: string, x: number, y: number, extra: { label?: Label; mac?: string; fast?: number } = {}): DeviceSpec {
     const fast = extra.fast ?? 24;
     return {
         id,
@@ -29,7 +31,7 @@ export function switch2(id: string, x: number, y: number, extra: { label?: strin
 }
 
 /** A layer-3 (multilayer) switch: 24 GigabitEthernet ports. */
-export function l3switch(id: string, x: number, y: number, extra: { label?: string; mac?: string } = {}): DeviceSpec {
+export function l3switch(id: string, x: number, y: number, extra: { label?: Label; mac?: string } = {}): DeviceSpec {
     return {
         id,
         kind: "l3switch",
@@ -41,16 +43,16 @@ export function l3switch(id: string, x: number, y: number, extra: { label?: stri
     };
 }
 
-export function pc(id: string, x: number, y: number, label?: string): DeviceSpec {
+export function pc(id: string, x: number, y: number, label?: Label): DeviceSpec {
     return { id, kind: "pc", x, y, label, ports: ["Ethernet0"] };
 }
 
-export function server(id: string, x: number, y: number, label?: string): DeviceSpec {
+export function server(id: string, x: number, y: number, label?: Label): DeviceSpec {
     return { id, kind: "server", x, y, label, ports: ["Ethernet0"] };
 }
 
 /** A stand-in for "the internet" or a provider host: a server that answers pings and web requests. */
-export function cloud(id: string, x: number, y: number, label?: string): DeviceSpec {
+export function cloud(id: string, x: number, y: number, label?: Label): DeviceSpec {
     return { id, kind: "cloud", x, y, label, ports: ["Ethernet0"] };
 }
 

@@ -27,7 +27,7 @@ export function CheckSummary({
     /** The sentence with the count: an exam calls these the parts of an item. */
     countKey?: "level.checked" | "exam.score";
 }) {
-    const { t, language } = useI18n();
+    const { t, language, num } = useI18n();
     const checked = tasks.filter(task => results[task.id]);
     if (checked.length === 0) return null;
     const done = checked.filter(task => results[task.id]?.passed).length;
@@ -59,7 +59,7 @@ export function CheckSummary({
                         if (!result || result.passed || !result.failure) return null;
                         return (
                             <li key={task.id} className="text-gm-coral flex gap-1.5 text-sm leading-relaxed">
-                                <span className="text-gm-ink-dim font-bold">{index + 1}.</span>
+                                <span className="text-gm-ink-dim font-bold">{num(index + 1)}.</span>
                                 <span className="min-w-0">
                                     <RichText text={describeFailure(result.failure, language)} />
                                 </span>

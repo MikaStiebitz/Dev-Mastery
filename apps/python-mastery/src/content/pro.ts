@@ -1,3 +1,5 @@
+import { L, m, same } from "@mastery/i18n/text";
+
 import type { PythonLevel } from "./types";
 
 /** Raw template tag: Python code with backslashes stays exactly as written. */
@@ -24,7 +26,7 @@ hello = make_greeter("Hello")
 print(hello("Ada"))   # Hello, Ada!
 \`\`\`
 
-Reading a captured variable is free. To **rebind** it from the inner function you must declare it with \`nonlocal\`, otherwise Python creates a new local variable:
+Reading a captured variable needs nothing special. To **rebind** it from the inner function you must declare it with \`nonlocal\`:
 
 \`\`\`python
 def counter():
@@ -36,8 +38,10 @@ def counter():
     return step
 \`\`\`
 
+Without the \`nonlocal\` line, Python takes \`n\` for a new local variable of \`step\`, and \`n += 1\` fails with an \`UnboundLocalError\`.
+
 Every call of \`counter()\` creates its own separate \`n\`.`,
-            de: `Eine Funktion, die in einer anderen Funktion definiert ist, kann deren Variablen benutzen, auch nachdem die äußere Funktion längst zurückgekehrt ist. Die innere Funktion "schließt" sie ein: das ist eine **Closure**.
+            de: `Eine Funktion, die in einer anderen Funktion definiert ist, kann deren Variablen benutzen, auch wenn die äußere Funktion längst fertig ist. Die innere Funktion „schließt“ sie ein: Das ist eine **Closure**.
 
 \`\`\`python
 def make_greeter(greeting):
@@ -49,7 +53,7 @@ hello = make_greeter("Hallo")
 print(hello("Ada"))   # Hallo, Ada!
 \`\`\`
 
-Eine eingefangene Variable zu lesen ist kostenlos. Um sie in der inneren Funktion **neu zu binden**, musst du sie mit \`nonlocal\` deklarieren, sonst legt Python eine neue lokale Variable an:
+Um eine eingefangene Variable zu lesen, brauchst du nichts Besonderes. Um sie in der inneren Funktion **neu zu binden**, musst du sie mit \`nonlocal\` deklarieren:
 
 \`\`\`python
 def counter():
@@ -61,17 +65,19 @@ def counter():
     return step
 \`\`\`
 
+Ohne die Zeile mit \`nonlocal\` hält Python \`n\` für eine neue lokale Variable von \`step\`, und \`n += 1\` scheitert mit einem \`UnboundLocalError\`.
+
 Jeder Aufruf von \`counter()\` erzeugt sein eigenes \`n\`.`,
         },
         task: {
             en: "Write `make_counter(start=0)`. It returns a function that, each time it is called, increases an internal count by 1 and returns the new count (so the first call returns `start + 1`). Two counters must not influence each other.",
             de: "Schreibe `make_counter(start=0)`. Die Funktion gibt eine Funktion zurück, die bei jedem Aufruf einen internen Zähler um 1 erhöht und den neuen Wert zurückgibt (der erste Aufruf liefert also `start + 1`). Zwei Zähler dürfen sich nicht beeinflussen.",
         },
-        starter: py`def make_counter(start=0):
+        starter: m`def make_counter(start=0):
     count = start
 
     def counter():
-        # increase count here (hint: nonlocal), then return it
+        # ${L("increase `count` here (hint: `nonlocal`), then return it", "erhöhe hier `count` (Tipp: `nonlocal`) und gib es dann zurück")}
         return count
 
     return counter
@@ -149,15 +155,15 @@ Das dritte Argument ist der Startwert. Er ist auch das Ergebnis für eine leere 
             en: "Write `product(numbers)` with `reduce` (the product of all numbers, `1` for an empty list) and create `from_binary` with `partial` so that `from_binary(\"101\")` returns `5`.",
             de: "Schreibe `product(numbers)` mit `reduce` (das Produkt aller Zahlen, `1` bei einer leeren Liste) und erzeuge `from_binary` mit `partial`, sodass `from_binary(\"101\")` den Wert `5` liefert.",
         },
-        starter: py`from functools import partial, reduce
+        starter: m`from functools import partial, reduce
 
 
 def product(numbers):
-    # multiply all numbers with reduce
+    # ${L("multiply all numbers with `reduce`", "multipliziere alle Zahlen mit `reduce`")}
     pass
 
 
-# build from_binary with partial (int can read other bases)
+# ${L("build `from_binary` with `partial` (`int` can read other bases)", "baue `from_binary` mit `partial` (`int` kann auch andere Zahlensysteme lesen)")}
 from_binary = None
 `,
         solution: py`from functools import partial, reduce
@@ -172,11 +178,11 @@ from_binary = partial(int, base=2)
         rules: [
             {
                 pattern: String.raw`\breduce\s*\(`,
-                message: { en: "Use reduce() to build the product.", de: "Benutze reduce(), um das Produkt zu bilden." },
+                message: { en: "Use `reduce()` to build the product.", de: "Benutze `reduce()`, um das Produkt zu bilden." },
             },
             {
                 pattern: String.raw`\bpartial\s*\(`,
-                message: { en: "Create from_binary with partial().", de: "Erzeuge from_binary mit partial()." },
+                message: { en: "Create `from_binary` with `partial()`.", de: "Erzeuge `from_binary` mit `partial()`." },
             },
         ],
         tests: [
@@ -188,8 +194,8 @@ from_binary = partial(int, base=2)
             { hidden: true, call: "[from_binary('0'), from_binary('11111111')]" },
         ],
         hint: {
-            en: "`reduce(lambda acc, n: ..., numbers, 1)`, and `int(text, base=2)` is what partial should freeze.",
-            de: "`reduce(lambda acc, n: ..., numbers, 1)`, und `int(text, base=2)` ist das, was partial festhalten soll.",
+            en: "`reduce(lambda acc, n: ..., numbers, 1)`, and `int(text, base=2)` is what `partial` should freeze.",
+            de: "`reduce(lambda acc, n: ..., numbers, 1)`, und `int(text, base=2)` ist das, was `partial` festhalten soll.",
         },
     },
     {
@@ -212,7 +218,7 @@ def hello(name):
 print(hello("ada"))   # HELLO ADA
 \`\`\`
 
-The wrapper takes \`*args, **kwargs\` so that it works for any signature, passes them on, and returns the original result. Functions are objects, so the wrapper can even carry data: \`wrapper.calls = 0\` stores an attribute on it, and the wrapper can update it with \`wrapper.calls += 1\`.`,
+The wrapper takes \`*args, **kwargs\` so that it works for any signature, and passes them on. It returns the original result, or changes it first, as here. Functions are objects, so the wrapper can even carry data: \`wrapper.calls = 0\` stores an attribute on it, and the wrapper can update it with \`wrapper.calls += 1\`.`,
             de: `Ein **Decorator** ist eine Funktion, die eine Funktion bekommt und eine (meist umhüllte) Funktion zurückgibt. Die \`@\`-Schreibweise ist eine Abkürzung:
 
 \`\`\`python
@@ -229,19 +235,19 @@ def hello(name):
 print(hello("ada"))   # HALLO ADA
 \`\`\`
 
-Der Wrapper nimmt \`*args, **kwargs\` an, damit er zu jeder Signatur passt, reicht sie weiter und gibt das ursprüngliche Ergebnis zurück. Funktionen sind Objekte, der Wrapper kann also auch Daten tragen: \`wrapper.calls = 0\` legt ein Attribut an, das der Wrapper mit \`wrapper.calls += 1\` aktualisieren kann.`,
+Der Wrapper nimmt \`*args, **kwargs\` an, damit er zu jeder Signatur passt, und reicht sie weiter. Er gibt das ursprüngliche Ergebnis zurück oder ändert es vorher, wie hier. Funktionen sind Objekte, der Wrapper kann also auch Daten tragen: \`wrapper.calls = 0\` legt ein Attribut an, das der Wrapper mit \`wrapper.calls += 1\` aktualisieren kann.`,
         },
         task: {
             en: "Write a decorator `count_calls(func)`. The wrapper forwards all arguments, returns the original result and counts its calls in the attribute `calls` (starting at 0). Also decorate a function of your own with `@count_calls`.",
             de: "Schreibe einen Decorator `count_calls(func)`. Der Wrapper reicht alle Argumente weiter, gibt das ursprüngliche Ergebnis zurück und zählt seine Aufrufe im Attribut `calls` (Start bei 0). Dekoriere außerdem eine eigene Funktion mit `@count_calls`.",
         },
-        starter: py`def count_calls(func):
-    # define wrapper(*args, **kwargs): count, then call func and return its result
-    # remember to start wrapper.calls at 0 and to return wrapper
+        starter: m`def count_calls(func):
+    # ${L("define `wrapper(*args, **kwargs)`: count, then call `func` and return its result", "definiere `wrapper(*args, **kwargs)`: zählen, dann `func` aufrufen und das Ergebnis zurückgeben")}
+    # ${L("remember to start `wrapper.calls` at 0 and to return `wrapper`", "denk daran, `wrapper.calls` bei 0 zu beginnen und `wrapper` zurückzugeben")}
     return func
 
 
-# decorate a function of your own with @count_calls
+# ${L("decorate a function of your own with `@count_calls`", "dekoriere eine eigene Funktion mit `@count_calls`")}
 `,
         solution: py`def count_calls(func):
     def wrapper(*args, **kwargs):
@@ -260,8 +266,8 @@ def hello(name):
             {
                 pattern: String.raw`^\s*@count_calls`,
                 message: {
-                    en: "Apply your decorator to a function with @count_calls.",
-                    de: "Wende deinen Decorator mit @count_calls auf eine Funktion an.",
+                    en: "Apply your decorator to a function with `@count_calls`.",
+                    de: "Wende deinen Decorator mit `@count_calls` auf eine Funktion an.",
                 },
             },
         ],
@@ -338,11 +344,11 @@ Ein einfacher Wrapper versteckt \`__name__\` und Docstring der Originalfunktion.
             en: "Write `repeat(times)`: a decorator factory. The decorated function runs `times` times per call (same arguments each time) and the wrapper returns the result of the last run (`None` if `times` is 0). Keep the original `__name__` and docstring with `functools.wraps`.",
             de: "Schreibe `repeat(times)`: eine Decorator-Fabrik. Die dekorierte Funktion läuft bei jedem Aufruf `times`-mal (mit denselben Argumenten) und der Wrapper gibt das Ergebnis des letzten Laufs zurück (`None`, wenn `times` 0 ist). Erhalte `__name__` und Docstring mit `functools.wraps`.",
         },
-        starter: py`from functools import wraps
+        starter: m`from functools import wraps
 
 
 def repeat(times):
-    # return a decorator, which returns a wrapper
+    # ${L("return a decorator, which returns a wrapper", "gib einen Decorator zurück, der einen Wrapper zurückgibt")}
     pass
 `,
         solution: py`from functools import wraps
@@ -364,7 +370,7 @@ def repeat(times):
         rules: [
             {
                 pattern: String.raw`@\s*(functools\.)?wraps\s*\(`,
-                message: { en: "Use @wraps(func) on the wrapper.", de: "Benutze @wraps(func) für den Wrapper." },
+                message: { en: "Use `@wraps(func)` on the wrapper.", de: "Benutze `@wraps(func)` für den Wrapper." },
             },
         ],
         tests: [
@@ -438,8 +444,8 @@ Da die Werte einzeln entstehen, braucht ein Generator fast keinen Speicher und k
             en: "Write the generator function `squares(limit)`. It yields the squares 1, 4, 9, ... one by one and stops before the first square greater than `limit`. It must not build a list.",
             de: "Schreibe die Generatorfunktion `squares(limit)`. Sie liefert die Quadrate 1, 4, 9, ... nacheinander und hört vor dem ersten Quadrat auf, das größer als `limit` ist. Sie darf keine Liste aufbauen.",
         },
-        starter: py`def squares(limit):
-    # yield 1, 4, 9, ... while the square is not above limit
+        starter: m`def squares(limit):
+    # ${L("`yield` 1, 4, 9, ... while the square is not above `limit`", "gib mit `yield` 1, 4, 9, ... heraus, solange das Quadrat nicht über `limit` liegt")}
     pass
 `,
         solution: py`def squares(limit):
@@ -451,7 +457,7 @@ Da die Werte einzeln entstehen, braucht ein Generator fast keinen Speicher und k
         rules: [
             {
                 pattern: String.raw`\byield\b`,
-                message: { en: "Use yield to produce the values.", de: "Erzeuge die Werte mit yield." },
+                message: { en: "Use `yield` to produce the values.", de: "Erzeuge die Werte mit `yield`." },
             },
         ],
         tests: [
@@ -516,11 +522,11 @@ Schneide nie mit \`[:n]\`, wenn die Quelle ein Generator sein könnte: Er hat ke
             en: "Write the generator `batches(iterable, size)`. It yields lists of `size` consecutive items; the last list may be shorter. Take the items with `islice`, so that it works lazily, also on endless iterables.",
             de: "Schreibe den Generator `batches(iterable, size)`. Er liefert Listen mit je `size` aufeinanderfolgenden Elementen; die letzte Liste darf kürzer sein. Nimm die Elemente mit `islice`, damit er lazy arbeitet, auch bei endlosen Iterablen.",
         },
-        starter: py`from itertools import islice
+        starter: m`from itertools import islice
 
 
 def batches(iterable, size):
-    # yield lists of up to size items, taken lazily with islice
+    # ${L("`yield` lists of up to `size` items, taken lazily with `islice`", "gib mit `yield` Listen mit bis zu `size` Elementen heraus, faul mit `islice` geholt")}
     pass
 `,
         solution: py`from itertools import islice
@@ -534,11 +540,11 @@ def batches(iterable, size):
         rules: [
             {
                 pattern: String.raw`\byield\b`,
-                message: { en: "Write a generator with yield.", de: "Schreibe einen Generator mit yield." },
+                message: { en: "Write a generator with `yield`.", de: "Schreibe einen Generator mit `yield`." },
             },
             {
                 pattern: String.raw`\bislice\s*\(`,
-                message: { en: "Use islice to take the items.", de: "Nimm die Elemente mit islice." },
+                message: { en: "Use `islice` to take the items.", de: "Nimm die Elemente mit `islice`." },
             },
         ],
         tests: [
@@ -611,11 +617,11 @@ Ein Iterator ist nach einem Durchlauf verbraucht: Ein zweites \`list(it)\` liefe
             en: "Write the class `Countdown(start)`, an iterator that produces `start, start - 1, ..., 1` and then stops (nothing at all if `start` is 0 or less). Implement `__iter__` and `__next__` yourself; do not use `yield`.",
             de: "Schreibe die Klasse `Countdown(start)`, einen Iterator, der `start, start - 1, ..., 1` liefert und dann endet (gar nichts, wenn `start` 0 oder kleiner ist). Implementiere `__iter__` und `__next__` selbst; benutze kein `yield`.",
         },
-        starter: py`class Countdown:
+        starter: m`class Countdown:
     def __init__(self, start):
         self.current = start
 
-    # add __iter__ (return self) and __next__ (raise StopIteration at the end)
+    # ${L("add `__iter__` (return `self`) and `__next__` (raise `StopIteration` at the end)", "ergänze `__iter__` (gibt `self` zurück) und `__next__` (löst am Ende `StopIteration` aus)")}
 `,
         solution: py`class Countdown:
     def __init__(self, start):
@@ -634,14 +640,14 @@ Ein Iterator ist nach einem Durchlauf verbraucht: Ein zweites \`list(it)\` liefe
         rules: [
             {
                 pattern: String.raw`def __next__`,
-                message: { en: "Implement __next__.", de: "Implementiere __next__." },
+                message: { en: "Implement `__next__`.", de: "Implementiere `__next__`." },
             },
             {
                 pattern: String.raw`\byield\b`,
                 mode: "forbid",
                 message: {
-                    en: "Write the iterator by hand, without yield.",
-                    de: "Schreibe den Iterator von Hand, ohne yield.",
+                    en: "Write the iterator by hand, without `yield`.",
+                    de: "Schreibe den Iterator von Hand, ohne `yield`.",
                 },
             },
         ],
@@ -703,15 +709,15 @@ with Quiet():
 Hat der Block eine Exception ausgelöst, ist \`exc_type\` die Exception-Klasse (sonst \`None\`), und \`exc_type.__name__\` ist ihr Name. Gibt \`__exit__\` einen wahren Wert zurück, wird die Exception **verschluckt**; bei \`False\` oder \`None\` läuft sie nach oben weiter. Vorsicht: Fehler stillschweigend zu verstecken ist selten, was du willst.`,
         },
         task: {
-            en: "Write the class `Section(name, log)`, a context manager. `__enter__` appends `\"enter NAME\"` to the list `log` and returns the object (it has a `name` attribute). `__exit__` appends `\"error TYPE\"` (the exception's class name) if the block raised, then always `\"exit NAME\"`. Exceptions must not be swallowed.",
-            de: "Schreibe die Klasse `Section(name, log)`, einen Kontextmanager. `__enter__` hängt `\"enter NAME\"` an die Liste `log` an und gibt das Objekt zurück (es hat ein Attribut `name`). `__exit__` hängt `\"error TYP\"` (Klassenname der Exception) an, falls der Block eine ausgelöst hat, und danach immer `\"exit NAME\"`. Exceptions dürfen nicht verschluckt werden.",
+            en: "Write the class `Section(name, log)`, a context manager. `__enter__` appends `\"enter NAME\"` to the list `log` and returns the object (it has a `name` attribute). `__exit__` appends `\"error TYPE\"` if the block raised an exception, then always `\"exit NAME\"`. `NAME` stands for the section's name and `TYPE` for the exception's class name. Exceptions must not be swallowed.",
+            de: "Schreibe die Klasse `Section(name, log)`, einen Kontextmanager. `__enter__` hängt `\"enter NAME\"` an die Liste `log` an und gibt das Objekt zurück (es hat ein Attribut `name`). `__exit__` hängt `\"error TYP\"` an, falls der Block eine Exception ausgelöst hat, und danach immer `\"exit NAME\"`. `NAME` steht für den Namen der Section und `TYP` für den Klassennamen der Exception. Exceptions dürfen nicht verschluckt werden.",
         },
-        starter: py`class Section:
+        starter: m`class Section:
     def __init__(self, name, log):
         self.name = name
         self.log = log
 
-    # add __enter__ and __exit__
+    # ${L("add `__enter__` and `__exit__`", "ergänze `__enter__` und `__exit__`")}
 `,
         solution: py`class Section:
     def __init__(self, name, log):
@@ -731,11 +737,11 @@ Hat der Block eine Exception ausgelöst, ist \`exc_type\` die Exception-Klasse (
         rules: [
             {
                 pattern: String.raw`def __enter__`,
-                message: { en: "Implement __enter__.", de: "Implementiere __enter__." },
+                message: { en: "Implement `__enter__`.", de: "Implementiere `__enter__`." },
             },
             {
                 pattern: String.raw`def __exit__`,
-                message: { en: "Implement __exit__.", de: "Implementiere __exit__." },
+                message: { en: "Implement `__exit__`.", de: "Implementiere `__exit__`." },
             },
         ],
         tests: [
@@ -773,7 +779,7 @@ Hat der Block eine Exception ausgelöst, ist \`exc_type\` die Exception-Klasse (
     },
     {
         id: "contextlib-contextmanager",
-        title: { en: "contextlib.contextmanager", de: "contextlib.contextmanager" },
+        title: same("contextlib.contextmanager"),
         lesson: {
             en: `Writing a class for every context manager is a lot of ceremony. \`contextlib.contextmanager\` turns a **generator function with a single \`yield\`** into one:
 
@@ -824,12 +830,12 @@ Ohne \`try/finally\` würde ein Fehler im Block dein Aufräumen überspringen.`,
             en: "Write the context manager `temporarily(mapping, key, value)` with `@contextmanager`. Inside the block `mapping[key]` is `value`. Afterwards, even after an exception, the old value is back, or the key is removed again if it did not exist before.",
             de: "Schreibe den Kontextmanager `temporarily(mapping, key, value)` mit `@contextmanager`. Im Block ist `mapping[key]` gleich `value`. Danach, auch nach einer Exception, ist der alte Wert wieder da, oder der Schlüssel ist wieder entfernt, falls er vorher nicht existierte.",
         },
-        starter: py`from contextlib import contextmanager
+        starter: m`from contextlib import contextmanager
 
 
 @contextmanager
 def temporarily(mapping, key, value):
-    # remember the old state, set the value, yield, then restore (try/finally)
+    # ${L("remember the old state, set the value, `yield`, then restore (`try/finally`)", "merke dir den alten Zustand, setze den Wert, `yield`, dann stelle ihn wieder her (`try/finally`)")}
     yield
 `,
         solution: py`from contextlib import contextmanager
@@ -852,7 +858,7 @@ def temporarily(mapping, key, value):
         rules: [
             {
                 pattern: String.raw`@\s*(contextlib\.)?contextmanager\b`,
-                message: { en: "Decorate the function with @contextmanager.", de: "Dekoriere die Funktion mit @contextmanager." },
+                message: { en: "Decorate the function with `@contextmanager`.", de: "Dekoriere die Funktion mit `@contextmanager`." },
             },
         ],
         tests: [
@@ -887,7 +893,7 @@ def temporarily(mapping, key, value):
         ],
         hint: {
             en: "Use a unique `object()` as marker for \"key was missing\", because `None` can be a legitimate stored value.",
-            de: "Nimm ein eigenes `object()` als Marker für \"Schlüssel fehlte\", denn `None` kann ein gültiger gespeicherter Wert sein.",
+            de: "Nimm ein eigenes `object()` als Marker für „Schlüssel fehlte“, denn `None` kann ein gültiger gespeicherter Wert sein.",
         },
     },
     {
@@ -941,11 +947,11 @@ Dataclasses sind weiterhin normale Klassen: Du kannst wie gewohnt Methoden hinzu
             en: "Write a dataclass `Item` with the fields `name: str`, `price: float`, `quantity: int = 1` and `tags: list[str]` (a fresh empty list by default), plus a method `total()` that returns `price * quantity`.",
             de: "Schreibe eine Dataclass `Item` mit den Feldern `name: str`, `price: float`, `quantity: int = 1` und `tags: list[str]` (standardmäßig eine frische leere Liste) sowie einer Methode `total()`, die `price * quantity` zurückgibt.",
         },
-        starter: py`from dataclasses import dataclass, field
+        starter: m`from dataclasses import dataclass, field
 
 
 class Item:
-    # make this a dataclass with name, price, quantity=1 and tags
+    # ${L("make this a dataclass with `name`, `price`, `quantity=1` and `tags`", "mach daraus eine Dataclass mit `name`, `price`, `quantity=1` und `tags`")}
     pass
 `,
         solution: py`from dataclasses import dataclass, field
@@ -964,11 +970,11 @@ class Item:
         rules: [
             {
                 pattern: String.raw`@\s*(dataclasses\.)?dataclass\b`,
-                message: { en: "Use the @dataclass decorator.", de: "Benutze den Decorator @dataclass." },
+                message: { en: "Use the `@dataclass` decorator.", de: "Benutze den Decorator `@dataclass`." },
             },
             {
                 pattern: String.raw`default_factory`,
-                message: { en: "Give tags a default_factory.", de: "Gib tags eine default_factory." },
+                message: { en: "Give `tags` a `default_factory`.", de: "Gib `tags` eine `default_factory`." },
             },
         ],
         tests: [
@@ -1031,19 +1037,19 @@ print(isinstance(io.StringIO(), Closeable))   # True
 Die \`...\` sind ein leerer Rumpf, wie \`pass\`. Mit \`@runtime_checkable\` prüft \`isinstance\`, ob die Methoden existieren (nur die Namen, nicht die Signaturen). Ohne den Decorator löst \`isinstance\` einen \`TypeError\` aus.`,
         },
         task: {
-            en: "Define a runtime-checkable `Protocol` named `Speaker` with a method `speak(self) -> str`. Then write `voices(items)` that returns the `speak()` results of those items that are speakers, in order, and skips all others.",
-            de: "Definiere ein laufzeitprüfbares `Protocol` namens `Speaker` mit der Methode `speak(self) -> str`. Schreibe dann `voices(items)`, das die `speak()`-Ergebnisse der Elemente zurückgibt, die Speaker sind (in Reihenfolge), und alle anderen überspringt.",
+            en: "Define a runtime-checkable `Protocol` named `Speaker` with a method `speak(self) -> str`. Then write `voices(items)` that returns a list with the `speak()` results of those items that are speakers, in order, and skips all others.",
+            de: "Definiere ein laufzeitprüfbares `Protocol` namens `Speaker` mit der Methode `speak(self) -> str`. Schreibe dann `voices(items)`: Die Funktion gibt eine Liste mit den `speak()`-Ergebnissen aller Elemente zurück, die Speaker sind, in ihrer ursprünglichen Reihenfolge, und überspringt alle anderen.",
         },
-        starter: py`from typing import Protocol, runtime_checkable
+        starter: m`from typing import Protocol, runtime_checkable
 
 
 class Speaker:
-    # make this a runtime-checkable Protocol with speak(self) -> str
+    # ${L("make this a runtime-checkable `Protocol` with `speak(self) -> str`", "mach daraus ein zur Laufzeit prüfbares `Protocol` mit `speak(self) -> str`")}
     pass
 
 
 def voices(items: list) -> list[str]:
-    # collect item.speak() for every item that is a Speaker
+    # ${L("collect `item.speak()` for every item that is a `Speaker`", "sammle `item.speak()` für jedes Element, das ein `Speaker` ist")}
     return []
 `,
         solution: py`from typing import Protocol, runtime_checkable
@@ -1060,15 +1066,15 @@ def voices(items: list) -> list[str]:
         rules: [
             {
                 pattern: String.raw`class\s+Speaker\s*\(\s*(typing\.)?Protocol\s*\)`,
-                message: { en: "Speaker must be a Protocol.", de: "Speaker muss ein Protocol sein." },
+                message: { en: "`Speaker` must be a `Protocol`.", de: "`Speaker` muss ein `Protocol` sein." },
             },
             {
                 pattern: String.raw`@\s*(typing\.)?runtime_checkable\b`,
-                message: { en: "Add @runtime_checkable.", de: "Füge @runtime_checkable hinzu." },
+                message: { en: "Add `@runtime_checkable`.", de: "Füge `@runtime_checkable` hinzu." },
             },
             {
                 pattern: String.raw`->`,
-                message: { en: "Use a return type hint (->).", de: "Benutze eine Rückgabe-Annotation (->)." },
+                message: { en: "Use a return type hint (`->`).", de: "Benutze eine Rückgabe-Annotation (`->`)." },
             },
         ],
         tests: [
@@ -1148,7 +1154,7 @@ class Circle:
         return self._radius * 2
 \`\`\`
 
-- Der Wert selbst steckt in einem "privaten" Attribut, hier \`_radius\`.
+- Der Wert selbst steckt in einem „privaten“ Attribut, hier \`_radius\`.
 - Eine Property ohne Setter ist schreibgeschützt: Zuweisen löst \`AttributeError\` aus.
 - Weil \`__init__\` \`self.radius\` zuweist, schützt die Prüfung auch den Konstruktor.`,
         },
@@ -1156,12 +1162,12 @@ class Circle:
             en: "Write the class `Thermostat(celsius)`. `celsius` is a property whose setter raises `ValueError(\"below absolute zero\")` for values below -273.15 (also in the constructor). `fahrenheit` is a read-only property: `celsius * 9 / 5 + 32`.",
             de: "Schreibe die Klasse `Thermostat(celsius)`. `celsius` ist eine Property, deren Setter bei Werten unter -273.15 `ValueError(\"below absolute zero\")` auslöst (auch im Konstruktor). `fahrenheit` ist eine schreibgeschützte Property: `celsius * 9 / 5 + 32`.",
         },
-        starter: py`class Thermostat:
+        starter: m`class Thermostat:
     def __init__(self, celsius):
         self.celsius = celsius
 
-    # turn celsius into a property with a validating setter
-    # and add a read-only fahrenheit property
+    # ${L("turn `celsius` into a property with a validating setter", "mach aus `celsius` eine Property mit prüfendem Setter")}
+    # ${L("and add a read-only `fahrenheit` property", "und ergänze eine nur lesbare Property `fahrenheit`")}
 `,
         solution: py`class Thermostat:
     def __init__(self, celsius):
@@ -1184,11 +1190,11 @@ class Circle:
         rules: [
             {
                 pattern: String.raw`@property`,
-                message: { en: "Use @property.", de: "Benutze @property." },
+                message: { en: "Use `@property`.", de: "Benutze `@property`." },
             },
             {
                 pattern: String.raw`\.setter`,
-                message: { en: "Add a setter with @celsius.setter.", de: "Füge mit @celsius.setter einen Setter hinzu." },
+                message: { en: "Add a setter with `@celsius.setter`.", de: "Füge mit `@celsius.setter` einen Setter hinzu." },
             },
         ],
         tests: [
@@ -1281,16 +1287,16 @@ Eine Zahl mit zwei Nachkommastellen zeigst du mit \`f"{value:.2f}"\` an.`,
             en: "Write the abstract class `Shape` with the abstract method `area()` and a normal method `describe()` returning e.g. `\"Rectangle with area 6.00\"` (class name, area with 2 decimals). Add `Rectangle(width, height)` and `Circle(radius)` (use `math.pi`).",
             de: "Schreibe die abstrakte Klasse `Shape` mit der abstrakten Methode `area()` und einer normalen Methode `describe()`, die z. B. `\"Rectangle with area 6.00\"` zurückgibt (Klassenname, Fläche mit 2 Nachkommastellen). Ergänze `Rectangle(width, height)` und `Circle(radius)` (nimm `math.pi`).",
         },
-        starter: py`import math
+        starter: m`import math
 from abc import ABC, abstractmethod
 
 
 class Shape:
-    # make Shape abstract: area() is abstract, describe() is concrete
+    # ${L("make `Shape` abstract: `area()` is abstract, `describe()` is concrete", "mach `Shape` abstrakt: `area()` ist abstrakt, `describe()` ist konkret")}
     pass
 
 
-# add Rectangle(width, height) and Circle(radius)
+# ${L("add `Rectangle(width, height)` and `Circle(radius)`", "ergänze `Rectangle(width, height)` und `Circle(radius)`")}
 `,
         solution: py`import math
 from abc import ABC, abstractmethod
@@ -1324,11 +1330,11 @@ class Circle(Shape):
         rules: [
             {
                 pattern: String.raw`ABC`,
-                message: { en: "Shape must inherit from ABC.", de: "Shape muss von ABC erben." },
+                message: { en: "`Shape` must inherit from `ABC`.", de: "`Shape` muss von `ABC` erben." },
             },
             {
                 pattern: String.raw`@\s*(abc\.)?abstractmethod\b`,
-                message: { en: "Mark area() with @abstractmethod.", de: "Markiere area() mit @abstractmethod." },
+                message: { en: "Mark `area()` with `@abstractmethod`.", de: "Markiere `area()` mit `@abstractmethod`." },
             },
         ],
         tests: [
@@ -1404,12 +1410,12 @@ Gib für nicht unterstützte Typen \`NotImplemented\` zurück (nicht raise): Pyt
             en: "Write the class `Vec(x, y)` with `+` (two vectors), `*` by a number from either side (`v * 3`, `3 * v`), `==` (equal coordinates; other types are simply not equal) and `__repr__` giving `Vec(1, 2)`. Adding a non-`Vec` must raise `TypeError`.",
             de: "Schreibe die Klasse `Vec(x, y)` mit `+` (zwei Vektoren), `*` mit einer Zahl von beiden Seiten (`v * 3`, `3 * v`), `==` (gleiche Koordinaten; andere Typen sind einfach ungleich) und `__repr__`, das `Vec(1, 2)` liefert. Eine Addition mit einem Nicht-`Vec` muss `TypeError` auslösen.",
         },
-        starter: py`class Vec:
+        starter: m`class Vec:
     def __init__(self, x, y):
         self.x = x
         self.y = y
 
-    # add __add__, __mul__, __rmul__, __eq__ and __repr__
+    # ${L("add `__add__`, `__mul__`, `__rmul__`, `__eq__` and `__repr__`", "ergänze `__add__`, `__mul__`, `__rmul__`, `__eq__` und `__repr__`")}
 `,
         solution: py`class Vec:
     def __init__(self, x, y):
@@ -1439,11 +1445,11 @@ Gib für nicht unterstützte Typen \`NotImplemented\` zurück (nicht raise): Pyt
         rules: [
             {
                 pattern: String.raw`def __add__`,
-                message: { en: "Implement __add__.", de: "Implementiere __add__." },
+                message: { en: "Implement `__add__`.", de: "Implementiere `__add__`." },
             },
             {
                 pattern: String.raw`def __repr__`,
-                message: { en: "Implement __repr__.", de: "Implementiere __repr__." },
+                message: { en: "Implement `__repr__`.", de: "Implementiere `__repr__`." },
             },
         ],
         tests: [
@@ -1514,17 +1520,17 @@ def handle(event):
 - \`_\` passt auf alles und ist der übliche letzte Fall.
 - Die Reihenfolge zählt: Der erste passende Fall gewinnt.
 
-Sequenzmuster funktionieren bei Listen und Tupeln, nicht bei Strings. Ein Muster kann auch den Typ prüfen: \`case int() | float():\` passt auf jedes int oder float (\`|\` heißt "oder").`,
+Sequenzmuster funktionieren bei Listen und Tupeln, nicht bei Strings. Ein Muster kann auch den Typ prüfen: \`case int() | float():\` passt auf jedes int oder float (\`|\` heißt „oder“).`,
         },
         task: {
             en: "Write `run(command)` with `match`. `[\"quit\"]` gives `\"Bye\"`. `[\"go\", d]` gives `\"Going d\"` if `d` is north, south, east or west, otherwise `\"Cannot go d\"`. `[\"take\"]` gives `\"Nothing to take\"`; `[\"take\", a, b, ...]` gives `\"Taking a, b, ...\"`. Anything else gives `\"Unknown command\"`.",
             de: "Schreibe `run(command)` mit `match`. `[\"quit\"]` ergibt `\"Bye\"`. `[\"go\", d]` ergibt `\"Going d\"`, wenn `d` north, south, east oder west ist, sonst `\"Cannot go d\"`. `[\"take\"]` ergibt `\"Nothing to take\"`; `[\"take\", a, b, ...]` ergibt `\"Taking a, b, ...\"`. Alles andere ergibt `\"Unknown command\"`.",
         },
-        starter: py`DIRECTIONS = ("north", "south", "east", "west")
+        starter: m`DIRECTIONS = ("north", "south", "east", "west")
 
 
 def run(command):
-    # use match/case on the list: quit, go, take, anything else
+    # ${L("use `match/case` on the list: `quit`, `go`, `take`, anything else", "benutze `match/case` auf der Liste: `quit`, `go`, `take`, alles andere")}
     return "Unknown command"
 `,
         solution: py`DIRECTIONS = ("north", "south", "east", "west")
@@ -1548,11 +1554,11 @@ def run(command):
         rules: [
             {
                 pattern: String.raw`^\s*match\b`,
-                message: { en: "Use a match statement.", de: "Benutze eine match-Anweisung." },
+                message: { en: "Use a `match` statement.", de: "Benutze eine `match`-Anweisung." },
             },
             {
                 pattern: String.raw`^\s*case\b`,
-                message: { en: "Use case branches.", de: "Benutze case-Zweige." },
+                message: { en: "Use `case` branches.", de: "Benutze `case`-Zweige." },
             },
         ],
         tests: [
@@ -1589,7 +1595,7 @@ square(4)   # nothing printed: answer comes from the cache
 print(square.cache_info())
 \`\`\`
 
-- \`maxsize=None\` keeps everything; a number keeps only the most recently used results. \`@cache\` is the short form for \`None\`.
+- \`maxsize=None\` keeps everything; a number keeps only the most recently used results. \`@cache\` is short for \`@lru_cache(maxsize=None)\`.
 - \`cache_info()\` reports \`hits\`, \`misses\` and \`currsize\`; \`cache_clear()\` empties the cache.
 - Arguments must be hashable (no lists), and the function should be pure: the same input always gives the same output.`,
             de: `Eine rekursive Funktion kann dieselben Teilprobleme immer wieder neu berechnen. Das naive \`fib(30)\` macht über eine Million Aufrufe. **Memoization** merkt sich Ergebnisse zu den Argumenten, sodass jedes nur einmal berechnet wird.
@@ -1609,19 +1615,19 @@ square(4)   # nichts ausgegeben: Antwort kommt aus dem Cache
 print(square.cache_info())
 \`\`\`
 
-- \`maxsize=None\` behält alles; eine Zahl behält nur die zuletzt benutzten Ergebnisse. \`@cache\` ist die Kurzform für \`None\`.
+- \`maxsize=None\` behält alles; eine Zahl behält nur die zuletzt benutzten Ergebnisse. \`@cache\` ist die Kurzform von \`@lru_cache(maxsize=None)\`.
 - \`cache_info()\` meldet \`hits\`, \`misses\` und \`currsize\`; \`cache_clear()\` leert den Cache.
-- Die Argumente müssen hashbar sein (keine Listen), und die Funktion sollte "rein" sein: gleiche Eingabe, gleiche Ausgabe.`,
+- Die Argumente müssen hashbar sein (keine Listen), und die Funktion sollte „rein“ sein: gleiche Eingabe, gleiche Ausgabe.`,
         },
         task: {
             en: "Write the recursive function `fib(n)` (with `fib(0) = 0` and `fib(1) = 1`) and memoize it with `lru_cache(maxsize=None)` or `cache`. Afterwards `fib(30)` must cause exactly 31 cache misses.",
             de: "Schreibe die rekursive Funktion `fib(n)` (mit `fib(0) = 0` und `fib(1) = 1`) und memoisiere sie mit `lru_cache(maxsize=None)` oder `cache`. Danach muss `fib(30)` genau 31 Cache-Misses verursachen.",
         },
-        starter: py`from functools import lru_cache
+        starter: m`from functools import lru_cache
 
 
 def fib(n):
-    # recursive Fibonacci, then memoize it with the decorator
+    # ${L("recursive Fibonacci, then memoize it with the decorator", "rekursive Fibonacci-Funktion, dann mit dem Decorator zwischenspeichern")}
     return n
 `,
         solution: py`from functools import lru_cache
@@ -1636,7 +1642,7 @@ def fib(n):
         rules: [
             {
                 pattern: String.raw`@(functools\.)?(lru_cache|cache)\b`,
-                message: { en: "Decorate fib with lru_cache or cache.", de: "Dekoriere fib mit lru_cache oder cache." },
+                message: { en: "Decorate `fib` with `lru_cache` or `cache`.", de: "Dekoriere `fib` mit `lru_cache` oder `cache`." },
             },
         ],
         tests: [
@@ -1705,21 +1711,21 @@ except ValueError as error:
     raise NotFound("bad id") from error
 \`\`\`
 
-Das Original steht in \`__cause__\` und erscheint im Traceback ("The above exception was the direct cause..."). Ohne \`from\` setzt Python nur implizit \`__context__\`.`,
+Das Original steht in \`__cause__\` und erscheint im Traceback („The above exception was the direct cause...“). Ohne \`from\` setzt Python nur implizit \`__context__\`.`,
         },
         task: {
-            en: "Create `ConfigError(Exception)` with the subclasses `MissingKey` and `BadValue`. Write `get_port(config)`: if `\"port\"` is missing raise `MissingKey(\"port is missing\")`; convert the value with `int()` (failure, also for `None`: `BadValue(\"bad port: 'abc'\")`, using `!r`); if it is not in 1..65535 raise `BadValue(\"port out of range: 70000\")`. The errors for a missing key and a failed conversion must be chained with `from`. Return the port.",
-            de: "Erstelle `ConfigError(Exception)` mit den Unterklassen `MissingKey` und `BadValue`. Schreibe `get_port(config)`: Fehlt `\"port\"`, löse `MissingKey(\"port is missing\")` aus; wandle den Wert mit `int()` um (bei Fehler, auch bei `None`, `BadValue(\"bad port: 'abc'\")`, mit `!r`); liegt er nicht in 1..65535, löse `BadValue(\"port out of range: 70000\")` aus. Fehler der Umwandlung und des Schlüssels müssen mit `from` verkettet werden. Gib den Port zurück.",
+            en: "Create `ConfigError(Exception)` with the subclasses `MissingKey` and `BadValue`. Write `get_port(config)`. If `\"port\"` is missing, raise `MissingKey(\"port is missing\")`. Convert the value with `int()`; if that fails (also for `None`), raise `BadValue(\"bad port: 'abc'\")`, with the actual value in place of `'abc'`, inserted with `!r`. If the number is not from 1 to 65535, raise `BadValue(\"port out of range: 70000\")`, with the actual number in place of `70000`. Otherwise return the port as a number. The errors for a missing key and a failed conversion must be chained with `from`.",
+            de: "Erstelle `ConfigError(Exception)` mit den Unterklassen `MissingKey` und `BadValue`. Schreibe `get_port(config)`. Fehlt `\"port\"`, löse `MissingKey(\"port is missing\")` aus. Wandle den Wert mit `int()` um; klappt das nicht (auch bei `None`), löse `BadValue(\"bad port: 'abc'\")` aus, mit dem echten Wert statt `'abc'`, eingesetzt mit `!r`. Liegt die Zahl nicht im Bereich von 1 bis 65535, löse `BadValue(\"port out of range: 70000\")` aus, mit der echten Zahl statt `70000`. Sonst gib den Port als Zahl zurück. Die Fehler bei fehlendem Schlüssel und bei misslungener Umwandlung müssen mit `from` verkettet werden.",
         },
-        starter: py`class ConfigError(Exception):
+        starter: m`class ConfigError(Exception):
     pass
 
 
-# add MissingKey and BadValue (both are ConfigErrors)
+# ${L("add `MissingKey` and `BadValue` (both are `ConfigError`s)", "ergänze `MissingKey` und `BadValue` (beide sind ein `ConfigError`)")}
 
 
 def get_port(config):
-    # read config["port"], convert, check the range
+    # ${L('read `config["port"]`, convert, check the range', 'lies `config["port"]`, wandle um, prüfe den Bereich')}
     return config["port"]
 `,
         solution: py`class ConfigError(Exception):
@@ -1751,7 +1757,7 @@ def get_port(config):
             {
                 // The call may span several lines, so `from` need not be on the line of `raise`.
                 pattern: String.raw`\braise\b[\s\S]*?[\w)]\s+from\s+\w+`,
-                message: { en: "Chain the errors with raise ... from ...", de: "Verkette die Fehler mit raise ... from ..." },
+                message: { en: "Chain the errors with `raise ... from ...`", de: "Verkette die Fehler mit `raise ... from ...`" },
             },
         ],
         tests: [
@@ -1823,18 +1829,18 @@ Dunder-Methoden lassen deine Klasse eingebaut wirken: \`__len__\` für \`len(cac
 Prüfe Argumente früh: Ein Cache ohne Platz ergibt keinen Sinn, also weise ihn in \`__init__\` mit einer klaren Fehlermeldung ab.`,
         },
         task: {
-            en: "Write the class `LRUCache(capacity)`. `capacity < 1` raises `ValueError`. Methods: `put(key, value)` (insert or update, then evict the least recently used entry if over capacity), `get(key, default=None)` (a hit makes the key most recent), `keys()` (list from least to most recently used). Support `len(cache)` and `key in cache` (which does not count as a use).",
-            de: "Schreibe die Klasse `LRUCache(capacity)`. `capacity < 1` löst `ValueError` aus. Methoden: `put(key, value)` (einfügen oder aktualisieren, danach den am längsten ungenutzten Eintrag verdrängen, falls die Kapazität überschritten ist), `get(key, default=None)` (ein Treffer macht den Schlüssel zum neuesten), `keys()` (Liste vom am längsten bis zum zuletzt benutzten). Unterstütze `len(cache)` und `key in cache` (zählt nicht als Benutzung).",
+            en: "Write the class `LRUCache(capacity)`. `capacity < 1` raises `ValueError`. Methods: `put(key, value)` (insert or update the entry, which makes it the most recent one, then evict the least recently used entry if over capacity), `get(key, default=None)` (a hit makes the key most recent), `keys()` (list from least to most recently used). Support `len(cache)` and `key in cache` (which does not count as a use).",
+            de: "Schreibe die Klasse `LRUCache(capacity)`. `capacity < 1` löst `ValueError` aus. Methoden: `put(key, value)` (einfügen oder aktualisieren, der Eintrag wird damit zum neuesten; danach den am längsten ungenutzten Eintrag verdrängen, falls die Kapazität überschritten ist), `get(key, default=None)` (ein Treffer macht den Schlüssel zum neuesten), `keys()` (Liste der Schlüssel, vom am längsten ungenutzten bis zum zuletzt benutzten). Unterstütze `len(cache)` und `key in cache` (zählt nicht als Benutzung).",
         },
-        starter: py`from collections import OrderedDict
+        starter: m`from collections import OrderedDict
 
 
 class LRUCache:
     def __init__(self, capacity):
-        # reject capacity < 1 with ValueError, keep an OrderedDict
+        # ${L("reject `capacity < 1` with `ValueError`, keep an `OrderedDict`", "weise `capacity < 1` mit `ValueError` ab, halte ein `OrderedDict`")}
         pass
 
-    # add put, get, keys, __len__ and __contains__
+    # ${L("add `put`, `get`, `keys`, `__len__` and `__contains__`", "ergänze `put`, `get`, `keys`, `__len__` und `__contains__`")}
 `,
         solution: py`from collections import OrderedDict
 

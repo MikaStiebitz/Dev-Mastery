@@ -298,10 +298,14 @@ function CertificateCard({
                     <h3 className="font-display text-gm-ink text-lg leading-tight">{certificate.title}</h3>
                     <p className="text-gm-ink-dim text-sm">
                         {t(`difficulty.${certificate.difficultyId}`)} ·{" "}
-                        {fill(t("exam.certificates.levels"), {
-                            done: certificate.levelsDone,
-                            total: certificate.levelsTotal,
-                        })}
+                        {fill(
+                            t("exam.certificates.levels"),
+                            {
+                                done: certificate.levelsDone,
+                                total: certificate.levelsTotal,
+                            },
+                            language,
+                        )}
                     </p>
                 </div>
             </div>
@@ -324,10 +328,14 @@ function CertificateCard({
             {certificate.exam && (
                 <p className="gm-chip border-gm-lime-edge text-gm-lime self-start">
                     <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-                    {fill(t("exam.certificate.passed"), {
-                        solved: certificate.exam.solved,
-                        total: certificate.exam.total,
-                    })}
+                    {fill(
+                        t("exam.certificate.passed"),
+                        {
+                            solved: certificate.exam.solved,
+                            total: certificate.exam.total,
+                        },
+                        language,
+                    )}
                 </p>
             )}
 

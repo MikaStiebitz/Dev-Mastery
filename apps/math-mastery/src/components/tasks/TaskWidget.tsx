@@ -1,5 +1,6 @@
 "use client";
 
+import { localDecimal } from "@mastery/i18n/numbers";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 
@@ -8,9 +9,20 @@ import { graphPath, Plane, TONE_COLOR } from "~/components/math/Plane";
 import { Tex } from "~/components/math/Tex";
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import type { ChoiceTask, ExprTask, GraphTask, NumberTask, PointsTask, Pt, SetTask, Task } from "~/content/types";
-import { formatNumber, type Answer, type Grade } from "~/lib/check";
+import {
+    isLocalized,
+    type ChoiceTask,
+    type ExprTask,
+    type GraphTask,
+    type NumberTask,
+    type PointsTask,
+    type Pt,
+    type SetTask,
+    type Task,
+} from "~/content/types";
+import { formatNumber, readCoordinate, type Answer, type Grade } from "~/lib/check";
 import { toLatex, tryParse } from "~/lib/math/expr";
+import { plainTex } from "~/lib/plainTex";
 
 export interface WidgetProps<T extends Task, A extends Answer> {
     task: T;
@@ -73,42 +85,42 @@ function NumberWidget({
     grade,
     onSubmit,
 }: WidgetProps<NumberTask, Extract<Answer, { kind: "number" }>>) {
-    const { t } = useI18n();
+    const { pick, t } = useI18n();
     const exactish = task.fields.some(field => field.form === "exact" || field.form === "any");
     const set = (index: number, value: string) =>
         onChange({ kind: "number", values: answer.values.map((old, at) => (at === index ? value : old)) });
-    const fields = task.fields.map((field, index) => (
-        <MathInput
-            key={index}
-            value={answer.values[index] ?? ""}
-            onChange={value => set(index, value)}
-            label={task.columns ? undefined : field.label}
-            ariaLabel={
-                field.label
-                    ? t("task.field.named", { name: field.label.replace(/\$/g, "") })
-                    : t("task.field", { n: index + 1 })
-            }
-            unit={field.unit}
-            disabled={locked}
-            invalid={grade?.wrongFields?.includes(index)}
-            preview={field.form === "exact" || field.form === "any"}
-            keys={exactish && index === 0}
-            onEnter={onSubmit}
-        />
-    ));
+    const fields = task.fields.map((field, index) => {
+        const label = field.label && isLocalized(field.label) ? pick(field.label) : field.label;
+        return (
+            <MathInput
+                key={index}
+                value={answer.values[index] ?? ""}
+                onChange={value => set(index, value)}
+                label={task.columns ? undefined : label}
+                ariaLabel={label ? t("task.field.named", { name: plainTex(label) }) : t("task.field", { n: index + 1 })}
+                unit={field.unit}
+                disabled={locked}
+                invalid={grade?.wrongFields?.includes(index)}
+                preview={field.form === "exact" || field.form === "any"}
+                keys={exactish && index === 0}
+                wide={Boolean(task.columns)}
+                onEnter={onSubmit}
+            />
+        );
+    });
     if (task.columns) {
         return (
-            <div className="flex items-center gap-3">
+            <div dir="ltr" className="flex gap-3 rtl:justify-end">
                 <span
                     aria-hidden="true"
-                    className="border-gm-ink-dim h-full w-2 self-stretch rounded-s-md border-y-2 border-s-2"
+                    className="border-gm-ink-dim w-2 shrink-0 rounded-s-md border-y-2 border-s-2"
                 />
                 <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${task.columns}, minmax(0, 7rem))` }}>
                     {fields}
                 </div>
                 <span
                     aria-hidden="true"
-                    className="border-gm-ink-dim h-full w-2 self-stretch rounded-e-md border-y-2 border-e-2"
+                    className="border-gm-ink-dim w-2 shrink-0 rounded-e-md border-y-2 border-e-2"
                 />
             </div>
         );
@@ -203,18 +215,15 @@ function PointsWidget({
         else onChange({ kind: "points", points: [...answer.points.slice(1), point] });
     };
     const addTyped = () => {
-        const px = Number(x.replace(",", "."));
-        const py = Number(y.replace(",", "."));
-        if (!Number.isFinite(px) || !Number.isFinite(py) || x.trim() === "" || y.trim() === "") return;
+        const px = readCoordinate(x, snap);
+        const py = readCoordinate(y, snap);
+        if (!Number.isFinite(px) || !Number.isFinite(py)) return;
         toggle([Math.round(px / snap) * snap, Math.round(py / snap) * snap]);
         setX("");
         setY("");
     };
     const tone = grade ? (grade.correct ? "lime" : "coral") : "gold";
-    const show = (value: number) => {
-        const text = formatNumber(value);
-        return language === "de" ? text.replace(".", ",") : text;
-    };
+    const show = (value: number) => localDecimal(formatNumber(value), language);
     return (
         <div className="flex flex-col gap-3">
             <Plane
@@ -229,7 +238,7 @@ function PointsWidget({
                 className="max-h-[min(70dvh,34rem)]"
             />
             <p className="text-gm-ink-dim text-xs">{t("task.points.help", { n: max })}</p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div dir="ltr" className="flex flex-wrap items-center gap-2 rtl:justify-end">
                 {answer.points.map(point => (
                     <button
                         key={`${point[0]},${point[1]}`}
@@ -251,23 +260,25 @@ function PointsWidget({
                         addTyped();
                     }}>
                     <span className="text-gm-ink-soft">{t("task.points.type")}</span>
-                    <input
-                        value={x}
-                        onChange={event => setX(event.target.value)}
-                        aria-label={t("task.points.x")}
-                        placeholder="x"
-                        inputMode="decimal"
-                        className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
-                    />
-                    <span className="text-gm-ink-dim">|</span>
-                    <input
-                        value={y}
-                        onChange={event => setY(event.target.value)}
-                        aria-label={t("task.points.y")}
-                        placeholder="y"
-                        inputMode="decimal"
-                        className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
-                    />
+                    <span dir="ltr" className="flex items-center gap-2">
+                        <input
+                            value={x}
+                            onChange={event => setX(event.target.value)}
+                            aria-label={t("task.points.x")}
+                            placeholder="x"
+                            inputMode="decimal"
+                            className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
+                        />
+                        <span className="text-gm-ink-dim">|</span>
+                        <input
+                            value={y}
+                            onChange={event => setY(event.target.value)}
+                            aria-label={t("task.points.y")}
+                            placeholder="y"
+                            inputMode="decimal"
+                            className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
+                        />
+                    </span>
                     <button type="submit" className="btn-arcade btn-arcade-night btn-arcade-sm">
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         {t("task.points.add")}
@@ -330,23 +341,25 @@ export function SliderGraph({
             <div className="grid gap-3 sm:grid-cols-2">
                 {sliders.map(slider => {
                     const value = values[slider.name] ?? slider.value;
-                    const shown = formatNumber(value);
+                    const shown = localDecimal(formatNumber(value), language);
                     return (
                         <label key={slider.name} className="flex flex-col gap-1">
                             <span className="text-gm-ink-soft flex items-center justify-between text-sm font-semibold">
                                 <Tex tex={slider.name} />
-                                <span className="text-gm-ink tabular-nums">
-                                    {language === "de" ? shown.replace(".", ",") : shown}
+                                <span dir="ltr" className="text-gm-ink tabular-nums">
+                                    {shown}
                                 </span>
                             </span>
                             <input
                                 type="range"
+                                dir="ltr"
                                 min={slider.min}
                                 max={slider.max}
                                 step={slider.step}
                                 value={value}
                                 disabled={disabled}
                                 aria-label={slider.name}
+                                aria-valuetext={shown}
                                 onChange={event =>
                                     onChange({
                                         ...values,
@@ -382,10 +395,13 @@ function simplifyLatex(node: NonNullable<ReturnType<typeof tryParse>>, language:
         .replace(/\+ -/g, "- ")
         .replace(/- -/g, "+ ")
         .replace(/(^|[^\d.}])1 \\cdot /g, "$1")
-        .replace(/(^|[^\d.}])1([a-z(\\])/g, "$1$2");
-    // Zero terms add nothing: (x - 0)^2 + 0 reads as x^2.
+        .replace(/(^|[^\d.}])1(?!\\right)([a-z(\\])/g, "$1$2");
+    // Zero terms add nothing: (x - 0)^2 + 0 reads as x^2. A function keeps its brackets: sin(x).
     for (let pass = 0; pass < 2; pass += 1) {
-        tex = tex.replace(/ [+-] 0(?![\d.{])/g, "").replace(/\\left\(([a-z])\\right\)/g, "$1");
+        tex = tex
+            .replace(/ [+-] 0(?: \\cdot [a-z])?(?![\d.{^]| \\cdot)/g, "")
+            .replace(/(?<!\\[a-z]+)\\left\(([a-z])\\right\)/g, "$1")
+            .replace(/\\left\((\\left\([^()]*\\right\))\\right\)/g, "$1");
     }
     return tex;
 }

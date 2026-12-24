@@ -1,5 +1,6 @@
 "use client";
 
+import { outOf } from "@mastery/i18n/numbers";
 import {
     ArrowLeft,
     ArrowRight,
@@ -63,7 +64,7 @@ function ReadMark({ read, className = "" }: { read: boolean; className?: string 
 
 /** The chapter list in the sidebar: one row per chapter, the open one marked in the gutter. */
 function Toc({ current }: { current: ChapterSlug }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { isRead, count } = useReadTicks();
     return (
         <nav aria-label={t("learn.toc.label")} className="sheet overflow-hidden">
@@ -75,9 +76,7 @@ function Toc({ current }: { current: ChapterSlug }) {
                 </Link>
                 <span className="sheet-title" />
                 <span className="sheet-meta" title={t("learn.toc.read", { read: count, total: CHAPTER_SLUGS.length })}>
-                    <span aria-hidden="true">
-                        {count}/{CHAPTER_SLUGS.length}
-                    </span>
+                    <span aria-hidden="true">{outOf(count, CHAPTER_SLUGS.length, language)}</span>
                     <span className="sr-only">{t("learn.toc.read", { read: count, total: CHAPTER_SLUGS.length })}</span>
                 </span>
             </div>
@@ -95,7 +94,7 @@ function Toc({ current }: { current: ChapterSlug }) {
                                         : "text-gm-ink-soft hover:bg-gm-deep/60 hover:text-gm-ink"
                                 }`}>
                                 <span
-                                    className={`border-gm-line self-stretch border-e pe-2.5 pt-0.5 text-end [font-family:var(--font-code)] text-xs ${active ? "text-gm-cyan" : "text-gm-ink-dim"}`}>
+                                    className={`border-gm-line self-stretch border-e pe-2.5 pt-0.5 text-end [font-family:var(--font-code)] text-xs rtl:text-left ${active ? "text-gm-cyan" : "text-gm-ink-dim"}`}>
                                     {chapterLabel(slug)}
                                 </span>
                                 <span className={`leading-snug ${active ? "font-semibold" : ""}`}>
@@ -136,10 +135,10 @@ function MobileBar({ current }: { current: ChapterSlug }) {
                 )}
                 <details className="group relative min-w-0 flex-1">
                     <summary className="focus-visible:outline-gm-cyan flex h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-lg px-2 text-sm focus-visible:outline-3 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-                        <span className="text-gm-cyan [font-family:var(--font-code)] text-xs">
+                        <span className="text-gm-cyan shrink-0 [font-family:var(--font-code)] text-xs">
                             {chapterLabel(current)}/{String(CHAPTER_SLUGS.length).padStart(2, "0")}
                         </span>
-                        <span className="text-gm-ink truncate font-semibold">
+                        <span className="text-gm-ink line-clamp-2 min-w-0 leading-tight font-semibold">
                             {t(`learn.chapter.${current}.title`)}
                         </span>
                         <ChevronDown
@@ -274,20 +273,22 @@ export function LearnShell({ slug, lede, children }: { slug: ChapterSlug; lede: 
                     </aside>
                     <article className="max-w-[52rem] min-w-0">
                         <header className="mb-12">
-                            <p className="text-gm-ink-dim flex items-center gap-2 [font-family:var(--font-code)] text-sm">
+                            <p className="text-gm-ink-dim flex items-center gap-2 text-sm">
                                 <Icon className="text-gm-cyan h-4 w-4" aria-hidden="true" />
                                 <Link
                                     href="/learn/"
-                                    className="hover:text-gm-ink rounded underline-offset-4 hover:underline">
+                                    className="hover:text-gm-ink rounded [font-family:var(--font-code)] underline-offset-4 hover:underline">
                                     {t("learn.tab")}
                                 </Link>
-                                <span aria-hidden="true">/</span>
-                                <span>{chapterLabel(slug)}</span>
+                                <span className="[font-family:var(--font-code)]" aria-hidden="true">
+                                    /
+                                </span>
+                                <span className="[font-family:var(--font-code)]">{chapterLabel(slug)}</span>
                                 <span className="sr-only">
                                     {t("learn.chapterOf", { number: chapterNumber(slug), total: CHAPTER_SLUGS.length })}
                                 </span>
                             </p>
-                            <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.75rem,5.4vw,3rem)] leading-[1.02] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                            <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.75rem,5.4vw,3rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                                 {t(`learn.chapter.${slug}.title`)}
                             </h1>
                             <p className="text-gm-ink-soft mt-5 max-w-[56ch] text-lg leading-relaxed text-pretty sm:text-xl">

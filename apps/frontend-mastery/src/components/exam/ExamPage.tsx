@@ -120,7 +120,7 @@ interface RunnerProps {
 
 /** One paper: the items one by one, each with its editor and tasks, checked as often as the learner likes. */
 function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps) {
-    const { t, pick } = useI18n();
+    const { t, pick, language, num } = useI18n();
     const [index, setIndex] = useState(0);
     const [drafts, setDrafts] = useState<Record<string, Files>>({});
     const [passed, setPassed] = useState<ReadonlySet<string>>(new Set());
@@ -138,9 +138,10 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
     const total = taskCount(items);
     const done = passed.size;
 
+    // The next item, and the result after the last one, start at the top of the page.
     useEffect(() => {
         window.scrollTo({ top: 0 });
-    }, [index]);
+    }, [index, finished]);
 
     useEffect(() => {
         if (checks === 0) return;
@@ -232,7 +233,7 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
                                       ? "border-gm-lime-edge bg-gm-night text-gm-lime"
                                       : "border-gm-line bg-gm-night text-gm-ink-soft hover:text-gm-ink"
                             }`}>
-                            {position + 1}
+                            {num(position + 1)}
                         </button>
                     );
                 })}
@@ -244,7 +245,7 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
                     <h2 className="font-display text-gm-ink text-2xl">
                         {t("exam.item", { number: index + 1, count: items.length })}: {pick(item.title)}
                     </h2>
-                    <LessonBlocks blocks={item.lesson} pick={pick} />
+                    <LessonBlocks blocks={item.lesson} language={language} />
                     <TaskList tasks={item.tasks} results={results[item.id] ?? {}} />
                 </div>
                 <div className="grid min-w-0 gap-4 lg:sticky lg:top-20">

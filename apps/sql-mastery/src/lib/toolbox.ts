@@ -195,8 +195,8 @@ export function levelKeywords(level: ToolboxLevel): string[] {
     const required = (level.task.requireKeywords ?? []).map(id => findTool(id)?.id).filter(Boolean);
     const text = [
         level.task.solution,
-        ...Object.values(level.goal).flatMap(codeIn),
-        ...Object.values(level.lesson).flatMap(codeIn),
+        // The code in a text is the same in every language, so the two that ship with the page say it all
+        ...[level.goal.en, level.goal.de, level.lesson.en, level.lesson.de].flatMap(codeIn),
     ];
     const ids = new Set<string>([...(required as string[]), ...text.flatMap(keywordsIn)]);
     return [...ids].sort((a, b) => ORDER.get(a)! - ORDER.get(b)!);

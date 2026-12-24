@@ -1,5 +1,6 @@
 "use client";
 
+import { plainValue } from "@mastery/i18n/typing";
 import { Plus, Send, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -16,26 +17,21 @@ const HEADER_NAMES = ["Accept", "Authorization", "Content-Type", "If-Match", "If
 const fieldClass =
     "bg-gm-void border-gm-line text-gm-ink placeholder:text-gm-ink-dim focus-visible:outline-gm-cyan min-h-10 w-full rounded-xl border-2 px-3 font-[family-name:var(--font-code)] text-sm focus-visible:outline-3 focus-visible:outline-offset-2";
 
-/** Rows of name and value, used for query parameters and headers. */
+/** Rows of name and value, used for query parameters and headers. They read left to right, like the text they become. */
 function PairRows({
     rows,
     onChange,
-    nameLabel,
-    valueLabel,
     addLabel,
-    removeLabel,
     suggestions,
     emptyText,
 }: {
     rows: readonly [string, string][];
     onChange: (next: [string, string][]) => void;
-    nameLabel: string;
-    valueLabel: string;
     addLabel: string;
-    removeLabel: string;
     suggestions?: readonly string[];
     emptyText: string;
 }) {
+    const { t } = useI18n();
     const list = useId();
     const edit = (index: number, position: 0 | 1, text: string) => {
         const next = rows.map(row => [...row] as [string, string]);
@@ -55,14 +51,15 @@ function PairRows({
             {rows.map(([name, value], index) => (
                 <div
                     key={index}
+                    dir="ltr"
                     // On a phone the name sits above its value, so neither is cut off; side by side from `sm` up.
                     className="border-gm-line grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b-2 pb-2 last-of-type:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0">
                     <input
                         className={`${fieldClass} col-start-1`}
                         value={name}
                         list={suggestions ? list : undefined}
-                        aria-label={`${nameLabel} ${index + 1}`}
-                        placeholder={nameLabel}
+                        aria-label={t("editor.nameOf", { index: index + 1 })}
+                        placeholder={t("editor.name")}
                         spellCheck={false}
                         autoCapitalize="off"
                         autoComplete="off"
@@ -71,17 +68,17 @@ function PairRows({
                     <input
                         className={`${fieldClass} col-start-1 row-start-2 sm:col-start-2 sm:row-start-1`}
                         value={value}
-                        aria-label={`${valueLabel} ${index + 1}`}
-                        placeholder={valueLabel}
+                        aria-label={t("editor.valueOf", { index: index + 1 })}
+                        placeholder={t("editor.value")}
                         spellCheck={false}
                         autoCapitalize="off"
                         autoComplete="off"
-                        onChange={event => edit(index, 1, event.target.value)}
+                        onChange={event => edit(index, 1, plainValue(event.target))}
                     />
                     <button
                         type="button"
                         onClick={() => onChange(rows.filter((_, other) => other !== index))}
-                        aria-label={`${removeLabel} ${index + 1}`}
+                        aria-label={t("editor.remove", { index: index + 1 })}
                         className="text-gm-ink-dim hover:text-gm-coral focus-visible:outline-gm-cyan col-start-2 row-span-2 row-start-1 grid h-10 w-10 cursor-pointer place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 sm:col-start-3 sm:row-span-1">
                         <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -117,6 +114,7 @@ function RawEditor({ draft, onChange }: { draft: EditorDraft; onChange: (next: E
         <div className="grid gap-2">
             <textarea
                 ref={area}
+                dir="ltr"
                 value={text}
                 spellCheck={false}
                 aria-label={t("editor.tab.raw")}
@@ -151,7 +149,7 @@ export function RequestEditor({
     onSend: () => void;
     onReset?: () => void;
 }) {
-    const { t } = useI18n();
+    const { t, num } = useI18n();
     const [tab, setTab] = useState<EditorTab>("params");
     const methodId = useId();
     const urlId = useId();
@@ -167,18 +165,19 @@ export function RequestEditor({
     };
 
     const tabs = [
-        { id: "params" as const, label: `${t("editor.tab.params")}${pairs.length ? ` (${pairs.length})` : ""}` },
-        { id: "headers" as const, label: `${t("editor.tab.headers")}${draft.headers.length ? ` (${draft.headers.length})` : ""}` },
+        { id: "params" as const, label: `${t("editor.tab.params")}${pairs.length ? ` (${num(pairs.length)})` : ""}` },
+        { id: "headers" as const, label: `${t("editor.tab.headers")}${draft.headers.length ? ` (${num(draft.headers.length)})` : ""}` },
         { id: "body" as const, label: `${t("editor.tab.body")}${hasBody ? " •" : ""}` },
         { id: "raw" as const, label: t("editor.tab.raw") },
     ];
 
     return (
         <section className="gm-panel p-4" aria-label={t("editor.title")}>
-            <div className="flex flex-wrap items-end gap-2">
+            {/* "GET /books" reads left to right in every language, like the address bar of a browser. */}
+            <div dir="ltr" className="flex flex-wrap items-end gap-2">
                 <div className="grid gap-1">
                     <label htmlFor={methodId} className="text-gm-ink-dim text-xs font-bold">
-                        {t("editor.method")}
+                        <bdi>{t("editor.method")}</bdi>
                     </label>
                     <select
                         id={methodId}
@@ -194,7 +193,7 @@ export function RequestEditor({
                 </div>
                 <div className="grid min-w-48 flex-1 gap-1">
                     <label htmlFor={urlId} className="text-gm-ink-dim text-xs font-bold">
-                        {t("editor.url")}
+                        <bdi>{t("editor.url")}</bdi>
                     </label>
                     <input
                         id={urlId}
@@ -221,10 +220,7 @@ export function RequestEditor({
                     <PairRows
                         rows={pairs}
                         onChange={next => onChange(withPairs(draft, next))}
-                        nameLabel={t("editor.name")}
-                        valueLabel={t("editor.value")}
                         addLabel={t("editor.addParam")}
-                        removeLabel={t("editor.remove")}
                         emptyText={t("editor.params.empty")}
                     />
                 )}
@@ -232,10 +228,7 @@ export function RequestEditor({
                     <PairRows
                         rows={draft.headers}
                         onChange={next => onChange({ ...draft, headers: next })}
-                        nameLabel={t("editor.name")}
-                        valueLabel={t("editor.value")}
                         addLabel={t("editor.addHeader")}
-                        removeLabel={t("editor.remove")}
                         suggestions={HEADER_NAMES}
                         emptyText={t("editor.headers.empty")}
                     />
@@ -243,11 +236,12 @@ export function RequestEditor({
                 {tab === "body" && (
                     <div className="grid gap-2">
                         <textarea
+                            dir="ltr"
                             value={draft.body}
                             spellCheck={false}
                             aria-label={t("editor.tab.body")}
                             rows={8}
-                            placeholder={t("editor.body.placeholder")}
+                            placeholder={'{ "title": "..." }'}
                             className={`${fieldClass} resize-y py-2 leading-relaxed`}
                             onChange={event => onChange({ ...draft, body: event.target.value })}
                         />

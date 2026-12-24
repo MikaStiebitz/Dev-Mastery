@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { quizBankProblems } from "@mastery/app/quiz";
+import { usesDecimalComma } from "@mastery/i18n/numbers";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, type Localized } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { formulaParts } from "~/components/level/LessonView";
 import { ALL_LEVELS, COURSES, EXAM_QUESTIONS, type Exercise, type Question } from "~/content";
+import { percentage } from "~/content/l";
+import { ROBOTICS_PLACEMENT_QUIZ } from "~/content/placementQuiz";
+import { codeParts } from "~/lib/code";
 import {
     allOk,
     armChecks,
@@ -18,20 +26,30 @@ import {
 } from "~/lib/exercises";
 import { DEG, E12_VALUES, adcReading, divider, forwardKinematics, jacobian2, ledCircuit, transformPoint, type Vec2 } from "~/lib/robotics";
 
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
+
 import { DRIVE_REFERENCES, armAnswer, circuitAnswer } from "./solutions";
+
+beforeAll(() => loadCatalogs(catalogs));
+
+const CODES = LANGUAGES.map(language => language.code);
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
-/** Every `{ en, de }` pair found anywhere in a value, with where it was found. */
-function localizedTexts(value: unknown, path = "content"): { path: string; en: unknown; de: unknown }[] {
+/** Every text (`l`, `value`, `same`) found anywhere in a value, with where it was found. */
+function localizedTexts(value: unknown, path = "content"): { path: string; text: Localized }[] {
     if (typeof value !== "object" || value === null) return [];
-    const record = value as Record<string, unknown>;
-    if ("en" in record || "de" in record) {
-        if (Object.keys(record).every(key => key === "en" || key === "de")) {
-            return [{ path, en: record.en, de: record.de }];
-        }
+    if ("en" in value || "de" in value) return [{ path, text: value as Localized }];
+    return Object.entries(value).flatMap(([key, inner]) => localizedTexts(inner, `${path}.${key}`));
+}
+
+/** Texts a learner chooses between: none may read like another one, whatever the language. */
+function expectDistinct(texts: readonly Localized[], where: string) {
+    for (const language of CODES) {
+        const shown = texts.map(text => localize(text, language).trim());
+        expect(new Set(shown).size, `${where} in ${language}: ${shown.join(" | ")}`).toBe(texts.length);
     }
-    return Object.entries(record).flatMap(([key, inner]) => localizedTexts(inner, `${path}.${key}`));
 }
 
 function checkQuestion(question: Question, where: string) {
@@ -42,6 +60,10 @@ function checkQuestion(question: Question, where: string) {
     if (question.multiple) expect(right, `${where}: multiple needs 2+ correct`).toBeGreaterThanOrEqual(2);
     else expect(right, `${where}: exactly one correct`).toBe(1);
     expect(right, `${where}: not everything is correct`).toBeLessThan(question.choices.length);
+    expectDistinct(
+        question.choices.map(choice => choice.text),
+        where,
+    );
 }
 
 function checkExercise(exercise: Exercise, where: string) {
@@ -137,12 +159,23 @@ function checkExercise(exercise: Exercise, where: string) {
             expect(new Set(ids).size, where).toBe(ids.length);
             expect(orderCorrect(exercise, ids), where).toBe(true);
             expect(orderCorrect(exercise, shuffled(ids, where)), `${where}: the shuffle is not solved`).toBe(false);
+            expectDistinct(
+                exercise.items.map(item => item.text),
+                where,
+            );
             break;
         }
         case "match": {
             expect(exercise.pairs.length, `${where}: 4 to 6 pairs`).toBeGreaterThanOrEqual(4);
             expect(exercise.pairs.length, `${where}: 4 to 6 pairs`).toBeLessThanOrEqual(6);
-            expect(new Set(exercise.pairs.map(pair => pair.right.en)).size, `${where}: right sides differ`).toBe(exercise.pairs.length);
+            expectDistinct(
+                exercise.pairs.map(pair => pair.left),
+                `${where}: left sides`,
+            );
+            expectDistinct(
+                exercise.pairs.map(pair => pair.right),
+                `${where}: right sides`,
+            );
             expect(matchCorrect(exercise, Object.fromEntries(exercise.pairs.map(pair => [pair.id, pair.id]))), where).toBe(true);
             break;
         }
@@ -156,14 +189,68 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
         expect(course.levels.length).toBeLessThanOrEqual(26);
     });
 
-    it("has de and en for every string, and no untranslated copies of prose", () => {
+    it("has words for every text in every language, and no untranslated copies of prose", () => {
         const texts = localizedTexts(course);
         expect(texts.length).toBeGreaterThan(100);
-        for (const text of texts) {
-            expect(typeof text.en === "string" && text.en.trim().length > 0, `${text.path}.en`).toBe(true);
-            expect(typeof text.de === "string" && text.de.trim().length > 0, `${text.path}.de`).toBe(true);
-            if (typeof text.en === "string" && text.en.length > 60) {
-                expect(text.de, `${text.path}: German is a copy of the English`).not.toBe(text.en);
+        for (const { path, text } of texts) {
+            for (const language of ["en", "de"] as const) expect(text[language].trim(), `${path}.${language}`).not.toBe("");
+            for (const language of CODES) expect(localize(text, language).trim(), `${path} in ${language}`).not.toBe("");
+            if (text.en.length > 60 && !text.same) {
+                expect(text.de, `${path}: German is a copy of the English`).not.toBe(text.en);
+            }
+        }
+    });
+
+    it("writes decimals the way each language does", () => {
+        for (const { path, text } of localizedTexts(course)) {
+            for (const language of CODES) {
+                const shown = localize(text, language).replace(/`[^`]*`/g, "");
+                // Not translated yet: the English text stands in
+                if (language !== "en" && !text.same && shown === text.en.replace(/`[^`]*`/g, "")) continue;
+                if (usesDecimalComma(language)) {
+                    // "250.000" is a quarter of a million there, "0.25" is nothing
+                    expect(shown, `${path} in ${language}`).not.toMatch(/(?<![\d.])(?:0\.\d|\d+\.\d{1,2}(?!\d))/);
+                } else expect(shown, `${path} in ${language}`).not.toMatch(/(?<![\d,])(?:0,\d|\d+,\d{1,2}(?!\d))/);
+            }
+        }
+    });
+
+    it("has no plain string with a decimal number or a percentage: every language writes them its own way", () => {
+        for (const level of course.levels) {
+            const plain: unknown[] =
+                level.kind === "lesson"
+                    ? level.blocks.map(block => (block.type === "formula" ? block.tex : ""))
+                    : level.kind === "exercise" && level.exercise.kind === "numeric"
+                      ? (level.exercise.given ?? []).map(row => row.value)
+                      : [];
+            for (const text of plain) if (typeof text === "string") expect(text, level.id).not.toMatch(/\d[.,]\d|\d\s*%/);
+        }
+    });
+
+    it("keeps formulas and code whole in every language", () => {
+        for (const level of course.levels) {
+            if (level.kind !== "lesson") continue;
+            for (const block of level.blocks) {
+                if (block.type === "formula" && typeof block.tex !== "string") {
+                    const shape = (language: string) =>
+                        formulaParts(localize(block.tex as Localized, language)).map(part =>
+                            part.aligned ? part.text.split("\n").length : part.lines.map(line => line.length),
+                        );
+                    for (const language of CODES) expect(shape(language), `${level.id} in ${language}`).toEqual(shape("en"));
+                }
+                if (block.type !== "code") continue;
+                const comments = block.comments ?? [];
+                // English shows the code as it is written, and no comment with words is left out
+                const parts = codeParts(block.code, comments, "en");
+                expect(parts.map(part => part.text).join(""), level.id).toBe(block.code);
+                expect(parts.filter(part => part.comment).length, level.id).toBe(comments.length);
+                const bare = parts.map(part => (part.comment ? "" : part.text)).join("");
+                for (const [comment] of bare.matchAll(/(?:\/\/|#).*$/gm)) expect(comment, level.id).not.toMatch(/[a-z]{3}/i);
+                for (const language of CODES) {
+                    for (const part of codeParts(block.code, comments, language)) {
+                        if (part.comment) expect(part.text, `${level.id} in ${language}`).not.toMatch(/\n/);
+                    }
+                }
             }
         }
     });
@@ -222,6 +309,32 @@ describe("across the app", () => {
 
     it("has the three courses in teaching order", () => {
         expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro"]);
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(ROBOTICS_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
+    });
+
+    it("writes a point with a semicolon where the comma is the decimal sign", () => {
+        for (const { path, text } of localizedTexts([COURSES, ROBOTICS_PLACEMENT_QUIZ])) {
+            for (const language of CODES.filter(usesDecimalComma)) {
+                const shown = localize(text, language);
+                // Not translated yet: the English text stands in
+                if (!text.same && shown === text.en) continue;
+                expect(shown, `${path} in ${language}`).not.toMatch(/\([−-]?\d+(?:,\d+)?, [−-]?\d/);
+            }
+        }
+    });
+
+    it("writes the percent sign where each language puts it", () => {
+        const shown = (language: string) => localize(percentage("2200 mAh, 80 %"), language);
+        expect(["en", "de", "es", "pt-BR", "tr"].map(shown)).toEqual([
+            "2200 mAh, 80 %",
+            "2200 mAh, 80 %",
+            "2200 mAh, 80 %",
+            "2200 mAh, 80%",
+            "2200 mAh, %80",
+        ]);
     });
 
     it("has a demo in a lesson for every widget the lessons can embed", () => {
