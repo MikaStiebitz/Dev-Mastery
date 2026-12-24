@@ -75,7 +75,9 @@ function Tile({ game, app, screen }: { game: Game; app: AppOverview | undefined;
                 <AppIcon name={game.icon} className="h-6 w-6" />
             </span>
             <span className="flex min-w-0 flex-col gap-1 max-lg:items-center">
-                <span className="font-display max-w-full truncate text-[clamp(0.72rem,3.3vw,1rem)] leading-none lg:max-xl:text-[0.88rem]">
+                <span
+                    lang="en"
+                    className="font-display max-w-full truncate text-[clamp(0.72rem,3.3vw,1rem)] leading-none lg:max-xl:text-[0.88rem]">
                     {shortName(game)}
                 </span>
                 <span className="tile-note text-[0.7rem] leading-none font-semibold tabular-nums">{amount}</span>

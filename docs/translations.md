@@ -1,11 +1,12 @@
 # Translations
 
-Every Mastery app speaks the languages of Git Mastery: English, German, Spanish, Persian, Hindi,
+The hub and every Mastery app speak the languages of Git Mastery: English, German, Spanish, Persian, Hindi,
 Brazilian Portuguese and Turkish (`packages/i18n/src/languages.ts`).
 
 English and German are written by the author, next to the content or in `src/translations`. The other
-five come from **catalogs**: `apps/<app>/src/locales/<language>.json`, downloaded when a visitor first
-needs that language. Git Mastery itself keeps all seven in `src/translations`; the strings of the shared
+five come from **catalogs**: `apps/<app>/src/locales/<language>.json` (the hub: `apps/hub/src/locales`),
+downloaded when a visitor first needs that language. Git Mastery itself keeps all seven in
+`src/translations` (its placement quiz in `src/config/placementQuizTexts.ts`); the strings of the shared
 packages (account dialog, menus, offline notices) have their own catalogs in `packages/i18n/src/locales`.
 
 ## Writing a text

@@ -89,7 +89,7 @@ export function siteJsonLd(): Record<string, unknown> {
                 name: SITE_NAME,
                 alternateName: ["DevMastery"],
                 description: SITE_DESCRIPTION,
-                inLanguage: ["en", "de"],
+                inLanguage: ["en", "de", "es", "fa", "hi", "pt-BR", "tr"],
                 publisher: { "@id": `${home}#organization` },
             },
         ],

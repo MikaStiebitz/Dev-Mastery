@@ -34,6 +34,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAccountDialog } from "~/components/account/AccountDialog";
+import { Fill } from "~/components/Fill";
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES } from "~/lib/games";
 import type { TranslationKey } from "~/translations/en";
@@ -116,20 +117,15 @@ function SectionTitle({ id, kicker, children }: { id: string; kicker?: string; c
     );
 }
 
-/** Turns a `{email}` placeholder (passed in as \u0000) into a link to the support address. */
-function WithEmail({ text }: { text: string }) {
-    const [before, after] = text.split("\u0000");
-    if (after === undefined) return <>{before}</>;
+/** The support address as a link, for the sentences that name it. */
+function SupportMail() {
     return (
-        <>
-            {before}
-            <a
-                href={`mailto:${SUPPORT_EMAIL}`}
-                className="text-gm-cyan underline-offset-4 hover:underline focus-visible:outline-2">
-                {SUPPORT_EMAIL}
-            </a>
-            {after}
-        </>
+        <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            dir="ltr"
+            className="text-gm-cyan underline-offset-4 hover:underline focus-visible:outline-2">
+            {SUPPORT_EMAIL}
+        </a>
     );
 }
 
@@ -153,9 +149,10 @@ function VoiceSample() {
                 {playing ? t("pro.ai.demo.pause") : t("pro.ai.demo.listen")}
             </Button>
             <p className="text-gm-ink-dim min-w-0 flex-1 basis-48 text-xs leading-relaxed">{t("pro.ai.demo.voice")}</p>
+            {/* The voice does not speak Persian: the English sample plays there, and the text says so */}
             <audio
                 ref={audio}
-                src={`/pro/tutor-voice-${language === "de" ? "de" : "en"}.mp3`}
+                src={`/pro/tutor-voice-${language === "fa" ? "en" : language}.mp3`}
                 preload="none"
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
@@ -215,10 +212,6 @@ export function ProPage() {
     }, []);
 
     const apps = GAMES.filter(game => PRO_APPS[game.id] !== undefined);
-    const withEmail = (key: TranslationKey) => t(key, { email: "\u0000" });
-    const [legalBefore, legalMiddle, legalAfter] = t("pro.legal", { terms: "\u0000", privacy: "\u0000" }).split(
-        "\u0000",
-    );
     const backClass =
         "text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded-lg text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-4";
 
@@ -278,15 +271,23 @@ export function ProPage() {
                     </h2>
                     <ProCheckout className="mt-4" onSignIn={() => dialog?.openAccount()} continueHref={back} />
                     <p className="text-gm-ink-dim mt-4 text-xs leading-relaxed">
-                        {legalBefore}
-                        <a href="/pro/bedingungen/" className="text-gm-cyan underline-offset-4 hover:underline">
-                            {t("footer.proTerms")}
-                        </a>
-                        {legalMiddle}
-                        <a href="/datenschutz/" className="text-gm-cyan underline-offset-4 hover:underline">
-                            {t("footer.privacy")}
-                        </a>
-                        {legalAfter}
+                        <Fill
+                            id="pro.legal"
+                            values={{
+                                terms: (
+                                    <a
+                                        href="/pro/bedingungen/"
+                                        className="text-gm-cyan underline-offset-4 hover:underline">
+                                        {t("footer.proTerms")}
+                                    </a>
+                                ),
+                                privacy: (
+                                    <a href="/datenschutz/" className="text-gm-cyan underline-offset-4 hover:underline">
+                                        {t("footer.privacy")}
+                                    </a>
+                                ),
+                            }}
+                        />
                     </p>
                 </section>
             </div>
@@ -410,7 +411,7 @@ export function ProPage() {
                         <div key={q} className="gm-panel p-5">
                             <dt className="text-gm-ink text-sm font-semibold">{t(q)}</dt>
                             <dd className="text-gm-ink-soft mt-1.5 text-sm leading-relaxed">
-                                <WithEmail text={withEmail(a)} />
+                                <Fill id={a} values={{ email: <SupportMail /> }} />
                             </dd>
                         </div>
                     ))}
@@ -438,7 +439,7 @@ export function ProPage() {
             )}
 
             <p className="text-gm-ink-dim mt-8 text-sm">
-                <WithEmail text={withEmail("pro.help")} />
+                <Fill id="pro.help" values={{ email: <SupportMail /> }} />
             </p>
         </div>
     );

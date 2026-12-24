@@ -76,8 +76,8 @@ describe("PageTitle", () => {
     it("is on every page of every app that shares this runtime", () => {
         const apps = path.resolve(__dirname, "../../../apps");
         const pages = globSync("*/src/app/**/{page,not-found}.tsx", { cwd: apps }).filter(
-            // The hub has a table of its own, and Git Mastery keeps its English titles
-            page => !/^(?:hub|git-mastery)\//.test(page.replaceAll("\\", "/")),
+            // Git Mastery keeps its English titles
+            page => !/^git-mastery\//.test(page.replaceAll("\\", "/")),
         );
         expect(pages.length).toBeGreaterThan(80);
         expect(pages.filter(page => !readFileSync(path.join(apps, page), "utf8").includes("<PageTitle"))).toEqual([]);

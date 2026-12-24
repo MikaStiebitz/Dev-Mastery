@@ -2,7 +2,7 @@
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { Address, LEGAL_UPDATED, LegalShell, Mail } from "./LegalShell";
+import { Address, LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail } from "./LegalShell";
 
 /**
  * devmastery.org/datenschutz: one privacy policy for every Dev Mastery app and domain. What it says
@@ -16,7 +16,7 @@ export function PrivacyPage() {
 
 function PrivacyDe() {
     return (
-        <LegalShell title={"Datenschutz\u00ADerklärung"} updated={LEGAL_UPDATED.de}>
+        <LegalShell title={"Datenschutz\u00ADerklärung"} updated={LEGAL_UPDATED_DE}>
             <p>
                 Diese Erklärung gilt für devmastery.org mit allen Apps darunter (zum Beispiel /git, /sql, /python), für
                 gitmastery.me und für sqlmastery.app. Kurz gesagt: Du kannst alles ohne Konto nutzen, dein Fortschritt
@@ -246,7 +246,7 @@ function PrivacyEn() {
     return (
         <LegalShell
             title="Privacy policy"
-            updated={LEGAL_UPDATED.en}
+            updated={LEGAL_UPDATED_EN}
             note="A translation of the German Datenschutzerklärung; the German text is the binding one.">
             <p>
                 This policy covers devmastery.org with every app under it (for example /git, /sql, /python),

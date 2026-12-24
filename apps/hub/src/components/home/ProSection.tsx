@@ -27,7 +27,7 @@ function CoinDoor() {
     const price = useProPrice();
     return (
         <a href="/pro/" className="coin-door group">
-            <span aria-hidden="true" className="coin-slot">
+            <span aria-hidden="true" dir="ltr" className="coin-slot">
                 <span className="coin">
                     <Gem className="h-5 w-5" />
                 </span>
