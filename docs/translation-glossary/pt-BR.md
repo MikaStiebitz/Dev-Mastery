@@ -14,7 +14,8 @@ Base: Git Mastery, then MDN, docs.python.org, Cisco, BNCC. `/` separates paralle
 8. **Code is never translated or inflected**; its article follows the noun you think of: o (comando) `ls`, a (cláusula) `WHERE`, a (função) `len()`. "styled `div`s": "elementos `div` com estilo", not "`divs`".
 9. **Quotes are “…”**, straight only in code; the full stop follows the closing quote, backtick or `$`: Pressione “Restaurar a pasta”. Not: “…a pasta.” A quoted label equals the button's translation.
 10. **Sentence case** in titles; months and languages in lower case. "The Running Total": "O total acumulado", not "O Total…"
-11. **Digits stay**; decimal comma in prose: 3,3 V, not 3.3 V; point in code, versions, addresses. 10.000 linhas, 20%.
+11. **Digits stay**; decimal comma in prose: 3,3 V, not 3.3 V; point in code, versions, addresses, contrast ratios (4.5:1). 10.000 linhas, 20%.
+12. **A count that can be 1 follows a colon.** "{left} levels to go": "Níveis que faltam: {left}", not "Faltam {left} níveis".
 
 Where Git Mastery wavers: branch is (f), team is "time", support is "aceitar" or "ter suporte a", not "suportar".
 
@@ -28,7 +29,7 @@ course / stage / level | curso / etapa / nível | not estágio
 lesson / task / goal | lição / tarefa / objetivo
 final exam / Exams (menu) | prova final / Provas | not exame
 hand in / retake / attempt | entregar / refazer a prova / tentativa
-Passed / Not passed yet | Aprovado / Ainda não passou
+Passed / Not passed yet | Aprovado / Ainda não passou | a test: passou / falhou
 hint, tip / solution | dica / solução
 Check (button) | Conferir
 Right!, Correct / Not quite | Certo!, Correto / Quase
@@ -38,17 +39,24 @@ coins / shop / skin | moedas / loja / skin (f)
 achievement / badge / leaderboard | conquista / selo / ranking
 playground, arcade, quiz, app | = (m)
 cheat sheet / toolbox | colinha / caixa de ferramentas
-progress / score / best / certificate | progresso / pontuação / recorde / certificado
+lab / match exercise / puzzle | laboratório / formar pares / desafio
+placement question / hidden test | pergunta de nivelamento / teste oculto
+progress / score / best / certificate | progresso / pontuação / recorde / certificado | exam: melhor resultado
 start over / try again / play again | recomeçar / tentar de novo / jogar de novo | not novamente
 reset | reiniciar (level, progress); restaurar (data, folder, view); redefinir (password)
-run | Executar (button); in sentences rodar: “rode”
-delete / remove | excluir, apagar / remover | not deletar
+run | Executar (button; SQL: Executar consulta); in sentences rodar: “rode”; a query: executar
+Open anyway, Open early | Abrir mesmo assim
+Submit, Send / Apply / Set by hand | Enviar / Aplicar / Definir manualmente
+slider / target | controle (deslizante) / alvo
+delete / remove | excluir (row, table, account), apagar (file, text, progress) / remover | not deletar
 sign in / sign out | entrar / sair | API lessons: fazer login
 username | nome de usuário
 Home (menu) / preview / search | Início / prévia / buscar
 Get Pro / supporter | Comprar o Pro / apoiador
 click / tap / press | clicar em / tocar em / pressionar
-class / teacher / student | turma / docente / estudante
+class / teacher / student, learner | turma / docente / estudante
+deadline / stuck / failed try | prazo / com dificuldade / tentativa errada
+theme, look / rank | tema / rank (m)
 imprint, legal notice | aviso legal
 Watch out / What to remember | Atenção / Para lembrar
 
@@ -61,6 +69,7 @@ API, branch, flag, issue, release, string, thread, URL | = (f)
 whole number | número inteiro
 loop / loop over | loop (m, not laço) / percorrer
 throw / catch | lançar / capturar
+return / print | devolver (not retornar) / mostrar (not imprimir)
 `{}` / `[]` / `()` | chaves / colchetes / parênteses
 quotes / backtick | aspas / crase
 default | padrão
@@ -77,7 +86,11 @@ statement / clause | instrução / cláusula
 row / column | linha / coluna (not registro, campo)
 database / schema | banco de dados / schema (m)
 join | join (m), fazer um join (not junção)
+join type / excerpt, small slice | tipo de join / recorte
 matching row, partner | linha correspondente, par
+relationship / one to many | relacionamento / um para muitos
+optional / mandatory | opcional / obrigatório
+query builder, builder / table view | construtor de consultas, construtor / painel de tabelas
 primary / foreign / composite key | chave primária / estrangeira / composta
 view, trigger, CTE | = (f)
 commit / roll back | confirmar / desfazer
@@ -113,7 +126,9 @@ request / response | requisição / resposta (not solicitação)
 header / body | cabeçalho / corpo
 method, verb / status code | método / código de status
 endpoint, webhook, payload, backoff | = (m)
-query string | = (f)
+query, query string | = (f)
+Params / Raw (tabs) | Parâmetros / Bruto
+practice server | servidor de treino
 access / refresh token | token de acesso / refresh token
 rate limit / retry | limite de requisições / nova tentativa
 poll | consultar de tempos em tempos (polling)
@@ -140,6 +155,7 @@ line height / letter spacing | altura da linha / espaçamento entre letras
 utility / arbitrary value | classe utilitária / valor arbitrário
 fallback | valor reserva
 dark mode / screen reader | modo escuro / leitor de tela
+CSS battle / par, size to beat | batalha de CSS / meta de tamanho
 
 ## Python
 
@@ -190,6 +206,10 @@ tool call | chamada de ferramenta
 instructions file | arquivo de instruções
 prompt injection / untrusted | injeção de prompt / não confiável
 grader / trial / transcript | avaliador / tentativa / transcrição
+rubric / self-check | critérios / autoavaliação
+preset / bundle generator | preset (m) / gerador de pacotes
+vendor / directory (of tools) | fornecedor / diretório
+“The agent toolbox” (course) | “A caixa de ferramentas do agente”
 least privilege / rights | privilégio mínimo / permissões
 scope creep | aumento de escopo
 brief / hand-over | briefing (m) / passagem de contexto
@@ -216,7 +236,9 @@ mixed number | número misto
 digit / place value | algarismo / valor posicional
 range / spread | amplitude / dispersão
 heads / tails / fair die | cara / coroa / dado honesto
-opposite / adjacent | cateto oposto / adjacente
+throw / outcome | lançamento / resultado
+leg / opposite / adjacent | cateto / cateto oposto / cateto adjacente
+place a point / function plotter | marcar um ponto / plotador de funções
 circle (line / area) | circunferência / círculo
 circumference | comprimento da circunferência
 intercept theorem | teorema de Tales
@@ -235,18 +257,21 @@ PWM, duty cycle, ADC, encoder, setpoint, windup, bias | = (m)
 voltage / current / power | tensão (not voltagem) / corrente / potência
 supply / ground | alimentação / GND (m)
 voltage divider | divisor de tensão
+series resistor / source resistance (R1 ∥ R2) | resistor em série / resistência de saída
 H-bridge / flyback diode | ponte H / diodo de roda livre
-drift | deriva
+coast / brake | girar livre / frear
+drift / integrated gyro rate | deriva / integral do giroscópio
 stall torque / friction | torque de travamento / atrito
 joint / link / gripper | junta / elo / garra
 forward / inverse kinematics | cinemática direta / inversa
 frame / pose | referencial / pose (f)
 open / closed loop | malha aberta / fechada
 gain / plant | ganho / planta
-overshoot | sobressinal
+step response / overshoot | resposta ao degrau / sobressinal
 rise / settling time | tempo de subida / de acomodação
 steady-state error | erro em regime permanente
-wheel base | distância entre as rodas
+wheel base / heading | distância entre as rodas / orientação
+differential drive / drive (verb) | tração diferencial / mover o robô
 
 ## Networking
 
@@ -264,6 +289,8 @@ longest prefix match | prefixo mais longo
 access / trunk port | porta de acesso / porta trunk
 router on a stick | router-on-a-stick (m)
 root bridge / port | bridge raiz (f) / porta raiz
+usable host / address plan | host utilizável / plano de endereços
+port up / down | porta ativa / inativa
 implicit deny | deny implícito
 lease | concessão
 
@@ -289,6 +316,13 @@ right / left | direita, certo, reto (angle) / esquerda; “{n} left”: restam {
 root | raiz; root (user)
 edge | borda (CSS); aresta (solid); extremo (domain)
 class | classe; turma (school)
+open | abrir; em aberto (task, goal); aberta (class)
+review | revisar (level, course); correção (exam)
+note | nota (box); recado (from Mo, a teacher); anotações (my notes)
+path | caminho (file, URL); trajetória (robot)
+switch | switch (network); chave (H-bridge); trocar (verb)
+pattern | padrão; modelo (toolbox)
+chapter | capítulo (Basics); etapa (the course stage)
 
 ## Traps
 
@@ -306,7 +340,7 @@ eventually | mais cedo ou mais tarde (not eventualmente)
 actually | de fato, mesmo (not atualmente)
 assume that | suponha que (not assuma)
 once the course is done | assim que o curso for concluído
-hidden folders (check) | pastas de teste que você não vê
+folders you cannot see, hidden folders (check) | pastas de teste que você não vê
 a plain `>` | um `>` sozinho
 plain CSS | CSS puro
 
@@ -314,8 +348,12 @@ plain CSS | CSS puro
 
 ## Formulas
 
-Copy them: the app turns `$0.75$` into 0,75 and `\gcd` into mdc; `$0,75$` and `\operatorname{sen}` for `\sin` fail the check (prose: seno, tangente). Translate only `\text{…}`: and e, or ou, if se, of de, no solution sem solução, favourable / possible (outcomes) casos favoráveis / possíveis, none nenhum, both ambos, at least one pelo menos um, no head nenhuma cara, payout prêmio, distance distância, remainder resto, sphere esfera, cyl cil.
+Copy them. The app itself writes 0,75 for `$0.75$` and the Portuguese word for `\gcd`, `\operatorname{lcm}`, `\text{opposite}`, `\text{adjacent}`, `\text{hypotenuse}`, `\text{distance}` and `\text{ of }`: leave these in English. `$0,75$` and `\operatorname{sen}` for `\sin` fail the check (prose: seno, tangente).
+
+The words the app puts there come once as short texts with a note ("in the formula …"): mdc, mmc, cateto oposto, cateto adjacente, hipotenusa, distância, de, casos favoráveis, casos possíveis, resto, esfera, cil.
+
+Translate every other word inside `\text{…}` like the sentence around it: favourable / possible casos favoráveis / possíveis, at least one pelo menos um, none nenhum, both ambos, not red não vermelha, no head nenhuma cara, payout prêmio, trace traço.
 
 ## Stays English
 
-Dev Mastery, SQL Mastery and all app names, Pro, Byte Shop; tool names (Tailwind, Claude Code, MCP); commands, keywords, options, file and header names, keys (Enter, Ctrl); all output and errors of terminal, compiler, database and server (`404 Not Found`); names (Ada, PC1).
+Dev Mastery, SQL Mastery and all app names (m: "no SQL Mastery"), Pro (m), Byte Shop (f: "na Byte Shop"); tool names (Tailwind, Claude Code, MCP); commands, keywords, options, file and header names, keys (Enter, Ctrl); all output and errors of terminal, compiler, database and server (`404 Not Found`); names (Ada, PC1).

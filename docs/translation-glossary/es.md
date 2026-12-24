@@ -14,7 +14,7 @@ Neutral Latin American Spanish that reads well in Spain. Git Mastery (GM, `apps/
 8. **Code never changes.** "Open the editor with `nano {file}`" → "Abre el editor con `nano {file}`", not "Haz un nano". Punctuation follows the closing backtick or `$`.
 9. **Quotes: «…»**. Press “Reset the folder” → Pulsa «Reiniciar la carpeta», not "…". A quoted button matches its translation; quotes in code stay.
 10. **Sentence case.** "Next level" → "Siguiente nivel", not "Siguiente Nivel" (GM has both).
-11. **Numbers.** Digits stay digits. In `$…$` leave `2.5` (`2,5` fails the check). In prose write the comma: "0.2 m/s" → "0,2 m/s", "(0.4, 0.2)" → "(0,4; 0,2)". Code, IP addresses, versions, CSS values and 4.5:1 keep the point.
+11. **Numbers.** Digits stay digits. In `$…$` leave `2.5`: the app itself shows 2,5 there, and a typed `2,5` fails the check. In prose write the comma: "0.2 m/s" → "0,2 m/s", "(0.4, 0.2)" → "(0,4; 0,2)"; thousands with a space: 20 000, but 1284. Code, IP addresses, versions, CSS values and contrast ratios (4.5:1) keep the point. The space before % follows the English text.
 12. **Placeholders move.** "Reset {app} progress" → "Reiniciar el progreso de {app}", not "Reiniciar {app} progreso".
 
 ## Interface
@@ -24,7 +24,12 @@ Neutral Latin American Spanish that reads well in Spain. Git Mastery (GM, `apps/
 en|es|note
 -|-|-
 course / level / lesson|curso / nivel / lección
+stage / chapter|etapa / capítulo
+Basics (course, heading)|Fundamentos
+the Beginner course|el curso Principiante
 task / exercise|tarea / ejercicio
+puzzle|reto
+quiz|cuestionario
 goal, objective|objetivo
 hint|pista
 Watch out|Cuidado
@@ -39,33 +44,48 @@ Back to…|Volver a…
 Done|Listo|state: hecho
 Skip|Omitir
 Add|Añadir|not agregar; maths: sumar
-Delete|Eliminar|files: borrar
+Delete / Remove|Eliminar / Quitar|files: borrar
 press (key, button)|pulsar|not presionar
 click / tap / drag|hacer clic / tocar / arrastrar
 locked / unlock|bloqueado / desbloquear
 open (task)|pendiente
-solved|resuelto
+solved|resuelto|tarea: resuelta
 finish, complete (level)|completar
 Passed / Not passed yet|Aprobado / Aún sin aprobar
-Right, Correct|Correcto
+Right, Correct / Wrong|Correcto / Incorrecto
 Not quite|No del todo
+Something went wrong|Algo salió mal|not ha salido
+instant feedback|respuesta al instante
 final exam|examen final
-Hand in|Entregar
+Hand in (exam) / Submit (answer)|Entregar / Enviar
 take / retake the exam|hacer / repetir el examen
+grade, grading|evaluar, evaluación|not calificar
+pass mark|nota mínima
+Review (exam / course)|Revisión / Repasar
 Time left|Tiempo restante
 score|puntuación|not puntaje
+best (score)|récord|exam: mejor resultado
 streak|racha|not in GM
 achievement|logro
 earned|conseguido
+badge|insignia
 leaderboard|clasificación
 rank (title) / place|rango / puesto
-Playground, Arcade|=|m.
+Playground, Arcade|=|m.: en el Playground
+free sandbox, playground (in a text)|espacio libre
 cheat sheet|hoja de referencia|GM home: Guía rápida
 Sign in / Sign out|Iniciar / Cerrar sesión|not loguearse
 username / password|nombre de usuario / contraseña
-app|=|f.; not aplicación
+email|correo|label: Correo electrónico
+teacher / student, learner|docente / estudiante|not profesor, alumno
+join / joining (a class)|unirse / inscripción
+due, deadline|fecha límite
+settings|ajustes|network, files: configuración
+app|=|f. (Git Mastery está guardada); not aplicación
+every Mastery app|todas las apps de Mastery
 offline|sin conexión
-skin|aspecto
+skin / colour scheme|aspecto / esquema de colores
+News|Novedades
 one-time purchase|pago único
 supporter|patrocinador
 Beginner / Advanced / Pro|Principiante / Avanzado / Pro|not Profesional
@@ -90,6 +110,11 @@ argument / parameter|argumento / parámetro
 default|predeterminado
 bug|=|m.
 test|prueba|the tests pass: las pruebas pasan
+passed / failed (test)|superada / fallida|exam: aprobado
+helper (function)|función auxiliar
+computer|computadora|not ordenador (GM)
+cost|costo|not coste
+deploy|desplegar, despliegue
 library|biblioteca|not librería
 support|admitir|not soportar
 fix|corregir, corrección
@@ -125,6 +150,8 @@ transaction|transacción
 schema|esquema
 query builder|constructor de consultas
 stock|existencias
+crow's foot|pata de gallo
+the Byte Shop|Byte Shop|no article
 
 ## Terminal
 
@@ -179,6 +206,8 @@ retry|reintentar, reintento
 preflight|solicitud preflight
 cross-origin|de origen cruzado
 webhook|=|m.
+delivery (webhook)|entrega
+raw|en bruto
 loan / borrow a book|préstamo / tomar prestado
 flaky|inestable
 
@@ -288,11 +317,24 @@ sandbox / worktree|=|m.
 preset / bundle|preajuste / paquete
 trigger (a skill)|activar
 root cause|causa raíz
+subagent / transcript|subagente / transcripción
+rubric / model answer|criterios / respuesta modelo
+issue / issue tracker|incidencia / gestor de incidencias
+leak (data)|filtrar
+The agent toolbox (course)|La caja de herramientas del agente
 
 ## Maths
 
 en|es|note
 -|-|-
+expression, term (3x + 2)|expresión
+term (one summand)|término|like terms: términos semejantes
+graph (of a function)|gráfica|f.; not gráfico
+zero (of a function)|cero|raíz = root (√)
+coordinate plane|plano cartesiano
+plotter / slider|graficador / control deslizante
+heads / tails|cara / cruz
+grade 5 / upper school|5.º grado / bachillerato
 slope|pendiente
 y-intercept|ordenada al origen|Spain: en el origen
 vertex / vertex form|vértice / forma canónica
@@ -352,8 +394,14 @@ loop|lazo|closed: cerrado
 setpoint|=|m.
 overshoot|sobreimpulso
 rise / settling time|tiempo de subida / de establecimiento
-steady-state error|error en estado estacionario
+steady-state error|error estacionario|not en estado estacionario
+step response / plant|respuesta al escalón / planta
 tune|ajustar
+encoder, pull-up, windup|=|m.
+differential drive|tracción diferencial
+heading|orientación
+segment (of a path)|tramo
+coast (motor)|girar por inercia
 
 ## Networking
 
@@ -362,7 +410,11 @@ en|es|note
 router / switch / host|=|m.
 PC|=|f.
 default gateway|gateway predeterminado
-subnet / subnetting|subred / división en subredes
+subnet / subnetting|subred / división en subredes|title: Subredes
+routing / switching|enrutamiento / switching (m.)
+next hop|siguiente salto
+lab|laboratorio
+up / down (port, cable)|activo / caído
 wildcard mask|máscara wildcard
 broadcast|=|m.
 frame / packet|trama / paquete
@@ -385,7 +437,7 @@ handshake|=|m.
 
 en|es
 -|-
-by doing|practicando
+by doing, hands-on|practicando
 Worth knowing by heart.|Conviene saberlo de memoria.
 Take it again|Repetir el examen
 Nothing matches.|No hay resultados.
@@ -422,15 +474,22 @@ gain|ganancia; ganar
 power|potencia; alimentación (supply)
 step|paso; escalón (control input)
 right|correcto; derecha; recto (angle)
+open|pendiente (task); abierta (joining a class); abrir
+On / Off|activado / desactivado; agrees with its noun: pistas desactivadas
+language|idioma (English, Spanish); lenguaje (Rust, CSS)
+print|mostrar (terminal); imprimir (Python, Rust, paper)
+gap|hueco (exercise); separación (CSS)
 table, value, address, hop|tabla, valor, dirección, salto
 
 <!-- prettier-ignore-end -->
 
 ## Words in formulas
 
-In a formula translate only the words in `\text{…}`: and → y, or → o, if → si, of → de, otherwise → en otro caso, no solution → sin solución, both → ambos, none → ninguno, at least one → al menos uno, favourable / possible → favorables / posibles, distance → distancia.
+Leave `\gcd`, `\operatorname{lcm}`, `\text{opposite}`, `\text{adjacent}`, `\text{hypotenuse}`, `\text{distance}` and `\text{ of }` as in the English formula: the app puts the Spanish word there, as it writes the decimal comma. Each of these words is also a text of its own: gcd → MCD, lcm → mcm, opposite → cateto opuesto, adjacent → cateto adyacente, hypotenuse → hipotenusa, distance → distancia, of → de, remainder → resto.
 
-`\gcd` and `\operatorname{lcm}` stay (the check rejects a changed `\gcd`); prose says MCD, mcm. `\sin` stays; prose says seno.
+Translate every other word in `\text{…}`, with the word of the sentence around it: and → y, or → o, if → si, otherwise → en otro caso, no solution → sin solución, both → ambos, none → ninguno, at least one → al menos uno, favourable / possible → favorables / posibles.
+
+`\sin`, `\tan`, `\ln` and `\lim` stay. Prose says seno, MCD, mcm.
 
 ## Always English
 

@@ -12,9 +12,10 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 4. **Goals already met end in -dı.** “The year is 1970” → Yıl 1970 oldu. ✗ Yıl 1970'dir.
 5. **Code takes a noun, the noun takes the suffix.** “with a single `rm`” → tek bir `rm` komutuyla. ✗ tek bir `rm`'le.
 6. **So do `{name}` and ⟦0⟧**; their vowels are unknown. “Start with {course}” → {course} kursuyla başla. ✗ {course}'le.
-7. **English words take an apostrophe, by sound**: commit'i, router'lar, API'yi, URL'yi, SQL'i, JSON'u. Words that are also
-   Turkish do not: portu, modeli. ✗ commiti, port'u.
-8. **Numbers**: no plural after them (3 görev ✗ 3 görevler); 2,5 in prose; “{percent}%” → %{percent}; 5. sınıf.
+7. **English words take an apostrophe, by sound**: commit'i, router'lar, API'yi, URL'yi, SQL'i, JSON'u, Python'u, Rust'ı.
+   Words that are also Turkish do not: portu, modeli. ✗ commiti, port'u.
+8. **Numbers**: no plural after them (3 görev ✗ 3 görevler); 2,5 in prose, but contrast 4.5:1; “{percent}%” →
+   %{percent}; 5. sınıf.
 9. **Quotes “…”, inside them ‘…’; Turkish button labels.** “Press **Send**.” → **Gönder** düğmesine bas. ✗ "Send"e bas.
 10. **Full stop after the closing backtick or `$`**: Şunu yaz: `ls -l`. ✗ `ls -l.` No dash as a comma (GM's “ — ”).
 11. **Calm praise.** “Correct!” → Doğru! ✗ Harikasın!!! No added “!” or emoji.
@@ -40,7 +41,9 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |Reset, Start over|Sıfırla, Baştan başla||
 |Try again|Tekrar dene||
 |Replay|Tekrar oyna||
-|Review|Tekrar et|code: inceleme|
+|Review|Tekrar et|after an exam: Değerlendirme; code: inceleme|
+|to finish (a level, course)|bitirmek|SQL app: tamamlamak|
+|exercise, practice|alıştırma, pratik||
 |Continue, Skip|Devam et, Atla||
 |Next, Previous, Up next|Sonraki, Önceki, Sıradaki||
 |Send, Submit|Gönder||
@@ -48,6 +51,10 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |Retake, Take it again|Yeniden gir||
 |Passed|Geçtin|chip: Geçildi|
 |Not passed yet|Henüz geçemedin||
+|pass mark|geçme notu||
+|test: passed, failed|geçildi, geçilemedi||
+|failed try|başarısız deneme||
+|exam item, its tasks|soru, görevler|Frontend exam|
 |Solved, Done|Çözüldü, Tamamlandı|button: Tamam|
 |Correct, Wrong|Doğru, Yanlış||
 |your answer|cevabın|server: yanıt|
@@ -77,6 +84,13 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |supporter|destekçi||
 |Imprint|Yasal bilgiler||
 |button, tab|düğme, sekme|not buton|
+|slider, footer|kaydırıcı, sayfa altı||
+|lab|laboratuvar||
+|Tip (box)|Püf noktası|İpucu is the hint|
+|deadline|son tarih||
+|at most, at least|en fazla, en az|not en çok|
+|simulated|simüle edilmiş|“is simulated”: simülasyondur|
+|AI, AI tutor|yapay zekâ, yapay zekâ eğitmeni|with â|
 
 ## Programming
 
@@ -97,6 +111,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |input, output, print|girdi, çıktı, yazdırmak|
 |error, bug|hata|
 |run time|çalışma zamanı|
+|compiler, syntax|derleyici, söz dizimi|
+|keyword, condition|anahtar kelime, koşul|
 |() [] {} <>|parantez; köşeli, süslü, açılı|
 |branch, commit, merge, diff, repository|English, not GM's “dal”, “depo”|
 
@@ -120,7 +136,13 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |index|indeks, never dizin|
 |view, transaction|English|
 |wildcard|joker karakter|
+|LIKE pattern, syntax pattern|desen, kalıp|
+|clause, schema|cümlecik, şema|
+|data type, join type|veri tipi, JOIN türü|
+|entity, cardinality|varlık, kardinalite|
+|one to many, many to many|bire çok, çoka çok|
 |crow's foot|kaz ayağı|
+|query builder|sorgu oluşturucu|
 
 ## Terminal
 
@@ -141,6 +163,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |process, signal|süreç, sinyal|
 |pattern, regex|desen, düzenli ifade|
 |recursively|alt dizinlerle birlikte|
+|globbing|joker karakterler|
+|hidden file, folders you cannot see|gizli dosya, görmediğin klasörler|
 
 ## HTTP and APIs
 
@@ -161,6 +185,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |origin, preflight|English|
 |to poll|düzenli aralıklarla sormak|
 |loan|ödünç kaydı|
+|flaky|kararsız|
+|practice server|alıştırma sunucusu|
 
 ## CSS
 
@@ -184,6 +210,9 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |screen reader|ekran okuyucu|
 |to centre, to wrap|ortalamak, alt satıra geçmek|
 |utility class|utility sınıfı|
+|component|bileşen|
+|CSS battle, par|CSS düellosu, boyut sınırı|
+|contrast: pass, fail|yeterli, yetersiz|
 
 ## Python
 
@@ -249,6 +278,11 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |scope creep|kapsamın büyümesi|
 |production|canlı ortam|
 |directory (of tools)|katalog|
+|orchestration|orkestrasyon|
+|presets, bundle generator|hazır dosyalar, paket oluşturucu|
+|rubric|ölçütler|
+|Spot the risk|Riski bul|
+|The agent toolbox (course)|Ajan araç kutusu|
 
 ## Maths (school books of the MEB)
 
@@ -271,6 +305,11 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |exponent, base, power|üs, taban, kuvvet|
 |digit, place value|rakam, basamak değeri|
 |decimal place|ondalık basamak|
+|decimal, decimal point|ondalık sayı, virgül|
+|like terms|benzer terimler|
+|calculus|türev ve integral|
+|linear|doğrusal; but lineer cebir|
+|heads, tails|tura, yazı|
 |(inversely) proportional|doğru (ters) orantılı|
 |mean, median|aritmetik ortalama, ortanca|
 |mode, range|tepe değer, açıklık|
@@ -311,9 +350,15 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |setpoint, target|referans, hedef|
 |overshoot|aşım|
 |rise, settling time|yükselme, yerleşme zamanı|
-|steady-state error|sürekli hal hatası|
+|steady-state error|sürekli hâl hatası|
 |windup|integral yığılması|
 |step response|basamak yanıtı|
+|plant|sistem|
+|drift, estimate|kayma, tahmin|
+|switch: on, off|iletimde, kesimde; not açık, kapalı|
+|to turn forward, backward|ileri, geri yönde dönmek|
+|world, tool frame|dünya, takım koordinat sistemi|
+|out of reach|erişim alanı dışında|
 
 ## Networking
 
@@ -336,6 +381,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |administrative distance|yönetimsel uzaklık|
 |privileged, config mode|ayrıcalıklı, yapılandırma modu|
 |layer 2|2. katman|
+|binary, decimal (system)|ikilik, onluk|
+|port: up, down, blocked|çalışıyor (up), çalışmıyor (down), bloke|
 |OSI 7–1|Uygulama, Sunum, Oturum, Taşıma, Ağ, Veri bağlantısı, Fiziksel|
 
 ## One word, several meanings
@@ -362,6 +409,9 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |link|bağlantı; robot: uzuv|
 |draw|çizmek; exam tasks: seçmek|
 |drop|rows, packets: atmak; Rust: drop etmek|
+|term|whole expression ($3x + 2$): ifade; in a sum, PID: terim|
+|switch|network: switch; circuit: anahtar|
+|open|açık; state of a task: henüz çözülmedi|
 
 ## Traps
 
@@ -387,12 +437,14 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 
 ## Formulas
 
-- Leave `$…$` as it is, also `0.5`, `\gcd` and `[0, 2]`: the app sets the decimal comma and the names. Only words in
-  `\text{}` are yours.
-- These words: and **ve**, or **veya**, if **ise**, no solution **çözüm yok**, none **hiçbiri**, both **ikisi de**, at least
-  one **en az bir**, favourable, possible outcomes **istenen, tüm durumlar**, of **·**, remainder **kalan**, opposite
-  **karşı**, adjacent **komşu**, distance **uzaklık**.
-- gcd **EBOB**, lcm **EKOK** (EBOB'u, EKOK'u).
+- Leave `$…$` as it is. The app itself writes the decimal comma (`0.5`, `[0, 2]` stay) and the Turkish names for `\gcd`,
+  `\operatorname{lcm}`, `\text{opposite}`, `\text{adjacent}`, `\text{hypotenuse}`, `\text{distance}`, `\text{ of }`: keep
+  these in English inside a formula.
+- Their names are texts of their own (“in the formula …”): gcd **EBOB**, lcm **EKOK**, opposite **karşı**, adjacent
+  **komşu**, hypotenuse **hipotenüs**, distance **uzaklık**, of **·**, remainder **kalan**. Prose: EBOB'u, EKOK'u.
+- Every other word in `\text{…}` is yours (units stay): and **ve**, or **veya**, if **ise**, no solution **çözüm yok**, none
+  **hiçbiri**, both **ikisi de**, at least one **en az bir**, no head **hiç tura yok**, favourable, possible (outcomes)
+  **istenen, tüm durumlar**.
 
 ## Stays English
 

@@ -4,16 +4,16 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 
 ## Voice
 
-1. **Always شما** with polite verbs, also where Git Mastery says تو. Good: رمز عبور خود را وارد کنید. Bad: رمزت را وارد کن.
+1. **Always شما** with polite verbs, also where Git Mastery says تو. Good: رمز عبور خود را وارد کنید. Bad: رمزت را وارد کن. Only prompts to an AI agent say تست را درست کن.
 2. **Buttons and titles are nouns**, instructions are imperatives. "Start the exam": شروع آزمون. Bad: آزمون را شروع کنید.
-3. **Short sentences, no calques.** "The prompt tells you where you are": پرامپت نشان می‌دهد کجا هستید. Bad: پرامپت به شما می‌گوید که شما کجا هستید.
-4. **Plain verbs**, no می‌باشد، می‌گردد، توسط. "`c` is dropped at the end of its block": `c` در پایان بلوکش آزاد می‌شود. Bad: رها می‌گردد.
+3. **Short sentences, no calques.** "The prompt tells you where you are": پرامپت نشان می‌دهد کجا هستید. Bad: پرامپت به شما می‌گوید که …
+4. **Plain verbs**, no می‌باشد، می‌گردد، توسط. "`c` is dropped at the end of its block": `c` در پایان بلوکش آزاد می‌شود.
 5. **Loanwords**: Persian letters where the spelling is settled (سرور، کامیت), else Latin, lower case even at the start. ها joins Latin directly, ezafe is not written: pull requestها. Bad: pull requests. A lesson's new term shows the English once: کلید خارجی (foreign key).
 6. **No ending on code**, put a noun before it: ستون `price`. Bad: `price`ها. Punctuation goes outside the backticks. Keep every `**`.
-7. **«…»** for labels and speech. Press “Reset the folder”: «بازنشانی پوشه» را بزنید. Bad: "Reset the folder" را بزنید.
-8. **Digits**: counts Persian, technical values Latin: ۳ مرحله، ۶۰٪، `{percent}٪`; پورت 443، 0.5. Bad: پورت ۴۴۳.
-9. **Bare maths and units** (−3، 5 V، 2 · 3 = 6) are written as they are: `npm run i18n -- apply` sets the invisible marks that keep them from flipping. Never type such marks (U+2066 … U+2069) yourself.
-10. **Spelling**: می‌شود، همهٔ, plural always ها. Good: همهٔ دستورها. Bad: همه‌ی دستورات، سطوح، مخازن.
+7. **«…»** for labels and speech. Press “Reset the folder”: «بازنشانی پوشه» را بزنید.
+8. **Digits**: counts Persian, technical values Latin: ۳ مرحله، ۶۰٪، `{percent}٪`; پورت 443، 0.5 (always a point), contrast 4.5:1, robotics 90%. Bad: پورت ۴۴۳.
+9. **Bare maths and units** (−3، 5 V، 2 · 3 = 6) are written as they are: the page sets invisible marks against flipping when it shows a text. Never type them (U+2066 … U+2069), `npm run i18n -- apply` takes them out. A console line starts with a Persian word. The page is mirrored, so name no side of it (first list: فهرست اول); drawings, previews and code are not.
+10. **Spelling**: می‌شود، همهٔ, plural always ها (people also ان: دانش‌آموزان). Good: همهٔ دستورها. Bad: همه‌ی دستورات، سطوح، مخازن.
 11. **Calm**: one "!" and only where English has it; no emoji, no "—" (use ، ؛ :). "Correct!": درست! Bad: آفرین!! عالی!
 
 <!-- prettier-ignore-start -->
@@ -40,14 +40,12 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |not quite|کاملاً درست نیست|
 |passed / not yet|قبول شدید / هنوز قبول نشده‌اید|
 |score, points / XP|امتیاز / XP|
-|star / coin|ستاره / سکه|
 |streak|روزهای پیاپی|
 |achievement / badge|دستاورد / نشان|
 |certificate|گواهینامه, not گواهی|
 |locked / unlocked|قفل / باز شد|
 |solved / done|حل شد / انجام شد|
 |continue / skip / back|ادامه / رد کردن / بازگشت|
-|cancel|لغو|
 |share / search|اشتراک‌گذاری / جست‌وجو|
 |account / password|حساب کاربری / رمز عبور|
 |sign in / out|ورود / خروج|
@@ -56,8 +54,22 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |playground|محوطهٔ بازی|
 |cheat sheet|**تقلب‌نامه**, not راهنمای تقلب|
 |match / order (exercise)|وصل کردن / مرتب کردن|
-|click, tap, press / drag|بزنید / بکشید|
+|click, tap / drag|بزنید, a place: روی … بزنید / با کشیدن جابه‌جا کنید (بکشید alone: draw)|
 |got it / watch out|متوجه شدم / حواستان باشد|
+|note: callout / written|توجه / یادداشت|
+|step / step by step|گام / گام‌به‌گام|
+|attempt / stuck|تلاش / گیر کرده|
+|pass mark / deadline|حد قبولی / مهلت|
+|best score / round|رکورد / دور|
+|leaderboard / rank|**جدول امتیازها** / رتبه|
+|learner, student / teacher|دانش‌آموز / معلم|
+|hidden|پنهان|
+|character (text)|نویسه|
+|editor / slider / lab|ویرایشگر / لغزنده / آزمایشگاه|
+|preset / most used|فایل آماده / پرکاربرد|
+|theme / skin|تم / پوسته|
+|supporter / AI tutor|حامی / مربی هوش مصنوعی|
+|hub / profile|هاب / پروفایل|
 
 ## Programming
 
@@ -82,11 +94,15 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |en|fa|
 |-|-|
 |row / query / subquery|ردیف (matrix row: سطر) / کوئری / زیرکوئری|
+|database / query builder|پایگاه داده / کوئری‌ساز|
+|clause / condition|بند / شرط|
+|relationship / cardinality|رابطه / کاردینالیتی|
+|entity / crow's foot|موجودیت / پای کلاغ|
+|optional / mandatory / unique|اختیاری / الزامی / یکتا|
+|running total|جمع انباشته|
 |primary / foreign / composite key|کلید اصلی / خارجی / مرکب|
 |constraint / alias|محدودیت / نام مستعار|
 |aggregate / window function|تابع تجمعی / پنجره‌ای|
-|group / sort|گروه‌بندی / مرتب‌سازی|
-|ascending / descending|صعودی / نزولی|
 |index / view / trigger|ایندکس / ویو / تریگر|
 |transaction / schema|تراکنش / اسکیما|
 |one-to-many / junction table|یک‌به‌چند / جدول واسط|
@@ -110,7 +126,6 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |process / background|فرایند / پس‌زمینه|
 |kill a process|بستن, never کشتن|
 |exit status|کد خروج|
-|environment variable|متغیر محیطی|
 |regex / wildcard|عبارت منظم / وایلدکارد|
 
 ## HTTP and APIs
@@ -120,8 +135,7 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |request / response|درخواست / پاسخ|
 |header / body|هدر / بدنه|
 |endpoint / resource|اندپوینت / منبع|
-|status code|کد وضعیت|
-|query parameter|پارامتر کوئری|
+|query parameter / status code|پارامتر کوئری / کد وضعیت|
 |authentication / authorization|احراز هویت / بررسی مجوز|
 |cache / redirect|کش / ریدایرکت|
 |rate limit / retry|سقف درخواست / تلاش دوباره|
@@ -144,9 +158,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |responsive|واکنش‌گرا|
 |state / transition|حالت / ترنزیشن|
 |fully opaque|کاملاً مات|
-|dark mode|حالت تاریک|
-|screen reader|صفحه‌خوان|
-|CSS battle|نبرد CSS|
+|component|کامپوننت|
+|accessibility / screen reader|دسترس‌پذیری / صفحه‌خوان|
+|CSS battle / match % / par|نبرد CSS / تطابق / سقف|
 |Latin|flexbox، grid، cascade، specificity (وزن سلکتور)، viewport، breakpoint، media query، hover، focus|
 
 ## Python
@@ -156,8 +170,7 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |list / dict / tuple / set|لیست / دیکشنری / تاپل / مجموعه|
 |instance / attribute|نمونه / ویژگی|
 |subclass / override|زیرکلاس / بازنویسی|
-|exception|استثنا|
-|raises `X`|خطای `X` می‌دهد|
+|exception / raises `X`|استثنا / خطای `X` می‌دهد|
 |mutable / immutable|تغییرپذیر / تغییرناپذیر|
 |slice / unpack|برش / باز کردن|
 |iterable / iterator|پیمایش‌پذیر / پیمایشگر|
@@ -187,7 +200,6 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |-|-|
 |agent / subagent|ایجنت / ساب‌ایجنت|
 |agentic coding|کدنویسی با ایجنت|
-|language model|مدل زبانی|
 |prompt injection|تزریق پرامپت|
 |context window|پنجرهٔ کانتکست|
 |token / hallucination|توکن / توهم|
@@ -195,7 +207,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |instructions|دستورالعمل|
 |chat / session|چت / نشست|
 |permission / approve|مجوز / تأیید کردن|
-|review / evidence|بازبینی / شواهد|
+|evidence / transcript|شواهد / رونوشت|
+|workflow|روال کار|
+|validator / criteria, rubric|اعتبارسنج / معیارها|
 |sandbox / plugin|سندباکس / افزونه|
 |secret|اطلاعات محرمانه|
 |untrusted|نامطمئن|
@@ -206,7 +220,6 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |en|fa|
 |-|-|
 |numerator / denominator|صورت / مخرج|
-|common denominator|مخرج مشترک|
 |mixed number / decimal|عدد مخلوط / اعشاری|
 |simplify, cancel|ساده کردن|
 |factor: divisor / in a product|شمارنده / عامل|
@@ -215,7 +228,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |gcd / lcm|ب.م.م / ک.م.م|
 |power / exponent|توان / نما|
 |reciprocal / opposite number|معکوس / قرینه|
-|term / coefficient|جمله / ضریب|
+|expression / term (summand)|عبارت / جمله|
+|like terms / coefficient|جمله‌های متشابه / ضریب|
+|square root / √ sign|ریشهٔ دوم / رادیکال|
 |solution / no solution|جواب / جواب ندارد|
 |infinitely many|بی‌شمار جواب|
 |slope / y-intercept|شیب / عرض از مبدأ|
@@ -227,7 +242,12 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |expected value / event|امید ریاضی / پیشامد|
 |tangent: line / tan|خط مماس / تانژانت|
 |hypotenuse / opposite / adjacent|وتر / ضلع مقابل / مجاور|
+|leg (right triangle)|ضلع قائمه, not ساق|
+|calculus / rate of change|حسابان / آهنگ تغییر|
 |antiderivative / chain rule|تابع اولیه / قاعدهٔ زنجیری|
+|amplitude / period|دامنهٔ نوسان / دورهٔ تناوب|
+|eigenvalue / trace|مقدار ویژه / اثر|
+|coordinate plane / grade 5|صفحهٔ مختصات / پایهٔ پنجم|
 
 ## Robotics, electronics, control
 
@@ -235,19 +255,25 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |-|-|
 |resistor, resistance|مقاومت|
 |supply / ground|تغذیه / زمین (GND)|
-|short circuit|اتصال کوتاه|
 |voltage divider / pull-up|مقسم ولتاژ / مقاومت پول‌آپ|
 |duty cycle / H-bridge|چرخهٔ کاری / پل H|
-|pin / coil|پایه / سیم‌پیچ|
+|pin / coil / switch|پایه / سیم‌پیچ / کلید|
 |torque / gearbox|گشتاور / گیربکس|
 |joint / link / gripper|مفصل / رابط / گریپر|
 |forward / inverse kinematics|سینماتیک مستقیم / معکوس|
 |pose|موقعیت و جهت|
 |singularity|تکینگی|
-|setpoint|نقطهٔ تنظیم|
+|differential drive|ربات دیفرانسیلی|
+|controller / sensor|کنترلر / سنسور|
+|setpoint / plant|نقطهٔ تنظیم / سیستم تحت کنترل|
+|step response|پاسخ پله|
+|rise / settling time|زمان خیز / نشست|
 |overshoot / windup|فراجهش / انباشت انتگرال|
 |steady-state error|خطای حالت ماندگار|
-|drift|رانش|
+|complementary filter|فیلتر مکمل|
+|drift / tilt|رانش / کج‌شدگی|
+|resolution (ADC)|دقت تفکیک|
+|coast (motor)|خلاص بودن|
 
 ## Networking
 
@@ -255,9 +281,10 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |-|-|
 |address / host|آدرس / هاست|
 |router / switch|روتر / سوییچ|
-|packet|بسته|
 |port / interface|پورت / اینترفیس|
 |gateway / prefix|گیت‌وی / پیشوند|
+|binary / decimal|دودویی / دهدهی|
+|subnetting / address plan|زیرشبکه‌بندی / طرح آدرس‌دهی|
 |subnet mask|ماسک زیرشبکه|
 |wildcard mask|وایلدکارد ماسک|
 |broadcast|برودکست|
@@ -279,7 +306,11 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |mean|average میانگین, verb یعنی|
 |branch|code شاخه, office شعبه|
 |field|form, JSON فیلد, magnetic میدان|
-|match|condition برقرار بودن, pattern تطابق|
+|match|condition برقرار بودن, pattern تطابق, join partner جفت|
+|open|file, joining باز, task هنوز حل نشده|
+|review|code بازبینی, repeat مرور|
+|rule|exam, class قانون, CSS, project, ACL, maths قاعده|
+|plan|agent طرح, class برنامه|
 |frame|network فریم, robot چارچوب مختصات|
 |current|electric جریان, else فعلی|
 |gain|control بهره, else به دست آوردن|
@@ -293,6 +324,7 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 
 |English|right (not)|
 |-|-|
+|not every command is safe|هر دستوری امن نیست (همهٔ دستورها امن نیستند)|
 |by hand|دستی (با دست)|
 |comes for free|خودبه‌خود (رایگان)|
 |free space|فضای خالی (رایگان)|
@@ -313,8 +345,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 
 ## Formulas
 
-- Numbers, `2.5`, `(2, 5)`, `\sin`, `\tan`, `\ln`, `\text{cm}` stay. So do `\gcd` (the check refuses a change) and `\operatorname{lcm}`; prose says ب.م.م and ک.م.م.
-- Translate `\text{…}`: and و, or یا, if اگر, no solution جواب ندارد, both هر دو, none هیچ‌کدام, at least one دست‌کم یکی, favourable حالت‌های مطلوب, possible همهٔ حالت‌ها, distance فاصله.
+- Copy `$…$` as it is: `2.5` (Persian keeps the point), `(2, 5)`, `\sin`, `\operatorname{tr}`, `\text{cm}`.
+- The app puts in the Persian word for `\gcd`, `\operatorname{lcm}`, `\text{opposite}`, `\text{adjacent}`, `\text{hypotenuse}`, `\text{distance}` and `\text{ of }`: leave these. As texts of their own (note "in the formula …") and in prose use the words above; distance فاصله. The formula's "of" is ·.
+- Translate other words in `\text{…}`: and و, or یا, if اگر, both هر دو, none هیچ‌کدام, at least one دست‌کم یکی, not red قرمز نباشد, no head شیر نیاید, favourable حالت‌های مطلوب, possible همهٔ حالت‌ها, payout جایزه.
 
 ## Stays English
 

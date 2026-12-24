@@ -86,7 +86,11 @@ addresses, formulas, versions, values a task asks for) keeps 0-9 in every langua
 - Use logical utilities: `ms-/me-/ps-/pe-/start-/end-/text-start/text-end/border-s/rounded-e`, never
   `left`/`right` ones, except inside something that is `dir="ltr"`.
 - Terminals, editors, diagrams, number lines and planes are `dir="ltr"`. `packages/ui/src/styles/tokens.css`
-  already keeps `pre`, `code`, KaTeX, `svg` and code type left to right.
+  already keeps `pre`, `code`, KaTeX, `svg` and the text in code type left to right. A row that is code itself (the
+  words of a query, a matrix) needs `dir="ltr"`.
+- The catalogs hold plain text. `localize` and `t` put invisible marks around formulas, values and code when they
+  show a Persian text (`packages/i18n/src/bidi.ts`). What is compared, copied, stored or sent goes through
+  `withoutMarks`; code or a value beside a text that does not come from them goes through `isolate`.
 - An arrow that means "next" or "back" gets `rtl:rotate-180`; an arrow inside a diagram does not.
 - A field for the learner's own prose gets `dir="auto"`.
 

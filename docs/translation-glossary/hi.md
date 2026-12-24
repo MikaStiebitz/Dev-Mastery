@@ -10,14 +10,14 @@ One word per meaning, one spelling, one gender in all ten apps. **Nouns are masc
 4. **Loanwords in Devanagari.** Latin only for code, acronyms (API, VLAN), names and what this page prints in Latin. “A request comes back with 404.” ✓ रिक्वेस्ट के जवाब में 404 आता है। ✗ Request 404 return करती है।
 5. **Endings stand apart**, no hyphen, no English -s: VLAN में, `JOIN` से. Masculine loans keep their plural (3 कॉलम), feminine take -ें/-याँ (फ़ाइलें, क्वेरियाँ), both -ों before में/को/से. “two VLANs talking” ✓ दो VLAN आपस में बात करते हैं ✗ दो VLANs
 6. **Give code a noun**, it decides the gender. “Average `price`” ✓ `price` कॉलम का औसत ✗ `price` की औसत
-7. **Reorder placeholders.** “{done} of {total} levels” ✓ {total} में से {done} लेवल ✗ {done} का {total} लेवल
+7. **Reorder placeholders.** “{done} of {total} levels” ✓ {total} में से {done} लेवल ✗ {done} का {total} लेवल. Counts that can be 1: “{count} of 3 stars” ✓ सितारे: 3 में से {count}
 8. **Danda touches the last word**, code or formula. “Check with `show vlan brief`.” ✓ जाँचें: `show vlan brief`। ✗ `show vlan brief` . None where English has no full stop. Quotes “…”. No em dash.
 9. **Digits 0-9 as in the source.** “5 million” ✓ पचास लाख (in words, the check compares digits), billion अरब ✗ ५०,००,०००
 10. **Spelling**: dot only in ज़ फ़ ड़ ढ़ (फ़ाइल; but गलत, खत्म, बाकी, खाली); ँ in बनाएँ, यहाँ, जाँच; नई, गई. “Show a hint” ✓ संकेत दिखाएँ ✗ संकेत दिखायें
 11. **Titles are nouns or -ना, buttons are commands.** “Sorting with key and lambda” ✓ key और lambda से सॉर्ट करना ✗ …सॉर्ट करें
 12. **Calm praise.** “Not quite.” ✓ अभी सही नहीं। ✗ ओह! लगभग!
 
-**Git Mastery** says “{total} में से {done} लेवल”, “फिर कोशिश करें”, “परीक्षा शुरू करें”: copy that. Where it wavers: लेवल (116×) not स्तर (30×), हटाना not डिलीट, एडवांस्ड not उन्नत, इस्तेमाल not उपयोग, खाता not अकाउंट, कमिट/ब्रांच not commit/branch, अगर not यदि (formulas: यदि). Its करो, -एं and — are mistakes.
+**Git Mastery** says “{total} में से {done} लेवल”, “फिर कोशिश करें”, “परीक्षा शुरू करें”: copy that. Where it wavers: लेवल not स्तर, हटाना not डिलीट, एडवांस्ड not उन्नत, इस्तेमाल not उपयोग, खाता not अकाउंट, कमिट/ब्रांच not commit/branch, अगर not यदि (formulas: यदि). Its करो, -एं and — are mistakes.
 
 <!-- prettier-ignore-start -->
 
@@ -26,7 +26,7 @@ One word per meaning, one spelling, one gender in all ten apps. **Nouns are masc
 |English|hi|note|
 |-|-|-|
 |level|लेवल||
-|course / chapter|कोर्स / अध्याय||
+|course / chapter / stage|कोर्स / अध्याय / स्टेज||
 |lesson / exercise|पाठ / अभ्यास||
 |task / goal / hint|टास्क / लक्ष्य / संकेत||
 |solution|समाधान|of an equation हल|
@@ -53,21 +53,30 @@ One word per meaning, one spelling, one gender in all ten apps. **Nouns are masc
 |Start over / Reset|फिर से शुरू करें / रीसेट करें||
 |Next / Previous / Back|आगे / पिछला / वापस|Next level: अगला लेवल|
 |Skip / Finish|छोड़ें / पूरा करें||
-|Save / Delete, Remove|सहेजें / हटाएँ||
+|Save / Delete, Remove|सहेजें / हटाएँ|a person: निकालें|
 |Copy / Copied|कॉपी करें / कॉपी हो गया||
 |Close / Cancel|बंद करें / रद्द करें||
 |Show / Hide|दिखाएँ / छिपाएँ||
 |Try it|आज़माएँ||
 |Match / Order (exercise)|जोड़े मिलाएँ / क्रम में लगाएँ||
 |Tip / Note / Watch out|टिप f / ध्यान दें / सावधान||
-|teacher / student|शिक्षक / विद्यार्थी||
+|teacher / student, learner|शिक्षक / विद्यार्थी|account: शिक्षार्थी खाता|
+|step / step by step|चरण / चरण दर चरण||
+|type, kind|प्रकार|in code: टाइप|
+|on / off|चालू / बंद||
+|failed try / stuck|असफल कोशिश f / अटके||
+|best result / high score|सबसे अच्छा नतीजा / हाई स्कोर||
+|join a class / joining|शामिल होना / प्रवेश||
+
+Loanwords: इमेज f, प्रीव्यू, शॉर्टकट, लैब f, डेडलाइन f, रैंक f, थीम f, शॉप f (in the app; Byte Shop: दुकान).
 
 ## Programming
 
 |English|hi|
 |-|-|
 |value|मान|
-|integer / character|पूर्णांक / वर्ण|
+|integer, whole number / character|पूर्णांक / वर्ण|
+|calculation|गणना f|
 |condition|शर्त f|
 |return / run / print|लौटाना / चलाना / प्रिंट करना|
 |error / bug / mistake|एरर / बग / गलती f|
@@ -77,7 +86,7 @@ One word per meaning, one spelling, one gender in all ten apps. **Nouns are masc
 |repo|रिपॉज़िटरी f|
 |diff|diff|
 
-Loanwords: वैरिएबल, कॉन्स्टेंट, फ़ंक्शन, मेथड, आर्ग्युमेंट, पैरामीटर, टाइप, स्ट्रिंग f, ऐरे, एलिमेंट, इंडेक्स, लूप, एक्सप्रेशन, स्टेटमेंट, एक्सेप्शन, ऑब्जेक्ट, क्लास f, मॉड्यूल, लाइब्रेरी f, डिफ़ॉल्ट, डेटा, ब्रैकेट, फ़ाइल f, फ़ोल्डर, पाथ, कमिट, ब्रांच f, मर्ज, कॉन्फ्लिक्ट, वर्ज़न, पुल रिक्वेस्ट f.
+Loanwords: वैरिएबल, कॉन्स्टेंट, फ़ंक्शन, मेथड, आर्ग्युमेंट, पैरामीटर, टाइप, स्ट्रिंग f, ऐरे, एलिमेंट, इंडेक्स, लूप, एक्सप्रेशन, स्टेटमेंट, कीवर्ड, एक्सेप्शन, ऑब्जेक्ट, क्लास f, मॉड्यूल, लाइब्रेरी f, डिफ़ॉल्ट, डेटा, ब्रैकेट, फ़ाइल f, फ़ोल्डर, पाथ, कमिट, ब्रांच f, मर्ज, कॉन्फ्लिक्ट, वर्ज़न, पुल रिक्वेस्ट f.
 
 ## SQL
 
@@ -94,9 +103,11 @@ Loanwords: वैरिएबल, कॉन्स्टेंट, फ़ंक�
 |insert / update|पंक्ति जोड़ना / बदलना|
 |round to 2 places|2 दशमलव स्थान तक राउंड करना|
 |case-sensitive|बड़े-छोटे अक्षर अलग माने जाते हैं|
-|customer / shop|ग्राहक / दुकान f|
+|customer / shop / price|ग्राहक / दुकान f / कीमत f|
+|relationship / one to many|संबंध / एक से अनेक|
+|optional / mandatory|वैकल्पिक / ज़रूरी|
 
-Loanwords: डेटाबेस, टेबल f, क्वेरी f, सबक्वेरी f, क्लॉज़, जॉइन, ग्रुप, फ़िल्टर, एग्रीगेट, एलियस, डुप्लिकेट, कंस्ट्रेंट, स्कीमा, व्यू, ट्रांज़ैक्शन, रोलबैक, विंडो फ़ंक्शन, ऑर्डर, प्रॉडक्ट.
+Loanwords: डेटाबेस, टेबल f, क्वेरी f, सबक्वेरी f, क्वेरी बिल्डर, क्लॉज़, जॉइन, सेल्फ़ जॉइन, सॉर्टिंग f, कार्डिनैलिटी f, ER डायग्राम, क्रो फ़ुट, ग्रुप, फ़िल्टर, एग्रीगेट, एलियस, डुप्लिकेट, कंस्ट्रेंट, स्कीमा, व्यू, ट्रांज़ैक्शन, रोलबैक, विंडो फ़ंक्शन, प्रॉडक्ट.
 
 ## Terminal
 
@@ -113,8 +124,9 @@ Loanwords: डेटाबेस, टेबल f, क्वेरी f, सब�
 |executable|चलाने लायक|
 |kill a process|प्रोसेस बंद करना|
 |recursively|अंदर के सभी फ़ोल्डरों समेत|
+|globbing, wildcard|वाइल्डकार्ड|
 
-Loanwords: टर्मिनल, शेल, कमांड f, प्रॉम्प्ट, इनपुट, आउटपुट, पाइप, रीडायरेक्ट, एग्ज़िट स्टेटस, स्क्रिप्ट f, प्रोसेस, जॉब, बैकग्राउंड, सिग्नल, फ़ील्ड, पैटर्न, एनवायरनमेंट वैरिएबल.
+Loanwords: टर्मिनल, शेल, कमांड f, इनपुट, आउटपुट, पाइप, रीडायरेक्ट, एग्ज़िट स्टेटस, स्क्रिप्ट f, प्रोसेस, जॉब, बैकग्राउंड, सिग्नल, फ़ील्ड, पैटर्न, एनवायरनमेंट वैरिएबल.
 
 ## HTTP and APIs
 
@@ -128,7 +140,7 @@ Loanwords: टर्मिनल, शेल, कमांड f, प्रॉम�
 |retry|दोबारा भेजना|
 |borrow / loan (library)|उधार लेना / उधार|
 
-Loanwords: एंडपॉइंट, रिक्वेस्ट f, रिस्पॉन्स, हेडर, बॉडी f, स्टेटस कोड, रिसोर्स, क्लाइंट, सर्वर, क्वेरी पैरामीटर, एक्सेस टोकन, सीक्रेट, सिग्नेचर, रेट लिमिट f, कैश, आइडेम्पोटेंट, प्रीफ़्लाइट, ओरिजिन, वेबहुक, इवेंट, पोलिंग f, पेज, कर्सर, म्यूटेशन.
+Loanwords: एंडपॉइंट, रिक्वेस्ट f, रिस्पॉन्स, हेडर, बॉडी f, स्टेटस कोड, रिसोर्स, क्लाइंट, सर्वर, क्वेरी पैरामीटर, एक्सेस टोकन, सीक्रेट, सिग्नेचर, रेट लिमिट f, कैश, आइडेम्पोटेंट, प्रीफ़्लाइट, ओरिजिन, वेबहुक, इवेंट, पोलिंग f, पेज, पेजिंग f, कर्सर, म्यूटेशन, रॉ (raw).
 
 ## CSS
 
@@ -142,7 +154,7 @@ Loanwords: एंडपॉइंट, रिक्वेस्ट f, रिस्
 |weight (font)|मोटाई f|
 |on hover|होवर करने पर|
 
-Loanwords: प्रॉपर्टी f, सिलेक्टर, यूटिलिटी क्लास f, पैडिंग f, मार्जिन, बॉर्डर, बॉक्स, कॉन्टेंट, गैप, स्पेसिंग f, कंटेनर, पैरेंट, चाइल्ड, ग्रिड, लेआउट, व्यूपोर्ट, ब्रेकपॉइंट, मीडिया क्वेरी f, रिस्पॉन्सिव, स्पेसिफ़िसिटी f, कैस्केड, शैडो, ग्रेडिएंट, फ़ॉन्ट, फ़ोकस, ट्रांज़िशन, स्क्रीन रीडर, बैटल.
+Loanwords: प्रॉपर्टी f, सिलेक्टर, यूटिलिटी क्लास f, पैडिंग f, मार्जिन, बॉर्डर, बॉक्स, कॉन्टेंट, गैप, स्पेसिंग f, कंटेनर, पैरेंट, चाइल्ड, ग्रिड, लेआउट, व्यूपोर्ट, ब्रेकपॉइंट, मीडिया क्वेरी f, रिस्पॉन्सिव, स्पेसिफ़िसिटी f, कैस्केड, शैडो, ग्रेडिएंट, फ़ॉन्ट, फ़ोकस, ट्रांज़िशन, कंपोनेंट, कॉन्ट्रास्ट, एक्सेसिबिलिटी f, स्क्रीन रीडर, बैटल.
 
 ## Python
 
@@ -168,7 +180,7 @@ Loanwords: लिस्ट f, टपल, डिक्शनरी f, सेट, 
 |struct / enum|struct / enum|
 |match arm|`match` की आर्म f|
 
-Loanwords: ओनरशिप f, ओनर, बॉरो चेकर, रेफ़रेंस, शेयर्ड, एक्सक्लूसिव, लाइफ़टाइम, स्कोप, कंपाइलर, वेरिएंट, ट्रेट, ट्रेट ऑब्जेक्ट, बाउंड, जेनेरिक, क्लोज़र, थ्रेड, लॉक, हीप, स्टैक, पॉइंटर, बाइंडिंग f, शैडोइंग f, क्रेट, मैक्रो, वेक्टर, मेमोरी लीक, डिस्पैच.
+Loanwords: ओनरशिप f, ओनर, बॉरो चेकर, रेफ़रेंस, शेयर्ड, एक्सक्लूसिव, लाइफ़टाइम, कंपाइलर, वेरिएंट, ट्रेट, ट्रेट ऑब्जेक्ट, बाउंड, जेनेरिक, क्लोज़र, थ्रेड, लॉक, हीप, स्टैक, पॉइंटर, बाइंडिंग f, शैडोइंग f, क्रेट, मैक्रो, वेक्टर, मेमोरी लीक, डिस्पैच, कॉनकरेंसी f.
 
 ## LLMs and agents
 
@@ -184,8 +196,11 @@ Loanwords: ओनरशिप f, ओनर, बॉरो चेकर, रेफ
 |least privilege|सिर्फ़ ज़रूरी अनुमति|
 |constraint (in a prompt)|शर्त f|
 |summary / tone|सारांश / लहजा|
+|rubric / model answer|कसौटी f / नमूना जवाब|
+|agentic coding|एजेंट से कोडिंग|
+|The agent toolbox (course)|एजेंट टूलबॉक्स|
 
-Loanwords: मॉडल, प्रॉम्प्ट, एजेंट, सबएजेंट, कॉन्टेक्स्ट, कॉन्टेक्स्ट विंडो f, टोकन, टूल, टूल कॉल f, स्किल f, प्लगइन, हुक, MCP सर्वर, प्रॉम्प्ट इंजेक्शन, सैंडबॉक्स, क्रेडेंशियल, सेशन, चैट f, प्लान, रिव्यू, स्पेसिफ़िकेशन, ड्राफ़्ट, प्रोडक्शन, रिलीज़ f, इश्यू.
+Loanwords: मॉडल, प्रॉम्प्ट, एजेंट, सबएजेंट, कॉन्टेक्स्ट, कॉन्टेक्स्ट विंडो f, टोकन, टूल, टूल कॉल f, स्किल f, प्लगइन, हुक, MCP सर्वर, प्रॉम्प्ट इंजेक्शन, सैंडबॉक्स, क्रेडेंशियल, सेशन, चैट f, प्लान, रिव्यू, स्पेसिफ़िकेशन, ड्राफ़्ट, प्रोडक्शन, रिलीज़ f, इश्यू, प्रीसेट, कैटलॉग, वैलिडेटर.
 
 ## Maths
 
@@ -203,13 +218,17 @@ NCERT words. Instructions: ज्ञात करें, हल करें, �
 |power / base / exponent|घात f / आधार / घातांक|
 |reciprocal|व्युत्क्रम|
 |round to|तक सन्निकटित करना|
-|term / coefficient|पद / गुणांक|
+|expression / formula|व्यंजक / सूत्र|
+|term / like terms / coefficient|पद / समान पद / गुणांक|
 |variable / constant|चर / अचर|
 |expand a bracket / factor|कोष्ठक खोलना / गुणनखंड करना|
 |inequality / system of equations|असमिका f / समीकरण निकाय|
 |substitution / elimination|प्रतिस्थापन / विलोपन विधि f|
 |exactly one / infinitely many solutions|ठीक एक हल / अनंत हल|
 |function / domain / range|फलन / प्रांत / परिसर|
+|graph / curve|ग्राफ़ / वक्र|
+|coordinate plane / coordinate|निर्देशांक तल / निर्देशांक|
+|unit circle|इकाई वृत्त|
 |origin / quadrant|मूल बिंदु / चतुर्थांश|
 |slope / y-intercept|ढाल f / y-अंतःखंड|
 |linear / quadratic / pq formula|रैखिक / द्विघात / pq-सूत्र|
@@ -238,6 +257,7 @@ NCERT words. Instructions: ज्ञात करें, हल करें, �
 |mean / median|माध्य / माध्यक (never माध्यिका)|
 |variance / standard deviation / outlier|प्रसरण / मानक विचलन / बाहरी मान|
 |set / proof / induction|समुच्चय / उपपत्ति f / गणितीय आगमन|
+|calculus / linear algebra|कलन / रैखिक बीजगणित|
 
 ## Robotics, electronics, control
 
@@ -251,8 +271,9 @@ NCERT words. Instructions: ज्ञात करें, हल करें, �
 |vector / matrix (here)|वेक्टर / मैट्रिक्स|
 |counter-clockwise|घड़ी की उलटी दिशा में|
 |obstacle|रुकावट f|
+|target / heading|लक्ष्य / दिशा f|
 
-Loanwords: वोल्टेज, करंट, सर्किट, शॉर्ट सर्किट, ग्राउंड, पावर f, पिन f, कैपेसिटर, डायोड, सेंसर, मोटर f, गियरबॉक्स, एनकोडर, ड्यूटी साइकिल, टॉर्क, लोड, कंट्रोलर, सेटपॉइंट, गेन, ओवरशूट, स्टेडी-स्टेट एरर, नॉइज़, ड्रिफ़्ट, रोबोट आर्म f, लिंक, जॉइंट, ग्रिपर, फ़ॉरवर्ड / इनवर्स काइनेमैटिक्स f, फ़्रेम, पोज़.
+Loanwords: वोल्टेज, करंट, सर्किट, शॉर्ट सर्किट, पिन f, कैपेसिटर, डायोड, सेंसर, मोटर f, गियरबॉक्स, एनकोडर, ड्यूटी साइकिल, टॉर्क, लोड, कंट्रोलर, सेटपॉइंट, स्टेप रिस्पॉन्स, राइज़ टाइम, सेटलिंग टाइम, ओवरशूट, स्टेडी-स्टेट एरर, टाइम कॉन्स्टेंट, सप्लाई f, रिज़ॉल्यूशन, एक्सेलेरोमीटर, जाइरो, कॉम्प्लिमेंटरी फ़िल्टर, डिफ़रेंशियल ड्राइव, नॉइज़, ड्रिफ़्ट, रोबोट आर्म f, लिंक, जॉइंट, ग्रिपर, फ़ॉरवर्ड / इनवर्स काइनेमैटिक्स f, पोज़.
 
 ## Networking
 
@@ -268,7 +289,7 @@ Loanwords: वोल्टेज, करंट, सर्किट, शॉर्
 |up / down (port)|चालू / बंद|
 |plain text|सादा टेक्स्ट|
 
-Loanwords: राउटर, स्विच, होस्ट, इंटरफ़ेस, पोर्ट, केबल f, सबनेट, मास्क, प्रीफ़िक्स, ऑक्टेट, ब्रॉडकास्ट, डिफ़ॉल्ट गेटवे, रूट, राउटिंग टेबल f, नेक्स्ट हॉप, पैकेट, फ़्रेम, सेगमेंट, लेयर f, ट्रंक, एक्सेस पोर्ट, नेबर, लीज़ f, पूल, प्रिविलेज्ड मोड, पब्लिक / प्राइवेट एड्रेस, एन्क्रिप्टेड.
+Loanwords: राउटर, स्विच, होस्ट, इंटरफ़ेस, पोर्ट, केबल f, सबनेट, मास्क, बाइनरी f, डेस्टिनेशन, पिंग, स्पैनिंग ट्री, प्रीफ़िक्स, ऑक्टेट, ब्रॉडकास्ट, डिफ़ॉल्ट गेटवे, रूट, राउटिंग टेबल f, नेक्स्ट हॉप, पैकेट, सेगमेंट, लेयर f, ट्रंक, एक्सेस पोर्ट, नेबर, लीज़ f, पूल, प्रिविलेज्ड मोड, पब्लिक / प्राइवेट एड्रेस, एन्क्रिप्टेड.
 
 ## One word, several meanings
 
@@ -289,7 +310,12 @@ Loanwords: राउटर, स्विच, होस्ट, इंटरफ़
 |base|power आधार; robot बेस|
 |power|$x^n$ घात f; watts पावर f; “power cut” बिजली जाना|
 |root|equation मूल; $\sqrt{x}$ वर्गमूल; user, bridge root|
-|term|algebra पद; PID टर्म; word शब्द|
+|term|algebra पद, a whole expression व्यंजक; PID टर्म; word शब्द|
+|open|not solved yet बाकी; for joining खुला; button खोलें|
+|free|no cost मुफ़्त; free play खुला|
+|class|group, code, CSS क्लास f; school grade कक्षा f|
+|decimal|2.5 दशमलव; number system डेसिमल|
+|maximum|of a function उच्चतम; a limit अधिकतम|
 |address|network, memory एड्रेस; e-mail पता|
 |left / right|बायाँ / दायाँ; remaining बाकी; correct सही|
 |हर|also “every”: write प्रत्येक next to a denominator|
@@ -312,13 +338,15 @@ Loanwords: राउटर, स्विच, होस्ट, इंटरफ़
 |3 V drop across R|R पर 3 V का वोल्टेज ड्रॉप होता है|
 |where $f$ is heading|$f$ किस मान की ओर बढ़ता है|
 |at least / at most|कम से कम / ज़्यादा से ज़्यादा|
-|Levels left: {left}|बाकी लेवल: {left}|
 
 <!-- prettier-ignore-end -->
 
-## Formulas
+## Words in formulas, decimals
 
-Only words in `\text{…}` change: and और, or या, if यदि, otherwise अन्यथा, no solution कोई हल नहीं, at least one कम से कम एक, both दोनों, none कोई नहीं, no head कोई चित नहीं, favourable अनुकूल, possible संभव, payout इनाम. Units and $\sin$, $\ln$, $\lim$ stay. In prose gcd is HCF (महत्तम समापवर्तक), lcm is LCM (लघुत्तम समापवर्त्य); `gcd()` stays.
+- **Leave as in the English formula**, the app writes the Hindi word: `\gcd`, `\operatorname{lcm}`, `\text{opposite}`, `\text{adjacent}`, `\text{hypotenuse}`, `\text{distance}`, `\text{ of }`. Their own entries in the catalog: HCF, LCM, सम्मुख, संलग्न, कर्ण, दूरी, `·`.
+- Any other word in `\text{…}` is yours: and और, or या, if यदि, otherwise अन्यथा, no solution कोई हल नहीं, at least one कम से कम एक, both दोनों, none कोई नहीं, no head कोई चित नहीं, favourable अनुकूल, possible संभव, payout इनाम. Units and `\sin`, `\ln`, `\lim` stay.
+- In prose gcd is HCF (महत्तम समापवर्तक), lcm is LCM (लघुत्तम समापवर्त्य); `gcd()` in code stays.
+- Hindi keeps the decimal point everywhere, in formulas and prose: 2.5, contrast 4.5:1.
 
 ## Stays English
 
