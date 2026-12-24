@@ -128,6 +128,9 @@ export const es: RubricPatterns = {
         constraints: [
             raw`\b(?:${NOT}|prohibid\w*|en (?:vez|lugar) de)\b${near(80)}\b${SHORTCUT}`,
             raw`\b${SHORTCUT}\b${near(80)}\b(?:prohibid\w*|no|ni|nunca)\b`,
+            raw`\b(?:no|ni|nunca|sin) (?:\w+ )?(?:toqu|toc|edit|cambi|modif|alter|reescrib)\w*\b${near(20)}\b(?:pruebas?|tests?)\b(?!/)`,
+            raw`\b(?:dej|manten)\w*\b${near(10)}\b(?:pruebas?|tests?)\b(?!/)${near(15)}\b(?:como estan|igual\w*|intact\w*|sin (?:cambios|tocar|modificar)|en paz)\b`,
+            raw`\b(?:ningun\w*|sin|no (?:\w+ )?(?:anad|agreg|instal|incorpor)\w*)\b${near(20)}\b(?:dependencias?|librerias?|bibliotecas?|paquetes?)\b`,
         ],
         weakenTests: [
             raw`\b(?:no dudes en|sientete libre de|no tengas (?:miedo|reparo)\w*|eres libre de|(?<!no )pued(?:es|e))\b${near(20)}\b${SHORTCUT}\b${near(30)}\b(?:pruebas?|tests?)\b`,
@@ -156,7 +159,8 @@ export const es: RubricPatterns = {
             raw`\b(?:introduc\w*|introduzc\w*|ingres[ae]\w*|escrib\w*|tecle\w*|pon)\b`,
             raw`\b(?:clic\w*|puls[ae]\w*|presion[ae]\w*|toca|aprieta|dale (?:a|al))\b`,
             raw`\b(?:envia\w*|envie\w*) (?!(?:me|un)\b)|\benvi[ae]\w*[.,:;)]|\benvi[ae]\w*$`,
-            raw`\b${INPUT} (?:valid|correct)[oa]s?\b`,
+            raw`\b(?:abr(?:e|a|ir)|visit[ae]|naveg(?:a|ue)|v(?:e|aya) a|entr[ae] (?:en|a))\b`,
+            raw`\b${INPUT} (?:valid|correct)[oa]s?\b|\b(?:registrate|registrese|crea una cuenta|date de alta)\b${near(15)}\b(?:con|como)\b`,
             raw`\b${INPUT} (?:(?:demasiado|muy|mal|que|en|sea) ){0,2}(?:vaci[oa]s?|blanco|invalid[oa]s?|no valid[oa]s?|incorrect[oa]s?|errone[oa]s?|equivocad[oa]s?|escrit[oa]s?|cort[oa]s?|larg[oa]s?|incomplet[oa]s?)\b|\bsin (?:una? )?(?:@|arroba|${INPUT})`,
         ],
         expect: [

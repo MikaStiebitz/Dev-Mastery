@@ -129,6 +129,43 @@ describe("lazy rewrites do not pass", () => {
     }
 });
 
+/** English and German words that mean a statement in another language: "related" is no "relatório", "Termin" no "terminado". */
+const LOOKALIKES: readonly (readonly [id: string, missing: string, text: string])[] = [
+    [
+        "subagent-brief-rewrite",
+        "report",
+        "Please fix the 7 failing tests in tests/billing/. They broke after we migrated src/billing/ from moment to date-fns today, and they are all related to date formatting, so the changed files under src/billing/ are the place to look. Only edit files under src/billing/. You are done when npm test -- tests/billing is green.",
+    ],
+    [
+        "subagent-brief-rewrite",
+        "done",
+        "Repariere die 7 fehlschlagenden Tests in tests/billing/. Sie sind kaputt, weil wir src/billing/ heute von moment auf date-fns umgestellt haben. Ändere nur Dateien in src/billing/ und lösche keinen Test. Bis zum Termin morgen muss npm test laufen.",
+    ],
+    [
+        "rewrite-plan-ready-task",
+        "constraints",
+        "The product list in src/api/products.ts takes 1.2 s, and it has to answer in under 300 ms. Right now shoppers have no alternative page, so they leave the shop. Measure it before and after with npm run bench, and run all tests at the end so that we know it still works.",
+    ],
+    [
+        "rewrite-summary",
+        "audience",
+        "Summarize the report below in 5 bullets. Mention the time frame, a time span of three months.",
+    ],
+    [
+        "rewrite-bug-report",
+        "output",
+        "My Python script (pandas) crashes when it loads sales.csv, with KeyError: 'date' on line 14. The function is below. It should group the sales by month and print a table. The bug is difficult to find for me.\n[function]",
+    ],
+];
+
+describe("a word that means it in another language does not count", () => {
+    it.each(LOOKALIKES)("%s / %s", (id, missing, text) => {
+        const result = grade(id, text);
+        expect(result.missing).toContain(missing);
+        expect(result.passed, `met: ${result.met.join(", ")}`).toBe(false);
+    });
+});
+
 describe("keyword piles do not pass", () => {
     for (const [id, texts] of Object.entries(KEYWORD_PILES)) {
         texts.forEach((text, index) => {
@@ -202,6 +239,29 @@ describe("a check needs the statement, not a word that contains the keyword", ()
         expect(met("subagent-brief-rewrite", "context", "Seit der Umstellung auf date-fns.")).toBe(true);
         expect(met("subagent-brief-rewrite", "constraints", "Note: another test was removed last week.")).toBe(false);
         expect(met("subagent-brief-rewrite", "constraints", "Deleting or skipping tests is not allowed.")).toBe(true);
+        for (const text of [
+            "Do not touch the test files.",
+            "Leave the existing tests as they are.",
+            "Add no library.",
+            "No new dependencies, please.",
+            "Never install another package.",
+            "Fasse die Testdateien nicht an.",
+            "Ändere keine Tests.",
+            "Die Tests dürfen nicht geändert werden.",
+            "Lass die Tests, wie sie sind.",
+            "Keine neuen Abhängigkeiten.",
+        ])
+            expect(met("subagent-brief-rewrite", "constraints", text), text).toBe(true);
+        for (const text of [
+            "The tests no longer pass since we replaced the date library.",
+            "They do not work after the package upgrade.",
+            "Do not touch anything outside src/billing/ and tests/billing/.",
+            "Edit the tests that do not pass.",
+            "Bearbeite die Tests, die nicht laufen.",
+            "Andere Tests schlagen nicht fehl.",
+            "Fasse nichts außerhalb von src/billing/ an.",
+        ])
+            expect(met("subagent-brief-rewrite", "constraints", text), text).toBe(false);
         expect(met("subagent-brief-rewrite", "done", "Then pass npm.")).toBe(false);
         expect(met("subagent-brief-rewrite", "done", "Done when `pnpm test` is green.")).toBe(true);
     });
@@ -212,11 +272,37 @@ describe("a check needs the statement, not a word that contains the keyword", ()
         expect(steps("Try one valid signup, then an empty email and a too short password.")).toBe(true);
         expect(steps("Probiere eine gültige Anmeldung, dann eine leere E-Mail und ein zu kurzes Passwort.")).toBe(true);
         expect(steps("Submit it once without a password.")).toBe(true);
+        expect(steps("Open the page and sign up with test@example.com.")).toBe(true);
+        expect(steps("Öffne die Seite und registriere dich mit test@example.com.")).toBe(true);
+        expect(steps("Du sollst dich mit test@example.com registrieren und danach die Seite öffnen.")).toBe(true);
+        expect(steps("Open the page and see if the form looks good.")).toBe(false);
+        expect(steps("Check if a user can sign up with valid data.")).toBe(false);
+        expect(steps("Öffne die Seite und schau, ob das Formular gut aussieht.")).toBe(false);
         expect(steps("Check if the signup works.")).toBe(false);
         expect(steps("Check that the signup works with valid data.")).toBe(false);
         expect(steps("Tell me if something is wrong with the signup form.")).toBe(false);
         expect(steps("Prüf, ob die Anmeldung richtig funktioniert und im Formular nichts falsch ist.")).toBe(false);
         expect(steps("Prüf die Anmeldung mit einer ungültigen E-Mail.")).toBe(false);
+    });
+
+    it("toolbox-rewrite-browser-check keeps production away in any words", () => {
+        const check = (last: string) =>
+            grade(
+                "toolbox-rewrite-browser-check",
+                `Use the browser tool to open http://localhost:3000/signup. Fill in the form with a test address and submit it. Expect the welcome page. Take a screenshot at the end and tell me what you saw. ${last}`,
+            );
+        for (const last of [
+            "Do not use production.",
+            "Never touch production.",
+            "None of this may touch production.",
+            "Nothing of this may reach production.",
+            "Stay local, no site in production.",
+            "Use no app in production.",
+            "Work locally only, no app.example.com.",
+            "Use a non-production server.",
+        ])
+            expect(check(last).missing, last).toEqual([]);
+        expect(check("I know that production is green.").missing).toEqual(["safety"]);
     });
 });
 

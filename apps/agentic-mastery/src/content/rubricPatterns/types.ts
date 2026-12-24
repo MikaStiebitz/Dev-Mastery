@@ -66,7 +66,7 @@ export interface RubricPatterns {
         | "target"
         /**
          * One pattern for each kind of step; `steps` needs two different ones. The last two are inputs to try:
-         * a valid one, and a wrong one (empty, too short, without @).
+         * a valid one ("sign up with ..."), and a wrong one (empty, too short, without @).
          */
         | "steps"
         | "expect"

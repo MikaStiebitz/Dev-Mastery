@@ -72,8 +72,8 @@ export const AGGREGATE: CheatEntry[] = [
             de: "`MAX(price)` liefert den höchsten Preis, nicht das Produkt dazu. Für die ganze Zeile sortieren und eine nehmen (`ORDER BY price DESC LIMIT 1`) oder eine Unterabfrage nutzen.",
         },
         tip: {
-            en: "With two or more arguments, `MAX(a, b)` is not an aggregate but picks the larger of the values in one row.",
-            de: "Mit zwei oder mehr Argumenten ist `MAX(a, b)` keine Aggregatfunktion, sondern nimmt den größeren Wert innerhalb einer Zeile.",
+            en: "With two or more arguments, `MAX(a, b)` is not an aggregate but picks the largest of the values in one row.",
+            de: "Mit zwei oder mehr Argumenten ist `MAX(a, b)` keine Aggregatfunktion, sondern nimmt den größten Wert innerhalb einer Zeile.",
         },
         example:
             "SELECT MIN(price) AS cheapest,\n       MAX(price) AS dearest,\n       MIN(released) AS oldest_year,\n       MIN(name) AS first_name_a_to_z\nFROM products;",

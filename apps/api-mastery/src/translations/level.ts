@@ -271,7 +271,7 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "playground.title": "Spielwiese",
     "playground.intro": "Die ganze Übungs-API mit allen Endpunkten, ohne Aufgabe und ohne Sterne. Probier Dinge aus, mach Dinge kaputt.",
     "playground.options": "Server-Regeln",
-    "playground.rateLimit": "Rate Limit (5 Requests pro Minute)",
+    "playground.rateLimit": "Rate-Limit (5 Requests pro Minute)",
     "playground.flaky": "Wackeliger Endpunkt (/flaky scheitert einmal mit 503)",
     "playground.writes": "Schreiben braucht einen Login",
     "playground.ifMatch": "Änderungen brauchen If-Match",

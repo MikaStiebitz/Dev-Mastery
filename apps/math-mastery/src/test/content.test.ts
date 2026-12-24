@@ -8,13 +8,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { mathApp } from "~/app.config";
 import { ALL_LEVELS, COURSES } from "~/content/courses";
 import { MATH_PLACEMENT_QUIZ } from "~/content/placementQuiz";
-import { isGenerator, type LessonBlock, type Task, type Text } from "~/content/types";
+import { isGenerator, isLocalized, type LessonBlock, type Task, type Text } from "~/content/types";
 import {
     emptyAnswer,
     fieldValue,
     formatNumber,
     gradeTask,
     localAnswer,
+    readCoordinate,
     sameFunction,
     solutionOf,
     type Answer,
@@ -44,7 +45,13 @@ function texts(task: Task): { text: Text; where: string }[] {
         });
     }
     if (task.kind === "number")
-        task.fields.forEach((field, index) => field.label && list.push({ text: field.label, where: `label ${index}` }));
+        task.fields.forEach((field, index) => {
+            if (!field.label) return;
+            list.push({ text: field.label, where: `label ${index}` });
+            // "max" is "maks" in Turkish: a word outside a formula is written with L.
+            if (!isLocalized(field.label))
+                expect(field.label.replace(/\$[^$]*\$/g, ""), "a word nobody can translate").not.toMatch(/\p{L}{2}/u);
+        });
     if (task.kind === "expr" && task.label) list.push({ text: task.label, where: "label" });
     return list;
 }
@@ -70,6 +77,21 @@ function typedAnswer(answer: Answer, language: Language): Answer {
         case "expr":
         case "set":
             return { ...answer, value: typedIn(answer.value, language) };
+        default:
+            return answer;
+    }
+}
+
+/** Numbers as many in Iran write them, with "۲/۵" for 2.5. */
+const withSlash = (value: string) => typedIn(value, "fa").replaceAll("٫", "/");
+
+function slashedAnswer(answer: Answer): Answer {
+    switch (answer.kind) {
+        case "number":
+            return { ...answer, values: answer.values.map(withSlash) };
+        case "expr":
+        case "set":
+            return { ...answer, value: withSlash(answer.value) };
         default:
             return answer;
     }
@@ -263,6 +285,30 @@ describe("the course content", () => {
         }
     });
 
+    it("draws no numbers that empty a task or give its answer away", () => {
+        const never: readonly [level: string, task: string, prompt: RegExp][] = [
+            // 4^(2/2) has the exponent 1
+            ["powers-roots", "fractional-exponent", /\\frac\{(\d)\}\{\1\}/],
+            // the example in the task is sqrt(13)
+            ["pythagoras", "exact", /\$2\$ and \$3\$|\$3\$ and \$2\$/],
+            // "the side a" and "the other side" are two sides
+            ["similarity", "scale", /sides \$(\d+)\$ cm and \$\1\$ cm/],
+            // "1 of 20 pupils have"
+            ["percent", "rate", /^1 of /],
+            // "0.5, 0.3, 0.2" cannot be read where the decimal sign is a comma
+            ["expected-value", "expected", /\d\.\d+, /],
+        ];
+        for (const [levelId, taskId, prompt] of never) {
+            const level = ALL_LEVELS.find(entry => entry.level.id === levelId)?.level;
+            const source = level?.tasks.find(task => task.id === taskId);
+            expect(source, `${levelId}/${taskId}`).toBeDefined();
+            for (let seed = 1; seed <= SEEDS; seed += 1) {
+                const task = resolveTask(source!, seed * 7919, levelId);
+                expect(textIn(task.prompt, "en"), `${levelId}/${taskId} seed ${seed}`).not.toMatch(prompt);
+            }
+        }
+    });
+
     describe("every task, with many random seeds, is well formed and accepts its own solution", () => {
         for (const { level } of ALL_LEVELS) {
             for (const source of level.tasks) {
@@ -285,6 +331,17 @@ describe("the course content", () => {
                                 `${where}: the answer as typed in ${language} is rejected ${JSON.stringify(typed)}`,
                             ).toBe(true);
                         }
+                        const slashed = slashedAnswer(solutionOf(task));
+                        expect(
+                            gradeTask(task, slashed).correct,
+                            `${where}: the answer with a Persian slash is rejected ${JSON.stringify(slashed)}`,
+                        ).toBe(true);
+                        if (task.kind === "points" && slashed.kind === "points")
+                            for (const value of slashed.points.flat())
+                                expect(
+                                    readCoordinate(withSlash(formatNumber(value)), task.snap ?? 1),
+                                    `${where}: the coordinate ${withSlash(formatNumber(value))}`,
+                                ).toBeCloseTo(value, 9);
                         const miss = nearMiss(task);
                         if (miss)
                             expect(

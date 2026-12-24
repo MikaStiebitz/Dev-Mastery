@@ -100,7 +100,9 @@ export const GEOMETRY: readonly Level[] = [
             }),
             gen("exact", rng => {
                 const a = rng.int(1, 6);
-                const b = rng.int(1, 6);
+                const drawn = rng.int(1, 6);
+                // Not 2 and 3: their answer is the example in the task, sqrt(13).
+                const b = a * a + drawn * drawn === 13 ? 5 : drawn;
                 return {
                     kind: "number",
                     prompt: L(
@@ -196,7 +198,9 @@ export const GEOMETRY: readonly Level[] = [
             gen("scale", rng => {
                 const k = rng.pick([1.5, 2, 2.5, 3, 0.5]);
                 const a = rng.int(2, 9) * 2;
-                const b = rng.int(2, 9) * 2;
+                const drawn = rng.int(2, 9) * 2;
+                // Two different sides, or "the side a" and "the other side" would be the same.
+                const b = drawn === a ? drawn + 2 : drawn;
                 return {
                     kind: "number",
                     prompt: L(
@@ -346,8 +350,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`$\\alpha = ${alpha}°$, the opposite side is $${g}$ m. How long is the adjacent side? Round to two decimals.`,
-                        m`$\\alpha = ${alpha}°$, die Gegenkathete ist $${g}$ m lang. Wie lang ist die Ankathete? Runde auf zwei Nachkommastellen.`,
+                        m`In a right triangle, $\\alpha = ${alpha}°$ and the opposite side is $${g}$ m. How long is the adjacent side? Round to two decimals.`,
+                        m`In einem rechtwinkligen Dreieck ist $\\alpha = ${alpha}°$ und die Gegenkathete $${g}$ m lang. Wie lang ist die Ankathete? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
@@ -621,7 +625,7 @@ export const GEOMETRY: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Use the **sine rule** when you know a side and its opposite angle. Use the **cosine rule** with two sides and the angle between them, or with all three sides. For $\\gamma = 90°$ it is Pythagoras.",
+                    "Use the **sine rule** (law of sines) when you know a side and its opposite angle. Use the **cosine rule** (law of cosines) with two sides and the angle between them, or with all three sides. For $\\gamma = 90°$ it is Pythagoras.",
                     "Den **Sinussatz** nimmst du, wenn du eine Seite und ihren gegenüberliegenden Winkel kennst. Den **Kosinussatz** mit zwei Seiten und dem Winkel dazwischen, oder mit allen drei Seiten. Für $\\gamma = 90°$ ist er der Pythagoras.",
                 ),
             },
@@ -680,8 +684,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`$a = ${a}$ m, $\\alpha = ${alpha}°$, $\\beta = ${beta}°$. How long is $b$? Round to two decimals.`,
-                        m`$a = ${a}$ m, $\\alpha = ${alpha}°$, $\\beta = ${beta}°$. Wie lang ist $b$? Runde auf zwei Nachkommastellen.`,
+                        m`In a triangle, $a = ${a}$ m, $\\alpha = ${alpha}°$ and $\\beta = ${beta}°$. How long is $b$? Round to two decimals.`,
+                        m`In einem Dreieck ist $a = ${a}$ m, $\\alpha = ${alpha}°$ und $\\beta = ${beta}°$. Wie lang ist $b$? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$b \\approx$", answer: round(b, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
@@ -736,8 +740,8 @@ export const GEOMETRY: readonly Level[] = [
                 ],
                 view: [-7, 7, -5, 5],
                 caption: L(
-                    "a is the amplitude, b squeezes the wave (shorter period), d lifts its middle line.",
-                    "a ist die Amplitude, b staucht die Welle (kürzere Periode), d hebt die Mittellinie.",
+                    "a sets the amplitude, d moves the middle line up or down. The larger b is, the shorter the period: above 1 the wave is squeezed, below 1 it is stretched.",
+                    "a bestimmt die Amplitude, d verschiebt die Mittellinie nach oben oder unten. Je größer b ist, desto kürzer die Periode: Über 1 wird die Welle gestaucht, unter 1 gestreckt.",
                 ),
             },
         ],
@@ -799,8 +803,17 @@ export const GEOMETRY: readonly Level[] = [
                         m`Welches sind der größte und der kleinste Wert von $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
                     ),
                     fields: [
-                        { label: "max", answer: d + a, form: "integer" },
-                        { label: "min", answer: d - a, form: "integer" },
+                        // The same two texts as below the box plot
+                        {
+                            label: L("max", "max", "largest value, below a box plot"),
+                            answer: d + a,
+                            form: "integer",
+                        },
+                        {
+                            label: L("min", "min", "smallest value, below a box plot"),
+                            answer: d - a,
+                            form: "integer",
+                        },
                     ],
                     explain: L(
                         m`$\\cos$ runs between $-1$ and $1$, so $f$ runs between $${d} - ${a} = ${d - a}$ and $${d} + ${a} = ${d + a}$.`,
@@ -851,8 +864,8 @@ export const GEOMETRY: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Pointed solids (cone, pyramid) have a third of the prism's volume with the same base and height. $G$ is the area of the base. $s$ is the cone's slant height: $s = \\sqrt{r^2 + h^2}$.",
-                    "Spitze Körper (Kegel, Pyramide) haben ein Drittel des Volumens des Prismas mit gleicher Grundfläche und Höhe. $G$ ist der Inhalt der Grundfläche. $s$ ist die Mantellinie des Kegels: $s = \\sqrt{r^2 + h^2}$.",
+                    "Pointed solids have only a third of the volume: the cone a third of the cylinder with the same base and height, the pyramid a third of the prism. $G$ is the area of the base. $s$ is the cone's slant height: $s = \\sqrt{r^2 + h^2}$.",
+                    "Spitze Körper haben nur ein Drittel des Volumens: der Kegel ein Drittel des Zylinders mit gleicher Grundfläche und Höhe, die Pyramide ein Drittel des Prismas. $G$ ist der Inhalt der Grundfläche. $s$ ist die Mantellinie des Kegels: $s = \\sqrt{r^2 + h^2}$.",
                 ),
             },
         ],

@@ -93,7 +93,7 @@ export const BATTLES: readonly BattleContent[] = [
     {
         id: "battle-bullseye",
         title: { en: "Bullseye", de: "Zielscheibe" },
-        goal: { en: "Four rings around one centre.", de: "Vier Ringe um einen Mittelpunkt." },
+        goal: { en: "Three rings around one centre.", de: "Drei Ringe um einen Mittelpunkt." },
         target: {
             html: '<div class="r a"><div class="r b"><div class="r c"><div class="r d"></div></div></div></div>',
             css: "body{background:#0b132b}.r{display:flex;align-items:center;justify-content:center;border-radius:50%}.a{position:absolute;left:80px;top:30px;width:240px;height:240px;background:#f4d35e}.b{width:180px;height:180px;background:#ee964b}.c{width:120px;height:120px;background:#f95738}.d{width:60px;height:60px;background:#ebebd3}",
@@ -234,8 +234,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Farben: `#a8dadc` (Hintergrund), `#5e503f` (Mast), `#ffb703` (Kugel), `#1d3557` (Flagge), `#f1faee` (weißes Kreuz), `#e63946` (rotes Kreuz).",
             },
             {
-                en: "Pole: 10 × 270 px at 50/20. Ball: 24 px circle centred on its top end (at 43/8). Flag: 240 × 160 px at 60/30. White bars are 28 px wide, red bars 12 px, both centred on the white ones; the vertical bar sits 70 px from the flag's left edge, the horizontal bar is centred vertically.",
-                de: "Mast: 10 × 270 px bei 50/20. Kugel: 24-px-Kreis mittig auf dem oberen Mastende (bei 43/8). Flagge: 240 × 160 px bei 60/30. Die weißen Balken sind 28 px breit, die roten 12 px, mittig auf den weißen; der senkrechte Balken liegt 70 px vom linken Flaggenrand, der waagerechte ist vertikal zentriert.",
+                en: "Pole: 10 × 270 px at 50/20. Ball: 24 px circle centred on its top end (at 43/8). Flag: 240 × 160 px at 60/30. White bars are 28 px wide, red bars 12 px, each one centred on a white bar. The vertical white bar sits 70 px from the flag's left edge, the horizontal one is centred vertically.",
+                de: "Mast: 10 × 270 px bei 50/20. Kugel: 24-px-Kreis mittig auf dem oberen Mastende (bei 43/8). Flagge: 240 × 160 px bei 60/30. Die weißen Balken sind 28 px breit, die roten 12 px, jeder mittig auf einem weißen. Der senkrechte weiße Balken liegt 70 px vom linken Flaggenrand, der waagerechte ist vertikal zentriert.",
             },
         ],
         par: 680,
@@ -284,8 +284,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Farben: `#1b1b2c` (Hintergrund), `#7f5539` (Rahmen), `#e9c46a` und `#2a9d8f` (Felder, links oben `#e9c46a`).",
             },
             {
-                en: "Frame: 10 px, around a board of 240 × 240 px, centred, 20 px from the top. Squares are 30 px.",
-                de: "Rahmen: 10 px, um ein Brett von 240 × 240 px, zentriert, 20 px vom oberen Rand. Die Felder sind 30 px groß.",
+                en: "The board is 240 × 240 px with a 10 px frame around it. It sits in the middle of the scene, with the outer edge of the frame 20 px from the top. Squares are 30 px.",
+                de: "Das Brett ist 240 × 240 px groß und hat außen einen 10 px breiten Rahmen. Es sitzt in der Mitte der Szene, die Außenkante des Rahmens ist 20 px vom oberen Rand entfernt. Die Felder sind 30 px groß.",
             },
         ],
         par: 220,
@@ -330,8 +330,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Farben: `#1a1423` (Hintergrund), `#ff595e`, `#ffca3a`, `#8ac926`, von links nach rechts.",
             },
             {
-                en: "Each chevron lives in a 100 × 160 px box and starts 80 px after the last one; the first is at 70/70. Its arms are 40 px wide, the tip is at the middle of the right edge.",
-                de: "Jede Pfeilspitze steckt in einer Box von 100 × 160 px und beginnt 80 px nach der vorigen; die erste liegt bei 70/70. Die Arme sind 40 px breit, die Spitze sitzt in der Mitte der rechten Kante.",
+                en: "Each chevron lives in a 100 × 160 px box. The first box is at 70/70, and each one after it starts 80 px further right. The arms are 40 px wide, the tip is at the middle of the right edge.",
+                de: "Jede Pfeilspitze steckt in einer Box von 100 × 160 px. Die erste Box liegt bei 70/70, jede weitere beginnt 80 px weiter rechts. Die Arme sind 40 px breit, die Spitze sitzt in der Mitte der rechten Kante.",
             },
         ],
         par: 330,
@@ -482,8 +482,8 @@ export const BATTLES: readonly BattleContent[] = [
                 de: "Farben: `#caf0f8` (Himmel), dann von außen nach innen `#ef476f`, `#f78c6b`, `#ffd166`, `#06d6a0`, `#118ab2`; Wolken `#ffffff`.",
             },
             {
-                en: "The arch is centred on 200/230 and cut off flat at 230 px. Bands are 20 px thick, the hole in the middle has a radius of 50 px. Clouds: a 100 × 30 px pill at 20/210 and at 280/210 with two round bumps (44 px at 16/-20, 36 px at 52/-14 inside the pill).",
-                de: "Der Bogen ist auf 200/230 zentriert und bei 230 px flach abgeschnitten. Die Streifen sind 20 px dick, das Loch in der Mitte hat 50 px Radius. Wolken: eine 100 × 30 px Pille bei 20/210 und bei 280/210 mit zwei runden Höckern (44 px bei 16/-20, 36 px bei 52/-14 innerhalb der Pille).",
+                en: "The arch is centred on 200/230 and cut off flat at 230 px. Bands are 20 px thick, the hole in the middle has a radius of 50 px. Clouds: a 100 × 30 px pill at 20/210 and at 280/210 with two round bumps (44 px at 16/-20, 36 px at 52/-14, measured from the pill's top left corner).",
+                de: "Der Bogen ist auf 200/230 zentriert und bei 230 px flach abgeschnitten. Die Streifen sind 20 px dick, das Loch in der Mitte hat 50 px Radius. Wolken: eine 100 × 30 px Pille bei 20/210 und bei 280/210 mit zwei runden Höckern (44 px bei 16/-20, 36 px bei 52/-14, gemessen ab der linken oberen Ecke der Pille).",
             },
         ],
         par: 700,

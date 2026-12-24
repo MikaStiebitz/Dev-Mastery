@@ -80,8 +80,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                                 "Genau auf der Grenze: Die Glieder schrumpfen nicht und wachsen nicht. Kein Grenzwert 0 und keine endliche Summe.",
                             )
                           : L(
-                                "$|q| > 1$: the terms grow without bound. The sequence diverges.",
-                                "$|q| > 1$: Die Glieder wachsen über jede Grenze. Die Folge divergiert.",
+                                "$|q| > 1$: the terms grow in size without bound. The sequence diverges.",
+                                "$|q| > 1$: Die Beträge der Glieder wachsen über jede Grenze. Die Folge divergiert.",
                             ),
                 };
             },
@@ -364,8 +364,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "The orange secant passes through two points of the curve, $h$ apart. Make $h$ smaller: the second point slides towards the first, and the secant turns into the dashed tangent. Then move $x_0$ and watch how the tangent slope changes along the curve.",
-                "Die orangefarbene Sekante geht durch zwei Punkte der Kurve im Abstand $h$. Mach $h$ kleiner: Der zweite Punkt rutscht auf den ersten zu, und die Sekante dreht sich in die gestrichelte Tangente. Verschieb dann $x_0$ und beobachte, wie sich die Tangentensteigung entlang der Kurve ändert.",
+                "The orange secant passes through two points of the curve whose x-values are $h$ apart. Make $h$ smaller: the second point slides towards the first, and the secant turns into the dashed tangent. Then move $x_0$ and watch how the tangent slope changes along the curve.",
+                "Die orangefarbene Sekante geht durch zwei Punkte der Kurve, deren x-Werte den Abstand $h$ haben. Mach $h$ kleiner: Der zweite Punkt rutscht auf den ersten zu, und die Sekante dreht sich in die gestrichelte Tangente. Verschieb dann $x_0$ und beobachte, wie sich die Tangentensteigung entlang der Kurve ändert.",
             ),
         },
         mistakes: [
@@ -494,8 +494,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                     note:
                         slope === 0
                             ? L(
-                                  "Slope 0: the tangent is horizontal, and the dashed curve crosses the x-axis here.",
-                                  "Steigung 0: Die Tangente ist waagerecht, und die gestrichelte Kurve schneidet hier die x-Achse.",
+                                  "Slope 0: the tangent is horizontal, and the dashed curve meets the x-axis here.",
+                                  "Steigung 0: Die Tangente ist waagerecht, und die gestrichelte Kurve trifft hier die x-Achse.",
                               )
                             : slope < 0
                               ? L(
@@ -519,7 +519,7 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 "Die Konstante behalten: Die Ableitung von 7 ist 0, nicht 7. Eine Konstante ändert sich nicht, also ist ihre Änderungsrate null.",
             ),
             L(
-                "Raising a negative exponent the wrong way: $x^{-2}$ becomes $-2x^{-3}$. “One less” than $-2$ is $-3$, not $-1$.",
+                "Changing a negative exponent the wrong way: $x^{-2}$ becomes $-2x^{-3}$. “One less” than $-2$ is $-3$, not $-1$.",
                 "Einen negativen Exponenten in die falsche Richtung ändern: Aus $x^{-2}$ wird $-2x^{-3}$. „Eins weniger“ als $-2$ ist $-3$, nicht $-1$.",
             ),
             L(
@@ -542,8 +542,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 no(
                     "$\\sin x$",
                     L(
-                        "At $x = 0$ the cosine has its peak and then falls: the sign must be negative just after.",
-                        "Bei $x = 0$ hat der Kosinus sein Maximum und fällt dann: Kurz danach muss das Vorzeichen negativ sein.",
+                        "At $x = 0$ the cosine has its peak and then falls: its slope must be negative just after.",
+                        "Bei $x = 0$ hat der Kosinus sein Maximum und fällt dann: Kurz danach muss die Steigung negativ sein.",
                     ),
                 ),
                 yes(
@@ -605,7 +605,7 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 { name: "v", label: L("side $v$", "Seite $v$"), min: 2, max: 5, step: 1, value: 3 },
                 {
                     name: "d",
-                    label: L("growth of both sides", "Zuwachs beider Seiten"),
+                    label: L("growth of each side", "Zuwachs jeder Seite"),
                     min: 0.25,
                     max: 2,
                     step: 0.25,
@@ -661,8 +661,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
         },
         mistakes: [
             L(
-                "$(u \\cdot v)' = u' \\cdot v'$. Test: $x \\cdot x = x^2$ has the derivative $2x$, but $1 \\cdot 1 = 1$.",
-                "$(u \\cdot v)' = u' \\cdot v'$. Probe: $x \\cdot x = x^2$ hat die Ableitung $2x$, aber $1 \\cdot 1 = 1$.",
+                "Assuming that $(u \\cdot v)' = u' \\cdot v'$. Test: $x \\cdot x = x^2$ has the derivative $2x$, but $1 \\cdot 1 = 1$.",
+                "Annehmen, dass $(u \\cdot v)' = u' \\cdot v'$ gilt. Probe: $x \\cdot x = x^2$ hat die Ableitung $2x$, aber $1 \\cdot 1 = 1$.",
             ),
             L(
                 "Forgetting the inner derivative: $(\\sin(3x))' = 3\\cos(3x)$, not $\\cos(3x)$.",
@@ -848,7 +848,7 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
 
     "curve-sketching": {
         idea: L(
-            "You can understand a graph without plotting a single point, just by asking the derivatives. $f'$ tells you where the graph climbs (positive) and where it falls (negative). So a peak is where climbing turns into falling: $f'$ changes from plus to minus and is 0 in between. $f''$ tells you how the slope itself changes, that is, which way the curve bends. This is how you find the best, the worst and the turning points of anything that can be written as a function.",
+            "You can understand a graph without plotting a single point, just by asking the derivatives. $f'$ tells you where the graph climbs (positive) and where it falls (negative). So a peak is where climbing turns into falling: $f'$ changes from plus to minus and is 0 in between. $f''$ tells you how the slope itself changes, that is, which way the curve bends. This is how you find the best, the worst and the inflection points of anything that can be written as a function.",
             "Einen Graphen kannst du verstehen, ohne einen einzigen Punkt zu zeichnen, nur indem du die Ableitungen befragst. $f'$ sagt dir, wo der Graph steigt (positiv) und wo er fällt (negativ). Ein Gipfel liegt also dort, wo Steigen in Fallen übergeht: $f'$ wechselt von Plus zu Minus und ist dazwischen 0. $f''$ sagt dir, wie sich die Steigung selbst ändert, also in welche Richtung sich die Kurve krümmt. So findest du das Beste, das Schlechteste und die Wendepunkte von allem, was sich als Funktion schreiben lässt.",
         ),
         examples: [
@@ -876,13 +876,13 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 const items: FigureItem[] = [
                     fn(`x^3/3 + (${c})*x`, "cyan"),
                     fn(`x^2 + (${c})`, "gold", true),
-                    dot([0, 0], "grape", "W"),
+                    dot([0, 0], "grape"),
                 ];
                 if (c < 0) {
                     const e = Math.sqrt(-c);
                     items.push(
-                        dot([-e, f(-e)], "lime", "H"),
-                        dot([e, f(e)], "coral", "T"),
+                        dot([-e, f(-e)], "lime", L("max", "max", "local maximum, a label in a graph")),
+                        dot([e, f(e)], "coral", L("min", "min", "local minimum, a label in a graph")),
                         dot([-e, 0], "gold"),
                         dot([e, 0], "gold"),
                     );
@@ -900,8 +900,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                     note:
                         c < 0
                             ? L(
-                                  "$f'$ crosses the axis twice: where it goes from plus to minus there is a maximum (H), from minus to plus a minimum (T).",
-                                  "$f'$ schneidet die Achse zweimal: Beim Wechsel von Plus zu Minus liegt ein Hochpunkt (H), von Minus zu Plus ein Tiefpunkt (T).",
+                                  "$f'$ crosses the axis twice: where it goes from plus to minus there is a maximum, from minus to plus a minimum.",
+                                  "$f'$ schneidet die Achse zweimal: Beim Wechsel von Plus zu Minus liegt ein Hochpunkt, von Minus zu Plus ein Tiefpunkt.",
                               )
                             : c === 0
                               ? L(
@@ -915,8 +915,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "Solid: $f$. Dashed: $f'$. Raise $c$ from $-3$ to $3$: the two extrema move together, merge at $c = 0$ and disappear. $W$ is the inflection point. A zero of $f'$ alone is not enough; the sign must change.",
-                "Durchgezogen: $f$. Gestrichelt: $f'$. Erhöhe $c$ von $-3$ auf $3$: Die beiden Extrempunkte rücken zusammen, verschmelzen bei $c = 0$ und verschwinden. $W$ ist der Wendepunkt. Eine Nullstelle von $f'$ allein reicht nicht; das Vorzeichen muss wechseln.",
+                "Solid: $f$. Dashed: $f'$. Raise $c$ from $-3$ to $3$: the two extrema move together, merge at $c = 0$ and disappear. The purple point at the origin is the inflection point: $f'' = 0$ there. A zero of $f'$ alone is not enough; the sign must change.",
+                "Durchgezogen: $f$. Gestrichelt: $f'$. Erhöhe $c$ von $-3$ auf $3$: Die beiden Extrempunkte rücken zusammen, verschmelzen bei $c = 0$ und verschwinden. Der violette Punkt im Ursprung ist der Wendepunkt: Dort ist $f'' = 0$. Eine Nullstelle von $f'$ allein reicht nicht; das Vorzeichen muss wechseln.",
             ),
         },
         mistakes: [
@@ -966,7 +966,7 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                 ),
                 yes(L("falling", "fallend"), L("Negative slope everywhere.", "Überall negative Steigung.")),
                 no(
-                    L("bending to the right", "rechtsgekrümmt"),
+                    L("bending downwards", "rechtsgekrümmt"),
                     L("Curvature is the business of $f''$.", "Die Krümmung ist Sache von $f''$."),
                 ),
             ),
@@ -992,12 +992,12 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
         examples: [
             ex(
                 L(
-                    "A field by a river: 60 m of fence for three sides. Largest area?",
-                    "Ein Feld am Fluss: 60 m Zaun für drei Seiten. Größte Fläche?",
+                    "A rectangular field by a river: 60 m of fence for three sides. Largest area?",
+                    "Ein rechteckiges Feld am Fluss: 60 m Zaun für drei Seiten. Größte Fläche?",
                 ),
                 L(
-                    "Wanted: $A = x \\cdot y$ as large as possible ($x$: the two sides away from the river).",
-                    "Gesucht: $A = x \\cdot y$ möglichst groß ($x$: die zwei Seiten vom Fluss weg).",
+                    "Wanted: $A = x \\cdot y$ as large as possible ($x$: each of the two sides at right angles to the river, $y$: the side along it).",
+                    "Gesucht: $A = x \\cdot y$ möglichst groß ($x$: jede der zwei Seiten senkrecht zum Fluss, $y$: die Seite am Fluss entlang).",
                 ),
                 L("Condition: $2x + y = 60$, so $y = 60 - 2x$.", "Nebenbedingung: $2x + y = 60$, also $y = 60 - 2x$."),
                 L(
@@ -1186,8 +1186,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                         },
                     ],
                     note: L(
-                        "Changing $C$ lifts the whole curve, but the slope at every place stays the same.",
-                        "$C$ zu ändern hebt die ganze Kurve an, aber die Steigung bleibt an jeder Stelle gleich.",
+                        "Changing $C$ moves the whole curve up or down, but the slope at every place stays the same.",
+                        "$C$ zu ändern verschiebt die ganze Kurve nach oben oder unten, aber die Steigung bleibt an jeder Stelle gleich.",
                     ),
                 };
             },
@@ -1340,8 +1340,8 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
                                   )
                                 : lo < 2 && hi > 2
                                   ? L(
-                                        "Parts above and below the axis are offset against each other.",
-                                        "Teile über und unter der Achse werden gegeneinander verrechnet.",
+                                        "The parts below the axis are subtracted from the parts above it.",
+                                        "Die Teile unter der Achse werden von den Teilen darüber abgezogen.",
                                     )
                                   : undefined,
                 };

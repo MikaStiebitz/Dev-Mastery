@@ -8,13 +8,14 @@ import {
     CORE_COURSE_IDS,
     COURSES,
     EXAM_QUESTIONS,
+    findLevelContent,
     type Exercise,
     type Question,
     type Rule,
 } from "~/content";
 import { AGENTIC_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { assemble, validateBuilder, type Picks } from "~/lib/builders";
-import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, riskIds, shuffled } from "~/lib/exercises";
+import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, orderPlaced, riskIds, shuffled } from "~/lib/exercises";
 import { LANGUAGES } from "~/lib/languages";
 import { gradeRewrite, ruleMet } from "~/lib/rubric";
 import { catalogs } from "~/locales";
@@ -161,6 +162,11 @@ function checkExercise(exercise: Exercise, where: string) {
             expect(new Set(ids).size, where).toBe(ids.length);
             expect(orderCorrect(exercise, ids), where).toBe(true);
             expect(orderCorrect(exercise, shuffled(ids, where)), `${where}: the shuffle is not solved`).toBe(false);
+            for (const group of exercise.anyOrder ?? []) {
+                const places = group.map(id => ids.indexOf(id)).sort((a, b) => a - b);
+                expect(places[0], `${where}: the group's ids exist`).toBeGreaterThanOrEqual(0);
+                expect(places.at(-1)! - places[0]!, `${where}: the group stands together`).toBe(group.length - 1);
+            }
             checkDistinct(
                 exercise.items.map(item => item.text),
                 where,
@@ -257,6 +263,43 @@ describe("across the app", () => {
 
     it("has a placement quiz without problems in any language", () => {
         expect(quizBankProblems(AGENTIC_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
+    });
+
+    it("takes steps that need no order among themselves in either order, and nothing else", () => {
+        const order = (id: string) => {
+            const level = findLevelContent(id)?.level;
+            if (level?.kind !== "exercise" || level.exercise.kind !== "order") throw new Error(id);
+            return level.exercise;
+        };
+        const agents = order("multi-agent-order");
+        const swapped = ["decompose", "worktrees", "briefs", "parallel", "review", "integrate", "full-tests"];
+        expect(orderCorrect(agents, swapped)).toBe(true);
+        expect(orderPlaced(agents, swapped)).toBe(7);
+        const early = ["decompose", "briefs", "parallel", "worktrees", "review", "integrate", "full-tests"];
+        expect(orderCorrect(agents, early)).toBe(false);
+        expect(orderPlaced(agents, early)).toBe(5);
+        expect(
+            orderCorrect(
+                agents,
+                agents.items.map(() => "briefs"),
+            ),
+        ).toBe(false);
+
+        const loop = order("order-prompting-loop");
+        expect(orderCorrect(loop, ["goal", "format", "context", "run", "check", "refine", "save"])).toBe(true);
+        expect(orderCorrect(loop, ["context", "goal", "format", "run", "check", "refine", "save"])).toBe(false);
+
+        // The page shuffles by the level's id: neither level opens with a right order.
+        for (const [id, exercise] of [
+            ["multi-agent-order", agents],
+            ["order-prompting-loop", loop],
+        ] as const) {
+            const start = shuffled(
+                exercise.items.map(item => item.id),
+                id,
+            );
+            expect(orderCorrect(exercise, start), id).toBe(false);
+        }
     });
 
     it("has the courses in their permanent order", () => {

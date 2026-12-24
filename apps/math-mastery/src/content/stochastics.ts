@@ -94,13 +94,13 @@ export const STOCHASTICS: readonly Level[] = [
                 const draw = () => Array.from({ length: n }, () => rng.int(1, 20));
                 const last = (list: number[]) => mean * (n + 1) - list.reduce((a, b) => a + b, 0);
                 let values = draw();
-                // The missing value is a mark like the others: 1 to 20.
+                // The missing value is one like the others: 1 to 20.
                 while (last(values) < 1 || last(values) > 20) values = draw();
                 const missing = last(values);
                 return {
                     kind: "number",
                     prompt: L(
-                        m`The marks $${list(values)}$ and one more have the mean $${mean}$. What is the missing value?`,
+                        m`The values $${list(values)}$ and one more have the mean $${mean}$. What is the missing value?`,
                         m`Die Werte $${list(values)}$ und ein weiterer haben den Mittelwert $${mean}$. Wie lautet der fehlende Wert?`,
                     ),
                     fields: [{ answer: missing, form: "integer" }],
@@ -161,8 +161,8 @@ export const STOCHASTICS: readonly Level[] = [
                 type: "math",
                 tex: ["s^2 = \\frac{1}{n}\\sum_{i=1}^{n} (x_i - \\bar{x})^2", "s = \\sqrt{s^2}"],
                 caption: L(
-                    "Variance and standard deviation: the average squared distance from the mean. (Samples often divide by $n - 1$.)",
-                    "Varianz und Standardabweichung: der mittlere quadratische Abstand vom Mittelwert. (Bei Stichproben teilt man oft durch $n - 1$.)",
+                    "The variance $s^2$ is the average squared distance from the mean, the standard deviation $s$ is its square root. (Samples often divide by $n - 1$.)",
+                    "Die Varianz $s^2$ ist der mittlere quadratische Abstand vom Mittelwert, die Standardabweichung $s$ ist ihre Wurzel. (Bei Stichproben teilt man oft durch $n - 1$.)",
                 ),
             },
             {
@@ -344,7 +344,7 @@ export const STOCHASTICS: readonly Level[] = [
                     },
                     {
                         question: L(
-                            "What is the probability of not a 6?",
+                            "What is the probability of not rolling a 6?",
                             "Wie groß ist die Wahrscheinlichkeit für keine 6?",
                         ),
                         n: 5,
@@ -407,10 +407,16 @@ export const STOCHASTICS: readonly Level[] = [
                     ),
                     fields: [{ label: "$P =$", answer: fracInput(ways, 36), form: "fraction" }],
                     hint: L("There are 36 equally likely pairs.", "Es gibt 36 gleich wahrscheinliche Paare."),
-                    explain: L(
-                        m`${ways} of 36 pairs give ${sum}: $${fracTex(ways, 36)}$`,
-                        m`${ways} von 36 Paaren ergeben ${sum}: $${fracTex(ways, 36)}$`,
-                    ),
+                    explain:
+                        ways === 1
+                            ? L(
+                                  m`1 of 36 pairs gives ${sum}: $${fracTex(1, 36)}$`,
+                                  m`1 von 36 Paaren ergibt ${sum}: $${fracTex(1, 36)}$`,
+                              )
+                            : L(
+                                  m`${ways} of 36 pairs give ${sum}: $${fracTex(ways, 36)}$`,
+                                  m`${ways} von 36 Paaren ergeben ${sum}: $${fracTex(ways, 36)}$`,
+                              ),
                 };
             }),
             gen("valid", rng => {
@@ -662,8 +668,8 @@ export const STOCHASTICS: readonly Level[] = [
                     { what: L("choosing 3 toppings out of 8", "3 von 8 Pizzabelägen auswählen"), a: "c" },
                     {
                         what: L(
-                            "giving 3 different prizes to 8 people",
-                            "3 verschiedene Preise an 8 Personen vergeben",
+                            "giving 3 different prizes to 3 of 8 people",
+                            "3 verschiedene Preise an 3 von 8 Personen vergeben",
                         ),
                         a: "p",
                     },
@@ -707,7 +713,7 @@ export const STOCHASTICS: readonly Level[] = [
         id: "conditional",
         title: L("Conditional probability", "Bedingte Wahrscheinlichkeit"),
         summary: L(
-            "Probabilities under a condition, four-field tables and Bayes.",
+            "Probabilities under a condition, two-way tables and Bayes.",
             "Wahrscheinlichkeiten unter einer Bedingung, Vierfeldertafeln und Bayes.",
         ),
         lesson: [
@@ -735,7 +741,7 @@ export const STOCHASTICS: readonly Level[] = [
                     [L("total", "gesamt"), "$0.40$", "$0.60$", "$1$"],
                 ],
                 caption: L(
-                    "A four-field table: $P(A \\mid B) = \\frac{0.12}{0.40} = 0.3$.",
+                    "A two-way table: $P(A \\mid B) = \\frac{0.12}{0.40} = 0.3$.",
                     "Eine Vierfeldertafel: $P(A \\mid B) = \\frac{0.12}{0.40} = 0.3$.",
                 ),
             },
@@ -793,7 +799,7 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`${num(prevalence * 100)} % of people have an illness. A test finds it in ${num(sensitivity * 100)} % of the ill, but is also positive for ${num(falsePositive * 100)} % of the healthy. Someone tests positive. How likely are they ill? Round to three decimals.`,
+                        m`${num(prevalence * 100)} % of people have an illness. A test finds it in ${num(sensitivity * 100)} % of the ill, but is also positive for ${num(falsePositive * 100)} % of the healthy. Someone tests positive. How likely is it that they are ill? Round to three decimals.`,
                         m`${num(prevalence * 100)} % der Menschen haben eine Krankheit. Ein Test erkennt sie bei ${num(sensitivity * 100)} % der Kranken, ist aber auch bei ${num(falsePositive * 100)} % der Gesunden positiv. Jemand testet positiv. Wie wahrscheinlich ist die Person krank? Runde auf drei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$P \\approx$", answer: round(value, 3), tol: 0.00051 }],
@@ -928,8 +934,8 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`$n = ${n}$, $p = ${num(p)}$. Calculate $P(X \\le ${k})$, rounded to four decimals.`,
-                        m`$n = ${n}$, $p = ${num(p)}$. Berechne $P(X \\le ${k})$, gerundet auf vier Nachkommastellen.`,
+                        m`$X$ is binomial with $n = ${n}$, $p = ${num(p)}$. Calculate $P(X \\le ${k})$, rounded to four decimals.`,
+                        m`$X$ ist binomialverteilt mit $n = ${n}$, $p = ${num(p)}$. Berechne $P(X \\le ${k})$, gerundet auf vier Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 4), tol: 0.00006 }],
                     explain: L(
@@ -976,16 +982,12 @@ export const STOCHASTICS: readonly Level[] = [
                         c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
-                    explain: c.ok
-                        ? L(
-                              "Fixed number of independent trials, same p each time: binomial.",
-                              "Feste Anzahl unabhängiger Versuche, jedes Mal gleiches p: binomialverteilt.",
-                          )
-                        : (c.why ??
-                          L(
-                              "Either p changes from trial to trial or the number of trials is not fixed: not binomial.",
-                              "Entweder ändert sich p von Versuch zu Versuch, oder die Anzahl der Versuche steht nicht fest: nicht binomialverteilt.",
-                          )),
+                    explain:
+                        c.why ??
+                        L(
+                            "Fixed number of independent trials, same p each time: binomial.",
+                            "Feste Anzahl unabhängiger Versuche, jedes Mal gleiches p: binomialverteilt.",
+                        ),
                 };
             }),
         ],
@@ -1034,11 +1036,13 @@ export const STOCHASTICS: readonly Level[] = [
                     [7, 2, 1],
                 ]);
                 const e = values.reduce((sum, v, i) => sum + (v * weights[i]!) / 10, 0);
+                // Semicolons: "0,5, 0,3, 0,2" cannot be read where a comma is the decimal mark.
+                const chances = weights.map(w => num(w / 10)).join(";\\ ");
                 return {
                     kind: "number",
                     prompt: L(
-                        m`$X$ takes the values $${values.join(", ")}$ with probabilities $${weights.map(w => num(w / 10)).join(", ")}$. Calculate $E(X)$.`,
-                        m`$X$ nimmt die Werte $${values.join(", ")}$ mit den Wahrscheinlichkeiten $${weights.map(w => num(w / 10)).join(", ")}$ an. Berechne $E(X)$.`,
+                        m`$X$ takes the values $${list(values)}$ with probabilities $${chances}$. Calculate $E(X)$.`,
+                        m`$X$ nimmt die Werte $${list(values)}$ mit den Wahrscheinlichkeiten $${chances}$ an. Berechne $E(X)$.`,
                     ),
                     fields: [{ label: "$E(X) =$", answer: round(e, 6) }],
                     explain: L(
@@ -1075,8 +1079,8 @@ export const STOCHASTICS: readonly Level[] = [
                     ),
                     fields: [{ answer: stake * denominator, unit: "€" }],
                     explain: L(
-                        m`$a \\cdot \\frac{1}{${denominator}} = ${stake}$, so $a = ${stake * denominator}$ €.`,
-                        m`$a \\cdot \\frac{1}{${denominator}} = ${stake}$, also $a = ${stake * denominator}$ €.`,
+                        m`Call the payout $a$: $a \\cdot \\frac{1}{${denominator}} = ${stake}$, so $a = ${stake * denominator}$ €.`,
+                        m`Nenne die Auszahlung $a$: $a \\cdot \\frac{1}{${denominator}} = ${stake}$, also $a = ${stake * denominator}$ €.`,
                     ),
                 };
             }),

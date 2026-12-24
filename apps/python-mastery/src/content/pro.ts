@@ -26,7 +26,7 @@ hello = make_greeter("Hello")
 print(hello("Ada"))   # Hello, Ada!
 \`\`\`
 
-Reading a captured variable is free. To **rebind** it from the inner function you must declare it with \`nonlocal\`, otherwise Python creates a new local variable:
+Reading a captured variable needs nothing special. To **rebind** it from the inner function you must declare it with \`nonlocal\`:
 
 \`\`\`python
 def counter():
@@ -38,8 +38,10 @@ def counter():
     return step
 \`\`\`
 
+Without the \`nonlocal\` line, Python takes \`n\` for a new local variable of \`step\`, and \`n += 1\` fails with an \`UnboundLocalError\`.
+
 Every call of \`counter()\` creates its own separate \`n\`.`,
-            de: `Eine Funktion, die in einer anderen Funktion definiert ist, kann deren Variablen benutzen, auch nachdem die äußere Funktion längst zurückgekehrt ist. Die innere Funktion "schließt" sie ein: das ist eine **Closure**.
+            de: `Eine Funktion, die in einer anderen Funktion definiert ist, kann deren Variablen benutzen, auch wenn die äußere Funktion längst fertig ist. Die innere Funktion „schließt“ sie ein: Das ist eine **Closure**.
 
 \`\`\`python
 def make_greeter(greeting):
@@ -51,7 +53,7 @@ hello = make_greeter("Hallo")
 print(hello("Ada"))   # Hallo, Ada!
 \`\`\`
 
-Eine eingefangene Variable zu lesen ist kostenlos. Um sie in der inneren Funktion **neu zu binden**, musst du sie mit \`nonlocal\` deklarieren, sonst legt Python eine neue lokale Variable an:
+Um eine eingefangene Variable zu lesen, brauchst du nichts Besonderes. Um sie in der inneren Funktion **neu zu binden**, musst du sie mit \`nonlocal\` deklarieren:
 
 \`\`\`python
 def counter():
@@ -62,6 +64,8 @@ def counter():
         return n
     return step
 \`\`\`
+
+Ohne die Zeile mit \`nonlocal\` hält Python \`n\` für eine neue lokale Variable von \`step\`, und \`n += 1\` scheitert mit einem \`UnboundLocalError\`.
 
 Jeder Aufruf von \`counter()\` erzeugt sein eigenes \`n\`.`,
         },
@@ -214,7 +218,7 @@ def hello(name):
 print(hello("ada"))   # HELLO ADA
 \`\`\`
 
-The wrapper takes \`*args, **kwargs\` so that it works for any signature, passes them on, and returns the original result. Functions are objects, so the wrapper can even carry data: \`wrapper.calls = 0\` stores an attribute on it, and the wrapper can update it with \`wrapper.calls += 1\`.`,
+The wrapper takes \`*args, **kwargs\` so that it works for any signature, and passes them on. It returns the original result, or changes it first, as here. Functions are objects, so the wrapper can even carry data: \`wrapper.calls = 0\` stores an attribute on it, and the wrapper can update it with \`wrapper.calls += 1\`.`,
             de: `Ein **Decorator** ist eine Funktion, die eine Funktion bekommt und eine (meist umhüllte) Funktion zurückgibt. Die \`@\`-Schreibweise ist eine Abkürzung:
 
 \`\`\`python
@@ -231,7 +235,7 @@ def hello(name):
 print(hello("ada"))   # HALLO ADA
 \`\`\`
 
-Der Wrapper nimmt \`*args, **kwargs\` an, damit er zu jeder Signatur passt, reicht sie weiter und gibt das ursprüngliche Ergebnis zurück. Funktionen sind Objekte, der Wrapper kann also auch Daten tragen: \`wrapper.calls = 0\` legt ein Attribut an, das der Wrapper mit \`wrapper.calls += 1\` aktualisieren kann.`,
+Der Wrapper nimmt \`*args, **kwargs\` an, damit er zu jeder Signatur passt, und reicht sie weiter. Er gibt das ursprüngliche Ergebnis zurück oder ändert es vorher, wie hier. Funktionen sind Objekte, der Wrapper kann also auch Daten tragen: \`wrapper.calls = 0\` legt ein Attribut an, das der Wrapper mit \`wrapper.calls += 1\` aktualisieren kann.`,
         },
         task: {
             en: "Write a decorator `count_calls(func)`. The wrapper forwards all arguments, returns the original result and counts its calls in the attribute `calls` (starting at 0). Also decorate a function of your own with `@count_calls`.",
@@ -705,8 +709,8 @@ with Quiet():
 Hat der Block eine Exception ausgelöst, ist \`exc_type\` die Exception-Klasse (sonst \`None\`), und \`exc_type.__name__\` ist ihr Name. Gibt \`__exit__\` einen wahren Wert zurück, wird die Exception **verschluckt**; bei \`False\` oder \`None\` läuft sie nach oben weiter. Vorsicht: Fehler stillschweigend zu verstecken ist selten, was du willst.`,
         },
         task: {
-            en: "Write the class `Section(name, log)`, a context manager. `__enter__` appends `\"enter NAME\"` to the list `log` and returns the object (it has a `name` attribute). `__exit__` appends `\"error TYPE\"` (the exception's class name) if the block raised, then always `\"exit NAME\"`. Exceptions must not be swallowed.",
-            de: "Schreibe die Klasse `Section(name, log)`, einen Kontextmanager. `__enter__` hängt `\"enter NAME\"` an die Liste `log` an und gibt das Objekt zurück (es hat ein Attribut `name`). `__exit__` hängt `\"error TYP\"` (Klassenname der Exception) an, falls der Block eine ausgelöst hat, und danach immer `\"exit NAME\"`. Exceptions dürfen nicht verschluckt werden.",
+            en: "Write the class `Section(name, log)`, a context manager. `__enter__` appends `\"enter NAME\"` to the list `log` and returns the object (it has a `name` attribute). `__exit__` appends `\"error TYPE\"` if the block raised an exception, then always `\"exit NAME\"`. `NAME` stands for the section's name and `TYPE` for the exception's class name. Exceptions must not be swallowed.",
+            de: "Schreibe die Klasse `Section(name, log)`, einen Kontextmanager. `__enter__` hängt `\"enter NAME\"` an die Liste `log` an und gibt das Objekt zurück (es hat ein Attribut `name`). `__exit__` hängt `\"error TYP\"` an, falls der Block eine Exception ausgelöst hat, und danach immer `\"exit NAME\"`. `NAME` steht für den Namen der Section und `TYP` für den Klassennamen der Exception. Exceptions dürfen nicht verschluckt werden.",
         },
         starter: m`class Section:
     def __init__(self, name, log):
@@ -889,7 +893,7 @@ def temporarily(mapping, key, value):
         ],
         hint: {
             en: "Use a unique `object()` as marker for \"key was missing\", because `None` can be a legitimate stored value.",
-            de: "Nimm ein eigenes `object()` als Marker für \"Schlüssel fehlte\", denn `None` kann ein gültiger gespeicherter Wert sein.",
+            de: "Nimm ein eigenes `object()` als Marker für „Schlüssel fehlte“, denn `None` kann ein gültiger gespeicherter Wert sein.",
         },
     },
     {
@@ -1033,8 +1037,8 @@ print(isinstance(io.StringIO(), Closeable))   # True
 Die \`...\` sind ein leerer Rumpf, wie \`pass\`. Mit \`@runtime_checkable\` prüft \`isinstance\`, ob die Methoden existieren (nur die Namen, nicht die Signaturen). Ohne den Decorator löst \`isinstance\` einen \`TypeError\` aus.`,
         },
         task: {
-            en: "Define a runtime-checkable `Protocol` named `Speaker` with a method `speak(self) -> str`. Then write `voices(items)` that returns the `speak()` results of those items that are speakers, in order, and skips all others.",
-            de: "Definiere ein laufzeitprüfbares `Protocol` namens `Speaker` mit der Methode `speak(self) -> str`. Schreibe dann `voices(items)`, das die `speak()`-Ergebnisse der Elemente zurückgibt, die Speaker sind (in Reihenfolge), und alle anderen überspringt.",
+            en: "Define a runtime-checkable `Protocol` named `Speaker` with a method `speak(self) -> str`. Then write `voices(items)` that returns a list with the `speak()` results of those items that are speakers, in order, and skips all others.",
+            de: "Definiere ein laufzeitprüfbares `Protocol` namens `Speaker` mit der Methode `speak(self) -> str`. Schreibe dann `voices(items)`: Die Funktion gibt eine Liste mit den `speak()`-Ergebnissen aller Elemente zurück, die Speaker sind, in ihrer ursprünglichen Reihenfolge, und überspringt alle anderen.",
         },
         starter: m`from typing import Protocol, runtime_checkable
 
@@ -1150,7 +1154,7 @@ class Circle:
         return self._radius * 2
 \`\`\`
 
-- Der Wert selbst steckt in einem "privaten" Attribut, hier \`_radius\`.
+- Der Wert selbst steckt in einem „privaten“ Attribut, hier \`_radius\`.
 - Eine Property ohne Setter ist schreibgeschützt: Zuweisen löst \`AttributeError\` aus.
 - Weil \`__init__\` \`self.radius\` zuweist, schützt die Prüfung auch den Konstruktor.`,
         },
@@ -1516,7 +1520,7 @@ def handle(event):
 - \`_\` passt auf alles und ist der übliche letzte Fall.
 - Die Reihenfolge zählt: Der erste passende Fall gewinnt.
 
-Sequenzmuster funktionieren bei Listen und Tupeln, nicht bei Strings. Ein Muster kann auch den Typ prüfen: \`case int() | float():\` passt auf jedes int oder float (\`|\` heißt "oder").`,
+Sequenzmuster funktionieren bei Listen und Tupeln, nicht bei Strings. Ein Muster kann auch den Typ prüfen: \`case int() | float():\` passt auf jedes int oder float (\`|\` heißt „oder“).`,
         },
         task: {
             en: "Write `run(command)` with `match`. `[\"quit\"]` gives `\"Bye\"`. `[\"go\", d]` gives `\"Going d\"` if `d` is north, south, east or west, otherwise `\"Cannot go d\"`. `[\"take\"]` gives `\"Nothing to take\"`; `[\"take\", a, b, ...]` gives `\"Taking a, b, ...\"`. Anything else gives `\"Unknown command\"`.",
@@ -1591,7 +1595,7 @@ square(4)   # nothing printed: answer comes from the cache
 print(square.cache_info())
 \`\`\`
 
-- \`maxsize=None\` keeps everything; a number keeps only the most recently used results. \`@cache\` is the short form for \`None\`.
+- \`maxsize=None\` keeps everything; a number keeps only the most recently used results. \`@cache\` is short for \`@lru_cache(maxsize=None)\`.
 - \`cache_info()\` reports \`hits\`, \`misses\` and \`currsize\`; \`cache_clear()\` empties the cache.
 - Arguments must be hashable (no lists), and the function should be pure: the same input always gives the same output.`,
             de: `Eine rekursive Funktion kann dieselben Teilprobleme immer wieder neu berechnen. Das naive \`fib(30)\` macht über eine Million Aufrufe. **Memoization** merkt sich Ergebnisse zu den Argumenten, sodass jedes nur einmal berechnet wird.
@@ -1611,9 +1615,9 @@ square(4)   # nichts ausgegeben: Antwort kommt aus dem Cache
 print(square.cache_info())
 \`\`\`
 
-- \`maxsize=None\` behält alles; eine Zahl behält nur die zuletzt benutzten Ergebnisse. \`@cache\` ist die Kurzform für \`None\`.
+- \`maxsize=None\` behält alles; eine Zahl behält nur die zuletzt benutzten Ergebnisse. \`@cache\` ist die Kurzform von \`@lru_cache(maxsize=None)\`.
 - \`cache_info()\` meldet \`hits\`, \`misses\` und \`currsize\`; \`cache_clear()\` leert den Cache.
-- Die Argumente müssen hashbar sein (keine Listen), und die Funktion sollte "rein" sein: gleiche Eingabe, gleiche Ausgabe.`,
+- Die Argumente müssen hashbar sein (keine Listen), und die Funktion sollte „rein“ sein: gleiche Eingabe, gleiche Ausgabe.`,
         },
         task: {
             en: "Write the recursive function `fib(n)` (with `fib(0) = 0` and `fib(1) = 1`) and memoize it with `lru_cache(maxsize=None)` or `cache`. Afterwards `fib(30)` must cause exactly 31 cache misses.",
@@ -1707,11 +1711,11 @@ except ValueError as error:
     raise NotFound("bad id") from error
 \`\`\`
 
-Das Original steht in \`__cause__\` und erscheint im Traceback ("The above exception was the direct cause..."). Ohne \`from\` setzt Python nur implizit \`__context__\`.`,
+Das Original steht in \`__cause__\` und erscheint im Traceback („The above exception was the direct cause...“). Ohne \`from\` setzt Python nur implizit \`__context__\`.`,
         },
         task: {
-            en: "Create `ConfigError(Exception)` with the subclasses `MissingKey` and `BadValue`. Write `get_port(config)`: if `\"port\"` is missing raise `MissingKey(\"port is missing\")`; convert the value with `int()` (failure, also for `None`: `BadValue(\"bad port: 'abc'\")`, using `!r`); if it is not in 1..65535 raise `BadValue(\"port out of range: 70000\")`. The errors for a missing key and a failed conversion must be chained with `from`. Return the port.",
-            de: "Erstelle `ConfigError(Exception)` mit den Unterklassen `MissingKey` und `BadValue`. Schreibe `get_port(config)`: Fehlt `\"port\"`, löse `MissingKey(\"port is missing\")` aus; wandle den Wert mit `int()` um (bei Fehler, auch bei `None`, `BadValue(\"bad port: 'abc'\")`, mit `!r`); liegt er nicht in 1..65535, löse `BadValue(\"port out of range: 70000\")` aus. Fehler der Umwandlung und des Schlüssels müssen mit `from` verkettet werden. Gib den Port zurück.",
+            en: "Create `ConfigError(Exception)` with the subclasses `MissingKey` and `BadValue`. Write `get_port(config)`. If `\"port\"` is missing, raise `MissingKey(\"port is missing\")`. Convert the value with `int()`; if that fails (also for `None`), raise `BadValue(\"bad port: 'abc'\")`, with the actual value in place of `'abc'`, inserted with `!r`. If the number is not from 1 to 65535, raise `BadValue(\"port out of range: 70000\")`, with the actual number in place of `70000`. Otherwise return the port as a number. The errors for a missing key and a failed conversion must be chained with `from`.",
+            de: "Erstelle `ConfigError(Exception)` mit den Unterklassen `MissingKey` und `BadValue`. Schreibe `get_port(config)`. Fehlt `\"port\"`, löse `MissingKey(\"port is missing\")` aus. Wandle den Wert mit `int()` um; klappt das nicht (auch bei `None`), löse `BadValue(\"bad port: 'abc'\")` aus, mit dem echten Wert statt `'abc'`, eingesetzt mit `!r`. Liegt die Zahl nicht im Bereich von 1 bis 65535, löse `BadValue(\"port out of range: 70000\")` aus, mit der echten Zahl statt `70000`. Sonst gib den Port als Zahl zurück. Die Fehler bei fehlendem Schlüssel und bei misslungener Umwandlung müssen mit `from` verkettet werden.",
         },
         starter: m`class ConfigError(Exception):
     pass
@@ -1825,8 +1829,8 @@ Dunder-Methoden lassen deine Klasse eingebaut wirken: \`__len__\` für \`len(cac
 Prüfe Argumente früh: Ein Cache ohne Platz ergibt keinen Sinn, also weise ihn in \`__init__\` mit einer klaren Fehlermeldung ab.`,
         },
         task: {
-            en: "Write the class `LRUCache(capacity)`. `capacity < 1` raises `ValueError`. Methods: `put(key, value)` (insert or update, then evict the least recently used entry if over capacity), `get(key, default=None)` (a hit makes the key most recent), `keys()` (list from least to most recently used). Support `len(cache)` and `key in cache` (which does not count as a use).",
-            de: "Schreibe die Klasse `LRUCache(capacity)`. `capacity < 1` löst `ValueError` aus. Methoden: `put(key, value)` (einfügen oder aktualisieren, danach den am längsten ungenutzten Eintrag verdrängen, falls die Kapazität überschritten ist), `get(key, default=None)` (ein Treffer macht den Schlüssel zum neuesten), `keys()` (Liste vom am längsten bis zum zuletzt benutzten). Unterstütze `len(cache)` und `key in cache` (zählt nicht als Benutzung).",
+            en: "Write the class `LRUCache(capacity)`. `capacity < 1` raises `ValueError`. Methods: `put(key, value)` (insert or update the entry, which makes it the most recent one, then evict the least recently used entry if over capacity), `get(key, default=None)` (a hit makes the key most recent), `keys()` (list from least to most recently used). Support `len(cache)` and `key in cache` (which does not count as a use).",
+            de: "Schreibe die Klasse `LRUCache(capacity)`. `capacity < 1` löst `ValueError` aus. Methoden: `put(key, value)` (einfügen oder aktualisieren, der Eintrag wird damit zum neuesten; danach den am längsten ungenutzten Eintrag verdrängen, falls die Kapazität überschritten ist), `get(key, default=None)` (ein Treffer macht den Schlüssel zum neuesten), `keys()` (Liste der Schlüssel, vom am längsten ungenutzten bis zum zuletzt benutzten). Unterstütze `len(cache)` und `key in cache` (zählt nicht als Benutzung).",
         },
         starter: m`from collections import OrderedDict
 

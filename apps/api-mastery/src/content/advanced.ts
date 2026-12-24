@@ -16,7 +16,7 @@ export const advanced: CourseDef = {
     title: L("Auth, paging & reliability", "Auth, Seiten & Zuverlässigkeit"),
     description: L(
         "Log in, handle tokens and API keys, page through long lists, cache, avoid lost updates and survive rate limits.",
-        "Einloggen, mit Tokens und API-Keys umgehen, durch lange Listen blättern, cachen, verlorene Änderungen vermeiden und Rate Limits überstehen.",
+        "Einloggen, mit Tokens und API-Keys umgehen, durch lange Listen blättern, cachen, verlorene Änderungen vermeiden und Rate-Limits überstehen.",
     ),
     levels: [
         {
@@ -36,7 +36,7 @@ export const advanced: CourseDef = {
                     "From then on every request carries the token in the `Authorization` header, in the form `Authorization: Bearer <token>`. \"Bearer\" means: whoever bears this token is let in, so keep it secret.",
                     "Danach trägt jeder Request das Token im Header `Authorization`, in der Form `Authorization: Bearer <token>`. \"Bearer\" heißt: Wer dieses Token trägt, wird eingelassen, halte es also geheim.",
                 ),
-                L("Without it you get **401 Unauthorized**, which really means \"unauthenticated\".", "Ohne es bekommst du **401 Unauthorized**, was eigentlich \"nicht authentifiziert\" bedeutet."),
+                L("Without it you get **401 Unauthorized**, which really means \"unauthenticated\".", "Ohne Token bekommst du **401 Unauthorized**, was eigentlich \"nicht authentifiziert\" bedeutet."),
             ],
             goal: L(
                 "Log in as ada@example.com (password pages-1), then call /me with her token.",
@@ -74,8 +74,8 @@ export const advanced: CourseDef = {
             id: "roles-403",
             title: L("401 or 403?", "401 oder 403?"),
             story: L(
-                "The staff list is for admins. Find out what a normal member gets to see.",
-                "Die Mitarbeiterliste ist für Admins. Finde heraus, was ein normales Mitglied zu sehen bekommt.",
+                "The user list is for admins. Find out what a normal member gets to see.",
+                "Die Nutzerliste ist für Admins. Finde heraus, was ein normales Mitglied zu sehen bekommt.",
             ),
             lesson: [
                 L(
@@ -396,7 +396,7 @@ export const advanced: CourseDef = {
             lesson: [
                 L(
                     "Saving over someone else's change without noticing is called a **lost update**. The cure is `If-Match`: when you change something, you send the ETag of the version you read. If someone changed it in between, the ETag no longer matches and the server answers **412 Precondition Failed**: read it again, then retry.",
-                    "Die Änderung von jemand anderem unbemerkt zu überschreiben heißt **Lost Update**. Das Gegenmittel ist `If-Match`: Wenn du etwas änderst, schickst du das ETag der Version mit, die du gelesen hast. Hat es jemand dazwischen geändert, passt das ETag nicht mehr und der Server antwortet **412 Precondition Failed**: neu lesen, dann noch einmal versuchen.",
+                    "Die Änderung von jemand anderem unbemerkt zu überschreiben heißt **Lost Update**. Das Gegenmittel ist `If-Match`: Wenn du etwas änderst, schickst du das ETag der Version mit, die du gelesen hast. Hat inzwischen jemand anderes das Buch geändert, passt das ETag nicht mehr und der Server antwortet **412 Precondition Failed**: neu lesen, dann noch einmal versuchen.",
                 ),
                 L(
                     "This server insists: a PATCH without `If-Match` gets **428 Precondition Required**.",
@@ -443,8 +443,8 @@ export const advanced: CourseDef = {
             ),
             lesson: [
                 L(
-                    "`PUT` means: **this is the new, complete state of the resource**. Whatever you leave out is not \"kept\", it is reset to its default. A PUT with only title, author, genre and year silently sets the rating back to 0 and the copies back to 1.",
-                    "`PUT` heißt: **Das ist der neue, vollständige Zustand der Ressource**. Was du weglässt, bleibt nicht \"erhalten\", es wird auf den Standard zurückgesetzt. Ein PUT nur mit Titel, Autor, Genre und Jahr setzt die Bewertung still auf 0 und die Exemplare auf 1 zurück.",
+                    "`PUT` means: **this is the new, complete state of the resource**. Whatever you leave out is not \"kept\", it is reset to its default. A PUT with only title, author, genre and year silently sets the rating back to 0 and the copies back to 1. The ISBN is an exception on this server: it stays.",
+                    "`PUT` heißt: **Das ist der neue, vollständige Zustand der Ressource**. Was du weglässt, bleibt nicht \"erhalten\", es wird auf den Standard zurückgesetzt. Ein PUT nur mit Titel, Autor, Genre und Jahr setzt die Bewertung still auf 0 und die Exemplare auf 1 zurück. Die ISBN ist auf diesem Server eine Ausnahme: Sie bleibt.",
                 ),
                 L(
                     "So with PUT you first **read** the whole resource, change what you want, and send everything back.",
@@ -454,7 +454,7 @@ export const advanced: CourseDef = {
             goal: L("Set the year of book 3 to 1970 with a PUT, and keep every other field as it was.", "Setz das Jahr von Buch 3 mit einem PUT auf 1970 und lass jedes andere Feld, wie es war."),
             hints: [
                 L("`GET /books/3` and copy its fields.", "`GET /books/3` und kopiere die Felder."),
-                L("PUT needs title, author_id, genre and year. Send rating and copies too, or they are reset, and isbn along with them.", "PUT braucht title, author_id, genre und year. Schick auch rating und copies mit, sonst werden sie zurückgesetzt, und die isbn gleich dazu."),
+                L("PUT needs title, author_id, genre and year. Send rating and copies too, or they are reset. You can leave out isbn: it stays.", "PUT braucht title, author_id, genre und year. Schick auch rating und copies mit, sonst werden sie zurückgesetzt. Die isbn kannst du weglassen: Sie bleibt."),
             ],
             hidden: false,
             docs: ["get-book", "put-book"],
@@ -494,8 +494,8 @@ export const advanced: CourseDef = {
                 ),
             ],
             goal: L(
-                "Log in as ada@example.com (pages-1) and borrow book 5, sending the request twice with the same Idempotency-Key. Ada must end up with exactly one loan.",
-                "Logge dich als ada@example.com (pages-1) ein und leih Buch 5 aus, den Request zweimal mit demselben Idempotency-Key gesendet. Ada muss am Ende genau eine Ausleihe haben.",
+                "Log in as ada@example.com (pages-1) and borrow book 5, sending the request twice with the same Idempotency-Key. Ada must end up with exactly one loan of book 5.",
+                "Logge dich als ada@example.com (pages-1) ein und leih Buch 5 aus. Sende den Request dabei zweimal mit demselben Idempotency-Key. Ada muss am Ende genau eine Ausleihe von Buch 5 haben.",
             ),
             hints: [
                 L("`POST /loans` with the body `{ \"book_id\": 5 }` and the token.", "`POST /loans` mit dem Body `{ \"book_id\": 5 }` und dem Token."),
@@ -506,7 +506,7 @@ export const advanced: CourseDef = {
             objectives: [
                 objective(
                     "twice",
-                    L("The same POST /loans was sent twice with one Idempotency-Key", "Derselbe POST /loans wurde zweimal mit einem Idempotency-Key gesendet"),
+                    L("The same POST /loans was sent twice with one Idempotency-Key", "Derselbe POST /loans wurde zweimal mit demselben Idempotency-Key gesendet"),
                     c => {
                         const posts = c.exchanges.filter(entry => entry.method === "POST" && entry.path === "/loans" && Boolean(header(entry, "idempotency-key")));
                         // Some key was used twice; an earlier try with another key does not spoil the run.
@@ -578,7 +578,7 @@ export const advanced: CourseDef = {
         {
             kind: "challenge",
             id: "retry-503",
-            title: L("Retry what is worth retrying", "Wiederholen, was sich wiederholen lässt"),
+            title: L("Retry what is worth retrying", "Wiederholen, wo es sich lohnt"),
             story: L(
                 "/flaky is a service that is busy at the moment. It will answer, just not right away.",
                 "/flaky ist ein Dienst, der gerade ausgelastet ist. Er antwortet, nur nicht sofort.",

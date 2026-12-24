@@ -36,14 +36,17 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     "Negate: “Every student has passed some exam.”",
                     "Verneine: „Jeder Student hat irgendeine Prüfung bestanden.“",
                 ),
-                L("Formally: $\\forall s\\ \\exists p:\\ B(s, p)$.", "Formal: $\\forall s\\ \\exists p:\\ B(s, p)$."),
+                L(
+                    "$B(s, p)$ stands for “student $s$ has passed exam $p$”. Then the sentence is $\\forall s\\ \\exists p:\\ B(s, p)$.",
+                    "$B(s, p)$ steht für „Student $s$ hat Prüfung $p$ bestanden“. Dann lautet der Satz $\\forall s\\ \\exists p:\\ B(s, p)$.",
+                ),
                 L(
                     "Negating flips every quantifier and negates the statement at the end: $\\exists s\\ \\forall p:\\ \\neg B(s, p)$.",
                     "Verneinen dreht jeden Quantor um und verneint die Aussage am Ende: $\\exists s\\ \\forall p:\\ \\neg B(s, p)$.",
                 ),
                 L(
                     "In words: “There is a student who has failed every exam.”",
-                    "In Worten: „Es gibt einen Studenten, der jede Prüfung nicht bestanden hat.“",
+                    "In Worten: „Es gibt einen Studenten, der keine einzige Prüfung bestanden hat.“",
                 ),
                 L(
                     "Not: “No student has passed an exam.” That claims far too much.",
@@ -903,7 +906,7 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     "Inneres Integral über $x$, $y$ als Konstante: $\\left[\\frac{x^2}{2} + 2yx\\right]_0^1$.",
                 ),
                 L(
-                    "$= \\frac{1}{2} + 2y$. This is the area of the slice at height $y$.",
+                    "$= \\frac{1}{2} + 2y$. This is the area of the slice at position $y$.",
                     "$= \\frac{1}{2} + 2y$. Das ist die Fläche der Scheibe an der Stelle $y$.",
                 ),
                 L(
@@ -1112,8 +1115,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                                 )
                               : k > 0
                                 ? L(
-                                      "Growth: the further from 0, the steeper the arrows.",
-                                      "Wachstum: Je weiter weg von 0, desto steiler die Pfeile.",
+                                      "Growth: the further $y$ is from 0, the steeper the lines.",
+                                      "Wachstum: Je weiter $y$ von 0 weg ist, desto steiler die Striche.",
                                   )
                                 : L(
                                       "Decay: every solution creeps towards 0.",
@@ -1357,8 +1360,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
 
     "newton-method": {
         idea: L(
-            "Most equations cannot be solved with a formula. $x^3 - 2x - 2 = 0$? $\\cos x = x$? No way of rearranging helps. But computers solve them in microseconds, by clever guessing. Newton's method starts with a guess, replaces the curve by its **tangent** there (a line is easy to solve), and takes the tangent's zero as the next, better guess. Repeat. Near the solution the number of correct digits roughly doubles with every step.",
-            "Die meisten Gleichungen lassen sich nicht mit einer Formel lösen. $x^3 - 2x - 2 = 0$? $\\cos x = x$? Kein Umstellen hilft. Aber Computer lösen sie in Mikrosekunden, durch geschicktes Raten. Das Newton-Verfahren beginnt mit einem Schätzwert, ersetzt die Kurve dort durch ihre **Tangente** (eine Gerade ist leicht zu lösen) und nimmt die Nullstelle der Tangente als nächsten, besseren Schätzwert. Wiederholen. Nahe der Lösung verdoppelt sich die Zahl der richtigen Stellen ungefähr mit jedem Schritt.",
+            "Most equations have no handy formula for their solution. $x^3 - 2x - 2 = 0$? $\\cos x = x$? Rearranging does not get you there. But computers solve them in microseconds, by clever guessing. Newton's method starts with a guess, replaces the curve by its **tangent** there (a line is easy to solve), and takes the tangent's zero as the next, better guess. Repeat. Near the solution the number of correct digits roughly doubles with every step.",
+            "Für die meisten Gleichungen gibt es keine handliche Lösungsformel. $x^3 - 2x - 2 = 0$? $\\cos x = x$? Mit Umstellen kommst du nicht weiter. Aber Computer lösen sie in Mikrosekunden, durch geschicktes Raten. Das Newton-Verfahren beginnt mit einem Schätzwert, ersetzt die Kurve dort durch ihre **Tangente** (eine Gerade ist leicht zu lösen) und nimmt die Nullstelle der Tangente als nächsten, besseren Schätzwert. Wiederholen. Nahe der Lösung verdoppelt sich die Zahl der richtigen Stellen ungefähr mit jedem Schritt.",
         ),
         examples: [
             ex(
@@ -1449,8 +1452,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "From each guess go up to the curve and follow the orange tangent down to the axis: that is the next guess. Add steps one at a time. Then move the start $x_0$ towards 1, where the curve is almost flat, and see what happens.",
-                "Geh von jedem Schätzwert hoch zur Kurve und folg der orangefarbenen Tangente hinunter zur Achse: Das ist der nächste Schätzwert. Nimm Schritt für Schritt dazu. Schieb dann den Start $x_0$ in Richtung 1, wo die Kurve fast flach ist, und sieh, was passiert.",
+                "From each guess go straight up or down to the curve and follow the orange tangent back to the axis: that is the next guess. Add steps one at a time. Then move the start $x_0$ towards 1, where the curve is almost flat, and see what happens.",
+                "Geh von jedem Schätzwert senkrecht nach oben oder unten bis zur Kurve und folg der orangefarbenen Tangente zurück zur Achse: Das ist der nächste Schätzwert. Nimm Schritt für Schritt dazu. Schieb dann den Start $x_0$ in Richtung 1, wo die Kurve fast flach ist, und sieh, was passiert.",
             ),
         },
         mistakes: [

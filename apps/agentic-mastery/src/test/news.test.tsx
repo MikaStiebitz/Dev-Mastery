@@ -85,6 +85,8 @@ describe("NewsPage", () => {
         expect(link).toHaveAttribute("href", "https://example.com/a");
         expect(link).toHaveAttribute("rel", "noopener noreferrer");
         expect(screen.getByText("English a")).toBeInTheDocument();
+        // Its name stands apart, so a Persian date behind the dot keeps its order
+        expect(link.closest("article")!.querySelector("bdi")).toHaveTextContent("MCP blog");
         expect(screen.getByRole("link", { name: /agent toolbox/i })).toHaveAttribute("href", "/#course-toolbox");
         expect(screen.getByRole("link", { name: "RSS" })).toHaveAttribute(
             "href",

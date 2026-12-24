@@ -750,8 +750,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`Which multiple of row 1 $(${r1.join(",\\ ")})$ must you add to row 2 $(${r2.join(",\\ ")})$ to make its first entry 0?`,
-                        m`Welches Vielfache von Zeile 1 $(${r1.join(",\\ ")})$ musst du zu Zeile 2 $(${r2.join(",\\ ")})$ addieren, damit ihr erster Eintrag 0 wird?`,
+                        m`By which number must you multiply row 1 $(${r1.join(",\\ ")})$ before you add it to row 2 $(${r2.join(",\\ ")})$, so that the first entry of row 2 becomes 0?`,
+                        m`Mit welcher Zahl musst du Zeile 1 $(${r1.join(",\\ ")})$ multiplizieren, bevor du sie zu Zeile 2 $(${r2.join(",\\ ")})$ addierst, damit der erste Eintrag von Zeile 2 zu 0 wird?`,
                     ),
                     fields: [{ answer: factor, form: "integer" }],
                     explain: L(
@@ -1125,8 +1125,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`Write the matrix of the rotation by $${angle}°$ about the origin.`,
-                        m`Gib die Matrix der Drehung um $${angle}°$ um den Ursprung an.`,
+                        m`Write the matrix of the rotation by $${angle}°$ anticlockwise about the origin.`,
+                        m`Gib die Matrix der Drehung um $${angle}°$ gegen den Uhrzeigersinn um den Ursprung an.`,
                     ),
                     fields: fields([c, -s, s, c].map(x => (Object.is(x, -0) ? 0 : x))),
                     columns: 2,
@@ -1195,8 +1195,8 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "An **eigenvector** keeps its direction under $A$, it is only stretched by the **eigenvalue** $\\lambda$. The eigenvalues are the zeros of the characteristic polynomial $\\det(A - \\lambda E)$. For a $2 \\times 2$ matrix: $\\lambda^2 - (\\operatorname{tr} A)\\lambda + \\det A = 0$.",
-                    "Ein **Eigenvektor** behält unter $A$ seine Richtung, er wird nur um den **Eigenwert** $\\lambda$ gestreckt. Die Eigenwerte sind die Nullstellen des charakteristischen Polynoms $\\det(A - \\lambda E)$. Für eine $2 \\times 2$-Matrix: $\\lambda^2 - (\\operatorname{Spur} A)\\lambda + \\det A = 0$.",
+                    "An **eigenvector** stays on its own line under $A$, it is only stretched by the **eigenvalue** $\\lambda$. The eigenvalues are the zeros of the characteristic polynomial $\\det(A - \\lambda E)$. For a $2 \\times 2$ matrix: $\\lambda^2 - (\\operatorname{tr} A)\\lambda + \\det A = 0$, where the trace $\\operatorname{tr} A$ is the sum of the entries on the main diagonal.",
+                    "Ein **Eigenvektor** bleibt unter $A$ auf seiner Geraden, er wird nur um den **Eigenwert** $\\lambda$ gestreckt. Die Eigenwerte sind die Nullstellen des charakteristischen Polynoms $\\det(A - \\lambda E)$. Für eine $2 \\times 2$-Matrix: $\\lambda^2 - (\\operatorname{Spur} A)\\lambda + \\det A = 0$, dabei ist $\\operatorname{Spur} A$ die Summe der Einträge auf der Hauptdiagonalen.",
                 ),
             },
             {

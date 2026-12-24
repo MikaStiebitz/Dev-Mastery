@@ -105,6 +105,12 @@ describe("other correct requests pass", () => {
         expect(result.complete).toBe(true);
     });
 
+    it("takes a PUT without the isbn, which stays, as the lesson and the docs say", () => {
+        const body =
+            '{"title":"A Wizard of Earthsea","author_id":2,"genre":"fantasy","year":1970,"rating":4.2,"copies":2}';
+        expect(play("put-whole", [["PUT", "/books/3", JSON_TYPE, body]]).complete).toBe(true);
+    });
+
     it("follows a redirect that carries a query", () => {
         expect(
             play("follow-redirect", [

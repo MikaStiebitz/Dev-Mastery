@@ -27,7 +27,7 @@ export function isLocalized(text: Text): text is Localized {
 // ── Lessons ──────────────────────────────────────────────────────────────────
 
 export type LessonBlock =
-    /** A paragraph. `code` and **bold** are marked up inline. */
+    /** A paragraph. `code`, **bold** and *emphasis* are marked up inline. */
     | { type: "text"; text: Localized }
     /** A program or a snippet. `play` adds a link that opens it in the Rust Playground. */
     | { type: "code"; code: Program; caption?: Localized; output?: string; play?: boolean }

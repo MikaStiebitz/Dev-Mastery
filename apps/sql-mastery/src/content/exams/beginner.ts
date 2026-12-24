@@ -95,8 +95,8 @@ export const beginnerExam: ExamPaper = {
             slot: 4,
             title: { en: "Delivery day", de: "Liefertag" },
             goal: {
-                en: "A delivery came in: every console (category `Console`) that is sold out now has 10 in stock. Change the data, leave everything else as it is.",
-                de: "Eine Lieferung ist da: Jede Konsole (Kategorie `Console`), die ausverkauft ist, hat jetzt 10 Stück auf Lager. Ändere die Daten, alles andere bleibt, wie es ist.",
+                en: "A delivery came in: every console (category `Console`) that was sold out now has 10 in stock. Change the data, leave everything else as it is.",
+                de: "Eine Lieferung ist da: Jede Konsole (Kategorie `Console`), die ausverkauft war, hat jetzt 10 Stück auf Lager. Ändere die Daten, alles andere bleibt, wie es ist.",
             },
             focusTable: "products",
             task: {

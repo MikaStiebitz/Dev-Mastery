@@ -102,7 +102,7 @@ export const pro: CourseDef = {
                 "Schick einen Preflight für POST von https://evil.example und einen für DELETE von https://app.shelf.test. Vergleiche, was zurückkommt.",
             ),
             hints: [
-                L("Same request shape as before, only `Origin` and the method change.", "Dieselbe Form wie vorher, nur `Origin` und die Methode ändern sich."),
+                L("Same request as before, only the values of `Origin` and `Access-Control-Request-Method` change.", "Derselbe Request wie vorher, nur die Werte von `Origin` und `Access-Control-Request-Method` ändern sich."),
                 L("evil.example gets no allow-origin at all. app.shelf.test gets one, but its allowed methods do not list DELETE.", "evil.example bekommt gar kein Allow-Origin. app.shelf.test bekommt eins, aber seine erlaubten Methoden nennen DELETE nicht."),
             ],
             docs: ["cors"],
@@ -244,8 +244,8 @@ export const pro: CourseDef = {
                 ),
             ],
             goal: L(
-                "Register a webhook for book.created at https://hooks.example.com/broken (it always answers 500). Create a book to trigger it, see the failed delivery, change the webhook's url to /ok, and redeliver.",
-                "Registriere einen Webhook für book.created bei https://hooks.example.com/broken (er antwortet immer mit 500). Leg ein Buch an, um ihn auszulösen, sieh die gescheiterte Zustellung, ändere die URL des Webhooks auf /ok und stell erneut zu.",
+                "Register a webhook for book.created at https://hooks.example.com/broken (this address always answers 500). Create a book to trigger it, see the failed delivery, change the webhook's url to https://hooks.example.com/ok and redeliver.",
+                "Registriere einen Webhook für book.created bei https://hooks.example.com/broken (diese Adresse antwortet immer mit 500). Leg ein Buch an, um ihn auszulösen, sieh dir die gescheiterte Zustellung an, ändere die URL des Webhooks auf https://hooks.example.com/ok und stell erneut zu.",
             ),
             hints: [
                 L("`POST /webhooks`, then `POST /books` (any valid book).", "`POST /webhooks`, dann `POST /books` (irgendein gültiges Buch)."),
@@ -471,8 +471,8 @@ export const pro: CourseDef = {
             ),
             lesson: [
                 L(
-                    "You can ask for several things in one query. When you ask for the same field twice with different arguments, give each a name of your own with an **alias**: `name: field(args)`. Without the alias the second answer would overwrite the first.",
-                    "Du kannst in einer Query mehrere Dinge erfragen. Fragst du dasselbe Feld zweimal mit verschiedenen Argumenten ab, gib jedem mit einem **Alias** einen eigenen Namen: `name: feld(args)`. Ohne Alias würde die zweite Antwort die erste überschreiben.",
+                    "You can ask for several things in one query. When you ask for the same field twice with different arguments, give each a name of your own with an **alias**: `name: field(args)`. Without the alias both answers would have the same name, so the server refuses the query.",
+                    "Du kannst in einer Query mehrere Dinge erfragen. Fragst du dasselbe Feld zweimal mit verschiedenen Argumenten ab, gib jedem mit einem **Alias** einen eigenen Namen: `name: feld(args)`. Ohne Alias hätten beide Antworten denselben Namen, darum lehnt der Server die Query ab.",
                 ),
             ],
             goal: L("In ONE request, get the sci-fi titles as `scifi` and the fantasy titles as `fantasy`.", "Hol in EINEM Request die Science-Fiction-Titel als `scifi` und die Fantasy-Titel als `fantasy`."),
@@ -596,7 +596,7 @@ export const pro: CourseDef = {
                         { text: L("GraphQL forbids caching", "GraphQL verbietet Caching") },
                         { text: L("Responses are too small", "Antworten sind zu klein") },
                     ],
-                    explain: L("REST's one-URL-per-resource lets caches key on the URL.", "RESTs eine URL pro Ressource lässt Caches nach der URL unterscheiden."),
+                    explain: L("REST's one-URL-per-resource lets caches key on the URL.", "Bei REST hat jede Ressource ihre eigene URL, und daran erkennt ein Cache, was gefragt wurde."),
                 },
             ],
         },
@@ -711,11 +711,11 @@ export const pro: CourseDef = {
                     id: "versioning",
                     prompt: L("Why do APIs have versions (like /v1)?", "Warum haben APIs Versionen (wie /v1)?"),
                     options: [
-                        { text: L("So breaking changes do not break existing clients", "Damit Änderungen, die Altes brechen, bestehende Clients nicht kaputt machen"), correct: true },
+                        { text: L("So breaking changes do not break existing clients", "Damit inkompatible Änderungen bestehende Clients nicht kaputt machen"), correct: true },
                         { text: L("To make the URLs longer", "Um die URLs länger zu machen") },
                         { text: L("Because browsers require it", "Weil Browser es verlangen") },
                     ],
-                    explain: L("Others depend on your API. Changes that break them need a new version, and the old one stays for a while.", "Andere hängen von deiner API ab. Brechende Änderungen brauchen eine neue Version, und die alte bleibt eine Weile."),
+                    explain: L("Others depend on your API. Changes that break them need a new version, and the old one stays for a while.", "Andere hängen von deiner API ab. Inkompatible Änderungen brauchen eine neue Version, und die alte bleibt eine Weile."),
                 },
                 {
                     id: "delete-twice",

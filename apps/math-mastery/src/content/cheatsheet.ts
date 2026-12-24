@@ -293,7 +293,10 @@ export const FORMULA_GROUPS: readonly CheatGroup<string>[] = [
                 [
                     [
                         "A = \\frac{1}{2}ab\\sin\\gamma",
-                        L("area from two sides and the angle", "Fläche aus zwei Seiten und Winkel"),
+                        L(
+                            "area from two sides and the angle between them",
+                            "Fläche aus zwei Seiten und dem Winkel dazwischen",
+                        ),
                     ],
                 ],
             ),

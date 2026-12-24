@@ -86,7 +86,10 @@ const WHAT_IS_AN_LLM: LessonLevel = {
                 ],
                 [
                     L("Works on tokens", "Arbeitet mit Tokens"),
-                    L("Very long inputs have limits and cost", "Sehr lange Eingaben haben Grenzen und kosten"),
+                    L(
+                        "Very long inputs hit a limit and cost more",
+                        "Sehr lange Eingaben stoßen an ein Limit und kosten mehr",
+                    ),
                 ],
                 [
                     L("Predicts plausible text", "Sagt plausiblen Text voraus"),
@@ -536,8 +539,8 @@ const ITERATING: LessonLevel = {
             type: "list",
             items: [
                 L(
-                    "**Follow up precisely.** Say what to change, and change one thing at a time.",
-                    "**Präzise nachhaken.** Sag, was sich ändern soll, und ändere immer nur eine Sache.",
+                    "**Follow up precisely.** Say what to keep and what to change, one or two things at a time.",
+                    "**Präzise nachhaken.** Sag, was bleiben und was sich ändern soll, immer nur ein oder zwei Dinge auf einmal.",
                 ),
                 L(
                     "**Let it ask you.** Ask the model to question you before it answers.",
@@ -607,15 +610,15 @@ const ITERATING: LessonLevel = {
             tone: "warn",
             title: L("Going in circles? Restart.", "Drehst du dich im Kreis? Neu starten."),
             text: L(
-                "After about three failed corrections, the chat is full of wrong attempts, and the model still sees all of them. Take what you learned, write one better prompt and start a new chat.",
-                "Nach etwa drei misslungenen Korrekturen ist der Chat voller falscher Versuche, und das Modell sieht sie alle. Nimm mit, was du gelernt hast, schreib einen besseren Prompt und starte einen neuen Chat.",
+                "After two failed corrections, the chat is full of wrong attempts, and the model still sees all of them. Take what you learned, write one better prompt and start a new chat.",
+                "Nach zwei misslungenen Korrekturen ist der Chat voller falscher Versuche, und das Modell sieht sie alle. Nimm mit, was du gelernt hast, schreib einen besseren Prompt und starte einen neuen Chat.",
             ),
         },
     ],
     takeaways: [
         L(
-            "Follow up with one precise change, not with 'wrong'.",
-            "Hake mit einer präzisen Änderung nach, nicht mit „falsch“.",
+            "Follow up with precise changes, not with 'wrong'.",
+            "Hake mit präzisen Änderungswünschen nach, nicht mit „falsch“.",
         ),
         L(
             "When you do not know what is missing, let the model ask you.",
@@ -803,7 +806,7 @@ const CONTEXT_AND_TOKENS: LessonLevel = {
         {
             type: "p",
             text: L(
-                "The **context window** (Kontextfenster) is everything the model can see when it writes its next answer: your messages, its earlier replies, pasted documents, hidden instructions from the app, and the answer it is currently writing. It is measured in tokens. Think of a desk: only what lies on it can be used.",
+                "The **context window** is everything the model can see when it writes its next answer: your messages, its earlier replies, pasted documents, hidden instructions from the app, and the answer it is currently writing. It is measured in tokens. Think of a desk: only what lies on it can be used.",
                 "Das **Kontextfenster** (Context Window) ist alles, was das Modell sieht, wenn es seine nächste Antwort schreibt: deine Nachrichten, seine früheren Antworten, eingefügte Dokumente, versteckte Anweisungen der App und die Antwort, die es gerade schreibt. Gemessen wird es in Tokens. Stell dir einen Schreibtisch vor: Nur was darauf liegt, kann genutzt werden.",
             ),
         },
@@ -1153,7 +1156,7 @@ const SPOT_SECRETS: ExerciseLevel = {
                     "Only the setting names, with placeholders instead of values.",
                     "Nur die Namen der Einstellungen, mit Platzhaltern statt Werten.",
                 ),
-                code: "COOKIE_SIGNING_KEY=<redacted>\nSESSION_TTL=3600",
+                code: "COOKIE_SIGNING_KEY=<redacted>\nSESSION_TTL=<redacted>",
             },
             {
                 id: "s5",
@@ -1265,6 +1268,8 @@ const ORDER_LOOP: ExerciseLevel = {
                 ),
             },
         ],
+        // The goal comes first; whether context or format is written next makes no difference.
+        anyOrder: [["context", "format"]],
         explain: L(
             "Start with the goal, because context and format only make sense relative to it. Then send, and check before you trust. Refine in small steps. Once something works, keep the prompt, because a new chat will not remember it.",
             "Fang mit dem Ziel an, denn Kontext und Format ergeben nur im Verhältnis dazu Sinn. Dann abschicken und prüfen, bevor du vertraust. Verbessere in kleinen Schritten. Funktioniert etwas, heb den Prompt auf, denn ein neuer Chat erinnert sich nicht daran.",
@@ -1556,8 +1561,8 @@ const EXAM: readonly Question[] = [
     {
         id: "e-positive",
         prompt: L(
-            "Your drafts are full of jargon. Which fix is more likely to work?",
-            "Deine Entwürfe sind voller Fachjargon. Welche Korrektur wirkt eher?",
+            "The model's drafts are full of jargon. Which change to your prompt is most likely to work?",
+            "Die Entwürfe des Modells sind voller Fachjargon. Welche Änderung an deinem Prompt wirkt am ehesten?",
         ),
         choices: [
             no("Add: 'NO JARGON!!!'", "Ergänzen: „KEIN FACHJARGON!!!“"),
@@ -1916,7 +1921,7 @@ const EXAM: readonly Question[] = [
             "Du fügst eine Kunden-E-Mail ein und bittest um eine Zusammenfassung. Was verhindert Verwechslungen zwischen deinen Anweisungen und dem E-Mail-Text?",
         ),
         choices: [
-            no("Nothing; the model always knows.", "Nichts; das Modell weiß es immer."),
+            no("Nothing; the model always knows.", "Dafür ist nichts nötig; das Modell weiß es immer."),
             yes(
                 "Label the pasted text and mark where it starts and ends, for example with tags or '---'.",
                 "Den eingefügten Text beschriften und Anfang und Ende markieren, etwa mit Tags oder „---“.",

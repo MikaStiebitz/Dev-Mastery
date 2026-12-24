@@ -14,7 +14,7 @@ import { formulaParts } from "~/components/level/LessonView";
 import { niceTicks } from "~/components/widgets/Chart";
 import { ALL_LEVELS, COURSES, EXAM_PASS_PERCENT, EXAM_QUESTIONS } from "~/content";
 import { evaluate, formatNumber, formatPair } from "~/lib/calc";
-import { driveResult, readNumber, shuffled } from "~/lib/exercises";
+import { driveResult, numericCorrect, readNumber, shuffled } from "~/lib/exercises";
 import { LANGUAGES } from "~/lib/languages";
 import {
     DEFAULT_IMU,
@@ -301,6 +301,56 @@ describe("the calculator", () => {
         expect(readNumber("۶٬۰۰۰", false, "deg", "rpm")).toEqual({ ok: true, value: 6000 });
         // "،" separates, it is no decimal sign: unreadable is fairer than a wrong number.
         expect(readNumber("۳،۵", false)).toEqual({ ok: false, reason: "invalid" });
+    });
+
+    it("answer fields read a Persian slash as the decimal point, and still as a division where that is right", () => {
+        const read = (text: string, unit = "V", expressions = true) => readNumber(text, expressions, "deg", unit);
+        expect(read("۳/۲۲", "mV")).toEqual({ ok: true, value: 3.22, alt: 3 / 22 });
+        expect(read("۳/۲۲", "mV", false)).toEqual({ ok: true, value: 3.22 });
+        expect(read("−۰/۵")).toMatchObject({ value: -0.5 });
+        expect(read("۱٬۲۳۴/۵")).toMatchObject({ value: 1234.5 });
+        expect(read("۰/۲۳ m/s", "m/s")).toMatchObject({ value: 0.23 });
+        expect(read("۹۳/۷۵ دور بر دقیقه", "rpm")).toMatchObject({ value: 93.75 });
+        expect(read("۴/۷k", "Ω")).toMatchObject({ value: 4700 });
+        // Latin digits, spaces and a longer calculation leave no doubt.
+        for (const [text, value] of [
+            ["3/22", 3 / 22],
+            ["۵ / ۲۲۰", 5 / 220],
+            ["۵/۰٫۰۲", 250],
+            ["(۵/۲)", 2.5],
+            ["۵/۲*۳", 7.5],
+        ] as const)
+            expect(read(text), text).toEqual({ ok: true, value });
+        expect(read("۵/۲ ولت", "mA")).toEqual({ ok: false, reason: "unit" });
+        for (const expressions of [true, false])
+            expect(read("۱ ۲/۵", "V", expressions)).toEqual({ ok: false, reason: "invalid" });
+
+        const part = (answer: number) => ({ id: "x", prompt: { en: "", de: "" }, unit: "V", answer, tolerance: 0.01 });
+        const right = (answer: number, text: string) => {
+            const typed = read(text);
+            return typed.ok && numericCorrect(part(answer), typed.value, typed.alt);
+        };
+        expect(right(5.2, "۵/۲")).toBe(true);
+        expect(right(2.5, "۵/۲")).toBe(true);
+        expect(right(2.4, "۵/۲")).toBe(false);
+        expect(right(5.2, "5/2")).toBe(false);
+    });
+
+    it("every decimal answer of a level can be typed with a Persian slash", () => {
+        const parts = ALL_LEVELS.flatMap(({ level }) => {
+            const exercise = level.kind === "exercise" ? level.exercise : undefined;
+            if (exercise?.kind !== "numeric") return [];
+            return exercise.parts.map(part => ({ part, calculator: Boolean(exercise.calculator) }));
+        }).filter(({ part }) => !Number.isInteger(part.answer));
+        expect(parts.length).toBeGreaterThan(20);
+        for (const { part, calculator } of parts) {
+            const typed = part.answer
+                .toFixed(4)
+                .replace(/\d/g, digit => String.fromCharCode(0x06f0 + Number(digit)))
+                .replace(".", "/");
+            const read = readNumber(typed, calculator, "deg", part.unit);
+            expect(read.ok && numericCorrect(part, read.value, read.alt), `${part.id}: ${typed}`).toBe(true);
+        }
     });
 
     it("answer fields take the unit along, also with another prefix", () => {

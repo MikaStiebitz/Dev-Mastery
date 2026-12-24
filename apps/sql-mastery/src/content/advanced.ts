@@ -612,12 +612,12 @@ export const advancedCourse: Course = {
                     id: "join-revenue",
                     title: { en: "Revenue per Department", de: "Umsatz pro Abteilung" },
                     goal: {
-                        en: "Show the revenue of each product `category`: the sum of `quantity * unit_price` over the items of all `shipped` orders. Use `unit_price`, the price an item really sold for, not today's `price`.",
-                        de: "Zeig den Umsatz jeder Produktkategorie (`category`): die Summe von `quantity * unit_price` über die Positionen aller Bestellungen mit Status `shipped`. Nimm `unit_price`, den Preis, zu dem verkauft wurde, nicht den heutigen `price`.",
+                        en: "Show each product `category` with its revenue: the sum of `quantity * unit_price` over the items of all `shipped` orders. Categories without a shipped order do not appear. Use `unit_price`, the price an item really sold for, not today's `price`.",
+                        de: "Zeig jede Produktkategorie (`category`) mit ihrem Umsatz: die Summe von `quantity * unit_price` über die Positionen aller Bestellungen mit Status `shipped`. Kategorien ohne verschickte Bestellung tauchen nicht auf. Nimm `unit_price`, den Preis, zu dem verkauft wurde, nicht den heutigen `price`.",
                     },
                     lesson: {
-                        en: "Joins, `WHERE` and `GROUP BY` work together: first the tables are joined, then `WHERE` filters the rows, then the rest is grouped. You can sum a calculation too: `SELECT o.status, SUM(oi.quantity) FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.status;`",
-                        de: "Joins, `WHERE` und `GROUP BY` arbeiten zusammen: Erst werden die Tabellen verknüpft, dann filtert `WHERE` die Zeilen, dann wird der Rest gruppiert. Du kannst auch eine Rechnung summieren: `SELECT o.status, SUM(oi.quantity) FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.status;`",
+                        en: "Joins, `WHERE` and `GROUP BY` work together: first the tables are joined, then `WHERE` filters the rows, then the rest is grouped: `SELECT o.customer_id, SUM(oi.quantity) FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'pending' GROUP BY o.customer_id;` You can sum a calculation too, like `SUM(price * stock)`.",
+                        de: "Joins, `WHERE` und `GROUP BY` arbeiten zusammen: Erst werden die Tabellen verknüpft, dann filtert `WHERE` die Zeilen, dann wird der Rest gruppiert: `SELECT o.customer_id, SUM(oi.quantity) FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'pending' GROUP BY o.customer_id;` Du kannst auch eine Rechnung summieren, etwa `SUM(price * stock)`.",
                     },
                     story: {
                         en: "My tax adviser wants the revenue per department. Only money that really came in: shipped orders, at the price the customer paid.",
@@ -1167,8 +1167,8 @@ export const advancedCourse: Course = {
                         de: "`EXCEPT` behält die Zeilen der ersten Abfrage, die die zweite nicht liefert; `INTERSECT` behält die Zeilen, die beide liefern. Wie bei `UNION` brauchen beide gleich viele Spalten und entfernen Doppelte: `SELECT name FROM customers INTERSECT SELECT name FROM staff;`",
                     },
                     story: {
-                        en: "Our courier offers a city discount. Where haven't we ever sent a parcel to, although people there order?",
-                        de: "Unser Paketdienst bietet einen Städte-Rabatt. Wohin haben wir noch nie ein Paket geschickt, obwohl dort Leute bestellen?",
+                        en: "Our courier offers a city discount. Where have we never sent a parcel, although we have customers there?",
+                        de: "Unser Paketdienst bietet einen Städte-Rabatt. Wohin haben wir noch nie ein Paket geschickt, obwohl wir dort Kunden haben?",
                     },
                     objectives: [
                         {

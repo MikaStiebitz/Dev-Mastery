@@ -52,6 +52,33 @@ describe("numbers typed in every language", () => {
         expect(accepts({ answer: 2.5 }, "2/5")).toBe(false);
     });
 
+    it("keeps a Persian slash a fraction where a fraction is asked, unless it starts with 0", () => {
+        const reason = (answer: string, value: string) =>
+            gradeTask(numberTask({ answer, form: "fraction" }), { kind: "number", values: [value] }).reason;
+        expect(accepts({ answer: "1/2", form: "fraction" }, "۱/۲")).toBe(true);
+        expect(accepts({ answer: "6/5", form: "fraction" }, "۱/۲")).toBe(false);
+        expect(reason("6/5", "۱/۲")).toBeUndefined();
+        // As for "0.75": the value is right, the form is not.
+        expect(reason("3/4", "۰/۷۵")).toBe("not-fraction");
+        expect(reason("3/4", "۰/۸۵")).toBeUndefined();
+        expect(
+            gradeTask(numberTask({ answer: "sqrt(2)", form: "exact" }), { kind: "number", values: ["۱/۴۱"] }),
+        ).toMatchObject({ correct: false, reason: "not-exact" });
+    });
+
+    it("takes a wrong multiple of π as a wrong answer, not as a number with a unit", () => {
+        for (const input of ["6π", "36π", "6 pi"])
+            expect(gradeTask(numberTask({ answer: 6, unit: "m" }), { kind: "number", values: [input] }), input).toEqual(
+                {
+                    correct: false,
+                    wrongFields: [0],
+                    reason: input === "6 pi" ? "unit" : undefined,
+                    detail: undefined,
+                },
+            );
+        expect(readNumber("12 µ").reason).toBe("unit");
+    });
+
     it("reads the Indian way to group a large number", () => {
         expect(accepts({ answer: 1250000 }, "12,50,000")).toBe(true);
         expect(accepts({ answer: 1250000.5 }, "12,50,000.50")).toBe(true);
@@ -73,6 +100,13 @@ describe("numbers typed in every language", () => {
     it("reads a typed coordinate", () => {
         for (const input of ["-1.5", "−1,5", "−۱٫۵", " -१.५ "]) expect(readCoordinate(input), input).toBe(-1.5);
         for (const input of ["", " ", "x", "1/2"]) expect(readCoordinate(input), input).toBeNaN();
+        // A Persian slash is the decimal point where that lies on the grid, and never a fraction misread.
+        expect(readCoordinate("−۱۱/۵", 0.5)).toBe(-11.5);
+        expect(readCoordinate("۰/۸", 0.2)).toBe(0.8);
+        expect(readCoordinate("۰/۷۵", 0.25)).toBe(0.75);
+        expect(readCoordinate("۷/۵", 0.2)).toBeNaN();
+        expect(readCoordinate("۳/۴", 0.25)).toBeNaN();
+        expect(readCoordinate("۱۱٫۵", 1)).toBe(11.5);
     });
 });
 
@@ -87,6 +121,17 @@ describe("terms typed in every language", () => {
         expect(stripLeftSide("g(x) = ۲x")).toBe(" 2x");
         expect(latinInput("‎۱؛۲،۳٪")).toBe("1;2,3%");
         expect(calculate("۲٫۵ × ۴", 0, "deg").value).toBe(10);
+    });
+
+    it("reads a Persian slash as the fraction first and as the decimal point next", () => {
+        const grade = (answer: string, value: string) =>
+            gradeTask({ ...task, answer }, { kind: "expr", value }).correct;
+        expect(grade("0.5*x^2", "۰/۵x^۲")).toBe(true);
+        expect(grade("2.5*x", "۲/۵x")).toBe(true);
+        expect(grade("x/2", "۱/۲x")).toBe(true);
+        expect(grade("1.2*x", "۱/۲x")).toBe(true);
+        expect(grade("2.5*x", "2/5x")).toBe(false);
+        expect(grade("2.5*x", "۲/۶x")).toBe(false);
     });
 
     it("shows the preview with the decimal sign of the language", () => {
@@ -122,6 +167,12 @@ describe("solution sets typed in every language", () => {
             expect(solves([2, -3], input), input).toBe(true);
         expect(solves([7, 8], "7 u 8")).toBe(true);
         expect(solves([7, 8], "7 u 9")).toBe(false);
+    });
+
+    it("reads a Persian slash in a solution as the fraction or as the decimal", () => {
+        expect(solves([2.5, -3], "۲/۵؛ −۳")).toBe(true);
+        expect(solves(["2/5", -3], "۲/۵؛ −۳")).toBe(true);
+        expect(solves([2.5, -3], "2/5; -3")).toBe(false);
     });
 
     it("keeps the letters e, o, u and y where they belong to a term", () => {
@@ -164,6 +215,9 @@ describe("a formula that every language shares", () => {
     it("gets the decimal sign of the language", () => {
         for (const language of ["de", "es", "pt-BR", "tr"]) expect(localizeTex("2.5x", language)).toBe("2{,}5x");
         for (const language of ["en", "fa", "hi"]) expect(localizeTex("2.5x", language)).toBe("2.5x");
+        // A repeating digit stands under a line: the point in front of it is a decimal point too.
+        expect(localizeTex("0.\\overline{3}", "de")).toBe("0{,}\\overline{3}");
+        expect(localizeTex("0.\\overline{3}", "en")).toBe("0.\\overline{3}");
     });
 
     it("keeps sin, cos, tan, log, ln and lim in every language", () => {

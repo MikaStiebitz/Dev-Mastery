@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RichText } from "~/components/RichText";
 import type { OrderExercise } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
-import { orderCorrect, orderPlaced, shuffled } from "~/lib/exercises";
+import { orderCorrect, orderFits, orderPlaced, shuffled } from "~/lib/exercises";
 
 import { ExerciseFrame } from "./ExerciseFrame";
 
@@ -78,7 +78,7 @@ export function OrderView({
             <ol ref={list} className="grid gap-2">
                 {ids.map((id, index) => {
                     const item = exercise.items.find(entry => entry.id === id)!;
-                    const right = placed !== null && exercise.items[index]?.id === id;
+                    const right = placed !== null && orderFits(exercise, index, id);
                     return (
                         <li
                             key={id}

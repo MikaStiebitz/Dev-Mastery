@@ -58,7 +58,7 @@ const en = {
     "arcade.clause.why.written":
         "Written order is fixed by the grammar: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
     "arcade.clause.why.logical":
-        "The database first gets the rows (FROM, JOIN), filters them (WHERE), groups (GROUP BY, HAVING), only then picks the columns (SELECT), and sorts and cuts last. That is why WHERE cannot use an alias from SELECT, but ORDER BY can.",
+        "The database first gets the rows (FROM, JOIN), filters them (WHERE), groups (GROUP BY, HAVING), only then picks the columns (SELECT), and sorts and cuts last. That is why ORDER BY can use an alias from SELECT, but in most databases WHERE cannot (SQLite allows it).",
 
     "arcade.game.bug-hunt.name": "Bug Hunt",
     "arcade.game.bug-hunt.description":
@@ -165,7 +165,7 @@ const de: Record<keyof typeof en, string> = {
     "arcade.clause.why.written":
         "Die Schreibreihenfolge legt die Grammatik fest: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
     "arcade.clause.why.logical":
-        "Die Datenbank holt zuerst die Zeilen (FROM, JOIN), filtert sie (WHERE), gruppiert (GROUP BY, HAVING), wählt erst dann die Spalten (SELECT) und sortiert und kürzt zuletzt. Deshalb kennt WHERE keinen Alias aus SELECT, ORDER BY aber schon.",
+        "Die Datenbank holt zuerst die Zeilen (FROM, JOIN), filtert sie (WHERE), gruppiert (GROUP BY, HAVING), wählt erst dann die Spalten (SELECT) und sortiert und kürzt zuletzt. Deshalb kennt ORDER BY einen Alias aus SELECT, WHERE in den meisten Datenbanken aber nicht (SQLite erlaubt ihn).",
 
     "arcade.game.bug-hunt.name": "Fehlerjagd",
     "arcade.game.bug-hunt.description":

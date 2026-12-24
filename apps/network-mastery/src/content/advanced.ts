@@ -441,8 +441,8 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "Leaving the election to chance (the oldest switch has the lowest MAC) is bad design. Make your core switch the root on purpose: `spanning-tree vlan 1 root primary` or `spanning-tree vlan 1 priority 4096`.",
-                        "Die Wahl dem Zufall zu überlassen (der älteste Switch hat die niedrigste MAC) ist schlechtes Design. Mach deinen Core-Switch bewusst zur Root: `spanning-tree vlan 1 root primary` oder `spanning-tree vlan 1 priority 4096`.",
+                        "Leaving the election to chance is bad design: often the oldest switch wins, because old MAC addresses tend to be lower. Make your core switch the root on purpose: `spanning-tree vlan 1 root primary` or `spanning-tree vlan 1 priority 4096`.",
+                        "Die Wahl dem Zufall zu überlassen ist schlechtes Design: Oft gewinnt der älteste Switch, weil alte MAC-Adressen meist niedriger sind. Mach deinen Core-Switch bewusst zur Root: `spanning-tree vlan 1 root primary` oder `spanning-tree vlan 1 priority 4096`.",
                     ),
                 },
                 {
@@ -559,8 +559,8 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "The quick way: the **block size** is 256 minus the mask value in the interesting octet. Networks start at multiples of the block size. For 172.16.45.200/27: block 32, multiples 192 and 224, so the network is 172.16.45.192, the broadcast 172.16.45.223.",
-                        "Der schnelle Weg: Die **Blockgröße** ist 256 minus dem Maskenwert im interessanten Oktett. Netze beginnen bei Vielfachen der Blockgröße. Für 172.16.45.200/27: Block 32, Vielfache 192 und 224, also ist das Netz 172.16.45.192, der Broadcast 172.16.45.223.",
+                        "The quick way: find the **interesting octet**, the first one in the mask that is not 255. The **block size** is 256 minus the mask value there. Networks start at multiples of the block size. For 172.16.45.200/27: block 32, multiples 192 and 224, so the network is 172.16.45.192, the broadcast 172.16.45.223.",
+                        "Der schnelle Weg: Such das **interessante Oktett**, das erste in der Maske, das nicht 255 ist. Die **Blockgröße** ist 256 minus dem Maskenwert dort. Netze beginnen bei Vielfachen der Blockgröße. Für 172.16.45.200/27: Block 32, Vielfache 192 und 224, also ist das Netz 172.16.45.192, der Broadcast 172.16.45.223.",
                     ),
                 },
                 {
@@ -616,7 +616,7 @@ export const ADVANCED: CourseContent = {
                     ordered: true,
                     items: [
                         l("Sort the needs from largest to smallest.", "Sortiere den Bedarf von groß nach klein."),
-                        l("For each: the smallest prefix whose usable hosts fit (100 hosts → /25 with 126).", "Für jeden: das kleinste Präfix, dessen nutzbare Hosts reichen (100 Hosts → /25 mit 126)."),
+                        l("For each: the smallest subnet with enough usable hosts (100 hosts → /25 with 126).", "Für jeden: das kleinste Subnetz mit genug nutzbaren Hosts (100 Hosts → /25 mit 126)."),
                         l("Place it at the next free address that is a multiple of its block size.", "Setz es an die nächste freie Adresse, die ein Vielfaches seiner Blockgröße ist."),
                     ],
                 },
@@ -647,7 +647,7 @@ export const ADVANCED: CourseContent = {
                 },
             ],
             takeaways: [
-                l("Smallest prefix that fits each need.", "Kleinstes Präfix, das zum jeweiligen Bedarf passt."),
+                l("The smallest subnet that fits each need.", "Für jeden Bedarf das kleinste Subnetz, das reicht."),
                 l("Largest first, each on a multiple of its block size.", "Die Größte zuerst, jedes auf einem Vielfachen seiner Blockgröße."),
                 l("Point-to-point links get a /30 (or /31).", "Punkt-zu-Punkt-Leitungen bekommen ein /30 (oder /31)."),
             ],
@@ -656,7 +656,7 @@ export const ADVANCED: CourseContent = {
             kind: "exercise",
             id: "vlsm-plan",
             title: l("Plan the addresses", "Plane die Adressen"),
-            summary: l("Four needs, one /24, no overlaps.", "Vier Bedarfe, ein /24, keine Überschneidungen."),
+            summary: l("Five needs, one /24, no overlaps.", "Fünf Bedarfe, ein /24, keine Überschneidungen."),
             exercise: {
                 kind: "vlsm",
                 scenario: l(
@@ -872,8 +872,8 @@ export const ADVANCED: CourseContent = {
                     type: "list",
                     items: [
                         l("`network` uses a **wildcard mask** (inverse of the subnet mask): every interface whose address matches joins OSPF in that area.", "`network` nutzt eine **Wildcard-Maske** (die Umkehrung der Subnetzmaske): Jedes Interface, dessen Adresse passt, nimmt in dieser Area an OSPF teil."),
-                        l("The **router ID** names the router in OSPF. Set it by hand; otherwise the highest loopback or interface address is used.", "Die **Router-ID** benennt den Router in OSPF. Setz sie von Hand; sonst wird die höchste Loopback- oder Interface-Adresse genommen."),
-                        l("**Passive** interfaces are announced but send no hellos: use it on LAN ports where no router should ever appear.", "**Passive** Interfaces werden bekannt gemacht, senden aber keine Hellos: Nutze es auf LAN-Ports, an denen nie ein Router auftauchen soll."),
+                        l("The **router ID** names the router in OSPF. Set it by hand; otherwise the highest loopback address is used, and without a loopback the highest active interface address.", "Die **Router-ID** benennt den Router in OSPF. Setz sie von Hand; sonst wird die höchste Loopback-Adresse genommen und ohne Loopback die höchste aktive Interface-Adresse."),
+                        l("**Passive** interfaces are announced but send no hellos. Make LAN ports passive where no router should ever appear.", "**Passive** Interfaces werden bekannt gemacht, senden aber keine Hellos. Mach LAN-Ports passiv, an denen nie ein Router auftauchen soll."),
                         l("**Cost** = reference bandwidth (100 Mbit/s) / interface bandwidth. Gigabit and FastEthernet both count 1 by default.", "**Kosten** = Referenzbandbreite (100 Mbit/s) / Interface-Bandbreite. Gigabit und FastEthernet zählen standardmäßig beide 1."),
                     ],
                 },
@@ -1049,7 +1049,7 @@ export const ADVANCED: CourseContent = {
         q("e-allowed", l("VLAN 30 works on each switch but not across the trunk. The usual suspect?", "VLAN 30 funktioniert auf jedem Switch, aber nicht über den Trunk. Der übliche Verdächtige?"), l("VLAN 30 is missing from the trunk's allowed list", "VLAN 30 fehlt in der Allowed-Liste des Trunks"), [l("The PCs have no gateway", "Die PCs haben kein Gateway"), l("PortFast is off", "PortFast ist aus"), l("The router has no default route", "Der Router hat keine Default-Route")], l("`show interfaces trunk` lists what is allowed and active.", "`show interfaces trunk` zeigt, was erlaubt und aktiv ist.")),
         q("e-roas", l("Router on a stick: what does each subinterface need?", "Router on a Stick: Was braucht jedes Subinterface?"), l("`encapsulation dot1Q <vlan>` and the VLAN's gateway address", "`encapsulation dot1Q <vlan>` und die Gateway-Adresse des VLANs"), [l("`switchport mode trunk`", "`switchport mode trunk`"), l("Its own physical cable", "Ein eigenes physisches Kabel"), l("`ip routing`", "`ip routing`")], l("Tags in, routes, tags out; the switch side is the trunk.", "Tag rein, routen, Tag raus; die Switch-Seite ist der Trunk.")),
         q("e-svi-up", l("An SVI's line protocol stays down. Why could that be?", "Das Line-Protokoll eines SVI bleibt down. Woran kann das liegen?"), l("No active port in its VLAN", "Kein aktiver Port in seinem VLAN"), [l("`ip routing` is off", "`ip routing` ist aus"), l("The mask is /24", "Die Maske ist /24"), l("The VLAN has a name", "Das VLAN hat einen Namen")], l("An SVI needs its VLAN to exist and at least one up port in it (and `no shutdown`).", "Ein SVI braucht ein existierendes VLAN mit mindestens einem aktiven Port darin (und `no shutdown`).")),
-        q("e-stp-cost", l("What is the STP cost of a GigabitEthernet link?", "Welche STP-Kosten hat eine GigabitEthernet-Leitung?"), same("4"), [same("19"), same("1"), same("100")], l("Short costs: 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.", "Kurze Kosten: 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.")),
+        q("e-stp-cost", l("What is the STP cost of a GigabitEthernet link?", "Welche STP-Kosten hat eine GigabitEthernet-Leitung?"), same("4"), [same("19"), same("1"), same("100")], l("The classic STP costs (short method): 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.", "Die klassischen STP-Kosten (Short-Methode): 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.")),
         q("e-bpdu", l("What does BPDU guard do when a BPDU arrives on its port?", "Was macht BPDU Guard, wenn auf seinem Port eine BPDU ankommt?"), l("Puts the port into err-disabled", "Setzt den Port auf err-disabled"), [l("Makes the port root", "Macht den Port zur Root"), l("Ignores the BPDU", "Ignoriert die BPDU"), l("Turns the port into a trunk", "Macht den Port zum Trunk")], l("A BPDU on a PC port means someone plugged in a switch: shut it.", "Eine BPDU an einem PC-Port heißt, jemand hat einen Switch angesteckt: abschalten.")),
         q("e-hosts-27", l("How many usable hosts does a /27 have?", "Wie viele nutzbare Hosts hat ein /27?"), same("30"), [same("32"), same("62"), same("14")], l("5 host bits: 32 − 2 = 30.", "5 Host-Bits: 32 − 2 = 30.")),
         q("e-mask-20", l("What is the mask of a /20?", "Wie lautet die Maske eines /20?"), same("255.255.240.0"), [same("255.255.255.240"), same("255.240.0.0"), same("255.255.224.0")], l("16 + 4 ones: the third octet is 11110000 = 240.", "16 + 4 Einsen: Das dritte Oktett ist 11110000 = 240.")),

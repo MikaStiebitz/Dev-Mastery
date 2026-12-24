@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CertificatePanel } from "~/components/exam/CertificatePanel";
@@ -80,7 +83,7 @@ describe("the certificate share card", () => {
         expect(caption).toContain("SQL Fundamentals");
         expect(caption).toContain("4 of 4");
         expect(caption).not.toMatch(/\{\w+\}/);
-        expect(sqlShareAdapter.text(card(), t, "fa")).toContain("۴ of ۴");
+        expect(withoutMarks(sqlShareAdapter.text(card(), t, "fa"))).toContain("۴ of ۴");
     });
 
     it("has every string in both languages", () => {
@@ -131,6 +134,52 @@ describe("the certificate share card", () => {
         await renderCertificate(words("hi", "पाठ्यक्रम पूरा", "प्रमाणपत्र"));
         expect(nameAt()).toMatchObject({ x: 150, direction: "ltr" });
         expect(placed.map(({ text }) => text)).toEqual(expect.arrayContaining(["प्रमाणपत्र", "पाठ्यक्रम", "पूरा"]));
+    });
+
+    it("has the letters of Turkish names in the font of the name", async () => {
+        const faces: { family: string; source: string; unicodeRange?: string }[] = [];
+        vi.stubGlobal(
+            "FontFace",
+            class {
+                constructor(family: string, source: string, descriptors: FontFaceDescriptors) {
+                    faces.push({ family, source, unicodeRange: descriptors.unicodeRange });
+                }
+                load = async () => this;
+            },
+        );
+        Object.defineProperty(document, "fonts", { configurable: true, value: { add() {} } });
+        try {
+            // The fonts load once per page, so this test takes a fresh copy of the module.
+            vi.resetModules();
+            const fresh = await import("~/lib/certificate");
+            await fresh.renderCertificate(certificateText(card(), key => key, "tr"));
+        } finally {
+            vi.unstubAllGlobals();
+            Reflect.deleteProperty(document, "fonts");
+        }
+        for (const { source } of faces) {
+            expect(existsSync(path.join("public", /url\((.+)\)/.exec(source)![1]!)), source).toBe(true);
+        }
+        const covers = (range: string, letter: string) =>
+            range.split(", ").some(part => {
+                const [from, to] = part.slice(2).split("-");
+                return letter.codePointAt(0)! >= parseInt(from!, 16) && letter.codePointAt(0)! <= parseInt(to!, 16);
+            });
+        const serif = faces.filter(({ family }) => family === "SM Certificate Serif");
+        // The basic letters stay with the file they always came from
+        expect(serif.filter(face => face.unicodeRange === undefined)).toHaveLength(1);
+        for (const letter of "ğşİı") {
+            expect(
+                serif.some(({ unicodeRange }) => unicodeRange && covers(unicodeRange, letter)),
+                letter,
+            ).toBe(true);
+        }
+        for (const letter of "Aäöüé") {
+            expect(
+                serif.some(({ unicodeRange }) => unicodeRange && covers(unicodeRange, letter)),
+                letter,
+            ).toBe(false);
+        }
     });
 
     it("dates the certificate in the calendar of the language", () => {

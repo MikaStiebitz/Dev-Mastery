@@ -352,8 +352,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
 
     primes: {
         idea: L(
-            "Take 12 tiles: you can lay them as a $2 \\times 6$ or a $3 \\times 4$ rectangle. Take 13 tiles: only one long row works. Numbers like 13 that refuse every rectangle are **primes**. They are the building blocks of all whole numbers, the way atoms are for matter: every number is a product of primes, and in only one way.",
-            "Nimm 12 Fliesen: Du kannst sie als Rechteck $2 \\times 6$ oder $3 \\times 4$ legen. Nimm 13 Fliesen: Es geht nur eine lange Reihe. Zahlen wie 13, die jedes Rechteck verweigern, heißen **Primzahlen**. Sie sind die Bausteine aller ganzen Zahlen, wie Atome für Stoffe: Jede Zahl ist ein Produkt von Primzahlen, und zwar auf genau eine Art.",
+            "Take 12 tiles: you can lay them as a $2 \\times 6$ or a $3 \\times 4$ rectangle. Take 13 tiles: only one long row works. Numbers like 13 that refuse every other rectangle are **primes**. They are the building blocks of all whole numbers, the way atoms are for matter: every whole number above 1 is a product of primes, and in only one way.",
+            "Nimm 12 Fliesen: Du kannst sie als Rechteck $2 \\times 6$ oder $3 \\times 4$ legen. Nimm 13 Fliesen: Es geht nur eine lange Reihe. Zahlen wie 13, die jedes andere Rechteck verweigern, heißen **Primzahlen**. Sie sind die Bausteine aller ganzen Zahlen, wie Atome für Stoffe: Jede ganze Zahl über 1 ist ein Produkt von Primzahlen, und zwar auf genau eine Art.",
         ),
         examples: [
             ex(
@@ -453,8 +453,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 yes(
                     "$2^2 \\cdot 3 \\cdot 5$",
                     L(
-                        "$4 \\cdot 3 \\cdot 5 = 60$, and all factors are prime.",
-                        "$4 \\cdot 3 \\cdot 5 = 60$, und alle Faktoren sind prim.",
+                        "$4 \\cdot 3 \\cdot 5 = 60$, and 2, 3 and 5 are prime.",
+                        "$4 \\cdot 3 \\cdot 5 = 60$, und 2, 3 und 5 sind prim.",
                     ),
                 ),
                 no(
@@ -960,8 +960,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 "$\\sqrt{a}$ ist die nicht negative Zahl, deren Quadrat $a$ ist.",
             ),
             L(
-                "$10^n$ is a one with $n$ zeros. Multiplying by $10^n$ moves the decimal point $n$ places.",
-                "$10^n$ ist eine Eins mit $n$ Nullen. Mal $10^n$ verschiebt das Komma um $n$ Stellen.",
+                "$10^n$ is a one with $n$ zeros. Multiplying by $10^n$ moves the decimal point $n$ places to the right.",
+                "$10^n$ ist eine Eins mit $n$ Nullen. Mal $10^n$ verschiebt das Komma um $n$ Stellen nach rechts.",
             ),
         ],
     },

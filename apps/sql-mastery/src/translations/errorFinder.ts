@@ -68,6 +68,7 @@ const ui = {
 
         "finder.outcome.value": "one value: {value}",
         "finder.outcome.rows": "{rows} rows, {cols} columns",
+        "finder.outcome.rowsOneCol": "{rows} rows, 1 column",
         "finder.outcome.noRows": "no rows",
         "finder.outcome.oneRow": "1 row, {cols} columns",
         "finder.outcome.changes": "{count} rows changed",
@@ -124,6 +125,7 @@ const ui = {
 
         "finder.outcome.value": "ein Wert: {value}",
         "finder.outcome.rows": "{rows} Zeilen, {cols} Spalten",
+        "finder.outcome.rowsOneCol": "{rows} Zeilen, 1 Spalte",
         "finder.outcome.noRows": "keine Zeilen",
         "finder.outcome.oneRow": "1 Zeile, {cols} Spalten",
         "finder.outcome.changes": "{count} Zeilen geändert",
@@ -168,7 +170,7 @@ export const ERROR_TEXT: Record<string, EntryText> = {
         {
             title: "Eine Spalte gibt es nicht",
             summary: "SQLite findet die Spalte nicht, die du genannt hast. Meist ein Tippfehler.",
-            cause: "Der Name hinter `SELECT`, `WHERE` oder `ORDER BY` ist keine Spalte der Tabelle. Namen müssen genau stimmen: `nam` ist nicht `name`.",
+            cause: "Der Name hinter `SELECT`, `WHERE` oder `ORDER BY` ist keine Spalte der Tabelle. Namen müssen genau stimmen: `nam` ist nicht `name`, und `product_name` auch nicht.",
             fix: "Sieh dir die echten Spaltennamen an (Tabellenansicht oder `PRAGMA table_info(products);`) und korrigiere die Schreibweise.",
         },
     ),
@@ -331,7 +333,7 @@ export const ERROR_TEXT: Record<string, EntryText> = {
         {
             title: "Curly quotes from a document",
             summary: "Quotes copied from Word, a PDF or a blog are not SQL quotes.",
-            cause: "Text editors turn `'` into `‘ ’`. They look alike, but SQLite only knows the straight quote.",
+            cause: "Word processors turn `'` into `‘ ’`. They look alike, but SQLite only knows the straight quote.",
             fix: "Retype the quotes by hand or replace them with `'`. In your editor, turn off smart quotes for code.",
         },
         {
@@ -389,20 +391,20 @@ export const ERROR_TEXT: Record<string, EntryText> = {
             title: "A join without a condition",
             summary: "Every row meets every row: far too many results.",
             cause: "SQLite allows `JOIN` without `ON`. Then it pairs each product with each customer, a cross join of 13 × 12 rows.",
-            fix: "Say how the rows belong together: `JOIN customers ON orders.customer_id = customers.id`. A join of two tables should have about as many rows as the bigger one.",
+            fix: "Say how the rows belong together: `JOIN customers ON orders.customer_id = customers.id`. Then every order meets only its own customer, and you get one row per order.",
         },
         {
             title: "Ein Join ohne Bedingung",
             summary: "Jede Zeile trifft jede Zeile: viel zu viele Ergebnisse.",
             cause: "SQLite erlaubt `JOIN` ohne `ON`. Dann paart es jedes Produkt mit jedem Kunden, ein Kreuzprodukt aus 13 × 12 Zeilen.",
-            fix: "Sag, welche Zeilen zusammengehören: `JOIN customers ON orders.customer_id = customers.id`. Ein Join zweier Tabellen hat etwa so viele Zeilen wie die größere.",
+            fix: "Sag, welche Zeilen zusammengehören: `JOIN customers ON orders.customer_id = customers.id`. Dann trifft jede Bestellung nur ihren eigenen Kunden, und du bekommst eine Zeile pro Bestellung.",
         },
     ),
     "left-join-where": e(
         {
             title: "LEFT JOIN that behaves like an inner join",
             summary: "A `WHERE` on the right table throws away the rows `LEFT JOIN` kept.",
-            cause: "`LEFT JOIN` keeps customers without a match, with `NULL` on the right. `WHERE orders.status = ...` is false for `NULL`, so those rows vanish again.",
+            cause: "`LEFT JOIN` keeps customers without a match, with `NULL` on the right. `WHERE orders.status = ...` is not true for `NULL`, so those rows vanish again.",
             fix: "Move the condition into the join: `LEFT JOIN orders ON ... AND orders.status = 'cancelled'`.",
         },
         {
@@ -600,14 +602,14 @@ export const ERROR_TEXT: Record<string, EntryText> = {
     "not-null-constraint": e(
         {
             title: "A required column is missing",
-            summary: "A column that may not be empty got no value.",
-            cause: "`name` is declared `NOT NULL`. The `INSERT` does not mention it, so it would stay empty.",
+            summary: "A column that must have a value got none.",
+            cause: "`name` is declared `NOT NULL`. The `INSERT` does not mention it, so it would be NULL.",
             fix: "Add the column and its value to the `INSERT`. Check the table definition to see which columns are required.",
         },
         {
             title: "Eine Pflichtspalte fehlt",
-            summary: "Eine Spalte, die nicht leer sein darf, hat keinen Wert bekommen.",
-            cause: "`name` ist als `NOT NULL` angelegt. Das `INSERT` erwähnt sie nicht, sie bliebe also leer.",
+            summary: "Eine Spalte, die einen Wert haben muss, hat keinen bekommen.",
+            cause: "`name` ist als `NOT NULL` angelegt. Das `INSERT` erwähnt sie nicht, sie wäre also NULL.",
             fix: "Nimm die Spalte samt Wert ins `INSERT` auf. Welche Spalten Pflicht sind, siehst du in der Tabellendefinition.",
         },
     ),
@@ -729,25 +731,25 @@ export const ERROR_TEXT: Record<string, EntryText> = {
             title: "SHOW TABLES is MySQL",
             summary: "`SHOW` and `DESCRIBE` do not exist in SQLite.",
             cause: "SQLite has no `SHOW TABLES`, `SHOW COLUMNS` or `DESCRIBE`. It keeps its schema in an ordinary table called `sqlite_master`.",
-            fix: "Tables: `SELECT name FROM sqlite_master WHERE type = 'table';`. Columns of one table: `PRAGMA table_info(products);`. In the console, `.tables` and `.schema` do the same.",
+            fix: "Tables: `SELECT name FROM sqlite_master WHERE type = 'table';`. Columns of one table: `PRAGMA table_info(products);`. In the editor, `.tables` and `.schema` do the same.",
         },
         {
             title: "SHOW TABLES gehört zu MySQL",
             summary: "`SHOW` und `DESCRIBE` gibt es in SQLite nicht.",
             cause: "SQLite kennt weder `SHOW TABLES` noch `SHOW COLUMNS` oder `DESCRIBE`. Das Schema liegt in einer gewöhnlichen Tabelle namens `sqlite_master`.",
-            fix: "Tabellen: `SELECT name FROM sqlite_master WHERE type = 'table';`. Spalten einer Tabelle: `PRAGMA table_info(products);`. In der Konsole erledigen das auch `.tables` und `.schema`.",
+            fix: "Tabellen: `SELECT name FROM sqlite_master WHERE type = 'table';`. Spalten einer Tabelle: `PRAGMA table_info(products);`. Im Editor erledigen das auch `.tables` und `.schema`.",
         },
     ),
     "update-join": e(
         {
             title: "UPDATE with JOIN is MySQL",
-            summary: "SQLite changes rows through a subquery, not a join.",
+            summary: "SQLite does this with a subquery or `UPDATE ... FROM`, not with `JOIN`.",
             cause: "`UPDATE t JOIN ... SET` is MySQL syntax. In SQLite `UPDATE` takes one table, and `SET` has to follow it directly.",
             fix: "Pick the rows with a subquery: `UPDATE products SET ... WHERE id IN (SELECT product_id FROM orders)`.",
         },
         {
             title: "UPDATE mit JOIN gehört zu MySQL",
-            summary: "SQLite ändert Zeilen über eine Unterabfrage, nicht über einen Join.",
+            summary: "SQLite macht das mit einer Unterabfrage oder mit `UPDATE ... FROM`, nicht mit `JOIN`.",
             cause: "`UPDATE t JOIN ... SET` ist MySQL-Syntax. In SQLite nimmt `UPDATE` eine Tabelle, und `SET` muss direkt darauf folgen.",
             fix: "Wähle die Zeilen mit einer Unterabfrage: `UPDATE products SET ... WHERE id IN (SELECT product_id FROM orders)`.",
         },

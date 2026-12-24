@@ -192,10 +192,16 @@ export const FRACTIONS: readonly Level[] = [
                     view: [0, 2, -0.6, 0.6],
                     snap: q === 5 ? 0.2 : 0.25,
                     answer: [[p / q, 0]],
-                    explain: L(
-                        m`$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} steps of $\\frac{1}{${q}}$ from 0.`,
-                        m`$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} Schritte zu $\\frac{1}{${q}}$ ab 0.`,
-                    ),
+                    explain:
+                        p === 1
+                            ? L(
+                                  m`$\\frac{1}{${q}} = ${num(1 / q)}$: one step of $\\frac{1}{${q}}$ from 0.`,
+                                  m`$\\frac{1}{${q}} = ${num(1 / q)}$: ein Schritt zu $\\frac{1}{${q}}$ ab 0.`,
+                              )
+                            : L(
+                                  m`$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} steps of $\\frac{1}{${q}}$ from 0.`,
+                                  m`$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} Schritte zu $\\frac{1}{${q}}$ ab 0.`,
+                              ),
                 };
             }),
         ],
@@ -660,7 +666,7 @@ export const FRACTIONS: readonly Level[] = [
         id: "percent",
         title: L("Percentages", "Prozentrechnung"),
         summary: L(
-            "Base value, percentage and rate: one formula, three questions.",
+            "Base, part and rate: one formula, three questions.",
             "Grundwert, Prozentwert und Prozentsatz: eine Formel, drei Fragen.",
         ),
         lesson: [
@@ -702,9 +708,11 @@ export const FRACTIONS: readonly Level[] = [
                 };
             }),
             gen("rate", rng => {
-                const g = rng.pick([20, 25, 40, 50, 80, 200]);
+                const drawn = rng.pick([20, 25, 40, 50, 80, 200]);
                 // Only percentages that give a whole number of pupils.
-                const p = rng.pick([5, 10, 15, 20, 30, 35, 45, 60, 70, 85].filter(rate => (g * rate) % 100 === 0));
+                const p = rng.pick([5, 10, 15, 20, 30, 35, 45, 60, 70, 85].filter(rate => (drawn * rate) % 100 === 0));
+                // The sentence speaks of several pupils: 2 of 40 instead of 1 of 20.
+                const g = drawn * p === 100 ? drawn * 2 : drawn;
                 const w = (g * p) / 100;
                 return {
                     kind: "number",
@@ -726,7 +734,7 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`$${p}\\,\\%$ of a number are $${num(w)}$. What is the number?`,
+                        m`$${p}\\,\\%$ of a number is $${num(w)}$. What is the number?`,
                         m`$${p}\\,\\%$ einer Zahl sind $${num(w)}$. Wie heißt die Zahl?`,
                     ),
                     fields: [{ answer: g }],

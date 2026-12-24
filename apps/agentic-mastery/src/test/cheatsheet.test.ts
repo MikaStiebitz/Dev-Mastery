@@ -28,7 +28,14 @@ describe("the agentic cheat sheet", () => {
         const entry = (id: string) => CHEAT_SHEET.flatMap(group => group.entries).find(item => item.id === id)!;
         const labels = (id: string, language: string) =>
             (entry(id).parts ?? []).map(([label]) => plainLine(label, language));
-        expect(labels("prompt-parts", "de")).toEqual(["Rolle", "Aufgabe", "Kontext", "Beispiele", "Format", "Grenzen"]);
+        expect(labels("prompt-parts", "de")).toEqual([
+            "Rolle",
+            "Aufgabe",
+            "Kontext",
+            "Beispiele",
+            "Format",
+            "Vorgaben",
+        ]);
         expect(labels("prompt-parts", "en")[0]).toBe("Role");
         expect(plainLine(entry("permissions").examples[0]![0], "de")).toMatch(/^Führe nie Befehle aus/);
         // Code (a config file, a field name) is the same in both.

@@ -148,7 +148,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         options: [
             L("As long as both x and y are still valid", "Solange x und y beide noch gültig sind"),
             L("Forever", "Für immer"),
-            L("As long as x alone is valid", "Solange nur x gültig ist"),
+            L("As long as x alone is valid", "Solange x gültig ist, auch wenn y es nicht mehr ist"),
             L("Only inside longest", "Nur innerhalb von longest"),
         ],
         answer: 0,

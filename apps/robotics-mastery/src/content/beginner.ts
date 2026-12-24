@@ -1,4 +1,4 @@
-import { l, same, value } from "./l";
+import { l, percentage, same, value } from "./l";
 import type { CourseContent } from "./types";
 
 /**
@@ -83,7 +83,7 @@ export const BEGINNER: CourseContent = {
                         "**Spannung** U (Volt, V) ist der elektrische Druck zwischen zwei Punkten. **Strom** I (Ampere, A) ist die Ladung, die pro Sekunde fließt. **Widerstand** R (Ohm, Ω) sagt, wie schwer ein Bauteil es dem Strom macht. Denk an ein Wasserrohr: Druck, Durchfluss und eine enge Stelle.",
                     ),
                 },
-                { type: "formula", tex: "U = R · I      I = U / R      R = U / I", note: l("Ohm's law. Cover the one you want; the other two tell you how to get it.", "Ohmsches Gesetz. Halte die gesuchte Größe zu, die anderen beiden sagen dir, wie du sie bekommst.") },
+                { type: "formula", tex: "U = R · I      I = U / R      R = U / I", note: l("Ohm's law, written in three ways. Take the one that begins with what you are looking for.", "Das ohmsche Gesetz in drei Schreibweisen. Nimm die, die mit der gesuchten Größe beginnt.") },
                 { type: "formula", tex: "P = U · I = I² · R", note: l("Power P in watts (W): how much energy per second turns into heat, light or motion.", "Leistung P in Watt (W): wie viel Energie pro Sekunde zu Wärme, Licht oder Bewegung wird.") },
                 { type: "demo", demo: "ohm", caption: l("Change the voltage and pick a resistor: the current follows Ohm's law.", "Ändere die Spannung und wähle einen Widerstand: Der Strom folgt dem ohmschen Gesetz.") },
                 { type: "h", text: l("Prefixes you will meet constantly", "Vorsilben, die dir ständig begegnen") },
@@ -468,8 +468,8 @@ export const BEGINNER: CourseContent = {
                     },
                 ],
                 explain: l(
-                    "3.3 V / 1024 = 3.22 mV per step. 1.65 V is exactly half the range: 512. 300 · 3.3 / 1024 = 0.967 V. Notice that the ADC never tells you better than ±1 step: 0.967 V might really be anything from 0.967 to just under 0.970 V.",
-                    "3,3 V / 1024 = 3,22 mV pro Stufe. 1,65 V ist genau der halbe Bereich: 512. 300 · 3,3 / 1024 = 0,967 V. Beachte: Genauer als ±1 Stufe sagt der ADC nie etwas. 0,967 V kann in Wahrheit irgendwo zwischen 0,967 und knapp 0,970 V liegen.",
+                    "3.3 V / 1024 = 3.22 mV per step. 1.65 V is exactly half the range: 512. 300 · 3.3 / 1024 = 0.967 V. Notice that the ADC is never more exact than one step: 0.967 V might really be anything from 0.967 to just under 0.970 V.",
+                    "3,3 V / 1024 = 3,22 mV pro Stufe. 1,65 V ist genau der halbe Bereich: 512. 300 · 3,3 / 1024 = 0,967 V. Beachte: Genauer als eine Stufe ist der ADC nie. 0,967 V kann in Wahrheit irgendwo zwischen 0,967 und knapp 0,970 V liegen.",
                 ),
             },
         },
@@ -550,7 +550,7 @@ export const BEGINNER: CourseContent = {
                     type: "table",
                     head: [l("Sensor", "Sensor"), l("Measures", "Misst", "what the sensor measures, table heading"), l("Watch out for", "Achte auf")],
                     rows: [
-                        [l("Rotary encoder", "Drehgeber (Encoder)"), l("Ticks per revolution of a wheel or joint", "Ticks pro Umdrehung eines Rads oder Gelenks"), l("Wheel slip: ticks count, the robot does not move", "Radschlupf: Ticks zählen, der Roboter bewegt sich nicht")],
+                        [l("Rotary encoder", "Drehgeber (Encoder)"), l("How far a wheel or joint has turned, in ticks", "Wie weit sich ein Rad oder Gelenk gedreht hat, in Ticks"), l("Wheel slip: ticks count, the robot does not move", "Radschlupf: Die Ticks laufen weiter, aber der Roboter bewegt sich nicht")],
                         [l("Potentiometer", "Potentiometer"), l("An angle as a voltage (servos have one inside)", "Einen Winkel als Spannung (Servos haben eins eingebaut)"), l("Wear, noise", "Verschleiß, Rauschen")],
                         [l("Ultrasonic (HC-SR04)", "Ultraschall (HC-SR04)"), l("Distance from the echo time, 2 cm to 4 m", "Abstand aus der Echolaufzeit, 2 cm bis 4 m"), l("Soft or slanted surfaces swallow the echo", "Weiche oder schräge Flächen schlucken das Echo")],
                         [l("Infrared / time-of-flight laser", "Infrarot / Laser-Laufzeit (ToF)"), l("Distance with light", "Abstand mit Licht"), l("Sunlight, black or glass surfaces", "Sonnenlicht, schwarze oder gläserne Flächen")],
@@ -701,7 +701,7 @@ export const BEGINNER: CourseContent = {
                 goals: ["forward", "brake", "reverse", "coast"],
                 explain: l(
                     "Forward: S1 and S4 (A on +, B on ground). Brake: S2 and S4, the motor's own back-EMF (the voltage a spinning motor generates) drives a current that slows it hard. Reverse: S3 and S2. Coast: everything off. Going straight from forward to reverse is rough on the gears: brake or coast in between, like you just did.",
-                    "Vorwärts: S1 und S4 (A an +, B an Masse). Bremsen: S2 und S4, die Gegenspannung des Motors treibt einen Strom, der ihn stark abbremst. Rückwärts: S3 und S2. Auslaufen: alles aus. Direkt von vorwärts auf rückwärts ist hart fürs Getriebe: Dazwischen bremsen oder auslaufen lassen, so wie du es gerade gemacht hast.",
+                    "Vorwärts: S1 und S4 (A an +, B an Masse). Bremsen: S2 und S4, die Gegenspannung des Motors (die Spannung, die ein drehender Motor selbst erzeugt) treibt einen Strom, der ihn stark abbremst. Rückwärts: S3 und S2. Auslaufen: alles aus. Direkt von vorwärts auf rückwärts ist hart fürs Getriebe: Dazwischen bremsen oder auslaufen lassen, so wie du es gerade gemacht hast.",
                 ),
             },
         },
@@ -766,7 +766,7 @@ export const BEGINNER: CourseContent = {
                 given: [
                     { label: l("Motors", "Motoren"), value: value("2 × 0.8 A", "2 × 0,8 A") },
                     { label: l("Electronics", "Elektronik"), value: value("0.4 A", "0,4 A") },
-                    { label: l("Battery", "Akku"), value: "2200 mAh, 80 %" },
+                    { label: l("Battery", "Akku"), value: percentage("2200 mAh, 80 %") },
                 ],
                 calculator: true,
                 parts: [
@@ -984,7 +984,7 @@ export const BEGINNER: CourseContent = {
                 { text: l("From the supply voltage", "An der Versorgungsspannung") },
                 { text: l("From the number of pulses", "An der Anzahl der Pulse") },
             ],
-            explain: l("About 1 ms to 2 ms map to the two end positions.", "Etwa 1 ms bis 2 ms entsprechen den beiden Endlagen."),
+            explain: l("About 1 ms means one end position, about 2 ms the other.", "Etwa 1 ms heißt die eine Endlage, etwa 2 ms die andere."),
         },
         {
             id: "ex-ultrasonic",

@@ -8,8 +8,8 @@ export const NULLS: CheatEntry[] = [
         name: "IS NULL",
         title: { en: "Find missing values", de: "Fehlende Werte finden" },
         summary: {
-            en: "`IS NULL` and `IS NOT NULL` are the only way to test for NULL.",
-            de: "`IS NULL` und `IS NOT NULL` sind der einzige Weg, auf NULL zu prüfen.",
+            en: "Test for NULL with `IS NULL` or `IS NOT NULL`, never with `=`.",
+            de: "Auf NULL prüfst du mit `IS NULL` oder `IS NOT NULL`, nie mit `=`.",
         },
         syntax: "WHERE {column} IS NULL\nWHERE {column} IS NOT NULL",
         explain: {
@@ -91,8 +91,8 @@ export const NULLS: CheatEntry[] = [
         },
         syntax: "NULLIF({value}, {value2})",
         explain: {
-            en: "The classic use is dividing without an error: `x / NULLIF(y, 0)` gives NULL instead of a nonsense result when y is 0. It also turns placeholders like `''` into a real NULL.",
-            de: "Der Klassiker ist Teilen ohne Fehler: `x / NULLIF(y, 0)` liefert NULL statt Unsinn, wenn y 0 ist. Es macht auch Platzhalter wie `''` zu einem echten NULL.",
+            en: "The classic use is dividing by a value that may be 0: `x / NULLIF(y, 0)` gives NULL when y is 0. Without it many databases stop with an error; SQLite gives NULL anyway. `NULLIF` also turns placeholders like `''` into a real NULL.",
+            de: "Der Klassiker ist das Teilen durch einen Wert, der 0 sein kann: `x / NULLIF(y, 0)` liefert NULL, wenn y 0 ist. Ohne `NULLIF` brechen viele Datenbanken mit einem Fehler ab, SQLite liefert sowieso NULL. `NULLIF` macht auch Platzhalter wie `''` zu einem echten NULL.",
         },
         example:
             "SELECT name, price, stock,\n       ROUND(price / NULLIF(stock, 0), 2) AS price_per_item\nFROM products;",
@@ -110,8 +110,8 @@ export const NULLS: CheatEntry[] = [
         },
         syntax: "{value} IS {value2}\n{value} IS NOT {value2}\n{value} IS DISTINCT FROM {value2}",
         explain: {
-            en: "`a IS b` is true when both are equal or both are NULL, and never gives NULL itself. Use it to compare two columns that may be empty. `IS DISTINCT FROM` is the standard spelling of `IS NOT`.",
-            de: "`a IS b` ist wahr, wenn beide gleich oder beide NULL sind, und ergibt selbst nie NULL. Nimm es, um zwei Spalten zu vergleichen, die leer sein können. `IS DISTINCT FROM` ist die Standard-Schreibweise von `IS NOT`.",
+            en: "`a IS b` is true when both are equal or both are NULL, and never gives NULL itself. Use it to compare two columns that may be NULL. `IS DISTINCT FROM` is the standard spelling of `IS NOT`.",
+            de: "`a IS b` ist wahr, wenn beide gleich oder beide NULL sind, und ergibt selbst nie NULL. Nimm es, um zwei Spalten zu vergleichen, die NULL sein können. `IS DISTINCT FROM` ist die Standard-Schreibweise von `IS NOT`.",
         },
         example:
             "SELECT name, email,\n       email IS NOT 'anna@example.com' AS with_is_not,\n       email <> 'anna@example.com' AS with_unequal\nFROM customers;",
@@ -124,8 +124,8 @@ export const NULLS: CheatEntry[] = [
         name: "NULLS FIRST · NULLS LAST",
         title: { en: "Where NULLs go when sorting", de: "Wohin NULL beim Sortieren kommt" },
         summary: {
-            en: "Decides whether empty values come first or last.",
-            de: "Bestimmt, ob leere Werte vorne oder hinten landen.",
+            en: "Decides whether NULL comes first or last.",
+            de: "Bestimmt, ob NULL vorne oder hinten landet.",
         },
         syntax: "ORDER BY {column} ASC NULLS LAST\nORDER BY {column} DESC NULLS FIRST",
         explain: {

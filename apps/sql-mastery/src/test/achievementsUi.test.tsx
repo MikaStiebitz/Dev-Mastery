@@ -29,7 +29,7 @@ function save(stars: Record<string, number>) {
     );
 }
 
-function renderIn(language: "en" | "de", node: React.ReactNode) {
+function renderIn(language: "en" | "de" | "fa", node: React.ReactNode) {
     localStorage.setItem("sql-mastery-language", language);
     localStorage.setItem("sql-mastery-language-explicit", "1");
     return render(<LanguageProvider>{node}</LanguageProvider>);
@@ -55,6 +55,14 @@ describe("the achievements page", () => {
         expect(await screen.findByText(`0 of ${ACHIEVEMENT_IDS.length} unlocked`)).toBeInTheDocument();
         expect(screen.getByText(en["achievements.empty"])).toBeInTheDocument();
         expect(screen.getByTestId("achievement-first-query")).toHaveAttribute("data-unlocked", "false");
+    });
+
+    it("counts in the digits of the language", async () => {
+        save({ [ids[0]!]: 3, [ids[1]!]: 1 });
+        renderIn("fa", <AchievementsPage />);
+        expect(
+            await within(await screen.findByTestId("achievement-getting-going")).findByText(/^۲\/[۰-۹]+$/),
+        ).toBeVisible();
     });
 
     it("unlocks from the saved levels, with a bar for the ones still to go", async () => {

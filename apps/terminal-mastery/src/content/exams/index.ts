@@ -115,7 +115,7 @@ const PRO_EXAM: readonly Level[] = [
         },
         mustUse: ["pkill"],
     }),
-    task("ex-p-export", ["Environment", "Umgebung", "environment variables"], ["Make `EDITOR` hold `nano` for the programs you start.", "Lass `EDITOR` für die von dir gestarteten Programme `nano` enthalten."], {
+    task("ex-p-export", ["Environment", "Umgebung", "environment variables"], ["Make `EDITOR` hold `nano` for the programs you start.", "Setze `EDITOR` so auf `nano`, dass auch die von dir gestarteten Programme den Wert sehen."], {
         fs: {},
         goal: { kind: "state", check: s => s.shell.vars.get("EDITOR") === "nano" && s.shell.exported.has("EDITOR"), solution: ["export EDITOR=nano"] },
     }),
@@ -143,7 +143,7 @@ const PRO_EXAM: readonly Level[] = [
             solution: { content: '#!/bin/bash\ngrep -c "$1" "$2"\n', mode: 0o755 },
         },
     }),
-    task("ex-p-countdown", ["Script: countdown", "Skript: Countdown"], ["Write `countdown.sh N`: it prints N, N-1, … 1 and then `Liftoff!`.", "Schreibe `countdown.sh N`: Es gibt N, N-1, … 1 und danach `Liftoff!` aus."], {
+    task("ex-p-countdown", ["Script: countdown", "Skript: Countdown"], ["Write `countdown.sh N`: it prints N, N-1, … 1 and then `Liftoff!`, each on its own line.", "Schreibe `countdown.sh N`: Es gibt N, N-1, … 1 und danach `Liftoff!` aus, jeweils in einer eigenen Zeile."], {
         fs: {},
         goal: {
             kind: "script",

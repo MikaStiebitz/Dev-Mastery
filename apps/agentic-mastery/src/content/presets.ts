@@ -397,7 +397,7 @@ export const PRESETS: readonly Preset[] = [
         kind: "permissions",
         title: L("Permissions: Node scripts", "Berechtigungen: Node-Skripte"),
         why: L(
-            "Lets the agent check its own work without a prompt each time. Publishing stays a question.",
+            "Lets the agent check its own work without asking each time. Publishing stays a question.",
             "Der Agent kann seine Arbeit prüfen, ohne jedes Mal zu fragen. Veröffentlichen bleibt eine Rückfrage.",
         ),
         allow: ["Bash(npm test *)", "Bash(npm run lint)", "Bash(npm run typecheck)", "Bash(npm run build)"],

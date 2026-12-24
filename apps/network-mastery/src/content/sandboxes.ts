@@ -55,8 +55,8 @@ export const SANDBOXES: readonly Sandbox[] = [
         id: "campus",
         title: { en: "Campus switches", de: "Campus-Switches" },
         text: {
-            en: "Three switches in a triangle, a layer-3 switch on top and PCs in two departments. Try VLANs, trunks and spanning tree.",
-            de: "Drei Switches im Dreieck, ein Layer-3-Switch obendrauf und PCs aus zwei Abteilungen. Probier VLANs, Trunks und Spanning Tree.",
+            en: "Two switches and a layer-3 switch in a triangle, with PCs in two departments. Try VLANs, trunks and spanning tree.",
+            de: "Zwei Switches und ein Layer-3-Switch im Dreieck, dazu PCs aus zwei Abteilungen. Probier VLANs, Trunks und Spanning Tree.",
         },
         network: {
             topology: {

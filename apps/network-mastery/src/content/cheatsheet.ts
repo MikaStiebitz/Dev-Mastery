@@ -353,7 +353,7 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                     ["/29", L("255.255.255.248, block 8, 6 hosts", "255.255.255.248, Block 8, 6 Hosts")],
                     ["/30", L("255.255.255.252, block 4, 2 hosts (point-to-point)", "255.255.255.252, Block 4, 2 Hosts (Punkt-zu-Punkt)")],
                 ],
-                examples: [["192.168.1.77/27", L("Network .64, broadcast .95: multiples of the block size", "Netz .64, Broadcast .95: Vielfache der Blockgröße")]],
+                examples: [["192.168.1.77/27", L("Network .64, broadcast .95. Networks start at multiples of the block size.", "Netz .64, Broadcast .95. Netze beginnen bei Vielfachen der Blockgröße.")]],
             },
             {
                 id: "private-ranges",

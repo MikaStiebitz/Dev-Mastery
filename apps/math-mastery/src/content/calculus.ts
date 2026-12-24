@@ -300,7 +300,7 @@ export const CALCULUS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "$\\lim_{x \\to a} f(x) = L$ means: $f(x)$ gets close to $L$ when $x$ gets close to $a$, no matter whether $f(a)$ exists. $f$ is **continuous** at $a$ when $\\lim_{x \\to a} f(x) = f(a)$: you can draw the graph without lifting the pen.",
+                    "$\\lim_{x \\to a} f(x) = L$ means: $f(x)$ gets as close to $L$ as you like when $x$ gets close enough to $a$, no matter whether $f(a)$ exists. $f$ is **continuous** at $a$ when $\\lim_{x \\to a} f(x) = f(a)$: you can draw the graph without lifting the pen.",
                     "$\\lim_{x \\to a} f(x) = L$ heißt: $f(x)$ kommt $L$ beliebig nahe, wenn $x$ gegen $a$ geht, egal ob $f(a)$ existiert. $f$ ist **stetig** bei $a$, wenn $\\lim_{x \\to a} f(x) = f(a)$: Man kann den Graphen ohne Absetzen zeichnen.",
                 ),
             },
@@ -918,7 +918,7 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`What slope has the normal to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$?${value.note}`,
+                        m`What slope does the normal to $f(x) = ${poly(f)}$ have at $x_0 = ${x0}$?${value.note}`,
                         m`Welche Steigung hat die Normale an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$?${value.note}`,
                     ),
                     fields: [{ label: "$m_n =$", ...value.field }],
@@ -983,7 +983,7 @@ export const CALCULUS: readonly Level[] = [
                     ["$f'(x_0) = 0,\\ f''(x_0) > 0$", L("local minimum", "Tiefpunkt")],
                     ["$f''(x_0) = 0,\\ f'''(x_0) \\ne 0$", L("inflection point", "Wendepunkt")],
                     ["$f' > 0$", L("increasing", "steigend")],
-                    ["$f'' > 0$", L("curving left (convex)", "linksgekrümmt")],
+                    ["$f'' > 0$", L("bending upwards (convex)", "linksgekrümmt")],
                 ],
             },
             {
@@ -993,9 +993,19 @@ export const CALCULUS: readonly Level[] = [
                     items: [
                         { kind: "fn", expr: "x^3 - 3x", tone: "cyan", label: "f" },
                         { kind: "fn", expr: "3x^2 - 3", tone: "lime", dashed: true, label: "f'" },
-                        { kind: "point", at: [-1, 2], tone: "coral", label: "max" },
+                        {
+                            kind: "point",
+                            at: [-1, 2],
+                            tone: "coral",
+                            label: L("max", "max", "local maximum, a label in a graph"),
+                        },
                         { kind: "point", at: [1, -2], tone: "coral" },
-                        { kind: "text", at: [1, -2.6], text: "min", tone: "coral" },
+                        {
+                            kind: "text",
+                            at: [1, -2.6],
+                            text: L("min", "min", "local minimum, a label in a graph"),
+                            tone: "coral",
+                        },
                         { kind: "point", at: [0, 0], tone: "gold", label: "f'' = 0" },
                     ],
                 },
@@ -1148,7 +1158,12 @@ export const CALCULUS: readonly Level[] = [
                     view: [-2, 22, -10, 110],
                     items: [
                         { kind: "fn", expr: "x*(20 - x)", tone: "cyan" },
-                        { kind: "point", at: [10, 100], tone: "coral", label: "max" },
+                        {
+                            kind: "point",
+                            at: [10, 100],
+                            tone: "coral",
+                            label: L("max", "max", "local maximum, a label in a graph"),
+                        },
                     ],
                 },
                 caption: L("The area as a function of one side.", "Die Fläche als Funktion einer Seite."),
@@ -1166,8 +1181,8 @@ export const CALCULUS: readonly Level[] = [
                     ),
                     fields: [{ answer: side * side, unit: "m²" }],
                     explain: L(
-                        m`A square with side $${num(side)}$: $${num(side * side)}$ m²`,
-                        m`Ein Quadrat mit Seite $${num(side)}$: $${num(side * side)}$ m²`,
+                        m`A square with side $${num(side)}$ m: $${num(side * side)}$ m²`,
+                        m`Ein Quadrat mit der Seite $${num(side)}$ m: $${num(side * side)}$ m²`,
                     ),
                 };
             }),

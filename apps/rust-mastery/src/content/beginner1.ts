@@ -451,8 +451,8 @@ fn main() {
                         "`let` ist außerhalb einer Funktion nicht erlaubt.",
                     ),
                     mut: L(
-                        "`mut` only goes after `let`. It declares nothing by itself.",
-                        "`mut` steht nur hinter `let`. Allein deklariert es nichts.",
+                        "`mut` does not declare anything by itself. A variable that may change is declared with `let mut`.",
+                        "`mut` deklariert allein nichts. Eine Variable, die sich ändern darf, deklariert man mit `let mut`.",
                     ),
                     var: L("Rust has no `var` keyword.", "Rust kennt kein Schlüsselwort `var`."),
                 },
@@ -518,8 +518,8 @@ error: invalid variable declaration
 2 |     mut total = 0;
   |     ^^^`),
                         why: L(
-                            "`mut` does not declare anything by itself. It only goes after `let`.",
-                            "`mut` deklariert allein nichts. Es steht nur hinter `let`.",
+                            "`mut` does not declare anything by itself. A variable that may change is declared with `let mut`.",
+                            "`mut` deklariert allein nichts. Eine Variable, die sich ändern darf, deklariert man mit `let mut`.",
                         ),
                     },
                     {

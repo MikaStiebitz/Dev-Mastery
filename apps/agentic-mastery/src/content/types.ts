@@ -169,6 +169,8 @@ export interface OrderExercise {
     kind: "order";
     prompt: Localized;
     items: readonly { id: string; text: Localized }[];
+    /** Neighbouring items that may stand in any order among themselves, as groups of ids. */
+    anyOrder?: readonly (readonly string[])[];
     explain: Localized;
 }
 

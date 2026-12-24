@@ -1,5 +1,5 @@
 import type { FigureItem, Guide } from "../types";
-import { ask, bar, dot, ex, fr, gcd, L, no, numberLine, r, rect, seg, txt, yes } from "./kit";
+import { ask, bar, dot, ex, fr, gcd, L, no, numberLine, percent, r, rect, seg, txt, yes } from "./kit";
 
 export const FRACTIONS_GUIDE: Record<string, Guide> = {
     "fraction-basics": {
@@ -281,8 +281,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     "Zähler abziehen, Nenner behalten: $\\frac{20 - 9}{24} = \\frac{11}{24}$.",
                 ),
                 L(
-                    "11 and 24 share no divisor: the result is fully simplified.",
-                    "11 und 24 haben keinen gemeinsamen Teiler: Das Ergebnis ist vollständig gekürzt.",
+                    "11 and 24 have no common divisor except 1: the result is fully simplified.",
+                    "11 und 24 haben außer 1 keinen gemeinsamen Teiler: Das Ergebnis ist vollständig gekürzt.",
                 ),
             ),
         ],
@@ -745,7 +745,7 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                         rect(1, -0.9, 1 + p / 10, 0.9, "cyan"),
                         ...[0, 25, 50, 75, 100].flatMap(mark => [
                             seg([1 + mark / 10, -1.2], [1 + mark / 10, -0.9], "ink"),
-                            txt([1 + mark / 10, -2], `${mark} %`, "ink"),
+                            txt([1 + mark / 10, -2], percent(mark), "ink"),
                         ]),
                         txt([1 + p / 20, 1.6], r(W), "cyan"),
                         txt([11, 1.6], r(G), "ink"),
@@ -761,8 +761,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "The whole bar is the base, $100\\,\\%$. The coloured part is the percentage of it. Change the base: the percentage stays, the amount changes.",
-                "Der ganze Balken ist der Grundwert, $100\\,\\%$. Der gefärbte Teil ist der Prozentwert. Ändere den Grundwert: Der Prozentsatz bleibt, der Betrag ändert sich.",
+                "The whole bar is the base, $100\\,\\%$. The coloured bit is the part. Change the base: the percentage stays, the part changes.",
+                "Der ganze Balken ist der Grundwert, $100\\,\\%$. Der gefärbte Teil ist der Prozentwert. Ändere den Grundwert: Der Prozentsatz bleibt, der Prozentwert ändert sich.",
             ),
         },
         mistakes: [
@@ -853,8 +853,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
             ex(
                 L("After a 20 % discount it costs $60$ €. Before?", "Nach 20 % Rabatt kostet es $60$ €. Vorher?"),
                 L(
-                    "Discount factor: $q = 1 - 0.2 = 0.8$. So old price $\\cdot\\, 0.8 = 60$.",
-                    "Rabattfaktor: $q = 1 - 0.2 = 0.8$. Also alter Preis $\\cdot\\, 0.8 = 60$.",
+                    "Discount factor: $q = 1 - 0.2 = 0.8$. So $\\text{old price} \\cdot 0.8 = 60$.",
+                    "Rabattfaktor: $q = 1 - 0.2 = 0.8$. Also $\\text{alter Preis} \\cdot 0.8 = 60$.",
                 ),
                 L("Go back by dividing: $60 : 0.8 = 75$ €.", "Zurück geht es mit Division: $60 : 0.8 = 75$ €."),
                 L(
@@ -956,8 +956,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                 no(
                     "$50$ €",
                     L(
-                        "The $-10\\,\\%$ are taken from 55 €, which is more than the 5 € added.",
-                        "Die $-10\\,\\%$ werden von 55 € genommen, das ist mehr als die 5 € Aufschlag.",
+                        "The $-10\\,\\%$ are taken from 55 €: that is $5.50$ €, more than the 5 € added.",
+                        "Die $-10\\,\\%$ werden von 55 € genommen: Das sind $5.50$ €, mehr als die 5 € Aufschlag.",
                     ),
                 ),
                 yes("$49.50$ €", L("$50 \\cdot 1.1 \\cdot 0.9 = 49.5$.", "$50 \\cdot 1.1 \\cdot 0.9 = 49.5$.")),

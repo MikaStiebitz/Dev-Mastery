@@ -1,6 +1,6 @@
 import type { FigureItem, Localized, Pt, QuickCheck, Text, Tone, WorkedExample } from "../types";
 
-export { L, m } from "../build";
+export { L, m, percent } from "../build";
 
 /** A number for a formula: rounded, without trailing zeros (the decimal comma is added when shown). */
 export function r(value: number, digits = 2): string {

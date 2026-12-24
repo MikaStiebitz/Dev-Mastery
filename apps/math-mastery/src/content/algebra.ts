@@ -1,4 +1,4 @@
-import { choices, fracInput, fracTex, gen, L, m, num, paren, poly, polyMul, signed } from "./build";
+import { choices, fracInput, fracTex, gen, L, m, num, paren, poly, polyMul, same, signed } from "./build";
 import type { Level } from "./types";
 
 /** Course 4, grade 7–10: terms, equations, systems, quadratics, powers and roots, formulas. */
@@ -35,14 +35,14 @@ export const ALGEBRA: readonly Level[] = [
         id: "variables-terms",
         title: L("Variables and terms", "Variablen und Terme"),
         summary: L(
-            "Letters for numbers: evaluating and simplifying terms.",
+            "Letters for numbers: evaluating and simplifying expressions.",
             "Buchstaben für Zahlen: Terme auswerten und zusammenfassen.",
         ),
         lesson: [
             {
                 type: "text",
                 text: L(
-                    "A **variable** stands for a number that can change. A **term** like $3x + 2$ becomes a number as soon as you put in a value: for $x = 4$, $3 \\cdot 4 + 2 = 14$.",
+                    "A **variable** stands for a number that can change. An **expression** like $3x + 2$ becomes a number as soon as you put in a value: for $x = 4$, $3 \\cdot 4 + 2 = 14$.",
                     "Eine **Variable** steht für eine Zahl, die sich ändern kann. Ein **Term** wie $3x + 2$ wird zur Zahl, sobald du einen Wert einsetzt: Für $x = 4$ ist $3 \\cdot 4 + 2 = 14$.",
                 ),
             },
@@ -147,14 +147,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        m`A bike rental charges ${fee} € plus ${price} € per hour. Write the cost for $h$ hours as a term.`,
+                        m`A bike rental charges ${fee} € plus ${price} € per hour. Write the cost for $h$ hours as an expression.`,
                         m`Ein Fahrradverleih verlangt ${fee} € Grundgebühr plus ${price} € pro Stunde. Schreibe die Kosten für $h$ Stunden als Term.`,
                     ),
                     answer: `${price}*h + ${fee}`,
                     vars: ["h"],
                     domain: { h: [0, 10] },
-                    label: "K(h) =",
-                    explain: L(m`$K(h) = ${price}h + ${fee}$`, m`$K(h) = ${price}h + ${fee}$`),
+                    explain: same(`$${price}h + ${fee}$`),
                 };
             }),
         ],
@@ -660,12 +659,12 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`What is the largest whole number $x$ with $${poly([a, b])} < ${r + b}$?`,
+                        m`What is the largest integer $x$ with $${poly([a, b])} < ${r + b}$?`,
                         m`Welches ist die größte ganze Zahl $x$ mit $${poly([a, b])} < ${r + b}$?`,
                     ),
                     fields: [{ label: "$x =$", answer: largest, form: "integer" }],
                     explain: L(
-                        m`$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, so the largest whole number is $${largest}$.`,
+                        m`$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, so the largest integer is $${largest}$.`,
                         m`$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, also ist die größte ganze Zahl $${largest}$.`,
                     ),
                 };
@@ -833,20 +832,20 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`${a + c} people visit a museum and pay ${a * adult + c * child} € in total. Adults pay ${adult} €, children ${child} €. How many adults ($e$) and children ($k$) are there?`,
-                        m`${a + c} Personen besuchen ein Museum und zahlen zusammen ${a * adult + c * child} €. Erwachsene zahlen ${adult} €, Kinder ${child} €. Wie viele Erwachsene ($e$) und Kinder ($k$) sind es?`,
+                        m`${a + c} people visit a museum and pay ${a * adult + c * child} € in total. A ticket costs ${adult} € for adults and ${child} € for children. How many adults ($x$) and children ($y$) are there?`,
+                        m`${a + c} Personen besuchen ein Museum und zahlen zusammen ${a * adult + c * child} €. Eine Karte kostet ${adult} € für Erwachsene und ${child} € für Kinder. Wie viele Erwachsene ($x$) und Kinder ($y$) sind es?`,
                     ),
                     fields: [
-                        { label: "$e =$", answer: a, form: "integer" },
-                        { label: "$k =$", answer: c, form: "integer" },
+                        { label: "$x =$", answer: a, form: "integer" },
+                        { label: "$y =$", answer: c, form: "integer" },
                     ],
                     hint: L(
-                        m`$e + k = ${a + c}$ and $${adult}e + ${child}k = ${a * adult + c * child}$`,
-                        m`$e + k = ${a + c}$ und $${adult}e + ${child}k = ${a * adult + c * child}$`,
+                        m`$x + y = ${a + c}$ and $${adult}x + ${child}y = ${a * adult + c * child}$`,
+                        m`$x + y = ${a + c}$ und $${adult}x + ${child}y = ${a * adult + c * child}$`,
                     ),
                     explain: L(
-                        m`From $e + k = ${a + c}$: $k = ${a + c} - e$. Put into the second equation: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, so $${adult - child}e = ${a * (adult - child)}$. That gives $e = ${a}$ adults and $k = ${c}$ children.`,
-                        m`Aus $e + k = ${a + c}$ folgt $k = ${a + c} - e$. In die zweite Gleichung eingesetzt: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, also $${adult - child}e = ${a * (adult - child)}$. Das ergibt $e = ${a}$ Erwachsene und $k = ${c}$ Kinder.`,
+                        m`From $x + y = ${a + c}$: $y = ${a + c} - x$. Put into the second equation: $${adult}x + ${child}(${a + c} - x) = ${a * adult + c * child}$, so $${adult - child}x = ${a * (adult - child)}$. That gives $x = ${a}$ adults and $y = ${c}$ children.`,
+                        m`Aus $x + y = ${a + c}$ folgt $y = ${a + c} - x$. In die zweite Gleichung eingesetzt: $${adult}x + ${child}(${a + c} - x) = ${a * adult + c * child}$, also $${adult - child}x = ${a * (adult - child)}$. Das ergibt $x = ${a}$ Erwachsene und $y = ${c}$ Kinder.`,
                     ),
                 };
             }),
@@ -974,7 +973,7 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        m`How many solutions has $${poly(coefficients)} = 0$?`,
+                        m`How many solutions does $${poly(coefficients)} = 0$ have?`,
                         m`Wie viele Lösungen hat $${poly(coefficients)} = 0$?`,
                     ),
                     options: labels.map((label, index) =>
@@ -1116,7 +1115,9 @@ export const ALGEBRA: readonly Level[] = [
             gen("fractional-exponent", rng => {
                 const root = rng.int(2, 5);
                 const n = rng.pick([2, 3]);
-                const top = rng.pick([1, 2]);
+                const drawn = rng.pick([1, 2]);
+                // Not 2/2: that exponent is just 1.
+                const top = drawn === n ? 3 : drawn;
                 const base = root ** n;
                 return {
                     kind: "number",

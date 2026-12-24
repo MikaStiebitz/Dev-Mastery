@@ -32,7 +32,7 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                     [":is(h1, h2)  :where()  :not()", L("Group or exclude; :where adds no specificity", "Gruppieren oder ausschließen; :where bringt keine Spezifität")],
                     [".card:has(img)", L("Parent selector: a card that contains an image", "Eltern-Selektor: eine Karte, die ein Bild enthält")],
                 ],
-                examples: [["input:focus-visible { outline: 3px solid; }", L("A focus ring for keyboard users only", "Ein Fokusring nur für Tastaturnutzer")]],
+                examples: [["button:focus-visible { outline: 3px solid; }", L("A focus ring for keyboard users only", "Ein Fokusring nur für Tastaturnutzer")]],
             },
             {
                 id: "units",
@@ -112,7 +112,7 @@ export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
                 summary: L("Take an element out of the normal flow only when you must.", "Ein Element nur aus dem normalen Fluss nehmen, wenn es sein muss."),
                 parts: [
                     ["relative", L("Stay in flow; becomes the anchor for children", "Im Fluss bleiben; wird Anker für Kinder")],
-                    ["absolute", L("Placed against the nearest positioned parent", "Platziert am nächsten positionierten Elternelement")],
+                    ["absolute", L("Placed against the nearest positioned ancestor", "Platziert am nächsten positionierten Vorfahren")],
                     ["fixed", L("Placed against the viewport", "Platziert am Viewport")],
                     ["sticky", L("Normal, until it reaches its top offset", "Normal, bis es seinen oberen Versatz erreicht")],
                     ["inset: 0", L("top, right, bottom and left at once", "top, right, bottom und left zugleich")],

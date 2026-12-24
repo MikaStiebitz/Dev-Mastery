@@ -171,15 +171,15 @@ export const ADVANCED: readonly Level[] = [
         title: loc("Patterns with power", "Muster mit Kraft"),
         story: loc(
             "`people.txt` lists names and phone numbers. You need the lines with a number like `555-1234`.",
-            "`people.txt` listet Namen und Telefonnummern. Du brauchst die Zeilen mit einer Nummer wie `555-1234`.",
+            "In `people.txt` stehen Namen und Telefonnummern. Du brauchst die Zeilen mit einer Nummer wie `555-1234`.",
         ),
         task: loc(
             "Print the lines of `people.txt` that contain three digits, a dash, then four digits.",
             "Gib die Zeilen von `people.txt` aus, die drei Ziffern, einen Bindestrich und vier Ziffern enthalten.",
         ),
         concept: loc(
-            "A regular expression describes a shape of text. `[0-9]` is one digit, `{3}` repeats three times, `.` is any character, `^` and `$` mark line start and end. `grep -E` enables the extended syntax.",
-            "Ein regulärer Ausdruck beschreibt eine Textform. `[0-9]` ist eine Ziffer, `{3}` wiederholt dreimal, `.` ist ein beliebiges Zeichen, `^` und `$` markieren Zeilenanfang und -ende. `grep -E` aktiviert die erweiterte Syntax.",
+            "A regular expression describes a shape of text. `[0-9]` is one digit, `{3}` repeats what stands before it three times (`a{3}` matches `aaa`), `.` is any character, `^` and `$` mark line start and end. `grep -E` enables the extended syntax.",
+            "Ein regulärer Ausdruck beschreibt eine Textform. `[0-9]` ist eine Ziffer, `{3}` wiederholt das, was davor steht, dreimal (`a{3}` passt auf `aaa`), `.` ist ein beliebiges Zeichen, `^` und `$` markieren Zeilenanfang und -ende. `grep -E` aktiviert die erweiterte Syntax.",
         ),
         fs: { "people.txt": "Ana 555-1234\nBen no phone\nCleo 555-9876\nDan 55-123\nEva 555-0001 (work)\n" },
         goal: {
@@ -269,7 +269,7 @@ export const ADVANCED: readonly Level[] = [
         task: loc("List every regular file below `src` that is larger than 1k.", "Liste jede normale Datei unterhalb von `src` auf, die größer als 1k ist."),
         concept: loc(
             "`-type f` means regular files (`d` folders), `-size +1k` means more than 1 kilobyte, `-mtime -2` modified in the last two days. Tests combine: all must match.",
-            "`-type f` heißt normale Dateien (`d` Ordner), `-size +1k` mehr als 1 Kilobyte, `-mtime -2` in den letzten zwei Tagen geändert. Tests verbinden sich: Alle müssen passen.",
+            "`-type f` heißt normale Dateien (`d` Ordner), `-size +1k` mehr als 1 Kilobyte, `-mtime -2` in den letzten zwei Tagen geändert. Tests lassen sich kombinieren: Alle müssen zutreffen.",
         ),
         fs: SRC,
         goal: {
@@ -400,7 +400,7 @@ export const ADVANCED: readonly Level[] = [
         id: "tee-save",
         kind: "challenge",
         title: loc("Save and keep going", "Speichern und weitermachen"),
-        story: loc("You want the sorted list on disk *and* to count it, without running the sort twice.", "Du willst die sortierte Liste auf der Platte *und* gezählt haben, ohne zweimal zu sortieren."),
+        story: loc("You want the sorted list on disk *and* to count it, without running the sort twice.", "Du willst die sortierte Liste speichern *und* ihre Zeilen zählen, ohne zweimal zu sortieren."),
         task: loc(
             "Sort `fruit.txt`, save the result to `sorted.txt` and print how many lines it has, in one pipeline.",
             "Sortiere `fruit.txt`, speichere das Ergebnis in `sorted.txt` und gib die Zeilenzahl aus, in einer einzigen Pipeline.",
@@ -485,7 +485,7 @@ export const ADVANCED: readonly Level[] = [
         task: loc("Print `title.txt` in upper case using `tr`.", "Gib `title.txt` in Großbuchstaben aus, mit `tr`."),
         concept: loc(
             "`tr SET1 SET2` translates characters one for one. `tr a-z A-Z` upper-cases. `tr -d X` deletes characters, `tr -s ' '` squeezes repeated spaces. It reads standard input only.",
-            "`tr MENGE1 MENGE2` übersetzt Zeichen eins zu eins. `tr a-z A-Z` macht groß. `tr -d X` löscht Zeichen, `tr -s ' '` fasst wiederholte Leerzeichen zusammen. Es liest nur die Standardeingabe.",
+            "`tr MENGE1 MENGE2` übersetzt Zeichen eins zu eins. `tr a-z A-Z` wandelt Klein- in Großbuchstaben um. `tr -d X` löscht Zeichen, `tr -s ' '` fasst wiederholte Leerzeichen zusammen. Es liest nur die Standardeingabe.",
         ),
         fs: { "title.txt": "a quiet morning\nin the mountains\n" },
         goal: { kind: "output", solution: "tr a-z A-Z < title.txt", variants: [{ "title.txt": "hello world\n" }] },
@@ -503,7 +503,7 @@ export const ADVANCED: readonly Level[] = [
         task: loc("Compare `old.conf` and `new.conf` with `diff`.", "Vergleiche `old.conf` und `new.conf` mit `diff`."),
         concept: loc(
             "`diff A B` lists the differences. Lines starting with `<` are only in A, `>` only in B. `diff -u` adds context like Git does.",
-            "`diff A B` listet die Unterschiede. Zeilen mit `<` stehen nur in A, mit `>` nur in B. `diff -u` ergänzt Kontext wie Git.",
+            "`diff A B` listet die Unterschiede auf. Zeilen mit `<` stehen nur in A, mit `>` nur in B. `diff -u` ergänzt Kontext wie Git.",
         ),
         fs: { "old.conf": "port=80\nmode=dev\nlog=on\n", "new.conf": "port=80\nmode=prod\nlog=on\n" },
         goal: {

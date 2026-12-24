@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountRoot } from "~/components/account/AccountRoot";
 import { ExamPage } from "~/components/exam/ExamPage";
+import { ScriptEditor } from "~/components/terminal/ScriptEditor";
 import { plainTyping, shortcutLetter } from "~/components/terminal/TerminalView";
 import { Home } from "~/components/home/Home";
 import { LevelView } from "~/components/level/LevelView";
@@ -133,6 +134,22 @@ describe("other languages", () => {
     it("reads the digits of a Persian and a Hindi keyboard", () => {
         expect(plainTyping("chmod ۷۵۵ run.sh")).toBe("chmod 755 run.sh");
         expect(plainTyping("head -n ३ notes.txt")).toBe("head -n 3 notes.txt");
+    });
+
+    it("keeps the caret in place when a number in the middle is corrected on such a keyboard", async () => {
+        const correct = (field: HTMLInputElement, value: string, caret: number) => {
+            fireEvent.change(field, { target: { value, selectionStart: caret, selectionEnd: caret } });
+            return [field.value, field.selectionStart];
+        };
+        await show(<LevelView levelId="where-am-i" />);
+        const prompt = screen.getByRole<HTMLInputElement>("textbox");
+        expect(correct(prompt, "chmod ۷ run.sh", 7)).toEqual(["chmod 7 run.sh", 7]);
+        expect(correct(prompt, "echo “ a", 6)).toEqual(['echo " a', 6]);
+        cleanup();
+
+        await show(<ScriptEditor path="/home/user/x.sh" initial="" onSave={() => null} onCancel={() => {}} />);
+        const file = screen.getByRole<HTMLInputElement>("textbox");
+        expect(correct(file, "head -n १ notes.txt\necho done\n", 9)).toEqual(["head -n 1 notes.txt\necho done\n", 9]);
     });
 
     it("knows a shortcut on a keyboard with other letters", () => {

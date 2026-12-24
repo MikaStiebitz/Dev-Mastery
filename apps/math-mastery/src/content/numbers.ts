@@ -335,7 +335,13 @@ export const NUMBERS: readonly Level[] = [
                 rows: [
                     ["$2$", L("last digit even (0, 2, 4, 6, 8)", "letzte Ziffer gerade (0, 2, 4, 6, 8)")],
                     ["$3$", L("digit sum divisible by 3", "Quersumme durch 3 teilbar")],
-                    ["$4$", L("last two digits divisible by 4", "letzte zwei Ziffern durch 4 teilbar")],
+                    [
+                        "$4$",
+                        L(
+                            "last two digits form a number divisible by 4",
+                            "letzte zwei Ziffern bilden eine durch 4 teilbare Zahl",
+                        ),
+                    ],
                     ["$5$", L("last digit 0 or 5", "letzte Ziffer 0 oder 5")],
                     ["$9$", L("digit sum divisible by 9", "Quersumme durch 9 teilbar")],
                     ["$10$", L("last digit 0", "letzte Ziffer 0")],
@@ -430,8 +436,8 @@ export const NUMBERS: readonly Level[] = [
         id: "primes",
         title: L("Prime numbers and prime factors", "Primzahlen und Primfaktoren"),
         summary: L(
-            "The atoms of multiplication: every number is a product of primes in exactly one way.",
-            "Die Atome der Multiplikation: Jede Zahl ist auf genau eine Art ein Produkt von Primzahlen.",
+            "The atoms of multiplication: every whole number above 1 is a product of primes in exactly one way.",
+            "Die Atome der Multiplikation: Jede ganze Zahl über 1 ist auf genau eine Art ein Produkt von Primzahlen.",
         ),
         lesson: [
             {
@@ -449,18 +455,18 @@ export const NUMBERS: readonly Level[] = [
                 ),
             },
             {
-                type: "text",
-                text: L(
-                    "$2^3$ is short for $2 \\cdot 2 \\cdot 2$: the small raised number says how often the factor appears, so $3^1 = 3$, and $3^0 = 1$ means it does not appear at all.",
-                    "$2^3$ ist die Kurzform für $2 \\cdot 2 \\cdot 2$: Die kleine hochgestellte Zahl sagt, wie oft der Faktor vorkommt, also $3^1 = 3$, und $3^0 = 1$ heißt, er kommt gar nicht vor.",
-                ),
-            },
-            {
                 type: "math",
                 tex: [
                     "360 = 2 \\cdot 180 = 2 \\cdot 2 \\cdot 90 = 2 \\cdot 2 \\cdot 2 \\cdot 45",
                     "= 2^3 \\cdot 3 \\cdot 15 = 2^3 \\cdot 3^2 \\cdot 5",
                 ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "$2^3$ is short for $2 \\cdot 2 \\cdot 2$: the small raised number says how often the factor appears, so $3^1 = 3$, and $3^0 = 1$ means it does not appear at all.",
+                    "$2^3$ ist die Kurzform für $2 \\cdot 2 \\cdot 2$: Die kleine hochgestellte Zahl sagt, wie oft der Faktor vorkommt, also $3^1 = 3$, und $3^0 = 1$ heißt, er kommt gar nicht vor.",
+                ),
             },
             {
                 type: "note",
@@ -526,13 +532,13 @@ export const NUMBERS: readonly Level[] = [
                     explain:
                         b === 0 && c === 0
                             ? L(
-                                  m`${counted}. $3$ and $5$ do not occur, so the exponent is $0$: any number to the power $0$ is $1$.`,
-                                  m`${counted}. $3$ und $5$ kommen nicht vor, also ist der Exponent $0$: Jede Zahl hoch $0$ ist $1$.`,
+                                  m`${counted}. $3$ and $5$ do not occur, so their exponents are $0$: $3^0 = 5^0 = 1$.`,
+                                  m`${counted}. $3$ und $5$ kommen nicht vor, also sind ihre Exponenten $0$: $3^0 = 5^0 = 1$.`,
                               )
                             : b === 0 || c === 0
                               ? L(
-                                    m`${counted}. $${b === 0 ? 3 : 5}$ does not occur, so the exponent is $0$: any number to the power $0$ is $1$.`,
-                                    m`${counted}. $${b === 0 ? 3 : 5}$ kommt nicht vor, also ist der Exponent $0$: Jede Zahl hoch $0$ ist $1$.`,
+                                    m`${counted}. $${b === 0 ? 3 : 5}$ does not occur, so its exponent is $0$: $${b === 0 ? 3 : 5}^0 = 1$.`,
+                                    m`${counted}. $${b === 0 ? 3 : 5}$ kommt nicht vor, also ist ihr Exponent $0$: $${b === 0 ? 3 : 5}^0 = 1$.`,
                                 )
                               : same(counted),
                 };
@@ -626,8 +632,8 @@ export const NUMBERS: readonly Level[] = [
                     prompt: L(m`Find $\\gcd(${g * x}, ${g * y})$.`, m`Bestimme $\\gcd(${g * x}, ${g * y})$.`),
                     fields: [{ answer: g, form: "integer" }],
                     explain: L(
-                        m`$${g * x} = ${g} \\cdot ${x}$ and $${g * y} = ${g} \\cdot ${y}$; $${x}$ and $${y}$ share no factor, so the gcd is $${g}$.`,
-                        m`$${g * x} = ${g} \\cdot ${x}$ und $${g * y} = ${g} \\cdot ${y}$; $${x}$ und $${y}$ haben keinen gemeinsamen Teiler, also ist der ggT $${g}$.`,
+                        m`$${g * x} = ${g} \\cdot ${x}$ and $${g * y} = ${g} \\cdot ${y}$; $${x}$ and $${y}$ have no common factor except 1, so the gcd is $${g}$.`,
+                        m`$${g * x} = ${g} \\cdot ${x}$ und $${g * y} = ${g} \\cdot ${y}$; $${x}$ und $${y}$ haben außer 1 keinen gemeinsamen Teiler, also ist der ggT $${g}$.`,
                     ),
                 };
             }),
@@ -647,8 +653,8 @@ export const NUMBERS: readonly Level[] = [
                     explain:
                         g === 1
                             ? L(
-                                  m`$${a}$ and $${b}$ share no factor, so the lcm is their product: $${a} \\cdot ${b} = ${l}$.`,
-                                  m`$${a}$ und $${b}$ haben keinen gemeinsamen Teiler, also ist das kgV ihr Produkt: $${a} \\cdot ${b} = ${l}$.`,
+                                  m`$${a}$ and $${b}$ have no common factor except 1, so the lcm is their product: $${a} \\cdot ${b} = ${l}$.`,
+                                  m`$${a}$ und $${b}$ haben außer 1 keinen gemeinsamen Teiler, also ist das kgV ihr Produkt: $${a} \\cdot ${b} = ${l}$.`,
                               )
                             : L(
                                   m`$\\operatorname{lcm}(${a}, ${b}) = \\frac{${a} \\cdot ${b}}{\\gcd(${a}, ${b})} = \\frac{${a * b}}{${g}} = ${l}$`,
@@ -829,8 +835,8 @@ export const NUMBERS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Why $(-1) \\cdot (-1) = 1$? Look at the pattern $3 \\cdot (-2) = -6$, $2 \\cdot (-2) = -4$, $1 \\cdot (-2) = -2$, $0 \\cdot (-2) = 0$: each step adds 2, so $(-1) \\cdot (-2) = 2$.",
-                    "Warum $(-1) \\cdot (-1) = 1$? Sieh dir das Muster an: $3 \\cdot (-2) = -6$, $2 \\cdot (-2) = -4$, $1 \\cdot (-2) = -2$, $0 \\cdot (-2) = 0$: Jeder Schritt addiert 2, also $(-1) \\cdot (-2) = 2$.",
+                    "Why $(-1) \\cdot (-1) = 1$? Look at the pattern $3 \\cdot (-1) = -3$, $2 \\cdot (-1) = -2$, $1 \\cdot (-1) = -1$, $0 \\cdot (-1) = 0$: each step adds 1, so the next one is $(-1) \\cdot (-1) = 1$.",
+                    "Warum $(-1) \\cdot (-1) = 1$? Sieh dir das Muster an: $3 \\cdot (-1) = -3$, $2 \\cdot (-1) = -2$, $1 \\cdot (-1) = -1$, $0 \\cdot (-1) = 0$. Jeder Schritt addiert 1, also kommt als Nächstes $(-1) \\cdot (-1) = 1$.",
                 ),
             },
             {
@@ -899,10 +905,12 @@ export const NUMBERS: readonly Level[] = [
                               m`${negatives} minus signs: even, so positive.`,
                               m`${negatives} Minuszeichen: gerade, also positiv.`,
                           )
-                        : L(
-                              m`${negatives} minus signs: odd, so negative.`,
-                              m`${negatives} Minuszeichen: ungerade, also negativ.`,
-                          ),
+                        : negatives === 1
+                          ? L("1 minus sign: odd, so negative.", "1 Minuszeichen: ungerade, also negativ.")
+                          : L(
+                                m`${negatives} minus signs: odd, so negative.`,
+                                m`${negatives} Minuszeichen: ungerade, also negativ.`,
+                            ),
                 };
             }),
             gen("mixed", rng => {

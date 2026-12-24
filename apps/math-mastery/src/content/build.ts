@@ -22,6 +22,23 @@ export function decimal(value: string): Localized {
     return { ...Object.fromEntries(others), en: value, de: localDecimal(value, "de") };
 }
 
+/** A percentage that stands outside a formula: "70 %", and "70%", "%70" or "۷۰٪" where that is written. */
+export function percent(value: number): Localized {
+    const sign = value < 0 ? "−" : "";
+    const size = String(Math.abs(value));
+    const persian = size.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]!);
+    const spaced = `${sign}${size} %`;
+    return {
+        en: spaced,
+        de: spaced,
+        es: spaced,
+        hi: spaced,
+        "pt-BR": `${sign}${size}%`,
+        tr: `${sign}%${size}`,
+        fa: `${sign}${persian}٪`,
+    };
+}
+
 /** A number with its sign for the middle of a sum: "+ 3", "- 3". */
 export function signed(value: number): string {
     return value < 0 ? `- ${num(-value)}` : `+ ${num(value)}`;

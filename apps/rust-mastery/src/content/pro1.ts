@@ -91,7 +91,7 @@ help: insert some indirection (e.g., a §Box§, §Rc§, or §&§) to break the c
                 },
                 hint: L(
                     "How many bytes does a `List` need if it contains another `List` directly?",
-                    "Wie viele Bytes braucht ein `List`, wenn es direkt ein weiteres `List` enthält?",
+                    "Wie viele Bytes braucht eine `List`, wenn sie direkt eine weitere `List` enthält?",
                 ),
                 explain: L(
                     "A `List` that contains a `List` directly would need infinite space. A `Box<List>` is a pointer of fixed size, so the compiler can compute the size.",
@@ -885,11 +885,11 @@ fn main() {
                         label: "7.0",
                         why: L(
                             "Display prints a whole `f64` without `.0`.",
-                            "Display gibt einen ganzen `f64` ohne `.0` aus.",
+                            "`Display` gibt einen ganzen `f64` ohne `.0` aus.",
                         ),
                     },
                     { label: "4", why: L("The circle contributes 3 as well.", "Auch der Kreis trägt 3 bei.") },
-                    { label: "10", why: L("`Square(2)` is 4, not 2 × 2 × 2.", "`Square(2)` ist 4, nicht 2 × 2 × 2.") },
+                    { label: "11", why: L("`Square(2)` is 4, not 2 × 2 × 2.", "`Square(2)` ist 4, nicht 2 × 2 × 2.") },
                 ],
                 hint: L(
                     "Each element answers `area()` with its own formula. Then the results are added.",
@@ -914,7 +914,7 @@ fn main() {
                 type: "text",
                 text: L(
                     "`thread::spawn` runs a closure on a new OS thread and returns a `JoinHandle`; `join()` waits and gives the closure's result. The thread may outlive the function that started it, so its closure must **own** what it uses: that is `move`. Two marker traits let the compiler check thread safety: `Send` (a value may be moved to another thread) and `Sync` (`&T` may be shared between threads). `Rc` is neither, and `RefCell` is `Send` but not `Sync`, so the compiler refuses to send an `Rc` or to share a `RefCell`: data races become compile errors. To share ownership across threads there is `Arc<T>`, the thread-safe twin of `Rc`.",
-                    "`thread::spawn` führt eine Closure in einem neuen OS-Thread aus und liefert ein `JoinHandle`; `join()` wartet und gibt das Ergebnis der Closure. Der Thread kann die startende Funktion überleben, deshalb muss seine Closure besitzen, was sie nutzt: das ist `move`. Zwei Marker-Traits lassen den Compiler die Thread-Sicherheit prüfen: `Send` (ein Wert darf in einen anderen Thread wandern) und `Sync` (`&T` darf zwischen Threads geteilt werden). `Rc` ist beides nicht, und `RefCell` ist `Send`, aber nicht `Sync`; deshalb weigert sich der Compiler, einen `Rc` zu senden oder ein `RefCell` zu teilen: Data Races werden zu Compilefehlern. Um Eigentum über Threads zu teilen, gibt es `Arc<T>`, den thread-sicheren Zwilling von `Rc`.",
+                    "`thread::spawn` führt eine Closure in einem neuen OS-Thread aus und liefert ein `JoinHandle`; `join()` wartet und gibt das Ergebnis der Closure. Der Thread kann die startende Funktion überleben, deshalb muss seine Closure **besitzen**, was sie nutzt: Das ist `move`. Zwei Marker-Traits lassen den Compiler die Thread-Sicherheit prüfen: `Send` (ein Wert darf in einen anderen Thread wandern) und `Sync` (`&T` darf zwischen Threads geteilt werden). `Rc` ist beides nicht, und `RefCell` ist `Send`, aber nicht `Sync`; deshalb weigert sich der Compiler, einen `Rc` zu senden oder ein `RefCell` zu teilen: Data Races werden zu Compilefehlern. Um Eigentum über Threads zu teilen, gibt es `Arc<T>`, den thread-sicheren Zwilling von `Rc`.",
                 ),
             },
             {

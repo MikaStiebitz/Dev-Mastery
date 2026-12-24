@@ -1,6 +1,6 @@
 import { DEFAULT_IMU } from "~/lib/robotics";
 
-import { l, same, value } from "./l";
+import { l, percentage, same, value } from "./l";
 import type { CourseContent } from "./types";
 
 /**
@@ -164,8 +164,8 @@ export const PRO: CourseContent = {
             exercise: {
                 kind: "pid",
                 scenario: l(
-                    "Now the axis lifts a weight: a constant 5 N pulls against the motor. Your PD tuning stops short of the target. Add Ki (and adjust the others if needed): overshoot ≤ 5 %, settled within 1.5 s, and a final error of at most 0.01.",
-                    "Jetzt hebt die Achse ein Gewicht: Konstante 5 N ziehen gegen den Motor. Dein PD-Tuning bleibt vor dem Ziel stehen. Gib Ki dazu (und passe die anderen bei Bedarf an): Überschwingen ≤ 5 %, eingeschwungen innerhalb 1,5 s und am Ende höchstens 0,01 Fehler.",
+                    "Now the axis lifts a weight: a constant 5 N pulls against the motor. Your PD tuning stops short of the target. Add Ki (and adjust the others if needed): overshoot ≤ 5 %, settled within 1.5 s, and a final error of at most 0.01 m.",
+                    "Jetzt hebt die Achse ein Gewicht: Konstante 5 N ziehen gegen den Motor. Dein PD-Tuning bleibt vor dem Ziel stehen. Gib Ki dazu (und passe die anderen bei Bedarf an): Überschwingen ≤ 5 %, eingeschwungen innerhalb 1,5 s und am Ende höchstens 0,01 m Fehler.",
                 ),
                 plant: { mass: 1, friction: 0.5, load: 5, maxForce: 20 },
                 setpoint: 1,
@@ -308,7 +308,7 @@ export const PRO: CourseContent = {
                     { id: "j22", prompt: same("J₂₂ = L2·cos(θ1+θ2)"), answer: 0, tolerance: 0.01 },
                     {
                         id: "vx",
-                        prompt: l("Only the shoulder turns at 0.5 rad/s. Tip velocity ẋ?", "Nur die Schulter dreht mit 0,5 rad/s. Spitzengeschwindigkeit ẋ?"),
+                        prompt: l("Only the shoulder turns, at 0.5 rad/s. What is the tip's velocity along x (ẋ)?", "Nur die Schulter dreht sich, mit 0,5 rad/s. Welche Geschwindigkeit hat die Spitze in x-Richtung (ẋ)?"),
                         answer: -1.25,
                         tolerance: 0.01,
                         unit: "m/s",
@@ -323,8 +323,8 @@ export const PRO: CourseContent = {
                     },
                 ],
                 explain: l(
-                    "sin 30° = 0.5, sin 90° = 1, cos 30° = 0.866, cos 90° = 0. So J = [[−2.5, −1.5], [1.732, 0]]. With θ̇ = (0.5, 0): ẋ = (−1.25, 0.866). det J = (−2.5)(0) − (−1.5)(1.732) = 2.598, which equals L1·L2·sin θ2 = 3·sin 60°.",
-                    "sin 30° = 0,5, sin 90° = 1, cos 30° = 0,866, cos 90° = 0. Also J = [[−2,5; −1,5]; [1,732; 0]]. Mit θ̇ = (0,5; 0): ẋ = (−1,25; 0,866). det J = (−2,5)(0) − (−1,5)(1,732) = 2,598, und das ist genau L1·L2·sin θ2 = 3·sin 60°.",
+                    "sin 30° = 0.5, sin 90° = 1, cos 30° = 0.866, cos 90° = 0. So J = [[−2.5, −1.5], [1.732, 0]]. With θ̇ = (0.5, 0): (ẋ, ẏ) = (−1.25, 0.866). det J = (−2.5)(0) − (−1.5)(1.732) = 2.598, which equals L1·L2·sin θ2 = 3·sin 60°.",
+                    "sin 30° = 0,5, sin 90° = 1, cos 30° = 0,866, cos 90° = 0. Also J = [[−2,5; −1,5]; [1,732; 0]]. Mit θ̇ = (0,5; 0): (ẋ, ẏ) = (−1,25; 0,866). det J = (−2,5)(0) − (−1,5)(1,732) = 2,598, und das ist genau L1·L2·sin θ2 = 3·sin 60°.",
                 ),
             },
         },
@@ -349,7 +349,7 @@ export const PRO: CourseContent = {
                         "Mit a auf die Höchstgeschwindigkeit v beschleunigen, fahren, mit a abbremsen. Als Diagramm ist die Geschwindigkeit ein Trapez. Das häufigste Profil in 3D-Druckern, CNC und Schrittmotortreibern.",
                     ),
                 },
-                { type: "formula", tex: "t_acc = v / a        s_acc = v² / (2a)\nt_cruise = (s − 2·s_acc) / v\nT = 2·t_acc + t_cruise", note: l("If s < 2·s_acc there is no cruise phase: the trapezoid becomes a triangle.", "Ist s < 2·s_acc, gibt es keine Fahrphase: Aus dem Trapez wird ein Dreieck.") },
+                { type: "formula", tex: l("t_acc = v / a        s_acc = v² / (2a)\nt_cruise = (s − 2·s_acc) / v\nT = 2·t_acc + t_cruise", "t_acc = v / a        s_acc = v² / (2a)\nt_Fahrt = (s − 2·s_acc) / v\nT = 2·t_acc + t_Fahrt"), note: l("If s < 2·s_acc there is no cruise phase: the trapezoid becomes a triangle.", "Ist s < 2·s_acc, gibt es keine Fahrphase: Aus dem Trapez wird ein Dreieck.") },
                 { type: "h", text: l("Cubic polynomial", "Kubisches Polynom") },
                 {
                     type: "p",
@@ -419,15 +419,15 @@ export const PRO: CourseContent = {
                         "Die Kinematik ignoriert Kräfte. Die **Dynamik** fragt, was es braucht, um zu bewegen. Für ein Gelenk, das einen Arm waagerecht hält, den schlimmsten Fall, zieht die Schwerkraft mit einem **Drehmoment**: Kraft mal Hebelarm.",
                     ),
                 },
-                { type: "formula", tex: "τ = m · g · r        g = 9.81 m/s²\nτ_total = Σ mᵢ · g · rᵢ", note: l("r is the horizontal distance from the joint to each mass's centre. A uniform link's centre is at half its length.", "r ist der waagerechte Abstand vom Gelenk zum Schwerpunkt jeder Masse. Bei einem gleichmäßigen Glied liegt er bei halber Länge.") },
+                { type: "formula", tex: value("τ = m · g · r        g = 9.81 m/s²\nτ = Σ mᵢ · g · rᵢ", "τ = m · g · r        g = 9,81 m/s²\nτ = Σ mᵢ · g · rᵢ"), note: l("r is the horizontal distance from the joint to each mass's centre. A uniform link's centre is at half its length.", "r ist der waagerechte Abstand vom Gelenk zum Schwerpunkt jeder Masse. Bei einem gleichmäßigen Glied liegt er bei halber Länge.") },
                 { type: "h", text: l("Gearboxes trade speed for torque", "Getriebe tauschen Drehzahl gegen Moment") },
                 { type: "formula", tex: "τ_out = τ_motor · N · η        ω_out = ω_motor / N", note: l("N: gear ratio, η: efficiency (0.6 to 0.9 for small gearboxes).", "N: Übersetzung, η: Wirkungsgrad (0,6 bis 0,9 bei kleinen Getrieben).") },
                 {
                     type: "list",
                     items: [
-                        l("**Accelerating** needs extra torque: τ = I · α (moment of inertia times angular acceleration). Leave a margin of 1.5 to 2 over the static torque.", "**Beschleunigen** braucht zusätzliches Moment: τ = I · α (Trägheitsmoment mal Winkelbeschleunigung). Plane einen Faktor 1,5 bis 2 über dem statischen Moment ein."),
+                        l("**Accelerating** needs extra torque: τ = I · α (moment of inertia times angular acceleration). Plan for 1.5 to 2 times the static torque.", "**Beschleunigen** braucht zusätzliches Moment: τ = I · α (Trägheitsmoment mal Winkelbeschleunigung). Plane mit dem 1,5- bis 2-Fachen des statischen Moments."),
                         l("**Stall torque** is the most a motor gives at zero speed, with the highest current. Do not plan to run there; it overheats.", "**Blockiermoment** ist das Maximum eines Motors bei Drehzahl null, mit dem höchsten Strom. Plane nicht, dort zu laufen; er überhitzt."),
-                        l("**Servos** bundle motor, gearbox, encoder and position controller in one box: \"kg·cm\" ratings are torque (1 kg·cm ≈ 0.098 N·m).", "**Servos** bündeln Motor, Getriebe, Encoder und Positionsregler in einem Gehäuse: Angaben in \"kg·cm\" sind Drehmoment (1 kg·cm ≈ 0,098 N·m)."),
+                        l("**Servos** bundle motor, gearbox, position sensor and position controller in one box: \"kg·cm\" ratings are torque (1 kg·cm ≈ 0.098 N·m).", "**Servos** bündeln Motor, Getriebe, Positionssensor und Positionsregler in einem Gehäuse: Angaben in \"kg·cm\" sind Drehmoment (1 kg·cm ≈ 0,098 N·m)."),
                     ],
                 },
             ],
@@ -453,7 +453,7 @@ export const PRO: CourseContent = {
                     { label: l("Link", "Glied", "rigid segment of a robot arm"), value: value("0.3 kg @ 0.2 m", "0,3 kg @ 0,2 m") },
                     { label: l("Payload", "Nutzlast"), value: value("0.5 kg @ 0.4 m", "0,5 kg @ 0,4 m") },
                     { label: l("Motor", "Motor"), value: value("0.05 N·m, 6000 rpm", "0,05 N·m, 6000 rpm") },
-                    { label: l("Gearbox efficiency", "Getriebewirkungsgrad"), value: "80 %" },
+                    { label: l("Gearbox efficiency", "Getriebewirkungsgrad"), value: percentage("80 %") },
                 ],
                 calculator: true,
                 parts: [
@@ -464,7 +464,7 @@ export const PRO: CourseContent = {
                         answer: 64,
                         // A whole number, rounded up: 63.8 is not the answer.
                         tolerance: 0.01,
-                        hint: l("N = τ / (τ_motor · η), then round up.", "N = τ / (τ_Motor · η), dann aufrunden."),
+                        hint: l("N = τ / (τ_motor · η), then round up.", "N = τ / (τ_motor · η), dann aufrunden."),
                     },
                     { id: "rpm", prompt: l("Output speed with that N", "Abtriebsdrehzahl mit diesem N"), answer: 93.75, tolerance: 0.5, unit: "rpm" },
                 ],
@@ -496,7 +496,7 @@ export const PRO: CourseContent = {
                     ],
                 },
                 { type: "h", text: l("The complementary filter", "Der Komplementärfilter") },
-                { type: "formula", tex: l("angle = α · (angle + gyro · Δt) + (1 − α) · accel", "Winkel = α · (Winkel + Gyro · Δt) + (1 − α) · Accel"), note: l("α close to 1 trusts the gyro in the short term; the small (1 − α) share of the accelerometer slowly pulls out the drift.", "α nahe 1 vertraut kurzfristig dem Gyro; der kleine Anteil (1 − α) des Beschleunigungssensors zieht die Drift langsam heraus.") },
+                { type: "formula", tex: l("angle = α · (angle + gyro · Δt) + (1 − α) · accel", "Winkel = α · (Winkel + Gyro · Δt) + (1 − α) · Accel"), note: l("Here gyro is the measured turn rate, and accel is the tilt angle worked out from the accelerometer. α close to 1 trusts the gyro in the short term; the small (1 − α) share of the accelerometer slowly pulls out the drift.", "Dabei ist Gyro die gemessene Drehrate und Accel der Neigungswinkel, der aus den Werten des Beschleunigungssensors berechnet wird. α nahe 1 vertraut kurzfristig dem Gyro; der kleine Anteil (1 − α) des Beschleunigungssensors zieht die Drift langsam heraus.") },
                 { type: "demo", demo: "filter", caption: l("Grey: the true angle. Slide α and watch noise and drift trade places.", "Grau: der wahre Winkel. Schieb α und sieh, wie Rauschen und Drift die Plätze tauschen.") },
                 {
                     type: "callout",
@@ -546,8 +546,8 @@ export const PRO: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "A mobile robot has to answer three questions over and over. Each has its own family of algorithms, and modern robot software (ROS 2 with Nav2, for example) wires them together.",
-                        "Ein mobiler Roboter muss drei Fragen immer wieder beantworten. Jede hat ihre eigene Algorithmenfamilie, und moderne Robotersoftware (zum Beispiel ROS 2 mit Nav2) verbindet sie.",
+                        "A mobile robot has to answer four questions over and over. Each has its own family of algorithms, and modern robot software (ROS 2 with Nav2, for example) wires them together.",
+                        "Ein mobiler Roboter muss vier Fragen immer wieder beantworten. Jede hat ihre eigene Algorithmenfamilie, und moderne Robotersoftware (zum Beispiel ROS 2 mit Nav2) verbindet sie.",
                     ),
                 },
                 {
@@ -572,8 +572,8 @@ export const PRO: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "Divide the map into cells. From the start, always expand the cell with the lowest f = g + h, where g is the cost so far and h a guess of the remaining distance (straight-line distance works). Because h never overestimates, when A* picks the goal as the next cell to expand, it has found a shortest path.",
-                        "Teile die Karte in Zellen. Erweitere ab dem Start immer die Zelle mit dem kleinsten f = g + h, wobei g die bisherigen Kosten sind und h eine Schätzung der Restdistanz (Luftlinie geht). Weil h nie überschätzt, hat A* einen kürzesten Weg gefunden, sobald das Ziel als nächste Zelle zum Erweitern an der Reihe ist.",
+                        "Divide the map into cells. From the start, always expand the cell with the lowest f = g + h, where g is the cost so far and h a guess of the remaining distance, called the heuristic (straight-line distance works). Because h never overestimates, when A* picks the goal as the next cell to expand, it has found a shortest path.",
+                        "Teile die Karte in Zellen. Erweitere ab dem Start immer die Zelle mit dem kleinsten f = g + h, wobei g die bisherigen Kosten sind und h eine Schätzung der Restdistanz, die sogenannte Heuristik (Luftlinie geht). Weil h nie überschätzt, hat A* einen kürzesten Weg gefunden, sobald das Ziel als nächste Zelle zum Erweitern an der Reihe ist.",
                     ),
                 },
                 {
@@ -637,7 +637,7 @@ export const PRO: CourseContent = {
                 {
                     id: "p-error",
                     prompt: l("Kp = 20 holds an axis against a 5 N load. What error remains with P only?", "Kp = 20 hält eine Achse gegen 5 N Last. Welcher Fehler bleibt mit nur P?"),
-                    choices: [{ text: value("0.25", "0,25"), correct: true }, { text: l("0", "0") }, { text: l("4", "4") }],
+                    choices: [{ text: value("0.25 m", "0,25 m"), correct: true }, { text: same("0 m") }, { text: same("4 m") }],
                     explain: l("u = Kp·e must equal 5, so e = 5 / 20.", "u = Kp·e muss 5 sein, also e = 5 / 20."),
                 },
                 {
@@ -736,7 +736,7 @@ export const PRO: CourseContent = {
             id: "ex-d-job",
             prompt: l("The D term reacts to…", "Der D-Anteil reagiert auf…"),
             choices: [{ text: l("how fast the error changes", "wie schnell sich der Fehler ändert"), correct: true }, { text: l("the error's sum", "die Summe des Fehlers") }, { text: l("the setpoint only", "nur den Sollwert") }],
-            explain: l("Derivative = rate of change. It brakes before arriving.", "Ableitung = Änderungsrate. Es bremst vor dem Ankommen."),
+            explain: l("Derivative = rate of change. It brakes before arriving.", "Ableitung = Änderungsrate. Der D-Anteil bremst vor dem Ankommen."),
         },
         {
             id: "ex-kick",

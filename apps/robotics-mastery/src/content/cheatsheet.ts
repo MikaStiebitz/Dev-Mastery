@@ -41,7 +41,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "led-resistor",
                 name: L("LED series resistor", "LED-Vorwiderstand"),
                 summary: L("The resistor takes the voltage the LED does not, and sets the current.", "Der Widerstand nimmt die Spannung, die die LED nicht braucht, und legt den Strom fest."),
-                syntax: L("R = (Usupply − Uf) / I", "R = (U_Versorgung − Uf) / I"),
+                syntax: L("R = (U_supply − Uf) / I", "R = (U_Versorgung − Uf) / I"),
                 parts: [["Uf", L("Forward voltage: about 2 V red, 3 V blue/white", "Flussspannung: etwa 2 V rot, 3 V blau/weiß")]],
                 examples: [["(5 V − 2 V) / 15 mA = 200 Ω → 220 Ω (E12)", L("Round up to the next standard value", "Auf den nächsten Normwert aufrunden")]],
             },

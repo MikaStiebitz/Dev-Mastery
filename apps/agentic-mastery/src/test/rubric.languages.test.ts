@@ -40,6 +40,19 @@ const TYPED: Record<string, readonly ((text: string) => string)[]> = {
     hi: [text => text.normalize("NFD").replace(/\u093c/g, "")],
 };
 
+/** What a learner pastes below a prompt is English, whatever language the prompt is in. */
+const PASTED = `Traceback (most recent call last):
+  File "report.py", line 14, in load_sales
+KeyError: 'date'
+
+def load_sales(path):
+    with open(path) as file:
+        df = pd.read_csv(file)
+    for row in df.itertuples():
+        if row is None:
+            continue
+    return df.groupby("date").sum()`;
+
 describe.each(Object.entries(CORPORA))("answers in %s", (language, corpus) => {
     it("covers every rewrite exercise", () => {
         expect(Object.keys(corpus).sort()).toEqual([...REWRITES].sort());
@@ -47,6 +60,12 @@ describe.each(Object.entries(CORPORA))("answers in %s", (language, corpus) => {
             expect(answers.good.length, id).toBeGreaterThanOrEqual(3);
             expect(answers.lazy.length, id).toBeGreaterThanOrEqual(1);
             expect(answers.piles.length, id).toBeGreaterThanOrEqual(1);
+        }
+    });
+
+    it("reads a bug report with English code and a traceback below it", () => {
+        for (const text of corpus["rewrite-bug-report"]!.good) {
+            expect(grade("rewrite-bug-report", `${text}\n${PASTED}`).missing, text).toEqual([]);
         }
     });
 

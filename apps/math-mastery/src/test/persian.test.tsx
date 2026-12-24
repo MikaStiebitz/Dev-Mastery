@@ -230,8 +230,10 @@ describe("the search of the formula collection", () => {
     it("takes prose in either direction and has a name in the language", async () => {
         await renderIn("de", <CheatSheetPage />);
         const search = screen.getByRole("searchbox", { name: "Formel suchen" });
-        expect(search).toHaveAttribute("dir", "auto");
+        // The placeholder follows the page, the typed words their own letters
+        expect(search).not.toHaveAttribute("dir");
         fireEvent.change(search, { target: { value: "PYTHAGORAS" } });
+        expect(search).toHaveAttribute("dir", "auto");
         expect(document.querySelectorAll("article").length).toBeGreaterThan(0);
     });
 });

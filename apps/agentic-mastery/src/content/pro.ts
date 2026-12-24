@@ -181,8 +181,8 @@ const mcpBasics: LessonLevel = {
         ),
         callout(
             "warn",
-            "Everything a server writes, descriptions and results alike, becomes text in your agent's context. That is why MCP is useful, and why it is also an attack surface. The trust level of this course comes back to it.",
-            "Alles, was ein Server schreibt, Beschreibungen wie Ergebnisse, wird Text im Kontext deines Agenten. Deshalb ist MCP nützlich, und deshalb ist es auch eine Angriffsfläche. Das Trust-Level dieses Kurses greift das wieder auf.",
+            "Everything a server writes, descriptions and results alike, becomes text in your agent's context. That is why MCP is useful, and why it is also an attack surface. The level “Trust and least privilege for MCP” comes back to it.",
+            "Alles, was ein Server schreibt, Beschreibungen wie Ergebnisse, wird Text im Kontext deines Agenten. Deshalb ist MCP nützlich, und deshalb ist es auch eine Angriffsfläche. Das Level „Vertrauen und geringste Rechte bei MCP“ greift das wieder auf.",
             ["Context is the channel", "Kontext ist der Kanal"],
         ),
         callout(
@@ -268,7 +268,7 @@ const mcpTransportsAuth: LessonLevel = {
                         "Du führst fremden Code mit deinen eigenen Benutzerrechten aus",
                     ],
                     [
-                        "Network exposure: servers must validate `Origin`; local ones should bind to 127.0.0.1",
+                        "Network exposure: servers must validate `Origin`; local ones should bind only to 127.0.0.1",
                         "Netzwerk-Exposition: Server müssen `Origin` prüfen; lokale sollten nur an 127.0.0.1 binden",
                     ],
                 ],
@@ -408,8 +408,8 @@ const mcpTransportsAuth: LessonLevel = {
             "HTTP+SSE (2024-11-05) ist veraltet; nutze für Neues Streamable HTTP.",
         ),
         t(
-            "Remote servers use OAuth with PKCE and resource-bound tokens; stdio servers read credentials from the environment.",
-            "Remote-Server nutzen OAuth mit PKCE und serverbezogenen Tokens; stdio-Server lesen Zugangsdaten aus der Umgebung.",
+            "Remote servers use OAuth with PKCE and tokens that work for one server only; stdio servers read credentials from the environment.",
+            "Remote-Server nutzen OAuth mit PKCE und Tokens, die nur für einen einzigen Server gelten; stdio-Server lesen Zugangsdaten aus der Umgebung.",
         ),
         t(
             "Config shapes differ per client (`mcpServers` vs `servers`, `type`/`url`/`httpUrl`, `${VAR}` vs `${env:VAR}`): check your client's docs.",
@@ -828,7 +828,7 @@ const mcpTrust: LessonLevel = {
                     ["Keep approvals", "Freigaben behalten", "verb"],
                     ["Silent side effects", "Stille Nebenwirkungen"],
                     [
-                        "Per-call prompts for writes; avoid blanket trust (Gemini CLI's `trust: true` skips confirmations)",
+                        "Per-call approval prompts for writes; avoid blanket trust (Gemini CLI's `trust: true` skips confirmations)",
                         "Rückfrage pro Aufruf bei Schreibaktionen; kein Blanko-Vertrauen (`trust: true` in Gemini CLI überspringt Bestätigungen)",
                     ],
                 ],
@@ -1202,8 +1202,8 @@ const skillBuilder: ExerciseLevel = {
                 id: "name",
                 label: t("Skill name", "Name des Skills"),
                 help: t(
-                    "Lowercase letters, digits and single hyphens, at most 64 characters, like the folder name.",
-                    "Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens 64 Zeichen, wie der Ordnername.",
+                    "Lowercase letters, digits and single hyphens, at most 64 characters, the same as the folder name.",
+                    "Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens 64 Zeichen, identisch mit dem Ordnernamen.",
                 ),
                 options: [
                     {
@@ -1529,8 +1529,8 @@ const recommendedSetups: LessonLevel = {
                 [
                     ["Instructions", "Anweisungen"],
                     [
-                        "`CLAUDE.md`; reads `AGENTS.md` if no `CLAUDE.md` exists, or import it",
-                        "`CLAUDE.md`; liest `AGENTS.md`, wenn keine `CLAUDE.md` existiert, oder importiert sie",
+                        "`CLAUDE.md`, which can import `AGENTS.md`; without a `CLAUDE.md` it reads `AGENTS.md`",
+                        "`CLAUDE.md`, die `AGENTS.md` importieren kann; ohne `CLAUDE.md` liest es `AGENTS.md`",
                     ],
                     [
                         "`AGENTS.md` (global `~/.codex/AGENTS.md`), merged from repo root down to the working folder, 32 KiB default limit",
@@ -1823,6 +1823,8 @@ const multiAgentOrder: ExerciseLevel = {
                 ),
             },
         ],
+        // A worktree can be ready before its brief is, and the other way round.
+        anyOrder: [["briefs", "worktrees"]],
         explain: t(
             "Plan first (decompose, brief), then isolate and run, then check before you merge: review each result separately so a bad part is caught before it contaminates the rest, integrate serially, and only then test the whole. Parallel branches that each passed their own tests can still break each other.",
             "Erst planen (zerlegen, briefen), dann isolieren und laufen lassen, dann prüfen, bevor du zusammenführst: Jedes Ergebnis einzeln prüfen, damit ein schlechter Teil auffällt, bevor er den Rest verunreinigt, seriell integrieren und erst dann das Ganze testen. Parallele Branches, die ihre eigenen Tests bestanden haben, können sich trotzdem gegenseitig kaputt machen.",
@@ -1885,8 +1887,8 @@ const costContext: LessonLevel = {
                 [
                     ["Fewer, leaner tools", "Weniger, schlankere Tools"],
                     [
-                        "A connected server typically adds its tool definitions to context; fewer means room for the task",
-                        "Ein verbundener Server fügt typischerweise seine Tool-Definitionen zum Kontext hinzu; weniger lässt Platz für die Aufgabe",
+                        "In many agents, every connected server adds its tool definitions to the context (Claude Code loads them only when needed); fewer servers leave more room for the task",
+                        "In vielen Agenten legt jeder verbundene Server seine Tool-Definitionen in den Kontext (Claude Code lädt sie erst bei Bedarf); weniger Server lassen mehr Platz für die Aufgabe",
                     ],
                     [
                         "Less convenience; connect servers per project instead of globally",
@@ -2219,8 +2221,8 @@ const briefRewrite: ExerciseLevel = {
             ),
         ],
         explain: t(
-            '"Go fix the tests" leaves the worker to guess the target, the cause, the limits and when to stop. A brief gives it six things: a concrete goal, the context it cannot know, a scope, constraints that close shortcuts, a report format that lets you verify the work, and a runnable definition of done. This is the same list Anthropic names for its research subagents: objective, output format, tool guidance and clear boundaries.',
-            "„Repariere die Tests“ überlässt dem Worker das Raten von Ziel, Ursache, Grenzen und Ende. Ein Brief gibt ihm sechs Dinge: ein konkretes Ziel, den Kontext, den er nicht kennen kann, einen Umfang, Einschränkungen, die Abkürzungen schließen, ein Berichtsformat, mit dem du die Arbeit prüfen kannst, und eine ausführbare Fertig-Definition. Das ist dieselbe Liste, die Anthropic für seine Research-Subagents nennt: Ziel, Ausgabeformat, Hinweise zu Tools und klare Grenzen.",
+            '"Go fix the tests" leaves the worker to guess the target, the cause, the limits and when to stop. A brief gives it six things: a concrete goal, the context it cannot know, a scope, constraints that close shortcuts, a report format that lets you verify the work, and a runnable definition of done. Anthropic\'s list for its research subagents is similar: an objective, an output format, guidance on tools and clear boundaries.',
+            "„Repariere die Tests“ überlässt dem Worker das Raten von Ziel, Ursache, Grenzen und Ende. Ein Brief gibt ihm sechs Dinge: ein konkretes Ziel, den Kontext, den er nicht kennen kann, einen Umfang, Einschränkungen, die Abkürzungen schließen, ein Berichtsformat, mit dem du die Arbeit prüfen kannst, und eine ausführbare Fertig-Definition. Anthropics Liste für seine Research-Subagents ist ähnlich: ein Ziel, ein Ausgabeformat, Hinweise zu Tools und klare Grenzen.",
         ),
     },
 };
@@ -2778,7 +2780,7 @@ const exam: Question[] = [
         ],
         [
             "Treat third-party skills like dependencies: review the instructions, especially scripts and pre-approved tools.",
-            "Behandle Fremd-Skills wie Abhängigkeiten: Prüfe die Anweisungen, besonders Skripte und vorab freigegebene Tools.",
+            "Behandle Fremd-Skills wie Abhängigkeiten: Prüfe die Anweisungen und vor allem Skripte und vorab freigegebene Tools.",
         ],
     ),
     q(
@@ -2875,8 +2877,8 @@ const exam: Question[] = [
                 ],
             ),
             c("JSON files cannot contain a `url` field.", "JSON-Dateien dürfen kein `url`-Feld enthalten.", false, [
-                "`url` is a normal field for remote servers in all clients.",
-                "`url` ist in allen Clients ein normales Feld für Remote-Server.",
+                "`url` is a normal field for remote servers in most clients.",
+                "`url` ist in den meisten Clients ein normales Feld für Remote-Server.",
             ]),
         ],
         [

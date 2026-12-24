@@ -22,7 +22,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "types",
                 name: L("Primitive types", "Grundtypen"),
-                summary: L("Integers have a size and a sign. The compiler never converts them silently.", "Ganzzahlen haben Größe und Vorzeichen. Der Compiler wandelt sie nie still um."),
+                summary: L("Integer types have a size and are signed or unsigned. The compiler never converts them silently.", "Ganzzahltypen haben eine Größe und sind mit oder ohne Vorzeichen. Der Compiler wandelt sie nie still um."),
                 parts: [
                     ["i32 u8 usize", L("Signed, unsigned, index-sized", "Mit Vorzeichen, ohne, indexgroß")],
                     ["f64", L("Float, the default", "Kommazahl, der Standard")],
@@ -102,7 +102,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 syntax: "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str",
                 parts: [
                     ["'static", L("Valid for the whole program (string literals)", "Gültig für das ganze Programm (Stringliterale)")],
-                    ["struct S<'a> { r: &'a str }", L("A struct holding a reference needs one", "Eine Struktur mit Referenz braucht eine")],
+                    ["struct S<'a> { r: &'a str }", L("A struct holding a reference needs one", "Ein Struct mit Referenz braucht eine")],
                 ],
                 examples: [["fn first(s: &str) -> &str { &s[..1] }", L("Elision: one input, so the output borrows from it", "Elision: eine Eingabe, also leiht sich die Ausgabe von ihr")]],
             },
@@ -138,7 +138,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "struct-enum",
                 name: "struct / enum / impl",
-                summary: L("Group data in a `struct`. An `enum` is a value that is exactly one of several variants.", "Daten in einer `struct` bündeln. Ein `enum` ist genau eine von mehreren Varianten."),
+                summary: L("Group data in a `struct`. An `enum` is a value that is exactly one of several variants.", "Daten in einem `struct` bündeln. Ein `enum` ist genau eine von mehreren Varianten."),
                 syntax: "struct Point { x: f64, y: f64 }\nimpl Point {\n    fn new(x: f64, y: f64) -> Self { Self { x, y } }\n    fn len(&self) -> f64 { (self.x * self.x + self.y * self.y).sqrt() }\n}\n\nenum Shape { Circle(f64), Rect { w: f64, h: f64 } }",
                 examples: [["#[derive(Debug, Clone, PartialEq)]", L("Get printing, copying and `==` for free", "Ausgabe, Kopieren und `==` gratis erhalten")]],
             },
@@ -197,7 +197,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Traits from the standard library you will meet everywhere.", "Traits aus der Standardbibliothek, denen du überall begegnest."),
                 parts: [
                     ["Debug / Display", L("`{:?}` for developers / `{}` for users", "`{:?}` für Entwickler / `{}` für Nutzer")],
-                    ["Default", L("A sensible zero value: `T::default()`", "Ein sinnvoller Nullwert: `T::default()`")],
+                    ["Default", L("A sensible default value: `T::default()`", "Ein sinnvoller Standardwert: `T::default()`")],
                     ["From / Into", L("Convert between types: `let s: String = \"a\".into();`", "Zwischen Typen umwandeln: `let s: String = \"a\".into();`")],
                     ["Ord / PartialOrd", L("Make sorting and `<` work", "Sortieren und `<` ermöglichen")],
                 ],
@@ -296,6 +296,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["println!(\"{x} {y:?}\")", L("Print; `{:?}` uses `Debug`", "Ausgeben; `{:?}` nutzt `Debug`")],
                     ["dbg!(expr)", L("Print the expression and its value, and return it", "Ausdruck und Wert ausgeben und den Wert zurückgeben")],
+                    ["panic!(\"no config\")", L("Stop with an error message", "Mit einer Fehlermeldung abbrechen")],
                     ["assert!(cond) assert_eq!(a, b)", L("Panic when false / different", "Panic, wenn falsch / ungleich")],
                     ["todo!() unreachable!()", L("Placeholders that panic", "Platzhalter, die Panic auslösen")],
                 ],

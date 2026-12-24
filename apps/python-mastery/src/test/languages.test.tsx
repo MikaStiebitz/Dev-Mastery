@@ -1,9 +1,12 @@
+import { isolateHistory, undo, undoDepth } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
 import { L, m, registerCatalog, textId } from "@mastery/i18n/text";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { errorHint, errorText } from "~/components/Console";
+import CodeEditor from "~/components/CodeEditor";
+import { errorHint, ErrorReport, errorText } from "~/components/Console";
 import { RichText } from "~/components/RichText";
 import { programText } from "~/content/program";
 import { LanguageProvider, useI18n, type Translate } from "~/contexts/LanguageContext";
@@ -60,6 +63,63 @@ describe("a draft", () => {
         act(() => result.current.reset());
         expect(result.current.code).toBe("# Deutsch\n");
         expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+});
+
+describe("the editor's undo", () => {
+    const starters: Partial<Record<string, string>> = { en: "# English\n", de: "# Deutsch\n" };
+
+    function Exercise() {
+        const { language, setLanguage } = useI18n();
+        const { code, setCode, reset } = useDraft("level:x", starters[language]!);
+        return (
+            <>
+                <CodeEditor value={code} onChange={setCode} label="Code" />
+                <button onClick={() => setLanguage("de")}>Deutsch</button>
+                <button onClick={reset}>Reset</button>
+            </>
+        );
+    }
+    const open = () => {
+        localStorage.setItem("python-mastery-language", "en");
+        const { container } = render(<Exercise />, { wrapper: LanguageProvider });
+        const view = EditorView.findFromDOM(container.querySelector<HTMLElement>(".cm-editor")!)!;
+        return { view, text: () => view.state.doc.toString(), press: (name: string) => screen.getByText(name).click() };
+    };
+    const type = (view: EditorView, insert: string) =>
+        act(() =>
+            view.dispatch({
+                changes: { from: view.state.doc.length, insert },
+                // A step of its own, also when the next one follows at once.
+                annotations: isolateHistory.of("full"),
+            }),
+        );
+
+    beforeEach(() => localStorage.clear());
+
+    it("does not bring back the starter of the language before", () => {
+        const { view, text, press } = open();
+        act(() => press("Deutsch"));
+        expect(text()).toBe("# Deutsch\n");
+        expect(undoDepth(view.state)).toBe(0);
+
+        type(view, "print(1)");
+        expect(localStorage.getItem(DRAFT)).toBe("# Deutsch\nprint(1)");
+        act(() => void undo(view));
+        act(() => void undo(view));
+        expect(text()).toBe("# Deutsch\n");
+        expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it("still brings the learner's code back after a reset", () => {
+        const { view, text, press } = open();
+        type(view, "print(1)");
+        act(() => press("Reset"));
+        expect(text()).toBe("# English\n");
+        expect(localStorage.getItem(DRAFT)).toBeNull();
+        act(() => void undo(view));
+        expect(text()).toBe("# English\nprint(1)");
+        expect(localStorage.getItem(DRAFT)).toBe("# English\nprint(1)");
     });
 });
 
@@ -142,6 +202,23 @@ describe("Python's errors", () => {
         expect(errorHint(joint, t, "eof")).toBe(en["console.keyboardHint"]);
         expect(errorHint(quote, t, "eof")).toBeNull();
         expect(errorHint({ type: "EOFError", message: "", line: 1 }, t, "eof")).toBe("eof");
+    });
+
+    it("have a hint that runs with the page, also when it begins with code", () => {
+        for (const [language, direction] of [
+            ["fa", "rtl"],
+            ["de", "ltr"],
+        ] as const) {
+            localStorage.setItem("python-mastery-language", language);
+            localStorage.setItem("python-mastery-language-explicit", "1");
+            registerCatalog("fa", { ui: {}, text: {} });
+            const hint = `input() (${language})`;
+            render(<ErrorReport error={{ type: "EOFError", message: "", line: 1 }} eofHint={hint} />, {
+                wrapper: LanguageProvider,
+            });
+            expect(screen.getByText(hint)).toHaveAttribute("dir", direction);
+        }
+        localStorage.clear();
     });
 });
 

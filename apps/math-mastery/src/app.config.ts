@@ -75,7 +75,7 @@ const achievements: readonly AchievementConfig[] = [
     },
     {
         id: "ten-levels",
-        title: L("Ten in a row", "Zehn geschafft"),
+        title: L("Ten levels done", "Zehn geschafft"),
         description: L("Finish 10 levels.", "Schließe 10 Level ab."),
         rule: { kind: "levels", count: 10 },
     },

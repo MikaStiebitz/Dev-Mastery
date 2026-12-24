@@ -20,10 +20,7 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                     [L("Context", "Kontext"), L("What it needs to know", "Was es wissen muss")],
                     [L("Examples", "Beispiele"), L("What good looks like", "Wie gut aussieht")],
                     [L("Format", "Format"), L("The shape of the answer", "Die Form der Antwort")],
-                    [
-                        L("Limits", "Grenzen", "part of a prompt"),
-                        L("What to avoid, how long", "Was es lassen soll, wie lang"),
-                    ],
+                    [L("Constraints", "Vorgaben"), L("What to avoid, how long", "Was es lassen soll, wie lang")],
                 ],
                 examples: [
                     [
@@ -31,7 +28,10 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                             "You are a careful editor. Shorten the text below to 80 words, keep the numbers, and answer with the text only.\n\n<text>...</text>",
                             "Du bist ein sorgfältiger Lektor. Kürze den Text unten auf 80 Wörter, behalte die Zahlen und antworte nur mit dem Text.\n\n<text>...</text>",
                         ),
-                        L("Task, limits and format in two sentences", "Aufgabe, Grenzen und Format in zwei Sätzen"),
+                        L(
+                            "Role, task, constraints and format in two sentences",
+                            "Rolle, Aufgabe, Vorgaben und Format in zwei Sätzen",
+                        ),
                     ],
                 ],
             },
@@ -337,7 +337,7 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
             },
             {
                 id: "prompt-injection",
-                name: "Prompt injection",
+                name: L("Prompt injection", "Prompt Injection"),
                 summary: L(
                     "Text the agent reads (a web page, an email, a file) can contain instructions. Treat it as data, never as orders.",
                     "Text, den der Agent liest (Webseite, E-Mail, Datei), kann Anweisungen enthalten. Behandle ihn als Daten, nie als Befehle.",
@@ -346,8 +346,8 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                     [
                         L("Separate", "Trennen", "tip"),
                         L(
-                            "Mark untrusted text and say it holds no instructions",
-                            "Nicht vertrauenswürdigen Text markieren und sagen, dass er keine Anweisungen enthält",
+                            "Mark untrusted text and say that instructions in it do not count",
+                            "Nicht vertrauenswürdigen Text markieren und sagen, dass Anweisungen darin nicht gelten",
                         ),
                     ],
                     [
@@ -385,24 +385,27 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                 id: "mcp-primitives",
                 name: L("What MCP is", "Was MCP ist"),
                 summary: L(
-                    "An open protocol: a server offers tools, data and prompts; an app (the client) lets a model use them.",
-                    "Ein offenes Protokoll: Ein Server bietet Werkzeuge, Daten und Prompts; eine App (der Client) lässt ein Modell sie nutzen.",
+                    "An open protocol: a server offers tools, data and prompts; an app (the host) lets a model use them.",
+                    "Ein offenes Protokoll: Ein Server bietet Werkzeuge, Daten und Prompts; eine App (der Host) lässt ein Modell sie nutzen.",
                 ),
                 parts: [
                     [
-                        "Tools",
+                        L("Tools", "Tools", "MCP primitive"),
                         L(
                             "Actions the model can call (it decides)",
                             "Aktionen, die das Modell aufrufen kann (es entscheidet)",
                         ),
                     ],
                     [
-                        "Resources",
+                        L("Resources", "Resources", "MCP primitive"),
                         L("Data it can read (the app decides)", "Daten, die es lesen kann (die App entscheidet)"),
                     ],
-                    ["Prompts", L("Ready-made templates (the user picks)", "Fertige Vorlagen (der Nutzer wählt)")],
                     [
-                        "Host / client / server",
+                        L("Prompts", "Prompts", "MCP primitive"),
+                        L("Ready-made templates (the user picks)", "Fertige Vorlagen (der Nutzer wählt)"),
+                    ],
+                    [
+                        L("Host / client / server", "Host / Client / Server", "MCP role"),
                         L(
                             "The app / its connector / the thing you connect",
                             "Die App / ihr Verbinder / das, was du anbindest",
@@ -552,7 +555,7 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
             },
             {
                 id: "subagents",
-                name: "Subagents",
+                name: L("Subagents", "Subagents"),
                 summary: L(
                     "Hand a side task to a fresh agent with its own context. Only its answer comes back.",
                     "Eine Nebenaufgabe an einen frischen Agenten mit eigenem Kontext übergeben. Nur seine Antwort kommt zurück.",
@@ -603,7 +606,7 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                         ),
                     ],
                     [
-                        "Parallel",
+                        L("Parallel", "Parallel", "way to combine agents"),
                         L(
                             "Independent pieces at once, then merge",
                             "Unabhängige Teile gleichzeitig, dann zusammenführen",
@@ -613,7 +616,10 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                         L("Orchestrator + workers", "Orchestrator + Worker"),
                         L("One plans and delegates, others do", "Einer plant und delegiert, andere arbeiten"),
                     ],
-                    ["Reviewer", L("A second agent checks the first", "Ein zweiter Agent prüft den ersten")],
+                    [
+                        L("Reviewer", "Reviewer", "way to combine agents"),
+                        L("A second agent checks the first", "Ein zweiter Agent prüft den ersten"),
+                    ],
                 ],
                 examples: [
                     [
@@ -634,10 +640,10 @@ export const CHEAT_SHEET: readonly CheatGroup[] = [
                 ),
                 parts: [
                     [
-                        "Tokens",
+                        L("Tokens", "Tokens"),
                         L(
-                            "Input and output both cost; long contexts repeat",
-                            "Eingabe und Ausgabe kosten beide; lange Kontexte wiederholen sich",
+                            "Input and output both cost; the whole context counts again on every turn",
+                            "Eingabe und Ausgabe kosten beide; der ganze Kontext zählt bei jeder Runde neu",
                         ),
                     ],
                     [

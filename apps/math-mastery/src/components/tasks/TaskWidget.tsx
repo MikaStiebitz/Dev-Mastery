@@ -9,7 +9,17 @@ import { graphPath, Plane, TONE_COLOR } from "~/components/math/Plane";
 import { Tex } from "~/components/math/Tex";
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import type { ChoiceTask, ExprTask, GraphTask, NumberTask, PointsTask, Pt, SetTask, Task } from "~/content/types";
+import {
+    isLocalized,
+    type ChoiceTask,
+    type ExprTask,
+    type GraphTask,
+    type NumberTask,
+    type PointsTask,
+    type Pt,
+    type SetTask,
+    type Task,
+} from "~/content/types";
 import { formatNumber, readCoordinate, type Answer, type Grade } from "~/lib/check";
 import { toLatex, tryParse } from "~/lib/math/expr";
 
@@ -74,29 +84,32 @@ function NumberWidget({
     grade,
     onSubmit,
 }: WidgetProps<NumberTask, Extract<Answer, { kind: "number" }>>) {
-    const { t } = useI18n();
+    const { pick, t } = useI18n();
     const exactish = task.fields.some(field => field.form === "exact" || field.form === "any");
     const set = (index: number, value: string) =>
         onChange({ kind: "number", values: answer.values.map((old, at) => (at === index ? value : old)) });
-    const fields = task.fields.map((field, index) => (
-        <MathInput
-            key={index}
-            value={answer.values[index] ?? ""}
-            onChange={value => set(index, value)}
-            label={task.columns ? undefined : field.label}
-            ariaLabel={
-                field.label
-                    ? t("task.field.named", { name: field.label.replace(/\$/g, "") })
-                    : t("task.field", { n: index + 1 })
-            }
-            unit={field.unit}
-            disabled={locked}
-            invalid={grade?.wrongFields?.includes(index)}
-            preview={field.form === "exact" || field.form === "any"}
-            keys={exactish && index === 0}
-            onEnter={onSubmit}
-        />
-    ));
+    const fields = task.fields.map((field, index) => {
+        const label = field.label && isLocalized(field.label) ? pick(field.label) : field.label;
+        return (
+            <MathInput
+                key={index}
+                value={answer.values[index] ?? ""}
+                onChange={value => set(index, value)}
+                label={task.columns ? undefined : label}
+                ariaLabel={
+                    label
+                        ? t("task.field.named", { name: label.replace(/\$/g, "") })
+                        : t("task.field", { n: index + 1 })
+                }
+                unit={field.unit}
+                disabled={locked}
+                invalid={grade?.wrongFields?.includes(index)}
+                preview={field.form === "exact" || field.form === "any"}
+                keys={exactish && index === 0}
+                onEnter={onSubmit}
+            />
+        );
+    });
     if (task.columns) {
         return (
             <div dir="ltr" className="flex items-center gap-3">

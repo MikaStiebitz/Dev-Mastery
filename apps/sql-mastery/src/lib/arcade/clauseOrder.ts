@@ -4,8 +4,8 @@ import { draw, shuffle, type Random } from "./scoring";
  * Clause Puzzle: a query's clauses come shuffled and the player taps them back in order.
  *
  * The first rounds ask for the order the clauses are *written* in. The later ones ask for the order
- * the database *runs* them in (FROM first, SELECT late), which is why an alias from SELECT cannot be
- * used in WHERE. Every query runs on the Byte Shop data in test/arcade.test.ts.
+ * the database *runs* them in (FROM first, SELECT late), which is why most databases refuse an alias
+ * from SELECT in WHERE (SQLite allows it). Every query runs on the Byte Shop data in test/arcade.test.ts.
  */
 
 export type ClauseKind = "SELECT" | "FROM" | "JOIN" | "WHERE" | "GROUP BY" | "HAVING" | "ORDER BY" | "LIMIT";

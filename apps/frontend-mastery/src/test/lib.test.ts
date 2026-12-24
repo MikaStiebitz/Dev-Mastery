@@ -27,6 +27,7 @@ describe("colour maths", () => {
         expect(parseSize("۱۶")).toBe(16);
         expect(parseSize("۱۶٫۵")).toBe(16.5);
         expect(parseSize("१६.५")).toBe(16.5);
+        expect(parseSize("۱۶/۵")).toBe(16.5);
         expect(parseSize("۱٬۲۰۰")).toBe(1200);
     });
 

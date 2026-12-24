@@ -432,8 +432,8 @@ export const CSS_MODERN: readonly LevelContent[] = [
             {
                 kind: "tip",
                 text: {
-                    en: 'The space matters: `& .is-active` means a child with that class, `&.is-active` means the element itself. And a bare `:hover` inside a rule means "a hovered descendant": always write `&:hover`.',
-                    de: "Das Leerzeichen zählt: `& .is-active` heißt ein Kind mit dieser Klasse, `&.is-active` das Element selbst. Und ein nacktes `:hover` in einer Regel heißt „ein gehoverter Nachfahre“: schreib immer `&:hover`.",
+                    en: 'The space matters: `& .is-active` means a descendant with that class, `&.is-active` means the element itself. And a bare `:hover` inside a rule means "a hovered descendant": always write `&:hover`.',
+                    de: "Das Leerzeichen zählt: `& .is-active` heißt ein Nachfahre mit dieser Klasse, `&.is-active` das Element selbst. Und ein nacktes `:hover` in einer Regel heißt „ein gehoverter Nachfahre“: schreib immer `&:hover`.",
                 },
             },
         ],
@@ -510,14 +510,19 @@ export const CSS_MODERN: readonly LevelContent[] = [
             {
                 kind: "code",
                 lang: "css",
-                code: ".option:has(input:checked) {\n  border-color: #16a34a;\n}\n/* reaches siblings of the match too */\n.form:has(input:checked) .submit {\n  opacity: 1;\n}",
-                words: [{ en: "reaches siblings of the match too", de: "erreicht auch Geschwister des Treffers" }],
+                code: ".option:has(input:checked) {\n  border-color: #16a34a;\n}\n/* reaches other elements inside the form too */\n.form:has(input:checked) .submit {\n  opacity: 1;\n}",
+                words: [
+                    {
+                        en: "reaches other elements inside the form too",
+                        de: "erreicht auch andere Elemente im Formular",
+                    },
+                ],
             },
             {
                 kind: "tip",
                 text: {
-                    en: '`:has()` replaces most "add a class with JavaScript" tricks for state styling. Keep the argument specific (`input:checked`, not `*`), it is evaluated on every change.',
-                    de: "`:has()` ersetzt die meisten Tricks à la „Klasse per JavaScript setzen“ fürs Styling von Zuständen. Halte das Argument konkret (`input:checked`, nicht `*`), es wird bei jeder Änderung ausgewertet.",
+                    en: '`:has()` replaces most "add a class with JavaScript" tricks for state styling. Keep the argument narrow (`input:checked`, not `*`): the browser checks it again on every change.',
+                    de: "`:has()` ersetzt die meisten Tricks à la „Klasse per JavaScript setzen“ fürs Styling von Zuständen. Halte das Argument konkret (`input:checked`, nicht `*`): Der Browser prüft es bei jeder Änderung neu.",
                 },
             },
         ],
@@ -1038,8 +1043,8 @@ export const CSS_MODERN: readonly LevelContent[] = [
             {
                 kind: "p",
                 text: {
-                    en: "`oklch(L C H)` describes a colour by **lightness**, **chroma** (how colourful) and **hue** (the angle on the colour wheel). Unlike hex or hsl, equal steps in L look equally bright, so palettes become predictable.",
-                    de: "`oklch(L C H)` beschreibt eine Farbe über **Helligkeit**, **Chroma** (wie bunt) und **Farbton** (Winkel auf dem Farbkreis). Anders als bei Hex oder hsl wirken gleiche Schritte in L gleich hell, Paletten werden also vorhersagbar.",
+                    en: "`oklch(L C H)` describes a colour by **lightness**, **chroma** (how colourful) and **hue** (the angle on the colour wheel). Unlike in hex or hsl, equal steps in L look equally big, so palettes become predictable.",
+                    de: "`oklch(L C H)` beschreibt eine Farbe über **Helligkeit**, **Chroma** (wie bunt) und **Farbton** (Winkel auf dem Farbkreis). Anders als bei Hex oder hsl wirken gleiche Schritte in L auch gleich groß, Paletten werden also vorhersagbar.",
                 },
             },
             {
@@ -1158,8 +1163,8 @@ export const CSS_MODERN: readonly LevelContent[] = [
             {
                 kind: "p",
                 text: {
-                    en: "Animate `transform` and `opacity`: the browser can move them without recalculating the layout. Name the property instead of `all`, so unrelated changes do not animate by accident.",
-                    de: "Animiere `transform` und `opacity`: Die kann der Browser bewegen, ohne das Layout neu zu berechnen. Nenn die Eigenschaft statt `all`, dann animieren unbeteiligte Änderungen nicht aus Versehen mit.",
+                    en: "Animate `transform` and `opacity`: the browser can animate them without recalculating the layout. Name the property instead of `all`, so unrelated changes do not animate by accident.",
+                    de: "Animiere `transform` und `opacity`: Die kann der Browser animieren, ohne das Layout neu zu berechnen. Nenn die Eigenschaft statt `all`, dann animieren unbeteiligte Änderungen nicht aus Versehen mit.",
                 },
             },
             {

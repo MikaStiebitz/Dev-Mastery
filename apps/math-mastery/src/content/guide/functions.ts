@@ -424,7 +424,7 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                             tex: `f(x) = ${r(a)}x^2 ${plus(-2 * a * d)}x ${plus(a * d * d + e)}`,
                             tone: "lime",
                         },
-                        { label: L("zeros", "Nullstellen", "zeros of a function"), tex: zeros, tone: "grape" },
+                        { label: L("number of zeros", "Anzahl der Nullstellen"), tex: zeros, tone: "grape" },
                     ],
                     note:
                         a === 0
@@ -490,8 +490,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 no(
                     L("no zeros", "keine Nullstellen"),
                     L(
-                        "It starts above the axis and opens downwards: it must cross twice.",
-                        "Sie beginnt über der Achse und öffnet sich nach unten: Sie muss zweimal schneiden.",
+                        "Its vertex lies above the axis and it opens downwards: it must cross the axis twice.",
+                        "Ihr Scheitel liegt über der Achse, und sie öffnet sich nach unten: Sie muss die Achse zweimal schneiden.",
                     ),
                 ),
             ),
@@ -756,8 +756,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 no(
                     "$0$",
                     L(
-                        "Polynomials never level off, they run away.",
-                        "Polynome pendeln sich nie ein, sie laufen davon.",
+                        "Only a constant polynomial levels off, all others run away.",
+                        "Nur ein konstantes Polynom pendelt sich ein, alle anderen laufen davon.",
                     ),
                 ),
             ),
@@ -984,8 +984,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 "Logarithmieren, bevor die Potenz allein steht: In $5 \\cdot 2^x = 40$ erst durch 5 teilen.",
             ),
             L(
-                "Thinking $\\log_2(\\frac{1}{4})$ does not exist. It is $-2$: a logarithm can be negative, only its input cannot.",
-                "Glauben, $\\log_2(\\frac{1}{4})$ gebe es nicht. Es ist $-2$: Ein Logarithmus darf negativ sein, nur sein Argument nicht.",
+                "Thinking $\\log_2(\\frac{1}{4})$ does not exist. It is $-2$: a logarithm can be negative, but its input must be positive.",
+                "Glauben, $\\log_2(\\frac{1}{4})$ gebe es nicht. Es ist $-2$: Ein Logarithmus darf negativ sein, aber sein Argument muss positiv sein.",
             ),
         ],
         checks: [

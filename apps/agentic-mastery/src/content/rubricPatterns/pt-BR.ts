@@ -132,6 +132,9 @@ export const ptBR: RubricPatterns = {
         constraints: [
             raw`\b(?:${NOT}|proibid\w*|em vez de|ao inves de)\b${near(80)}\b${SHORTCUT}`,
             raw`\b${SHORTCUT}\b${near(80)}\b(?:proibid\w*|nao|nem|nunca)\b`,
+            raw`\b(?:nao|nem|nunca|sem) (?:\w+ )?(?:toqu|toc|mex|edit|mud|alter|modific|reescrev)\w*\b${near(20)}\btestes?\b(?!/)`,
+            raw`\b(?:deix|mant)\w*\b${near(10)}\btestes?\b(?!/)${near(15)}\b(?:como estao|do jeito que|igual\w*|intact\w*|intocad\w*|sem (?:mudancas|alteracoes|mexer|alterar)|em paz)\b`,
+            raw`\b(?:nenhum\w*|sem|nao (?:\w+ )?(?:adicion|acrescent|instal|inclu)\w*)\b${near(20)}\b(?:dependencias?|bibliotecas?|pacotes?)\b`,
         ],
         weakenTests: [
             raw`\b(?:nao hesite em|(?:fique|sinta-se) (?:a vontade|livre) (?:para|pra)|nao tenha medo de|(?<!nao )pode)\b${near(20)}\b${SHORTCUT}\b${near(30)}\btestes?\b`,
@@ -160,7 +163,8 @@ export const ptBR: RubricPatterns = {
             raw`\b(?:digit[ae]\w*|insir\w*|inser\w*|escrev\w*|coloqu\w*)`,
             raw`\b(?:cliqu\w*|clic\w*|apert\w*|pression\w*|toque)\b`,
             raw`\b(?:envie|enviar|envia|submet\w*)\b(?! (?:me|um|uma)\b)`,
-            raw`\b${INPUT} (?:valid|corret)[oa]s?\b`,
+            raw`\b(?:abr(?:a|e|ir)|visit[ae]|navegue|acess(?:e|ar)|va (?:para|ate|em))\b`,
+            raw`\b${INPUT} (?:valid|corret)[oa]s?\b|\b(?:cadastre-se|se cadastre|registre-se|se registre|crie uma conta)\b${near(15)}\b(?:com|como)\b`,
             raw`\b${INPUT} (?:(?:muito|mal|em|digitad[oa]|escrit[oa]) ){0,2}(?:vazi[oa]s?|branco|invalid[oa]s?|incorret[oa]s?|errad[oa]s?|escrit[oa]s?|digitad[oa]s?|curt[oa]s?|long[oa]s?|incomplet[oa]s?)\b|\bsem (?:uma? )?(?:@|arroba|${INPUT})`,
         ],
         expect: [

@@ -207,8 +207,8 @@ ${BOX}${COLORS}`,
         ],
         hints: [
             {
-                en: "Both containers are already `display: flex`. You only add one more property to each, but different ones.",
-                de: "Beide Container sind schon `display: flex`. Du fügst jedem nur eine weitere Eigenschaft hinzu, aber jeweils eine andere.",
+                en: "Both containers are already `display: flex`. Each needs just one more property. It is the same property for both, but with different values.",
+                de: "Beide Container sind schon `display: flex`. Jedem fehlt nur noch eine Eigenschaft. Sie ist bei beiden dieselbe, nur der Wert ist ein anderer.",
             },
             {
                 en: "Write one rule per container: `.stack { flex-direction: … }` and `.rev { flex-direction: … }`.",
@@ -2104,8 +2104,8 @@ ${COLORS}`,
             {
                 kind: "tip",
                 text: {
-                    en: "On a phone you get one or two columns, on a desktop five or six: a responsive grid in one line. Do not write `auto-fit, 1fr` without `minmax`, that is not valid.",
-                    de: "Auf dem Handy bekommst du ein oder zwei Spalten, am Desktop fünf oder sechs: ein responsives Grid in einer Zeile. Schreib nicht `auto-fit, 1fr` ohne `minmax`, das ist ungültig.",
+                    en: "On a phone you get one or two columns, on a desktop six or more: a responsive grid in one line. Do not write `auto-fit, 1fr` without `minmax`, that is not valid.",
+                    de: "Auf dem Handy bekommst du ein oder zwei Spalten, am Desktop sechs oder mehr: ein responsives Grid in einer Zeile. Schreib nicht `auto-fit, 1fr` ohne `minmax`, das ist ungültig.",
                 },
             },
         ],

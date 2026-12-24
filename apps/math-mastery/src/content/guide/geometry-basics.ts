@@ -308,8 +308,8 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                     note:
                         a === b && a > 0
                             ? L(
-                                  "A square: for a given perimeter it has the largest area.",
-                                  "Ein Quadrat: Bei festem Umfang hat es den größten Flächeninhalt.",
+                                  "A square: of all rectangles with the same perimeter it has the largest area.",
+                                  "Ein Quadrat: Von allen Rechtecken mit gleichem Umfang hat es den größten Flächeninhalt.",
                               )
                             : undefined,
                 };
@@ -436,8 +436,8 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
         },
         mistakes: [
             L(
-                "Using a slanted side as the height. The height is always **perpendicular** to the base; in a parallelogram with sides 3 and 7 and height 2 the area is $3 \\cdot 2$, the 7 is not needed.",
-                "Eine schräge Seite als Höhe nehmen. Die Höhe steht immer **senkrecht** auf der Grundseite; im Parallelogramm mit den Seiten 3 und 7 und der Höhe 2 ist der Flächeninhalt $3 \\cdot 2$, die 7 wird nicht gebraucht.",
+                "Using a slanted side as the height. The height is always **perpendicular** to the base; in a parallelogram with base 3, slanted side 7 and height 2 the area is $3 \\cdot 2$, the 7 is not needed.",
+                "Eine schräge Seite als Höhe nehmen. Die Höhe steht immer **senkrecht** auf der Grundseite; im Parallelogramm mit der Grundseite 3, der schrägen Seite 7 und der Höhe 2 ist der Flächeninhalt $3 \\cdot 2$, die 7 wird nicht gebraucht.",
             ),
             L(
                 "Forgetting the half for triangles: $g \\cdot h$ is the whole parallelogram, the triangle is $\\frac{1}{2} g h$.",
@@ -941,8 +941,8 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "One grid square is $1$ dm². The orange one alone holds $10 \\cdot 10 = 100$ cm². Grow the square: the side in cm is 10 times the number in dm, the area in cm² is 100 times.",
-                "Ein Gitterkästchen ist $1$ dm². Das orangefarbene allein fasst $10 \\cdot 10 = 100$ cm². Vergrößere das Quadrat: Die Seite in cm ist das 10-Fache der Zahl in dm, die Fläche in cm² das 100-Fache.",
+                "One grid square is $1$ dm². The orange one alone holds $10 \\cdot 10 = 100$ cm². Grow the square: the side in cm is 10 times the number in dm, the area in cm² is 100 times the number in dm².",
+                "Ein Gitterkästchen ist $1$ dm². Das orangefarbene allein fasst $10 \\cdot 10 = 100$ cm². Vergrößere das Quadrat: Die Seite in cm ist das 10-Fache der Zahl in dm, die Fläche in cm² das 100-Fache der Zahl in dm².",
             ),
         },
         mistakes: [

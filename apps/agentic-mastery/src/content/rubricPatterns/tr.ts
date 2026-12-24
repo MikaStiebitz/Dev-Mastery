@@ -138,6 +138,9 @@ export const tr: RubricPatterns = {
             not(SHORTCUT),
             raw`\b(?:${SHORTCUT})\w*\b${near(40)}\b${NONE}`,
             raw`\b(?:${SHORTCUT})m[ae]k yerine\b`,
+            raw`\btest\w*\b(?!/)${near(20)}${not("dokun|dokunul|degistir|degistiril|duzenle|duzenlen|elle|ellen|oyna")}`,
+            raw`\btest\w*\b(?!/)${near(10)}\b(?:oldugu gibi|olduklari gibi|aynen)\b${near(10)}\b(?:birak|kal|koru|tut)\w*`,
+            raw`\b(?:bagimlilik|kutuphane|paket)\w*\b${near(20)}(?:${not("ekle|eklen|kur|kurul|yukle|yuklen")}|\b${NONE})`,
         ],
         weakenTests: [
             raw`\btest\w*\b${near(60)}\b(?:(?:${SHORTCUT})\w*\b${near(30)}\b(?:cekinme|serbest|ozgur|korkma)\w*|(?:${SHORTCUT})(?:y?[ae])?bilirsin\w*)`,
@@ -167,7 +170,8 @@ export const tr: RubricPatterns = {
             raw`\b(?:yaz|yazip|yazin|gir|girip|girin)\b`,
             raw`\b(?:tikla\w*|bas|basin|basip|dokun)\b`,
             raw`\bgonder\w*`,
-            raw`\b(?:gecerli|dogru) (?:bir )?${INPUT}`,
+            raw`(?<!hesap )\bac(?:in|ip)?\b|\b(?:git|gidin|gidip)\b`,
+            raw`\b(?:gecerli|dogru) (?:bir )?${INPUT}|\b\w+(?:la|le) (?:\w+ )?(?:kayit ol|uye ol|kaydol|hesap (?:ac|olustur))`,
             raw`\b(?:bos|gecersiz|hatali|yanlis|bozuk|eksik|kisa|cok uzun|fazla uzun) (?:\w+ ){0,2}?${INPUT}|\b${INPUT}\w* bos\b|(?:@|\b${INPUT})\w*(?: isareti)? ol(?:madan|mayan)\b`,
         ],
         expect: [

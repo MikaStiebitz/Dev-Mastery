@@ -17,8 +17,8 @@ export const FILTER: CheatEntry[] = [
             de: "SQLite prüft die Bedingung Zeile für Zeile. Textwerte stehen in einfachen Anführungszeichen (`'Game'`), Zahlen ohne. Eine Zeile, für die die Bedingung falsch oder NULL ist, fällt raus.",
         },
         tip: {
-            en: "`WHERE` runs before `SELECT`, so it cannot use a column alias from the `SELECT` list. Repeat the calculation instead.",
-            de: "`WHERE` läuft vor `SELECT` und kennt darum keinen Alias aus der `SELECT`-Liste. Wiederhole dort die Rechnung.",
+            en: "`WHERE` runs before `SELECT`, so in most databases it does not know a column alias from the `SELECT` list. SQLite accepts one, but repeating the calculation works everywhere.",
+            de: "`WHERE` läuft vor `SELECT` und kennt darum in den meisten Datenbanken keinen Alias aus der `SELECT`-Liste. SQLite nimmt ihn an, aber die Rechnung zu wiederholen klappt überall.",
         },
         example: "SELECT name, price\nFROM products\nWHERE category = 'Game';",
         related: ["comparison", "and-or-not", "having"],
@@ -102,8 +102,8 @@ export const FILTER: CheatEntry[] = [
             de: "`price BETWEEN 10 AND 30` bedeutet `price >= 10 AND price <= 30`. Klappt auch mit Daten im Format `YYYY-MM-DD`. Der kleinere Wert muss vorne stehen, sonst passt nichts.",
         },
         tip: {
-            en: "With timestamps (`2026-01-31 18:00`), `BETWEEN '2026-01-01' AND '2026-01-31'` misses the last day after midnight. Use `< '2026-02-01'` instead.",
-            de: "Bei Zeitstempeln (`2026-01-31 18:00`) verpasst `BETWEEN '2026-01-01' AND '2026-01-31'` den letzten Tag nach Mitternacht. Nimm lieber `< '2026-02-01'`.",
+            en: "With timestamps (`2026-01-31 18:00`), `BETWEEN '2026-01-01' AND '2026-01-31'` misses the whole last day. Use `< '2026-02-01'` for the end instead.",
+            de: "Bei Zeitstempeln (`2026-01-31 18:00`) verpasst `BETWEEN '2026-01-01' AND '2026-01-31'` den ganzen letzten Tag. Nimm für das Ende lieber `< '2026-02-01'`.",
         },
         example: "SELECT name, price\nFROM products\nWHERE price BETWEEN 10 AND 30\nORDER BY price;",
         related: ["comparison", "date-compare"],

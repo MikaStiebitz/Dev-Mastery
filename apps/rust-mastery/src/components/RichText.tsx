@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 
 /**
- * The inline markup of lesson text: `code` and **bold**, nothing else. Text comes from this
- * repository, so there is no HTML to escape; the markup stays this small so it cannot go wrong.
+ * The inline markup of lesson text: `code`, **bold** (which may hold `code`) and *emphasis*, nothing
+ * else. Text comes from this repository, so there is no HTML to escape; the markup stays this small
+ * so it cannot go wrong.
  */
 export function RichText({ text }: { text: string }): ReactNode {
-    const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+    const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*)/g);
     return parts.map((part, index) => {
-        if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+        // Only the odd parts are marks; what stands between them is plain text.
+        if (index % 2 === 0) return part;
+        if (part.startsWith("`")) {
             return (
                 <code
                     key={index}
@@ -16,13 +19,18 @@ export function RichText({ text }: { text: string }): ReactNode {
                 </code>
             );
         }
-        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        if (part.startsWith("**")) {
             return (
                 <strong key={index} className="text-gm-ink font-bold">
-                    {part.slice(2, -2)}
+                    <RichText text={part.slice(2, -2)} />
                 </strong>
             );
         }
-        return part;
+        // Persian letters are not slanted: there the colour alone marks the word.
+        return (
+            <em key={index} className="text-gm-ink rtl:not-italic">
+                {part.slice(1, -1)}
+            </em>
+        );
     });
 }

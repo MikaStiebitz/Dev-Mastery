@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { formulaParts } from "~/components/level/LessonView";
 import { ALL_LEVELS, COURSES, EXAM_QUESTIONS, type Exercise, type Question } from "~/content";
+import { percentage } from "~/content/l";
 import { ROBOTICS_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { codeParts } from "~/lib/code";
 import {
@@ -214,6 +215,18 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
         }
     });
 
+    it("has no plain string with a decimal number or a percentage: every language writes them its own way", () => {
+        for (const level of course.levels) {
+            const plain: unknown[] =
+                level.kind === "lesson"
+                    ? level.blocks.map(block => (block.type === "formula" ? block.tex : ""))
+                    : level.kind === "exercise" && level.exercise.kind === "numeric"
+                      ? (level.exercise.given ?? []).map(row => row.value)
+                      : [];
+            for (const text of plain) if (typeof text === "string") expect(text, level.id).not.toMatch(/\d[.,]\d|\d\s*%/);
+        }
+    });
+
     it("keeps formulas and code whole in every language", () => {
         for (const level of course.levels) {
             if (level.kind !== "lesson") continue;
@@ -300,6 +313,28 @@ describe("across the app", () => {
 
     it("has a placement quiz without problems in any language", () => {
         expect(quizBankProblems(ROBOTICS_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
+    });
+
+    it("writes a point with a semicolon where the comma is the decimal sign", () => {
+        for (const { path, text } of localizedTexts([COURSES, ROBOTICS_PLACEMENT_QUIZ])) {
+            for (const language of CODES.filter(usesDecimalComma)) {
+                const shown = localize(text, language);
+                // Not translated yet: the English text stands in
+                if (!text.same && shown === text.en) continue;
+                expect(shown, `${path} in ${language}`).not.toMatch(/\([−-]?\d+(?:,\d+)?, [−-]?\d/);
+            }
+        }
+    });
+
+    it("writes the percent sign where each language puts it", () => {
+        const shown = (language: string) => localize(percentage("2200 mAh, 80 %"), language);
+        expect(["en", "de", "es", "pt-BR", "tr"].map(shown)).toEqual([
+            "2200 mAh, 80 %",
+            "2200 mAh, 80 %",
+            "2200 mAh, 80 %",
+            "2200 mAh, 80%",
+            "2200 mAh, %80",
+        ]);
     });
 
     it("has a demo in a lesson for every widget the lessons can embed", () => {

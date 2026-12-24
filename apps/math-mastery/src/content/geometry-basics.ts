@@ -117,7 +117,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        m`In which quadrant lies $P(${x} \\mid ${y})$?`,
+                        m`In which quadrant is $P(${x} \\mid ${y})$?`,
                         m`In welchem Quadranten liegt $P(${x} \\mid ${y})$?`,
                     ),
                     options: ["I", "II", "III", "IV"].map(q =>
@@ -374,8 +374,8 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "A parallelogram can be cut and rearranged into a rectangle: $A = g \\cdot h$. A triangle is half a parallelogram. The height always stands **perpendicular** on the base.",
-                    "Ein Parallelogramm lässt sich zu einem Rechteck umlegen: $A = g \\cdot h$. Ein Dreieck ist ein halbes Parallelogramm. Die Höhe steht immer **senkrecht** auf der Grundseite.",
+                    "A parallelogram can be cut and rearranged into a rectangle. Its area is base $g$ times height $h$: $A = g \\cdot h$. A triangle is half a parallelogram. The height always stands **perpendicular** on the base.",
+                    "Ein Parallelogramm lässt sich zu einem Rechteck umlegen. Sein Flächeninhalt ist Grundseite $g$ mal Höhe $h$: $A = g \\cdot h$. Ein Dreieck ist ein halbes Parallelogramm. Die Höhe steht immer **senkrecht** auf der Grundseite.",
                 ),
             },
             {
@@ -716,7 +716,10 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                     [L("reflect in the x-axis", "an der x-Achse spiegeln"), "$(x \\mid y) \\to (x \\mid -y)$"],
                     [L("translate by (a|b)", "um (a|b) verschieben"), "$(x \\mid y) \\to (x + a \\mid y + b)$"],
                     [L("rotate 180° about O", "um 180° um O drehen"), "$(x \\mid y) \\to (-x \\mid -y)$"],
-                    [L("rotate 90° about O", "um 90° um O drehen"), "$(x \\mid y) \\to (-y \\mid x)$"],
+                    [
+                        L("rotate 90° counter-clockwise about O", "um 90° gegen den Uhrzeigersinn um O drehen"),
+                        "$(x \\mid y) \\to (-y \\mid x)$",
+                    ],
                 ],
             },
             {

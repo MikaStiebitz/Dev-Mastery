@@ -1,5 +1,5 @@
 import type { FigureItem, Guide, Pt } from "../types";
-import { ask, dot, ex, fr, L, no, numberLine, plus, poly, r, rect, seg, txt, yes } from "./kit";
+import { ask, dot, ex, fr, L, no, numberLine, percent, plus, poly, r, rect, seg, txt, yes } from "./kit";
 
 function choose(n: number, k: number): number {
     let result = 1;
@@ -193,7 +193,10 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
             ex(
                 L("Standard deviation of 2, 4, 4, 6", "Standardabweichung von 2, 4, 4, 6"),
                 L("Mean: $\\bar{x} = \\frac{16}{4} = 4$.", "Mittelwert: $\\bar{x} = \\frac{16}{4} = 4$."),
-                L("Distances from the mean: $-2$, $0$, $0$, $2$.", "Abstände vom Mittelwert: $-2$, $0$, $0$, $2$."),
+                L(
+                    "Deviations from the mean: $-2$, $0$, $0$, $2$.",
+                    "Abweichungen vom Mittelwert: $-2$, $0$, $0$, $2$.",
+                ),
                 L(
                     "Square them (so plus and minus cannot cancel): $4$, $0$, $0$, $4$.",
                     "Quadrieren (damit sich Plus und Minus nicht aufheben): $4$, $0$, $0$, $4$.",
@@ -258,8 +261,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
         },
         mistakes: [
             L(
-                "Averaging the distances without squaring: they always add up to 0, because plus and minus cancel.",
-                "Die Abstände ohne Quadrieren mitteln: Sie ergeben zusammen immer 0, weil sich Plus und Minus aufheben.",
+                "Averaging the deviations without squaring: they always add up to 0, because plus and minus cancel.",
+                "Die Abweichungen ohne Quadrieren mitteln: Sie ergeben zusammen immer 0, weil sich Plus und Minus aufheben.",
             ),
             L(
                 "Stopping at the variance. $s^2$ has squared units (cm²); only the root $s$ is in the units of the data.",
@@ -434,15 +437,15 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                     "The chance of rain is 30 %. The chance of no rain is …",
                     "Die Regenwahrscheinlichkeit ist 30 %. Die Wahrscheinlichkeit für keinen Regen ist …",
                 ),
-                yes("70 %", L("Complement: $1 - 0.3$.", "Gegenereignis: $1 - 0.3$.")),
+                yes(percent(70), L("Complement: $1 - 0.3$.", "Gegenereignis: $1 - 0.3$.")),
                 no(
-                    "30 %",
+                    percent(30),
                     L(
                         "Event and complement together must give 100 %.",
                         "Ereignis und Gegenereignis ergeben zusammen 100 %.",
                     ),
                 ),
-                no("−30 %", L("Probabilities are never negative.", "Wahrscheinlichkeiten sind nie negativ.")),
+                no(percent(-30), L("Probabilities are never negative.", "Wahrscheinlichkeiten sind nie negativ.")),
             ),
         ],
         recap: [
@@ -519,18 +522,18 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                         seg([4, -2.5], [8, -1], "lime"),
                         seg([4, -2.5], [8, -4], "coral"),
                         dot([0, 0], "ink"),
-                        dot([4, 2.5], "lime", "T"),
-                        dot([4, -2.5], "coral", "N"),
+                        dot([4, 2.5], "lime", "✓"),
+                        dot([4, -2.5], "coral", "✗"),
                         txt([1.6, 1.9], r(p), "lime"),
                         txt([1.6, -1.9], r(q), "coral"),
                         txt([5.8, 4], r(p), "lime"),
                         txt([5.8, 1.1], r(q), "coral"),
                         txt([5.8, -1.1], r(p), "lime"),
                         txt([5.8, -4], r(q), "coral"),
-                        ...leaf(4, "TT", p * p, "lime"),
-                        ...leaf(1, "TN", p * q, "gold"),
-                        ...leaf(-1, "NT", q * p, "gold"),
-                        ...leaf(-4, "NN", q * q, "coral"),
+                        ...leaf(4, "✓✓", p * p, "lime"),
+                        ...leaf(1, "✓✗", p * q, "gold"),
+                        ...leaf(-1, "✗✓", q * p, "gold"),
+                        ...leaf(-4, "✗✗", q * q, "coral"),
                     ],
                     readouts: [
                         {
@@ -551,8 +554,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "Two shots, each a hit (T) with probability $p$ or a miss (N). Each leaf shows the product along its path; the four leaves always add up to 1. “Exactly one hit” consists of the two orange paths.",
-                "Zwei Schüsse, jeder ein Treffer (T) mit Wahrscheinlichkeit $p$ oder eine Niete (N). Jedes Blatt zeigt das Produkt entlang seines Pfades; die vier Blätter ergeben zusammen immer 1. „Genau ein Treffer“ besteht aus den zwei orangefarbenen Pfaden.",
+                "Two shots, each a hit (✓) with probability $p$ or a miss (✗). Each leaf shows the product along its path; the four leaves always add up to 1. “Exactly one hit” consists of the two orange paths.",
+                "Zwei Schüsse, jeder ein Treffer (✓) mit Wahrscheinlichkeit $p$ oder daneben (✗). Jedes Blatt zeigt das Produkt entlang seines Pfades; die vier Blätter ergeben zusammen immer 1. „Genau ein Treffer“ besteht aus den zwei orangefarbenen Pfaden.",
             ),
         },
         sim: {
@@ -623,7 +626,10 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
         recap: [
             L("Along a path: multiply.", "Entlang eines Pfades: malnehmen."),
             L("Several paths for one event: add.", "Mehrere Pfade für ein Ereignis: addieren."),
-            L("“At least one” $= 1 -$ “none”.", "„Mindestens einer“ $= 1 -$ „keiner“."),
+            L(
+                '"At least one" is easiest via the complement: $P(\\text{at least one}) = 1 - P(\\text{none})$.',
+                "„Mindestens einer“ geht am leichtesten über das Gegenereignis: $P(\\text{mindestens einer}) = 1 - P(\\text{keiner})$.",
+            ),
         ],
     },
 
@@ -727,8 +733,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                 "Nicht fragen, ob die Reihenfolge zählt. Die PIN 1-2-3 ist anders als 3-2-1 (Reihenfolge zählt); ein Kartenblatt ändert sich nicht, wenn du es sortierst.",
             ),
             L(
-                "Forgetting whether repetition is allowed: a PIN may use a digit twice ($10^4$), a podium cannot hold the same runner twice ($10 \\cdot 9 \\cdot 8$).",
-                "Vergessen, ob Wiederholung erlaubt ist: Eine PIN darf eine Ziffer zweimal haben ($10^4$), auf einem Treppchen steht kein Läufer zweimal ($10 \\cdot 9 \\cdot 8$).",
+                "Forgetting whether repetition is allowed: a four-digit PIN may use a digit twice ($10^4$), a podium cannot hold the same runner twice ($10 \\cdot 9 \\cdot 8$).",
+                "Vergessen, ob Wiederholung erlaubt ist: Eine vierstellige PIN darf eine Ziffer zweimal haben ($10^4$), auf einem Treppchen steht kein Läufer zweimal ($10 \\cdot 9 \\cdot 8$).",
             ),
         ],
         checks: [
@@ -842,8 +848,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                         rect(0, 0, 10 * k, 10 * hit, "coral"),
                         rect(10 * k, 0, 10, 10 * f, "gold"),
                         seg([10 * k, 0], [10 * k, 10], "ink"),
-                        txt([5 * k, -0.7], `${v.k!} %`, "coral"),
-                        txt([5 + 5 * k, -0.7], `${100 - v.k!} %`, "ink"),
+                        txt([5 * k, -0.7], percent(v.k!), "coral"),
+                        txt([5 + 5 * k, -0.7], percent(100 - v.k!), "ink"),
                     ],
                     readouts: [
                         {
@@ -964,8 +970,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                     "5 Würfe, Trefferwahrscheinlichkeit $0.8$. $P$(genau 4 Treffer)?",
                 ),
                 L(
-                    "One path, e.g. TTTTN: $0.8^4 \\cdot 0.2^1 = 0.08192$.",
-                    "Ein Pfad, z. B. TTTTN: $0.8^4 \\cdot 0.2^1 = 0.08192$.",
+                    "One path, e.g. four hits and then a miss: $0.8^4 \\cdot 0.2^1 = 0.08192$.",
+                    "Ein Pfad, z. B. vier Treffer und dann eine Niete: $0.8^4 \\cdot 0.2^1 = 0.08192$.",
                 ),
                 L(
                     "The miss can be in any of 5 places: $\\binom{5}{4} = 5$ paths.",
@@ -1037,8 +1043,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
         sim: {
             kind: "coin",
             caption: L(
-                "The simplest binomial experiment: one coin, $p = 0.5$. Toss it 10 times and you will rarely see exactly 5 heads; toss it 1000 times and the share is very close to one half.",
-                "Das einfachste Binomialexperiment: eine Münze, $p = 0.5$. Wirf sie 10-mal, und du siehst selten genau 5-mal Kopf; wirf sie 1000-mal, und der Anteil liegt sehr nah an einer Hälfte.",
+                "The simplest binomial experiment: one coin, $p = 0.5$. Toss it 10 times and you will usually not see exactly 5 heads; toss it 1000 times and the share is very close to one half.",
+                "Das einfachste Binomialexperiment: eine Münze, $p = 0.5$. Wirf sie 10-mal, und du siehst meistens nicht genau 5-mal Kopf; wirf sie 1000-mal, und der Anteil liegt sehr nah an einer Hälfte.",
             ),
         },
         mistakes: [
@@ -1120,8 +1126,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
         examples: [
             ex(
                 L(
-                    "A raffle: 100 tickets at 2 €. One wins 50 €, ten win 5 €. Worth it?",
-                    "Eine Tombola: 100 Lose zu 2 €. Eines gewinnt 50 €, zehn gewinnen 5 €. Lohnt es sich?",
+                    "A raffle: 100 tickets at 2 €. One wins 50 €, ten win 5 € each. Worth it?",
+                    "Eine Tombola: 100 Lose zu 2 €. Eines gewinnt 50 €, zehn gewinnen je 5 €. Lohnt es sich?",
                 ),
                 L(
                     "Payouts and probabilities: 50 € with $\\frac{1}{100}$, 5 € with $\\frac{10}{100}$, 0 € with $\\frac{89}{100}$.",
@@ -1200,8 +1206,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                                     "Gut für den Spieler. Kein Casino würde das anbieten.",
                                 )
                               : L(
-                                    "Good for the bank: on average the player loses each game.",
-                                    "Gut für die Bank: Im Schnitt verliert der Spieler jedes Spiel.",
+                                    "Good for the bank: on average the player loses money with each game.",
+                                    "Gut für die Bank: Im Schnitt verliert der Spieler bei jedem Spiel Geld.",
                                 ),
                 };
             },
@@ -1227,8 +1233,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
         checks: [
             ask(
                 L(
-                    "You win 10 € with probability $0.2$, otherwise nothing. Which stake makes the game fair?",
-                    "Du gewinnst 10 € mit Wahrscheinlichkeit $0.2$, sonst nichts. Welcher Einsatz macht das Spiel fair?",
+                    "A game pays out 10 € with probability $0.2$, otherwise nothing. Which stake makes the game fair?",
+                    "Bei einem Spiel bekommst du mit Wahrscheinlichkeit $0.2$ eine Auszahlung von 10 €, sonst nichts. Welcher Einsatz macht das Spiel fair?",
                 ),
                 yes(
                     "2 €",

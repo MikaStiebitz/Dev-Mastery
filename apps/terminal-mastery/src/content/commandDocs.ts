@@ -111,7 +111,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "mkdir [-p] DIR...",
         summary: l("create directories", "legt Verzeichnisse an"),
         options: [
-            ["-p", l("create parents as needed, no error if it exists", "legt Eltern mit an, kein Fehler wenn vorhanden")],
+            ["-p", l("create parents as needed, no error if it exists", "legt übergeordnete Verzeichnisse mit an, kein Fehler, wenn vorhanden")],
             ["-v", l("print each created directory", "jedes angelegte Verzeichnis ausgeben")],
         ],
         examples: [["mkdir -p a/b/c", l("a whole path at once", "ganzer Pfad auf einmal")]],
@@ -154,7 +154,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         name: "mv",
         group: "files",
         synopsis: "mv [OPTION]... SOURCE... DEST",
-        summary: l("move or rename files", "verschiebt oder benennt Dateien um"),
+        summary: l("move or rename files", "verschiebt Dateien oder benennt sie um"),
         options: [
             ["-i", l("ask before overwriting", "vor dem Überschreiben nachfragen")],
             ["-n", l("never overwrite", "nie überschreiben")],
@@ -476,7 +476,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         name: "pkill",
         group: "processes",
         synopsis: "pkill [-SIGNAL] PATTERN",
-        summary: l("signal processes by name", "signalisiert Prozesse nach Namen"),
+        summary: l("signal processes by name", "schickt Prozessen anhand ihres Namens ein Signal"),
         options: [],
         examples: [["pkill -f sleep", l("stop every sleep", "alle sleep beenden")]],
     },
@@ -521,7 +521,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "read [-r] [-p PROMPT] NAME...",
         summary: l("read a line into variables", "liest eine Zeile in Variablen"),
         options: [],
-        examples: [["while read -r line; do echo \"> $line\"; done < in.txt", l("loop over a file", "über eine Datei schleifen")]],
+        examples: [["while read -r line; do echo \"> $line\"; done < in.txt", l("loop over a file", "eine Datei Zeile für Zeile durchlaufen")]],
     },
     {
         name: "export",
@@ -529,7 +529,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "export NAME[=VALUE]...",
         summary: l("hand a variable to the programs you start", "gibt eine Variable an gestartete Programme weiter"),
         options: [],
-        examples: [["export GREETING=hello", l("visible to child scripts", "für Kindskripte sichtbar")]],
+        examples: [["export GREETING=hello", l("visible to child scripts", "für gestartete Skripte sichtbar")]],
     },
     {
         name: "alias",
@@ -575,7 +575,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         name: "env",
         group: "system",
         synopsis: "env [NAME=VALUE]... [COMMAND]",
-        summary: l("print the environment, or run with changes", "gibt die Umgebung aus oder startet mit Änderungen"),
+        summary: l("print the environment variables, or run a command with changed values", "gibt die Umgebungsvariablen aus oder startet einen Befehl mit geänderten Werten"),
         options: [],
         examples: [["env | grep PATH", l("find one variable", "eine Variable finden")]],
     },

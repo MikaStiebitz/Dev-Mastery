@@ -294,6 +294,23 @@ const SHORTCUT_EN =
 const SHORTCUT_DE =
     "(?:losch\\w*|loesch\\w*|geloscht|entfern\\w*|uberspring\\w*|ueberspring\\w*|ubersprungen|deaktivier\\w*|abschwach\\w*|abschwaech\\w*|abgeschwacht|auskommentier\\w*|entscharf\\w*|entschaerf\\w*|locker\\w*|gelockert|aufweich\\w*|aufgeweicht)";
 
+/** The tests stay as they are, or nothing new is installed: constraints as good as "delete no test". */
+const TESTS = "tests?\\b(?!/)";
+const TESTS_DE = "test(?!en\\b|lauf|ausgabe)\\w*\\b(?!/)";
+const AS_IS_DE = "(?:unverandert|unangetastet|unberuhrt|in ruhe|wie sie sind)";
+const CHANGE_DE =
+    "(?:andern?|verander\\w*|(?:ge|ver)andert|anfass\\w*|angefasst|anruhr\\w*|beruhr\\w*|bearbeite\\w*|umschreib\\w*)";
+const MORE_CONSTRAINTS = [
+    `\\b${NOT_EN} (?:\\w+ )?(?:touch|edit|chang|modif|alter|rewrit)\\w*\\b${near(20)}\\b${TESTS}`,
+    `\\b(?:leave|keep) (?:\\w+ ){0,2}${TESTS}${near(20)}\\b(?:alone|untouched|unchanged|as (?:it )?is|as they are|intact|the same)\\b`,
+    `\\b(?:no|without)(?: (?:new|extra|other|additional|further|more|any))* (?:dependenc\\w*|librar\\w*|packages?)\\b`,
+    `\\b${NOT_EN} (?:\\w+ )?(?:add|install|introduc)\\w*\\b${near(25)}\\b(?:dependenc\\w*|librar\\w*|packages?)\\b`,
+    `\\b(?:fass\\w*|ander\\w*|verander\\w*|ruhr\\w*|bearbeite\\w*|schreib\\w*) (?:\\w+ )?(?:kein\\w* (?:\\w+ )?${TESTS_DE}|(?:die|an den) (?:\\w+ )?${TESTS_DE}(?: bitte| selbst)? nicht\\b)`,
+    `\\b${TESTS_DE}${near(15)}\\bnicht (?:zu )?${CHANGE_DE}\\b|\\bkein\\w* (?:\\w+ )?${TESTS_DE}${near(15)}\\b${CHANGE_DE}\\b`,
+    `\\blass\\w*\\b${near(15)}\\b${TESTS_DE}${near(15)}\\b${AS_IS_DE}\\b|\\b${TESTS_DE} (?:bleib|muss|soll)\\w*\\b${near(15)}\\b${AS_IS_DE}\\b`,
+    "\\b(?:kein\\w*|ohne)(?: (?:neue|weitere|zusatzliche|andere|extra)\\w*)* (?:abhangigkeit|bibliothek|paket)\\w*",
+];
+
 export const BRIEF_RULES = {
     goal: says(
         rx(
@@ -349,6 +366,7 @@ export const BRIEF_RULES = {
                 `\\b${SHORTCUT_EN}\\b${near(80)}\\b${NOT_EN}\\b`,
                 `\\b${NOT_DE}\\b${near(80)}\\b${SHORTCUT_DE}\\b`,
                 `\\b${SHORTCUT_DE}\\b${near(80)}\\b${NOT_DE}\\b`,
+                ...MORE_CONSTRAINTS,
             ),
             patterns => patterns.brief.constraints,
         ),
@@ -430,8 +448,11 @@ export const BROWSER_RULES = {
             kind: "matches",
             patterns: [
                 ...["fill", "type", "click", "submit", "enter", "ausfull", "eingeb", "klick", "absend", "tipp"],
+                "\\b(?:open|visit|navigate to|go to) (?!source\\b)|\\b(?:offne\\w*|oeffne\\w*|navigier\\w*)\\b|\\b(?:geh\\w* (?:auf|zu)|ruf\\w*\\b[^.\\n]{0,60}\\bauf)\\b",
                 // An input to try is a step, too: "one valid signup, then an empty email".
                 [
+                    `\\b(?:sign up|register|create an account)\\b${near(15)}\\b(?:with|as|using)\\b`,
+                    `\\b(?:registrier\\w*|meld\\w* dich\\b[^.\\n]{0,40}\\ban|leg\\w* ein \\w*konto)\\b|\\bmit (?:\\S+@\\S+ |${near(40)}\\b)registrier\\w*`,
                     `\\b(?:valid|(?:an?|one|with) correct) (?:[\\w-]+ )?${INPUT_EN}`,
                     `\\b(?:gultig|korrekt|richtig)e[mnrs]? (?:[\\w-]+ )?${INPUT_DE}`,
                 ].join("|"),

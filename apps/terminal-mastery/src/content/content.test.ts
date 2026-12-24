@@ -247,6 +247,9 @@ describe("grading beyond the reference solution", () => {
         ["jobs-stop", ["sleep 500& jobs", "kill %1"]],
         ["env-path", ["PATH=$PATH:$HOME/bin", "mytool"]],
         ["env-path", ["export PATH=$PATH:$HOME/bin && mytool"]],
+        ["echo-redirect", ['echo -n "Hello, Shell!" > hello.txt']],
+        ["append", ['echo -n "4. Relax" >> todo.txt']],
+        ["command-substitution", ['echo "There are $(find . -type f | wc -l) files here"']],
     ])("%s accepts %j", (id, lines) => {
         expect(solves(id, lines)).toBe(true);
     });
@@ -268,6 +271,10 @@ describe("grading beyond the reference solution", () => {
         ["kill-pid", ["kill 2305 2503"]],
         ["ex-p-kill", ["kill 3101 3202"]],
         ["uniq-count", ["uniq -c fruit.txt"]],
+        ["echo-redirect", ['echo "Hello Shell" > hello.txt']],
+        ["append", ['echo "4. Relax" > todo.txt']],
+        ["append", ['echo "4. relax" >> todo.txt']],
+        ["append", ['echo "4. Relax" >> todo.txt; echo "5. Sleep" >> todo.txt']],
     ])("%s rejects %j", (id, lines) => {
         expect(solves(id, lines)).toBe(false);
     });
@@ -275,6 +282,13 @@ describe("grading beyond the reference solution", () => {
     it("a script cannot pass the exam by printing a fixed number", () => {
         expect(scriptVerdict("ex-p-count", "#!/bin/bash\necho 2\n").ok).toBe(false);
         expect(scriptVerdict("ex-p-count", '#!/bin/bash\ngrep "$1" "$2" | wc -l\n').ok).toBe(true);
+    });
+
+    it("a script cannot pass by printing the example of the task", () => {
+        const need = (line: string) => `#!/bin/bash\nif [ $# -eq 0 ]; then echo "usage: need.sh NAME"; exit 1; fi\necho "${line}"\n`;
+        expect(scriptVerdict("script-exit-status", need("ok Ana")).ok).toBe(false);
+        expect(scriptVerdict("script-exit-status", need("ok NAME")).ok).toBe(false);
+        expect(scriptVerdict("script-exit-status", need("ok $1")).ok).toBe(true);
     });
 
     it("a script has to do the work, not only print the result", () => {
@@ -316,6 +330,8 @@ describe("grading beyond the reference solution", () => {
             return noteFor(level(id), session, result)?.say.en;
         };
         expect(noteAfter("append", ['echo "4. Relax" > todo.txt'])).toContain("overwrites");
+        expect(noteAfter("append", ['echo "4. relax" >> todo.txt'])).toContain("must be exactly");
+        expect(noteAfter("append", ['echo -n "4. relax" >> todo.txt'])).toContain("must be exactly");
         expect(noteAfter("chmod-symbolic", ["chmod +x deploy.sh"])).toContain("group or others");
         expect(noteAfter("count-lines", ["wc -l server.log"])).toContain("file name");
         expect(noteAfter("find-delete", ["find work -delete -name '*.tmp'"])).toContain("left to right");

@@ -66,6 +66,15 @@ describe("a request typed on a Persian or Hindi keyboard", () => {
     it("takes them in the parameter rows too", () => {
         expect(withPairs(draft({}), [["min_rating", "۴٫۴"]]).url).toBe("/books?min_rating=4.4");
     });
+
+    it("keeps the caret in place when a parameter is corrected", async () => {
+        await show("en");
+        fireEvent.change(address(), { target: { value: "/books?per_page=134" } });
+        const field = screen.getByLabelText<HTMLInputElement>("Value 1");
+        fireEvent.change(field, { target: { value: "1۲34", selectionStart: 2, selectionEnd: 2 } });
+        expect([field.value, field.selectionStart]).toEqual(["1234", 2]);
+        expect(address()).toHaveValue("/books?per_page=1234");
+    });
 });
 
 describe("the clock", () => {

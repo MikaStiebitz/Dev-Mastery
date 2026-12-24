@@ -175,8 +175,8 @@ export const BEGINNER: readonly Level[] = [
             "Liste alle Einträge inklusive der versteckten mit `ls -a` auf.",
         ),
         concept: loc(
-            "Names that start with a dot are hidden. Options change what a command does: `ls -a` means “all”. Options start with `-`.",
-            "Namen mit einem Punkt am Anfang sind versteckt. Optionen ändern das Verhalten eines Befehls: `ls -a` heißt „all“. Optionen beginnen mit `-`.",
+            "Names that start with a dot are hidden. Options change what a command does: the `-a` in `ls -a` means “all”. Options start with `-`.",
+            "Namen mit einem Punkt am Anfang sind versteckt. Optionen ändern das Verhalten eines Befehls: Das `-a` in `ls -a` heißt „all“. Optionen beginnen mit `-`.",
         ),
         fs: HOME,
         goal: { kind: "output", solution: "ls -a", alternatives: ["ls -1a", "ls -la", "ls -A", "ls -lA", "ls -lah", "ls -aF"] },
@@ -263,7 +263,7 @@ export const BEGINNER: readonly Level[] = [
         ),
         concept: loc(
             "Without `-p`, `mkdir` refuses when the parent is missing. With `-p` (parents) it builds the chain.",
-            "Ohne `-p` verweigert `mkdir`, wenn der Elternordner fehlt. Mit `-p` (parents) baut es die ganze Kette.",
+            "Ohne `-p` weigert sich `mkdir`, wenn der Elternordner fehlt. Mit `-p` (parents) baut es die ganze Kette.",
         ),
         fs: HOME,
         goal: { kind: "state", check: s => isDir(s, "work/2026/reports"), solution: ["mkdir -p work/2026/reports"] },
@@ -400,7 +400,7 @@ export const BEGINNER: readonly Level[] = [
         task: loc("Delete `build` and everything in it, but nothing else.", "Lösche `build` samt Inhalt, aber sonst nichts."),
         concept: loc(
             "`rm` refuses folders. `rm -r` (recursive) deletes the folder and everything inside. `rmdir` only removes empty folders.",
-            "`rm` verweigert Ordner. `rm -r` (rekursiv) löscht den Ordner und alles darin. `rmdir` entfernt nur leere Ordner.",
+            "`rm` weigert sich, Ordner zu löschen. `rm -r` (rekursiv) löscht den Ordner und alles darin. `rmdir` entfernt nur leere Ordner.",
         ),
         fs: { ...HOME, "build/out.js": "js\n", "build/maps/out.map": "map\n", "src/app.js": "js\n" },
         goal: {
@@ -434,7 +434,7 @@ export const BEGINNER: readonly Level[] = [
         ),
         task: loc(
             "Create `hello.txt` containing exactly `Hello, Shell!` using `echo` and `>`.",
-            "Erzeuge `hello.txt` mit genau `Hello, Shell!` mit `echo` und `>`.",
+            "Erzeuge mit `echo` und `>` die Datei `hello.txt`, die genau `Hello, Shell!` enthält.",
         ),
         concept: loc(
             "`echo TEXT` prints text. `>` redirects what a command prints into a file (and replaces the file). Quotes keep text together.",
@@ -443,7 +443,8 @@ export const BEGINNER: readonly Level[] = [
         fs: HOME,
         goal: {
             kind: "state",
-            check: s => text(s, "hello.txt") === "Hello, Shell!\n",
+            // The line break at the end may be missing, as after `echo -n`.
+            check: s => /^Hello, Shell!\n?$/.test(text(s, "hello.txt") ?? ""),
             solution: ['echo "Hello, Shell!" > hello.txt'],
         },
         mustUse: ["echo"],
@@ -467,7 +468,7 @@ export const BEGINNER: readonly Level[] = [
         title: loc("Add a line", "Eine Zeile anhängen"),
         story: loc(
             "`todo.txt` needs one more item without losing the old ones.",
-            "In `todo.txt` fehlt ein Punkt, ohne dass die alten verloren gehen.",
+            "`todo.txt` braucht noch einen Punkt, ohne dass die alten verloren gehen.",
         ),
         task: loc(
             "Add the line `4. Relax` to the end of `todo.txt`.",
@@ -480,7 +481,8 @@ export const BEGINNER: readonly Level[] = [
         fs: HOME,
         goal: {
             kind: "state",
-            check: s => text(s, "todo.txt") === "1. Learn the shell\n2. Write a script\n3. Celebrate\n4. Relax\n",
+            // The line break at the end may be missing, as after `echo -n` or in the editor.
+            check: s => /^1\. Learn the shell\n2\. Write a script\n3\. Celebrate\n4\. Relax\n?$/.test(text(s, "todo.txt") ?? ""),
             solution: ['echo "4. Relax" >> todo.txt'],
         },
         notes: [
@@ -492,10 +494,10 @@ export const BEGINNER: readonly Level[] = [
                 ),
             },
             {
-                when: s => (text(s, "todo.txt") ?? "").split("\n").length > 4,
+                when: s => text(s, "todo.txt") !== HOME["todo.txt"],
                 say: loc(
-                    "A line was added, but it is not exactly `4. Relax` as the only new line. Press “Reset the folder” and try again.",
-                    "Eine Zeile wurde angehängt, aber es ist nicht genau `4. Relax` als einzige neue Zeile. Drücke „Ordner zurücksetzen“ und versuche es noch einmal.",
+                    "Something was added, but the only new line must be exactly `4. Relax`. Press “Reset the folder” and try again.",
+                    "Es wurde etwas angehängt, aber die einzige neue Zeile muss genau `4. Relax` sein. Drücke „Ordner zurücksetzen“ und versuche es noch einmal.",
                 ),
             },
         ],
@@ -504,7 +506,7 @@ export const BEGINNER: readonly Level[] = [
     {
         id: "head-tail",
         kind: "challenge",
-        title: loc("Just the beginning", "Nur der Anfang"),
+        title: loc("Just the end", "Nur das Ende"),
         story: loc(
             "`server.log` keeps growing. You only care about the newest lines at the end.",
             "`server.log` wird immer länger. Dich interessieren nur die neuesten Zeilen am Ende.",
@@ -539,8 +541,8 @@ export const BEGINNER: readonly Level[] = [
             "Gib nur die Anzahl der Zeilen in `server.log` mit `wc` aus.",
         ),
         concept: loc(
-            "`wc` (word count) counts. `-l` counts lines. With a file name it prints the name too; read from a pipe or `<` to get the bare number.",
-            "`wc` (word count) zählt. `-l` zählt Zeilen. Mit Dateiname gibt es auch den Namen aus; lies aus einer Pipe oder per `<`, um nur die Zahl zu bekommen.",
+            "`wc` (word count) counts lines, words and bytes. `-l` counts only the lines. With a file name it prints the name too; read from a pipe or `<` to get the bare number.",
+            "`wc` (word count) zählt Zeilen, Wörter und Bytes. `-l` zählt nur die Zeilen. Mit Dateiname gibt es auch den Namen aus; lies aus einer Pipe oder per `<`, um nur die Zahl zu bekommen.",
         ),
         fs: {
             ...HOME,
@@ -581,7 +583,7 @@ export const BEGINNER: readonly Level[] = [
         ),
         concept: loc(
             "`*` stands for “anything”. `*.log` expands to every name ending in `.log` before the command runs. `?` matches exactly one character.",
-            "`*` steht für „irgendetwas“. `*.log` wird vor dem Ausführen zu allen Namen auf `.log`. `?` passt auf genau ein Zeichen.",
+            "`*` steht für „irgendetwas“. `*.log` wird vor dem Ausführen durch alle Namen ersetzt, die auf `.log` enden. `?` passt auf genau ein Zeichen.",
         ),
         fs: {
             "a.log": "1\n",
@@ -689,7 +691,7 @@ export const BEGINNER: readonly Level[] = [
                 prompt: loc("Which command deletes a folder with its content?", "Welcher Befehl löscht einen Ordner samt Inhalt?"),
                 choices: [loc("`rm folder`", "`rm folder`"), loc("`rm -r folder`", "`rm -r folder`"), loc("`rmdir folder`", "`rmdir folder`")],
                 answer: 1,
-                explain: loc("`rmdir` only handles empty folders; `rm` alone refuses directories.", "`rmdir` schafft nur leere Ordner; `rm` allein verweigert Verzeichnisse."),
+                explain: loc("`rmdir` only handles empty folders; `rm` alone refuses directories.", "`rmdir` löscht nur leere Ordner; `rm` allein weigert sich, Ordner zu löschen."),
             },
             {
                 prompt: loc("What is the difference between `>` and `>>`?", "Was ist der Unterschied zwischen `>` und `>>`?"),

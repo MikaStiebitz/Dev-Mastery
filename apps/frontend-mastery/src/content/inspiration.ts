@@ -167,7 +167,7 @@ export const LINKS: readonly LinkEntry[] = [
         kind: "headless",
         blurb: {
             en: "Adobe's hooks and components with some of the most thorough accessibility and i18n work around.",
-            de: "Adobes Hooks und Komponenten mit eine der gründlichsten Umsetzungen von Barrierefreiheit und i18n.",
+            de: "Adobes Hooks und Komponenten mit einer der gründlichsten Umsetzungen von Barrierefreiheit und i18n.",
         },
     },
     {

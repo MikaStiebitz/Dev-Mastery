@@ -47,7 +47,7 @@ export const DOCS: readonly EndpointDoc[] = [
             { name: "genre", in: "query", text: L("scifi, fantasy, mystery, classic or history", "scifi, fantasy, mystery, classic oder history") },
             { name: "author_id", in: "query", text: L("Only books by this author", "Nur Bücher dieses Autors") },
             { name: "year", in: "query", text: L("Published in exactly this year", "Genau in diesem Jahr erschienen") },
-            { name: "min_year / max_year", in: "query", text: L("Published from / until this year", "Erschienen ab / bis zu diesem Jahr") },
+            { name: "min_year / max_year", in: "query", text: L("Published from / until this year (the year itself counts)", "Erschienen ab / bis zu diesem Jahr (das Jahr selbst zählt mit)") },
             { name: "min_rating", in: "query", text: L("Rated at least this high (0 to 5)", "Mindestens so gut bewertet (0 bis 5)") },
             { name: "q", in: "query", text: L("The title contains this text", "Der Titel enthält diesen Text") },
             { name: "available", in: "query", text: L("true: a copy is on the shelf", "true: ein Exemplar steht im Regal") },
@@ -71,7 +71,7 @@ export const DOCS: readonly EndpointDoc[] = [
         params: [
             { name: "id", in: "path", text: L("The book's id", "Die ID des Buchs"), required: true },
             { name: "expand", in: "query", text: L("author: include the author", "author: den Autor mitliefern") },
-            { name: "If-None-Match", in: "header", text: L("An ETag you already have: unchanged means 304", "Ein ETag, den du schon hast: unverändert heißt 304") },
+            { name: "If-None-Match", in: "header", text: L("An ETag you already have: unchanged means 304", "Ein ETag, das du schon hast: unverändert heißt 304") },
         ],
         statuses: [
             [200, L("The book, with an ETag header", "Das Buch, mit ETag-Header")],

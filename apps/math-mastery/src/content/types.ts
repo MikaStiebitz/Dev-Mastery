@@ -209,8 +209,8 @@ export interface ChoiceTask extends TaskBase {
 export type NumberForm = "literal" | "integer" | "fraction" | "decimal" | "exact" | "any";
 
 export interface NumberField {
-    /** Shown before the field: "x =", "$a_1$ =". Inline math allowed. */
-    label?: string;
+    /** Shown before the field: "x =", "$a_1$ =". Inline math allowed; a word is a text of its own. */
+    label?: Text;
     /** The value, as a number or an exact expression ("sqrt(2)/2"). */
     answer: number | string;
     form?: NumberForm;

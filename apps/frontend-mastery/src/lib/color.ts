@@ -1,10 +1,10 @@
-import { latinDigits } from "@mastery/i18n/numbers";
+import { latinDigits, slashAsPoint } from "@mastery/i18n/numbers";
 
 /** Small colour and type maths for the rules page's tools. Pure, so it is unit-tested. */
 
-/** A size in px as it was typed: any digits, "." or "," as the decimal sign. NaN when it is no number. */
+/** A size in px as it was typed: any digits, "." or "," as the decimal sign, or the slash of "۲/۵". NaN when it is no number. */
 export function parseSize(input: string): number {
-    const text = latinDigits(input).trim().replace(",", ".");
+    const text = latinDigits(slashAsPoint(input)).trim().replace(",", ".");
     return /^(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : Number.NaN;
 }
 

@@ -429,7 +429,7 @@ export const BEGINNER: CourseContent = {
                     head: [l("Feature", "Merkmal", "table heading: what TCP and UDP are compared by"), same("TCP"), same("UDP")],
                     rows: [
                         [l("Connection", "Verbindung"), l("Three-way handshake first (SYN, SYN-ACK, ACK)", "Erst Drei-Wege-Handshake (SYN, SYN-ACK, ACK)"), l("None, just send", "Keine, einfach senden")],
-                        [l("Reliability", "Zuverlässigkeit"), l("Acknowledges and resends lost data, keeps order", "Bestätigt und wiederholt Verlorenes, hält die Reihenfolge"), l("Lost is lost", "Verloren ist verloren")],
+                        [l("Reliability", "Zuverlässigkeit"), l("Acknowledges data, resends what is lost, keeps order", "Bestätigt Daten, wiederholt Verlorenes, hält die Reihenfolge"), l("Lost is lost", "Verloren ist verloren")],
                         [l("Used for", "Genutzt für"), l("Web, SSH, mail, file transfer", "Web, SSH, Mail, Dateiübertragung"), l("DNS, DHCP, voice, video, games", "DNS, DHCP, Sprache, Video, Spiele")],
                     ],
                 },
@@ -442,7 +442,7 @@ export const BEGINNER: CourseContent = {
                         [same("23"), same("Telnet (TCP)"), l("Remote login in plain text: avoid", "Fernzugriff im Klartext: vermeiden")],
                         [same("53"), same("DNS (UDP/TCP)"), l("Names to addresses", "Namen zu Adressen")],
                         [same("67/68"), same("DHCP (UDP)"), l("Automatic addresses", "Automatische Adressen")],
-                        [same("80 / 443"), same("HTTP / HTTPS (TCP)"), l("Web, with and without TLS", "Web, ohne und mit TLS")],
+                        [same("80 / 443"), same("HTTP / HTTPS (TCP)"), l("Web, without and with TLS", "Web, ohne und mit TLS")],
                     ],
                 },
                 {
@@ -917,7 +917,7 @@ export const BEGINNER: CourseContent = {
         q("e-icmp", l("Which protocol does ping use?", "Welches Protokoll nutzt ping?"), same("ICMP"), [same("TCP"), same("UDP"), same("ARP")], l("ICMP echo request and echo reply.", "ICMP Echo Request und Echo Reply.")),
         q("e-enable", l("Which command leads from `R1>` to `R1#`?", "Welcher Befehl führt von `R1>` zu `R1#`?"), same("enable"), [same("configure terminal"), same("login"), same("exit")], l("`enable` enters privileged EXEC mode.", "`enable` wechselt in den privilegierten EXEC-Modus.")),
         q("e-noshut", l("A router port shows `administratively down`. What fixes it?", "Ein Router-Port zeigt `administratively down`. Was hilft?"), l("`no shutdown` on the interface", "`no shutdown` auf dem Interface"), [l("A new cable", "Ein neues Kabel"), same("write memory"), l("`enable secret`", "`enable secret`")], l("Administratively down means it was switched off in the config.", "Administratively down heißt, er wurde in der Konfiguration abgeschaltet.")),
-        q("e-secret", l("Why is `enable secret` better than `enable password`?", "Warum ist `enable secret` besser als `enable password`?"), l("It is stored as a hash, not as plain text", "Es wird als Hash gespeichert, nicht im Klartext"), [l("It is longer", "Es ist länger"), l("It also protects the console", "Es schützt auch die Konsole"), l("It works without `login`", "Es funktioniert ohne `login`")], l("A hash cannot simply be read back from the config.", "Ein Hash lässt sich nicht einfach aus der Konfiguration zurücklesen.")),
+        q("e-secret", l("Why is `enable secret` better than `enable password`?", "Warum ist `enable secret` besser als `enable password`?"), l("It is stored as a hash, not as plain text", "Es wird als Hash gespeichert, nicht im Klartext"), [l("It is longer", "Es ist länger"), l("It also protects the console", "Es schützt auch die Konsole"), l("It also hides the other passwords in the config", "Es verschleiert auch die übrigen Passwörter in der Konfiguration")], l("A hash cannot simply be read back from the config.", "Ein Hash lässt sich nicht einfach aus der Konfiguration zurücklesen.")),
         q("e-tracert", l("Which tool shows each router on the way to a destination?", "Welches Werkzeug zeigt jeden Router auf dem Weg zu einem Ziel?"), same("tracert"), [same("ipconfig"), same("arp -a"), same("nslookup")], l("Traceroute sends packets with rising TTL; each router that drops one reports back.", "Traceroute schickt Pakete mit steigender TTL; jeder Router, der eins verwirft, meldet sich.")),
     ],
 };

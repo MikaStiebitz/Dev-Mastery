@@ -530,8 +530,8 @@ export const FUNCTIONS: readonly Level[] = [
                     explain:
                         d === 0
                             ? L(
-                                  m`$S(0 \\mid ${e})$: the bracket is just $x$.`,
-                                  m`$S(0 \\mid ${e})$: Die Klammer ist einfach $x$.`,
+                                  m`$S(0 \\mid ${e})$: nothing is added to $x$ before squaring, so $d = 0$.`,
+                                  m`$S(0 \\mid ${e})$: Vor dem Quadrieren kommt nichts zu $x$ dazu, also ist $d = 0$.`,
                               )
                             : L(
                                   m`$S(${d} \\mid ${e})$: the bracket vanishes at $x = ${d}$.`,
@@ -855,7 +855,7 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`What degree has the polynomial $${k === 1 ? "" : k === -1 ? "-" : k}${power(a)}(${power(b)} + 1)(x - 2)$?`,
+                        m`What degree does the polynomial $${k === 1 ? "" : k === -1 ? "-" : k}${power(a)}(${power(b)} + 1)(x - 2)$ have?`,
                         m`Welchen Grad hat das Polynom $${k === 1 ? "" : k === -1 ? "-" : k}${power(a)}(${power(b)} + 1)(x - 2)$?`,
                     ),
                     fields: [{ answer: a + b + 1, form: "integer" }],
@@ -938,8 +938,8 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`${capital} € earn $${num(p)}$ % interest per year. How much is it after ${years} years? (to the cent)`,
-                        m`${capital} € werden mit $${num(p)}$ % pro Jahr verzinst. Wie viel ist es nach ${years} Jahren? (auf den Cent)`,
+                        m`${capital} € earn $${num(p)}$ % compound interest per year. How much is it after ${years} years? (to the cent)`,
+                        m`${capital} € werden mit $${num(p)}$ % pro Jahr verzinst (mit Zinseszins). Wie viel ist es nach ${years} Jahren? (auf den Cent)`,
                     ),
                     fields: [{ answer: round(value, 2), tol: 0.011, unit: "€" }],
                     explain: L(
@@ -1183,8 +1183,8 @@ export const FUNCTIONS: readonly Level[] = [
                 return {
                     kind: "graph",
                     prompt: L(
-                        m`Shift the normal parabola so it becomes $f(x) = ${shifted(c)} ${signed(d)}$.`,
-                        m`Verschiebe die Normalparabel so, dass $f(x) = ${shifted(c)} ${signed(d)}$ entsteht.`,
+                        m`Shift the standard parabola $y = x^2$ so that it becomes $f(x) = ${shifted(c)} ${signed(d)}$.`,
+                        m`Verschiebe die Normalparabel $y = x^2$ so, dass $f(x) = ${shifted(c)} ${signed(d)}$ entsteht.`,
                     ),
                     expr: "(x - c)^2 + d",
                     sliders: [

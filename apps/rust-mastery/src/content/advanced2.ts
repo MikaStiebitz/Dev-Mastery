@@ -252,8 +252,8 @@ error[E0599]: no method named §to_vec§ found for struct §Filter<I, P>§ in th
                             "Die Closure darf nicht mehr zweimal aufgerufen werden",
                         ),
                         why: L(
-                            "Calling is decided by what the body does with the captured values, not by `move`.",
-                            "Ob man sie wiederholt aufrufen kann, hängt davon ab, was der Rumpf mit den Werten tut, nicht von `move`.",
+                            "Whether it can be called again depends on what the body does with the captured values, not on `move`.",
+                            "Ob man sie noch einmal aufrufen kann, hängt davon ab, was der Rumpf mit den eingefangenen Werten tut, nicht von `move`.",
                         ),
                     },
                     {
@@ -405,8 +405,8 @@ error[E0277]: §?§ couldn't convert the error to §String§
                 id: "t3",
                 kind: "fix",
                 prompt: L(
-                    "Replace line 4 so `read_len` reports the error instead of crashing.",
-                    "Ersetze Zeile 4, sodass `read_len` den Fehler meldet, statt abzustürzen.",
+                    "Replace line 4 so the program compiles and `read_len` returns the error to its caller.",
+                    "Ersetze Zeile 4, sodass das Programm kompiliert und `read_len` den Fehler an den Aufrufer zurückgibt.",
                 ),
                 code: code(r`
 use std::fs;
@@ -570,8 +570,8 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "Code is organised in **modules** (`mod shop { … }` or a file `shop.rs`). Everything is **private by default**: only `pub` items are visible outside their module. `use` brings a path into scope (`use std::collections::HashMap;`). Tests live next to the code in a `#[cfg(test)] mod tests` with `#[test]` functions; `cargo test` compiles and runs them, and `assert_eq!(left, right)` fails a test with both values shown.",
-                    "Code ist in **Modulen** organisiert (`mod shop { … }` oder eine Datei `shop.rs`). Alles ist **standardmäßig privat**: Nur `pub`-Elemente sind außerhalb ihres Moduls sichtbar. `use` holt einen Pfad in den Gültigkeitsbereich (`use std::collections::HashMap;`). Tests stehen neben dem Code in einem `#[cfg(test)] mod tests` mit `#[test]`-Funktionen; `cargo test` kompiliert und startet sie, und `assert_eq!(links, rechts)` lässt einen Test mit beiden Werten scheitern.",
+                    "Code is organised in **modules** (`mod shop { … }` or a file `shop.rs`). Everything is **private by default**: only `pub` items are visible outside their module. `use` brings a path into scope (`use std::collections::HashMap;`). Tests live next to the code in a `#[cfg(test)] mod tests` with `#[test]` functions; `cargo test` compiles and runs them, and `assert_eq!(left, right)` fails the test when the two differ, showing both values.",
+                    "Code ist in **Modulen** organisiert (`mod shop { … }` oder eine Datei `shop.rs`). Alles ist **standardmäßig privat**: Nur `pub`-Elemente sind außerhalb ihres Moduls sichtbar. `use` holt einen Pfad in den Gültigkeitsbereich (`use std::collections::HashMap;`). Tests stehen neben dem Code in einem `#[cfg(test)] mod tests` mit `#[test]`-Funktionen; `cargo test` kompiliert und startet sie, und `assert_eq!(links, rechts)` lässt den Test scheitern, wenn die beiden sich unterscheiden, und zeigt dann beide Werte.",
                 ),
             },
             {

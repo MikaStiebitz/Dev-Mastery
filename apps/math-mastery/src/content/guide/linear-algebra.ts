@@ -291,8 +291,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
 
     "cross-product": {
         idea: L(
-            "Two vectors in space that do not point the same way span a flat sheet, a parallelogram. Two natural questions: how **large** is the sheet, and which direction sticks **straight out** of it? The cross product answers both at once. Its result is a new vector, perpendicular to both, whose length is the area. That is how computer graphics finds the direction a surface faces, and how physics describes torque.",
-            "Zwei Vektoren im Raum, die nicht in dieselbe Richtung zeigen, spannen ein flaches Blatt auf, ein Parallelogramm. Zwei naheliegende Fragen: Wie **groß** ist das Blatt, und welche Richtung steht **senkrecht** darauf? Das Kreuzprodukt beantwortet beide zugleich. Sein Ergebnis ist ein neuer Vektor, senkrecht zu beiden, dessen Länge der Flächeninhalt ist. So findet die Computergrafik die Richtung, in die eine Fläche zeigt, und so beschreibt die Physik das Drehmoment.",
+            "Two vectors in space that are not parallel span a flat sheet, a parallelogram. Two natural questions: how **large** is the sheet, and which direction sticks **straight out** of it? The cross product answers both at once. Its result is a new vector, perpendicular to both, whose length is the area. That is how computer graphics finds the direction a surface faces, and how physics describes torque.",
+            "Zwei Vektoren im Raum, die nicht parallel sind, spannen ein flaches Blatt auf, ein Parallelogramm. Zwei naheliegende Fragen: Wie **groß** ist das Blatt, und welche Richtung steht **senkrecht** darauf? Das Kreuzprodukt beantwortet beide zugleich. Sein Ergebnis ist ein neuer Vektor, senkrecht zu beiden, dessen Länge der Flächeninhalt ist. So findet die Computergrafik die Richtung, in die eine Fläche zeigt, und so beschreibt die Physik das Drehmoment.",
         ),
         examples: [
             ex(
@@ -439,8 +439,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
 
     "lines-planes": {
         idea: L(
-            "How do you describe a straight flight path in space? Give a starting point and a direction, and let a parameter $t$ run like a clock: at $t = 0$ you are at the start, at $t = 1$ one step along, at $t = -2$ two steps behind. Every point of the line belongs to exactly one $t$. A plane works differently: the easiest way to pin down a flat surface is to say which direction is **perpendicular** to it. All points whose connection to a fixed point is at right angles to that normal lie in the plane.",
-            "Wie beschreibst du eine gerade Flugbahn im Raum? Gib einen Startpunkt und eine Richtung an und lass einen Parameter $t$ wie eine Uhr laufen: Bei $t = 0$ bist du am Start, bei $t = 1$ einen Schritt weiter, bei $t = -2$ zwei Schritte dahinter. Jeder Punkt der Geraden gehört zu genau einem $t$. Eine Ebene funktioniert anders: Am einfachsten legst du eine flache Fläche fest, indem du sagst, welche Richtung **senkrecht** auf ihr steht. Alle Punkte, deren Verbindung zu einem festen Punkt im rechten Winkel zu dieser Normalen steht, liegen in der Ebene.",
+            "How do you describe a straight flight path in space? Give a starting point and a direction, and let a parameter $t$ run like a clock: at $t = 0$ you are at the start, at $t = 1$ one step along, at $t = -2$ two steps behind. Every point of the line belongs to exactly one $t$. A plane works differently: the easiest way to pin down a flat surface is to say which direction is **perpendicular** to it. All points whose connection to a fixed point of the plane is at right angles to that normal lie in the plane.",
+            "Wie beschreibst du eine gerade Flugbahn im Raum? Gib einen Startpunkt und eine Richtung an und lass einen Parameter $t$ wie eine Uhr laufen: Bei $t = 0$ bist du am Start, bei $t = 1$ einen Schritt weiter, bei $t = -2$ zwei Schritte dahinter. Jeder Punkt der Geraden gehört zu genau einem $t$. Eine Ebene funktioniert anders: Am einfachsten legst du eine flache Fläche fest, indem du sagst, welche Richtung **senkrecht** auf ihr steht. Alle Punkte, deren Verbindung zu einem festen Punkt der Ebene im rechten Winkel zu dieser Normalen steht, liegen in der Ebene.",
         ),
         examples: [
             ex(
@@ -930,8 +930,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                               )
                             : det < 0
                               ? L(
-                                    "Negative: the two columns have changed their order of rotation, the figure is mirrored.",
-                                    "Negativ: Die beiden Spalten haben ihren Drehsinn getauscht, die Figur ist gespiegelt.",
+                                    "Negative: from the first column to the second it now goes clockwise, the figure is mirrored.",
+                                    "Negativ: Von der ersten zur zweiten Spalte geht es jetzt im Uhrzeigersinn, die Figur ist gespiegelt.",
                                 )
                               : L(
                                     "The unit square (outlined) of area 1 becomes a parallelogram with this area.",
@@ -940,8 +940,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "The two arrows are the columns of the matrix: the images of the unit vectors. The parallelogram is the image of the unit square, and its area is the determinant. Drag one arrow onto the line of the other.",
-                "Die beiden Pfeile sind die Spalten der Matrix: die Bilder der Einheitsvektoren. Das Parallelogramm ist das Bild des Einheitsquadrats, und seine Fläche ist die Determinante. Zieh einen Pfeil auf die Gerade des anderen.",
+                "The two arrows are the columns of the matrix: the images of the unit vectors. The parallelogram is the image of the unit square, and its area is the absolute value of the determinant. Drag one arrow onto the line of the other.",
+                "Die beiden Pfeile sind die Spalten der Matrix: die Bilder der Einheitsvektoren. Das Parallelogramm ist das Bild des Einheitsquadrats, und seine Fläche ist der Betrag der Determinante. Zieh einen Pfeil auf die Gerade des anderen.",
             ),
         },
         mistakes: [
@@ -950,8 +950,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                 "Addieren statt subtrahieren: $\\det = ad - bc$, Hauptdiagonale **minus** die andere.",
             ),
             L(
-                "$\\det(2A) = 2\\det A$. For an $n \\times n$ matrix every row is doubled, so the factor is $2^n$.",
-                "$\\det(2A) = 2\\det A$. Bei einer $n \\times n$-Matrix wird jede Zeile verdoppelt, der Faktor ist also $2^n$.",
+                "Assuming that $\\det(2A) = 2\\det A$. For an $n \\times n$ matrix every row is doubled, so the factor is $2^n$.",
+                "Annehmen, dass $\\det(2A) = 2\\det A$ gilt. Bei einer $n \\times n$-Matrix wird jede Zeile verdoppelt, der Faktor ist also $2^n$.",
             ),
             L(
                 "Using Sarrus for $4 \\times 4$ matrices. It only works for $3 \\times 3$; beyond that expand along a row or use Gauss.",
@@ -1097,8 +1097,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                 "In der $2 \\times 2$-Formel das Teilen durch die Determinante vergessen.",
             ),
             L(
-                "$(AB)^{-1} = A^{-1}B^{-1}$. The order reverses: $(AB)^{-1} = B^{-1}A^{-1}$, like taking off shoes before socks.",
-                "$(AB)^{-1} = A^{-1}B^{-1}$. Die Reihenfolge dreht sich um: $(AB)^{-1} = B^{-1}A^{-1}$, wie Schuhe vor den Socken ausziehen.",
+                "Assuming that $(AB)^{-1} = A^{-1}B^{-1}$. The order reverses: $(AB)^{-1} = B^{-1}A^{-1}$, like taking off shoes before socks.",
+                "Annehmen, dass $(AB)^{-1} = A^{-1}B^{-1}$ gilt. Die Reihenfolge dreht sich um: $(AB)^{-1} = B^{-1}A^{-1}$, wie Schuhe vor den Socken ausziehen.",
             ),
         ],
         checks: [
@@ -1107,8 +1107,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                 yes(
                     "$\\det A \\ne 0$",
                     L(
-                        "Then nothing was squashed flat and every image has exactly one origin.",
-                        "Dann wurde nichts plattgedrückt, und jedes Bild hat genau einen Ursprung.",
+                        "Then nothing was squashed flat and every image comes from exactly one point.",
+                        "Dann wurde nichts plattgedrückt, und jeder Bildpunkt kommt von genau einem Punkt.",
                     ),
                 ),
                 no(
@@ -1316,8 +1316,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
 
     eigenvalues: {
         idea: L(
-            "A matrix usually turns and stretches every arrow, and it all looks like chaos. But many matrices have a few special directions in which it does nothing but stretch: an arrow pointing there keeps its direction and only becomes longer, shorter or reversed. These are the **eigenvectors**, and the stretch factor is the **eigenvalue**. Seen along these directions, the matrix is suddenly simple. That is why they are behind search engines, vibrations of bridges and the long-term behaviour of populations.",
-            "Eine Matrix dreht und streckt normalerweise jeden Pfeil, und das Ganze sieht nach Chaos aus. Aber viele Matrizen haben ein paar besondere Richtungen, in denen sie nichts tut außer strecken: Ein Pfeil, der dorthin zeigt, behält seine Richtung und wird nur länger, kürzer oder umgekehrt. Das sind die **Eigenvektoren**, und der Streckfaktor ist der **Eigenwert**. Entlang dieser Richtungen betrachtet ist die Matrix plötzlich einfach. Deshalb stecken sie hinter Suchmaschinen, Brückenschwingungen und dem Langzeitverhalten von Populationen.",
+            "A matrix usually turns and stretches every arrow, and it all looks like chaos. But many matrices have a few special directions in which it does nothing but stretch: an arrow pointing there stays on its own line and only becomes longer, shorter or reversed. These are the **eigenvectors**, and the stretch factor is the **eigenvalue**. Seen along these directions, the matrix is suddenly simple. That is why they are behind search engines, vibrations of bridges and the long-term behaviour of populations.",
+            "Eine Matrix dreht und streckt normalerweise jeden Pfeil, und das Ganze sieht nach Chaos aus. Aber viele Matrizen haben ein paar besondere Richtungen, in denen sie nichts tut außer strecken: Ein Pfeil, der dorthin zeigt, bleibt auf seiner Geraden und wird nur länger, kürzer oder umgedreht. Das sind die **Eigenvektoren**, und der Streckfaktor ist der **Eigenwert**. Entlang dieser Richtungen betrachtet ist die Matrix plötzlich einfach. Deshalb stecken sie hinter Suchmaschinen, Brückenschwingungen und dem Langzeitverhalten von Populationen.",
         ),
         examples: [
             ex(
@@ -1461,8 +1461,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
         ],
         recap: [
             L(
-                "$A\\vec{v} = \\lambda\\vec{v}$: the direction stays, only the length changes.",
-                "$A\\vec{v} = \\lambda\\vec{v}$: Die Richtung bleibt, nur die Länge ändert sich.",
+                "$A\\vec{v} = \\lambda\\vec{v}$: the arrow stays on its own line, it is only stretched by $\\lambda$.",
+                "$A\\vec{v} = \\lambda\\vec{v}$: Der Pfeil bleibt auf seiner Geraden, er wird nur um $\\lambda$ gestreckt.",
             ),
             L("Eigenvalues: solve $\\det(A - \\lambda E) = 0$.", "Eigenwerte: $\\det(A - \\lambda E) = 0$ lösen."),
             L(

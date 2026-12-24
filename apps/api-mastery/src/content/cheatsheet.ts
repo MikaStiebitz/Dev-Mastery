@@ -153,7 +153,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "versioning",
                 name: L("Versioning", "Versionierung"),
-                summary: L("Change without breaking clients. Adding fields is safe; removing or renaming is not.", "Ändern, ohne Clients zu brechen. Felder hinzufügen ist sicher; Entfernen oder Umbenennen nicht."),
+                summary: L("Change without breaking clients. Adding fields is safe; removing or renaming is not.", "Ändern, ohne Clients kaputt zu machen. Felder hinzufügen ist sicher; Entfernen oder Umbenennen nicht."),
                 parts: [
                     ["/v2/orders", L("Version in the path: simple and visible", "Version im Pfad: einfach und sichtbar")],
                     ["Sunset: <date>", L("Header that announces the end of an old version", "Header, der das Ende einer alten Version ankündigt")],
@@ -182,12 +182,12 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["Basic <base64>", L("user:password, only for simple cases", "Nutzer:Passwort, nur für einfache Fälle")],
                     ["X-API-Key: <key>", L("A key in a custom header", "Ein Schlüssel in einem eigenen Header")],
                 ],
-                examples: [["Authorization: Bearer eyJhbGciOi...", L("Never put tokens in URLs: they end up in logs", "Nie Token in URLs: sie landen in Logs")]],
+                examples: [["Authorization: Bearer eyJhbGciOi...", L("Never put tokens in URLs: they end up in logs", "Nie Tokens in URLs: sie landen in Logs")]],
             },
             {
                 id: "cors",
                 name: "CORS",
-                summary: L("The browser blocks cross-origin calls unless the server allows them.", "Der Browser blockt Aufrufe zwischen Ursprüngen, außer der Server erlaubt sie."),
+                summary: L("The browser blocks cross-origin calls unless the server allows them.", "Der Browser blockiert Aufrufe an eine andere Origin, außer der Server erlaubt sie."),
                 parts: [
                     ["Access-Control-Allow-Origin", L("Which origin may read the answer", "Welche Origin die Antwort lesen darf")],
                     ["Access-Control-Allow-Methods / -Headers", L("What a preflight may ask for", "Was ein Preflight anfragen darf")],
@@ -221,7 +221,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "rate-limits",
                 name: L("Rate limits", "Rate-Limits"),
-                summary: L("Protect the server. Tell clients where they stand.", "Den Server schützen. Clients sagen, wo sie stehen."),
+                summary: L("Protect the server. Tell clients where they stand.", "Schütze den Server und sag den Clients, wo sie stehen."),
                 parts: [
                     ["429 + Retry-After", L("Over the limit: wait this many seconds", "Über dem Limit: so viele Sekunden warten")],
                     ["X-RateLimit-Remaining", L("Calls left in this window", "Verbleibende Aufrufe in diesem Zeitfenster")],

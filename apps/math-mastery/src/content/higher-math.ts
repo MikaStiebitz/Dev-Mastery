@@ -217,7 +217,7 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`$|A| = ${a}$, $|B| = ${b}$, $|A \\cap B| = ${both}$. How many elements has $A \\cup B$?`,
+                        m`$|A| = ${a}$, $|B| = ${b}$, $|A \\cap B| = ${both}$. How many elements does $A \\cup B$ have?`,
                         m`$|A| = ${a}$, $|B| = ${b}$, $|A \\cap B| = ${both}$. Wie viele Elemente hat $A \\cup B$?`,
                     ),
                     fields: [{ answer: a + b - both, form: "integer" }],
@@ -543,12 +543,12 @@ export const HIGHER_MATH: readonly Level[] = [
                     answer: [[a, conjugate ? -b : b]],
                     explain: conjugate
                         ? L(
-                              m`$\\bar{z} = ${complexTex(a, -b)}$: real part $${a}$ right, imaginary part $${-b}$ up.`,
-                              m`$\\bar{z} = ${complexTex(a, -b)}$: Realteil $${a}$ nach rechts, Imaginärteil $${-b}$ nach oben.`,
+                              m`$\\bar{z} = ${complexTex(a, -b)}$: real part $${a}$ on the horizontal axis, imaginary part $${-b}$ on the vertical axis.`,
+                              m`$\\bar{z} = ${complexTex(a, -b)}$: Realteil $${a}$ auf der waagerechten Achse, Imaginärteil $${-b}$ auf der senkrechten Achse.`,
                           )
                         : L(
-                              m`real part $${a}$ right, imaginary part $${b}$ up.`,
-                              m`Realteil $${a}$ nach rechts, Imaginärteil $${b}$ nach oben.`,
+                              m`Real part $${a}$ on the horizontal axis, imaginary part $${b}$ on the vertical axis.`,
+                              m`Realteil $${a}$ auf der waagerechten Achse, Imaginärteil $${b}$ auf der senkrechten Achse.`,
                           ),
                 };
             }),
@@ -595,7 +595,10 @@ export const HIGHER_MATH: readonly Level[] = [
                 rows: [
                     [
                         L("geometric", "geometrisch"),
-                        L("$\\sum q^k$ converges $\\iff |q| < 1$", "$\\sum q^k$ konvergiert $\\iff |q| < 1$"),
+                        L(
+                            "$\\sum q^k$ converges exactly when $|q| < 1$",
+                            "$\\sum q^k$ konvergiert genau dann, wenn $|q| < 1$",
+                        ),
                     ],
                     [
                         L("ratio test", "Quotientenkriterium"),
@@ -607,8 +610,8 @@ export const HIGHER_MATH: readonly Level[] = [
                     [
                         L("p-series", "p-Reihe"),
                         L(
-                            "$\\sum \\frac{1}{k^p}$ converges $\\iff p > 1$",
-                            "$\\sum \\frac{1}{k^p}$ konvergiert $\\iff p > 1$",
+                            "$\\sum \\frac{1}{k^p}$ converges exactly when $p > 1$",
+                            "$\\sum \\frac{1}{k^p}$ konvergiert genau dann, wenn $p > 1$",
                         ),
                     ],
                     [
@@ -624,8 +627,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 type: "math",
                 tex: "\\sum_{k=0}^{\\infty} q^k = \\frac{1}{1 - q} \\quad (|q| < 1)",
                 caption: L(
-                    "In general a geometric series is its first term divided by $1 - q$.",
-                    "Allgemein ist eine geometrische Reihe: erstes Glied geteilt durch $1 - q$.",
+                    "For $|q| < 1$ the sum of every geometric series is its first term divided by $1 - q$.",
+                    "Für $|q| < 1$ ist die Summe jeder geometrischen Reihe ihr erstes Glied geteilt durch $1 - q$.",
                 ),
             },
             {
@@ -1173,7 +1176,7 @@ export const HIGHER_MATH: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "**Separation of variables** for $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. The linear equation $y'' + \\omega^2 y = 0$ has the oscillations $y = A\\cos(\\omega x) + B\\sin(\\omega x)$.",
+                    "**Separation of variables** for $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. The linear equation $y'' + \\omega^2 y = 0$ has the oscillations $y = A\\cos(\\omega x) + B\\sin(\\omega x)$ as solutions.",
                     "**Trennung der Variablen** für $y' = g(x) h(y)$: $\\int \\frac{dy}{h(y)} = \\int g(x)\\,dx$. Die lineare Gleichung $y'' + \\omega^2 y = 0$ hat die Schwingungen $y = A\\cos(\\omega x) + B\\sin(\\omega x)$ als Lösungen.",
                 ),
             },
@@ -1341,7 +1344,7 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`Heights are normally distributed with $\\mu = ${mu}$ and $\\sigma = ${sigma}$. About what percentage lies between $${mu - k * sigma}$ and $${mu + k * sigma}$?`,
+                        m`Measurements are normally distributed with $\\mu = ${mu}$ and $\\sigma = ${sigma}$. About what percentage lies between $${mu - k * sigma}$ and $${mu + k * sigma}$?`,
                         m`Messwerte sind normalverteilt mit $\\mu = ${mu}$ und $\\sigma = ${sigma}$. Etwa wie viel Prozent liegen zwischen $${mu - k * sigma}$ und $${mu + k * sigma}$?`,
                     ),
                     fields: [{ answer: k === 1 ? 68 : 95, tol: 1, unit: "%" }],
@@ -1376,8 +1379,8 @@ export const HIGHER_MATH: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        m`A device lasts exponentially distributed with mean $${mean}$ years. Probability that it lasts more than $${t}$ years? Round to four decimals.`,
-                        m`Ein Gerät hält exponentialverteilt im Mittel $${mean}$ Jahre. Wahrscheinlichkeit, dass es länger als $${t}$ Jahre hält? Runde auf vier Nachkommastellen.`,
+                        m`The lifetime $X$ of a device in years is exponentially distributed with mean $${mean}$. What is $P(X > ${t})$? Round to four decimals.`,
+                        m`Die Lebensdauer $X$ eines Geräts in Jahren ist exponentialverteilt mit dem Mittelwert $${mean}$. Wie groß ist $P(X > ${t})$? Runde auf vier Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 4), tol: 0.00006 }],
                     explain: L(
@@ -1490,7 +1493,7 @@ export const HIGHER_MATH: readonly Level[] = [
                         rng,
                         L("$f'(x_0) = 0$: the tangent is horizontal.", "$f'(x_0) = 0$: Die Tangente ist waagrecht."),
                         [
-                            L("The start is a zero already.", "Der Start ist schon eine Nullstelle."),
+                            L("The start is already a zero of $f$.", "Der Start ist schon eine Nullstelle von $f$."),
                             L("$f$ is not continuous.", "$f$ ist nicht stetig."),
                             L("The method needs $f(x_0) < 0$.", "Das Verfahren braucht $f(x_0) < 0$."),
                         ],

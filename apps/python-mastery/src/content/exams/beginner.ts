@@ -46,7 +46,7 @@ export const BEGINNER_EXAM: readonly ExamTask[] = [
         title: { en: "Palindrome", de: "Palindrom" },
         task: {
             en: "Write a function `is_palindrome(text)` that returns `True` if the text reads the same forwards and backwards, ignoring upper and lower case and spaces, otherwise `False`. For example \"Racecar\" and \"No lemon no melon\" are palindromes.",
-            de: "Schreibe eine Funktion `is_palindrome(text)`, die `True` zurückgibt, wenn der Text vorwärts und rückwärts gleich gelesen wird, ohne Groß- und Kleinschreibung und Leerzeichen zu beachten, sonst `False`. Zum Beispiel sind \"Racecar\" und \"No lemon no melon\" Palindrome.",
+            de: "Schreibe eine Funktion `is_palindrome(text)`, die `True` zurückgibt, wenn der Text vorwärts und rückwärts gleich gelesen wird, ohne Groß- und Kleinschreibung und Leerzeichen zu beachten, sonst `False`. Zum Beispiel sind „Racecar“ und „No lemon no melon“ Palindrome.",
         },
         starter: m`# ${L("Write `is_palindrome(text)`: `True` or `False`, ignoring case and spaces.", "Schreibe `is_palindrome(text)`: `True` oder `False`, ohne Groß- und Kleinschreibung und Leerzeichen zu beachten.")}\ndef is_palindrome(text):\n    pass\n`,
         solution: `def is_palindrome(text):\n    cleaned = text.lower().replace(" ", "")\n    return cleaned == cleaned[::-1]`,
@@ -85,8 +85,8 @@ export const BEGINNER_EXAM: readonly ExamTask[] = [
         id: "exam-grade-report",
         title: { en: "Grade report", de: "Notenbericht" },
         task: {
-            en: "Read a whole number `n` (at least 1), then `n` scores, one per line. Print three lines: `Average: X` (the average, rounded to one decimal with `round()`), `Best: M` (the highest score) and `Passed: K` (how many scores are 50 or more).",
-            de: "Lies eine ganze Zahl `n` (mindestens 1) und dann `n` Punktzahlen, je eine pro Zeile. Gib drei Zeilen aus: `Average: X` (der Durchschnitt, mit `round()` auf eine Nachkommastelle gerundet), `Best: M` (die höchste Punktzahl) und `Passed: K` (wie viele Punktzahlen 50 oder mehr sind).",
+            en: "Read a whole number `n` (at least 1), then `n` scores (whole numbers), one per line. Print three lines: `Average: X` (the average, rounded to one decimal with `round()`), `Best: M` (the highest score) and `Passed: K` (how many scores are 50 or more).",
+            de: "Lies eine ganze Zahl `n` (mindestens 1) und dann `n` Punktzahlen (ganze Zahlen), je eine pro Zeile. Gib drei Zeilen aus: `Average: X` (der Durchschnitt, mit `round()` auf eine Nachkommastelle gerundet), `Best: M` (die höchste Punktzahl) und `Passed: K` (wie viele Punktzahlen 50 oder mehr sind).",
         },
         starter: m`# ${L("Read `n`, then `n` scores. Print `Average` (rounded to 1 decimal), `Best` and `Passed` (`>= 50`).", "Lies `n`, dann `n` Punktzahlen. Gib `Average` (auf 1 Nachkommastelle gerundet), `Best` und `Passed` (`>= 50`) aus.")}\nn = int(input())\n`,
         solution: `n = int(input())\ntotal = 0\nbest = 0\npassed = 0\nfor i in range(n):\n    score = int(input())\n    total += score\n    if score > best:\n        best = score\n    if score >= 50:\n        passed += 1\nprint(f"Average: {round(total / n, 1)}")\nprint(f"Best: {best}")\nprint(f"Passed: {passed}")`,

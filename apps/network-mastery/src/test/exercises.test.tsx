@@ -285,6 +285,18 @@ describe.each(CODES.filter(code => code !== "en"))("in %s", code => {
     });
 });
 
+it("a match and an order count in the digits of the language", () => {
+    const first = (kind: Exercise["kind"]) => exerciseLevels.find(level => level.exercise.kind === kind)!;
+    speak("fa");
+    render(wrap(<ExerciseSwitch level={first("match")} onSolved={vi.fn()} />));
+    fireEvent.click(document.querySelectorAll("button[aria-pressed]")[1]!);
+    expect(screen.getByRole("status").textContent).toMatch(/: ۲$/);
+    cleanup();
+    render(wrap(<ExerciseSwitch level={first("order")} onSolved={vi.fn()} />));
+    const numbers = [...document.querySelectorAll("ol > li")].map(row => row.textContent![0]);
+    expect(numbers.slice(0, 3)).toEqual(["۱", "۲", "۳"]);
+});
+
 describe("a wrong attempt is not a solution", () => {
     const first = <K extends Exercise["kind"]>(kind: K) =>
         exerciseLevels.find(level => level.exercise.kind === kind)! as ExerciseLevel & { exercise: Extract<Exercise, { kind: K }> };

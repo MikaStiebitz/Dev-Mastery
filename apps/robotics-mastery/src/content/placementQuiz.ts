@@ -95,7 +95,7 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: same("atan2"),
         prompt: L(
             "The point (0, 2): what is atan2(y, x) in degrees?",
-            "Der Punkt (0, 2): Was ist atan2(y, x) in Grad?",
+            "Der Punkt (0; 2): Was ist atan2(y, x) in Grad?",
         ),
         options: [same("90°"), same("0°"), same("45°"), same("180°")],
         answer: 0,
@@ -106,9 +106,9 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Rotations", "Rotationen"),
         prompt: L(
             "Rotate the point (1, 0) by 90° counter-clockwise about the origin.",
-            "Drehe den Punkt (1, 0) um 90° gegen den Uhrzeigersinn um den Ursprung.",
+            "Drehe den Punkt (1; 0) um 90° gegen den Uhrzeigersinn um den Ursprung.",
         ),
-        options: [same("(0, 1)"), same("(0, −1)"), same("(−1, 0)"), same("(1, 1)")],
+        options: [value("(0, 1)", "(0; 1)"), value("(0, −1)", "(0; −1)"), value("(−1, 0)", "(−1; 0)"), value("(1, 1)", "(1; 1)")],
         answer: 0,
     },
     {
@@ -119,7 +119,7 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "A planar arm with two 1 m links, base at the origin, both joints at 90° (each relative to the link before). Where is the tip?",
             "Ein ebener Arm mit zwei 1-m-Gliedern, Basis im Ursprung, beide Gelenke auf 90° (jeweils relativ zum Glied davor). Wo ist die Spitze?",
         ),
-        options: [same("(−1, 1)"), same("(0, 2)"), same("(1, 1)"), same("(2, 0)")],
+        options: [value("(−1, 1)", "(−1; 1)"), value("(0, 2)", "(0; 2)"), value("(1, 1)", "(1; 1)"), value("(2, 0)", "(2; 0)")],
         answer: 0,
     },
     {
@@ -147,7 +147,7 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "Ein ebener Arm mit zwei Gliedern soll einen Punkt mitten in seinem Arbeitsraum erreichen. Wie viele Gelenklösungen gibt es?",
         ),
         options: [
-            L("Two: elbow up and elbow down", "Zwei: Ellenbogen oben und unten"),
+            L("Two: elbow up and elbow down", "Zwei: Ellbogen oben und unten"),
             L("Exactly one", "Genau eine", "solutions"),
             L("None", "Keine", "no solutions"),
             L("Infinitely many", "Unendlich viele", "solutions"),
@@ -224,9 +224,9 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         options: [
             L(
                 "It does not drift, so it corrects the gyro over time",
-                "Er driftet nicht und korrigiert den Gyro auf Dauer",
+                "Er driftet nicht und korrigiert das Gyro auf Dauer",
             ),
-            L("It is less noisy than the gyro", "Er rauscht weniger als der Gyro"),
+            L("It is less noisy than the gyro", "Er rauscht weniger als das Gyro"),
             L("It measures rotation speed directly", "Er misst die Drehgeschwindigkeit direkt"),
             L("It needs no calibration at all", "Er braucht nie eine Kalibrierung"),
         ],

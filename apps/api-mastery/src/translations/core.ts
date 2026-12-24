@@ -138,7 +138,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "home.practice.title": "Üben an einem echt wirkenden Server",
     "home.practice.sim.title": "Ein Server in deinem Browser",
     "home.practice.sim.text":
-        "Eine kleine Bibliotheks-API mit Logins, Tokens, Rate Limits und Webhooks. Sie verhält sich jedes Mal gleich, auch offline.",
+        "Eine kleine Bibliotheks-API mit Logins, Tokens, Rate-Limits und Webhooks. Sie verhält sich jedes Mal gleich, auch offline.",
     "home.practice.see.title": "Beide Seiten sehen",
     "home.practice.see.text":
         "Jeder Request und jede Antwort erscheint als Bild und als der Rohtext, der über die Leitung geht.",

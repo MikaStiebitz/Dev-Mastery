@@ -13,6 +13,11 @@ import { CODES, expectFormulas, expectSharedTex, formulas, shown } from "./texts
 
 beforeAll(() => loadCatalogs(catalogs));
 
+/** "%70" in Turkish, "۷۰٪" in Persian: a percentage outside a formula is written with `percent`, not as a string. */
+function checkPercent(text: Text, where: string) {
+    if (!isLocalized(text)) expect(text.replace(/\$[^$]*\$/g, ""), `${where}: use percent()`).not.toContain("%");
+}
+
 /** A text is there in every language, has balanced $ and ** and only math KaTeX can set. */
 function checkText(text: Text, where: string) {
     for (const language of CODES) {
@@ -24,6 +29,7 @@ function checkText(text: Text, where: string) {
         expect((version.split("**").length - 1) % 2, `${where}: unbalanced ** in "${version}"`).toBe(0);
     }
     expectFormulas(text, where);
+    checkPercent(text, where);
     if (isLocalized(text)) {
         // The same formulas in both languages, give or take the decimal comma and German words.
         expect(formulas(text.de).length, `${where}: en and de differ in their number of formulas`).toBe(
@@ -48,6 +54,7 @@ function checkItem(item: FigureItem, where: string) {
         case "point":
         case "text":
             expect(finitePt(item.at), `${where}: ${item.kind} at ${item.at}`).toBe(true);
+            if (item.kind === "text") checkPercent(item.text, where);
             break;
         case "segment":
             expect(finitePt(item.from) && finitePt(item.to), `${where}: segment`).toBe(true);

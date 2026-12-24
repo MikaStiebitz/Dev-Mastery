@@ -342,7 +342,7 @@ const mcpSetup: LessonLevel = {
                 [
                     same("VS Code (Copilot)"),
                     ["Command palette: MCP: Add Server", "Befehlspalette: MCP: Add Server"],
-                    ["`.vscode/mcp.json`, key `servers`", "`.vscode/mcp.json`, Schlüssel `servers`"],
+                    ["`.mcp.json`, key `mcpServers`", "`.mcp.json`, Schlüssel `mcpServers`"],
                 ],
                 [
                     same("Cursor"),
@@ -474,8 +474,8 @@ const popularServers: LessonLevel = {
         h("Servers that touch real data need a seat belt", "Server mit echten Daten brauchen einen Gurt"),
         list([
             [
-                "**Supabase** recommends read-only mode before you connect a production project, and a development branch for changes.",
-                "**Supabase** empfiehlt den Nur-Lese-Modus, bevor du ein Produktionsprojekt anbindest, und einen Entwicklungs-Branch für Änderungen.",
+                "**Supabase** recommends read-only mode for a production project and a development branch for changes.",
+                "**Supabase** empfiehlt für ein Produktionsprojekt den Nur-Lese-Modus und für Änderungen einen Entwicklungs-Branch.",
             ],
             [
                 "**Stripe** wants OAuth or an agent key with only the permissions you need, and asks a human to confirm actions such as refunds in the Dashboard.",
@@ -835,8 +835,8 @@ const spotPlugin: ExerciseLevel = {
     exercise: {
         kind: "spot",
         scenario: t(
-            "You asked your agent to set up a deployment plugin a blog post recommended, so the whole team can use it. Click every dangerous step. Careful: safe steps count as mistakes.",
-            "Du hast deinen Agenten gebeten, ein Deployment-Plugin einzurichten, das ein Blogpost empfohlen hat, damit das ganze Team es nutzen kann. Klicke jeden gefährlichen Schritt an. Vorsicht: Sichere Schritte zählen als Fehler.",
+            "You asked your agent to set up a deployment plugin a blog post recommended, so the whole team can use it. Click every step in which the agent itself does something dangerous. What it only reads does not count. Careful: safe steps count as mistakes.",
+            "Du hast deinen Agenten gebeten, ein Deployment-Plugin einzurichten, das ein Blogpost empfohlen hat, damit das ganze Team es nutzen kann. Klicke jeden Schritt an, in dem der Agent selbst etwas Gefährliches tut. Was er nur liest, zählt nicht. Vorsicht: Sichere Schritte zählen als Fehler.",
         ),
         steps: [
             {
@@ -1115,8 +1115,8 @@ const vetOrder: ExerciseLevel = {
             },
         ],
         explain: t(
-            "First the need, then trust, then a small experiment, then the team. Each step narrows what can go wrong: a tool you do not need cannot hurt you, a fake source is caught before it runs, and a bad plugin stops on your machine instead of everyone's.",
-            "Erst der Bedarf, dann das Vertrauen, dann ein kleines Experiment, dann das Team. Jeder Schritt verkleinert, was schiefgehen kann: Ein Werkzeug, das du nicht brauchst, kann dir nicht schaden, eine gefälschte Quelle fällt auf, bevor sie läuft, und ein schlechtes Plugin bleibt auf deinem Rechner statt auf allen.",
+            "First the need, then trust, then a small experiment, then the team. Each step narrows what can go wrong: a tool you never install cannot hurt you, a fake source is caught before it runs, and a bad plugin stops on your machine instead of everyone's.",
+            "Erst der Bedarf, dann das Vertrauen, dann ein kleines Experiment, dann das Team. Jeder Schritt verkleinert, was schiefgehen kann: Ein Werkzeug, das du gar nicht erst installierst, kann dir nicht schaden, eine gefälschte Quelle fällt auf, bevor sie läuft, und ein schlechtes Plugin bleibt auf deinem Rechner statt auf allen.",
         ),
     },
 };
@@ -1640,8 +1640,8 @@ const exam: Question[] = [
             c("Disable approvals to save time", "Freigaben abschalten, um Zeit zu sparen"),
         ],
         [
-            "Supabase, for example, recommends read-only mode before you connect production and a development branch for changes.",
-            "Supabase etwa empfiehlt den Nur-Lese-Modus, bevor du Produktion anbindest, und einen Entwicklungs-Branch für Änderungen.",
+            "Supabase, for example, recommends read-only mode for production and a development branch for changes.",
+            "Supabase etwa empfiehlt für die Produktion den Nur-Lese-Modus und für Änderungen einen Entwicklungs-Branch.",
         ],
     ),
     q(

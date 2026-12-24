@@ -47,7 +47,7 @@ export const beginner: CourseDef = {
             docs: ["list-books"],
             starter: { method: "GET", url: "/books" },
             objectives: [
-                objective("got-list", L("A GET /books request was answered with 200", "Ein GET-/books-Request wurde mit 200 beantwortet"), c => got(c, "GET", "/books", 200).length > 0),
+                objective("got-list", L("A GET /books request was answered with 200", "Ein GET-Request an /books wurde mit 200 beantwortet"), c => got(c, "GET", "/books", 200).length > 0),
             ],
             solve: api => void api.send("GET", "/books"),
         },
@@ -259,8 +259,8 @@ export const beginner: CourseDef = {
                 ),
             ],
             goal: L(
-                "Find the fantasy books published in 1980 or later with a rating of at least 4.4.",
-                "Finde die Fantasy-Bücher, die 1980 oder später erschienen sind und mindestens 4,4 bewertet wurden.",
+                "Find the fantasy books published in 1980 or later with a rating of at least `4.4`.",
+                "Finde die Fantasy-Bücher, die 1980 oder später erschienen sind und eine Bewertung von mindestens `4.4` haben.",
             ),
             hints: [
                 L("The docs list `min_year` and `min_rating`.", "Die Doku nennt `min_year` und `min_rating`."),
