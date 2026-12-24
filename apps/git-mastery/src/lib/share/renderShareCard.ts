@@ -67,7 +67,11 @@ function buildHero(card: ShareCard, t: Translate, language: string): PosterHero 
         case "level": {
             const starLabel = t(`share.card.stars${Math.max(1, Math.min(3, card.stars))}`);
             return {
-                kicker: fillTemplate(t("share.card.levelKicker"), { level: card.levelId, stage: card.stageName }),
+                kicker: fillTemplate(
+                    t("share.card.levelKicker"),
+                    { level: String(card.levelId), stage: card.stageName },
+                    language,
+                ),
                 title: card.levelName,
                 stars: { count: card.stars, label: starLabel },
                 keycap: {
@@ -85,7 +89,7 @@ function buildHero(card: ShareCard, t: Translate, language: string): PosterHero 
         }
         case "progress":
             return {
-                kicker: fillTemplate(t("share.card.progressKicker"), { difficulty: card.difficultyName }),
+                kicker: fillTemplate(t("share.card.progressKicker"), { difficulty: card.difficultyName }, language),
                 title: card.rankName,
                 stats: [
                     {
@@ -137,7 +141,7 @@ function buildHero(card: ShareCard, t: Translate, language: string): PosterHero 
                     scoreLabel: t("share.card.score"),
                     score: number(card.score),
                     // A new high score is its own best; the keycap already says so.
-                    best: card.newBest ? null : fillTemplate(t("share.card.bestScore"), { score: number(card.best) }),
+                    best: card.newBest ? null : fillTemplate(t("share.card.bestScore"), { score: card.best }, language),
                 },
             };
     }

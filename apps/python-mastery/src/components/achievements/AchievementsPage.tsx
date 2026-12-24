@@ -20,6 +20,8 @@ export function AchievementsPage() {
     const earnedCount = states.filter(state => state.earned).length;
     const total = summarize(pythonApp, progress);
     const earnedCertificates = hydrated ? certificates(pythonApp, progress) : [];
+    /** In the digits of the language, like the numbers inside sentences. */
+    const number = (value: number) => value.toLocaleString(language, { useGrouping: false });
 
     return (
         <PageLayout>
@@ -34,10 +36,10 @@ export function AchievementsPage() {
 
                 <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
-                        [t("achievements.stat.levels"), hydrated ? `${total.done}/${total.total}` : `0/${total.total}`],
-                        [t("achievements.stat.stars"), hydrated ? `${total.stars}/${total.maxStars}` : `0/${total.maxStars}`],
-                        [t("achievements.stat.xp"), hydrated ? String(total.xp) : "0"],
-                        [t("achievements.stat.exams"), hydrated ? String(Object.keys(progress.exams ?? {}).length) : "0"],
+                        [t("achievements.stat.levels"), `${number(hydrated ? total.done : 0)}/${number(total.total)}`],
+                        [t("achievements.stat.stars"), `${number(hydrated ? total.stars : 0)}/${number(total.maxStars)}`],
+                        [t("achievements.stat.xp"), number(hydrated ? total.xp : 0)],
+                        [t("achievements.stat.exams"), number(hydrated ? Object.keys(progress.exams ?? {}).length : 0)],
                     ].map(([label, value], index) => (
                         <div key={index} className="gm-panel p-3">
                             <dt className="text-gm-ink-dim text-xs font-bold uppercase">{label}</dt>
@@ -84,7 +86,7 @@ export function AchievementsPage() {
                                         className="gm-panel text-gm-ink hover:text-gm-cyan focus-visible:outline-gm-cyan flex items-center gap-3 p-3 text-sm font-semibold focus-visible:outline-3">
                                         <Award className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
                                         {localize(course.title, language)}
-                                        <span className="text-gm-ink-dim ms-auto text-xs">{certificate.examPercent}%</span>
+                                        <span className="text-gm-ink-dim ms-auto text-xs">{certificate.examPercent === null ? "" : `${number(certificate.examPercent)}%`}</span>
                                     </Link>
                                 </li>
                             );

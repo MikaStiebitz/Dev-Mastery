@@ -4,7 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { CATALOG_LANGUAGES, catalogProblems, readCatalog, sourceCatalog, writeCatalog } from "./catalogs.mjs";
+import {
+    CATALOG_LANGUAGES,
+    catalogProblems,
+    changedStrings,
+    readCatalog,
+    sourceCatalog,
+    writeCatalog,
+} from "./catalogs.mjs";
 import { collectTexts, SHARED_ROOT } from "./collect.mjs";
 import { formatWork, parseAnswers } from "./exchange.mjs";
 import { checkTranslation, withoutMarks } from "./validate.mjs";
@@ -44,6 +51,17 @@ function languageOf(language) {
     return /** @type {string} */ (language);
 }
 
+/**
+ * `sync` drops the translations of changed strings, so a translation made before it would be lost.
+ *
+ * @param {string} root @param {Awaited<ReturnType<typeof collectTexts>>} collected
+ */
+function stopBeforeSync(root, collected) {
+    const changed = changedStrings(collected, readCatalog(root, "source"));
+    if (changed.length > 0)
+        fail(`English texts changed: run \`npm run i18n -- sync ${app}\` first.\n  ${changed.join("\n  ")}`);
+}
+
 /** @param {Awaited<ReturnType<typeof collectTexts>>} collected @returns {Map<string, { kind: "ui" | "text", en: string, de: string }>} */
 const byName = collected =>
     new Map([
@@ -60,6 +78,7 @@ const byName = collected =>
 /** @param {string} root @param {string} language @param {string} file @param {boolean} save */
 async function takeAnswers(root, language, file, save) {
     const collected = await collectTexts(root);
+    stopBeforeSync(root, collected);
     const known = byName(collected);
     const catalog = readCatalog(root, language);
     let bad = 0;
@@ -113,6 +132,7 @@ switch (command) {
         const root = rootOf(app);
         const language = languageOf(rest[0]);
         const collected = await collectTexts(root);
+        stopBeforeSync(root, collected);
         const catalog = readCatalog(root, language);
         const source = readCatalog(root, "source");
         const work = [
@@ -141,12 +161,11 @@ switch (command) {
     case "sync": {
         const root = rootOf(app);
         const collected = await collectTexts(root);
-        const source = readCatalog(root, "source");
+        const changed = changedStrings(collected, readCatalog(root, "source"));
         for (const language of CATALOG_LANGUAGES) {
             const catalog = readCatalog(root, language);
             // A translation of the old words is no translation of the new ones
-            for (const { key, en } of collected.ui)
-                if (source.ui[key] !== undefined && source.ui[key] !== en) delete catalog.ui[key];
+            for (const key of changed) delete catalog.ui[key];
             writeCatalog(root, language, collected, catalog);
         }
         writeCatalog(root, "source", collected, sourceCatalog(collected));

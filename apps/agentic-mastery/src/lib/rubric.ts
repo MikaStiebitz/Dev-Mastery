@@ -1,6 +1,8 @@
 import { latinDigits } from "@mastery/i18n/numbers";
 
+import { RUBRIC_PATTERNS } from "~/content/rubricPatterns";
 import type { RewriteExercise, Rule, RubricCheck } from "~/content/types";
+import type { Language } from "~/lib/languages";
 
 /**
  * The prompt-rewrite grader. No model call: a checklist of rules over the learner's text, so the
@@ -74,7 +76,7 @@ function lines(text: string): number {
     return text.split(/\r?\n/).filter(line => line.trim().length > 0).length;
 }
 
-export function ruleMet(rule: Rule, raw: string, text = normalize(raw)): boolean {
+export function ruleMet(rule: Rule, raw: string, text = normalize(raw), written = writtenIn(text)): boolean {
     switch (rule.kind) {
         case "any":
             return rule.terms.some(term => text.includes(normalize(term)));
@@ -89,11 +91,15 @@ export function ruleMet(rule: Rule, raw: string, text = normalize(raw)): boolean
         case "minLines":
             return lines(raw) >= rule.count;
         case "and":
-            return rule.rules.every(inner => ruleMet(inner, raw, text));
+            return rule.rules.every(inner => ruleMet(inner, raw, text, written));
         case "or":
-            return rule.rules.some(inner => ruleMet(inner, raw, text));
+            return rule.rules.some(inner => ruleMet(inner, raw, text, written));
         case "not":
-            return !ruleMet(rule.rule, raw, text);
+            return !ruleMet(rule.rule, raw, text, written);
+        case "english":
+            return written.english && ruleMet(rule.rule, raw, text, written);
+        case "others":
+            return written.others.some(language => ruleMet(rule.rule(RUBRIC_PATTERNS[language]), raw, text, written));
     }
 }
 
@@ -129,38 +135,64 @@ function oneOf(words: string, ending?: RegExp): (word: string) => boolean {
  * them is a word a rubric looks for, so a prompt written in sentences has several of its language and a
  * pile of keywords has almost none.
  */
-const FUNCTION_WORDS: readonly ((word: string) => boolean)[] = [
-    oneOf(
+const FUNCTION_WORDS = {
+    en: oneOf(
         "the a an to of and is are in for it you your me my i that this with on be as at or if so she he we her his " +
             "has have do does can will was were by from which what who them they our their its but there us please would could " +
             "der die das den dem des ein eine einen einem einer und ist sind im fur zu zum zur du dir dich mir mich mein meine " +
             "meinen meiner ich sie er es wir uns mit auf von als auch ob wenn dass oder aber hat haben kann wird bei aus was wie " +
             "bitte dein deine deinen unser unsere",
     ),
-    oneOf(
+    es: oneOf(
         "el la los las un una unos unas de del al a y o e en con por para que se su sus mi mis tu tus lo le les me te nos es son " +
             "esta este esto estas estos esa ese eso estan esten ha han he hay haya tiene tengo tienen si pero donde quien hasta desde " +
             "cada muy ya tambien ser sea fue eran era puede pueda pueden porfa favor cual cuales nuestro nuestra algo",
     ),
-    oneOf(
+    "pt-BR": oneOf(
         "o a os as um uma uns umas de do da dos das no na nos nas ao aos e ou em com por para pra que se seu sua seus suas meu minha " +
             "meus minhas eu ele ela eles elas voce me te lhe isso isto esse essa este esta estes estas estao estiver ha tem tenho mas " +
             "onde quem ate desde cada muito ja tambem ser seja foi eram era pode possa podem favor qual quais nosso nossa algo",
     ),
-    oneOf(
+    tr: oneOf(
         "bir ve bu ile icin ama fakat da de mi mu ne o su ki gibi kadar olarak olan olsun var varsa her bana beni benim ben sen sana " +
             "seni senin biz bize bizim onu ona onun onlar lutfen ya veya hem daha ise cok hangi nasil bunu buna bunun sonra kendi",
         TURKISH_ENDING,
     ),
-    oneOf(
+    fa: oneOf(
         "و در به از که را این آن با برای است هست هستند بود شد شود شده می نمی یک تا هم یا ما من تو شما او آنها خود اگر ولی اما بعد روی " +
             "هر چه کن کنید کند کنم باشد باشند دارد دارم دارند لطفا ها های بده بدهید",
     ),
-    oneOf(
+    hi: oneOf(
         "का की के को में से पर है हैं हूँ और या यह वह ये वे इस उस इसे उसे इन उन इन्हें उन्हें उनके उनकी एक जो कि तो भी हो हों हम मैं मेरा मेरी मेरे " +
             "मुझे तुम तुम्हें आप आपका आपकी हमारा हमारी हमारे हमें अपना अपनी अपने ने था थी थे गया गई गए कर करो करें कीजिए रहा रही रहे जब तब तक लिए साथ कृपया",
     ),
-];
+} satisfies Record<Exclude<Language, "de">, (word: string) => boolean>;
+
+/** The different words of a folded text. */
+const wordsOf = (text: string): string[] => [...new Set(text.split(/[^\p{L}\p{M}]+/u))];
+
+type OtherLanguage = keyof typeof RUBRIC_PATTERNS;
+const OTHER_LANGUAGES = Object.keys(RUBRIC_PATTERNS) as OtherLanguage[];
+
+/**
+ * So many small words that English and German do not have are no accident, however much English code is
+ * pasted below the prompt. An English or German text has two or three ("e.g.", ".com", "um"), and none
+ * in another alphabet.
+ */
+const SURE: Readonly<Record<OtherLanguage, number>> = { es: 5, "pt-BR": 5, tr: 5, fa: 1, hi: 1 };
+
+/** Whose patterns count for a folded text: a language needs as many small words in it as English and German have. */
+function writtenIn(text: string): { english: boolean; others: readonly OtherLanguage[] } {
+    const found = wordsOf(text);
+    const foreign = found.filter(word => !FUNCTION_WORDS.en(word));
+    const english = found.length - foreign.length;
+    const all = (language: OtherLanguage) => found.filter(FUNCTION_WORDS[language]).length;
+    const sure = (language: OtherLanguage) => foreign.filter(FUNCTION_WORDS[language]).length >= SURE[language];
+    return {
+        english: OTHER_LANGUAGES.every(language => all(language) <= english && !sure(language)),
+        others: OTHER_LANGUAGES.filter(language => all(language) >= english || sure(language)),
+    };
+}
 
 /** A line like "Expected: monthly totals" or "Format: 5 bullets": a label and its value. */
 const LABELED_LINE = /^\s*(?:[-*]\s*)?\p{L}[\p{L}\p{M}\p{N}\u200c /&+-]{0,30}:\s*\S/u;
@@ -172,8 +204,8 @@ const LABELED_LINE = /^\s*(?:[-*]\s*)?\p{L}[\p{L}\p{M}\p{N}\u200c /&+-]{0,30}:\s
 export function looksLikeKeywordList(raw: string): boolean {
     const labeled = raw.split(/\r?\n/).filter(line => LABELED_LINE.test(line)).length;
     if (labeled >= 3 && words(raw) >= 20) return false;
-    const found = [...new Set(normalize(raw).split(/[^\p{L}\p{M}]+/u))];
-    return FUNCTION_WORDS.every(isSmall => found.filter(isSmall).length < 3);
+    const found = wordsOf(normalize(raw));
+    return Object.values(FUNCTION_WORDS).every(isSmall => found.filter(isSmall).length < 3);
 }
 
 export function needed(exercise: Pick<RewriteExercise, "checks" | "passAt">): number {
@@ -186,7 +218,8 @@ export const GRADED_LENGTH = 20_000;
 export function gradeRewrite(exercise: Pick<RewriteExercise, "checks" | "passAt">, raw: string): Grade {
     const text = raw.slice(0, GRADED_LENGTH);
     const folded = normalize(text);
-    const results = exercise.checks.map(check => ({ check, met: ruleMet(check.rule, text, folded) }));
+    const written = writtenIn(folded);
+    const results = exercise.checks.map(check => ({ check, met: ruleMet(check.rule, text, folded, written) }));
     const met = results.filter(result => result.met).length;
     const required = needed(exercise);
     const keywordList = met >= required && looksLikeKeywordList(text);

@@ -215,15 +215,15 @@ function ShareContent<Card>({
         }
         if (canCopy) {
             void copyImage(blob).then(ok => {
-                if (ok) say(fillTemplate(t("share.status.platformCopied"), { platform: name }));
+                if (ok) say(fillTemplate(t("share.status.platformCopied"), { platform: name }, language));
                 else {
                     downloadBlob(blob, filename);
-                    say(fillTemplate(t("share.status.platformDownload"), { platform: name }));
+                    say(fillTemplate(t("share.status.platformDownload"), { platform: name }, language));
                 }
             });
         } else {
             downloadBlob(blob, filename);
-            say(fillTemplate(t("share.status.platformDownload"), { platform: name }));
+            say(fillTemplate(t("share.status.platformDownload"), { platform: name }, language));
         }
     };
 
@@ -248,7 +248,7 @@ function ShareContent<Card>({
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={current.url}
-                                alt={fillTemplate(t("share.preview.alt"), { text: previewText })}
+                                alt={fillTemplate(t("share.preview.alt"), { text: previewText }, language)}
                                 className="border-gm-line block h-auto max-h-full w-auto max-w-full rounded-[0.6rem] border-2 object-contain"
                                 draggable={false}
                             />
@@ -383,7 +383,11 @@ function ShareContent<Card>({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={event => handlePlatform(event, platform)}
-                                            aria-label={fillTemplate(t("share.action.platform"), { platform: name })}
+                                            aria-label={fillTemplate(
+                                                t("share.action.platform"),
+                                                { platform: name },
+                                                language,
+                                            )}
                                             title={name}
                                             className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan flex aspect-square min-h-11 w-full items-center justify-center rounded-[0.85rem] border-2 shadow-[0_4px_0_var(--color-gm-line)] transition-[transform,box-shadow,color,border-color] duration-150 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:shadow-[0_6px_0_var(--color-gm-line)] focus-visible:outline-3 focus-visible:outline-offset-4 active:translate-y-[3px] active:shadow-[0_1px_0_var(--color-gm-line)] motion-reduce:transition-colors motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-[0_4px_0_var(--color-gm-line)]">
                                             <PlatformIcon platform={platform} className="h-5 w-5" />

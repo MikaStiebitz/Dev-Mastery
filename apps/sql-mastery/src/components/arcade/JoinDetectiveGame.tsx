@@ -36,7 +36,8 @@ function JoinRoundView({ round, revealed, resolve }: RoundProps<JoinRound>) {
 
     return (
         <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            {/* The words speak of the left and the right table: they stay there in every language. */}
+            <div className="grid gap-4 sm:grid-cols-2" dir="ltr">
                 <TableView table={pair.left} />
                 <TableView table={pair.right} />
             </div>

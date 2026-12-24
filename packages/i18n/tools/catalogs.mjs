@@ -45,6 +45,15 @@ export const sourceCatalog = collected => ({
 });
 
 /**
+ * The interface strings whose English words are not the recorded ones any more, by key: a content text
+ * gets a new id with new words, an interface string keeps its key.
+ *
+ * @param {Collected} collected @param {Catalog} source what `source.json` holds
+ */
+export const changedStrings = (collected, source) =>
+    collected.ui.filter(({ key, en }) => source.ui[key] !== undefined && source.ui[key] !== en).map(({ key }) => key);
+
+/**
  * What is missing, outdated or broken in the app's catalogs.
  *
  * @param {string} appRoot

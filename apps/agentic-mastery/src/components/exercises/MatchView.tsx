@@ -28,7 +28,7 @@ export function MatchView({
     seed: string;
     onSolved: (mistakes: number) => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const rights = useMemo(
         () =>
             shuffled(
@@ -66,7 +66,8 @@ export function MatchView({
     }, [selected, assignment, released]);
 
     const usedRights = new Set(Object.values(assignment));
-    const number = (leftId: string) => exercise.pairs.findIndex(pair => pair.id === leftId) + 1;
+    const number = (leftId: string) =>
+        (exercise.pairs.findIndex(pair => pair.id === leftId) + 1).toLocaleString(language);
 
     const pickLeft = (id: string) => {
         if (solved || locked.includes(id)) return;

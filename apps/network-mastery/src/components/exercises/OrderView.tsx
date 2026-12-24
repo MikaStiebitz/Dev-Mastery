@@ -20,7 +20,7 @@ export function OrderView({
     seed: string;
     onSolved: (mistakes: number) => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const start = useMemo(
         () =>
             shuffled(
@@ -70,7 +70,7 @@ export function OrderView({
                                 solved || right ? "border-gm-lime-edge bg-gm-deep" : "border-gm-line bg-gm-night"
                             }`}>
                             <span className="border-gm-line bg-gm-void text-gm-ink-dim flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums">
-                                {index + 1}
+                                {(index + 1).toLocaleString(language)}
                             </span>
                             <span className="text-gm-ink min-w-0 flex-1 leading-snug">
                                 <RichText text={pick(item.text)} />

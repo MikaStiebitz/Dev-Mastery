@@ -311,8 +311,14 @@ function walkContent(modules) {
     return found;
 }
 
-/** Only code, numbers or symbols: nothing a translator could change. @param {string} text */
-export function isUntranslatable(text) {
+/**
+ * Only code, numbers or symbols: nothing a translator could change. Words inside code are a text where
+ * the author translated them ("`grep WORD FILE`", "`description: Helps with PDFs.`").
+ *
+ * @param {string} text @param {string} [de] the German version
+ */
+export function isUntranslatable(text, de = text) {
+    if (text !== de && /`[^`]*\p{L}{2,}/u.test(text)) return false;
     const words = text
         .replace(/`[^`]*`/g, " ")
         .replace(/(?<!\\)\$[^$]+(?<!\\)\$/g, " ")
@@ -360,7 +366,7 @@ async function collectSharedTexts() {
     /** @type {Map<string, TextEntry>} */
     const entries = new Map();
     for (const entry of pairs) {
-        if (isUntranslatable(entry.en)) continue;
+        if (isUntranslatable(entry.en, entry.de)) continue;
         const id = textId(entry.en, entry.context);
         if (!entries.has(id)) entries.set(id, { id, ...entry });
     }
@@ -382,7 +388,7 @@ export async function collectTexts(appRoot) {
     const entries = new Map();
     /** @param {Omit<TextEntry, "id">} entry */
     const add = entry => {
-        if (isUntranslatable(entry.en)) return;
+        if (isUntranslatable(entry.en, entry.de)) return;
         const id = textId(entry.en, entry.context);
         const known = entries.get(id);
         if (known) {

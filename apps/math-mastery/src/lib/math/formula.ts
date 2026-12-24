@@ -142,9 +142,12 @@ export const FORMULA_WORDS: readonly FormulaWord[] = [
 /** Words with letters an operator name cannot hold (ب.م.م): set as text inside it, so they stay one word. */
 const asOperator = (word: string): string => (/^[A-Za-z]+$/.test(word) ? word : `\\text{${word}}`);
 
+/** The point of a decimal number, also before a repeating digit: 2.5 and 0.\overline{3}. */
+const DECIMAL_POINT = /(\d)\.(?=\d|\\overline\{\d)/g;
+
 /** A formula as a language writes it: 2{,}5 for 2.5, ggT for gcd, and the words of shared formulas. */
 export function localizeTex(tex: string, language: string): string {
-    let out = usesDecimalComma(language) ? tex.replace(/(\d)\.(\d)/g, "$1{,}$2") : tex;
+    let out = usesDecimalComma(language) ? tex.replace(DECIMAL_POINT, "$1{,}") : tex;
     if (!out.includes("\\text{") && !out.includes("\\gcd") && !out.includes("\\operatorname{")) return out;
     if (language !== "en") out = out.replace(/\\gcd(?![a-zA-Z])/g, "\\operatorname{gcd}");
     for (const { find, put, word, keep } of FORMULA_WORDS) {

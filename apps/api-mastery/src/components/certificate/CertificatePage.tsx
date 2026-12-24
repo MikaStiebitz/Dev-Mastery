@@ -91,7 +91,8 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 <input
                                     id={nameId}
                                     type="text"
-                                    dir="auto"
+                                    // Empty, it follows the page, so the placeholder does too
+                                    dir={name ? "auto" : undefined}
                                     value={name}
                                     maxLength={60}
                                     autoComplete="name"

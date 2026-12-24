@@ -39,7 +39,7 @@ import { StageBar } from "../sheet/StageBar";
  * the learner is working on.
  */
 export function CourseMap({ courseParam }: { courseParam: string | null }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const shown = findCourse(courseParam) ?? currentCourse(hydrated ? progress : EMPTY_PROGRESS);
@@ -119,7 +119,7 @@ export function CourseMap({ courseParam }: { courseParam: string | null }) {
                                     {done ? (
                                         <Check className="h-4 w-4" strokeWidth={3} />
                                     ) : open ? (
-                                        index + 1
+                                        (index + 1).toLocaleString(language)
                                     ) : (
                                         <Lock className="h-3.5 w-3.5" />
                                     )}
@@ -230,7 +230,7 @@ function StageRow({
     unlocked: boolean;
     current: boolean;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const listId = useId();
@@ -239,6 +239,7 @@ function StageRow({
     const done = stage.levels.filter(level => hydrated && progress.levels[level.id]).length;
     const total = stage.levels.length;
     const isDone = done === total;
+    const doneOfTotal = `${done.toLocaleString(language)}/${total.toLocaleString(language)}`;
     const number = String(index + 1).padStart(2, "0");
 
     return (
@@ -270,7 +271,7 @@ function StageRow({
                         <p
                             className={`flex items-center gap-1.5 [font-family:var(--font-code)] text-xs tabular-nums ${isDone ? "text-gm-lime" : "text-gm-ink-dim"}`}>
                             <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-                            {done}/{total}
+                            {doneOfTotal}
                         </p>
                         <StageBar
                             size="sm"
@@ -279,7 +280,7 @@ function StageRow({
                                 stage.levels.map(level => (hydrated && progress.levels[level.id] ? "done" : "todo")),
                             ]}
                             done={done}
-                            label={`${pick(stage.title)}: ${done}/${total}`}
+                            label={`${pick(stage.title)}: ${doneOfTotal}`}
                         />
                     </div>
                 </div>

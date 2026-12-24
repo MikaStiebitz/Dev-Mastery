@@ -35,6 +35,16 @@ describe("share card text", () => {
         expect(fillTemplate("{levels} {missing}", { levels: 12 }, "tr")).toBe("12 {missing}");
     });
 
+    it("sets the direction marks of a Persian text by what it says once it is filled", () => {
+        const kicker = "مرحلهٔ {code} · {course}";
+        // Nothing in it runs left to right: a mark would only turn the two halves around.
+        expect(fillTemplate(kicker, { code: 3, course: "پایه‌ها" }, "fa")).toBe("مرحلهٔ ۳ · پایه‌ها");
+        expect(fillTemplate(kicker, { code: "1.4", course: "پایه‌ها" }, "fa")).toBe("مرحلهٔ 1.4 · پایه‌ها");
+        expect(fillTemplate("نتیجه: {done}", { done: "3/10" }, "fa")).toBe("نتیجه: \u20663/10\u2069");
+        expect(fillTemplate("نتیجه: {done}", { done: "3/10" })).toBe("نتیجه: 3/10");
+        expect(fillTemplate("Result: {done}", { done: "3/10" }, "en")).toBe("Result: 3/10");
+    });
+
     it("draws a headline in the display face only where that has the letters", () => {
         const fonts = { display: "Bungee", sans: "Inter", mono: "Mono", code: "Mono" };
         expect(displayFont(fonts, "Rust Mastery", 40)).toBe("400 40px Bungee");

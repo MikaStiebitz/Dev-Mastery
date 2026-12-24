@@ -42,7 +42,7 @@ export const arcadeKind: ShareKind<ArcadeShareCard> = {
                 path: `~/arcade/${card.gameId}.db`,
                 scoreLabel: t("share.card.arcadeScore"),
                 score: number(card.score),
-                best: newBest ? null : fillTemplate(t("share.card.arcadeBest"), { score: number(best) }),
+                best: newBest ? null : fillTemplate(t("share.card.arcadeBest"), { score: best }, language),
             },
         };
     },

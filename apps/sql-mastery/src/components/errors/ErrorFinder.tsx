@@ -1,5 +1,7 @@
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
+import { textDirection } from "@mastery/i18n/languages";
 import { ArrowRight, Bug, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -121,7 +123,8 @@ export function ErrorFinder() {
                             ref={inputRef}
                             id="error-search"
                             type="search"
-                            dir="auto"
+                            // Empty, it follows the page, so the placeholder does too
+                            dir={query ? "auto" : textDirection(language)}
                             value={query}
                             onChange={event => update(event.target.value)}
                             placeholder={text("finder.search.placeholder")}
@@ -150,7 +153,7 @@ export function ErrorFinder() {
                                 <button
                                     key={example.en}
                                     type="button"
-                                    onClick={() => update(pick(example))}
+                                    onClick={() => update(withoutMarks(pick(example)))}
                                     className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer rounded-full border px-3 py-1 [font-family:var(--font-code)] text-xs focus-visible:outline-3 focus-visible:outline-offset-2">
                                     {pick(example)}
                                 </button>

@@ -40,7 +40,7 @@ export function NumericView({
                 if (parsed.reason === "empty") missing = true;
                 else unreadable = true;
                 next[part.id] = parsed.reason === "empty" ? null : "invalid";
-            } else next[part.id] = numericCorrect(part, parsed.value) ? "right" : "wrong";
+            } else next[part.id] = numericCorrect(part, parsed.value, parsed.alt) ? "right" : "wrong";
         }
         setStatus(next);
         if (unreadable || missing) {

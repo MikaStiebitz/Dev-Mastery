@@ -148,7 +148,7 @@ function ClassLoader({ id }: { id: number }) {
 
 /** A member's page of their class: who teaches it, the note, their own progress, and leaving. */
 function StudentClassView({ summary }: { summary: StudentClassSummary }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const router = useRouter();
     const progress = useProgress();
     const { authed } = useClassroomAccount()!;
@@ -201,7 +201,7 @@ function StudentClassView({ summary }: { summary: StudentClassSummary }) {
                         {t("classroom.mine.progress")}
                     </h2>
                     <span className="sheet-meta">
-                        {own.done}/{own.total}
+                        {own.done.toLocaleString(language)}/{own.total.toLocaleString(language)}
                     </span>
                 </div>
                 <ul>

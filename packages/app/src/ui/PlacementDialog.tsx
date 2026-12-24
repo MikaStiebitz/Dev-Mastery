@@ -77,11 +77,14 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
                 }`}>
                 <span className="min-w-0 flex-1">
                     <span className="text-gm-ink block font-semibold">
-                        {t(`tier.${tier}`)}
-                        <span className="text-gm-ink-dim ms-2 text-sm font-normal">{t(`placement.hint.${tier}`)}</span>
+                        {/* A real space: without one Persian joins the two into one word, and a screen reader too. */}
+                        {t(`tier.${tier}`)}{" "}
+                        <span className="text-gm-ink-dim ms-1 text-sm font-normal">{t(`placement.hint.${tier}`)}</span>
                     </span>
                     <span className="text-gm-ink-soft block text-sm">
-                        {localize(course.title, language)} · {t("placement.levels", { count: levels.length })}
+                        {/* A title that ends in a Latin name would pull the count behind it to its side. */}
+                        <bdi>{localize(course.title, language)}</bdi> ·{" "}
+                        {t("placement.levels", { count: levels.length })}
                     </span>
                 </span>
                 <ArrowRight

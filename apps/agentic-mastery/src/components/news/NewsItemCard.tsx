@@ -14,7 +14,7 @@ export function NewsItemCard({ item }: { item: NewsItem }) {
     return (
         <article className="gm-panel flex h-full min-w-0 flex-col gap-2 p-4 sm:p-5">
             <p className="text-gm-ink-dim text-xs">
-                <span className="text-gm-cyan font-semibold">{item.source}</span> ·{" "}
+                <bdi className="text-gm-cyan font-semibold">{item.source}</bdi> ·{" "}
                 <time dateTime={item.publishedAt}>{date}</time>
             </p>
             <h3 className="text-gm-ink text-base leading-snug font-bold [overflow-wrap:anywhere]">

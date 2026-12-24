@@ -204,8 +204,8 @@ function PointsWidget({
         else onChange({ kind: "points", points: [...answer.points.slice(1), point] });
     };
     const addTyped = () => {
-        const px = readCoordinate(x);
-        const py = readCoordinate(y);
+        const px = readCoordinate(x, snap);
+        const py = readCoordinate(y, snap);
         if (!Number.isFinite(px) || !Number.isFinite(py)) return;
         toggle([Math.round(px / snap) * snap, Math.round(py / snap) * snap]);
         setX("");

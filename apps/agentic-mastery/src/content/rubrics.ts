@@ -1,10 +1,3 @@
-import type { Language } from "~/lib/languages";
-
-import { es } from "./rubricPatterns/es";
-import { fa } from "./rubricPatterns/fa";
-import { hi } from "./rubricPatterns/hi";
-import { ptBR } from "./rubricPatterns/pt-BR";
-import { tr } from "./rubricPatterns/tr";
 import { near, type RubricPatterns } from "./rubricPatterns/types";
 import type { Rule } from "./types";
 
@@ -15,8 +8,8 @@ import type { Rule } from "./types";
  * look for a statement, not for a single word: "only" alone says nothing, "only facts from the report"
  * does. Word boundaries keep "explain" from counting as "plan" and "Seite" from counting as "seit".
  * English and German are here, the other languages in `rubricPatterns/`; every rule accepts its
- * statement in any of the seven. `src/test/rubric.attack.test.ts` and `rubric.languages.test.ts` hold
- * answers that must pass and answers that must not.
+ * statement in any of the seven, if the text is written in that language. `src/test/rubric.attack.test.ts`
+ * and `rubric.languages.test.ts` hold answers that must pass and answers that must not.
  */
 
 const rx = (...alternatives: string[]): Rule => ({ kind: "regex", pattern: alternatives.join("|") });
@@ -26,21 +19,13 @@ const words = (count: number): Rule => ({ kind: "minWords", count });
 /** The statement is there and the text does not also say the opposite ("feel free to invent"). */
 const unless = (opposite: Rule, rule: Rule): Rule => all(rule, { kind: "not", rule: opposite });
 
-const OTHER_LANGUAGES: readonly RubricPatterns[] = Object.values({
-    es,
-    "pt-BR": ptBR,
-    tr,
-    fa,
-    hi,
-} satisfies Record<Exclude<Language, "en" | "de">, RubricPatterns>);
-
 /** The statement in English or German (the first rule), or in one of the other languages. */
 const says = (rule: Rule, statement: (patterns: RubricPatterns) => readonly string[]): Rule =>
-    either(rule, ...OTHER_LANGUAGES.map(patterns => rx(...statement(patterns))));
+    either(rule, { kind: "others", rule: patterns => rx(...statement(patterns)) });
 
 /** At least `min` of the things to mention, counted within one language. */
 const mentions = (rule: Rule, min: number, things: (patterns: RubricPatterns) => readonly string[]): Rule =>
-    either(rule, ...OTHER_LANGUAGES.map((patterns): Rule => ({ kind: "matches", patterns: things(patterns), min })));
+    either(rule, { kind: "others", rule: patterns => ({ kind: "matches", patterns: things(patterns), min }) });
 
 /** A count, as digits or as a word. */
 const NUMBER =
@@ -481,10 +466,18 @@ export const BROWSER_RULES = {
         patterns => patterns.browser.expect,
     ),
     safety: says(
-        rx(
+        either(
+            rx(
+                "(?:not|never|don't|do not|nicht|nie|kein)[^.\\n]{0,40}(?:production|prod|app\\.example\\.com|produktion|echte)",
+                "test ?(?:data|daten|user|account|konto|e-?mail)",
+            ),
             // "no" is also Portuguese for "in the": "no ambiente de produção" keeps nothing away
-            "(?:not|never|\\bno\\b(?! (?:ambiente|site|servidor|sistema|app|aplicativo|navegador|formulario|final|fim)\\b)|don't|do not|nicht|nie|kein)[^.\\n]{0,40}(?:production|prod|app\\.example\\.com|produktion|echte)",
-            "test ?(?:data|daten|user|account|konto|e-?mail)",
+            {
+                kind: "english",
+                rule: rx(
+                    "\\b(?:(?:no|none|nobody|nowhere)\\b[^.\\n]{0,40}|non-?)(?:production|prod|app\\.example\\.com)",
+                ),
+            },
         ),
         patterns => patterns.browser.safety,
     ),

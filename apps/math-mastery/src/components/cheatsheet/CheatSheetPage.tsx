@@ -32,7 +32,8 @@ export function CheatSheetPage() {
                         type="search"
                         value={query}
                         onChange={event => setQuery(event.target.value)}
-                        dir="auto"
+                        // Empty, it follows the page, so the placeholder does too
+                        dir={query ? "auto" : undefined}
                         placeholder={t("cheatsheet.search.placeholder")}
                         aria-label={t("cheatsheet.search")}
                         className="text-gm-ink placeholder:text-gm-ink-dim min-h-11 w-full bg-transparent outline-none"

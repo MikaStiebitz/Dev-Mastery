@@ -23,7 +23,7 @@ export function renderInline(text: string): ReactNode[] {
             );
         } else {
             parts.push(
-                <strong key={key++} dir="auto" className="text-gm-ink font-semibold">
+                <strong key={key++} className="text-gm-ink font-semibold">
                     {token.slice(2, -2)}
                 </strong>,
             );

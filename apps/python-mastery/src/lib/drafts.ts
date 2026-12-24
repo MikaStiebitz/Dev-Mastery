@@ -1,5 +1,5 @@
 import { latinDigits } from "@mastery/i18n/numbers";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /**
  * The learner's unfinished code, per level (or exam task), on this device. A draft is a convenience,
@@ -33,31 +33,25 @@ function write(key: string, value: string | null) {
  * untouched starter is swapped then: what the learner typed stays, also where storage is blocked.
  */
 export function useDraft(key: string, starter: string) {
-    const [code, setCodeState] = useState(starter);
-    const typed = useRef<{ key: string; code: string } | null>(null);
+    const [draft, setDraft] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (typed.current?.key !== key) typed.current = null;
-        setCodeState(typed.current?.code ?? read(key) ?? starter);
-    }, [key, starter]);
+    useEffect(() => setDraft(read(key)), [key]);
 
     const setCode = useCallback(
         (next: string) => {
-            const draft = next === starter ? null : next;
-            typed.current = draft === null ? null : { key, code: draft };
-            setCodeState(next);
-            write(key, draft);
+            const typed = next === starter ? null : next;
+            setDraft(typed);
+            write(key, typed);
         },
         [key, starter],
     );
 
     const reset = useCallback(() => {
-        typed.current = null;
+        setDraft(null);
         write(key, null);
-        setCodeState(starter);
-    }, [key, starter]);
+    }, [key]);
 
-    return { code, setCode, reset };
+    return { code: draft ?? starter, setCode, reset };
 }
 
 const NUMBER_LINE = /^\s*[-\u2212\u2013+]?\d+(?:\.\d+)?\s*$/;

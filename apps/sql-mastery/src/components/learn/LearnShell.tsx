@@ -63,7 +63,7 @@ function ReadMark({ read, className = "" }: { read: boolean; className?: string 
 
 /** The chapter list in the sidebar: one row per chapter, the open one marked in the gutter. */
 function Toc({ current }: { current: ChapterSlug }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { isRead, count } = useReadTicks();
     return (
         <nav aria-label={t("learn.toc.label")} className="sheet overflow-hidden">
@@ -76,7 +76,7 @@ function Toc({ current }: { current: ChapterSlug }) {
                 <span className="sheet-title" />
                 <span className="sheet-meta" title={t("learn.toc.read", { read: count, total: CHAPTER_SLUGS.length })}>
                     <span aria-hidden="true">
-                        {count}/{CHAPTER_SLUGS.length}
+                        {count.toLocaleString(language)}/{CHAPTER_SLUGS.length.toLocaleString(language)}
                     </span>
                     <span className="sr-only">{t("learn.toc.read", { read: count, total: CHAPTER_SLUGS.length })}</span>
                 </span>

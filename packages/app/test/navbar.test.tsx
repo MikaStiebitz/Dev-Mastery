@@ -1,8 +1,10 @@
+import { LanguageLoadContext, NO_LANGUAGE_LOAD, type LanguageLoad } from "@mastery/i18n/languageLoad";
 import { ALL_LANGUAGES, LANGUAGE_REGISTRY } from "@mastery/i18n/languages";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { BookOpen, FlaskConical, Trophy } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LanguageMenu } from "../src/ui/LanguageMenu";
 import { MasteryNavbar, type NavDestination } from "../src/ui/MasteryNavbar";
 
 const destinations: NavDestination[] = [
@@ -105,5 +107,42 @@ describe("MasteryNavbar", () => {
         fireEvent.click(screen.getByRole("menuitem", { name: "فارسی" }));
         expect(onLanguageChange).toHaveBeenCalledWith("fa");
         expect(screen.queryByRole("menu")).toBeNull();
+    });
+});
+
+describe("LanguageMenu", () => {
+    const menu = (load: LanguageLoad, language = "en") => (
+        <LanguageLoadContext.Provider value={load}>
+            <LanguageMenu languages={languages} language={language} label="Language" onLanguageChange={() => {}} />
+        </LanguageLoadContext.Provider>
+    );
+    const failed = (language: string): LanguageLoad => ({ loading: null, failed: language });
+
+    it("says in the language of the page that a language is on its way, and that it could not be loaded", () => {
+        const { container, rerender } = render(menu(NO_LANGUAGE_LOAD));
+        // There before it speaks, or a screen reader would miss the first words
+        const status = container.querySelector("[aria-live=polite]");
+        expect(status).toBeEmptyDOMElement();
+        rerender(menu({ loading: "es", failed: null }));
+        expect(status).toHaveTextContent("Loading Spanish…");
+        rerender(menu(failed("es")));
+        expect(status).toHaveTextContent("Could not load Spanish. Check your connection and try again.");
+        rerender(menu(failed("pt-BR"), "de"));
+        expect(status).toHaveTextContent(/^Portugiesisch \(Brasilien\) konnte nicht geladen werden\./);
+        rerender(menu(NO_LANGUAGE_LOAD));
+        expect(status).toBeEmptyDOMElement();
+    });
+
+    it("takes the notice away after a while, and shows it again for the next failure", () => {
+        vi.useFakeTimers();
+        const { container, rerender } = render(menu(failed("es")));
+        const status = container.querySelector("[aria-live=polite]");
+        act(() => vi.advanceTimersByTime(8_000));
+        expect(status).toHaveTextContent(/Spanish/);
+        act(() => vi.advanceTimersByTime(8_000));
+        expect(status).toBeEmptyDOMElement();
+        rerender(menu(failed("es")));
+        expect(status).toHaveTextContent(/Spanish/);
+        vi.useRealTimers();
     });
 });

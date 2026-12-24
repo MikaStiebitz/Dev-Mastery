@@ -1,6 +1,6 @@
 "use client";
 
-import { latinDigits } from "@mastery/i18n/numbers";
+import { plainValue } from "@mastery/i18n/typing";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Save, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
@@ -66,7 +66,7 @@ export function ScriptEditor({
                         dir="ltr"
                         autoFocus
                         value={text}
-                        onChange={event => setText(latinDigits(event.target.value))}
+                        onChange={event => setText(plainValue(event.target))}
                         onKeyDown={onKeyDown}
                         spellCheck={false}
                         autoCapitalize="off"

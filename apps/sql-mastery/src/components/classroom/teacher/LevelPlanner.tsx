@@ -374,7 +374,7 @@ function PlanSheet({
     onSort: () => void;
     className: string;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const { setNodeRef, isOver } = useDroppable({ id: PLAN_DROP_ID });
     return (
         <section
@@ -386,7 +386,7 @@ function PlanSheet({
                     {t("classTeach.plan.title")}
                 </h3>
                 <span className="sheet-meta tabular-nums">
-                    {plan.length}/{CLASS_LIMITS.levelsMax}
+                    {plan.length.toLocaleString(language)}/{CLASS_LIMITS.levelsMax.toLocaleString(language)}
                 </span>
             </div>
             <div className="border-gm-rule flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
@@ -668,7 +668,8 @@ function Library({
                     <input
                         id={searchId}
                         type="search"
-                        dir="auto"
+                        // Empty, it follows the page, so the placeholder does too
+                        dir={query ? "auto" : undefined}
                         value={query}
                         onChange={event => setQuery(event.target.value)}
                         placeholder={t("classTeach.library.search")}

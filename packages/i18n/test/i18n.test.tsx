@@ -49,6 +49,26 @@ describe("createLanguageSet", () => {
 });
 
 describe("translate", () => {
+    it("leaves the marks of a text with placeholders to the filling, which knows the values", () => {
+        const persian = createI18n({
+            languages: createLanguageSet(["en", "fa"], "en"),
+            dictionaries: {
+                en: { left: "{n} / {total} V" },
+                fa: { kicker: "مرحله {level} · {stage}", unit: "منبع 5 V", ref: "مثلاً HEAD@{1}" },
+            },
+            fallbackLanguage: "en",
+            storageKey: "marks-language",
+            explicitKey: "marks-language-explicit",
+        });
+        const kicker = persian.translate("fa", "kicker");
+        expect(kicker).toBe("مرحله {level} · {stage}");
+        expect(fillTemplate(kicker, { level: "3", stage: "شاخه‌ها" }, "fa")).toBe("مرحله 3 · شاخه‌ها");
+        expect(persian.translate("fa", "left")).toBe("{n} / {total} V");
+        // Nothing to fill in: ready to be shown
+        expect(persian.translate("fa", "unit")).toBe("منبع \u20665 V\u2069");
+        expect(persian.translate("fa", "ref")).toBe("مثلاً \u2066HEAD@{1}\u2069");
+    });
+
     it("falls back to the fallback language, then to the key", () => {
         expect(translate("de", "hello")).toBe("Hallo");
         expect(translate("de", "onlyEn")).toBe("Only English");
@@ -272,7 +292,9 @@ describe("catalogs", () => {
             pick("pt-BR");
             await fail("pt-BR");
             expect(reload).toHaveBeenCalledOnce();
-            expect(localStorage.getItem("catalog-language")).toBe("pt-BR");
+            // Not on screen, so not stored: the new page takes it from the tab's own storage
+            expect(localStorage.getItem("catalog-language")).toBeNull();
+            expect(sessionStorage.getItem("catalog-language-retry")).toBe("pt-BR");
             // Missing after the reload as well: no loop, however often it is picked
             pick("pt-BR");
             await fail("pt-BR");
@@ -300,6 +322,157 @@ describe("catalogs", () => {
             expect(page()).toBe("pt-BR: Olá, Catalog title, Only English");
             expect(sessionStorage.getItem("catalog-language-retry")).toBeNull();
         });
+    });
+});
+
+describe("opening a page", () => {
+    const reload = vi.fn();
+    /** The catalogs that can be downloaded; every other one fails, as without a connection. */
+    let reachable: Record<string, string> = {};
+
+    /** A page load: nothing is left of the last one but the storage. */
+    async function open() {
+        cleanup();
+        vi.resetModules();
+        const [{ createI18n: create }, { useLanguageLoad }] = await Promise.all([
+            import("../src/createI18n"),
+            import("../src/languageLoad"),
+        ]);
+        const set = createLanguageSet(["en", "de", "es", "tr"], "en");
+        const catalog = (code: string) => async () => {
+            const hello = reachable[code];
+            if (!hello) throw new Error("offline");
+            return { default: { ui: { hello }, text: {} } };
+        };
+        const app = create({
+            languages: set,
+            dictionaries: { en: { hello: "Hello" }, de: { hello: "Hallo" } },
+            catalogs: { es: catalog("es"), tr: catalog("tr") },
+            fallbackLanguage: "en",
+            storageKey: "math-language",
+            explicitKey: "math-language-explicit",
+        });
+        function Page() {
+            const { language, setLanguage, t } = app.useLanguage();
+            const { loading, failed } = useLanguageLoad();
+            return (
+                <div>
+                    <p data-testid="page">{`${language} ${t("hello")}`}</p>
+                    <p data-testid="load">{loading ? `${loading}…` : failed ? `${failed}!` : ""}</p>
+                    {set.LANGUAGES.map(({ code }) => (
+                        <button key={code} onClick={() => setLanguage(code)}>
+                            {code}
+                        </button>
+                    ))}
+                </div>
+            );
+        }
+        render(
+            <app.LanguageProvider>
+                <Page />
+            </app.LanguageProvider>,
+        );
+        await settled();
+    }
+    /** The shared packages' catalogs are real files: they need a moment. */
+    const settled = () => act(() => new Promise(resolve => setTimeout(resolve, 60)));
+    const page = () => screen.getByTestId("page").textContent;
+    const load = () => screen.getByTestId("load").textContent;
+    const pick = async (language: string) => {
+        act(() => screen.getByRole("button", { name: language }).click());
+        const during = load();
+        await settled();
+        return during;
+    };
+    const choose = (app: string | null, shared: string | null) => {
+        for (const [key, language] of [
+            ["math-language", app],
+            ["dev-mastery-language", shared],
+        ] as const) {
+            if (!language) continue;
+            localStorage.setItem(key, language);
+            localStorage.setItem(`${key}-explicit`, "1");
+        }
+    };
+    const stored = () => [localStorage.getItem("math-language"), localStorage.getItem("dev-mastery-language")];
+
+    beforeEach(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        reachable = {};
+        reload.mockClear();
+        setNavigatorLanguages(["en"]);
+        vi.stubGlobal("location", { ...window.location, reload });
+    });
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("falls back to the app's own choice while the one of another app cannot be loaded", async () => {
+        choose("de", "tr");
+        await open();
+        expect(page()).toBe("de Hallo");
+        expect(stored()).toEqual(["de", "tr"]);
+        // Nobody picked anything on this page
+        expect(load()).toBe("");
+        reachable = { tr: "Merhaba" };
+        await open();
+        expect(page()).toBe("tr Merhaba");
+    });
+
+    it("falls back to the browser's language when nothing else was chosen", async () => {
+        setNavigatorLanguages(["de-AT"]);
+        choose(null, "tr");
+        await open();
+        expect(page()).toBe("de Hallo");
+        expect(stored()).toEqual([null, "tr"]);
+    });
+
+    it("keeps the stored choice when a picked language fails before and after the reload", async () => {
+        choose("de", "de");
+        await open();
+        expect(await pick("es")).toBe("es…");
+        expect(load()).toBe("es!");
+        expect(reload).not.toHaveBeenCalled();
+        await pick("es");
+        expect(reload).toHaveBeenCalledOnce();
+        expect(stored()).toEqual(["de", "de"]);
+
+        await open();
+        expect(page()).toBe("de Hallo");
+        expect(load()).toBe("es!");
+        expect(stored()).toEqual(["de", "de"]);
+        expect(reload).toHaveBeenCalledOnce();
+
+        // The next visit in this tab does not ask for it again by itself
+        reachable = { es: "Hola" };
+        await open();
+        expect(page()).toBe("de Hallo");
+        expect(load()).toBe("");
+    });
+
+    it("shows and stores the picked language once the new page can load it", async () => {
+        choose("de", "de");
+        await open();
+        await pick("es");
+        await pick("es");
+        reachable = { es: "Hola" };
+        await open();
+        expect(page()).toBe("es Hola");
+        expect(load()).toBe("");
+        expect(stored()).toEqual(["es", "es"]);
+        await open();
+        expect(page()).toBe("es Hola");
+    });
+
+    it("drops the notice with the next pick", async () => {
+        await open();
+        await pick("es");
+        expect(load()).toBe("es!");
+        expect(await pick("de")).toBe("");
+        expect(page()).toBe("de Hallo");
     });
 });
 

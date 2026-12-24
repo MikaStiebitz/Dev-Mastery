@@ -19,6 +19,15 @@ export function latinDigits(input: string): string {
         .replace(/\u066c/g, "");
 }
 
+/**
+ * "۲/۵" is how 2.5 is written in Iran: a slash right between Persian digits as a decimal point. It may
+ * still mean the fraction 2/5, so a field that reads both tries both. Other digits ("2/5") and a slash
+ * with spaces ("۵ / ۲") leave no doubt and stay as they are.
+ */
+export function slashAsPoint(input: string): string {
+    return input.replace(/([\u06f0-\u06f9])\/(?=[\u06f0-\u06f9])/g, "$1.");
+}
+
 /** Languages that write 2,5. English, Hindi and formulas in Persian lessons write 2.5. */
 const COMMA_LANGUAGES: ReadonlySet<string> = new Set(["de", "es", "pt-BR", "tr"]);
 

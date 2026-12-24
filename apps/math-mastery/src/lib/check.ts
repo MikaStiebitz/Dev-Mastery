@@ -1,3 +1,4 @@
+import { slashAsPoint } from "@mastery/i18n/numbers";
 import { searchKey } from "@mastery/i18n/text";
 
 import type {
@@ -86,10 +87,8 @@ const GROUPED_DECIMAL =
     /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$|^[+-]?\d{1,3}(?:,\d{3})+\.\d+$|^[+-]?\d{1,2}(?:,\d{2})+,\d{3}\.\d+$/;
 /** "4.2e-4", "4,2*10^-4", "4.2·10⁻⁴": a number in scientific notation. */
 const SCIENTIFIC = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+|[*·×⋅]10(?:\^\(?[+-]?\d+\)?|[⁻⁺]?[⁰¹²³⁴-⁹]+))$/;
-/** A number with something that looks like a unit behind it: "12 m", "3,5kg", "12 متر". */
-const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:[\p{L}\p{M}°€$]+[²³23]?|%)$/u;
-/** Persian digits around a slash: "۲/۵" is how 2.5 is written in Iran, and may still mean the fraction 2/5. */
-const PERSIAN_SLASH = /[\u06f0-\u06f9]\/[\u06f0-\u06f9]/;
+/** A number with something that looks like a unit behind it: "12 m", "3,5kg", "12 متر". Not "6π", which is a value. */
+const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:(?:(?!π)[\p{L}\p{M}°€$])+[²³23]?|%)$/u;
 
 export function gcd(a: number, b: number): number {
     let x = Math.abs(a);
@@ -160,7 +159,7 @@ function fractionSign(text: string): string {
 export interface ReadNumber {
     value: number;
     reason?: Reason;
-    /** A second reading of the same input: "12.500" is 12.5, and 12 500 with a thousands point; "۲/۵" is 2/5 and 2.5. */
+    /** A second reading of the same input: "12.500" is 12.5, and 12 500 with a thousands point. */
     alt?: number;
     /** For "unknown-var": the letter that does not belong. */
     detail?: string;
@@ -194,7 +193,6 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
     }
     text = fractionSign(text);
     const fraction = FRACTION.exec(text);
-    const slash = fraction && PERSIAN_SLASH.test(input) ? Number(text.replace("/", ".")) : undefined;
     switch (form) {
         case "integer": {
             // "5.0" and "5,00" are whole numbers too ("12.000" may also be twelve thousand).
@@ -221,6 +219,8 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
             const p = Number(top);
             const q = Number(bottom);
             if (q === 0) return { value: Number.NaN, reason: "parse" };
+            // "۰/۷۵" is the decimal 0.75: nobody writes a fraction with 0 on top.
+            if (p === 0 && slashAsPoint(input) !== input) return { value: Number.NaN, reason: "not-fraction" };
             if (q === 1 || gcd(p, q) !== 1) return { value: (sign === "-" ? -p : p) / q, reason: "not-reduced" };
             return { value: (sign === "-" ? -p : p) / q };
         }
@@ -239,8 +239,7 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
             if (fraction) {
                 const q = Number(fraction[3]);
                 if (q === 0) return { value: Number.NaN, reason: "parse" };
-                const value = (((fraction[1] === "-" ? -1 : 1) * Number(fraction[2])) / q) * scale;
-                return slash === undefined ? { value } : { value, alt: slash * scale };
+                return { value: (((fraction[1] === "-" ? -1 : 1) * Number(fraction[2])) / q) * scale };
             }
             // Scientific notation is a way to write a number, not a calculation: "4.2e-4", "4,2*10^-4".
             if (SCIENTIFIC.test(text)) {
@@ -258,7 +257,6 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
                 const value = Number(text.replace(",", "."));
                 return GROUPED.test(text) ? { value, alt: Number(text.replace(/[.,]/g, "")) } : { value };
             }
-            if (slash !== undefined) return { value: Number.NaN, reason: "not-decimal", alt: slash };
             if (tryParse(text)) return { value: Number.NaN, reason: "not-decimal" };
             return { value: Number.NaN, reason: WITH_UNIT.test(text) ? "unit" : "parse" };
         }
@@ -271,16 +269,21 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
                 if (WITH_UNIT.test(text)) return { value: Number.NaN, reason: "unit" };
                 return { value: Number.NaN, reason: "unknown-var", detail: unknown };
             }
-            const value = evaluate(node) * scale;
-            return slash === undefined ? { value } : { value, alt: slash * scale };
+            return { value: evaluate(node) * scale };
         }
     }
 }
 
-/** One coordinate of a typed point: a plain number, NaN for anything else. */
-export function readCoordinate(input: string): number {
-    const text = latinInput(input).trim().replace(/[−–—]/g, "-").replace(",", ".");
-    return text === "" ? Number.NaN : Number(text);
+/**
+ * One coordinate of a typed point: a plain number, NaN for anything else. `snap` is the grid the points
+ * lie on: "۱۱/۵" is 11.5 only where 11.5 is on it, because on a number line of fifths "۷/۵" is 7/5.
+ */
+export function readCoordinate(input: string, snap?: number): number {
+    const pointed = slashAsPoint(input);
+    const text = latinInput(pointed).trim().replace(/[−–—]/g, "-").replace(",", ".");
+    const value = text === "" ? Number.NaN : Number(text);
+    if (pointed === input) return value;
+    return snap && Math.abs(value / snap - Math.round(value / snap)) < 1e-9 ? value : Number.NaN;
 }
 
 /** The exact value of a field's answer. */
@@ -299,7 +302,7 @@ export function closeEnough(given: number, expected: number, tol?: number): bool
  * field asks for. Only plain decimals count, and only when rounding the exact value gives them.
  */
 export function isRoundedForm(input: string, expected: number, unit?: string): boolean {
-    const text = cleanNumberInput(input, unit);
+    const text = cleanNumberInput(slashAsPoint(input), unit);
     const match = /^[+-]?\d*[.,](\d+)$/.exec(text);
     if (!match) return false;
     const digits = match[1]!.length;
@@ -307,31 +310,33 @@ export function isRoundedForm(input: string, expected: number, unit?: string): b
     return Number.isFinite(value) && Math.abs(value - expected) <= 0.5 * 10 ** -digits + 1e-12;
 }
 
-function gradeField(field: NumberField, input: string): { ok: boolean; reason?: Reason; detail?: string } {
+function gradeField(field: NumberField, input: string): Grade {
     const form = field.form ?? "literal";
     const read = readNumber(input, form, field.unit, field.noMixed);
     const expected = fieldValue(field);
     // "12.500" with a thousands point: right when that reading is the answer.
-    if (read.alt !== undefined && closeEnough(read.alt, expected, field.tol)) return { ok: true };
+    if (read.alt !== undefined && closeEnough(read.alt, expected, field.tol)) return { correct: true };
     // "0.75" where 2/3 is asked, or "3+4" where 6 is: the form is off, but so is the value. That is
     // simply wrong; "write it differently" would suggest the value was right.
     if (["not-fraction", "not-integer", "not-literal", "not-decimal"].includes(read.reason ?? "")) {
         const value = readNumber(input, "any", field.unit).value;
         // A rounded decimal of the right value ("0.6667" for 2/3) still gets the hint on the form.
         const rounded = isRoundedForm(input, expected, field.unit);
-        if (Number.isFinite(value) && !closeEnough(value, expected, field.tol) && !rounded) return { ok: false };
+        if (Number.isFinite(value) && !closeEnough(value, expected, field.tol) && !rounded) return { correct: false };
     }
-    if (read.reason && read.reason !== "not-reduced") return { ok: false, reason: read.reason, detail: read.detail };
+    if (read.reason && read.reason !== "not-reduced")
+        return { correct: false, reason: read.reason, detail: read.detail };
     if (!closeEnough(read.value, expected, field.tol)) {
-        if (form === "exact" && isRoundedForm(input, expected, field.unit)) return { ok: false, reason: "not-exact" };
-        return { ok: false };
+        if (form === "exact" && isRoundedForm(input, expected, field.unit))
+            return { correct: false, reason: "not-exact" };
+        return { correct: false };
     }
-    if (read.reason === "not-reduced") return { ok: false, reason: "not-reduced" };
+    if (read.reason === "not-reduced") return { correct: false, reason: "not-reduced" };
     if (field.simplest) {
         const node = tryParse(cleanNumberInput(input, field.unit));
-        if (!node || !isSimplestRoot(node)) return { ok: false, reason: "not-simplified" };
+        if (!node || !isSimplestRoot(node)) return { correct: false, reason: "not-simplified" };
     }
-    return { ok: true };
+    return { correct: true };
 }
 
 /**
@@ -829,6 +834,15 @@ export function isAnswered(task: Task, answer: Answer): boolean {
     }
 }
 
+/** Graded as written; a Persian slash ("۲/۵") that is wrong as a fraction is tried as the decimal point it often is. */
+function withSlashAsPoint(input: string, grade: (input: string) => Grade): Grade {
+    const written = grade(input);
+    const pointed = slashAsPoint(input);
+    if (written.correct || pointed === input) return written;
+    const decimal = grade(pointed);
+    return decimal.correct ? decimal : written;
+}
+
 export function gradeTask(task: Task, answer: Answer): Grade {
     if (answer.kind !== task.kind) return { correct: false };
     switch (task.kind) {
@@ -839,16 +853,22 @@ export function gradeTask(task: Task, answer: Answer): Grade {
         }
         case "number": {
             const { values } = answer as Extract<Answer, { kind: "number" }>;
-            const results = task.fields.map((field, index) => gradeField(field, values[index] ?? ""));
-            const wrongFields = results.flatMap((result, index) => (result.ok ? [] : [index]));
+            const results = task.fields.map((field, index) =>
+                withSlashAsPoint(values[index] ?? "", value => gradeField(field, value)),
+            );
+            const wrongFields = results.flatMap((result, index) => (result.correct ? [] : [index]));
             if (wrongFields.length === 0) return { correct: true };
             const first = results.find(result => result.reason);
             return { correct: false, wrongFields, reason: first?.reason, detail: first?.detail };
         }
         case "expr":
-            return gradeExpr(task, (answer as Extract<Answer, { kind: "expr" }>).value);
-        case "set":
-            return gradeSet(task, answer as Extract<Answer, { kind: "set" }>);
+            return withSlashAsPoint((answer as Extract<Answer, { kind: "expr" }>).value, value =>
+                gradeExpr(task, value),
+            );
+        case "set": {
+            const set = answer as Extract<Answer, { kind: "set" }>;
+            return withSlashAsPoint(set.value, value => gradeSet(task, { ...set, value }));
+        }
         case "points":
             return gradePoints(task, (answer as Extract<Answer, { kind: "points" }>).points);
         case "graph":

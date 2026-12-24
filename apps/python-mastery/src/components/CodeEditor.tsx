@@ -4,7 +4,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { Compartment, EditorState, Prec, StateField, type Text } from "@codemirror/state";
+import { Compartment, EditorState, Prec, StateField, Transaction, type Text } from "@codemirror/state";
 import {
     Decoration,
     type DecorationSet,
@@ -224,15 +224,20 @@ export default function CodeEditor({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // `value` set from outside (reset, another level): replace the document, only when it differs.
+    // `value` set from outside (reset, another level): replace the document, only when it differs. A starter
+    // that follows the page's language is no step to undo: that would bring the old language back as a draft.
+    const shownLanguage = useRef(language);
     useEffect(() => {
         const view = viewRef.current;
+        const translated = shownLanguage.current !== language;
+        shownLanguage.current = language;
         if (!view || view.state.doc.toString() === value) return;
         view.dispatch({
             changes: { from: 0, to: view.state.doc.length, insert: value },
             selection: { anchor: value.length },
+            annotations: translated ? Transaction.addToHistory.of(false) : [],
         });
-    }, [value]);
+    }, [value, language]);
 
     useEffect(() => {
         viewRef.current?.dispatch({

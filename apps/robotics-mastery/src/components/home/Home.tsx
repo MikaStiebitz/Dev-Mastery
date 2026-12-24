@@ -31,6 +31,8 @@ export function Home() {
         ? roboticsApp.courses.filter(course => isCourseComplete(roboticsApp, progress, course)).length
         : 0;
 
+    const number = (value: number) => value.toLocaleString(language);
+
     const features = [
         { icon: Crosshair, title: t("home.practice.arm.title"), text: t("home.practice.arm.text") },
         { icon: CircuitBoard, title: t("home.practice.circuit.title"), text: t("home.practice.circuit.text") },
@@ -81,9 +83,12 @@ export function Home() {
                             </div>
                             <dl className="mt-10 flex justify-center gap-8 lg:justify-start">
                                 {[
-                                    [t("home.stat.levels"), `${hydrated ? stats.done : 0}/${stats.total}`],
-                                    [t("home.stat.stars"), `${hydrated ? stats.stars : 0}`],
-                                    [t("home.stat.courses"), `${coursesDone}/${COURSES.length}`],
+                                    [
+                                        t("home.stat.levels"),
+                                        `${number(hydrated ? stats.done : 0)}/${number(stats.total)}`,
+                                    ],
+                                    [t("home.stat.stars"), number(hydrated ? stats.stars : 0)],
+                                    [t("home.stat.courses"), `${number(coursesDone)}/${number(COURSES.length)}`],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainValue } from "@mastery/i18n/typing";
 import { Plus, Send, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -72,7 +73,7 @@ function PairRows({
                         spellCheck={false}
                         autoCapitalize="off"
                         autoComplete="off"
-                        onChange={event => edit(index, 1, event.target.value)}
+                        onChange={event => edit(index, 1, plainValue(event.target))}
                     />
                     <button
                         type="button"

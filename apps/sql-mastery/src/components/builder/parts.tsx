@@ -1,6 +1,6 @@
 "use client";
 
-import { latinDigits } from "@mastery/i18n/numbers";
+import { plainValue } from "@mastery/i18n/typing";
 import { Button } from "@mastery/ui/button";
 import { Crosshair, Plus, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -143,7 +143,7 @@ export function ValueInput({
             autoComplete="off"
             disabled={disabled}
             onFocus={onFocus}
-            onChange={event => onChange(numeric ? latinDigits(event.target.value) : event.target.value)}
+            onChange={event => onChange(numeric ? plainValue(event.target) : event.target.value)}
             className={`${SLOT_FIELD} w-32 min-w-0`}
         />
     );

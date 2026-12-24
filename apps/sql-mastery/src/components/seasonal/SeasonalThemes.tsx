@@ -129,7 +129,7 @@ export function SeasonalThemes() {
                                     <>
                                         <span className="text-gm-gold flex items-center gap-1.5 font-bold tabular-nums">
                                             <Coins className="h-4 w-4" aria-hidden="true" />
-                                            {item.price}
+                                            {item.price.toLocaleString(language)}
                                         </span>
                                         <button
                                             type="button"

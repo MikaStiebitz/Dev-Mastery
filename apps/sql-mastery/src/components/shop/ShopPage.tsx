@@ -1,5 +1,6 @@
 "use client";
 
+import { textDirection } from "@mastery/i18n/languages";
 import { Check, Coins, Crown, Eye, Palette, Ruler, Rows3, Trophy, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -141,7 +142,7 @@ export function ShopPage() {
                                     />
                                 </div>
                                 <p className="text-gm-ink-dim mt-2 text-xs">
-                                    {number(xp)} XP ·{" "}
+                                    <bdi dir={textDirection(language)}>{number(xp)} XP</bdi> ·{" "}
                                     {hydrated && status.next
                                         ? t("shop.rank.next", {
                                               xp: status.xpToNext,
@@ -258,7 +259,7 @@ export function ShopPage() {
                                                         <>
                                                             <span className="text-gm-gold flex items-center gap-1.5 font-bold tabular-nums">
                                                                 <Coins className="h-4 w-4" aria-hidden="true" />
-                                                                {item.price}
+                                                                {item.price.toLocaleString(language)}
                                                             </span>
                                                             <button
                                                                 type="button"

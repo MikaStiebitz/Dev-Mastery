@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { latinDigits, localDecimal } from "../src/numbers";
+import { latinDigits, localDecimal, slashAsPoint } from "../src/numbers";
 import {
     L,
     localize,
@@ -110,6 +110,12 @@ describe("numbers", () => {
         expect(latinDigits("١٬٠٠٠")).toBe("1000");
         expect(latinDigits("−१२.५")).toBe("−12.5");
         expect(latinDigits("3,5 kΩ")).toBe("3,5 kΩ");
+    });
+
+    it("takes the slash between Persian digits as a decimal point, and no other slash", () => {
+        expect(slashAsPoint("−۲/۵ m/s")).toBe("−۲.۵ m/s");
+        expect(slashAsPoint("۱/۲x + ۳/۴")).toBe("۱.۲x + ۳.۴");
+        for (const text of ["2/5", "۵ / ۲", "۵/2", "५/२"]) expect(slashAsPoint(text)).toBe(text);
     });
 
     it("writes the decimal separator of the language", () => {

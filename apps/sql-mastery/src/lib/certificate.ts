@@ -260,7 +260,7 @@ export function certificateText(
         scope: fillTemplate(t("cert.img.scope"), { levels: facts.levelsTotal, stages: facts.stagesTotal }, language),
         exam: fillTemplate(t("cert.img.exam"), { solved: facts.examSolved, total: facts.examTotal }, language),
         role: t("cert.img.role"),
-        idLine: fillTemplate(t("cert.img.id"), { id }),
+        idLine: fillTemplate(t("cert.img.id"), { id }, language),
         badge: [t("cert.img.badge1"), t("cert.img.badge2")],
         seal: t("cert.img.seal"),
         rightToLeft: isRightToLeft(language),
@@ -285,8 +285,10 @@ const SANS = '"SM Certificate Sans", system-ui, -apple-system, "Segoe UI", Robot
 const SCRIPT = '"SM Certificate Signature", "Snell Roundhand", "Segoe Script", cursive';
 
 /** The certificate's own fonts, served from /public so every device renders the same image. */
-const FONT_FILES: [family: string, weight: string, file: string][] = [
+const FONT_FILES: [family: string, weight: string, file: string, unicodeRange?: string][] = [
     ["SM Certificate Serif", "400", "instrument-serif-latin-400-normal.woff2"],
+    // ğ, ş, İ: only the large line with the name shows another font's letters
+    ["SM Certificate Serif", "400", "instrument-serif-latin-ext-400-normal.woff2", "U+0100-02BA, U+1E00-1EFF"],
     ["SM Certificate Sans", "400", "inter-latin-400-normal.woff2"],
     ["SM Certificate Sans", "600", "inter-latin-600-normal.woff2"],
     ["SM Certificate Sans", "700", "inter-latin-700-normal.woff2"],
@@ -299,8 +301,8 @@ let fontsReady: Promise<void> | null = null;
 function loadCertificateFonts(): Promise<void> {
     const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
     fontsReady ??= Promise.allSettled(
-        FONT_FILES.map(async ([family, weight, file]) => {
-            const face = new FontFace(family, `url(${base}/fonts/certificate/${file})`, { weight });
+        FONT_FILES.map(async ([family, weight, file, unicodeRange]) => {
+            const face = new FontFace(family, `url(${base}/fonts/certificate/${file})`, { weight, unicodeRange });
             document.fonts.add(await face.load());
         }),
     ).then(() => undefined);

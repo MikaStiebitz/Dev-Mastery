@@ -16,7 +16,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 export function AchievementsPage() {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const [notice, setNotice] = useState("");
@@ -31,6 +31,9 @@ export function AchievementsPage() {
         progressStore.reset();
         setNotice(t("achievements.resetDone"));
     };
+
+    /** In the digits of the language, like the numbers inside sentences. */
+    const number = (value: number) => value.toLocaleString(language, { useGrouping: false });
 
     return (
         <PageLayout>
@@ -47,9 +50,9 @@ export function AchievementsPage() {
                         </h2>
                         <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                             {[
-                                [t("share.card.levels"), `${totals.done}/${totals.total}`],
-                                [t("share.card.stars"), `${totals.stars}/${totals.maxStars}`],
-                                [t("share.card.xp"), String(totals.xp)],
+                                [t("share.card.levels"), `${number(totals.done)}/${number(totals.total)}`],
+                                [t("share.card.stars"), `${number(totals.stars)}/${number(totals.maxStars)}`],
+                                [t("share.card.xp"), number(totals.xp)],
                                 [
                                     t("achievements.title"),
                                     hydrated ? t("achievements.earned", { count: earned, total: states.length }) : "…",

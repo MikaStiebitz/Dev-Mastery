@@ -29,7 +29,8 @@ Rules that keep a text translatable:
   (`` m`The line goes ${direction}` `` with `direction` made by `L`).
 - **Values through `m`.** A template literal without the tag would need one translation per value.
 - **Code in backticks, formulas in `$…$`.** The checks compare them with the English text, so nobody
-  can translate a command, an expected output or a formula by accident.
+  can translate a command, an expected output or a formula by accident. Where German has other words
+  inside the backticks (`grep WORT DATEI`), the other languages may have their own as well.
 - **No language in the logic.** No `language === "de"`, no `text.en` in a component. Numbers a learner
   types go through `latinDigits` (a Persian keyboard writes ۱۲), decimals through `usesDecimalComma`.
 - **Search** compares `searchKey(searchText(text, language))`: the language and English, without accents.
@@ -49,7 +50,8 @@ npm run i18n -- show math es slope   # translations next to their English text
 
 `shared` in place of an app name stands for the shared packages. A changed English text loses its
 translations on purpose: a translation of the old words is not a translation of the new ones. The app's
-`src/test/translations.test.ts` fails until the languages are complete again.
+`src/test/translations.test.ts` fails until the languages are complete again. `todo`, `check` and `apply`
+stop while an interface string has changed since the last `sync`, which would drop the new translations too.
 
 A work file has one block per text. The answer file repeats the `@@` line and holds only the translation,
 as plain text (no escaping, so `\frac` stays `\frac`):
@@ -91,14 +93,19 @@ addresses, formulas, versions, values a task asks for) keeps 0-9 in every langua
 - The catalogs hold plain text. `localize` and `t` put invisible marks around formulas, values and code when they
   show a Persian text (`packages/i18n/src/bidi.ts`). What is compared, copied, stored or sent goes through
   `withoutMarks`; code or a value beside a text that does not come from them goes through `isolate`.
+- The marks depend on the values. `t("key")` leaves a text with an open `{value}` without them, so pass the values
+  to `t`, or the language to the function that fills them in later (`fillTemplate(text, values, language)`).
 - An arrow that means "next" or "back" gets `rtl:rotate-180`; an arrow inside a diagram does not.
-- A field for the learner's own prose gets `dir="auto"`.
+- A field for the learner's own prose gets `dir="auto"`, with a placeholder only once something is typed
+  (`dir={text ? "auto" : undefined}`): empty, "auto" is left to right. It goes by the first letter, so it is
+  wrong for a text of the lesson: a Persian sentence may begin with a Latin word.
 
 ## Offline
 
 The service worker saves every page on the first visit but not the catalogs of languages nobody asked for
 (`mastery-catalog:<language>`, the first entry of each file, marks them for the build; keep it). The catalog
 in use is saved as soon as the worker runs, and an update brings the new catalogs of the languages the device
-has used. A language that was never opened needs a connection the first time. Import a catalog only in
+has used. A language that was never opened needs a connection the first time; when it cannot be loaded, the
+page stays in its language and the language menu says so (`useLanguageLoad`). Import a catalog only in
 `src/locales/index.ts` and only with `import()`: anything else puts it into every visitor's download, and the
 build warns about it. Details: `packages/pwa/README.md`.

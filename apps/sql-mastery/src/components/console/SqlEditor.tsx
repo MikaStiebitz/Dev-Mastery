@@ -1,5 +1,6 @@
 "use client";
 
+import { isolate } from "@mastery/i18n/bidi";
 import { Button } from "@mastery/ui/button";
 import {
     ArrowUpToLine,
@@ -80,7 +81,11 @@ const ranText = (group: RunGroup) =>
         .join("\n");
 
 /** A run in one line of words, for the screen reader's announcement and the history list. */
-function summarize(group: RunGroup, t: Translate): { text: string; tone: "ok" | "error" | "success" } {
+function summarize(
+    group: RunGroup,
+    t: Translate,
+    language: string,
+): { text: string; tone: "ok" | "error" | "success" } {
     const parts: string[] = [];
     let tone: "ok" | "error" | "success" = "ok";
     for (const entry of group.entries) {
@@ -89,7 +94,9 @@ function summarize(group: RunGroup, t: Translate): { text: string; tone: "ok" | 
             parts.push(outcomeStatus(outcome, t));
         } else if (outcome) {
             tone = "error";
-            parts.push(`${t("console.error")}: ${outcome.timedOut ? t("console.timedOut") : outcome.error}`);
+            parts.push(
+                `${t("console.error")}: ${outcome.timedOut ? t("console.timedOut") : isolate(outcome.error, language)}`,
+            );
         } else if (entry.lines) {
             if (entry.tone === "error") tone = "error";
             parts.push(...entry.lines);
@@ -135,7 +142,7 @@ function outcomeStatus(outcome: Extract<ConsoleEntry["outcome"], { ok: true }>, 
 
 /** The words of an entry: notices, the status line, the error, the grader's verdict. */
 function EntryStatus({ entry }: { entry: ConsoleEntry }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const outcome = entry.outcome;
 
     return (
@@ -166,7 +173,7 @@ function EntryStatus({ entry }: { entry: ConsoleEntry }) {
                     <TriangleAlert className="mt-[0.2em] h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
                         <span className="font-bold">{t("console.error")}:</span>{" "}
-                        {outcome.timedOut ? t("console.timedOut") : outcome.error}
+                        {outcome.timedOut ? t("console.timedOut") : isolate(outcome.error, language)}
                         {!outcome.timedOut && <ExplainErrorLink error={outcome.error} />}
                     </span>
                 </p>
@@ -220,7 +227,7 @@ function GroupView({ group, slot }: { group: RunGroup; slot?: ReactNode }) {
 
 /** Earlier runs, newest first: one line each, open for the full result, and back into the editor. */
 function RunHistory({ groups, onLoad }: { groups: RunGroup[]; onLoad?: (text: string) => void }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     if (groups.length === 0) return null;
     return (
         <details className="group/history border-gm-line mt-3 border-t pt-2">
@@ -235,7 +242,7 @@ function RunHistory({ groups, onLoad }: { groups: RunGroup[]; onLoad?: (text: st
             <ol className="border-gm-line mt-1 overflow-hidden rounded-[8px] border-2">
                 {[...groups].reverse().map(group => {
                     const ran = ranText(group);
-                    const summary = summarize(group, t);
+                    const summary = summarize(group, t, language);
                     return (
                         <li key={group.run} className="border-gm-rule flex items-start border-t first:border-t-0">
                             <details className="group/run min-w-0 flex-1">
@@ -297,7 +304,7 @@ export function SqlEditor({
     className = "",
     autoFocus = false,
 }: SqlEditorProps) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     // The page's draft when it shares one (toolbox, builder), otherwise the editor's own.
     const ownDraft = useConsoleDraft();
     const draft = sql.draft ?? ownDraft;
@@ -317,7 +324,7 @@ export function SqlEditor({
     const groups = useMemo(() => groupRuns(sql.entries), [sql.entries]);
     const latest = groups[groups.length - 1];
     const earlier = groups.slice(0, -1).filter(group => group.run > 0);
-    const announcement = latest && latest.run > 0 ? summarize(latest, t).text : "";
+    const announcement = latest && latest.run > 0 ? summarize(latest, t, language).text : "";
 
     // A new run shows at the top of the results.
     useEffect(() => {

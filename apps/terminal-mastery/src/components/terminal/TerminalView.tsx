@@ -1,6 +1,7 @@
 "use client";
 
 import { latinDigits } from "@mastery/i18n/numbers";
+import { plainValue } from "@mastery/i18n/typing";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -203,7 +204,7 @@ export function TerminalView({ session, onRun, onEdit, welcome, disabled, label,
                         ref={inputRef}
                         value={value}
                         disabled={disabled}
-                        onChange={event => setValue(plainTyping(event.target.value))}
+                        onChange={event => setValue(plainValue(event.target, plainTyping))}
                         onKeyDown={onKeyDown}
                         autoCapitalize="off"
                         autoComplete="off"

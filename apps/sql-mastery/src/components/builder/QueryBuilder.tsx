@@ -1,6 +1,6 @@
 "use client";
 
-import { latinDigits } from "@mastery/i18n/numbers";
+import { plainValue } from "@mastery/i18n/typing";
 import { Button } from "@mastery/ui/button";
 import { Blocks, CodeXml, CornerDownLeft, Loader2, RotateCcw, TriangleAlert } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -501,7 +501,7 @@ export function QueryBuilder({
                                     inputMode="numeric"
                                     aria-label={t("builder.limitLabel")}
                                     value={model.limit}
-                                    onChange={event => onChange({ ...model, limit: latinDigits(event.target.value) })}
+                                    onChange={event => onChange({ ...model, limit: plainValue(event.target) })}
                                     className={`${SLOT_FIELD} w-20`}
                                 />
                                 {afterLimit.trim() && <span aria-hidden="true">{afterLimit.trim()}</span>}
@@ -517,7 +517,7 @@ export function QueryBuilder({
                                     inputMode="numeric"
                                     aria-label={t("builder.offsetLabel")}
                                     value={model.offset}
-                                    onChange={event => onChange({ ...model, offset: latinDigits(event.target.value) })}
+                                    onChange={event => onChange({ ...model, offset: plainValue(event.target) })}
                                     className={`${SLOT_FIELD} w-20`}
                                 />
                             </span>
@@ -564,7 +564,7 @@ export function QueryBuilder({
                                                 setValue(
                                                     column.name,
                                                     isNumericType(column.type)
-                                                        ? latinDigits(event.target.value)
+                                                        ? plainValue(event.target)
                                                         : event.target.value,
                                                 )
                                             }

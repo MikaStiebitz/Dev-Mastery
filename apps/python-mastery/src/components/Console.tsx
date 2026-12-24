@@ -1,6 +1,7 @@
 "use client";
 
 import { isolate } from "@mastery/i18n/bidi";
+import { textDirection } from "@mastery/i18n/languages";
 import type { PythonError, RunOutcome } from "@mastery/python-engine";
 import { AlertTriangle, Hourglass, RotateCw, WifiOff } from "lucide-react";
 
@@ -60,7 +61,9 @@ export function ErrorReport({ error, eofHint }: { error: PythonError; eofHint: s
                 </span>
             )}
             {hint && (
-                <span dir="auto" className="text-gm-ink-soft mt-1 block [font-family:var(--font-sans)]">
+                <span
+                    dir={textDirection(language)}
+                    className="text-gm-ink-soft mt-1 block [font-family:var(--font-sans)]">
                     {hint}
                 </span>
             )}

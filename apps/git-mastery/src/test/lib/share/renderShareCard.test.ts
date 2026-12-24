@@ -166,6 +166,14 @@ describe("renderShareCard", () => {
         expect(stageName?.state.direction).toBe("rtl");
     });
 
+    it("draws the stage behind the level number in Persian, without a mark that turns the two around", async () => {
+        const t = (key: string) => (translations.fa as Record<string, string>)[key] ?? key;
+        const card = cards[0] as Extract<ShareCard, { kind: "level" }>;
+        await renderShareCard({ ...card, levelId: 3, stageName: "شاخه‌ها" }, "square", { t, language: "fa" });
+        const drawn = calls.filter(call => call.name === "fillText").map(call => String(call.args[0]));
+        expect(drawn).toContain("مرحله 3 · شاخه‌ها");
+    });
+
     it("draws a merge of main into a branch as arriving, not as a fork through another commit", async () => {
         // a ─ f1 ─ f2 ─ m on feature; main moved on to b and was merged into feature at m.
         const graph = graphOf(

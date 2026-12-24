@@ -1,6 +1,8 @@
 import type { Localized } from "@mastery/app/registry";
 import type { Tier } from "@mastery/app/defineApp";
 
+import type { RubricPatterns } from "./rubricPatterns/types";
+
 export type { Localized, Tier };
 
 /**
@@ -68,7 +70,14 @@ export type Rule =
     | { kind: "minLines"; count: number }
     | { kind: "and"; rules: readonly Rule[] }
     | { kind: "or"; rules: readonly Rule[] }
-    | { kind: "not"; rule: Rule };
+    | { kind: "not"; rule: Rule }
+    /** Only in a text written in English or German: for a word that means something else in another language. */
+    | { kind: "english"; rule: Rule }
+    /**
+     * The statement in one of the other five languages, only in a text written in that language: "Termin" is
+     * no Portuguese "terminado". The patterns come with the grader, not with the content.
+     */
+    | { kind: "others"; rule: (patterns: RubricPatterns) => Rule };
 
 export interface RubricCheck {
     id: string;

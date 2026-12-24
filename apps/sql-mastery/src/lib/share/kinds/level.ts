@@ -42,12 +42,17 @@ export const levelKind: ShareKind<LevelShareCard> = {
     filenameSubject: card => `level-${card.levelCode.replace(".", "-")}`,
     hero: (card, { t, language }): PosterHero => {
         const rows = (shown: number, total: number, truncated: boolean) =>
-            fillTemplate(t(truncated || total > shown ? "share.card.rowsMore" : "share.card.rows"), {
-                shown: shown.toLocaleString(language),
-                total: total.toLocaleString(language),
-            });
+            fillTemplate(
+                t(truncated || total > shown ? "share.card.rowsMore" : "share.card.rows"),
+                { shown, total },
+                language,
+            );
         return {
-            kicker: fillTemplate(t("share.card.levelKicker"), { code: card.levelCode, course: card.courseName }),
+            kicker: fillTemplate(
+                t("share.card.levelKicker"),
+                { code: card.levelCode, course: card.courseName },
+                language,
+            ),
             title: card.levelName,
             stars: { count: card.stars, label: t(`share.card.stars${Math.max(1, Math.min(3, card.stars))}`) },
             keycap: {

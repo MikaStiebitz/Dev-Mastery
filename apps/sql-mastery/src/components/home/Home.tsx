@@ -71,6 +71,7 @@ export function Home() {
     const [titleStart = "", titleAccent = "", titleEnd = ""] = t("home.title").split("*");
     // The sticker is set large; a longer word than "spielend" needs a smaller one to fit on a phone.
     const longAccent = titleAccent.split(" ").some(word => word.length > 8);
+    const number = (value: number) => value.toLocaleString(language, { useGrouping: false });
 
     return (
         <PageLayout>
@@ -141,18 +142,18 @@ export function Home() {
                             {[
                                 {
                                     label: t("home.stats.xp"),
-                                    value: hydrated ? String(stats.xp) : "0",
+                                    value: number(hydrated ? stats.xp : 0),
                                     icon: <Trophy className="text-gm-gold h-3.5 w-3.5" />,
                                 },
                                 {
                                     label: t("home.stats.completed"),
-                                    value: String(hydrated ? stats.completed : 0),
+                                    value: number(hydrated ? stats.completed : 0),
                                     of: stats.total,
                                     icon: <Check className="text-gm-lime h-3.5 w-3.5" strokeWidth={3} />,
                                 },
                                 {
                                     label: t("home.stats.stars"),
-                                    value: String(hydrated ? stats.stars : 0),
+                                    value: number(hydrated ? stats.stars : 0),
                                     of: stats.total * 3,
                                     icon: <Star className="text-gm-gold h-3.5 w-3.5 fill-current" />,
                                 },
@@ -185,7 +186,9 @@ export function Home() {
                                         title={stat.small ? stat.value : undefined}>
                                         {stat.value}
                                         {stat.of !== undefined && (
-                                            <span className="text-gm-ink-dim ms-0.5 font-sans text-sm">/{stat.of}</span>
+                                            <span className="text-gm-ink-dim ms-0.5 font-sans text-sm">
+                                                /{number(stat.of)}
+                                            </span>
                                         )}
                                     </dd>
                                     {stat.meta && (

@@ -35,7 +35,7 @@ export const progressKind: ShareKind<ProgressShareCard> = {
     hero: (card, { t, language }): PosterHero => {
         const number = (value: number) => value.toLocaleString(language);
         return {
-            kicker: fillTemplate(t("share.card.progressKicker"), { course: card.courseName }),
+            kicker: fillTemplate(t("share.card.progressKicker"), { course: card.courseName }, language),
             title: card.rankName,
             stats: [
                 {

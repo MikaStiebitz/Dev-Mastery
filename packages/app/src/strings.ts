@@ -25,6 +25,8 @@ export const appStringsEn = {
 
     "nav.more": "More",
     "nav.menu": "Menu",
+    "language.loading": "Loading {language}…",
+    "language.failed": "Could not load {language}. Check your connection and try again.",
 
     "tier.beginner": "Beginner",
     "tier.advanced": "Advanced",
@@ -96,6 +98,8 @@ export const appStringsDe: Record<AppStringKey, string> = {
 
     "nav.more": "Mehr",
     "nav.menu": "Menü",
+    "language.loading": "{language} wird geladen…",
+    "language.failed": "{language} konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.",
 
     "tier.beginner": "Einsteiger",
     "tier.advanced": "Fortgeschritten",

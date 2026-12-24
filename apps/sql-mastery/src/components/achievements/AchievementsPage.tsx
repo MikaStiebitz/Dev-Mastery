@@ -127,7 +127,7 @@ export function AchievementsPage() {
                                                         />
                                                     </span>
                                                     <span className="text-gm-ink-dim text-xs tabular-nums">
-                                                        {achievement.current}/{achievement.target}
+                                                        {number(achievement.current)}/{number(achievement.target)}
                                                     </span>
                                                 </div>
                                             )}

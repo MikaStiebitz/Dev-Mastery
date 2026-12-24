@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRightToLeft } from "@mastery/i18n/bidi";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useId } from "react";
 
@@ -133,7 +134,10 @@ export function Readout({ items }: { items: readonly { label: string; value: str
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
             {items.map(item => (
                 <div key={item.label} className="bg-gm-deep border-gm-line rounded-[0.8rem] border-2 px-3 py-2">
-                    <dt dir="auto" className="text-gm-ink-dim text-xs font-semibold break-words rtl:text-right">
+                    {/* Not "auto": "p در T" begins with a Latin letter and is a Persian label all the same. */}
+                    <dt
+                        dir={hasRightToLeft(item.label) ? "rtl" : "ltr"}
+                        className="text-gm-ink-dim text-xs font-semibold break-words rtl:text-right">
                         {item.label}
                     </dt>
                     <dd

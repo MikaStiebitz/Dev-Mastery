@@ -4,6 +4,7 @@ import { newlyEarned } from "@mastery/app/achievements";
 import { isLevelUnlocked, nextOpenLevel, starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowLeft, ArrowRight, ClipboardCheck, Lock, Trophy } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -11,7 +12,6 @@ import { agenticApp } from "~/app.config";
 import { BuilderView } from "~/components/exercises/BuilderView";
 import { MatchView } from "~/components/exercises/MatchView";
 import { OrderView } from "~/components/exercises/OrderView";
-import { RewriteView } from "~/components/exercises/RewriteView";
 import { SpotView } from "~/components/exercises/SpotView";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { StarRow } from "~/components/StarRow";
@@ -22,6 +22,12 @@ import { progressStore, useHydrated } from "~/lib/progress";
 
 import { LessonView } from "./LessonView";
 import { QuizView } from "./QuizView";
+
+/** Arrives with its grader, which knows seven languages: only a rewrite exercise needs it. */
+const RewriteView = dynamic(() => import("~/components/exercises/RewriteView").then(module => module.RewriteView), {
+    ssr: false,
+    loading: () => <div className="gm-panel h-64 animate-pulse motion-reduce:animate-none" aria-hidden="true" />,
+});
 
 export function LevelPage({ id }: { id: string }) {
     const { t, pick } = useI18n();

@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
@@ -94,7 +95,7 @@ export function RewriteView({
                     </label>
                     <button
                         type="button"
-                        onClick={() => edit(pick(exercise.weak))}
+                        onClick={() => edit(withoutMarks(pick(exercise.weak)))}
                         disabled={solved}
                         className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-md px-1 text-sm underline underline-offset-4 focus-visible:outline-2">
                         {t("rewrite.useWeak")}

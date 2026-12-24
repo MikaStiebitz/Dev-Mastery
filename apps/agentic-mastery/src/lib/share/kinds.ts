@@ -82,8 +82,8 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
         };
     }
     return {
-        kicker: fillTemplate(t("share.card.certificateKicker"), { course: card.courseName }),
-        title: fillTemplate(t("share.card.certificateTitle"), { course: card.courseName }),
+        kicker: fillTemplate(t("share.card.certificateKicker"), { course: card.courseName }, language),
+        title: fillTemplate(t("share.card.certificateTitle"), { course: card.courseName }, language),
         subtitle: card.name || undefined,
         stats: [
             { value: number(card.levelsTotal, language), label: t("share.card.levels"), tone: C.lime },

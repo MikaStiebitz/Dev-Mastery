@@ -7,8 +7,9 @@ import { isRightToLeft } from "./languages";
  * brackets swapped: signs, spaces and brackets take the direction of the line. Unicode has invisible
  * marks for this (LRI … PDI, "this part reads left to right"), which work in text, attributes, SVG and
  * canvas alike. `localize` and the interface's `t` set them on everything they show, so nobody types
- * them and the catalogs hold plain text. What leaves the page (clipboard, files, addresses, storage,
- * requests) or is compared goes through `withoutMarks`.
+ * them and the catalogs hold plain text. A text whose `{values}` are filled in later gets them then, as
+ * the values decide what runs which way (`fillTemplate` with the language). What leaves the page
+ * (clipboard, files, addresses, storage, requests) or is compared goes through `withoutMarks`.
  *
  * Counts belong to the sentence and are written with Persian digits: "۳ مرحله", "۱۰ از ۱۲", "۱–۵". They
  * keep its direction. A Persian number in a calculation, with a sign or with a unit does not.
