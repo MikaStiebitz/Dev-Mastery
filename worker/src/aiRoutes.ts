@@ -11,8 +11,11 @@
  * each that cannot go over the limit, and given back if the model fails. An answer served from the
  * cache costs nothing and is not counted.
  *
+ * A bigger answer counts as several questions (`MODE_COST`).
+ *
  * Without Pro an account gets `AI_TRIAL_MESSAGES` answers once, for good, within its own daily
- * ceiling (`AI_TRIAL_DAILY_TOTAL`) inside the total brake. Speech to text stays Pro only.
+ * ceiling (`AI_TRIAL_DAILY_TOTAL`) inside the total brake. Speech to text, practice rounds, sessions and
+ * the look at one's own code stay Pro only (`PRO_MODES`).
  *
  * Nothing a learner asks or is told is stored or logged; only the counts are.
  */
@@ -25,12 +28,17 @@ import {
     DEFAULT_MODEL,
     DEFAULT_TRIAL_DAILY_TOTAL,
     DEFAULT_TRIAL_MESSAGES,
+    AI_SPEECH_TERMS,
     MAX_ANSWER_TOKENS,
+    MAX_SPOKEN_TOKENS,
+    MODE_COST,
+    PRO_MODES,
     buildMessages,
     cacheKey,
     configNumber,
     deltaFromEvent,
     isCacheable,
+    isCompleteRound,
     parseAiRequest,
     usageDay,
     type AiRequest,
@@ -86,43 +94,51 @@ async function usage(env: Env, userId: number, day: string): Promise<{ messages:
 }
 
 /**
- * Count one answer for the account, unless that would pass `limit`. Returns the new count, or null
- * when the allowance is used up. One statement, so two tabs asking at once cannot both slip through.
+ * Count an answer (as `cost` questions) for the account, unless that would pass `limit`. Returns the
+ * new count, or null when what is left of the allowance is not enough. One statement, so two tabs
+ * asking at once cannot both slip through.
  */
-async function reserveMessage(env: Env, userId: number, day: string, limit: number): Promise<number | null> {
-    if (limit <= 0) return null;
+async function reserveMessage(
+    env: Env,
+    userId: number,
+    day: string,
+    limit: number,
+    cost: number,
+): Promise<number | null> {
+    if (limit < cost) return null;
     const row = await env.DB.prepare(
-        `INSERT INTO ai_usage (user_id, day, messages) VALUES (?1, ?2, 1)
-         ON CONFLICT(user_id, day) DO UPDATE SET messages = messages + 1 WHERE messages < ?3
+        `INSERT INTO ai_usage (user_id, day, messages) VALUES (?1, ?2, ?4)
+         ON CONFLICT(user_id, day) DO UPDATE SET messages = messages + ?4 WHERE messages + ?4 <= ?3
          RETURNING messages`,
     )
-        .bind(userId, day, limit)
+        .bind(userId, day, limit, cost)
         .first<{ messages: number }>();
     return row?.messages ?? null;
 }
 
-async function reserveTotal(env: Env, day: string, limit: number): Promise<number | null> {
-    if (limit <= 0) return null;
+async function reserveTotal(env: Env, day: string, limit: number, cost: number): Promise<number | null> {
+    if (limit < cost) return null;
     const row = await env.DB.prepare(
-        `INSERT INTO ai_usage_total (day, messages) VALUES (?1, 1)
-         ON CONFLICT(day) DO UPDATE SET messages = messages + 1 WHERE messages < ?2
+        `INSERT INTO ai_usage_total (day, messages) VALUES (?1, ?3)
+         ON CONFLICT(day) DO UPDATE SET messages = messages + ?3 WHERE messages + ?3 <= ?2
          RETURNING messages`,
     )
-        .bind(day, limit)
+        .bind(day, limit, cost)
         .first<{ messages: number }>();
     return row?.messages ?? null;
 }
 
-async function releaseMessage(env: Env, userId: number, day: string, total: boolean): Promise<void> {
+async function releaseMessage(env: Env, userId: number, day: string, total: boolean, cost: number): Promise<void> {
     const statements = [
-        env.DB.prepare("UPDATE ai_usage SET messages = MAX(messages - 1, 0) WHERE user_id = ?1 AND day = ?2").bind(
+        env.DB.prepare("UPDATE ai_usage SET messages = MAX(messages - ?3, 0) WHERE user_id = ?1 AND day = ?2").bind(
             userId,
             day,
+            cost,
         ),
     ];
     if (total) {
         statements.push(
-            env.DB.prepare("UPDATE ai_usage_total SET messages = MAX(messages - 1, 0) WHERE day = ?1").bind(day),
+            env.DB.prepare("UPDATE ai_usage_total SET messages = MAX(messages - ?2, 0) WHERE day = ?1").bind(day, cost),
         );
     }
     await env.DB.batch(statements);
@@ -347,6 +363,7 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
     const parsed = await readAiRequest(request);
     if (parsed === "too_large") return errorResponse("payload_too_large", 413, request, env);
     if (!parsed) return errorResponse("malformed", 400, request, env);
+    if (trial && PRO_MODES.has(parsed.mode)) return errorResponse("pro_required", 403, request, env);
 
     const ai = env.AI!;
     const chosen = model(env);
@@ -368,25 +385,27 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
         }
     }
 
-    // Pro counts against its allowance of the day, a free account against its allowance for good.
+    // Pro counts against its allowance of the day, a free account against its allowance for good (every
+    // mode the trial covers counts once).
+    const cost = MODE_COST[parsed.mode];
     const mine = trial
         ? await reserveTrial(env, session.userId, trial.limit)
-        : await reserveMessage(env, session.userId, day, limit.messages);
+        : await reserveMessage(env, session.userId, day, limit.messages, cost);
     if (mine === null) {
         return trial
             ? errorResponse("pro_required", 403, request, env)
             : errorResponse("ai_quota_exhausted", 429, request, env);
     }
     const release = (total: boolean) =>
-        trial ? releaseTrial(env, session.userId, day, total) : releaseMessage(env, session.userId, day, total);
+        trial ? releaseTrial(env, session.userId, day, total) : releaseMessage(env, session.userId, day, total, cost);
     const total = trial
         ? await reserveTrialTotal(env, day, limit.messagesTotal, limit.trialTotal)
-        : await reserveTotal(env, day, limit.messagesTotal);
+        : await reserveTotal(env, day, limit.messagesTotal, cost);
     if (total === null) {
         await release(false);
         return errorResponse("ai_busy", 503, request, env, { "Retry-After": "3600" });
     }
-    if (total === 1) await sweep(env, day).catch(() => undefined);
+    if (total === cost) await sweep(env, day).catch(() => undefined);
 
     let source: ReadableStream<Uint8Array>;
     try {
@@ -395,7 +414,7 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
             {
                 messages: buildMessages(parsed),
                 stream: true,
-                max_completion_tokens: MAX_ANSWER_TOKENS[parsed.mode],
+                max_completion_tokens: parsed.spoken ? MAX_SPOKEN_TOKENS : MAX_ANSWER_TOKENS[parsed.mode],
                 temperature: 0.4,
                 // Gemma 4 thinks out loud by default, which would spend most of the answer on reasoning
                 // nobody sees. A model that does not know the option ignores it.
@@ -414,7 +433,8 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
             await release(true);
             return;
         }
-        if (key) {
+        // A round that broke off half way must not become everybody's round.
+        if (key && (parsed.mode !== "round" || isCompleteRound(text))) {
             await env.DB.prepare("INSERT OR IGNORE INTO ai_cache (key, answer) VALUES (?1, ?2)")
                 .bind(key, text)
                 .run()
@@ -437,6 +457,8 @@ function toBase64(bytes: Uint8Array): string {
  * Speech to text for a browser that has no speech recognition of its own (Firefox). The body is the
  * recording as it is (WebM/Opus, Ogg, MP4 or WAV). Counted in seconds of audio, after the fact, since
  * only the model knows how long the recording was; refused up front once today's seconds are used up.
+ * `?language=` is what the learner said they speak; left out, the model finds out by itself. `?app=`
+ * names the subject, whose words ("rebase", "LEFT JOIN") the model then expects instead of guessing.
  */
 async function handleTranscribe(request: Request, env: Env, session: SessionUser, url: URL): Promise<Response> {
     const refused = await precheck(request, env, session);
@@ -458,13 +480,15 @@ async function handleTranscribe(request: Request, env: Env, session: SessionUser
     if (bytes === null || bytes.byteLength < 100) return errorResponse("malformed", 400, request, env);
 
     const language = url.searchParams.get("language") ?? "";
-    let result: { text?: unknown; transcription_info?: { duration?: unknown } };
+    const terms = AI_SPEECH_TERMS[url.searchParams.get("app") ?? ""];
+    let result: { text?: unknown; transcription_info?: { duration?: unknown; language?: unknown } };
     try {
         result = (await env.AI!.run(
             SPEECH_MODEL as Parameters<Ai["run"]>[0],
             {
                 audio: toBase64(bytes),
                 ...(/^[a-z]{2}$/.test(language) ? { language } : {}),
+                ...(terms ? { initial_prompt: terms } : {}),
                 vad_filter: true,
             } as never,
         )) as typeof result;
@@ -490,8 +514,14 @@ async function handleTranscribe(request: Request, env: Env, session: SessionUser
         ).bind(day, seconds),
     ]);
     const text = typeof result.text === "string" ? result.text.trim() : "";
+    const heard = result.transcription_info?.language;
     return json(
-        { text, seconds, remainingSeconds: Math.max(limit.audioSeconds - used.audioSeconds - seconds, 0) },
+        {
+            text,
+            ...(typeof heard === "string" ? { language: heard } : {}),
+            seconds,
+            remainingSeconds: Math.max(limit.audioSeconds - used.audioSeconds - seconds, 0),
+        },
         200,
         request,
         env,
