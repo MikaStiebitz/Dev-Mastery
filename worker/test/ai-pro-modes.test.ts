@@ -53,6 +53,17 @@ describe("sessions", () => {
         expect(parseAiRequest(answer(99))!.session!.turn).toBe(SESSION_TURNS.interview);
     });
 
+    it("keeps the tutor's first question, to the last turn", () => {
+        const talk = Array.from({ length: SESSION_TURNS.interview }, (_, n) => [
+            { role: "assistant", content: `Question ${n + 1}?` },
+            { role: "user", content: `Answer ${n + 1}.` },
+        ]).flat();
+        const sent = buildMessages(parseAiRequest({ ...answer(SESSION_TURNS.interview), messages: talk })!);
+        expect(sent.map(({ role }) => role).slice(0, 3)).toEqual(["system", "user", "assistant"]);
+        expect(sent[2]!.content).toBe("Question 1?");
+        expect(sent).toHaveLength(2 + talk.length);
+    });
+
     it("lets the learner explain the level's idea, with the page to check it against", () => {
         expect(lastOf({ ...answer(0, "teach"), messages: [] })).toContain("the idea this level practises");
         expect(lastOf(answer(1, "teach"))).toContain("<page>");

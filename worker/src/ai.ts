@@ -97,6 +97,9 @@ export type SessionKind = "interview" | "teach";
 /** The learner's answers in a session; after the last one the tutor sums up. */
 export const SESSION_TURNS: Readonly<Record<SessionKind, number>> = { interview: 5, teach: 3 };
 
+/** A whole session: its opening line, and a question with its answer per turn. */
+const SESSION_HISTORY = 2 * Math.max(...Object.values(SESSION_TURNS)) + 1;
+
 /** Questions in one practice round. */
 export const ROUND_QUESTIONS = 5;
 /** Different shared rounds kept per level and language (see `isCacheable`). */
@@ -248,9 +251,12 @@ export function parseAiRequest(raw: unknown): AiRequest | null {
             if (text) messages.push({ role, content: text });
         }
     }
-    messages = trimHistory(messages);
-
     const session = mode === "session" ? parseSession(body.session) : null;
+    // A session opens with the tutor's question. Without a line of the learner's before it, trimming would
+    // drop that question, and the first answer would be judged without it.
+    if (session && messages[0]?.role === "assistant") messages.unshift({ role: "user", content: "Let's start." });
+    messages = trimHistory(messages, session ? SESSION_HISTORY : LIMITS.history);
+
     const code = mode === "review" ? clip(body.code, LIMITS.code) : "";
     const variant =
         mode === "round" && typeof body.variant === "number" && Number.isInteger(body.variant) && body.variant > 0
@@ -310,10 +316,10 @@ export function parseAiRequest(raw: unknown): AiRequest | null {
 }
 
 /** The newest messages that fit, starting with a learner's message (a model wants to answer one). */
-export function trimHistory(messages: readonly AiMessage[]): AiMessage[] {
+export function trimHistory(messages: readonly AiMessage[], limit: number = LIMITS.history): AiMessage[] {
     const kept: AiMessage[] = [];
     let chars = 0;
-    for (let i = messages.length - 1; i >= 0 && kept.length < LIMITS.history; i -= 1) {
+    for (let i = messages.length - 1; i >= 0 && kept.length < limit; i -= 1) {
         const message = messages[i]!;
         if (chars + message.content.length > LIMITS.historyChars) break;
         chars += message.content.length;
