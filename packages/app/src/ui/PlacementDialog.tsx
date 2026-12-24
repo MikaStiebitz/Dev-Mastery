@@ -85,7 +85,7 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
                     </span>
                 </span>
                 <ArrowRight
-                    className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                    className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
                     aria-hidden="true"
                 />
             </Link>

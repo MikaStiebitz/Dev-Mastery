@@ -1,3 +1,4 @@
+import { ALL_LANGUAGES, LANGUAGE_REGISTRY } from "@mastery/i18n/languages";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { BookOpen, FlaskConical, Trophy } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,21 +17,20 @@ function layout(room: number) {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 100 } as DOMRect);
 }
 
-function bar() {
+const languages = ALL_LANGUAGES.map(code => LANGUAGE_REGISTRY[code]);
+
+function bar(language = "en", onLanguageChange: (code: string) => void = () => {}) {
     return render(
         <MasteryNavbar
             appId="git"
-            language="en"
+            language={language}
             label="Main navigation"
             brand={<a href="/">Brand</a>}
             brandMark={<span>Mark</span>}
             destinations={destinations}
-            languages={[
-                { code: "en", nativeName: "English" },
-                { code: "de", nativeName: "Deutsch" },
-            ]}
+            languages={languages}
             languageLabel="Language"
-            onLanguageChange={() => {}}
+            onLanguageChange={onLanguageChange}
             xp={{ text: "10 XP" }}
         />,
     );
@@ -89,5 +89,21 @@ describe("MasteryNavbar", () => {
         ]);
         expect(screen.getByText("Learn")).toBeInTheDocument();
         expect(screen.getByText("Explore")).toBeInTheDocument();
+    });
+
+    it("offers the languages in a menu, each under its own name, and marks the one in use", () => {
+        layout(1000);
+        const onLanguageChange = vi.fn();
+        bar("pt-BR", onLanguageChange);
+        const button = screen.getByRole("button", { name: "Language: Português (Brasil)" });
+        expect(button).toHaveTextContent("pt");
+        fireEvent.click(button);
+        const items = screen.getAllByRole("menuitem");
+        expect(items.map(item => item.textContent)).toEqual(languages.map(option => option.nativeName));
+        expect(items.map(item => item.lang)).toEqual([...ALL_LANGUAGES]);
+        expect(items.filter(item => item.getAttribute("aria-current")).map(item => item.lang)).toEqual(["pt-BR"]);
+        fireEvent.click(screen.getByRole("menuitem", { name: "فارسی" }));
+        expect(onLanguageChange).toHaveBeenCalledWith("fa");
+        expect(screen.queryByRole("menu")).toBeNull();
     });
 });

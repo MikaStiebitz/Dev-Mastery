@@ -68,7 +68,7 @@ export function AppSwitcher({
                 trigger ?? (
                     <>
                         <LayoutGrid className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className={labelClassName}>Apps</span>
+                        <span className={labelClassName}>{t("switcher.apps")}</span>
                     </>
                 )
             }>

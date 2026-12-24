@@ -11,11 +11,14 @@ const all = (text, pattern) => [...text.matchAll(pattern)].map(match => match[0]
 /** @param {readonly string[]} a @param {readonly string[]} b */
 const sameItems = (a, b) => a.length === b.length && [...a].sort().join("\u0000") === [...b].sort().join("\u0000");
 
-const CODE = /`[^`]+`/g;
+const CODE = /```[\s\S]*?```|`[^`]+`/g;
 const MATH = /(?<!\\)\$[^$]+(?<!\\)\$/g;
 const PLACEHOLDER = /\{[A-Za-z_]\w*\}/g;
 const VALUE = /⟦\d+⟧/g;
 const URL = /https?:\/\/[^\s)»”"،。]+/g;
+
+/** The formulas; the `$` of a shell variable in backticks does not open one. @param {string} text */
+const formulas = text => all(text.replace(CODE, " "), MATH).map(bareMath);
 
 /** Digits of the scripts a translation may use, as 0-9. @param {string} text */
 const latin = text =>
@@ -105,17 +108,18 @@ export function checkTranslation(source, marked, language) {
     if ((translation.match(/`/g) ?? []).length % 2 !== (en.match(/`/g) ?? []).length % 2)
         errors.push("a backtick is not closed");
 
-    const mathEn = all(en, MATH).map(bareMath);
+    const mathEn = formulas(en);
     if (mathEn.length > 0) {
-        const mathDe = all(de, MATH).map(bareMath);
-        const math = all(translation, MATH).map(bareMath);
+        const mathDe = formulas(de);
+        const math = formulas(translation);
         if (!sameItems(math, mathEn)) {
             const missing = mathEn.filter(item => mathDe.includes(item) && !math.includes(item));
             if (missing.length > 0) errors.push(`formula ${missing.join(" ")} is missing or changed`);
             else if (math.length !== mathEn.length && math.length !== mathDe.length)
                 errors.push(`${math.length} formulas, English has ${mathEn.length}`);
         }
-        if ((translation.match(/(?<!\\)\$/g) ?? []).length % 2 !== 0) errors.push("a $ is not closed");
+        if ((translation.replace(CODE, " ").match(/(?<!\\)\$/g) ?? []).length % 2 !== 0)
+            errors.push("a $ is not closed");
     }
 
     const bold = (/** @type {string} */ text) => (text.replace(CODE, " ").match(/\*\*/g) ?? []).length;

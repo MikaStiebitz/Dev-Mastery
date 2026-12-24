@@ -8,6 +8,7 @@
   "app:github.star": "Star on GitHub",
   "app:github.stars": "{count} stars on GitHub",
   "app:switcher.label": "Switch app",
+  "app:switcher.apps": "Apps",
   "app:switcher.title": "Mastery apps",
   "app:switcher.hub": "Dev Mastery hub",
   "app:switcher.hubHint": "Progress, account and every app",
@@ -280,6 +281,7 @@
   "23brl2z9wpb": "Phosphor",
   "1sdpovw8nh3": "Fjord",
   "20uui7irg00": "Gilded",
-  "1xjpq0wy005": "Public page to share (Pro)"
+  "1xjpq0wy005": "Public page to share (Pro)",
+  "0zs0gam2u5j": "Close"
  }
 }

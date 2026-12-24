@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { searchCheatSheet, validateCheatSheet, type CheatGroup } from "../src/cheatsheet";
 import { CheatSheet } from "../src/ui/CheatSheet";
@@ -37,6 +37,10 @@ describe("cheat sheet data", () => {
         expect(found("zahlen", "de")).toEqual(["len"]);
         expect(found("count", "de")).toEqual(["len"]);
         expect(found("nothing like it", "en")).toEqual([]);
+        const coded: CheatGroup[] = [
+            { ...GROUPS[0]!, entries: [{ ...GROUPS[0]!.entries[0]!, summary: { en: "Use `sep` here", de: "" } }] },
+        ];
+        expect(searchCheatSheet(coded, "use sep here", "en")).toHaveLength(1);
     });
 
     it("accepts a sound sheet and names every problem of a broken one", () => {
@@ -72,5 +76,46 @@ describe("CheatSheet", () => {
         expect(screen.getByText("Elemente zählen")).toBeInTheDocument();
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
         expect(screen.getByText("Nichts gefunden. Probiere ein kürzeres Wort.")).toBeInTheDocument();
+    });
+
+    it("copies a line without the direction marks in it", async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }));
+        const entry = GROUPS[0]!.entries[0]!;
+        const groups: CheatGroup[] = [
+            {
+                ...GROUPS[0]!,
+                entries: [{ ...entry, syntax: "\u2066U = 3 V\u2069" }],
+            },
+        ];
+        render(<CheatSheet groups={groups} language="de" title="Spickzettel" intro="" />);
+        fireEvent.click(screen.getByRole("button", { name: /U = 3 V/ }));
+        expect(writeText).toHaveBeenCalledWith("U = 3 V");
+        await screen.findAllByText("Kopiert");
+        vi.unstubAllGlobals();
+    });
+
+    it("shows code in a sentence as code, and a sheet of plain code in its own order in Persian", () => {
+        const groups: CheatGroup[] = [
+            {
+                id: "cli",
+                title: { en: "Commands", de: "Befehle" },
+                entries: [
+                    {
+                        id: "no",
+                        name: "no",
+                        summary: {
+                            en: "`no` undoes a command",
+                            de: "`no` nimmt zurück",
+                            fa: "`no` فرمان را لغو می‌کند",
+                        },
+                        examples: [["no shutdown", { en: "up/up", de: "up/up", same: true }]],
+                    },
+                ],
+            },
+        ];
+        render(<CheatSheet groups={groups} language="fa" title="برگه تقلب" intro="" />);
+        expect(screen.getByText("no", { selector: "p code" })).toBeInTheDocument();
+        expect(screen.getByText("up/up")).toHaveAttribute("dir", "ltr");
     });
 });

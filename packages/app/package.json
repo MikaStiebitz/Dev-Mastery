@@ -20,6 +20,8 @@
         "./strings": "./src/strings.ts",
         "./AppSwitcher": "./src/ui/AppSwitcher.tsx",
         "./MasteryNavbar": "./src/ui/MasteryNavbar.tsx",
+        "./LanguageMenu": "./src/ui/LanguageMenu.tsx",
+        "./InlineText": "./src/ui/InlineText.tsx",
         "./navFit": "./src/navFit.ts",
         "./HubLink": "./src/ui/HubLink.tsx",
         "./LegalLinks": "./src/ui/LegalLinks.tsx",

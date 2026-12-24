@@ -89,15 +89,15 @@ export function PlacementCard({
                 className={`group focus-visible:outline-gm-cyan flex items-center gap-3 rounded-[0.85rem] border-2 px-4 py-3 focus-visible:outline-2 ${
                     emphasis ? "border-gm-lime-edge bg-gm-deep" : "border-gm-line bg-gm-deep hover:border-gm-cyan"
                 }`}>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 break-words">
                     <span className="text-gm-ink block font-semibold">{t(`tier.${tier}`)}</span>
                     <span className="text-gm-ink-dim block text-sm">{localize(course.title, language)}</span>
                 </span>
-                <span className="text-gm-cyan shrink-0 text-sm font-semibold">
+                <span className="text-gm-cyan max-w-1/2 text-end text-sm font-semibold break-words">
                     {t("placement.start", { course: localize(course.title, language) })}
                 </span>
                 <ArrowRight
-                    className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                    className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
                     aria-hidden="true"
                 />
             </Link>

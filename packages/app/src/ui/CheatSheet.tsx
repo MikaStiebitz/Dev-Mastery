@@ -6,6 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { entryName, searchCheatSheet, type CheatGroup } from "../cheatsheet";
 import { localize } from "../registry";
 import { createAppTranslator, type AppStringKey } from "../strings";
+import { InlineText } from "./InlineText";
+
+/** The invisible marks that keep a formula upright in a Persian line; a copy goes without them. */
+const DIRECTION_MARKS = /[\u2066-\u2069]/g;
 
 /**
  * Puts text on the clipboard. The async clipboard needs a secure page and the permission; where it is
@@ -48,7 +52,7 @@ function CopyButton({ text, label, copiedLabel }: { text: string; label: string;
             <button
                 type="button"
                 onClick={() => {
-                    void copyText(text).then(done => {
+                    void copyText(text.replace(DIRECTION_MARKS, "")).then(done => {
                         if (!done) return;
                         setCopied(true);
                         window.clearTimeout(timer.current);
@@ -126,10 +130,12 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                 key={entry.id}
                                 id={`entry-${entry.id}`}
                                 className="gm-panel @container min-w-0 scroll-mt-24 p-4">
-                                <h3 className="text-gm-lime [font-family:var(--font-code)] text-lg font-bold [overflow-wrap:anywhere]">
+                                <h3 className="text-gm-lime [font-family:var(--font-code)] text-lg font-bold [overflow-wrap:anywhere] rtl:text-right">
                                     {entryName(entry.name, language)}
                                 </h3>
-                                <p className="text-gm-ink-soft mt-1 text-sm">{localize(entry.summary, language)}</p>
+                                <p className="text-gm-ink-soft mt-1 text-sm">
+                                    <InlineText text={entry.summary} language={language} />
+                                </p>
                                 {entry.syntax ? (
                                     <div className="bg-gm-void border-gm-line mt-3 flex items-center gap-2 rounded-[0.75rem] border px-3 py-1.5">
                                         <code className="text-gm-ink min-w-0 flex-1 overflow-x-auto [font-family:var(--font-code)] text-xs whitespace-nowrap">
@@ -148,11 +154,11 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                     <dl className="mt-3 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @sm:grid-cols-[auto_1fr]">
                                         {entry.parts.map(([label, meaning], index) => (
                                             <div key={`${index}-${label}`} className="contents">
-                                                <dt className="text-gm-gold [font-family:var(--font-code)] text-xs leading-5 [overflow-wrap:anywhere]">
+                                                <dt className="text-gm-gold [font-family:var(--font-code)] text-xs leading-5 [overflow-wrap:anywhere] rtl:text-right">
                                                     {label}
                                                 </dt>
                                                 <dd className="text-gm-ink-soft min-w-0 @max-sm:mb-1.5">
-                                                    {localize(meaning, language)}
+                                                    <InlineText text={meaning} language={language} />
                                                 </dd>
                                             </div>
                                         ))}
@@ -162,11 +168,11 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                     {entry.examples.map(([code, description], index) => (
                                         <li key={`${index}-${code}`} className="flex items-start gap-2">
                                             <div className="min-w-0 flex-1">
-                                                <code className="text-gm-ink block overflow-x-auto [font-family:var(--font-code)] text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
+                                                <code className="text-gm-ink block w-fit max-w-full overflow-x-auto [font-family:var(--font-code)] text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
                                                     {code}
                                                 </code>
                                                 <span className="text-gm-ink-dim text-xs">
-                                                    {localize(description, language)}
+                                                    <InlineText text={description} language={language} />
                                                 </span>
                                             </div>
                                             <CopyButton

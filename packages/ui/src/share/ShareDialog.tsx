@@ -102,7 +102,7 @@ function ShareContent<Card>({
     const [format, setFormat] = useState<string>(formats[0]!);
     const [images, setImages] = useState<Partial<Record<string, Rendered>>>({});
     const [attempt, setAttempt] = useState(0);
-    const [caption, setCaption] = useState(() => adapter.text(card, t));
+    const [caption, setCaption] = useState(() => adapter.text(card, t, language));
     const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
     const [canCopy, setCanCopy] = useState(false);
     const [sharing, setSharing] = useState(false);
@@ -226,7 +226,7 @@ function ShareContent<Card>({
         }
     };
 
-    const previewText = adapter.text(card, t);
+    const previewText = adapter.text(card, t, language);
 
     return (
         <>
@@ -297,12 +297,12 @@ function ShareContent<Card>({
                                             ? "bg-gm-grape text-gm-ink"
                                             : "text-gm-ink-soft hover:bg-gm-deep hover:text-gm-ink active:bg-gm-deep",
                                     )}>
-                                    <span className="w-full truncate text-sm font-semibold">
+                                    <span className="w-full text-sm leading-tight font-semibold break-words hyphens-auto">
                                         {t(`share.format.${option}`)}
                                     </span>
                                     <span
                                         className={cn(
-                                            "w-full truncate text-[11px]",
+                                            "w-full text-[11px] leading-tight break-words",
                                             active ? "text-gm-ink-soft" : "text-gm-ink-dim",
                                         )}>
                                         {t(`share.format.hint.${option}`)}
@@ -331,13 +331,13 @@ function ShareContent<Card>({
                                 {canShare && (
                                     <Button variant="outline" onClick={handleDownload} disabled={!blob}>
                                         <Download className="h-4 w-4" aria-hidden="true" />
-                                        <span className="truncate">{t("share.action.download")}</span>
+                                        <span className="min-w-0 break-words">{t("share.action.download")}</span>
                                     </Button>
                                 )}
                                 {canCopy && (
                                     <Button variant="outline" onClick={() => void handleCopyImage()} disabled={!blob}>
                                         <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                                        <span className="truncate">{t("share.action.copyImage")}</span>
+                                        <span className="min-w-0 break-words">{t("share.action.copyImage")}</span>
                                     </Button>
                                 )}
                             </div>
@@ -359,11 +359,11 @@ function ShareContent<Card>({
                         <div className="grid grid-cols-2 gap-2">
                             <Button variant="ghost" size="sm" onClick={() => void handleCopyText()}>
                                 <Copy className="h-4 w-4" aria-hidden="true" />
-                                <span className="truncate">{t("share.action.copyText")}</span>
+                                <span className="min-w-0 break-words">{t("share.action.copyText")}</span>
                             </Button>
                             <Button variant="ghost" size="sm" onClick={() => void handleCopyLink()}>
                                 <Link2 className="h-4 w-4" aria-hidden="true" />
-                                <span className="truncate">{t("share.action.copyLink")}</span>
+                                <span className="min-w-0 break-words">{t("share.action.copyLink")}</span>
                             </Button>
                         </div>
                     </div>

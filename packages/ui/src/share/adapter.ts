@@ -17,8 +17,8 @@ export interface ShareContext {
 export interface ShareAdapter<Card> {
     /** Formats offered for a card; the first one is shown first. */
     formats(card: Card): string[];
-    /** The caption without the link. */
-    text(card: Card, t: ShareTranslate): string;
+    /** The caption without the link. The dialog names the language, for the numbers in it. */
+    text(card: Card, t: ShareTranslate, language?: string): string;
     /** Where the card's link leads. */
     url(card: Card): string;
     filename(card: Card, format: string): string;

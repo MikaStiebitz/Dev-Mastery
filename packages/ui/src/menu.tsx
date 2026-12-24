@@ -35,6 +35,9 @@ export interface MenuProps {
     children: React.ReactNode;
 }
 
+/** The least room between an open panel and the edge of the screen, in px. */
+const EDGE = 8;
+
 function items(panel: HTMLElement | null): HTMLElement[] {
     if (!panel) return [];
     return [...panel.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')];
@@ -61,6 +64,16 @@ export function Menu({
         setOpen(false);
         if (refocus) buttonRef.current?.focus();
     }, []);
+
+    // A button in the middle of a phone's bar has too little room on either side: the panel moves in.
+    React.useLayoutEffect(() => {
+        const panel = panelRef.current;
+        if (!open || !panel) return;
+        const { left, right } = panel.getBoundingClientRect();
+        const over = right - (document.documentElement.clientWidth - EDGE);
+        if (left < EDGE) panel.style.translate = `${EDGE - left}px`;
+        else if (over > 0) panel.style.translate = `${-over}px`;
+    }, [open]);
 
     React.useEffect(() => {
         if (!open) return;

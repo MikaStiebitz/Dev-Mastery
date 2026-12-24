@@ -2,9 +2,16 @@
  * What every share dialog has in common: caption templates and the networks' web share links.
  */
 
-/** Fills `{name}` placeholders. Unknown placeholders are left alone so a missing value is visible. */
-export function fillTemplate(template: string, values: Record<string, string | number>): string {
-    return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+/**
+ * Fills `{name}` placeholders. Unknown placeholders are left alone so a missing value is visible. With
+ * the language, numbers stand in its own digits, like the ones on the card.
+ */
+export function fillTemplate(template: string, values: Record<string, string | number>, language?: string): string {
+    return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+        const value = values[key];
+        if (value === undefined) return match;
+        return typeof value === "number" && language ? value.toLocaleString(language) : String(value);
+    });
 }
 
 export type SharePlatform = "x" | "linkedin" | "whatsapp" | "bluesky" | "reddit" | "telegram";

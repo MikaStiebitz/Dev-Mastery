@@ -145,14 +145,15 @@ export function searchText(text: string | Localized, language: string): string {
 
 /**
  * What a search compares, for the words typed and the words searched alike: case, accents, the dotted
- * and dotless Turkish i, the Arabic forms of Persian letters, the invisible marks inside Persian
- * words and the digits of the language make no difference. "funcion" finds "función".
+ * and dotless Turkish i, the Arabic forms of Persian letters, the dot under Hindi ones ("फ़ाइल", which
+ * many type as "फाइल"), the invisible marks inside words and the digits of the language make no
+ * difference. "funcion" finds "función".
  */
 export function searchKey(text: string): string {
     return latinDigits(text)
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[\u0300-\u036f\u200c\u2066-\u2069]/g, "")
+        .replace(/[\u0300-\u036f\u093c\u200c\u200d\u2066-\u2069]/g, "")
         .normalize("NFC")
         .replace(/ı/g, "i")
         .replace(/ي/g, "ی")

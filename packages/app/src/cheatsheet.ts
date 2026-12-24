@@ -30,15 +30,18 @@ export interface CheatGroup {
 /** The entry's name in the language: a plain string is the same in all of them. */
 export const entryName = textIn;
 
+/** What a search compares: the backticks around code in a sentence are not typed. */
+const cheatKey = (text: string) => searchKey(text.replace(/`/g, ""));
+
 /** The entries of every group a search term matches: name, syntax and summary, in the language and in English. */
 export function searchCheatSheet(groups: readonly CheatGroup[], query: string, language: string): CheatGroup[] {
-    const needle = searchKey(query.trim());
+    const needle = cheatKey(query.trim());
     if (!needle) return [...groups];
     return groups
         .map(group => ({
             ...group,
             entries: group.entries.filter(entry =>
-                searchKey(
+                cheatKey(
                     `${searchText(entry.name, language)} ${entry.syntax ?? ""} ${searchText(entry.summary, language)}`,
                 ).includes(needle),
             ),

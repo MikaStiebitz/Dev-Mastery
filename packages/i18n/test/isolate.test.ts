@@ -17,6 +17,10 @@ describe("isolateRuns", () => {
         ["**5 kΩ** مقاومت", "**⟪5 kΩ⟫** مقاومت"],
         ["{count} km راه", "⟪{count} km⟫ راه"],
         ["x > 3 یا x < -1.", "⟪x > 3⟫ یا ⟪x < -1⟫."],
+        ["GET /users/{id} و مسیر /me، سپس /books.", "⟪GET /users/{id}⟫ و مسیر ⟪/me⟫، سپس ⟪/books⟫."],
+        ["متغیر $HOME و @media یا #nav a", "متغیر ⟪$HOME⟫ و ⟪@media⟫ یا ⟪#nav a⟫"],
+        ["فایل .env، سپس ./run.sh.", "فایل ⟪.env⟫، سپس ⟪./run.sh⟫."],
+        ["زبان C# یا C++ با main() (یا super())", "زبان ⟪C#⟫ یا ⟪C++⟫ با ⟪main()⟫ (یا ⟪super()⟫)"],
     ])("keeps the calculation in %j together", (text, expected) => {
         expect(shown(text)).toBe(expected);
     });
@@ -29,6 +33,11 @@ describe("isolateRuns", () => {
         "کد `a = 3` و فرمول $x = -3$",
         "۶۰٪ تمام شد",
         "Dev Mastery 2.0",
+        "کلاینت/Client و HTML/سند",
+        "پیش-CSS و CSS-محور",
+        "روش‌های GET /users و TCP/IP، HTTP/HTTPS",
+        "متن پایانی. CSS... تمام",
+        "(مثل clamp(min) یا SQL)",
     ])("leaves %j alone", text => {
         expect(shown(text)).toBe(text);
     });

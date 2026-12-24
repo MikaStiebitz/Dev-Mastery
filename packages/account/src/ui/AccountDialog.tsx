@@ -326,6 +326,7 @@ function AuthForm({
                     ref={usernameRef}
                     id={`${ids}-username`}
                     name="username"
+                    dir="ltr"
                     value={username}
                     onChange={event => {
                         setUsername(event.target.value);
@@ -575,7 +576,7 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
             <div className="gm-inset space-y-3 p-4">
                 <p className="text-gm-ink flex min-w-0 items-center gap-2 font-semibold">
                     <UserRound className="text-gm-grape-hi h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{account.username}</span>
+                    <bdi className="truncate">{account.username}</bdi>
                 </p>
                 <StatusLine />
                 <div className="flex flex-wrap gap-2">
@@ -633,6 +634,7 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
                 <div className="flex gap-2">
                     <Input
                         id={`${ids}-new-username`}
+                        dir="ltr"
                         value={newUsername}
                         onChange={event => setNewUsername(event.target.value)}
                         placeholder={account.username ?? ""}

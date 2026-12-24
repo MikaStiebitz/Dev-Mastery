@@ -74,6 +74,17 @@ describe("without an account API", () => {
     });
 });
 
+describe("on a right-to-left page", () => {
+    it("keeps the name and the password with its buttons from left to right", () => {
+        render(<Harness language="fa" />);
+        fireEvent.click(screen.getByText("open account"));
+        const password = dialog().querySelector<HTMLInputElement>('input[name="password"]')!;
+        expect(dialog().querySelector('input[name="username"]')).toHaveAttribute("dir", "ltr");
+        expect(password.parentElement).toHaveAttribute("dir", "ltr");
+        expect(password.parentElement!.querySelectorAll("button")).toHaveLength(2);
+    });
+});
+
 describe("signing in", () => {
     it("checks the fields itself before asking the server", async () => {
         render(<Harness />);
