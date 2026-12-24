@@ -14,6 +14,8 @@ name: Deploy Dev Mastery hub to Cloudflare
 #   math apps/math-mastery (/math) -> Worker math-mastery-hub, route devmastery.org/math/*
 #   robotics apps/robotics-mastery (/robotics) -> Worker robotics-mastery-hub, route devmastery.org/robotics/*
 #   network apps/network-mastery (/network) -> Worker network-mastery-hub, route devmastery.org/network/*
+#   voice voice (/voice) -> Worker dev-mastery-voice, route devmastery.org/voice/* (the AI tutor's natural
+#         voice, voice/README.md; its 160 MB are only downloaded and uploaded when that folder changed)
 #
 # A route wins over the custom domain, so /git/... and /sql/... reach the games and everything else the
 # hub. The games keep their own deploys on their own domains (deploy.yml, deploy-sql.yml); this
@@ -47,6 +49,7 @@ on:
             - "packages/sql-engine/**"
             - "packages/supporter/**"
             - "packages/ui/**"
+            - "voice/**"
             - "package.json"
             - "package-lock.json"
             - "tsconfig.base.json"
@@ -72,12 +75,15 @@ jobs:
             math: ${{ steps.filter.outputs.math }}
             robotics: ${{ steps.filter.outputs.robotics }}
             network: ${{ steps.filter.outputs.network }}
+            voice: ${{ steps.filter.outputs.voice }}
         steps:
             - uses: actions/checkout@v4
             - uses: dorny/paths-filter@v3
               id: filter
               with:
                   filters: |
+                      voice:
+                        - "voice/**"
                       shared: &shared
                         - "package.json"
                         - "package-lock.json"
@@ -680,3 +686,34 @@ jobs:
                   workingDirectory: apps/api-mastery
                   wranglerVersion: "4.136.3"
                   command: deploy --config wrangler.hub.jsonc
+
+    voice:
+        needs: changes
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.voice == 'true'
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-hub-voice
+            cancel-in-progress: false
+        environment:
+            name: dev-mastery
+            url: https://devmastery.org/voice/v1/
+        env:
+            HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - name: Download the pinned model and cut it into parts
+              run: node voice/build.mjs
+            - name: Note the missing Cloudflare token
+              if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+              run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so /voice was built but not deployed. See apps/hub/DEPLOY.md."
+            - name: Deploy to Cloudflare
+              if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+              uses: cloudflare/wrangler-action@v4
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  workingDirectory: voice
+                  wranglerVersion: "4.136.3"
+                  command: deploy --config wrangler.jsonc

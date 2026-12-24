@@ -225,9 +225,11 @@ No migration: `app_progress` and `app_cursor` take any app id. After `main` is p
    and Google drops every page (a test checks this against the registry). Also put
    `alternates: { canonical: "./" }` in the root layout, so each page names itself as canonical.
    Also the app in `.github/scripts/changed-areas.sh` and a CI job in `ci.yml`.
-4. A palette for its cabinet in `apps/hub/src/styles/palettes.css` (`.palette-terminal`), and
-   optionally a pitch and an attract screen in `apps/hub/src/lib/games.ts` / `HomePage.tsx`. Without
-   them the hub shows the registry tagline and the app's command prompt.
+4. A palette for its cabinet in `apps/hub/src/styles/palettes.css` (`.palette-terminal`, with
+   `--cabinet-accent` and the ink that reads on it), a demo of its own for the big screen in
+   `apps/hub/src/components/home/demos/` (a test asks for one per live app; `parts.tsx` explains how
+   they are built) and a pitch in `apps/hub/src/lib/games.ts` and `translations/home.ts`, two lines at
+   most. Its tile on the wall comes from the registry.
 
 ## Checklist
 

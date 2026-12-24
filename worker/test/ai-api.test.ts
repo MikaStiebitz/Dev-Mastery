@@ -237,4 +237,17 @@ describe.skipIf(sqlite === null)("AI tutor", () => {
         expect((ai.calls[0]!.input as { language?: string }).language).toBe("de");
         expect(count(sqlite!, "SELECT audio_seconds FROM ai_usage WHERE user_id = ?1", account.id)).toBe(3);
     });
+
+    it("lets Whisper find out the language itself, and helps it with the app's terms", async () => {
+        grantPro(account.id);
+        await call("POST", "/v1/ai/transcribe?app=git", {
+            env,
+            token: account.token,
+            raw: "a".repeat(4000),
+            headers: { "Content-Type": "audio/webm" },
+        });
+        const input = ai.calls[0]!.input as { language?: string; initial_prompt?: string };
+        expect(input.language).toBeUndefined();
+        expect(input.initial_prompt).toContain("rebase");
+    });
 });

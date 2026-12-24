@@ -133,7 +133,7 @@ export const accountStringsEn = {
     proBody:
         "Most of Dev Mastery is free and stays free. Pro is a one-time purchase that unlocks the pro levels in every app, plus skins and a supporter badge.",
     proPerkCourses: "The pro levels and their exams in every app",
-    proPerkAi: "An AI tutor in every level that leads you to the solution, with dictation and voice chat",
+    proPerkAi: "An AI tutor in every app, with practice rounds, mock interviews and a voice you can talk to",
     proPerkPresets: "Agent presets and the bundle generator in Agentic Mastery",
     proPerkSkins: "Five Pro skins for every app",
     proPerkBadge: "A supporter badge in the hub",
@@ -334,7 +334,7 @@ export const accountStringsDe: AccountStrings = {
     proBody:
         "Fast alles bei Dev Mastery ist kostenlos und bleibt es. Pro ist ein einmaliger Kauf und schaltet die Pro-Level in jeder App frei, dazu Skins und ein Supporter-Abzeichen.",
     proPerkCourses: "Die Pro-Level und ihre Prüfungen in jeder App",
-    proPerkAi: "Ein KI-Tutor in jedem Level, der dich zur Lösung führt, mit Diktieren und Sprachchat",
+    proPerkAi: "Ein KI-Tutor in jeder App, mit Übungsrunden, Vorstellungsgespräch und einer Stimme zum Unterhalten",
     proPerkPresets: "Agenten-Presets und Bündel-Generator in Agentic Mastery",
     proPerkSkins: "Fünf Pro-Skins für jede App",
     proPerkBadge: "Ein Supporter-Abzeichen im Hub",

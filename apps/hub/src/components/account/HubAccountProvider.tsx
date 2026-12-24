@@ -9,7 +9,7 @@ import { ACCOUNT_API_URL, useHubAccount, type HubAccount } from "~/lib/account";
 const HubAccountContext = createContext<HubAccount | null>(null);
 
 /**
- * One account state for the whole hub page: the bar's chip and the progress board read the same one.
+ * One account state for the whole hub page: the bar's chip and every page read the same one.
  * The shared account services (Google, password reset, email, Pro) run on the same session.
  */
 export function HubAccountProvider({ children, baseUrl }: { children: ReactNode; baseUrl?: string }) {

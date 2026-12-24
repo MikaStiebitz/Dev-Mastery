@@ -1,12 +1,11 @@
 "use client";
 
 /**
- * Speaking to the tutor and hearing it, at no cost wherever the browser can do it itself.
+ * Listening to the learner, at no cost wherever the browser can do it itself. (Speaking is in `voice/`.)
  *
  * Dictation uses the browser's own speech recognition (Chrome, Edge, Safari) and costs nothing. A
  * browser without it (Firefox) records instead, and the recording goes to the Worker's speech-to-text
- * (Whisper on Workers AI, about 0.05 cents a minute, counted against the daily allowance). Reading an
- * answer aloud is always the browser's own speech synthesis.
+ * (Whisper on Workers AI, about 0.05 cents a minute, counted against the daily allowance).
  */
 
 interface RecognitionResult {
@@ -70,11 +69,6 @@ export function canRecord(): boolean {
     return (
         typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia
     );
-}
-
-/** Can it read text aloud? */
-export function canSpeak(): boolean {
-    return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
 /** A language code as speech engines want it: "de" becomes "de-DE". */
@@ -210,140 +204,4 @@ export async function startRecording(onAutoStop: () => void): Promise<Recording>
             release();
         },
     };
-}
-
-/** An answer as it should sound: no Markdown marks, code read as words. */
-export function speakableText(markdown: string): string {
-    return markdown
-        .replace(/```[\s\S]*?```/g, " ")
-        .replace(/`([^`]+)`/g, "$1")
-        .replace(/\*\*([^*]+)\*\*/g, "$1")
-        .replace(/^\s*[-•]\s+/gm, "")
-        .replace(/[*_#>]/g, "")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/\s+/g, " ")
-        .trim();
-}
-
-/**
- * An answer in pieces of at most about 180 characters, cut at sentence ends where possible. Chrome
- * stops a single long utterance after about 15 seconds without ever saying it ended, which used to
- * leave voice chat waiting forever.
- */
-export function speechChunks(text: string, max = 180): string[] {
-    const sentences = text.match(/[^.!?…]+[.!?…]*\s*|[.!?…]+\s*/g) ?? [];
-    const out: string[] = [];
-    let current = "";
-    const push = (piece: string) => {
-        const trimmed = piece.trim();
-        if (trimmed) out.push(trimmed);
-    };
-    for (const sentence of sentences) {
-        if (current && current.length + sentence.length > max) {
-            push(current);
-            current = "";
-        }
-        if (sentence.length <= max) {
-            current += sentence;
-            continue;
-        }
-        // One very long sentence: cut it between words.
-        let rest = sentence;
-        while (rest.length > max) {
-            const cut = rest.lastIndexOf(" ", max);
-            const at = cut > max / 2 ? cut : max;
-            push(rest.slice(0, at));
-            rest = rest.slice(at);
-        }
-        current = rest;
-    }
-    push(current);
-    return out;
-}
-
-function pickVoice(synth: SpeechSynthesis, language: string): SpeechSynthesisVoice | undefined {
-    const voices = synth.getVoices();
-    const locale = speechLocale(language).toLowerCase();
-    const base = locale.split("-")[0]!;
-    const matches = voices.filter(voice => voice.lang.toLowerCase().replace("_", "-") === locale);
-    const near = matches.length
-        ? matches
-        : voices.filter(voice => voice.lang.toLowerCase().replace("_", "-").split("-")[0] === base);
-    return near.find(voice => voice.localService) ?? near[0];
-}
-
-// The utterances being spoken. Chrome forgets an utterance nobody holds on to and then never fires
-// its end event, so they are kept here until they finish.
-let speaking: SpeechSynthesisUtterance[] = [];
-let speechRun = 0;
-
-/**
- * Call from a click or tap. Safari (and iOS in particular) only lets a page speak once the person
- * has done something on it, and an answer read out later in voice chat does not count as that.
- * It also asks Chrome to load its voice list early.
- */
-export function primeSpeech(): void {
-    if (!canSpeak()) return;
-    const synth = window.speechSynthesis;
-    synth.getVoices();
-    if (synth.speaking || synth.pending) return;
-    const silent = new SpeechSynthesisUtterance(" ");
-    silent.volume = 0;
-    synth.speak(silent);
-}
-
-/**
- * Read text aloud in the language. `onEnd(true)` once all of it was said, `onEnd(false)` when it was
- * stopped or failed. Returns false when the browser cannot speak.
- */
-export function speak(text: string, language: string, onEnd: (finished: boolean) => void): boolean {
-    if (!canSpeak()) return false;
-    const synth = window.speechSynthesis;
-    const run = ++speechRun;
-    const parts = speechChunks(speakableText(text));
-    const busy = synth.speaking || synth.pending;
-    synth.cancel();
-    let ended = false;
-    const finish = (finished: boolean) => {
-        if (ended) return;
-        ended = true;
-        if (run === speechRun) speaking = [];
-        onEnd(finished);
-    };
-    if (!parts.length) {
-        finish(true);
-        return true;
-    }
-    const locale = speechLocale(language);
-    const voice = pickVoice(synth, language);
-    const utterances = parts.map((part, index) => {
-        const utterance = new SpeechSynthesisUtterance(part);
-        utterance.lang = voice?.lang ?? locale;
-        if (voice) utterance.voice = voice;
-        utterance.onend = () => {
-            if (index === parts.length - 1) finish(run === speechRun);
-        };
-        utterance.onerror = event => {
-            if (event.error !== "interrupted" && event.error !== "canceled" && run === speechRun) synth.cancel();
-            finish(false);
-        };
-        return utterance;
-    });
-    speaking = utterances;
-    const start = () => {
-        if (run !== speechRun) return;
-        // Chrome can be left paused after a cancel; speaking then does nothing until resumed.
-        synth.resume();
-        for (const utterance of utterances) synth.speak(utterance);
-    };
-    // Chrome drops an utterance queued in the same moment as a cancel of an earlier one.
-    if (busy) window.setTimeout(start, 80);
-    else start();
-    return true;
-}
-
-export function stopSpeaking(): void {
-    if (!canSpeak()) return;
-    speechRun += 1;
-    window.speechSynthesis.cancel();
 }

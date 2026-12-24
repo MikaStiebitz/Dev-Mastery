@@ -51,9 +51,18 @@ function TermsDe() {
                 verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
             </p>
             <p>
-                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und Konto. Er ist eine Lernhilfe: Antworten eines
-                Sprachmodells können falsch sein. Das Kontingent und das Modell dahinter können wir anpassen, und an
-                einzelnen Tagen kann der Tutor wegen hoher Last pausieren.
+                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und Konto. Eine Übungsrunde zählt als drei Fragen,
+                eigener Code als zwei. Er ist eine Lernhilfe: Antworten eines Sprachmodells können falsch sein. Das
+                Kontingent und das Modell dahinter können wir anpassen, und an einzelnen Tagen kann der Tutor wegen
+                hoher Last pausieren.
+            </p>
+            <p>
+                Die natürliche Stimme des Tutors ist eine KI-Stimme (Modell Supertonic 3), die auf deinem Computer
+                läuft. Sie braucht einen Computer mit ausreichender Leistung und spricht nicht jede Sprache der Apps.
+                Für sie gelten zusätzlich die Nutzungsbeschränkungen ihrer{" "}
+                <a href="/voice/v1/licenses/MODEL-LICENSE.txt">Lizenz</a> (Anhang A): Du darfst sie zum Beispiel nicht
+                nutzen, um Gesetze zu brechen, anderen zu schaden oder jemanden darüber zu täuschen, dass eine Maschine
+                spricht.
             </p>
 
             <h2>4. Konto und Dauer</h2>
@@ -136,9 +145,15 @@ function TermsEn() {
                 long as Pro as a whole stays of equal value.
             </p>
             <p>
-                The AI tutor answers up to 30 questions per day and account. It is a learning aid: a language model's
-                answers can be wrong. We may adjust the allowance and the model behind it, and on some days the tutor
-                may pause under heavy load.
+                The AI tutor answers up to 30 questions per day and account. A practice round counts as three questions,
+                your own code as two. It is a learning aid: a language model's answers can be wrong. We may adjust the
+                allowance and the model behind it, and on some days the tutor may pause under heavy load.
+            </p>
+            <p>
+                The tutor's natural voice is an AI voice (the Supertonic 3 model) that runs on your computer. It needs a
+                reasonably fast computer and does not speak every language of the apps. The use restrictions of its{" "}
+                <a href="/voice/v1/licenses/MODEL-LICENSE.txt">licence</a> (Attachment A) apply to it as well: you may
+                not use it to break the law, to harm others or to deceive anyone about a machine speaking, for example.
             </p>
 
             <h2>4. Account and duration</h2>

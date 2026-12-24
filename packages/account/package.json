@@ -27,6 +27,7 @@
         "./AccountExtras": "./src/ui/AccountExtras.tsx",
         "./Pro": "./src/ui/Pro.tsx",
         "./shopOpen": "./src/shopOpen.ts",
+        "./useProPrice": "./src/useProPrice.ts",
         "./services": "./src/services.tsx",
         "./skins": "./src/skins.ts",
         "./ai": "./src/ai.ts",

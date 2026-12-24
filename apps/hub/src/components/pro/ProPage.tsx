@@ -6,24 +6,32 @@ import { AppIcon } from "@mastery/app/AppIcon";
 import { Button } from "@mastery/ui/button";
 import {
     ArrowLeft,
+    AudioLines,
     Award,
     BadgeCheck,
     BookOpen,
+    Briefcase,
     Check,
+    Code2,
     Compass,
+    Dumbbell,
     FileCode2,
     Gem,
     GraduationCap,
     Heart,
+    Languages,
     Lightbulb,
     MessageCircle,
     Mic,
     Palette,
+    Pause,
+    Play,
+    Presentation,
     Sparkles,
     Timer,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAccountDialog } from "~/components/account/AccountDialog";
 import { useI18n } from "~/contexts/LanguageContext";
@@ -56,16 +64,27 @@ const HIGHLIGHTS: readonly { icon: typeof Sparkles; title: TranslationKey; body:
 const AI_POINTS: readonly { icon: typeof Sparkles; text: TranslationKey }[] = [
     { icon: Lightbulb, text: "pro.ai.point.hint" },
     { icon: BookOpen, text: "pro.ai.point.explain" },
-    { icon: GraduationCap, text: "pro.ai.point.quiz" },
     { icon: Compass, text: "pro.ai.point.plan" },
     { icon: MessageCircle, text: "pro.ai.point.chat" },
-    { icon: Mic, text: "pro.ai.point.voice" },
+    { icon: Languages, text: "pro.ai.point.language" },
     { icon: Timer, text: "pro.ai.point.limit" },
+];
+
+/** What the tutor's "Practise" and "Talk" tabs do. */
+const PRACTICE: readonly { icon: typeof Sparkles; title: TranslationKey; body: TranslationKey }[] = [
+    { icon: Dumbbell, title: "pro.practice.round.title", body: "pro.practice.round.body" },
+    { icon: Briefcase, title: "pro.practice.interview.title", body: "pro.practice.interview.body" },
+    { icon: Presentation, title: "pro.practice.teach.title", body: "pro.practice.teach.body" },
+    { icon: Code2, title: "pro.practice.code.title", body: "pro.practice.code.body" },
+    { icon: Mic, title: "pro.practice.talk.title", body: "pro.practice.talk.body" },
+    { icon: AudioLines, title: "pro.practice.voice.title", body: "pro.practice.voice.body" },
 ];
 
 const FAQ: readonly { q: TranslationKey; a: TranslationKey }[] = [
     { q: "pro.faq.once.q", a: "pro.faq.once.a" },
     { q: "pro.faq.refund.q", a: "pro.faq.refund.a" },
+    { q: "pro.faq.try.q", a: "pro.faq.try.a" },
+    { q: "pro.faq.voice.q", a: "pro.faq.voice.a" },
     { q: "pro.faq.pay.q", a: "pro.faq.pay.a" },
     { q: "pro.faq.free.q", a: "pro.faq.free.a" },
 ];
@@ -114,6 +133,38 @@ function WithEmail({ text }: { text: string }) {
     );
 }
 
+/** The demo's answer, said by the natural voice: recorded, so nobody downloads the voice to hear it. */
+function VoiceSample() {
+    const { t, language } = useI18n();
+    const audio = useRef<HTMLAudioElement>(null);
+    const [playing, setPlaying] = useState(false);
+    const Icon = playing ? Pause : Play;
+    return (
+        <div className="flex flex-wrap items-center gap-3">
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                    if (playing) audio.current?.pause();
+                    else void audio.current?.play().catch(() => setPlaying(false));
+                }}>
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {playing ? t("pro.ai.demo.pause") : t("pro.ai.demo.listen")}
+            </Button>
+            <p className="text-gm-ink-dim min-w-0 flex-1 basis-48 text-xs leading-relaxed">{t("pro.ai.demo.voice")}</p>
+            <audio
+                ref={audio}
+                src={`/pro/tutor-voice-${language === "de" ? "de" : "en"}.mp3`}
+                preload="none"
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onEnded={() => setPlaying(false)}
+            />
+        </div>
+    );
+}
+
 /** A made-up exchange that shows how the tutor answers: a nudge and a question back, no solution. */
 function TutorDemo() {
     const { t } = useI18n();
@@ -139,6 +190,7 @@ function TutorDemo() {
                     <p className="text-gm-ink text-sm leading-relaxed">{t("pro.ai.demo.answer")}</p>
                 </div>
             </div>
+            <VoiceSample />
         </figure>
     );
 }
@@ -257,6 +309,23 @@ export function ProPage() {
                     </ul>
                 </div>
                 <TutorDemo />
+            </section>
+
+            {/* Practising and talking with it. */}
+            <section aria-labelledby="pro-practice" className="mt-16 sm:mt-20">
+                <SectionTitle id="pro-practice">{t("pro.practice.title")}</SectionTitle>
+                <p className="text-gm-ink-soft mt-2 text-sm">{t("pro.practice.lead")}</p>
+                <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {PRACTICE.map(({ icon: Icon, title, body }) => (
+                        <li key={title} className="gm-panel p-5">
+                            <h3 className="text-gm-ink flex items-center gap-2.5 text-sm font-semibold">
+                                <Icon className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
+                                {t(title)}
+                            </h3>
+                            <p className="text-gm-ink-soft mt-2 text-sm leading-relaxed text-pretty">{t(body)}</p>
+                        </li>
+                    ))}
+                </ul>
             </section>
 
             {/* The pro course of each app. */}

@@ -6,7 +6,32 @@ import { normalizeBaseUrl, type ApiResult } from "./client";
  * writes it, so the first words show within a second instead of after the whole answer.
  */
 
-export type AiMode = "chat" | "hint" | "explain" | "plan" | "quiz";
+/** The last three are Pro only; a review counts as two questions and a round as three (`AI_MODE_COST`). */
+export type AiMode = "chat" | "hint" | "explain" | "plan" | "quiz" | "session" | "review" | "round";
+
+/** What an answer takes off the daily allowance, like `MODE_COST` in the Worker (a test compares them). */
+export const AI_MODE_COST: Readonly<Record<AiMode, number>> = {
+    chat: 1,
+    hint: 1,
+    explain: 1,
+    plan: 1,
+    quiz: 1,
+    session: 1,
+    review: 2,
+    round: 3,
+};
+
+/**
+ * A conversation with a goal: a job interview, or the learner explaining a topic while the tutor checks.
+ * `turn` is how many answers the learner has given; the last turn ends it with feedback.
+ */
+export type AiSessionKind = "interview" | "teach";
+
+/** Learner answers per session, like `SESSION_TURNS` in the Worker. */
+export const AI_SESSION_TURNS: Readonly<Record<AiSessionKind, number>> = { interview: 5, teach: 3 };
+
+/** Different rounds a level has before they repeat, like `ROUND_VARIANTS` in the Worker. */
+export const AI_ROUND_VARIANTS = 4;
 
 export interface AiChatMessage {
     role: "user" | "assistant";
@@ -36,6 +61,14 @@ export interface AiRequestBody {
     messages: AiChatMessage[];
     /** The learner's progress in this app, as `aiLearner.ts` summarises it. Left out for explanations. */
     progress?: string;
+    /** The answer will be read aloud: short, no Markdown. */
+    spoken?: boolean;
+    /** For `session`. */
+    session?: { kind: AiSessionKind; turn: number };
+    /** For `review`: the learner's own code or error message. */
+    code?: string;
+    /** For `round` on a level: which of its rounds, 0 to `AI_ROUND_VARIANTS - 1`. */
+    variant?: number;
 }
 
 export interface AiStatus {
@@ -63,7 +96,8 @@ export interface AiClient {
         onDelta: (text: string) => void,
         signal?: AbortSignal,
     ): Promise<ApiResult<AiAnswer>>;
-    transcribe(token: string, audio: Blob, language: string): Promise<ApiResult<{ text: string }>>;
+    /** `language` null lets the Worker find out. `app` helps it with the subject's words. */
+    transcribe(token: string, audio: Blob, language: string | null, app: string): Promise<ApiResult<{ text: string }>>;
 }
 
 const failure = (code: string, status: number, retryable = true) => ({ ok: false, code, status, retryable }) as const;
@@ -168,20 +202,19 @@ export function createAiClient(options: { baseUrl: string | undefined; fetch?: t
                 return failure("network_error", 0);
             }
         },
-        async transcribe(token, audio, language) {
+        async transcribe(token, audio, language, app) {
             if (!enabled) return failure("accounts_disabled", 0, false);
+            const query = new URLSearchParams({ app });
+            if (language) query.set("language", language.split("-")[0]!);
             try {
-                const response = await doFetch(
-                    `${baseUrl}/v1/ai/transcribe?language=${encodeURIComponent(language.split("-")[0] ?? "")}`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": audio.type || "application/octet-stream",
-                            Authorization: `Bearer ${token}`,
-                        },
-                        body: audio,
+                const response = await doFetch(`${baseUrl}/v1/ai/transcribe?${query}`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": audio.type || "application/octet-stream",
+                        Authorization: `Bearer ${token}`,
                     },
-                );
+                    body: audio,
+                });
                 if (!response.ok) return errorOf(response);
                 const payload = (await response.json()) as { text?: unknown };
                 return { ok: true, text: typeof payload.text === "string" ? payload.text : "" };

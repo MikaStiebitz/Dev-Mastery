@@ -35,6 +35,9 @@ export const GAMES: readonly Game[] = LIVE_APPS.map(app => ({
     facts: COPY[app.id]?.facts ?? null,
 }));
 
+/** "Git Mastery" is "Git" where there is little room and every name would end the same. */
+export const shortName = (game: MasteryAppEntry): string => game.name.replace(/ Mastery$/, "");
+
 /** Announced apps: shown as empty slots, never as links. */
 export const UPCOMING: readonly MasteryAppEntry[] = UPCOMING_APPS;
 

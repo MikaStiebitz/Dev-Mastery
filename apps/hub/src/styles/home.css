@@ -1,0 +1,1182 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   The home page: the marquee, the select screen (big cabinet and game wall), what every game has,
+   and the Pro hall with its score table.
+
+   Everything stands finished in the HTML. Motion plays on top of it and only where it is welcome:
+   nothing on this page has to be animated into view to be readable.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The carpet of an arcade: loops, zigzags and triangles, woven dark into the floor. Strongest at
+   the edges, gone behind the words. */
+.hall-carpet {
+    position: relative;
+    isolation: isolate;
+}
+.hall-carpet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' fill='none' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 58c14-26 30-26 34-6s22 18 32-8' stroke='%23b51c79'/%3E%3Cpath d='M168 22l16 18 16-18 16 18 16-18' stroke='%235c4a70'/%3E%3Cpath d='M40 148l30-14-4 34z' stroke='%233d7f8c'/%3E%3Ccircle cx='140' cy='106' r='15' stroke='%238a6a2c'/%3E%3Cpath d='M206 128c26-4 34 14 18 24s-26 26-4 34' stroke='%23b51c79'/%3E%3Cpath d='M108 206l14-22 14 22 14-22' stroke='%233d7f8c'/%3E%3Cpath d='M22 226h24M34 214v24' stroke='%238a6a2c'/%3E%3Cpath d='M192 232l22-10 2 22z' stroke='%235c4a70'/%3E%3C/svg%3E");
+    opacity: 0.3;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 96%);
+}
+
+/* ─── The marquee keycaps ─────────────────────────────────────────────────── */
+
+@utility keycap {
+    --cap-size: clamp(2.2rem, 12.1cqi, 5.4rem);
+    --cap-lift: clamp(4px, 1.1cqi, 8px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cap-size);
+    height: calc(var(--cap-size) * 1.08);
+    border-radius: calc(var(--cap-size) * 0.2);
+    border: 2px solid var(--cap-edge, var(--color-gm-line));
+    background: var(--cap-face, var(--color-gm-night));
+    color: var(--cap-ink, var(--color-gm-ink));
+    box-shadow: 0 var(--cap-lift) 0 var(--cap-edge, var(--color-gm-line));
+    font-family: var(--font-display);
+    font-size: calc(var(--cap-size) * 0.58);
+    line-height: 1;
+    transition:
+        transform 140ms var(--ease-out-expo),
+        box-shadow 140ms var(--ease-out-expo),
+        background-color 220ms linear,
+        color 220ms linear;
+    user-select: none;
+
+    &:hover,
+    &[data-pressed] {
+        transform: translateY(calc(var(--cap-lift) - 1px));
+        box-shadow: 0 1px 0 var(--cap-edge, var(--color-gm-line));
+    }
+}
+
+/* Seven caps a row at any width: they are sized from the column they stand in. */
+.marquee {
+    container-type: inline-size;
+}
+.marquee-row {
+    display: flex;
+    gap: 1.9cqi;
+}
+.marquee-row + .marquee-row {
+    margin-top: calc(2cqi + 6px);
+}
+/* An app's icon on a key, in that app's colours. */
+@utility keycap-icon {
+    --cap-face: var(--color-gm-deep);
+    --cap-edge: var(--color-gm-line);
+    --cap-ink: var(--color-gm-cyan);
+}
+
+/* The two words wear the hub's colours: DEV in magenta, MASTERY in night with one lit key. */
+@utility keycap-magenta {
+    --cap-face: var(--color-gm-grape);
+    --cap-edge: var(--color-gm-grape-edge);
+    --cap-ink: var(--color-gm-ink);
+}
+
+/* Entrance: the caps are painted in the HTML and only drop onto their edges, staggered by
+   --i. Nothing fades in from zero, so a paused tab or a crawler still sees the whole word. */
+@keyframes cap-drop {
+    from {
+        transform: translateY(-38%) rotate(var(--cap-tilt, 0deg));
+    }
+    60% {
+        transform: translateY(6%) rotate(0deg);
+    }
+    to {
+        transform: translateY(0) rotate(0deg);
+    }
+}
+
+/* Attract mode: a light runs along MASTERY, one key at a time. Animates the face colours only, so the
+   cap's hover press (transform and edge shadow) keeps working while the light runs. */
+@keyframes cap-chase {
+    0%,
+    7% {
+        background-color: var(--color-gm-lime);
+        border-color: var(--color-gm-lime-edge);
+        color: var(--color-gm-void);
+    }
+    7.01%,
+    100% {
+        background-color: var(--cap-face, var(--color-gm-night));
+        border-color: var(--cap-edge, var(--color-gm-line));
+        color: var(--cap-ink, var(--color-gm-ink));
+    }
+}
+
+/* The wrapper drops in; the cap inside keeps its own hover press. */
+@media (prefers-reduced-motion: no-preference) {
+    .keycap-enter {
+        display: inline-block;
+        animation: cap-drop 620ms var(--ease-out-expo) both;
+        animation-delay: calc(var(--i, 0) * 55ms);
+    }
+    .keycap-chase {
+        animation: cap-chase 5.6s step-end infinite;
+        animation-delay: calc(1.4s + var(--j, 0) * 0.42s);
+    }
+}
+
+/* ─── The big cabinet ─────────────────────────────────────────────────────── */
+
+/* The cabinet of the game under the cursor. It wears that game's palette class, so its case, frame
+   and sticker (the offset block) repaint when another game comes on. */
+.stage {
+    --sticker: 10px;
+    position: relative;
+    min-width: 0;
+    border: 2px solid var(--color-gm-line);
+    border-radius: 1.6rem;
+    background: var(--color-gm-night);
+    box-shadow: var(--sticker) var(--sticker) 0 0 var(--cabinet-accent);
+    margin-inline-end: var(--sticker);
+    transition:
+        background-color 260ms linear,
+        border-color 260ms linear,
+        box-shadow 260ms linear;
+}
+.stage-panel {
+    visibility: hidden;
+}
+.stage-panel[data-active] {
+    visibility: visible;
+}
+
+/* The lit sign on top, with two rows of bulbs that take turns. */
+.stage-sign {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4rem;
+    padding-inline: 1.1rem;
+    border-radius: 1.45rem 1.45rem 0 0;
+    background: var(--cabinet-accent);
+    color: var(--cabinet-ink);
+}
+.stage-sign::before,
+.stage-sign::after,
+.board-bulbs::before,
+.board-bulbs::after {
+    content: "";
+    position: absolute;
+    inset: 6px 1.1rem;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 50% 50%, currentColor 2px, transparent 2.4px) 0 0 / 28px 5px repeat-x,
+        radial-gradient(circle at 50% 50%, currentColor 2px, transparent 2.4px) 14px 100% / 28px 5px repeat-x;
+    opacity: 0.75;
+}
+.stage-sign::after,
+.board-bulbs::after {
+    background-position:
+        14px 0,
+        0 100%;
+    opacity: 0.25;
+}
+
+.stage-screen {
+    position: relative;
+    height: 17.75rem;
+    overflow: hidden;
+    border-block: 2px solid var(--color-gm-line);
+    background: var(--color-gm-void);
+}
+@media (min-width: 40rem) {
+    .stage-screen {
+        height: 12.25rem;
+    }
+}
+/* Changing the channel: a bar in the game's colour wipes down the tube once. */
+.stage-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--cabinet-accent);
+    transform: translateY(101%);
+    pointer-events: none;
+}
+
+@utility deck-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.85rem;
+    border: 2px solid var(--color-gm-line);
+    background: var(--color-gm-deep);
+    color: var(--color-gm-ink);
+    box-shadow: 0 4px 0 var(--color-gm-line);
+    cursor: pointer;
+    transition:
+        transform 140ms var(--ease-out-expo),
+        box-shadow 140ms var(--ease-out-expo),
+        color 140ms linear;
+
+    &:hover {
+        color: var(--color-gm-lime);
+    }
+    &:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 var(--color-gm-line);
+    }
+}
+
+@keyframes sign-flap {
+    from {
+        transform: rotateX(-90deg);
+    }
+}
+@keyframes bulb {
+    50% {
+        opacity: 0.25;
+    }
+}
+@keyframes bulb-off {
+    50% {
+        opacity: 0.75;
+    }
+}
+@keyframes channel {
+    from {
+        transform: translateY(-101%);
+    }
+    40% {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(101%);
+    }
+}
+@keyframes insert-coin {
+    50% {
+        transform: translateY(-5px);
+        filter: brightness(1.12);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .stage-panel[data-active] .sign-flap {
+        display: inline-block;
+        transform-origin: 50% 0;
+        animation: sign-flap 380ms var(--ease-out-expo) both;
+        animation-delay: calc(var(--i) * 24ms);
+    }
+    .stage-panel[data-active] .stage-sign::before,
+    .board-bulbs::before {
+        animation: bulb 1.1s step-end infinite;
+    }
+    .stage-panel[data-active] .stage-sign::after,
+    .board-bulbs::after {
+        animation: bulb-off 1.1s step-end infinite;
+    }
+    .stage-panel[data-active] .stage-screen::after {
+        animation: channel 420ms var(--ease-out-expo);
+    }
+    /* The random slot has landed: the way in jumps up and down until it is taken. */
+    .stage [data-rolled] {
+        animation: insert-coin 700ms ease-in-out 4;
+    }
+}
+
+/* ─── The game wall ───────────────────────────────────────────────────────── */
+
+@utility tile {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 5.1rem;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.4rem;
+    border: 2px solid var(--color-gm-line);
+    border-radius: 1rem;
+    background: var(--color-gm-night);
+    color: var(--color-gm-ink);
+    box-shadow: 0 4px 0 var(--color-gm-line);
+    cursor: pointer;
+    transition:
+        transform 160ms var(--ease-out-expo),
+        box-shadow 160ms var(--ease-out-expo),
+        background-color 160ms linear,
+        border-color 160ms linear,
+        color 160ms linear;
+
+    @media (min-width: 64rem) {
+        min-height: 4.15rem;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0.7rem;
+        padding: 0.55rem 0.8rem;
+    }
+    &[data-active] {
+        background: var(--cabinet-accent);
+        border-color: var(--cabinet-accent);
+        color: var(--cabinet-ink);
+        box-shadow: 0 4px 0 var(--color-gm-line);
+    }
+    &:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 var(--color-gm-line);
+    }
+    &:focus-visible {
+        outline: 3px solid var(--color-gm-ink);
+        outline-offset: 3px;
+    }
+}
+.tile-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--color-gm-cyan);
+}
+.tile[data-active] .tile-icon {
+    color: inherit;
+}
+.tile-note {
+    color: var(--color-gm-ink-dim);
+}
+.tile[data-active] .tile-note {
+    color: inherit;
+}
+/* How far along a started game is, as a line at the foot of its tile. */
+.tile-meter {
+    position: absolute;
+    inset: auto 0.8rem 0.3rem;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--color-gm-line);
+}
+.tile-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-gm-lime);
+}
+.tile:has(.tile-meter) {
+    padding-bottom: 0.9rem;
+}
+.tile[data-active] .tile-meter {
+    background: color-mix(in oklab, var(--cabinet-ink) 30%, transparent);
+}
+.tile[data-active] .tile-meter > span {
+    background: var(--cabinet-ink);
+}
+@utility tile-random {
+    border-style: dashed;
+    border-color: var(--color-gm-gold-edge);
+    & .tile-icon {
+        color: var(--color-gm-gold);
+    }
+    &:hover {
+        background: var(--color-gm-gold);
+        border-color: var(--color-gm-gold);
+        color: var(--color-gm-void);
+    }
+    &:hover .tile-icon,
+    &:hover .tile-note {
+        color: inherit;
+    }
+}
+
+/* Player one's cursor travels over the wall; it never catches a click. */
+.wall-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+.wall-cursor::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border: 3px solid var(--color-gm-ink);
+    border-radius: 1.3rem;
+}
+.wall-cursor-tag {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    padding: 0.3rem 0.45rem 0.25rem 0.5rem;
+    border-radius: 0 1.3rem 0 0.7rem;
+    background: var(--color-gm-ink);
+    color: var(--color-gm-void);
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    line-height: 1;
+}
+@keyframes cursor-pulse {
+    50% {
+        transform: scale(1.03);
+    }
+}
+@keyframes dice-roll {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .wall-cursor {
+        transition:
+            transform 260ms var(--ease-out-expo),
+            width 260ms var(--ease-out-expo),
+            height 260ms var(--ease-out-expo);
+    }
+    .wall-cursor::before {
+        animation: cursor-pulse 1.1s steps(2, jump-none) infinite;
+    }
+    .tile-random:hover .tile-icon svg,
+    .tile-random[data-rolling] .tile-icon svg {
+        animation: dice-roll 500ms var(--ease-out-expo);
+    }
+    .tile-random[data-rolling] .tile-icon svg {
+        animation: dice-roll 420ms linear infinite;
+    }
+}
+
+/* ─── The returning player ────────────────────────────────────────────────── */
+
+@utility row-link {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.8rem 1rem;
+    border: 2px solid var(--color-gm-line);
+    border-radius: 1rem;
+    background: var(--color-gm-night);
+    box-shadow: 0 4px 0 var(--color-gm-line);
+    transition:
+        transform 160ms var(--ease-out-expo),
+        box-shadow 160ms var(--ease-out-expo),
+        border-color 160ms linear;
+
+    &:hover {
+        border-color: var(--color-gm-cyan);
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 var(--color-gm-line);
+    }
+}
+
+/* ─── What every game has ─────────────────────────────────────────────────── */
+
+@utility bento {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1.4rem;
+    background: var(--color-gm-night);
+}
+.bento-picture {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 7.5rem;
+    padding: 1.25rem 1.25rem 0;
+}
+.bento-text {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem 1.25rem 1.3rem;
+}
+/* On a phone a small picture stands beside its text instead of above it. */
+@media (max-width: 39.99rem) {
+    .bento-row {
+        flex-direction: row;
+        align-items: center;
+    }
+    .bento-row .bento-picture {
+        flex: 0 0 6.5rem;
+        min-height: 0;
+        padding: 0 0 0 1rem;
+    }
+    .bento-row .bento-text {
+        flex: 1;
+        min-width: 0;
+    }
+    .bento-row .train {
+        width: 5.5rem;
+    }
+    .bento-row .sync-line {
+        --sync: 2rem;
+        margin-block: 0.75rem;
+        rotate: 90deg;
+    }
+    .bento-row .sync-line > span + span {
+        display: none;
+    }
+}
+@utility bento-tall {
+    background: var(--color-gm-grape-edge);
+    & .bento-text p {
+        color: var(--color-gm-ink);
+    }
+}
+@media (min-width: 64rem) {
+    .bento-wide {
+        flex-direction: row-reverse;
+        align-items: center;
+    }
+    .bento-wide .bento-picture {
+        padding: 1.5rem 1.75rem 1.1rem 0.5rem;
+    }
+    .bento-wide .bento-text {
+        flex: 1;
+    }
+}
+
+.certificate {
+    display: flex;
+    width: min(100%, 17rem);
+    aspect-ratio: 7 / 5;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.35rem 1.35rem 1.1rem;
+    border-radius: 0.7rem;
+    background: var(--color-gm-ink);
+    box-shadow: 9px 9px 0 var(--color-gm-grape);
+    rotate: -4deg;
+}
+.signature {
+    stroke-dasharray: 1;
+}
+.seal {
+    display: grid;
+    width: 3.6rem;
+    height: 3.6rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--color-gm-gold);
+    color: var(--color-gm-void);
+    outline: 3px dotted var(--color-gm-gold-edge);
+    outline-offset: -7px;
+    rotate: 10deg;
+}
+
+.placement-step {
+    border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
+}
+.placement-step-0 {
+    height: 1.9rem;
+    background: var(--color-gm-lime);
+}
+.placement-step-1 {
+    height: 3.6rem;
+    background: var(--color-gm-cyan);
+}
+.placement-step-2 {
+    height: 5.3rem;
+    background: var(--color-gm-grape);
+}
+.placement-marker {
+    position: absolute;
+    left: 50%;
+    top: -2.5rem;
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    margin-left: -1rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--color-gm-ink);
+    color: var(--color-gm-void);
+}
+
+.sync-line {
+    position: relative;
+    width: var(--sync, 4.5rem);
+    height: 3px;
+    border-radius: 9999px;
+    background: var(--color-gm-line);
+}
+.sync-line > span {
+    position: absolute;
+    top: -3.5px;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: var(--color-gm-lime);
+}
+.sync-line > span:nth-child(2) {
+    left: calc(50% - 5px);
+}
+.sync-line > span:nth-child(3) {
+    left: calc(100% - 10px);
+}
+
+.train {
+    position: relative;
+    display: flex;
+    width: 11rem;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+}
+.train-track {
+    width: 200%;
+    height: 5px;
+    margin-top: 4px;
+    background: repeating-linear-gradient(90deg, var(--color-gm-line) 0 22px, transparent 22px 34px);
+}
+
+@keyframes signature {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes stamp {
+    from {
+        transform: scale(1.7) rotate(-35deg);
+    }
+}
+@keyframes placement {
+    0%,
+    12% {
+        transform: translate(calc(-100% - 5rem), 1.7rem);
+    }
+    26%,
+    100% {
+        transform: translate(0, 0);
+    }
+}
+@keyframes sync {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(calc(var(--sync, 4.5rem) - 10px));
+    }
+}
+@keyframes track {
+    to {
+        transform: translateX(-34px);
+    }
+}
+@keyframes rattle {
+    50% {
+        transform: translateY(-2px);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    /* Signed and stamped as it comes into view; where a browser has no view timeline it simply is. */
+    @supports (animation-timeline: view()) {
+        .signature {
+            animation: signature linear both;
+            animation-timeline: view();
+            animation-range: entry 40% cover 38%;
+        }
+        .seal {
+            animation: stamp linear both;
+            animation-timeline: view();
+            animation-range: cover 34% cover 42%;
+        }
+    }
+    .placement-marker {
+        animation: placement 6s var(--ease-out-expo) infinite;
+    }
+    .sync-line > span,
+    .sync-line > span:nth-child(n) {
+        left: 0;
+        animation: sync 1.5s linear infinite;
+    }
+    .train-track {
+        animation: track 420ms linear infinite;
+    }
+    .train-front {
+        animation: rattle 420ms steps(2, jump-none) infinite;
+    }
+}
+
+/* ─── Pro, and the people behind it ───────────────────────────────────────── */
+
+/* The jackpot corner: magenta from edge to edge, with hard rays out from behind the score table. On
+   magenta only gm-ink is allowed for text; the rays are darker than the floor, never lighter. */
+.pro-hall {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--color-gm-grape);
+}
+.pro-hall::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-conic-gradient(
+        from 4deg at 78% 50%,
+        color-mix(in oklab, var(--color-gm-grape) 82%, var(--color-gm-grape-edge)) 0 9deg,
+        transparent 9deg 18deg
+    );
+}
+
+/* The coin door: price and way in, as one big key in gold. */
+@utility coin-door {
+    display: flex;
+    max-width: 30rem;
+    align-items: center;
+    gap: 1.1rem;
+    margin-top: 2.25rem;
+    padding: 0.9rem 1.25rem 0.9rem 0.9rem;
+    border-radius: 1.4rem;
+    background: var(--color-gm-gold);
+    color: var(--color-gm-void);
+    box-shadow: 0 8px 0 var(--color-gm-grape-edge);
+    transition:
+        transform 160ms var(--ease-out-expo),
+        box-shadow 160ms var(--ease-out-expo);
+
+    &:hover {
+        transform: translateY(3px);
+        box-shadow: 0 5px 0 var(--color-gm-grape-edge);
+    }
+    &:active {
+        transform: translateY(7px);
+        box-shadow: 0 1px 0 var(--color-gm-grape-edge);
+    }
+    &:focus-visible {
+        outline: 3px solid var(--color-gm-ink);
+        outline-offset: 4px;
+    }
+}
+.coin-slot {
+    position: relative;
+    display: flex;
+    width: 5.4rem;
+    height: 4rem;
+    flex-shrink: 0;
+    align-items: center;
+    overflow: hidden;
+    border-radius: 0.8rem;
+    background: var(--color-gm-void);
+}
+.coin {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-inline-start: 0.6rem;
+    place-items: center;
+    border-radius: 9999px;
+    border: 3px solid var(--color-gm-gold-edge);
+    background: var(--color-gm-gold);
+    color: var(--color-gm-void);
+}
+/* The slit, and the plate behind it that swallows the coin. */
+.coin-slot-gap {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 1.35rem;
+    background: var(--color-gm-void);
+}
+.coin-slot-gap::before {
+    content: "";
+    position: absolute;
+    inset: 0.55rem auto 0.55rem 0;
+    width: 6px;
+    border-radius: 9999px;
+    background: var(--color-gm-cyan);
+}
+
+/* The score table. */
+.board {
+    min-width: 0;
+    overflow: hidden;
+    border: 3px solid var(--color-gm-gold);
+    border-radius: 1.6rem;
+    background: var(--color-gm-void);
+}
+.board-sign {
+    position: relative;
+    display: flex;
+    min-height: 4.6rem;
+    align-items: center;
+    justify-content: center;
+    padding: 1.1rem;
+    background: var(--color-gm-gold);
+    color: var(--color-gm-void);
+}
+.board-row {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.35rem 1.1rem;
+}
+@media (max-width: 39.99rem) {
+    .board-row-spare {
+        display: none;
+    }
+}
+.board-rank {
+    width: 3.2rem;
+    flex-shrink: 0;
+    text-align: start;
+    color: var(--color-gm-gold);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1;
+}
+/* Always in sight, however long the table gets. */
+.board-free {
+    position: sticky;
+    bottom: 0;
+    background: var(--color-gm-void);
+}
+.board-row-free {
+    color: var(--color-gm-lime);
+    transition:
+        background-color 140ms linear,
+        color 140ms linear;
+}
+.board-row-free:hover {
+    background: var(--color-gm-lime);
+    color: var(--color-gm-void);
+}
+.board-row-free:hover .board-rank {
+    color: inherit;
+}
+.board-row-free:focus-visible {
+    outline: 3px solid var(--color-gm-cyan);
+    outline-offset: -3px;
+}
+.board-caret {
+    display: inline-block;
+    width: 0.6em;
+    height: 0.95em;
+    margin-inline-start: 0.3em;
+    background: currentColor;
+    vertical-align: -0.12em;
+}
+@keyframes coin-in {
+    0%,
+    66% {
+        transform: translateX(0) rotate(0deg);
+    }
+    80%,
+    84% {
+        transform: translateX(3.4rem) rotate(220deg);
+    }
+    84.01% {
+        transform: translateX(-4rem) rotate(-220deg);
+    }
+    100% {
+        transform: translateX(0) rotate(0deg);
+    }
+}
+@keyframes board-in {
+    from {
+        transform: translateX(1.6rem);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .coin {
+        animation: coin-in 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    .board-caret {
+        animation: var(--animate-caret);
+    }
+    .board-row {
+        animation: board-in 520ms var(--ease-out-expo) backwards;
+        animation-delay: calc(var(--i, 0) * 50ms);
+    }
+}
+
+/* ─── Attract-mode screens ────────────────────────────────────────────────── */
+
+/* Each line and row is in the HTML from the start and only becomes visible
+   in turn; with reduced motion (or before the script runs) the finished screen is shown. */
+@keyframes demo-type {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+@keyframes demo-show {
+    from {
+        visibility: hidden;
+    }
+    to {
+        visibility: visible;
+    }
+}
+@keyframes demo-grow {
+    from {
+        transform: scale(0);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+@keyframes demo-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes demo-hide {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+@keyframes demo-press {
+    40% {
+        transform: scale(0.84);
+    }
+}
+@keyframes demo-blink {
+    50% {
+        opacity: 0.15;
+    }
+}
+/* Along a line and gone behind the next station, in the drawing's own units. */
+@keyframes demo-pipe {
+    to {
+        transform: translateX(var(--to, 110px));
+    }
+}
+@keyframes demo-send {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(50px);
+    }
+}
+@keyframes demo-ping {
+    25%,
+    75% {
+        transform: translateX(140px);
+    }
+    50% {
+        transform: translateX(0);
+    }
+}
+/* The card follows the lines of CSS as they are typed: each stop is the end of one line. */
+@keyframes demo-card {
+    0%,
+    20% {
+        background: var(--color-gm-ink);
+        border-radius: 0;
+        rotate: 0deg;
+        box-shadow: 0 0 0 var(--color-gm-grape-hi);
+    }
+    25%,
+    45% {
+        background: var(--color-gm-gold);
+        border-radius: 0;
+        rotate: 0deg;
+        box-shadow: 0 0 0 var(--color-gm-grape-hi);
+    }
+    51%,
+    66% {
+        background: var(--color-gm-gold);
+        border-radius: 18px;
+        rotate: 0deg;
+        box-shadow: 0 0 0 var(--color-gm-grape-hi);
+    }
+    72%,
+    92% {
+        background: var(--color-gm-gold);
+        border-radius: 18px;
+        rotate: -6deg;
+        box-shadow: 0 0 0 var(--color-gm-grape-hi);
+    }
+    100% {
+        background: var(--color-gm-gold);
+        border-radius: 18px;
+        rotate: -6deg;
+        box-shadow: 8px 8px 0 var(--color-gm-grape-hi);
+    }
+}
+/* The value moves to its new owner, stays there through the error and comes home with the fix. */
+@keyframes demo-move {
+    0%,
+    30% {
+        transform: translateX(0);
+    }
+    40%,
+    88% {
+        transform: translateX(84px);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+/* Points on the parabola with the slope there, down to the lowest one. */
+@keyframes demo-tangent {
+    0% {
+        transform: translate(44px, 65.9px) rotate(57.6deg);
+    }
+    20% {
+        transform: translate(52px, 77.6px) rotate(53.5deg);
+    }
+    55% {
+        transform: translate(68px, 95.6px) rotate(42deg);
+    }
+    82% {
+        transform: translate(84px, 106.4px) rotate(24.2deg);
+    }
+    100% {
+        transform: translate(100px, 110px) rotate(0deg);
+    }
+}
+/* Shoulder and elbow: from rest to the part, a moment to grip it, then up to the shelf. */
+@keyframes demo-joint-1 {
+    0%,
+    18% {
+        transform: rotate(-110deg);
+    }
+    45%,
+    65% {
+        transform: rotate(-21.8deg);
+    }
+    97%,
+    100% {
+        transform: rotate(-61deg);
+    }
+}
+@keyframes demo-joint-2 {
+    0%,
+    18% {
+        transform: rotate(30deg);
+    }
+    45%,
+    65% {
+        transform: rotate(59deg);
+    }
+    97%,
+    100% {
+        transform: rotate(61deg);
+    }
+}
+
+/* Where each of them stands when nothing moves. */
+.demo-hide,
+.demo-send,
+.demo-return {
+    opacity: 0;
+}
+.demo-card {
+    background: var(--color-gm-gold);
+    border-radius: 18px;
+    rotate: -6deg;
+    box-shadow: 8px 8px 0 var(--color-gm-grape-hi);
+}
+.demo-tangent {
+    transform: translate(100px, 110px);
+}
+.demo-joint-1 {
+    transform: rotate(-61deg);
+}
+.demo-joint-2 {
+    transform: rotate(61deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-demo-running] .demo-type {
+        animation: demo-type var(--dur, 900ms) steps(var(--steps, 24), end) both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-show {
+        animation: demo-show 1ms linear both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-grow {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: demo-grow 420ms var(--ease-out-expo) both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-draw {
+        stroke-dasharray: 1;
+        animation: demo-draw 520ms var(--ease-out-expo) both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-draw-slow {
+        animation-duration: 900ms;
+    }
+    [data-demo-running] .demo-hide {
+        animation: demo-hide 1ms linear both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-press {
+        animation: demo-press 320ms var(--ease-out-expo);
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-blink {
+        animation: demo-blink 220ms steps(2) 3;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-pipe {
+        animation: demo-pipe 900ms linear;
+        animation-delay: var(--at, 0ms);
+    }
+    /* What grep does not match stops there. */
+    [data-demo-running] .demo-pipe-short {
+        --to: 55px;
+        animation-duration: 450ms;
+    }
+    [data-demo-running] .demo-send {
+        animation: demo-send 750ms cubic-bezier(0.65, 0, 0.35, 1);
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-return {
+        animation: demo-send 600ms cubic-bezier(0.65, 0, 0.35, 1) reverse;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-ping {
+        animation: demo-ping 2700ms linear;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-card {
+        animation: demo-card 4700ms var(--ease-out-expo) both;
+    }
+    [data-demo-running] .demo-move {
+        animation: demo-move 4900ms var(--ease-out-expo);
+    }
+    [data-demo-running] .demo-tangent {
+        animation: demo-tangent 2700ms linear both;
+        animation-delay: var(--at, 0ms);
+    }
+    [data-demo-running] .demo-joint-1 {
+        animation: demo-joint-1 5200ms cubic-bezier(0.65, 0, 0.35, 1) both;
+    }
+    [data-demo-running] .demo-joint-2 {
+        animation: demo-joint-2 5200ms cubic-bezier(0.65, 0, 0.35, 1) both;
+    }
+}
+
+/* The command ticker between the hero and the cabinets. */
+@utility ticker-track {
+    display: flex;
+    width: max-content;
+    @media (prefers-reduced-motion: no-preference) {
+        animation: var(--animate-marquee);
+        /* Fourteen commands, not the ten the shared 38s was timed for: the same reading speed. */
+        animation-duration: 54s;
+    }
+}

@@ -16,6 +16,7 @@ The hub and the games under it are three Cloudflare Workers with static assets, 
 | `math-mastery-hub`     | `devmastery.org/math/*`        | `apps/math-mastery/wrangler.hub.jsonc` (route)     | `apps/math-mastery`, basePath `/math`         |
 | `robotics-mastery-hub` | `devmastery.org/robotics/*`    | `apps/robotics-mastery/wrangler.hub.jsonc` (route) | `apps/robotics-mastery`, basePath `/robotics` |
 | `network-mastery-hub`  | `devmastery.org/network/*`     | `apps/network-mastery/wrangler.hub.jsonc` (route)  | `apps/network-mastery`, basePath `/network`   |
+| `dev-mastery-voice`    | `devmastery.org/voice/*`       | `voice/wrangler.jsonc` (route)                     | `voice` (the tutor's natural voice, no app)   |
 
 A Workers route wins over a custom domain on the same host, so `/git/...` and `/sql/...` reach the
 games and every other path reaches the hub. Each one deploys on its own:
@@ -63,9 +64,9 @@ domains and deploys (gitmastery.me via `deploy.yml`, sqlmastery.app via `deploy-
 2. Add `apps/<name>/wrangler.hub.jsonc` with routes `devmastery.org/<name>` and
    `devmastery.org/<name>/*`, and a job in `deploy-hub.yml` (build, `stage-subpath.mjs apps/<name> <name>`,
    deploy `--config wrangler.hub.jsonc`).
-3. Mark it `live` in the registry (`packages/app/src/registry.ts`, `domain: null`): the hub's cabinet,
-   progress board and every app switcher read it from there. Add a palette in
-   `apps/hub/src/styles/palettes.css`. The whole recipe, account and Worker included, is in
+3. Mark it `live` in the registry (`packages/app/src/registry.ts`, `domain: null`): the hub's
+   game wall, progress page and every app switcher read it from there. Add a palette in
+   `apps/hub/src/styles/palettes.css` and a demo in `apps/hub/src/components/home/demos/`. The whole recipe, account and Worker included, is in
    [docs/new-app.md](../../docs/new-app.md).
 
 ## Local preview

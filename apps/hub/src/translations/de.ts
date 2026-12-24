@@ -1,9 +1,11 @@
 import type { TranslationKey } from "./en";
 import { certificatesDe } from "./certificates";
+import { homeDe } from "./home";
 import { overviewDe } from "./overview";
 
 /** The hub's German strings. Same keys as en.ts. */
 export const de: Readonly<Record<TranslationKey, string>> = {
+    ...homeDe,
     ...overviewDe,
     ...certificatesDe,
     "meta.title": "Dev Mastery: Lerne Git, SQL und mehr, indem du spielst",
@@ -65,73 +67,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "support.nudge.already": "Ich unterstütze schon",
     "support.nudge.note": "Diese Frage kommt selten wieder, und nie, während du spielst.",
 
-    "hero.lede":
-        "Echte Befehle, echte Datenbanken, direkt im Browser. Keine Installation, kein Konto. Such dir ein Spiel aus und tipp in Sekunden deinen ersten Befehl.",
-    "hero.pick": "Spiel aussuchen",
-    "hero.continue": "{game} weiterspielen",
-    "hero.allGames": "Alle Spiele",
-
-    "games.title": "Wähle dein Spiel",
-    "games.intro": "Jedes Spiel läuft für sich, direkt hier auf devmastery.org. Dein Konto gilt in allen.",
-    "games.play": "{game} spielen",
-    "games.continue": "{game} weiterspielen",
-    "games.ownDomain": "Auch unter {domain}",
-    "games.levels.one": "1 Level geschafft",
-    "games.levels.other": "{count} Level geschafft",
-    "games.coins.one": "1 Münze",
-    "games.coins.other": "{count} Münzen",
-    "games.stars.one": "1 Stern",
-    "games.stars.other": "{count} Sterne",
-    "games.fresh": "Noch nicht gestartet",
-
-    "git.pitch":
-        "Tippe echte Git-Befehle in ein Terminal und sieh zu, wie der Commit-Graph reagiert. Branchen, mergen, rebasen und retten, ohne etwas kaputt zu machen.",
-    "git.facts": "Terminal · Commit-Graph · 7 Sprachen · Prüfung + Zertifikat",
-    "sql.pitch":
-        "Echtes SQLite läuft in deinem Browser. Schreib Abfragen, ändere Tabellen und sieh jede Zeile, sobald du auf Ausführen drückst.",
-    "sql.facts": "SQLite im Browser · Abfrage-Editor · Prüfung + Zertifikat",
-    "frontend.pitch":
-        "Lerne CSS und Tailwind v4, indem du es schreibst. Die Aufgaben werden gegen die Seite geprüft, die der Browser wirklich rendert, dazu CSS-Battles nach Pixel-Treffern, eine Komponenten-Galerie und eine Abschlussprüfung.",
-    "frontend.facts": "Live-Vorschau · CSS und Tailwind v4 · CSS-Battles · Prüfung + Zertifikat",
-    "terminal.pitch":
-        "Lerne die Linux-Shell in einem Terminal, das in deinem Browser läuft. Navigiere durch Ordner, verkette Befehle mit Pipes, suche mit grep und find, setze Rechte, verwalte Prozesse und schreibe Skripte. Jedes Level prüft, was deine Befehle bewirkt haben, nicht was du getippt hast.",
-    "terminal.facts": "Simuliertes Bash im Browser · Dateien, Pipes, Rechte, Skripte · 3 Kurse · Prüfung + Zertifikat",
-    "rust.pitch":
-        "Denke wie der Compiler. Sage vorher, was ein Programm ausgibt, finde die Zeile, die der Borrow Checker ablehnt, und wähle die Korrektur; jede falsche Antwort zeigt die echte rustc-Meldung. Ohne Download, funktioniert offline.",
-    "rust.facts": "Ownership- und Borrowing-Rätsel · rustc-Meldungen · 3 Kurse · Prüfung + Zertifikat",
-    "math.pitch":
-        "Von Brüchen bis zu Eigenwerten. Ziehe Punkte und Graphen in echten Koordinatensystemen, jede Aufgabe kommt mit neuen Zahlen und wird nachgerechnet, und ab der Mittelstufe ist der Taschenrechner dabei.",
-    "math.facts": "Klasse 5 bis Studium · interaktive Graphen · Taschenrechner · 10 Kurse · Prüfungen + Zertifikate",
-    "python.pitch":
-        "Echtes Python läuft in deinem Browser. Schreibe Programme vom ersten print bis zu Klassen und Generatoren, jede Lösung wird durch Ausführen geprüft.",
-    "python.facts": "Python im Browser · Code-Editor · 3 Kurse · Prüfung + Zertifikat",
-    "agentic.pitch":
-        "Lerne, gut zu prompten und mit Coding-Agenten zu arbeiten, ohne die Kontrolle zu verlieren: erst planen, kleine Schritte, den Diff prüfen, MCP-Server, Skills und Orchestrierung. Schreibe Prompts um, baue echte Konfigurationsdateien und finde den riskanten Schritt.",
-    "agentic.facts":
-        "Prompting bis Orchestrierung · Rubrik- und Builder-Übungen · 4 Kurse · Tool-Verzeichnis · Prüfung + Zertifikat",
-    "robotics.pitch":
-        "Die Theorie hinter Robotern zum Anfassen: Widerstände für echte Schaltungen wählen, eine H-Brücke schalten, Koordinatensysteme drehen, einen Roboterarm steuern und seine inverse Kinematik lösen, einen Radroboter programmieren und einen PID-Regler an einer Live-Simulation einstellen. Mit eingebautem Taschenrechner für die Mathe.",
-    "robotics.facts":
-        "Elektronik bis inverse Kinematik und PID · Live-Simulationen · Taschenrechner · 3 Kurse · Prüfung + Zertifikat",
-    "network.pitch":
-        "Baue Netzwerke im Browser: Tippe Befehle in simulierte Router und Switches, schließe PCs an, richte VLANs, Trunks, OSPF, DHCP, ACLs und NAT ein und sieh, wie sich die Topologie ändert. Jedes Lab wird am laufenden Netz geprüft, und Subnetting-Drills üben die Rechnerei, bis sie sitzt.",
-    "network.facts":
-        "Simulierte Router- und Switch-Konsolen · Live-Topologie · Subnetting-Drills · 3 Kurse · Prüfung + Zertifikat",
-    "api.pitch":
-        "Schicke echt wirkende HTTP-Requests an einen Übungsserver, der in deinem Browser läuft. Lies Statuscodes, Header und JSON, melde dich mit Tokens an, blättere durch Listen, gehe mit Retries und Webhooks um und frage mit GraphQL genau die Daten ab, die du brauchst. Aufgaben werden gegen die Daten des Servers geprüft, ein versteckter zweiter Datensatz entlarvt abgeschriebene Antworten.",
-    "api.facts": "Übungsserver im Browser · Request und Antwort nebeneinander · 3 Kurse · Prüfung + Zertifikat",
-
-    "next.title": "Bald im Automaten",
-    "next.intro":
-        "Die nächsten Apps sind unterwegs. Sie kommen genau hierher, auf devmastery.org, mit demselben Konto.",
-    "next.idea": "Kommt",
-
     "progress.title": "Dein Fortschritt",
-    "progress.intro":
-        "Alle Apps auf einen Blick: wie weit du bist, je Schwierigkeit, und was du zuletzt gespielt hast. Ohne Konto siehst du, was dieser Browser gespeichert hat; angemeldet kommt dein Konto dazu, auf jedem Gerät.",
-    "progress.none": "Noch nichts gespielt. Such dir eine App aus und tipp deinen ersten Befehl.",
-    "progress.fromDevice": "auf diesem Gerät",
-    "progress.fromAccount": "in deinem Konto",
     "account.title": "Dein Konto",
     "account.intro":
         "Freiwillig, und eins für alle Mastery-Apps. Melde dich hier einmal an, dann bist du in jeder App auf dieser Seite angemeldet.",
@@ -146,16 +82,6 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "account.signOutHint": "Meldet dich auf dieser Seite in allen Apps ab.",
     "account.disabled": "Konten gibt es in diesem Build nicht. Dein Fortschritt bleibt in deinem Browser.",
     "account.close": "Schließen",
-
-    "rules.title": "Hausordnung",
-    "rules.intro":
-        "Eine Spielhalle, ein Konto. Spiel ohne Anmeldung, oder melde dich hier einmal an und nimm deinen Fortschritt auf jedes Gerät mit.",
-    "rules.file": "hausordnung.txt",
-    "rules.1": "Werbefrei, und fast alles ist kostenlos. Pro ist ein freiwilliger Einmalkauf.",
-    "rules.2": "Kein Konto nötig. Dein Fortschritt bleibt in deinem Browser.",
-    "rules.3": "Ein freiwilliges Konto für alle Spiele, über Geräte hinweg synchron.",
-    "rules.4": "Quelloffen: der ganze Code ist auf GitHub einsehbar.",
-    "rules.repo": "Code ansehen",
 
     "footer.tagline": "Lerne Entwickler-Werkzeuge, indem du sie spielst.",
     "footer.nav": "Fußzeile",
@@ -187,7 +113,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.lead":
         "Jedes Level in Git und SQL Mastery und die ersten Kurse jeder App bleiben kostenlos. Pro gibt dir einen KI-Tutor für die Momente, in denen du festhängst, öffnet die schwersten Kurse und bringt Skins in jede App. Einmal zahlen, kein Abo.",
     "pro.highlight.ai.title": "KI-Tutor",
-    "pro.highlight.ai.body": "Tipps zu deinem Versuch, in jeder App",
+    "pro.highlight.ai.body": "Tipps, Übungsrunden und Gespräche, in jeder App",
     "pro.highlight.courses.title": "10 Pro-Kurse",
     "pro.highlight.courses.body": "Der schwerste Kurs jeder App mit Prüfung, in Git dazu GitHub und Actions",
     "pro.highlight.skins.title": "5 Skins",
@@ -201,17 +127,38 @@ export const de: Readonly<Record<TranslationKey, string>> = {
         "Der Tutor weiß, in welchem Level du bist und was du gerade probiert hast. Er gibt dir den nächsten kleinen Schritt, nie die fertige Lösung. Lösen tust du es also immer noch selbst.",
     "pro.ai.point.hint": "Ein Tipp passend zu deinem letzten Versuch",
     "pro.ai.point.explain": "Die Aufgabe noch mal anders erklärt",
-    "pro.ai.point.quiz": "Quizfragen, die prüfen, ob du es wirklich verstanden hast",
     "pro.ai.point.plan": "Ein Übungsplan aus deinem Fortschritt, mit Links zu den passenden Leveln",
-    "pro.ai.point.chat": "Chat auf jeder Seite, auch in Git und SQL Mastery",
-    "pro.ai.point.voice": "Diktieren und Sprachchat",
+    "pro.ai.point.chat": "Chat auf jeder Seite, auch in Git und SQL Mastery. Du kannst tippen oder diktieren",
+    "pro.ai.point.language": "Antworten in der Sprache, in der du fragst",
     "pro.ai.point.limit": "30 Fragen am Tag",
     "pro.ai.demo.label": "So sieht das aus (Beispiel)",
+    "pro.ai.demo.listen": "So klingt das",
+    "pro.ai.demo.pause": "Anhalten",
+    "pro.ai.demo.voice": "Das ist die natürliche KI-Stimme, die mit Pro auf deinem Computer läuft.",
     "pro.ai.demo.you": "Du",
     "pro.ai.demo.tutor": "Tutor",
     "pro.ai.demo.question": "Ich hab git commit gemacht, aber da steht: nothing added to commit.",
     "pro.ai.demo.answer":
         "Git committet nur, was in der Staging-Area liegt. Schau mal mit git status, welche Dateien rot sind. Mit welchem Befehl kommen sie dorthin?",
+    "pro.practice.title": "Mit dem Tutor üben",
+    "pro.practice.lead": "Alles hier ist in Pro enthalten und funktioniert in jeder App.",
+    "pro.practice.round.title": "Übungsrunden",
+    "pro.practice.round.body":
+        "Fünf Fragen zu deinem Level oder zu dem, was dir schwergefallen ist. Was falsch war, kommt nach einem, drei und sieben Tagen wieder.",
+    "pro.practice.interview.title": "Vorstellungsgespräch",
+    "pro.practice.interview.body":
+        "Fünf Fragen, wie sie im echten Gespräch kommen. Danach sagt dir der Tutor, was gut war und was du noch üben solltest.",
+    "pro.practice.teach.title": "Du erklärst, der Tutor prüft",
+    "pro.practice.teach.body": "Erklär ein Thema in deinen eigenen Worten. Der Tutor fragt nach, wo etwas fehlt.",
+    "pro.practice.code.title": "Dein eigener Code",
+    "pro.practice.code.body":
+        "Füg Code oder eine Fehlermeldung aus deinem Projekt ein. Der Tutor erklärt dir, woran es liegt.",
+    "pro.practice.talk.title": "Sprechen",
+    "pro.practice.talk.body":
+        "Frag laut, hör dir die Antwort an, frag weiter. Der Tutor hört nach jeder Antwort wieder zu, auch im Vorstellungsgespräch.",
+    "pro.practice.voice.title": "Natürliche Stimme",
+    "pro.practice.voice.body":
+        "Eine KI-Stimme in 31 Sprachen, die auf deinem Computer läuft. Einmal 160 MB laden, danach bleibt sie im Browser.",
     "pro.courses.title": "Pro-Kurse in zehn Apps",
     "pro.courses.note": "Die ersten Level jedes Pro-Kurses bleiben frei, du kannst sie also erst ausprobieren.",
     "pro.app.git": "GitHub und Actions ab Lektion 4",
@@ -231,7 +178,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.free.courses": "Die Einsteiger- und Fortgeschrittenen-Kurse in jeder App, mit Prüfungen und Zertifikaten",
     "pro.free.account": "Dein Konto, der Fortschritts-Sync und die Bestenlisten",
     "pro.plus.title": "Mit Pro dazu",
-    "pro.plus.ai": "Der KI-Tutor in jeder App, mit Chat, Diktieren und Sprache",
+    "pro.plus.ai": "Der KI-Tutor in jeder App, mit Übungsrunden, Vorstellungsgespräch und Sprechen",
     "pro.plus.courses": "Der Pro-Kurs jeder App, mit Prüfung und Zertifikat",
     "pro.plus.certificates": "Für jedes Zertifikat eine öffentliche Seite, zum Teilen oder für LinkedIn",
     "pro.plus.presets": "Agenten-Presets: die ganze Bibliothek und der Bündel-Generator in Agentic Mastery",
@@ -243,6 +190,11 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.faq.refund.q": "Und wenn es nichts für mich ist?",
     "pro.faq.refund.a":
         "Schreib innerhalb von 14 Tagen an {email}, dann bekommst du den vollen Preis zurück, ohne Begründung.",
+    "pro.faq.try.q": "Kann ich den Tutor vorher testen?",
+    "pro.faq.try.a": "Ja. Mit einem kostenlosen Konto beantwortet er dir zwei Fragen.",
+    "pro.faq.voice.q": "Läuft die natürliche Stimme auch auf dem Handy?",
+    "pro.faq.voice.a":
+        "Nein, sie braucht einen Computer mit etwas Leistung. Auf dem Handy liest die beste Stimme vor, die dein Gerät hat. Alles andere geht dort genauso.",
     "pro.faq.pay.q": "Wie bezahle ich?",
     "pro.faq.pay.a": "Der Kauf läuft über Link, den Bezahldienst von Stripe. Deine Kartendaten sehen wir nie.",
     "pro.faq.free.q": "Bleibt Git Mastery kostenlos?",
