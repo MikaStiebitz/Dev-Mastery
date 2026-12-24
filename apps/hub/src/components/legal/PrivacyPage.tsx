@@ -104,6 +104,15 @@ function PrivacyDe() {
                 nicht. Wir bitten Suchmaschinen, sie nicht aufzunehmen. Du kannst die Seite jederzeit löschen; sie
                 verschwindet auch mit deinem Konto. Rechtsgrundlage ist deine Anfrage (Art. 6 Abs. 1 lit. b DSGVO).
             </p>
+            <h3>Hall of Fame (Pro und Supporter)</h3>
+            <p>
+                Mit Pro oder einem Supporter-Code kannst du dich auf der Startseite in die Hall of Fame eintragen. Dort
+                steht dann für alle sichtbar der Name, den du selbst eingibst, und ob du Pro oder Supporter bist. Wir
+                speichern dazu den Namen, dein Konto und den Zeitpunkt, den Code selbst nicht. Ohne deinen Eintrag
+                erscheint nichts von dir. Du kannst den Namen jederzeit auf derselben Seite ändern oder entfernen; er
+                verschwindet auch mit deinem Konto. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO),
+                die du durch das Entfernen für die Zukunft widerrufst.
+            </p>
 
             <h2>6. E-Mail (freiwillig)</h2>
             <p>
@@ -309,6 +318,15 @@ function PrivacyEn() {
                 if you enter a name for it, that name. The page does not show your username. We ask search engines not
                 to index it. You can delete the page at any time, and it goes with your account. The legal basis is your
                 request (Art. 6 (1) (b) GDPR).
+            </p>
+            <h3>Hall of Fame (Pro and supporters)</h3>
+            <p>
+                With Pro or a supporter code you can add yourself to the Hall of Fame on the home page. It then shows,
+                visible to everyone, the name you enter yourself and whether you have Pro or are a supporter. For that
+                we store the name, your account and the time, but not the code. Nothing of yours appears unless you add
+                it. You can change or remove the name on the same page at any time, and it goes with your account. The
+                legal basis is your consent (Art. 6 (1) (a) GDPR), which you withdraw for the future by removing the
+                name.
             </p>
 
             <h2>6. Email (optional)</h2>

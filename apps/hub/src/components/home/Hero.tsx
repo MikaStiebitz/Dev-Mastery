@@ -1,85 +1,84 @@
 "use client";
 
-import { ArrowDown, Github, Play } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useProAccess } from "@mastery/account/Pro";
+import { ArrowDown, Check, Gem, Play } from "lucide-react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { GAMES } from "~/lib/games";
-import { lastPlayed, type SavedProgress } from "~/lib/progress";
-import { REPOSITORY_URL } from "~/lib/site";
+import { shortName, type Game } from "~/lib/games";
+import type { AppOverview } from "~/lib/overview";
+import type { SavedProgress } from "~/lib/progress";
 
-// A little tilt per key as it drops, so the word lands like a handful of real keycaps.
-const TILTS = [-7, 5, -4, 6, -5, 3, -6, 4, -3, 7];
+import { GameWall, WALL_ORDER } from "./GameWall";
+import { Marquee } from "./Marquee";
+import { Stage } from "./Stage";
+import { useSelectScreen } from "./useSelectScreen";
 
-function Caps({ word, offset, variant }: { word: string; offset: number; variant: "magenta" | "night" }) {
-    return (
-        <span className="flex justify-center gap-[clamp(0.2rem,1vw,0.6rem)]">
-            {[...word].map((letter, index) => {
-                const i = offset + index;
-                return (
-                    <span
-                        key={i}
-                        className="keycap-enter"
-                        style={{ "--i": i, "--cap-tilt": `${TILTS[i % TILTS.length]}deg` } as CSSProperties}>
-                        <span
-                            className={variant === "magenta" ? "keycap keycap-magenta" : "keycap keycap-chase"}
-                            style={{ "--j": index } as CSSProperties}>
-                            {letter}
-                        </span>
-                    </span>
-                );
-            })}
-        </span>
-    );
-}
+const FACTS = ["hero.fact.free", "hero.fact.offline", "hero.fact.ads"] as const;
 
-export function Hero({ progress }: { progress: SavedProgress }) {
+/**
+ * The first screen is the whole arcade: what this is on the left, the big cabinet beside it and
+ * every game on the wall below, so choosing takes no scrolling on a laptop.
+ */
+export function Hero({
+    lastGame,
+    progress,
+    apps,
+}: {
+    lastGame: Game | undefined;
+    progress: SavedProgress;
+    apps: readonly AppOverview[];
+}) {
     const { t } = useI18n();
-    const last = lastPlayed(progress);
-    const lastGame = last ? GAMES.find(game => game.id === last) : undefined;
+    const { pro } = useProAccess();
+    const screen = useSelectScreen(WALL_ORDER, lastGame?.id);
 
     return (
-        <section className="hall-dots relative overflow-hidden">
-            <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-16 pb-20 text-center sm:px-6 sm:pt-24 sm:pb-28">
-                <h1 aria-label="Dev Mastery" className="flex flex-col items-center gap-[clamp(0.45rem,1.6vw,1rem)]">
-                    <Caps word="DEV" offset={0} variant="magenta" />
-                    <Caps word="MASTERY" offset={3} variant="night" />
-                </h1>
-
-                <p className="text-gm-ink-soft mt-10 max-w-[34rem] text-lg leading-relaxed text-pretty sm:text-xl">
-                    {t("hero.lede")}
-                </p>
-
-                <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-                    {lastGame ? (
-                        <>
+        <div className="hall-carpet">
+            <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-7 px-4 pt-7 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,34.5rem)] lg:gap-y-5">
+                <div className="flex min-w-0 flex-col justify-center">
+                    <Marquee />
+                    <p className="text-gm-ink-soft mt-7 max-w-[32rem] text-lg leading-relaxed text-pretty">
+                        {t("hero.lede")}
+                    </p>
+                    <div className="mt-6 flex items-center gap-3 max-[359px]:flex-wrap">
+                        {lastGame ? (
                             <a href={lastGame.path} className="btn-arcade btn-arcade-lime">
-                                <Play className="h-5 w-5" aria-hidden="true" />
-                                {t("hero.continue", { game: lastGame.name })}
+                                <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                                {t("hero.continue", { game: shortName(lastGame) })}
                             </a>
-                            <a href="#games" className="btn-arcade btn-arcade-sm btn-arcade-night">
-                                <ArrowDown className="text-gm-cyan h-4 w-4" aria-hidden="true" />
-                                {t("hero.allGames")}
-                            </a>
-                        </>
-                    ) : (
-                        <>
+                        ) : (
                             <a href="#games" className="btn-arcade btn-arcade-lime">
                                 <ArrowDown className="h-5 w-5" aria-hidden="true" />
                                 {t("hero.pick")}
                             </a>
-                            <a
-                                href={REPOSITORY_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn-arcade btn-arcade-sm btn-arcade-night">
-                                <Github className="text-gm-cyan h-4 w-4" aria-hidden="true" />
-                                {t("nav.source")}
-                            </a>
-                        </>
-                    )}
+                        )}
+                        <a href="#pro" className="btn-arcade btn-arcade-sm btn-arcade-night min-h-[3.25rem] shrink-0">
+                            <Gem className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                            {pro ? (
+                                t("hero.board")
+                            ) : (
+                                <span>
+                                    <span className="max-sm:sr-only lg:max-xl:sr-only">Dev Mastery </span>Pro
+                                </span>
+                            )}
+                        </a>
+                    </div>
+                    <ul className="text-gm-ink-soft mt-6 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-semibold">
+                        {FACTS.map(key => (
+                            <li key={key} className="inline-flex items-center gap-1.5">
+                                <Check className="text-gm-lime h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                                {t(key)}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <Stage screen={screen} progress={progress} />
+
+                <div className="min-w-0 lg:col-span-2">
+                    <GameWall screen={screen} apps={apps} />
                 </div>
             </div>
-        </section>
+        </div>
     );
 }
