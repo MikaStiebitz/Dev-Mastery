@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from "react";
 import { sqlLike } from "~/lib/cheatsheet/like";
 import type { CheatVisual } from "~/lib/cheatsheet/types";
 import { vennRegions } from "~/lib/learn/joins";
+import { separator } from "~/lib/separator";
 import type { CheatKey } from "~/translations/cheatsheet";
 
 import { VennIcon } from "../learn/VennIcon";
@@ -431,7 +432,7 @@ function MiniTable({ head, rows }: { head: string[]; rows: { cells: string[]; to
 }
 
 function GroupVsWindow() {
-    const { text } = useCheatText();
+    const { text, language } = useCheatText();
     const groups = ["Game", "Console"];
     return (
         <figure className={`${frame} grid gap-4 md:grid-cols-3`}>
@@ -456,7 +457,9 @@ function GroupVsWindow() {
                     }))}
                 />
                 <p className="text-gm-ink-soft mt-1.5 text-xs">
-                    {text("cheat.visual.rows", { count: groups.length })} · {text("cheat.visual.groupNote")}
+                    {text("cheat.visual.rows", { count: groups.length })}
+                    {separator(language)}
+                    {text("cheat.visual.groupNote")}
                 </p>
             </div>
             <div className="min-w-0">
@@ -471,7 +474,9 @@ function GroupVsWindow() {
                     }))}
                 />
                 <p className="text-gm-ink-soft mt-1.5 text-xs">
-                    {text("cheat.visual.rows", { count: SAMPLE.length })} · {text("cheat.visual.windowNote")}
+                    {text("cheat.visual.rows", { count: SAMPLE.length })}
+                    {separator(language)}
+                    {text("cheat.visual.windowNote")}
                 </p>
             </div>
         </figure>

@@ -49,7 +49,7 @@ export function CourseMap() {
                                     {course.description ? <p className="text-gm-ink-soft mt-1 max-w-xl text-sm">{pick(course.description)}</p> : null}
                                     <ProCourseNote freeLevels={terminalApp.proFreeLevels(course.id)} className="mt-2" />
                                 </div>
-                                <div className="flex flex-col items-end gap-1 text-sm">
+                                <div className="flex flex-col gap-1 text-sm md:items-end">
                                     <span className="text-gm-ink-soft font-semibold">{t("course.done", { done: stats.done, total: stats.total })}</span>
                                     <span className="text-gm-ink-dim text-xs">{t("course.levels", { count: stats.total })}</span>
                                 </div>
@@ -60,7 +60,7 @@ export function CourseMap() {
                             </div>
 
                             {unlocked ? (
-                                <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2" role="list">
+                                <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2" role="list">
                                     {entries.map(entry => {
                                         const record = progress.levels[entry.level.id];
                                         const open = isLevelUnlocked(terminalApp, progress, entry.level.id);
@@ -72,9 +72,9 @@ export function CourseMap() {
                                                 {record ? <StarRow stars={record.stars} label={t("level.solved.stars", { stars: record.stars })} className="shrink-0 [&_svg]:h-3 [&_svg]:w-3" /> : open ? isNext ? <Play className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" /> : null : <Lock className="text-gm-ink-dim h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                                             </>
                                         );
-                                        const base = "flex min-h-11 items-center gap-1.5 rounded-[0.85rem] border-2 px-3 py-2";
+                                        const base = "flex min-h-11 w-full items-center gap-1.5 rounded-[0.85rem] border-2 px-3 py-2";
                                         return (
-                                            <li key={entry.level.id}>
+                                            <li key={entry.level.id} className="flex">
                                                 {open ? (
                                                     <Link
                                                         href={levelPath(entry.level.id)}

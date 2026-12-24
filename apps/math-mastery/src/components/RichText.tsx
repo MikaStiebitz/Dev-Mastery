@@ -28,6 +28,9 @@ export function RichText({ text }: { text: string }): ReactNode {
                 </code>
             );
         }
-        return part.replaceAll("\\$", "$");
+        const plain = part.replaceAll("\\$", "$");
+        // A browser may break the line right after a formula, also before a full stop, a danda or a bracket: a
+        // word joiner keeps what touches the formula beside it.
+        return index > 0 && /^\S/.test(plain) ? `\u2060${plain}` : plain;
     });
 }

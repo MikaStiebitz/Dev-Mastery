@@ -1,5 +1,6 @@
 "use client";
 
+import { isRightToLeft } from "@mastery/i18n/languages";
 import { ArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -112,7 +113,7 @@ export function SubnetView({ exercise, seed, onSolved }: { exercise: SubnetExerc
                     {binary ? t("drill.hideBinary") : t("drill.showBinary")}
                 </button>
                 {binary && (
-                    <div dir="ltr" className="w-full overflow-x-auto font-[family-name:var(--font-code)] text-sm leading-relaxed">
+                    <div dir="ltr" className="w-full overflow-x-auto font-[family-name:var(--font-code)] text-xs leading-relaxed sm:text-sm">
                         <BinaryLine label={t("drill.address")} ip={round.ip} prefix={round.prefix} />
                         <BinaryLine label={t("drill.mask")} ip={mask} prefix={round.prefix} />
                     </div>
@@ -160,8 +161,8 @@ export function SubnetView({ exercise, seed, onSolved }: { exercise: SubnetExerc
 function BinaryLine({ label, ip, prefix }: { label: string; ip: number; prefix: number }) {
     const bits = [0, 1, 2, 3].map(octet => toBinaryOctet((ip >>> (24 - octet * 8)) & 255)).join("");
     return (
-        <p className="flex gap-3 whitespace-nowrap">
-            <span dir="auto" className="text-gm-ink-dim inline-block min-w-24 shrink-0">
+        <p className="flex flex-col items-start whitespace-nowrap sm:flex-row sm:gap-3">
+            <span dir="auto" className="text-gm-ink-dim shrink-0 sm:min-w-24">
                 {label}
             </span>
             <span>
@@ -222,10 +223,11 @@ export function BinaryView({ exercise, seed, onSolved }: { exercise: BinaryExerc
         <ExerciseFrame heading={t("kind.binary")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
             <div className="gm-inset p-4">
                 <p className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">
-                    {t("drill.round", { index: index + 1, count: rounds.length })} ·{" "}
+                    {/* Not a middle dot: behind a Persian digit it reads as a zero. */}
+                    {t("drill.round", { index: index + 1, count: rounds.length })}:{" "}
                     {toBinary ? t("binary.toBinary") : t("binary.toDecimal")}
                 </p>
-                <p data-testid="binary-value" className="text-gm-cyan mt-1 font-[family-name:var(--font-code)] text-3xl font-bold tracking-wider">
+                <p data-testid="binary-value" className="text-gm-cyan mt-1 font-[family-name:var(--font-code)] text-3xl font-bold tracking-wider rtl:text-right">
                     {toBinary ? round.value : binaryAnswer({ value: round.value, ask: "to-binary" })}
                 </p>
             </div>
@@ -279,7 +281,7 @@ export function BinaryView({ exercise, seed, onSolved }: { exercise: BinaryExerc
 /* ── Fill in ─────────────────────────────────────────────────────────────────────────────────── */
 
 export function FillView({ exercise, onSolved }: { exercise: FillExercise; onSolved: (mistakes: number) => void }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [values, setValues] = useState<Record<string, string>>({});
     const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
     const [mistakes, setMistakes] = useState(0);
@@ -299,6 +301,9 @@ export function FillView({ exercise, onSolved }: { exercise: FillExercise; onSol
             setMessage(t("drill.someWrong"));
         }
     };
+
+    // Without it the bracket of "a)" jumps to the other side when a value or an address follows.
+    const mark = isRightToLeft(language) ? "\u200f" : "";
 
     return (
         <ExerciseFrame heading={t("kind.fill")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
@@ -323,7 +328,7 @@ export function FillView({ exercise, onSolved }: { exercise: FillExercise; onSol
                 {exercise.parts.map((part, index) => (
                     <AnswerField
                         key={part.id}
-                        label={`${exercise.parts.length > 1 ? `${String.fromCharCode(97 + index)}) ` : ""}${pick(part.prompt)}`}
+                        label={`${exercise.parts.length > 1 ? `${String.fromCharCode(97 + index)})${mark} ` : ""}${pick(part.prompt)}`}
                         value={values[part.id] ?? ""}
                         onChange={value => {
                             setValues(current => ({ ...current, [part.id]: value }));

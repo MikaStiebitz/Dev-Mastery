@@ -5,6 +5,7 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { SAMPLE_TABLES, type SampleTable } from "~/lib/learn/sample";
+import { separator } from "~/lib/separator";
 
 import { LearnShell } from "../LearnShell";
 import { Figure, P, Section, TryHint } from "../primitives";
@@ -15,7 +16,7 @@ const numeric = (type: string) => type === "INTEGER" || type === "REAL";
 
 /** The file and its three tables; picking one opens it in the table below. */
 function DatabaseFile({ selected, onSelect }: { selected: number; onSelect: (index: number) => void }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const name = useId();
     return (
         <Figure>
@@ -57,7 +58,8 @@ function DatabaseFile({ selected, onSelect }: { selected: number; onSelect: (ind
                                         {table.name}
                                     </span>
                                     <span className="text-gm-ink-dim block text-xs">
-                                        {t("learn.rows", { count: table.total })} ·{" "}
+                                        {t("learn.rows", { count: table.total })}
+                                        {separator(language)}
                                         {t("learn.tables.columns", { count: table.columns.length })}
                                     </span>
                                 </span>

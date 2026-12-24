@@ -1,6 +1,7 @@
 "use client";
 
 import { entryName, searchCheatSheet } from "@mastery/app/cheatsheet";
+import { createAppTranslator } from "@mastery/app/strings";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -49,6 +50,9 @@ export function CheatSheetPage() {
                         </a>
                     ))}
                 </nav>
+                <p role="status" className={groups.length === 0 ? "text-gm-ink-soft" : "sr-only"}>
+                    {groups.length === 0 ? createAppTranslator(language)("cheat.empty") : ""}
+                </p>
                 {groups.map(group => (
                     <section key={group.id} id={`group-${group.id}`} className="flex scroll-mt-24 flex-col gap-3">
                         <h2 className="font-display text-gm-ink text-xl">{pick(group.title)}</h2>

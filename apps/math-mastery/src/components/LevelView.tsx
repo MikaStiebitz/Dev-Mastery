@@ -248,7 +248,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                       ? "border-gm-lime-edge text-gm-lime"
                                       : "border-gm-line text-gm-ink-dim"
                             }`}>
-                            <span className="tabular-nums">{count(index + 1)}</span>
+                            <span className="tabular-nums">{count(index + 1)}.</span>
                             <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">
                                 {step === "tasks"
                                     ? t("level.step.tasks", { n: level.tasks.length })
@@ -416,7 +416,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                     <li
                                         key={id}
                                         className="border-gm-gold-edge bg-gm-gold/10 text-gm-gold flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-bold">
-                                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                                        <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
                                         {t("level.done.achievement", { title: pick(achievement.title) })}
                                     </li>
                                 );

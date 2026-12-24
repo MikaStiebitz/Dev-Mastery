@@ -23,7 +23,7 @@ export const TEXT: CheatEntry[] = [
         example:
             "SELECT name || ' (' || city || ')' AS with_city,\n       CONCAT_WS(' · ', name, city, email) AS card\nFROM customers;",
         related: ["group-concat", "printf", "coalesce"],
-        terms: ["verketten", "concatenate", "verbinden", "zusammenfügen", "plus", "string"],
+        terms: ["verketten", "concatenate", "verbinden", "zusammenfügen", "plus", "string", "concatenar"],
     },
     {
         id: "length",

@@ -81,8 +81,8 @@ export function SubnetCalculator() {
                             [t("drill.address"), parsed.ip],
                             [t("drill.mask"), facts.mask],
                         ].map(([label, value]) => (
-                            <p key={label as string} className="flex gap-3 whitespace-nowrap">
-                                <span dir="auto" className="text-gm-ink-dim inline-block min-w-24 shrink-0">
+                            <p key={label as string} className="flex flex-col items-start whitespace-nowrap sm:flex-row sm:gap-3">
+                                <span dir="auto" className="text-gm-ink-dim shrink-0 sm:min-w-24">
                                     {label}
                                 </span>
                                 <span>

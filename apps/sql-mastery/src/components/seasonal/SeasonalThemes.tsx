@@ -15,6 +15,7 @@ import {
     windowAt,
 } from "~/lib/seasonalEvents";
 import { LIMITED_ITEMS } from "~/lib/seasonalShop";
+import { separator } from "~/lib/separator";
 import { buyItem, setTheme, useCoins } from "~/lib/shopStore";
 import type { ThemeId } from "~/lib/shop";
 
@@ -84,29 +85,34 @@ export function SeasonalThemes() {
                                     <p className="text-gm-ink-soft mt-0.5 text-sm leading-relaxed">
                                         {t(`shop.item.${event.themeId}.text`)}
                                     </p>
-                                    <p className="text-gm-ink-dim mt-1 flex items-center gap-1.5 text-xs">
-                                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                        {eventName(t, event.id)}
+                                    <p className="text-gm-ink-dim mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
+                                        <span className="flex items-center gap-1.5">
+                                            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                            <span>
+                                                {eventName(t, event.id)}
+                                                {offer === "teaser" && (
+                                                    <>
+                                                        {separator(language)}
+                                                        {t("season.returnsOn", {
+                                                            date: formatEventDate(window.start, language),
+                                                        })}
+                                                    </>
+                                                )}
+                                            </span>
+                                        </span>
                                         {offer === "on-sale" && (
-                                            <>
-                                                <Timer className="ms-2 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                                {t("season.onSaleUntil", {
-                                                    date: formatEventDate(lastDayOf(window), language),
-                                                })}
-                                                {" · "}
-                                                {t("season.timeLeft", {
-                                                    time: formatTimeLeft(window.end - now, language),
-                                                })}
-                                            </>
-                                        )}
-                                        {offer === "teaser" && (
-                                            <>
-                                                {" "}
-                                                ·{" "}
-                                                {t("season.returnsOn", {
-                                                    date: formatEventDate(window.start, language),
-                                                })}
-                                            </>
+                                            <span className="flex items-center gap-1.5">
+                                                <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                <span>
+                                                    {t("season.onSaleUntil", {
+                                                        date: formatEventDate(lastDayOf(window), language),
+                                                    })}
+                                                    {separator(language)}
+                                                    {t("season.timeLeft", {
+                                                        time: formatTimeLeft(window.end - now, language),
+                                                    })}
+                                                </span>
+                                            </span>
                                         )}
                                     </p>
                                 </div>

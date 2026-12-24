@@ -216,7 +216,7 @@ export function CalculatorDock() {
                 onClick={() => setOpen(value => !value)}
                 aria-expanded={open}
                 aria-controls="calculator-panel"
-                className="btn-arcade btn-arcade-night btn-arcade-sm">
+                className="btn-arcade btn-arcade-night btn-arcade-sm shrink-0 whitespace-nowrap">
                 <CalculatorIcon className="h-4 w-4" aria-hidden="true" />
                 {t("calc.toggle")}
             </button>

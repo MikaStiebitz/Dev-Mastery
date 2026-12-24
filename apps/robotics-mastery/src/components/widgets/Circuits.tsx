@@ -38,7 +38,7 @@ function Resistor({ x, y, vertical, label }: { x: number; y: number; vertical?: 
             />
             <text
                 x={vertical ? x + 18 : x}
-                y={vertical ? y + 4 : y - 18}
+                y={vertical ? y + 4 : y - 16}
                 textAnchor={vertical ? "start" : "middle"}
                 className="fill-gm-ink text-[13px] font-bold">
                 {label}
@@ -124,7 +124,7 @@ export function DividerSchematic({
             <text x={290} y={123} textAnchor="middle" className="fill-gm-ink-soft text-[12px] font-bold">
                 ADC
             </text>
-            <text x={262} y={96} textAnchor="start" className="fill-gm-cyan text-[13px] font-bold">
+            <text x={289} y={96} textAnchor="middle" className="fill-gm-cyan text-[13px] font-bold">
                 {vout === null ? "Vout = ?" : `Vout = ${volts(vout)}`}
             </text>
             <Ground x={115} y={210} />
@@ -307,7 +307,7 @@ export function BridgeSchematic({
                             strokeLinecap="round"
                         />
                         <text
-                            x={sw.x < 170 ? sw.x - 14 : sw.x + 14}
+                            x={sw.x < 170 ? sw.x - 14 : sw.x + 26}
                             y={mid + 4}
                             textAnchor={sw.x < 170 ? "end" : "start"}
                             className={`text-[12px] font-bold ${closed ? "fill-gm-cyan" : "fill-gm-ink-dim"}`}>

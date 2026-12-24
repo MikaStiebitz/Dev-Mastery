@@ -20,7 +20,7 @@ export const CHANGE: CheatEntry[] = [
             "INSERT INTO customers (name, city, joined)\nVALUES ('Mira Costa', 'Berlin', '2026-03-02'),\n       ('Oskar Lund', 'Kiel', '2026-03-02');\n\nSELECT * FROM customers ORDER BY id DESC LIMIT 3;",
         writes: true,
         related: ["insert-select", "returning", "upsert"],
-        terms: ["einfügen", "hinzufügen", "add", "neu", "new row", "anlegen"],
+        terms: ["einfügen", "hinzufügen", "add", "neu", "new row", "anlegen", "डालना"],
     },
     {
         id: "insert-select",
@@ -64,7 +64,7 @@ export const CHANGE: CheatEntry[] = [
             "UPDATE products\nSET price = ROUND(price * 0.9, 2)\nWHERE category = 'Game';\n\nSELECT name, price FROM products WHERE category = 'Game';",
         writes: true,
         related: ["delete", "transaction", "returning"],
-        terms: ["ändern", "aktualisieren", "change", "modify", "set", "bearbeiten"],
+        terms: ["ändern", "aktualisieren", "change", "modify", "set", "bearbeiten", "به‌روزرسانی", "अपडेट"],
     },
     {
         id: "delete",
@@ -84,7 +84,7 @@ export const CHANGE: CheatEntry[] = [
             "DELETE FROM orders\nWHERE status = 'cancelled';\n\nSELECT status, COUNT(*) AS orders FROM orders GROUP BY status;",
         writes: true,
         related: ["update", "transaction", "drop-table"],
-        terms: ["löschen", "entfernen", "remove", "delete", "truncate"],
+        terms: ["löschen", "entfernen", "remove", "delete", "truncate", "پاک کردن"],
     },
     {
         id: "upsert",

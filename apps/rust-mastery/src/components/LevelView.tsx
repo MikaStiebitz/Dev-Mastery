@@ -180,14 +180,14 @@ export function LevelView({ levelId }: { levelId: string }) {
     const next = rustApp.levels[rustApp.levels.findIndex(candidate => candidate.level.id === levelId) + 1];
 
     if (locked) {
+        // The first level of a course waits for the course before it.
+        const before = resolved.previous ?? rustApp.requiredCourse(resolved.course) ?? resolved.course;
         return (
             <div className="gm-panel mx-auto flex max-w-xl flex-col items-center gap-4 rounded-[1rem] p-8 text-center">
                 <Lock className="text-gm-gold h-8 w-8" aria-hidden="true" />
                 <h1 className="font-display text-gm-ink text-xl">{t("level.locked.title")}</h1>
                 <p className="text-gm-ink-soft text-sm">
-                    {t("level.locked.body", {
-                        previous: resolved.previous ? pick(resolved.previous.title) : pick(course.title),
-                    })}
+                    {t("level.locked.body", { previous: pick(before.title) })}
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
                     {resolved.previous && (
@@ -371,7 +371,7 @@ export function LevelView({ levelId }: { levelId: string }) {
 
             {stage === "done" && result && (
                 <section
-                    className="gm-panel flex flex-col items-center gap-4 rounded-[1rem] p-8 text-center"
+                    className="gm-panel flex flex-col items-center gap-4 rounded-[1rem] px-4 py-8 text-center sm:px-8"
                     aria-live="polite">
                     <h2 ref={doneHeading} tabIndex={-1} className="font-display text-gm-lime text-2xl outline-none">
                         {t("level.done.title")}

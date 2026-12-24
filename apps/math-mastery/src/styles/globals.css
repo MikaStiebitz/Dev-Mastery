@@ -24,6 +24,10 @@
             system-ui,
             sans-serif;
         font-variant-numeric: tabular-nums;
+        /* The whole picture shrinks on a phone; its numbers have to stay readable. */
+        @media (width < 30rem) {
+            font-size: 18px;
+        }
     }
     .plane-label {
         font:
@@ -34,6 +38,9 @@
         stroke: var(--color-gm-void);
         stroke-width: 4px;
         stroke-linejoin: round;
+        @media (width < 30rem) {
+            font-size: 18px;
+        }
     }
     /* The name of a curve grows on a phone, where the whole picture shrinks (placeCurveLabels keeps the room). */
     .plane-curve {

@@ -210,6 +210,12 @@ describe("the calculator", () => {
         expect(value("hypot(3; 4)")).toBe(5);
     });
 
+    it("knows sine and tangent by their Spanish and Portuguese names, and the Turkish İ", () => {
+        expect(value("sen(30)")).toBeCloseTo(0.5, 12);
+        expect(value("tg(45)")).toBeCloseTo(1, 12);
+        expect(value("SİN(30)")).toBeCloseTo(0.5, 12);
+    });
+
     it("reports errors instead of throwing", () => {
         expect(evaluate("").ok).toBe(false);
         expect(evaluate("2 +").ok).toBe(false);

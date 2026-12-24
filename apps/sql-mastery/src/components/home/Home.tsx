@@ -69,7 +69,8 @@ export function Home() {
     const continueHref = levelPath((next ?? first).level.id);
     const nextEntry = next ?? first;
     const [titleStart = "", titleAccent = "", titleEnd = ""] = t("home.title").split("*");
-    // The sticker is set large; a longer word than "spielend" needs a smaller one to fit on a phone.
+    // The sticker is set large; a longer word than "spielend" needs a smaller one to fit on a phone and
+    // beside the picture.
     const longAccent = titleAccent.split(" ").some(word => word.length > 8);
     const number = (value: number) => value.toLocaleString(language, { useGrouping: false });
 
@@ -87,9 +88,9 @@ export function Home() {
                         <div className="max-w-[40rem] text-center lg:text-start">
                             <h1 className="font-display text-gm-ink text-[clamp(2.5rem,6vw,5.25rem)] leading-[0.98] tracking-[0.01em] [text-wrap:balance] break-words">
                                 {titleStart}
-                                <span className={`mt-[0.18em] block ${titleEnd ? "mb-[0.18em]" : ""}`}>
+                                <span className={`mt-[0.18em] block ${titleEnd ? "mb-[0.5em]" : ""}`}>
                                     <span
-                                        className={`bg-gm-cyan text-gm-void inline-block -rotate-3 rounded-[0.3em] px-[0.28em] pt-[0.14em] pb-[0.04em] [overflow-wrap:anywhere] shadow-[0_0.12em_0_var(--color-gm-cyan-edge)] ${longAccent ? "text-[1em] sm:text-[1.3em]" : "text-[1.3em]"}`}>
+                                        className={`bg-gm-cyan text-gm-void inline-block -rotate-3 rounded-[0.3em] px-[0.28em] pt-[0.14em] pb-[0.04em] [overflow-wrap:anywhere] shadow-[0_0.12em_0_var(--color-gm-cyan-edge)] ${longAccent ? "text-[1em] sm:max-lg:text-[1.3em]" : "text-[1.3em]"}`}>
                                         {titleAccent}
                                     </span>
                                 </span>
@@ -245,7 +246,7 @@ export function Home() {
                         <Ticker className="font-display text-gm-deep text-[clamp(3rem,9vw,7rem)]" />
                     </div>
                     <div className="container mx-auto flex flex-col items-center px-4 text-center">
-                        <h2 className="font-display text-gm-ink max-w-4xl text-[clamp(1.8rem,6vw,4.25rem)] leading-[1] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                        <h2 className="font-display text-gm-ink max-w-4xl text-[clamp(1.8rem,6vw,4.25rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                             {t("home.cta.title")}
                         </h2>
                         <Link

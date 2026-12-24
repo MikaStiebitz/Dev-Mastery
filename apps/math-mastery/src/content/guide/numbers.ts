@@ -629,7 +629,7 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
             ),
         ],
         lab: {
-            view: [-12, 12, -5, 5],
+            view: [-13, 13, -5.5, 5.5],
             axes: false,
             grid: 0,
             points: [{ name: "A", at: [-5, 0], axis: "x", snap: 1, label: "" }],
@@ -643,7 +643,7 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                         ...numberLine(-12, 12, 1, 2),
                         ...(k === 0 ? [] : [arrow([start, 1.6], [end, 1.6], k > 0 ? "lime" : "coral")]),
                         dot([end, 0], "cyan"),
-                        txt([start, -2.6], L("Start", "Start", "where the arrow begins"), "gold"),
+                        txt([start, -3.3], L("Start", "Start", "where the arrow begins"), "gold"),
                     ],
                     readouts: [
                         {

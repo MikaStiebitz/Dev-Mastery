@@ -12,7 +12,8 @@ import { Inline } from "./RichText";
 const SETUP_INLINE_LINES = 4;
 
 /** The two columns of a test: its label, and code or output in the console's type. */
-const LABEL = "text-gm-ink-dim w-20 shrink-0 [font-family:var(--font-code)] [overflow-wrap:anywhere]";
+const LABEL =
+    "text-gm-ink-dim w-24 shrink-0 [font-family:var(--font-code)] [overflow-wrap:anywhere] rtl:[font-family:var(--font-sans)]";
 const VALUE = "min-w-0 [font-family:var(--font-code)] [overflow-wrap:anywhere]";
 
 /** What one visible test feeds in, in a line: the inputs, or the expression that is evaluated. */
@@ -126,7 +127,7 @@ export function TestResults({
                                             <dt className={LABEL}>{t("tests.given")}</dt>
                                             <dd className={`${VALUE} text-gm-ink flex-1`}>
                                                 {test.setup.split("\n").length <= SETUP_INLINE_LINES ? (
-                                                    <pre className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+                                                    <pre className="w-fit max-w-full [overflow-wrap:anywhere] whitespace-pre-wrap">
                                                         {test.setup}
                                                     </pre>
                                                 ) : (
@@ -156,12 +157,15 @@ export function TestResults({
                                     )}
                                     {result && (
                                         <>
-                                            <div className="flex gap-2">
-                                                <dt className={LABEL}>{t("tests.expected")}</dt>
-                                                <dd className={`${VALUE} text-gm-lime whitespace-pre-wrap`}>
-                                                    {result.expected === "" ? t("tests.nothing") : result.expected}
-                                                </dd>
-                                            </div>
+                                            {/* A skipped test carries no expected value: an empty one would read as "nothing". */}
+                                            {!result.skipped && (
+                                                <div className="flex gap-2">
+                                                    <dt className={LABEL}>{t("tests.expected")}</dt>
+                                                    <dd className={`${VALUE} text-gm-lime whitespace-pre-wrap`}>
+                                                        {result.expected === "" ? t("tests.nothing") : result.expected}
+                                                    </dd>
+                                                </div>
+                                            )}
                                             {!result.passed && (
                                                 <div className="flex gap-2">
                                                     <dt className={LABEL}>{t("tests.actual")}</dt>

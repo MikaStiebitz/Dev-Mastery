@@ -1,6 +1,6 @@
 "use client";
 
-import { isolateWords } from "@mastery/i18n/bidi";
+import { hasRightToLeft, isolateWords } from "@mastery/i18n/bidi";
 import { textIn } from "@mastery/i18n/text";
 import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -78,7 +78,7 @@ function Formula({ tex, note }: { tex: string; note?: string }) {
         <figure className="bg-gm-deep border-gm-grape-edge grid gap-1.5 rounded-[0.9rem] border-2 px-4 py-3.5 text-center">
             <div
                 dir="ltr"
-                className="text-gm-cyan grid min-w-0 gap-3 font-[family-name:var(--font-code)] text-[1.15rem] leading-relaxed font-bold">
+                className="text-gm-cyan grid min-w-0 gap-3 font-[family-name:var(--font-code)] text-[clamp(1rem,4.4vw,1.15rem)] leading-relaxed font-bold">
                 {formulaParts(tex).map((part, index) =>
                     part.aligned ? (
                         // Focusable, so a matrix wider than a phone can be scrolled with the keyboard too.
@@ -263,7 +263,10 @@ function BlockView({ block }: { block: Block }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-start gap-2 rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    <bdi>{textIn(item.label, language)}</bdi>
+                                    {/* Not the first letter decides: "Modern Robotics، فصل ۳" is Persian. */}
+                                    <bdi dir={hasRightToLeft(textIn(item.label, language)) ? "rtl" : "ltr"}>
+                                        {textIn(item.label, language)}
+                                    </bdi>
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
                                 {item.note && <span className="text-gm-ink-dim block text-sm">{pick(item.note)}</span>}

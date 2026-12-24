@@ -115,7 +115,7 @@
   "order.down": "नीचे ले जाएँ",
   "order.position": "{count} में से चरण {index}",
   "order.placed": "{total} में से {count} सही जगह पर",
-  "match.instruction": "बाईं ओर से एक चीज़ चुनें, फिर दाईं ओर से उसका जोड़ा।",
+  "match.instruction": "पहली सूची से एक चीज़ चुनें, फिर दूसरी सूची से उसका जोड़ा।",
   "match.left": "कॉन्सेप्ट",
   "match.right": "उसका जोड़ा",
   "match.chosen": "चुना हुआ",

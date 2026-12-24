@@ -55,7 +55,7 @@ export function AchievementsPage() {
                                 [t("share.card.xp"), number(totals.xp)],
                                 [
                                     t("achievements.title"),
-                                    hydrated ? t("achievements.earned", { count: earned, total: states.length }) : "…",
+                                    hydrated ? `${number(earned)}/${number(states.length)}` : "…",
                                 ],
                             ].map(([label, value]) => (
                                 <div key={label}>

@@ -177,7 +177,7 @@ export const TABLES: CheatEntry[] = [
             "CREATE VIEW order_overview AS\nSELECT o.id, o.ordered_at, o.status, c.name AS customer\nFROM orders AS o\nJOIN customers AS c ON c.id = o.customer_id;\n\nSELECT * FROM order_overview WHERE status = 'pending';",
         writes: true,
         related: ["with", "create-table-as"],
-        terms: ["view", "sicht", "ansicht", "gespeicherte abfrage", "saved query", "virtuelle tabelle"],
+        terms: ["view", "sicht", "ansicht", "gespeicherte abfrage", "saved query", "virtuelle tabelle", "görünüm"],
     },
     {
         id: "create-trigger",

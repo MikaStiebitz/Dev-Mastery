@@ -64,7 +64,7 @@ export function Hero() {
                 />
                 {hit && (
                     <p className="text-gm-lime flex items-center gap-2 text-sm font-bold" aria-live="polite">
-                        <Check className="h-4 w-4" aria-hidden="true" />
+                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {t("home.demo.solved")}
                     </p>
                 )}

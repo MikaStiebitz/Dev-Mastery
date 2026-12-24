@@ -29,7 +29,7 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
                 <button
                     type="button"
                     onClick={copy}
-                    className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold focus-visible:outline-2">
+                    className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold whitespace-nowrap focus-visible:outline-2">
                     {copied ? (
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
@@ -134,12 +134,14 @@ function BlockView({ block }: { block: Block }) {
         case "table":
             return (
                 <div className="gm-inset gm-scroll overflow-x-auto">
-                    <table className="w-full min-w-[28rem] border-collapse text-start text-sm">
+                    <table
+                        className={`w-full border-collapse text-start text-sm ${block.head.length > 3 ? "min-w-[28rem]" : ""}`}>
                         <thead>
                             <tr className="border-gm-line bg-gm-deep border-b-2">
                                 {block.head.map((cell, index) => (
-                                    <th key={index} scope="col" className="text-gm-ink px-3 py-2 text-start font-bold">
-                                        <RichText text={pick(cell)} />
+                                    <th key={index} scope="col" className="text-gm-ink px-2 py-2 text-start font-bold sm:px-3">
+                                        {/* A range like "1–99" stays on one line. */}
+                                        <RichText text={pick(cell).replaceAll("–", "\u2060–\u2060")} />
                                     </th>
                                 ))}
                             </tr>
@@ -148,7 +150,7 @@ function BlockView({ block }: { block: Block }) {
                             {block.rows.map((row, rowIndex) => (
                                 <tr key={rowIndex} className="border-gm-line border-b last:border-b-0">
                                     {row.map((cell, index) => (
-                                        <td key={index} className="text-gm-ink-soft px-3 py-2 align-top leading-snug">
+                                        <td key={index} className="text-gm-ink-soft px-2 py-2 align-top leading-snug sm:px-3">
                                             <RichText text={pick(cell)} />
                                         </td>
                                     ))}

@@ -266,7 +266,8 @@
         animation: scroll-frame-fade linear both;
         animation-timeline: scroll(self inline);
         mask-image: linear-gradient(to right, #000 calc(100% - var(--scroll-fade)), transparent);
-        &:dir(rtl) {
+        /* Not :dir(rtl): the build turns that into :lang(fa), which also hits the frames set to ltr. */
+        [dir="rtl"] &:not([dir="ltr"]) {
             mask-image: linear-gradient(to left, #000 calc(100% - var(--scroll-fade)), transparent);
         }
     }

@@ -9,6 +9,7 @@ import Link from "next/link";
 
 import { frontendApp } from "~/app.config";
 import { useI18n } from "~/contexts/LanguageContext";
+import { percentText } from "~/lib/percent";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 import { PageLayout } from "../layout/PageLayout";
@@ -88,7 +89,9 @@ export function AchievementsPage() {
                                         <Award className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
                                         {localize(course.title, language)}
                                         <span className="text-gm-ink-dim ms-auto text-xs">
-                                            {certificate.examPercent === null ? "" : `${num(certificate.examPercent)}%`}
+                                            {certificate.examPercent === null
+                                                ? ""
+                                                : percentText(certificate.examPercent, language)}
                                         </span>
                                     </Link>
                                 </li>

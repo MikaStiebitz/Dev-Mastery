@@ -163,6 +163,6 @@ export const NUMBERS: CheatEntry[] = [
         },
         example: "SELECT name, ABS(RANDOM()) % 6 + 1 AS dice\nFROM products\nORDER BY RANDOM()\nLIMIT 3;",
         related: ["limit", "arithmetic"],
-        terms: ["zufall", "random", "würfeln", "dice", "shuffle", "mischen", "rand"],
+        terms: ["zufall", "random", "würfeln", "dice", "shuffle", "mischen", "rand", "aleatorio"],
     },
 ];

@@ -106,23 +106,24 @@ function NumberWidget({
                 invalid={grade?.wrongFields?.includes(index)}
                 preview={field.form === "exact" || field.form === "any"}
                 keys={exactish && index === 0}
+                wide={Boolean(task.columns)}
                 onEnter={onSubmit}
             />
         );
     });
     if (task.columns) {
         return (
-            <div dir="ltr" className="flex items-center gap-3">
+            <div dir="ltr" className="flex gap-3 rtl:justify-end">
                 <span
                     aria-hidden="true"
-                    className="border-gm-ink-dim h-full w-2 self-stretch rounded-s-md border-y-2 border-s-2"
+                    className="border-gm-ink-dim w-2 shrink-0 rounded-s-md border-y-2 border-s-2"
                 />
                 <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${task.columns}, minmax(0, 7rem))` }}>
                     {fields}
                 </div>
                 <span
                     aria-hidden="true"
-                    className="border-gm-ink-dim h-full w-2 self-stretch rounded-e-md border-y-2 border-e-2"
+                    className="border-gm-ink-dim w-2 shrink-0 rounded-e-md border-y-2 border-e-2"
                 />
             </div>
         );

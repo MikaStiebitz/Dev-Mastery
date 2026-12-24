@@ -107,7 +107,7 @@ export function ErrorFinder() {
                         <Bug className="h-4 w-4" aria-hidden="true" />
                         <span className="[font-family:var(--font-code)]">{text("finder.tab")}</span>
                     </p>
-                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.5rem)] leading-[1] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.5rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                         {text("finder.title")}
                     </h1>
                     <p className="text-gm-ink-soft mt-5 text-lg leading-relaxed text-pretty">{text("finder.lead")}</p>
@@ -202,7 +202,7 @@ export function ErrorFinder() {
                                 <Sheet
                                     key={category}
                                     tab={text(`finder.cat.${category}` as const)}
-                                    meta={[String(entries.length)]}
+                                    meta={[entries.length.toLocaleString(language)]}
                                     className="overflow-hidden">
                                     <ul>
                                         {entries.map(entry => (

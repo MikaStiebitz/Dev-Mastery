@@ -1,5 +1,6 @@
 "use client";
 
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { useMemo, useState } from "react";
 
 import { TopologyDiagram, type PortMark } from "~/components/net/TopologyDiagram";
@@ -17,7 +18,7 @@ import { CheckRow, ExerciseFrame } from "./ExerciseFrame";
 /* ── VLSM ────────────────────────────────────────────────────────────────────────────────────── */
 
 export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSolved: (mistakes: number) => void }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [values, setValues] = useState<Record<string, string>>({});
     const [verdicts, setVerdicts] = useState<Record<string, VlsmVerdict>>({});
     const [mistakes, setMistakes] = useState(0);
@@ -49,7 +50,7 @@ export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSol
                     return (
                         <div key={need.id} className="grid gap-x-4 sm:grid-cols-[1fr_16rem] sm:items-start">
                             <AnswerField
-                                label={`${pick(need.name)}: ${t("vlsm.hosts", { count: need.hosts })}`}
+                                label={isolateRuns(`${pick(need.name)}: ${t("vlsm.hosts", { count: need.hosts })}`, language)}
                                 value={values[need.id] ?? ""}
                                 onChange={value => {
                                     setValues(current => ({ ...current, [need.id]: value }));
@@ -107,12 +108,12 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
     return (
         <ExerciseFrame heading={t("kind.lpm")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
             <div dir="ltr" className="gm-inset overflow-x-auto p-1">
-                <table className="w-full text-start font-[family-name:var(--font-code)] text-sm">
-                    <caption className="text-gm-ink-dim px-3 pt-2 text-start text-xs font-bold tracking-wide uppercase">{t("lpm.table")}</caption>
+                <table className="w-full text-left font-[family-name:var(--font-code)] text-sm">
+                    <caption className="text-gm-ink-dim px-3 pt-2 text-left text-xs font-bold tracking-wide uppercase">{t("lpm.table")}</caption>
                     <thead>
-                        <tr className="text-gm-ink-dim text-start">
-                            <th className="px-3 py-2 text-start font-semibold">{t("lpm.prefix")}</th>
-                            <th className="px-3 py-2 text-start font-semibold">{t("lpm.via")}</th>
+                        <tr className="text-gm-ink-dim">
+                            <th className="px-3 py-2 text-left font-semibold">{t("lpm.prefix")}</th>
+                            <th className="px-3 py-2 text-left font-semibold">{t("lpm.via")}</th>
                         </tr>
                     </thead>
                     <tbody>

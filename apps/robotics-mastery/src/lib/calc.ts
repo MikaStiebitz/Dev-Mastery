@@ -1,4 +1,7 @@
 import { latinDigits, localDecimal, usesDecimalComma } from "@mastery/i18n/numbers";
+import { localize } from "@mastery/i18n/text";
+
+import { percentage } from "~/content/l";
 
 /**
  * The calculator's engine: a small, safe expression parser (never `eval`). Used by the calculator
@@ -29,6 +32,9 @@ interface Token {
     value?: number;
 }
 
+/** How Spanish and Portuguese schools write sine and tangent. */
+const SCHOOL_NAMES: Record<string, string> = { sen: "sin", tg: "tan" };
+
 const OPS = new Set(["+", "-", "*", "/", "^", "√"]);
 
 /**
@@ -51,6 +57,8 @@ function normalize(input: string, mode: AngleMode): string {
             .replace(/²/g, "^2")
             .replace(/³/g, "^3")
             .replace(/π/g, "pi")
+            // "SİN" and "sın" from a Turkish keyboard.
+            .replace(/[İı]/g, "i")
             // "30°" is 30 degrees in either mode.
             .replace(/°/g, mode === "deg" ? "" : "*(pi/180)")
     );
@@ -100,7 +108,8 @@ function tokenize(source: string, mode: AngleMode): Token[] | null {
         if (/[a-zA-Z_]/.test(ch)) {
             let j = i;
             while (j < text.length && /[a-zA-Z_0-9]/.test(text[j]!)) j += 1;
-            tokens.push({ kind: "name", text: text.slice(i, j).toLowerCase() });
+            const name = text.slice(i, j).toLowerCase();
+            tokens.push({ kind: "name", text: SCHOOL_NAMES[name] ?? name });
             i = j;
             continue;
         }
@@ -376,6 +385,11 @@ export function formatNumber(value: number, language: string, digits = 6): strin
         text = String(Number(value.toPrecision(digits)));
     }
     return localDecimal(text, language);
+}
+
+/** A percentage for display, with the sign where the language puts it: "40 %", "40%", "%40". */
+export function formatPercent(value: number, language: string, digits = 6): string {
+    return localize(percentage(`${formatNumber(value, language, digits)} %`), language);
 }
 
 /** Two numbers side by side, a point or two angles: "2.75, 1.88", and "2,75; 1,88" where the comma is the decimal sign. */

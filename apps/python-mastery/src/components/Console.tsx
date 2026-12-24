@@ -36,7 +36,7 @@ export function ErrorReport({ error, eofHint }: { error: PythonError; eofHint: s
     const hint = errorHint(error, t, eofHint);
     return (
         <>
-            <span dir="auto" className="block">
+            <span dir="auto" className="block w-fit max-w-full">
                 {errorText(error, t, language)}
             </span>
             {error.trace && (

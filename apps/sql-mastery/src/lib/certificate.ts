@@ -386,9 +386,10 @@ export async function renderCertificate(text: CertificateText): Promise<HTMLCanv
     ctx.fillText(text.title, start, 635);
 
     ctx.fillStyle = COLORS.sub;
-    fitText(ctx, text.scope, maxWidth, 32, SANS);
+    // Two lines of one sentence: both in the size the longer one needs.
+    const scopeIsLonger = ctx.measureText(text.scope).width > ctx.measureText(text.exam).width;
+    fitText(ctx, scopeIsLonger ? text.scope : text.exam, maxWidth, 32, SANS);
     ctx.fillText(text.scope, start, 720);
-    fitText(ctx, text.exam, maxWidth, 32, SANS);
     ctx.fillText(text.exam, start, 768);
 
     // The signature.
@@ -477,25 +478,37 @@ function drawSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
     ctx.stroke();
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `600 ${Math.round(r * 0.15)}px ${SANS}`;
+    let size = Math.round(r * 0.15);
+    ctx.font = `600 ${size}px ${SANS}`;
     ctx.textAlign = "center";
     const radius = r - 35;
-    const drawAt = (piece: string, angle: number) => {
+    const drawAt = (piece: string, angle: number, sink = 6) => {
         ctx.save();
         ctx.translate(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
         ctx.rotate(angle + Math.PI / 2);
-        ctx.fillText(piece, 0, 6);
+        ctx.fillText(piece, 0, sink);
         ctx.restore();
     };
     if (JOINED_SCRIPT.test(label)) {
         // Word by word, each as wide as it is, the rest of the ring shared out between them
         const words = label.split(/\s+/).filter(Boolean);
+        // A word is straight, the ring is not: as large as the ends of the longest word allow
+        const [inner, outer] = [r - 54, r - 16];
+        const reach = (word: string) => {
+            const ink = ctx.measureText(word);
+            const lowest = inner + ink.actualBoundingBoxDescent;
+            return { lowest, highest: Math.sqrt(outer ** 2 - (ink.width / 2) ** 2) - ink.actualBoundingBoxAscent };
+        };
+        while (size > 16 && words.some(word => reach(word).highest < reach(word).lowest)) {
+            ctx.font = `600 ${--size}px ${SANS}`;
+        }
         const spans = words.map(word => ctx.measureText(word).width / radius);
         const gap = Math.max(0, (Math.PI * 2 - spans.reduce((a, b) => a + b, 0)) / words.length);
         const turn = /\p{Script=Arabic}/u.test(label) ? -1 : 1;
         let angle = -Math.PI / 2;
         words.forEach((word, i) => {
-            drawAt(word, angle + (turn * spans[i]!) / 2);
+            const { lowest, highest } = reach(word);
+            drawAt(word, angle + (turn * spans[i]!) / 2, radius - (lowest + highest) / 2);
             angle += turn * (spans[i]! + gap);
         });
     } else {

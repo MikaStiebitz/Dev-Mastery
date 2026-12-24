@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ArcadePage } from "~/components/arcade/ArcadePage";
 import { CheatSearchField } from "~/components/cheatsheet/CheatSearchField";
+import { SqlCode } from "~/components/cheatsheet/SqlCode";
+import { createState, EditorView, type EditorCallbacks } from "~/components/console/codemirror";
 import { SqlEditor } from "~/components/console/SqlEditor";
 import type { ConsoleEntry, SqlConsoleState } from "~/components/console/useSqlConsole";
 import { ErrorFinder } from "~/components/errors/ErrorFinder";
@@ -61,6 +63,28 @@ describe("the join detective", () => {
         const pair = left!.closest(".grid")!;
         expect(pair).toContainElement(right!);
         expect(pair).toHaveAttribute("dir", "ltr");
+    });
+});
+
+describe("a query with Persian words in it", () => {
+    it("draws every word of a pattern apart, so column = value stays in this order", async () => {
+        const { container } = await show("fa", <SqlCode sql="WHERE {column} = {value}" />);
+        expect([...container.querySelectorAll("bdi")].map(word => word.textContent)).toEqual(["ستون", "مقدار"]);
+    });
+
+    it("does the same in the editor, where a quoted text is one piece", () => {
+        const view = new EditorView({
+            state: createState({
+                doc: "UPDATE جدول SET ستون = 'سلام دنیا' WHERE id = 1 -- یک یادداشت",
+                callbacks: () => ({}) as EditorCallbacks,
+                placeholder: "",
+                attributes: {},
+                editable: true,
+            }),
+        });
+        const words = [...view.contentDOM.querySelectorAll("[dir=auto]")].map(word => word.textContent);
+        expect(words).toEqual(["جدول", "ستون", "سلام دنیا", "یک یادداشت"]);
+        view.destroy();
     });
 });
 

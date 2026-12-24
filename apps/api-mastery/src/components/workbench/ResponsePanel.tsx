@@ -47,7 +47,7 @@ export function ResponsePanel({ exchange, onFollow }: { exchange: Exchange | nul
         <section className="gm-panel p-4" aria-label={t("response.title")}>
             <h2 className="sr-only">{t("response.title")}</h2>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2" role="status" aria-live="polite">
-                <span dir="auto" className={`inline-flex min-h-8 items-center rounded-full border-2 px-3 text-sm font-bold tabular-nums ${style.chip}`}>
+                <span dir="auto" className={`inline-flex min-h-8 items-center rounded-2xl border-2 px-3 py-0.5 text-sm font-bold tabular-nums ${style.chip}`}>
                     {response.networkError ? t("response.networkError") : `${response.status} ${response.statusText}`}
                 </span>
                 <span className={`text-xs font-bold ${style.text}`}>{t(style.key)}</span>

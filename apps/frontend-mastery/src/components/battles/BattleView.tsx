@@ -16,6 +16,7 @@ import { BATTLE_COURSE, BATTLES, nextEntry } from "~/content";
 import { BATTLE_STARS, SCENE, type BattleContent, type Files } from "~/content/types";
 import { useDraft } from "~/lib/drafts";
 import { levelPath } from "~/lib/levels";
+import { percentText } from "~/lib/percent";
 import { progressStore } from "~/lib/progress";
 import { battleStars, differenceDataUrl, matchPercent, rasterise, sizeOf } from "~/lib/scene";
 import { useSceneUrl } from "~/lib/useScene";
@@ -24,10 +25,8 @@ import { PageLayout } from "../layout/PageLayout";
 
 const SOLUTION_AFTER = 2;
 
-/** 96.4 in English, 96,4 in German. */
-function oneDecimal(value: number, language: string): string {
-    return value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
+/** One decimal, but a full match is "100%": its box is narrow on a phone. */
+const matchText = (match: number, language: string): string => percentText(match, language, match >= 99.95 ? 0 : 1);
 
 /** One scene as a picture: the real page drawn by the browser, 400 × 300, scaled to fit. */
 function SceneImage({ src, alt }: { src: string; alt: string }) {
@@ -274,7 +273,7 @@ export function BattleView({ battle, number }: { battle: BattleContent; number: 
                                         {t("battle.match")}
                                     </dt>
                                     <dd className="font-display text-gm-ink text-2xl tabular-nums">
-                                        {match === null ? "–" : `${oneDecimal(match, language)}%`}
+                                        {match === null ? "–" : matchText(match, language)}
                                     </dd>
                                 </div>
                                 <div className="gm-inset min-w-0 p-2">

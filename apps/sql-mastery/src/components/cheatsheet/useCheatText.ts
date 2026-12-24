@@ -4,6 +4,7 @@ import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { useCallback } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
+import type { CheatEntry } from "~/lib/cheatsheet/types";
 import { CHEAT_UI, type CheatKey } from "~/translations/cheatsheet";
 
 /**
@@ -27,5 +28,10 @@ export function useCheatText() {
         },
         [pick],
     );
-    return { language, text, hole, pick };
+    /** An entry's name with its holes filled: "CASE {column} WHEN …" is "CASE column WHEN …". */
+    const nameOf = useCallback(
+        (entry: CheatEntry) => entry.name.replace(/\{(\w+)\}/g, (_, name: string) => hole(name)),
+        [hole],
+    );
+    return { language, text, hole, nameOf, pick };
 }

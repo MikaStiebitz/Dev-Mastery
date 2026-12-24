@@ -62,7 +62,7 @@ export const BASICS: CheatEntry[] = [
         },
         example: "SELECT p.name AS product,\n       p.price * p.stock AS stock_value\nFROM products AS p;",
         related: ["expressions", "inner-join"],
-        terms: ["alias", "umbenennen", "rename"],
+        terms: ["alias", "umbenennen", "rename", "apelido", "उपनाम"],
     },
     {
         id: "expressions",
@@ -99,7 +99,7 @@ export const BASICS: CheatEntry[] = [
         },
         example: "SELECT DISTINCT category\nFROM products;",
         related: ["count", "group-by", "union"],
-        terms: ["unique", "eindeutig", "duplikate", "duplicates"],
+        terms: ["unique", "eindeutig", "duplikate", "duplicates", "duplicados"],
     },
     {
         id: "order-by",

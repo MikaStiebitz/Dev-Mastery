@@ -43,11 +43,11 @@ export function HistoryList({
                             type="button"
                             onClick={() => onSelect(entry.id)}
                             aria-current={selected ? "true" : undefined}
-                            className={`focus-visible:outline-gm-cyan flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 text-start text-xs transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2 ${
+                            className={`focus-visible:outline-gm-cyan flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-start text-xs transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2 ${
                                 selected ? "bg-gm-deep" : "hover:bg-gm-night"
                             }`}>
                             <span className="text-gm-ink-dim w-5 shrink-0 tabular-nums">{num(entry.id)}</span>
-                            <span className="text-gm-ink min-w-0 flex-1 truncate font-[family-name:var(--font-code)]">
+                            <span className="text-gm-ink line-clamp-3 min-w-0 flex-1 font-[family-name:var(--font-code)] break-all">
                                 <strong>{entry.method}</strong> {entry.path}
                             </span>
                             <span className={`shrink-0 rounded-full border px-2 py-0.5 font-bold tabular-nums ${style.chip}`}>

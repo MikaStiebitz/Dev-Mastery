@@ -613,9 +613,10 @@ export const COMMAND_DOCS: CommandDoc[] = [
     },
 ];
 
-/** Whether an entry of the cheat sheet belongs to a search, in the learner's language and in English. */
+/** Whether an entry of the cheat sheet belongs to a search, in the learner's language and in English. "permissions" finds the whole group. */
 export function matchesDoc(doc: CommandDoc, query: string, language: string): boolean {
-    return searchKey(`${doc.name} ${doc.synopsis} ${searchText(doc.summary, language)}`).includes(searchKey(query.trim()));
+    const group = DOC_GROUPS.find(({ id }) => id === doc.group)!;
+    return searchKey(`${doc.name} ${doc.synopsis} ${searchText(doc.summary, language)} ${searchText(group.title, language)}`).includes(searchKey(query.trim()));
 }
 
 /** The entry for a command name, or null. */

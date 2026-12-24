@@ -77,7 +77,7 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
     return (
         <PageLayout>
             <div className="container mx-auto px-4 py-6">
-                <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 pe-8 sm:pe-0">
                     <Link
                         href="/#courses"
                         className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2">

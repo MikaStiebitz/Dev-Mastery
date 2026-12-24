@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { terminalApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { wholeOptions } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import { levelPath } from "~/lib/levelPaths";
 import { progressStore, useProgress } from "~/lib/progress";
@@ -20,7 +21,7 @@ const DEMO: readonly { kind: "cmd" | "out"; text: string }[] = [
     { kind: "out", text: "projects/app/main.py:2:# TODO fix" },
     { kind: "cmd", text: "ls -l | awk '{ s += $5 } END { print s }'" },
     { kind: "out", text: "4096" },
-    { kind: "cmd", text: "find . -name '*.py' -exec wc -l {} \;" },
+    { kind: "cmd", text: "find . -name '*.py' -exec wc -l {} \\;" },
     { kind: "out", text: "2 ./projects/app/main.py" },
 ];
 
@@ -60,7 +61,7 @@ export function Home() {
                         <span className="bg-gm-lime h-2.5 w-2.5 rounded-full" aria-hidden="true" />
                         <span className="ms-2">user@mastery: ~</span>
                     </figcaption>
-                    <pre className="overflow-x-auto p-4 [font-family:var(--font-code)] text-[0.8125rem] leading-6" aria-hidden="true">
+                    <pre className="p-4 [font-family:var(--font-code)] text-[0.8125rem] leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap" aria-hidden="true">
                         {DEMO.map((line, index) =>
                             line.kind === "cmd" ? (
                                 <div key={index}>
@@ -68,7 +69,7 @@ export function Home() {
                                     <span className="text-gm-ink-dim">:</span>
                                     <span className="text-gm-grape-hi">~</span>
                                     <span className="text-gm-ink-dim">$ </span>
-                                    <span className="text-gm-ink">{line.text}</span>
+                                    <span className="text-gm-ink">{wholeOptions(line.text)}</span>
                                 </div>
                             ) : (
                                 <div key={index} className="text-gm-ink-soft">

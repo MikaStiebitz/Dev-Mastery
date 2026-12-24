@@ -39,7 +39,8 @@ function show({ style, text }: Piece, key: number): ReactNode {
     return (
         <code
             key={key}
-            className="bg-gm-deep text-gm-ink rounded-md px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.88em] [overflow-wrap:anywhere]">
+            // On a box in the chip's own colour the chip would be a gap in the line.
+            className="bg-gm-deep text-gm-ink rounded-md px-1.5 py-0.5 font-[family-name:var(--font-code)] text-[0.88em] [overflow-wrap:anywhere] [.bg-gm-deep_&]:bg-gm-night">
             {text}
         </code>
     );

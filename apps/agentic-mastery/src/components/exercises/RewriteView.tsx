@@ -152,13 +152,12 @@ export function RewriteView({
 
             {showModel && !solved && (
                 <figure className="bg-gm-deep border-gm-grape-hi rounded-[0.9rem] border-2 px-4 py-3">
-                    <figcaption className="text-gm-grape-hi mb-1 text-xs font-bold tracking-wide uppercase">
-                        {t("rewrite.model")}
+                    <figcaption className="text-gm-grape-hi mb-2 text-sm font-semibold">
+                        {t("rewrite.modelNote")}
                     </figcaption>
                     <blockquote className="text-gm-ink leading-relaxed whitespace-pre-line">
                         <RichText text={pick(exercise.model)} />
                     </blockquote>
-                    <p className="text-gm-ink-dim mt-2 text-sm">{t("rewrite.modelNote")}</p>
                 </figure>
             )}
 

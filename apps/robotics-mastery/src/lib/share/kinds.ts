@@ -41,6 +41,9 @@ export interface CertificateShareCard {
 export type RoboticsShareCard = ProgressShareCard | CertificateShareCard;
 
 const number = (value: number, language: string) => value.toLocaleString(language);
+/** "85%" with the sign of the language: "%85" in Turkish, "۸۵٪" in Persian. */
+const percent = (value: number, language: string) =>
+    (value / 100).toLocaleString(language, { style: "percent" }).replace(/\s/g, "");
 
 export function shareText(card: RoboticsShareCard, t: ShareTranslate, language: string): string {
     return card.kind === "progress"
@@ -74,7 +77,7 @@ export function heroOf(card: RoboticsShareCard, { t, language }: ShareContext): 
             ticker: t("share.card.tagline"),
             art: {
                 kind: "rail",
-                path: "~/agents/progress.md",
+                path: "~/robotics/progress.md",
                 stations: card.stations,
                 current: card.current,
                 currentLabel: t("share.card.here"),
@@ -98,7 +101,7 @@ export function heroOf(card: RoboticsShareCard, { t, language }: ShareContext): 
             kind: "score",
             path: `~/certificates/${card.courseId}.md`,
             scoreLabel: t("share.card.exam"),
-            score: `${number(card.examPercent, language)}%`,
+            score: percent(card.examPercent, language),
             best: null,
         },
     };

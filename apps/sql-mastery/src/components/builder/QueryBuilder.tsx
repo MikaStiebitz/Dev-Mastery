@@ -114,9 +114,10 @@ function Preview({ segments }: { segments: Segment[] }) {
                 return (
                     <Fragment key={index}>
                         {space}
-                        <span className={className}>
+                        {/* <bdi>: two Persian words with only "=" between them would swap places */}
+                        <bdi className={className}>
                             {segment.kind === "hole" ? word(segment.hole ?? "value") : segment.text}
-                        </span>
+                        </bdi>
                     </Fragment>
                 );
             })}

@@ -19,7 +19,7 @@ export const AGGREGATE: CheatEntry[] = [
         example:
             "SELECT COUNT(*) AS customers,\n       COUNT(email) AS with_email,\n       COUNT(DISTINCT city) AS cities\nFROM customers;",
         related: ["group-by", "filter-clause", "is-null"],
-        terms: ["anzahl", "zählen", "how many", "wie viele", "aggregate", "aggregat"],
+        terms: ["anzahl", "zählen", "how many", "wie viele", "aggregate", "aggregat", "saymak"],
     },
     {
         id: "sum",
@@ -78,7 +78,20 @@ export const AGGREGATE: CheatEntry[] = [
         example:
             "SELECT MIN(price) AS cheapest,\n       MAX(price) AS dearest,\n       MIN(released) AS oldest_year,\n       MIN(name) AS first_name_a_to_z\nFROM products;",
         related: ["limit", "scalar-subquery", "math"],
-        terms: ["minimum", "maximum", "kleinste", "größte", "highest", "lowest", "höchste", "niedrigste"],
+        terms: [
+            "minimum",
+            "maximum",
+            "kleinste",
+            "größte",
+            "highest",
+            "lowest",
+            "höchste",
+            "niedrigste",
+            "máximo",
+            "mínimo",
+            "بیشترین",
+            "کمترین",
+        ],
     },
     {
         id: "group-by",

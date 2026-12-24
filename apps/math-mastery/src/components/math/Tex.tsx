@@ -35,10 +35,40 @@ export function renderTex(tex: string, display = false): string {
     return html;
 }
 
+/** Up to so many signs a formula stays on one line: "r = 5 cm" is not to be torn at its equals sign. */
+const SHORT = 24;
+
+const isShort = (tex: string): boolean => tex.replace(/\\[a-zA-Z]+/g, "x").replace(/\\.|[\s{}]/g, "").length <= SHORT;
+
+/** The formulas of a line that \quad or \qquad sets apart. In the rows of an environment it is only a gap. */
+export function formulasOf(tex: string): string[] {
+    const parts = tex.split(/\\q?quad(?![a-zA-Z])/).map(part => part.trim());
+    const whole = (part: string) => part.split("\\begin").length === part.split("\\end").length;
+    return parts.every(part => part && whole(part)) ? parts : [tex];
+}
+
 /** A formula, typeset by KaTeX (with MathML for screen readers). */
 export function Tex({ tex, display = false, className }: { tex: string; display?: boolean; className?: string }) {
     const { language } = useI18n();
-    const html = useMemo(() => renderTex(localizeTex(tex, language), display), [tex, display, language]);
-    const Tag = display ? "div" : "span";
-    return <Tag className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+    const parts = useMemo(() => {
+        const local = localizeTex(tex, language);
+        return (display ? formulasOf(local) : [local]).map(part => renderTex(part, display));
+    }, [tex, display, language]);
+    if (display) {
+        // Side by side where there is room, one below the other on a phone.
+        return (
+            <div dir="ltr" className={`flex flex-wrap items-baseline justify-center gap-x-8 ${className ?? ""}`}>
+                {parts.map((html, index) => (
+                    <div key={index} className="max-w-full min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
+                ))}
+            </div>
+        );
+    }
+    const whole = isShort(tex) ? "whitespace-nowrap" : "";
+    return (
+        <span
+            className={`${whole} ${className ?? ""}`.trim() || undefined}
+            dangerouslySetInnerHTML={{ __html: parts[0]! }}
+        />
+    );
 }

@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Save, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
+import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 
 import { shortcutLetter } from "./TerminalView";
@@ -55,8 +56,8 @@ export function ScriptEditor({
                     aria-describedby={undefined}
                     className="gm-panel fixed start-1/2 top-1/2 z-(--z-modal) flex max-h-[90vh] w-[min(52rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 p-4 rtl:translate-x-1/2">
                     <div className="flex items-center gap-3">
-                        <Dialog.Title className="text-gm-ink min-w-0 flex-1 truncate [font-family:var(--font-code)] text-sm font-semibold">
-                            {t("editor.title", { file: path.replace("/home/user/", "~/") })}
+                        <Dialog.Title className="text-gm-ink min-w-0 flex-1 truncate text-sm font-semibold">
+                            <RichText text={t("editor.title", { file: `\`${path.replace("/home/user/", "~/")}\`` })} />
                         </Dialog.Title>
                         <Dialog.Close className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer rounded-lg p-1.5 focus-visible:outline-3" aria-label={t("editor.cancel")}>
                             <X className="h-5 w-5" aria-hidden="true" />

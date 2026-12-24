@@ -47,7 +47,7 @@ export function AchievementsPage() {
                                 [t("achievements.levels"), `${num(totals.done)}/${num(totals.total)}`],
                                 [t("achievements.stars"), `${num(totals.stars)}/${num(totals.maxStars)}`],
                                 ["XP", num(totals.xp)],
-                                [t("achievements.title"), hydrated ? t("achievements.earned", { count: earned, total: states.length }) : "…"],
+                                [t("achievements.title"), hydrated ? `${num(earned)}/${num(states.length)}` : "…"],
                             ].map(([label, value]) => (
                                 <div key={label}>
                                     <dt className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{label}</dt>

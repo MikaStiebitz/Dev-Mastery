@@ -33,6 +33,11 @@ export interface WidgetProps<T extends Task, A extends Answer> {
 const OPTION =
     "focus-visible:outline-gm-cyan w-full cursor-pointer rounded-[0.85rem] border-2 px-4 py-3 text-start transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-default";
 
+/** A sentence among lines of code: the code type has no letters made for Persian and Hindi. */
+const PROSE_IN_CODE = "[&:is(:lang(fa),:lang(hi))]:[font-family:var(--font-sans)]";
+
+const WRAPPED_CODE = "whitespace-pre-wrap [overflow-wrap:anywhere]";
+
 function optionTone(picked: boolean, grade: Grade | null, locked: boolean): string {
     if (picked && grade)
         return grade.correct ? "border-gm-lime-edge bg-gm-lime/15" : "border-gm-coral-edge bg-gm-coral/15";
@@ -129,7 +134,9 @@ function ChoiceWidget({
             {index => {
                 const { label } = task.options[index]!;
                 return isLocalized(label) ? (
-                    <RichText text={pick(label)} />
+                    <span className={task.mono ? PROSE_IN_CODE : undefined}>
+                        <RichText text={pick(label)} />
+                    </span>
                 ) : (
                     <span dir="ltr" className="block">
                         {label}
@@ -208,12 +215,15 @@ function FixWidget({ task, answer, onChange, locked, grade }: WidgetProps<FixTas
     );
 }
 
-/** A few lines of code without the panel around them, for options. */
+/**
+ * A few lines of code without the panel around them, for options. They wrap: on a phone options often
+ * differ only in what a scrolling line would hide.
+ */
 function SnippetLines({ code }: { code: string }) {
     return (
-        <span dir="ltr" className="rs-code block overflow-x-auto">
+        <span dir="ltr" className="rs-code block">
             {code.split("\n").map((line, index) => (
-                <span key={index} className="block whitespace-pre">
+                <span key={index} className={`block ${WRAPPED_CODE}`}>
                     {tokenize(line).map((token, tokenIndex) => (
                         <span key={tokenIndex} className={TOKEN_CLASS[token.kind]}>
                             {token.text}
@@ -264,7 +274,7 @@ function ArrangeWidget({
                                 onClick={() => move(position, 1)}
                             />
                         </span>
-                        <code className="rs-code min-w-0 overflow-x-auto whitespace-pre">
+                        <code className={`rs-code min-w-0 ${WRAPPED_CODE}`}>
                             {tokenize(text).map((token, index) => (
                                 <span key={index} className={TOKEN_CLASS[token.kind]}>
                                     {token.text}

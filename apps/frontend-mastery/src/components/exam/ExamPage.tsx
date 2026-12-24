@@ -138,9 +138,10 @@ function ExamRunner({ items, needed, finished, onFinish, onLeave }: RunnerProps)
     const total = taskCount(items);
     const done = passed.size;
 
+    // The next item, and the result after the last one, start at the top of the page.
     useEffect(() => {
         window.scrollTo({ top: 0 });
-    }, [index]);
+    }, [index, finished]);
 
     useEffect(() => {
         if (checks === 0) return;

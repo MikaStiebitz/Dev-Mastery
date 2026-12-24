@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+/** A name with a hyphen (`p-6`, `-mt-2`, `background-color`) that would be torn apart there at the end of a line. */
+const HYPHENATED = /^(?=.{3,24}$)\S*-\S*$/;
+
 /**
  * The little markup the content uses: `code`, **bold** (which may hold `code`) and *emphasis*.
  * Nothing else, so a text can never carry HTML into the page.
@@ -14,7 +17,9 @@ export function RichText({ text }: { text: string }) {
         const token = match[0];
         nodes.push(
             token.startsWith("`") ? (
-                <code key={index++} className="fm-code">
+                <code
+                    key={index++}
+                    className={HYPHENATED.test(token.slice(1, -1)) ? "fm-code whitespace-nowrap" : "fm-code"}>
                     {token.slice(1, -1)}
                 </code>
             ) : token.startsWith("**") ? (

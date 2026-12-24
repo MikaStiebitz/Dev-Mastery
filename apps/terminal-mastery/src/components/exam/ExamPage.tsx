@@ -253,7 +253,7 @@ function ExamTask({
                     <RichText text={pick(task.task)} />
                 </p>
                 {task.goal?.kind === "script" ? (
-                    <p className="text-gm-ink-dim text-xs">
+                    <p className="text-gm-ink-dim text-xs leading-relaxed">
                         <RichText text={t("level.script.hint", { file: task.goal.path })} />
                     </p>
                 ) : null}
@@ -263,7 +263,7 @@ function ExamTask({
                         <RichText text={note} />
                     </p>
                 ) : null}
-                <div className="mt-auto flex flex-wrap gap-2">
+                <div className="mt-auto flex flex-wrap justify-between gap-x-2 gap-y-3">
                     <button ref={nextButton} type="button" onClick={onNext} className={`btn-arcade btn-arcade-sm ${done ? "btn-arcade-lime" : "btn-arcade-night"}`}>
                         {done ? (allDone ? t("exam.finish") : t("exam.next")) : t("exam.skip")}
                     </button>
@@ -275,7 +275,7 @@ function ExamTask({
                             setVersion(v => v + 1);
                             setNote(null);
                         }}
-                        className="btn-arcade btn-arcade-night btn-arcade-sm ms-auto">
+                        className="btn-arcade btn-arcade-night btn-arcade-sm">
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
                         {t("exam.reset")}
                     </button>

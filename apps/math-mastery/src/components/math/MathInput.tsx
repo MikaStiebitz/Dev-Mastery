@@ -99,7 +99,16 @@ export function MathInput({
                     placeholder={placeholder}
                     aria-label={ariaLabel}
                     aria-invalid={invalid || undefined}
-                    onChange={event => onChange(event.target.value)}
+                    onChange={event => {
+                        const input = event.target;
+                        // A Persian semicolon would turn the whole line around: "-۱" would read "۱-".
+                        if (input.value.includes("؛")) {
+                            const caret = input.selectionStart;
+                            input.value = input.value.replaceAll("؛", ";");
+                            input.setSelectionRange(caret, caret);
+                        }
+                        onChange(input.value);
+                    }}
                     onKeyDown={event => {
                         if (event.key === "Enter" && onEnter) {
                             event.preventDefault();

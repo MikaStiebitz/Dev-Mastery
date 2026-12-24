@@ -140,6 +140,7 @@ export const FILTER: CheatEntry[] = [
             "beginnt",
             "starts with",
             "suche",
+            "içerir",
         ],
     },
     {

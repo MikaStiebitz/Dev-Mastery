@@ -303,6 +303,11 @@ describe("a level", () => {
         fireEvent.click(screen.getByRole("button", { name: "Open it anyway" }));
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(locked.level.title.en);
     });
+
+    it("names the course before it on the lock of a course's first level", () => {
+        renderWithLanguage(<LevelView levelId={COURSES[1]!.levels[0]!.id} />);
+        expect(screen.getByText(`Finish "${COURSES[0]!.title.en}" first`, { exact: false })).toBeInTheDocument();
+    });
 });
 
 describe("an exam", () => {

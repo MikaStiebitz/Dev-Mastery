@@ -32,7 +32,7 @@ export function ExamTaskView({ task, onResult }: { task: ExamTask; onResult: (id
             <section className="gm-panel grid gap-3 p-5" aria-label={t("task.title")}>
                 <p className="text-gm-gold text-sm font-bold">{t("exam.points", { count: task.points })}</p>
                 <p className="text-gm-ink-soft">{pick(task.story)}</p>
-                <p className="text-gm-ink text-lg font-bold">
+                <p className="text-gm-ink text-lg font-bold [overflow-wrap:anywhere]">
                     <RichText text={pick(task.goal)} />
                 </p>
                 <RequirementChecklist items={items} />

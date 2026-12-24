@@ -147,44 +147,47 @@ export function PlotterPage() {
                                 ))}
                             </div>
                         </div>
-                        <section aria-labelledby="table-heading" className="overflow-x-auto">
+                        <section aria-labelledby="table-heading">
                             <h2 id="table-heading" className="text-gm-ink mb-2 font-semibold">
                                 {t("plotter.table")}
                             </h2>
-                            <table dir="ltr" className="border-gm-line border-collapse border-2 text-sm tabular-nums">
-                                <thead>
-                                    <tr>
-                                        <th className="bg-gm-deep border-gm-line border px-3 py-1">x</th>
-                                        {xs.map(x => (
-                                            <th
-                                                key={x}
-                                                className="bg-gm-deep border-gm-line border px-3 py-1 font-normal">
-                                                {show(x)}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {nodes.map((node, index) =>
-                                        node ? (
-                                            <tr key={index}>
+                            {/* The box that scrolls runs left to right too: it starts at the names of the rows. */}
+                            <div dir="ltr" className="overflow-x-auto">
+                                <table className="border-gm-line border-collapse border-2 text-sm tabular-nums rtl:ml-auto">
+                                    <thead>
+                                        <tr>
+                                            <th className="bg-gm-deep border-gm-line border px-3 py-1">x</th>
+                                            {xs.map(x => (
                                                 <th
-                                                    className="border-gm-line border px-3 py-1"
-                                                    style={{ color: TONE_COLOR[TONES[index]!] }}>
-                                                    f<sub>{index + 1}</sub>
+                                                    key={x}
+                                                    className="bg-gm-deep border-gm-line border px-3 py-1 font-normal">
+                                                    {show(x)}
                                                 </th>
-                                                {xs.map(x => (
-                                                    <td
-                                                        key={x}
-                                                        className="text-gm-ink-soft border-gm-line border px-3 py-1 text-end">
-                                                        {show(evaluate(node, { x }))}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ) : null,
-                                    )}
-                                </tbody>
-                            </table>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {nodes.map((node, index) =>
+                                            node ? (
+                                                <tr key={index}>
+                                                    <th
+                                                        className="border-gm-line border px-3 py-1"
+                                                        style={{ color: TONE_COLOR[TONES[index]!] }}>
+                                                        f<sub>{index + 1}</sub>
+                                                    </th>
+                                                    {xs.map(x => (
+                                                        <td
+                                                            key={x}
+                                                            className="text-gm-ink-soft border-gm-line border px-3 py-1 text-end">
+                                                            {show(evaluate(node, { x }))}
+                                                        </td>
+                                                    ))}
+                                                </tr>
+                                            ) : null,
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </section>
                     </div>
                     <aside className="gm-panel h-fit rounded-[1rem] p-4" aria-label={t("calc.title")}>

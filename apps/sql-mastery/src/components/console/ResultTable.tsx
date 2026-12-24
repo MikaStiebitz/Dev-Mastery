@@ -3,6 +3,7 @@
 import type { ResultSet, SqlType } from "@mastery/sql-engine";
 
 import { useI18n } from "~/contexts/LanguageContext";
+import { separator } from "~/lib/separator";
 
 /** Numbers sit on the right like in every spreadsheet, so digits line up. */
 const alignEnd = (type: SqlType | undefined) => type === "integer" || type === "real";
@@ -30,7 +31,7 @@ interface ResultTableProps {
  * never reads as the text "NULL", and a wide result scrolls sideways inside its frame.
  */
 export function ResultTable({ set, className = "" }: ResultTableProps) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const count = set.rows.length;
     const types = columnTypes(set);
 
@@ -74,7 +75,7 @@ export function ResultTable({ set, className = "" }: ResultTableProps) {
             </div>
             <figcaption className="sheet-caption mt-1">
                 {count === 0 ? t("console.noRows") : count === 1 ? t("console.row") : t("console.rows", { count })}
-                {set.truncated ? ` · ${t("console.truncated", { count })}` : ""}
+                {set.truncated ? `${separator(language)}${t("console.truncated", { count })}` : ""}
             </figcaption>
         </figure>
     );

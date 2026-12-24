@@ -110,7 +110,7 @@ export function CourseMap({ isUnlocked }: { isUnlocked: (course: CourseConfig) =
                                         <span className="text-gm-ink-dim text-[11px] font-bold tabular-nums">
                                             {num(index + 1)}
                                         </span>
-                                        <span className="text-gm-ink text-sm leading-snug font-semibold hyphens-auto">
+                                        <span className="text-gm-ink text-sm leading-snug font-semibold break-words">
                                             {pick(level.title)}
                                         </span>
                                         <span className="mt-auto flex h-4 items-center gap-0.5" aria-hidden="true">

@@ -17,6 +17,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { useI18n } from "~/contexts/LanguageContext";
 import { classPath, classroomApi, joinPath, ownClassProgress, rememberClasses } from "~/lib/classroom";
 import { useHydrated, useProgress } from "~/lib/progress";
+import { separator } from "~/lib/separator";
 
 import { PageLayout } from "../layout/PageLayout";
 import { JoinCodeForm } from "./JoinCodeForm";
@@ -37,17 +38,17 @@ export function ClassroomHub() {
     const account = useClassroomAccount();
     const hydrated = useHydrated();
 
-    const lead = !account?.signedIn
-        ? t("classroom.lead.signedOut")
-        : account.role === "teacher"
-          ? t("classroom.lead.teacher")
-          : t("classroom.lead.student");
+    // Signed out, the box with the way in says what classes are.
+    const lead =
+        account?.signedIn && hydrated
+            ? t(account.role === "teacher" ? "classroom.lead.teacher" : "classroom.lead.student")
+            : undefined;
 
     return (
         <PageLayout>
             <section className="container mx-auto px-4 pt-10 pb-24 sm:pt-14">
                 <div className="mx-auto max-w-4xl">
-                    <ClassroomHeading title={t("classroom.title")} lead={account && hydrated ? lead : undefined} />
+                    <ClassroomHeading title={t("classroom.title")} lead={lead} />
                     {!account ? (
                         <ClassroomUnavailable />
                     ) : !hydrated ? (
@@ -114,7 +115,7 @@ function SignedInHub() {
 // ── Teacher ──────────────────────────────────────────────────────────────────
 
 function TeacherHub({ classes }: { classes: TeacherClassSummary[] }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const [creating, setCreating] = useState(false);
 
     return (
@@ -172,11 +173,12 @@ function TeacherHub({ classes }: { classes: TeacherClassSummary[] }) {
                                             </span>
                                             {/* On a phone the other columns fold into one line under the name. */}
                                             <span className="text-gm-ink-dim mt-1 block [font-family:var(--font-code)] text-xs sm:hidden">
-                                                <bdi>{formatCode(item.code)}</bdi> ·{" "}
+                                                <bdi>{formatCode(item.code)}</bdi>
+                                                {separator(language)}
                                                 {item.memberCount === 1
                                                     ? t("classroom.roster.countOne")
-                                                    : t("classroom.roster.count", { count: item.memberCount })}{" "}
-                                                ·{" "}
+                                                    : t("classroom.roster.count", { count: item.memberCount })}
+                                                {separator(language)}
                                                 {item.joinOpen
                                                     ? t("classroom.teacher.open")
                                                     : t("classroom.teacher.closed")}

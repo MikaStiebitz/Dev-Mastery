@@ -66,7 +66,7 @@ export function ErrorDetail({ slug }: { slug: string }) {
                         {text(`finder.cat.${entry.category}` as const)} ·{" "}
                         {entry.kind === "error" ? text("finder.kind.error") : text("finder.kind.silent")}
                     </p>
-                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.9rem,5vw,3.25rem)] leading-[1.02] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                    <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.9rem,5vw,3.25rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                         {pick(prose.title)}
                     </h1>
                     <p className="text-gm-ink-soft mt-4 text-lg leading-relaxed text-pretty">

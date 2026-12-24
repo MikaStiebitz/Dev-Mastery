@@ -73,8 +73,8 @@ export function certificateSvg(text: CertificateText): string {
         line(830, 40, 400, "#56645a", text.forCompleting),
         line(950, 92, 700, "#14231a", text.course),
         line(1040, 40, 400, "#56645a", text.detail),
-        line(1260, 36, 400, "#14231a", `${text.date}   ·   ${text.id}`, "ui-monospace, Menlo, monospace"),
-        line(1320, 30, 400, "#56645a", text.footer, "system-ui, sans-serif"),
+        line(1230, 36, 400, "#14231a", `${text.date}   ·   ${text.id}`, "ui-monospace, Menlo, monospace"),
+        line(1290, 30, 400, "#56645a", text.footer, "system-ui, sans-serif"),
         `</svg>`,
     ].join("");
 }

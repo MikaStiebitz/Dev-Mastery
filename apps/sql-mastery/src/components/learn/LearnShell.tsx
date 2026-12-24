@@ -289,7 +289,7 @@ export function LearnShell({ slug, lede, children }: { slug: ChapterSlug; lede: 
                                     {t("learn.chapterOf", { number: chapterNumber(slug), total: CHAPTER_SLUGS.length })}
                                 </span>
                             </p>
-                            <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.75rem,5.4vw,3rem)] leading-[1.02] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                            <h1 className="font-display text-gm-ink mt-3 text-[clamp(1.75rem,5.4vw,3rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                                 {t(`learn.chapter.${slug}.title`)}
                             </h1>
                             <p className="text-gm-ink-soft mt-5 max-w-[56ch] text-lg leading-relaxed text-pretty sm:text-xl">

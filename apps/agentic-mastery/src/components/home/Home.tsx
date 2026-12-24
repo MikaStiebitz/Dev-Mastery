@@ -4,6 +4,7 @@ import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
+import { textDirection } from "@mastery/i18n/languages";
 import { ArrowRight, Blocks, GitCompareArrows, LibraryBig, PencilLine, Play, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
@@ -19,7 +20,9 @@ import { CourseMap } from "./CourseMap";
 
 /** A static agent session in the hero: what the course is about, in one glance. */
 function SessionPanel() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
+    // The window and its commands run left to right, what is said in it runs like the language
+    const spoken = textDirection(language);
     return (
         <div className="gm-panel overflow-hidden" aria-hidden="true" dir="ltr">
             <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2.5">
@@ -33,23 +36,15 @@ function SessionPanel() {
             <div
                 dir="ltr"
                 className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
-                <p>
-                    <span className="text-gm-grape-hi" dir="auto">
-                        {t("home.session.you")}
-                    </span>
+                <p dir={spoken}>
+                    <span className="text-gm-grape-hi">{t("home.session.you")}</span>
                     <span className="text-gm-ink-dim"> › </span>
-                    <span className="text-gm-ink" dir="auto">
-                        {t("home.session.task")}
-                    </span>
+                    <span className="text-gm-ink">{t("home.session.task")}</span>
                 </p>
-                <p>
-                    <span className="text-gm-cyan" dir="auto">
-                        {t("home.session.agent")}
-                    </span>
+                <p dir={spoken}>
+                    <span className="text-gm-cyan">{t("home.session.agent")}</span>
                     <span className="text-gm-ink-dim"> › </span>
-                    <span className="text-gm-ink-soft" dir="auto">
-                        {t("home.session.plan")}
-                    </span>
+                    <span className="text-gm-ink-soft">{t("home.session.plan")}</span>
                 </p>
                 <p className="border-gm-lime-edge bg-gm-void rounded-lg border-2 px-3 py-2">
                     <span className="text-gm-lime" dir="auto">
@@ -65,8 +60,8 @@ function SessionPanel() {
                     <span className="text-gm-ink-dim"> · </span>
                     <span className="text-gm-ink">git push --force origin main</span>
                 </p>
-                <p className="text-gm-ink-dim">
-                    <span className="text-gm-cyan">▌</span> <span dir="auto">{t("home.session.decide")}</span>
+                <p className="text-gm-ink-dim" dir={spoken}>
+                    <span className="text-gm-cyan">▌</span> {t("home.session.decide")}
                 </p>
             </div>
         </div>

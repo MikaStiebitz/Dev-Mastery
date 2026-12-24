@@ -61,7 +61,7 @@ export function ChallengeView({
                 <div>
                     <h2 className="text-gm-cyan text-sm font-bold">{t("task.title")}</h2>
                     <p className="text-gm-ink-soft mt-2">{pick(level.story)}</p>
-                    <p className="text-gm-ink mt-2 text-lg font-bold">
+                    <p className="text-gm-ink mt-2 text-lg font-bold [overflow-wrap:anywhere]">
                         <RichText text={pick(level.goal)} />
                     </p>
                 </div>

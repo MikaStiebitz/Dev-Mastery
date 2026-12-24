@@ -80,38 +80,42 @@ export function LessonBlocks({ blocks }: { blocks: readonly LessonBlock[] }) {
                         return <SimView key={index} sim={block.sim} />;
                     case "check":
                         return <QuickCheckView key={index} check={block.check} />;
-                    case "table":
+                    case "table": {
+                        // A table headed by formulas is maths and keeps its order, also where it scrolls; one headed by
+                        // words follows the page.
+                        const dir = block.ltr || !block.head.some(isLocalized) ? "ltr" : undefined;
                         return (
-                            <figure key={index} className="overflow-x-auto">
-                                {/* A table headed by formulas is maths and keeps its order; one headed by words follows the page. */}
-                                <table
-                                    dir={block.head.some(isLocalized) ? undefined : "ltr"}
-                                    className="border-gm-line mx-auto border-collapse border-2 text-sm">
-                                    <thead>
-                                        <tr>
-                                            {block.head.map((cell, cellIndex) => (
-                                                <th
-                                                    key={cellIndex}
-                                                    className="bg-gm-deep text-gm-ink border-gm-line border px-3 py-1.5 font-semibold">
-                                                    <RichText text={pick(cell)} />
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {block.rows.map((row, rowIndex) => (
-                                            <tr key={rowIndex}>
-                                                {row.map((cell, cellIndex) => (
-                                                    <td
+                            <figure key={index}>
+                                <div dir={dir} className="overflow-x-auto">
+                                    <table
+                                        dir={dir}
+                                        className="border-gm-line mx-auto border-collapse border-2 text-sm">
+                                        <thead>
+                                            <tr>
+                                                {block.head.map((cell, cellIndex) => (
+                                                    <th
                                                         key={cellIndex}
-                                                        className="text-gm-ink-soft border-gm-line border px-3 py-1.5 text-center">
+                                                        className="bg-gm-deep text-gm-ink border-gm-line border px-2 py-1.5 font-semibold sm:px-3">
                                                         <RichText text={pick(cell)} />
-                                                    </td>
+                                                    </th>
                                                 ))}
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            {block.rows.map((row, rowIndex) => (
+                                                <tr key={rowIndex}>
+                                                    {row.map((cell, cellIndex) => (
+                                                        <td
+                                                            key={cellIndex}
+                                                            className="text-gm-ink-soft border-gm-line border px-2 py-1.5 text-center sm:px-3">
+                                                            <RichText text={pick(cell)} />
+                                                        </td>
+                                                    ))}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                                 {block.caption && (
                                     <figcaption className="text-gm-ink-dim mt-1 text-center text-sm">
                                         <RichText text={pick(block.caption)} />
@@ -119,6 +123,7 @@ export function LessonBlocks({ blocks }: { blocks: readonly LessonBlock[] }) {
                                 )}
                             </figure>
                         );
+                    }
                 }
             })}
         </div>

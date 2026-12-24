@@ -290,7 +290,7 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 return {
                     items: [
                         rect(0, 0, p.P![0], p.P![1], "cyan"),
-                        txt([p.P![0] / 2, -0.6], `a = ${r(a)}`, "ink"),
+                        txt([p.P![0] / 2, -0.85], `a = ${r(a)}`, "ink"),
                         txt([-0.6, p.P![1] / 2], r(b), "ink"),
                     ],
                     readouts: [

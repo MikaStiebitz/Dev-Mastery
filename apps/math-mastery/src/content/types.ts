@@ -169,8 +169,11 @@ export type LessonBlock =
           /** Extra fixed items drawn below the graph. */
           items?: readonly FigureItem[];
       }
-    /** A small table. Cells hold inline math. */
-    | { type: "table"; head: readonly Text[]; rows: readonly (readonly Text[])[]; caption?: Localized };
+    /**
+     * A small table. Cells hold inline math. `ltr`: its columns are the places of a number and keep their
+     * order in every language.
+     */
+    | { type: "table"; head: readonly Text[]; rows: readonly (readonly Text[])[]; caption?: Localized; ltr?: true };
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 

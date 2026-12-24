@@ -8,7 +8,7 @@ import { BridgeSchematic, DividerSchematic, LedSchematic } from "~/components/wi
 import { Readout, Requirements, Slider } from "~/components/widgets/Controls";
 import type { BridgeExercise, BridgeGoal, CircuitExercise, PwmExercise } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
-import { formatNumber } from "~/lib/calc";
+import { formatNumber, formatPercent } from "~/lib/calc";
 import { allOk, circuitChecks, pwmCorrect } from "~/lib/exercises";
 import { bridgeState, divider, E12_VALUES, formatOhms, ledCircuit, pwmAverage, type Bridge } from "~/lib/robotics";
 
@@ -228,7 +228,7 @@ export function PwmView({ exercise, onSolved }: { exercise: PwmExercise; onSolve
                     setChecked(false);
                     setMessage("");
                 }}
-                format={value => `${value} %`}
+                format={value => formatPercent(value, language)}
                 language={language}
                 disabled={solved}
             />
@@ -277,7 +277,7 @@ export function BridgeToggles({ bridge, onToggle, disabled }: { bridge: Bridge; 
                     aria-pressed={bridge[key]}
                     disabled={disabled}
                     onClick={() => onToggle(key)}
-                    className={`focus-visible:outline-gm-cyan flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-[0.8rem] border-2 px-3 py-1.5 text-start text-sm font-bold focus-visible:outline-3 disabled:cursor-not-allowed ${
+                    className={`focus-visible:outline-gm-cyan flex min-h-11 cursor-pointer flex-wrap content-center items-center justify-between gap-x-2 rounded-[0.8rem] border-2 px-3 py-1.5 text-start text-sm font-bold focus-visible:outline-3 disabled:cursor-not-allowed ${
                         bridge[key] ? "border-gm-cyan-edge bg-gm-cyan text-gm-void" : "border-gm-line bg-gm-deep text-gm-ink-soft hover:border-gm-grape-hi"
                     }`}>
                     <span className="min-w-0 break-words">{names[key]}</span>
@@ -289,7 +289,7 @@ export function BridgeToggles({ bridge, onToggle, disabled }: { bridge: Bridge; 
 }
 
 export function BridgeView({ exercise, onSolved }: { exercise: BridgeExercise; onSolved: (mistakes: number) => void }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const [bridge, setBridge] = useState<Bridge>(OFF);
     const [step, setStep] = useState(0);
     const [mistakes, setMistakes] = useState(0);
@@ -336,7 +336,7 @@ export function BridgeView({ exercise, onSolved }: { exercise: BridgeExercise; o
                                   ? "border-gm-cyan text-gm-cyan"
                                   : "border-gm-line text-gm-ink-dim"
                         }`}>
-                        {index + 1}. {t(`bridge.state.${item}`)}
+                        {(index + 1).toLocaleString(language)}. {t(`bridge.state.${item}`)}
                     </li>
                 ))}
             </ol>

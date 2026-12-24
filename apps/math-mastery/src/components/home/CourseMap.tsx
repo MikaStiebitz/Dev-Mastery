@@ -171,12 +171,15 @@ function CourseRow({
                     onClick={onToggle}
                     className="hover:bg-gm-void/40 focus-visible:outline-gm-cyan grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-start transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
                     <span className="min-w-0">
-                        <span className="text-gm-ink flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-semibold">
-                            {pick(course.title)}
+                        <span className="text-gm-ink flex items-center gap-2 text-lg font-semibold">
+                            <span className="min-w-0">{pick(course.title)}</span>
                             {!unlocked && (
-                                <Lock className="text-gm-ink-dim h-4 w-4" aria-label={t("courses.levelLocked")} />
+                                <Lock
+                                    className="text-gm-ink-dim h-4 w-4 shrink-0"
+                                    aria-label={t("courses.levelLocked")}
+                                />
                             )}
-                            {complete && <Check className="text-gm-lime h-5 w-5" aria-hidden="true" />}
+                            {complete && <Check className="text-gm-lime h-5 w-5 shrink-0" aria-hidden="true" />}
                         </span>
                         <span className="text-gm-ink-dim block text-sm">{content ? pick(content.stage) : ""}</span>
                         <ProCourseNote freeLevels={mathApp.proFreeLevels(course.id)} className="mt-1.5" />
@@ -306,7 +309,7 @@ function LevelRow({
                     {pick(level.title)}
                 </span>
                 {summaryText && (
-                    <span className="text-gm-ink-dim line-clamp-2 text-xs">
+                    <span className="text-gm-ink-dim block text-xs">
                         <RichText text={pick(summaryText)} />
                     </span>
                 )}

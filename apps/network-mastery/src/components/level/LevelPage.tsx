@@ -87,7 +87,7 @@ export function LevelPage({ id }: { id: string }) {
                                 {t("level.minutes", { count: estimateMinutes(level) })}
                             </span>
                         </p>
-                        <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.75rem)] leading-[1.05] [text-wrap:balance] break-words hyphens-auto">
+                        <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.75rem)] leading-[1.05] [text-wrap:balance] break-words hyphens-auto [hyphenate-limit-chars:12_4_4]">
                             {pick(level.title)}
                         </h1>
                         <p className="text-gm-ink-soft mt-2 max-w-2xl">

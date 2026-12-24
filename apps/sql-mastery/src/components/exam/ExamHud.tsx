@@ -84,7 +84,9 @@ export const ExamHud = memo(function ExamHud({
     const clock = formatClock(remaining);
 
     return (
-        <div className="border-gm-line bg-gm-void sticky top-(--gm-header-h) z-[calc(var(--z-sticky)_-_1)] border-b-2">
+        <div
+            data-exam-hud
+            className="border-gm-line bg-gm-void sticky top-(--gm-header-h) z-[calc(var(--z-sticky)_-_1)] border-b-2">
             <p className="sr-only" aria-live="assertive">
                 {announcement}
             </p>

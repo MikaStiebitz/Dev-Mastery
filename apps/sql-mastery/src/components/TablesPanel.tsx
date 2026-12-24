@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { getEngine } from "~/lib/engine";
+import { separator } from "~/lib/separator";
 import { isNumericType } from "~/lib/sqlText";
 import { diffTable, ROWID_COLUMN, type TableDiff } from "~/lib/tableDiff";
 
@@ -96,7 +97,7 @@ export function TablesPanel({
     onPickTable,
     onPickColumn,
 }: TablesPanelProps) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const baseId = useId();
     const frameRef = useRef<HTMLDivElement>(null);
     const revealed = useRef("");
@@ -380,7 +381,9 @@ export function TablesPanel({
                 <p className="sheet-caption flex flex-wrap gap-x-3 gap-y-0.5">
                     <span>
                         {view.count === 1 ? t("tables.row") : t("tables.rows", { count: view.count })}
-                        {view.count > shown && shown > 0 ? ` · ${t("tables.more", { count: view.count - shown })}` : ""}
+                        {view.count > shown && shown > 0
+                            ? `${separator(language)}${t("tables.more", { count: view.count - shown })}`
+                            : ""}
                     </span>
                     {changed && diff && (
                         <>

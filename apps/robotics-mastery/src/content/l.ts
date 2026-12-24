@@ -14,7 +14,7 @@ export const value = (en: string, de: string): Localized => ({ en, de, es: de, "
  */
 export const percentage = (text: string): Localized => {
     const joined = text.replace(/ %/g, "%");
-    return { ...same(text), "pt-BR": joined, fa: joined, tr: text.replace(/(\d+) %/g, "%$1") };
+    return { ...same(text), "pt-BR": joined, fa: joined, tr: text.replace(/(\d+(?:,\d+)?) %/g, "%$1") };
 };
 
 export { l, same };

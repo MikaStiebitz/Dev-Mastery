@@ -279,7 +279,7 @@
   "directory.caution.text": "Leia o que um servidor, uma skill ou um plugin instala antes de adicioná-lo, comece pelo menor escopo e use o token mais restrito.",
   "directory.caution.link": "O curso “A caixa de ferramentas do agente” mostra como.",
   "directory.filters": "Filtros",
-  "directory.search": "Buscar por nome, fornecedor ou uso",
+  "directory.search": "Nome, fornecedor ou uso",
   "directory.topOnly": "Só os mais usados",
   "directory.kindLabel": "Tipo",
   "directory.topicLabel": "Tema",

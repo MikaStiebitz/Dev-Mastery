@@ -170,8 +170,10 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                 <tr key={task.id} className="border-gm-line border-t">
                                     <td className="text-gm-ink py-2">{pick(task.title)}</td>
                                     <td className="text-gm-ink-soft py-2 text-end tabular-nums">
-                                        {Math.round(taskScore(task, grades[task.id])).toLocaleString(language)} /{" "}
-                                        {task.points.toLocaleString(language)}
+                                        <bdi dir="ltr">
+                                            {Math.round(taskScore(task, grades[task.id])).toLocaleString(language)} /{" "}
+                                            {task.points.toLocaleString(language)}
+                                        </bdi>
                                     </td>
                                 </tr>
                             ))}

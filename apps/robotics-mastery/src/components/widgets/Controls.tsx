@@ -4,6 +4,7 @@ import { hasRightToLeft } from "@mastery/i18n/bidi";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useId } from "react";
 
+import { GluedUnits } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import { formatNumber } from "~/lib/calc";
 
@@ -110,7 +111,9 @@ export function Requirements({
                             {item.ok === false && <X className="h-3 w-3" strokeWidth={3.5} />}
                         </span>
                         <span className="min-w-0">
-                            <span className="text-gm-ink">{item.label}</span>
+                            <span className="text-gm-ink">
+                                <GluedUnits text={item.label} />
+                            </span>
                             {item.detail && (
                                 <span className="text-gm-ink-dim block text-xs tabular-nums">{item.detail}</span>
                             )}

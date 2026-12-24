@@ -98,7 +98,8 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
             kind: "score",
             path: `~/certificates/${card.courseId}.md`,
             scoreLabel: t("share.card.exam"),
-            score: `${number(card.examPercent, language)}%`,
+            // 92% in English and Spanish, %92 in Turkish, ۹۲٪ in Persian
+            score: (card.examPercent / 100).toLocaleString(language, { style: "percent" }).replace(/\s/g, ""),
             best: null,
         },
     };

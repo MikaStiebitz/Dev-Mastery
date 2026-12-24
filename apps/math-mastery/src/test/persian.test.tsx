@@ -8,12 +8,12 @@ import { SimView } from "~/components/lesson/Interactive";
 import { LessonBlocks } from "~/components/lesson/LessonView";
 import { CalculatorPad } from "~/components/math/Calculator";
 import { Plane } from "~/components/math/Plane";
-import { renderTex } from "~/components/math/Tex";
+import { formulasOf, renderTex } from "~/components/math/Tex";
 import { PlotterPage } from "~/components/plotter/PlotterPage";
 import { RichText } from "~/components/RichText";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { LanguageProvider, useI18n, type Translate } from "~/contexts/LanguageContext";
-import type { GraphTask, Localized, NumberTask, PointsTask } from "~/content/types";
+import type { GraphTask, Localized, NumberTask, PointsTask, SetTask } from "~/content/types";
 import type { Language } from "~/lib/languages";
 import { certificateSvg, fittingSize } from "~/lib/certificate";
 import { progressStore } from "~/lib/progress";
@@ -150,6 +150,30 @@ describe("a page in Persian", () => {
         expect(container.querySelector(".katex")).not.toBeNull();
         expect(container.querySelector("strong")?.textContent).toBe("\u20663 + x\u2069");
     });
+
+    it("takes a Persian semicolon between two solutions, and writes one that keeps the line left to right", async () => {
+        const task: SetTask = { id: "s", kind: "set", prompt: text("حل کن."), explain: text("خوب."), answer: [-1, 3] };
+        await renderIn("fa", <TaskCard task={task} number={1} count={1} onDone={() => {}} />);
+        const field = screen.getByRole("textbox");
+        fireEvent.change(field, { target: { value: "-۱؛ ۳" } });
+        expect(field).toHaveValue("-۱; ۳");
+        fireEvent.keyDown(field, { key: "Enter" });
+        expect(screen.getByText(t("task.right"))).toBeInTheDocument();
+    });
+});
+
+describe("a line with a formula", () => {
+    it("never begins with the punctuation behind the formula", async () => {
+        const { container } = await renderIn("hi", <RichText text="तब $x = 5$। और $x$ बड़ा है" />);
+        // The word joiner stands in front of the danda, and not in front of a space.
+        expect(container.textContent?.match(/\u2060./g)).toEqual(["\u2060।"]);
+    });
+
+    it("takes a wide one apart at its gaps, but not the rows of an environment", () => {
+        expect(formulasOf("a = b \\qquad c = d\\quad e")).toEqual(["a = b", "c = d", "e"]);
+        const rows = "\\begin{gathered} a \\quad b \\\\ c \\end{gathered}";
+        expect(formulasOf(rows)).toEqual([rows]);
+    });
 });
 
 describe("numbers on the page", () => {
@@ -235,6 +259,9 @@ describe("the search of the formula collection", () => {
         fireEvent.change(search, { target: { value: "PYTHAGORAS" } });
         expect(search).toHaveAttribute("dir", "auto");
         expect(document.querySelectorAll("article").length).toBeGreaterThan(0);
+        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+        fireEvent.change(search, { target: { value: "zzz" } });
+        expect(screen.getByRole("status")).toHaveTextContent("Nichts gefunden.");
     });
 });
 

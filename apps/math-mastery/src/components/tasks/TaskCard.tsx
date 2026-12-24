@@ -158,7 +158,7 @@ export function TaskCard({
                 {grade && !grade.correct && !solved && (
                     <div className="border-gm-coral-edge bg-gm-coral/10 flex flex-col gap-2 rounded-[0.85rem] border-2 p-4">
                         <p className="text-gm-coral flex items-center gap-2 font-bold">
-                            <X className="h-4 w-4" aria-hidden="true" />
+                            <X className="h-4 w-4 shrink-0" aria-hidden="true" />
                             {grade.reason === "parse" || grade.reason === "parse-at"
                                 ? t("task.unreadable")
                                 : grade.reason && FORMAT_REASONS.has(grade.reason)
@@ -179,9 +179,9 @@ export function TaskCard({
                         <p
                             className={`${revealed ? "text-gm-gold" : "text-gm-lime"} flex items-center gap-2 font-bold`}>
                             {revealed ? (
-                                <Eye className="h-4 w-4" aria-hidden="true" />
+                                <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
                             ) : (
-                                <Check className="h-4 w-4" aria-hidden="true" />
+                                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                             )}
                             {revealed ? t("task.revealed") : t("task.right")}
                         </p>

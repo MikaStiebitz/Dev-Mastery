@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { useId, useMemo, useRef, type PointerEvent, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -103,9 +104,17 @@ type Box = readonly [number, number, number, number];
 
 const overlap = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-/** The room a letter takes: of a curve's name on a phone, where it is largest, and of a point's name. */
+/** The room a letter takes on a phone, where it is largest: of a curve's name and of a point's name. */
 const CURVE_LETTER = { width: 13.5, height: 26 };
-const POINT_LETTER = { width: 9.5, height: 20 };
+const POINT_LETTER = { width: 11, height: 23 };
+/** The same for a sign of an axis number. */
+const TICK_LETTER = 11;
+
+/** Where a centred text has to stand so that the edge of the picture cuts nothing off. */
+function inside(x: number, text: string, letter: number): number {
+    const half = (withoutMarks(text).length * letter) / 2 + 3;
+    return Math.min(Math.max(x, half), WIDTH - half);
+}
 
 export interface CurveLabel {
     /** Which item it names. */
@@ -371,9 +380,15 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
         }
         case "text": {
             const [px, py] = toPx(...item.at);
+            const text = written(item.text);
             return (
-                <text x={px} y={py} textAnchor="middle" className="plane-label" fill={color}>
-                    {written(item.text)}
+                <text
+                    x={inside(px, text, POINT_LETTER.width)}
+                    y={py}
+                    textAnchor="middle"
+                    className="plane-label"
+                    fill={color}>
+                    {text}
                 </text>
             );
         }
@@ -466,6 +481,8 @@ export function Plane({
     const [originX, originY] = toPx(0, 0);
     const axisX = Math.min(Math.max(originY, 0), height);
     const axisY = Math.min(Math.max(originX, 0), width);
+    /** The numbers of the y axis stand on its left, unless the edge of the picture would cut them. */
+    const tickRoom = 8 + TICK_LETTER * Math.max(0, ...ticks.y.map(value => niceNumber(value, language).length));
 
     const pick = (event: PointerEvent<SVGSVGElement>) => {
         if (!onPick || !svgRef.current) return;
@@ -531,15 +548,16 @@ export function Plane({
                     </text>
                     {ticks.x.map(value => {
                         const [px] = toPx(value, 0);
+                        const number = niceNumber(value, language);
                         return (
                             <g key={`tx${value}`}>
                                 <line x1={px} x2={px} y1={axisX - 4} y2={axisX + 4} stroke="var(--color-gm-ink-dim)" />
                                 <text
-                                    x={px}
+                                    x={inside(px, number, TICK_LETTER)}
                                     y={Math.min(axisX + 18, height - 4)}
                                     textAnchor="middle"
                                     className="plane-tick">
-                                    {niceNumber(value, language)}
+                                    {number}
                                 </text>
                             </g>
                         );
@@ -550,9 +568,9 @@ export function Plane({
                             <g key={`ty${value}`}>
                                 <line x1={axisY - 4} x2={axisY + 4} y1={py} y2={py} stroke="var(--color-gm-ink-dim)" />
                                 <text
-                                    x={axisY > 30 ? axisY - 8 : axisY + 8}
-                                    y={py + 4}
-                                    textAnchor={axisY > 30 ? "end" : "start"}
+                                    x={axisY > tickRoom ? axisY - 8 : axisY + 8}
+                                    y={Math.min(py + 5, height - 4)}
+                                    textAnchor={axisY > tickRoom ? "end" : "start"}
                                     className="plane-tick">
                                     {niceNumber(value, language)}
                                 </text>

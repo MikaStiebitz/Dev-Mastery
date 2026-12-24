@@ -1,6 +1,7 @@
 "use client";
 
-import { isolate } from "@mastery/i18n/bidi";
+import { hasRightToLeft, isolate } from "@mastery/i18n/bidi";
+import { isRightToLeft } from "@mastery/i18n/languages";
 import { Button } from "@mastery/ui/button";
 import {
     ArrowUpToLine,
@@ -31,6 +32,7 @@ import {
 import { ExplainErrorLink } from "~/components/errors/ExplainErrorLink";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
 import type { SqlOptionType } from "~/lib/completion";
+import { separator } from "~/lib/separator";
 
 import { ResultTable } from "./ResultTable";
 import { ShortcutsHint } from "./ShortcutsHint";
@@ -91,7 +93,7 @@ function summarize(
     for (const entry of group.entries) {
         const outcome = entry.outcome;
         if (outcome?.ok) {
-            parts.push(outcomeStatus(outcome, t));
+            parts.push(outcomeStatus(outcome, t, language));
         } else if (outcome) {
             tone = "error";
             parts.push(
@@ -106,7 +108,7 @@ function summarize(
             parts.push(entry.feedback.title);
         }
     }
-    return { text: parts.join(" · "), tone };
+    return { text: parts.join(separator(language)), tone };
 }
 
 /** What was run, as code: a few lines, the rest one click away in the editor. */
@@ -119,7 +121,11 @@ function RanSql({ text }: { text: string }) {
 }
 
 /** What a statement did, in one status line like a database tool's: rows or changes, and the time. */
-function outcomeStatus(outcome: Extract<ConsoleEntry["outcome"], { ok: true }>, t: Translate): string {
+function outcomeStatus(
+    outcome: Extract<ConsoleEntry["outcome"], { ok: true }>,
+    t: Translate,
+    language: string,
+): string {
     const counts =
         outcome.results.length > 0
             ? outcome.results.map(set => {
@@ -137,7 +143,7 @@ function outcomeStatus(outcome: Extract<ConsoleEntry["outcome"], { ok: true }>, 
                         ? t("console.changed", { count: outcome.changes })
                         : t("console.done"),
               ];
-    return [...counts, t("console.time", { ms: Math.max(0, Math.round(outcome.ms)) })].join(" · ");
+    return [...counts, t("console.time", { ms: Math.max(0, Math.round(outcome.ms)) })].join(separator(language));
 }
 
 /** The words of an entry: notices, the status line, the error, the grader's verdict. */
@@ -150,6 +156,8 @@ function EntryStatus({ entry }: { entry: ConsoleEntry }) {
             {entry.lines?.map((line, index) => (
                 <p
                     key={index}
+                    // A sentence may begin with a keyword ("LIKE: …"); its direction is the page's all the same.
+                    dir={isRightToLeft(language) && hasRightToLeft(line) ? "rtl" : undefined}
                     className={`py-0.5 [font-family:var(--font-code)] text-[13px] leading-[1.6] break-words whitespace-pre-wrap ${
                         entry.tone === "error"
                             ? "text-gm-coral"
@@ -164,7 +172,7 @@ function EntryStatus({ entry }: { entry: ConsoleEntry }) {
             {outcome?.ok && (
                 <p className="text-gm-ink-soft flex items-center gap-1.5 py-0.5 [font-family:var(--font-code)] text-[13px]">
                     <CheckCircle2 className="text-gm-lime h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {outcomeStatus(outcome, t)}
+                    {outcomeStatus(outcome, t, language)}
                 </p>
             )}
 
@@ -194,7 +202,9 @@ function EntryStatus({ entry }: { entry: ConsoleEntry }) {
                     )}
                     <p>
                         <span className="font-semibold">{entry.feedback.title}</span>
-                        {entry.feedback.detail && <span className="text-gm-ink-soft"> {entry.feedback.detail}</span>}
+                        {entry.feedback.detail && (
+                            <span className="text-gm-ink-soft whitespace-pre-line"> {entry.feedback.detail}</span>
+                        )}
                     </p>
                 </div>
             )}

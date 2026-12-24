@@ -35,7 +35,7 @@ export function AnswerField({
     const border = state === "right" ? "!border-gm-lime-edge" : state === "wrong" ? "!border-gm-coral" : "";
     return (
         <div className={`grid content-start gap-1 ${wide ? "sm:col-span-2" : ""}`}>
-            <label htmlFor={id} className="text-gm-ink-soft text-sm font-semibold">
+            <label htmlFor={id} className="text-gm-ink-soft text-sm font-semibold [overflow-wrap:anywhere]">
                 <RichText text={label} />
             </label>
             <div dir="ltr" className="relative">

@@ -18,7 +18,7 @@ export const NULLS: CheatEntry[] = [
         },
         example: "SELECT name, email\nFROM customers\nWHERE email IS NULL;",
         related: ["null-logic", "coalesce", "is-distinct"],
-        terms: ["null", "leer", "empty", "missing", "fehlt", "nicht ausgefüllt"],
+        terms: ["null", "leer", "empty", "missing", "fehlt", "nicht ausgefüllt", "nulo", "تهی"],
     },
     {
         id: "null-logic",
@@ -42,7 +42,16 @@ export const NULLS: CheatEntry[] = [
             "SELECT NULL = NULL AS equal,\n       NULL IS NULL AS is_null,\n       1 + NULL AS plus,\n       1 OR NULL AS or_true,\n       0 AND NULL AS and_false;",
         visual: { kind: "nullLogic" },
         related: ["is-null", "coalesce", "count"],
-        terms: ["three valued", "dreiwertig", "unknown", "unbekannt", "logik", "truth table", "wahrheitstabelle"],
+        terms: [
+            "three valued",
+            "dreiwertig",
+            "unknown",
+            "unbekannt",
+            "logik",
+            "truth table",
+            "wahrheitstabelle",
+            "nulo",
+        ],
     },
     {
         id: "coalesce",

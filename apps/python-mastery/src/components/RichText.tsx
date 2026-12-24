@@ -4,9 +4,9 @@ import { isolateRuns } from "@mastery/i18n/bidi";
 import { rightToLeftComment } from "~/lib/comment";
 
 /**
- * Level text: paragraphs separated by a blank line, `inline code`, **bold**, "- " bullet lists and
- * fenced ```python blocks. Code shows as a chip (or a block) in the editor's type, so what the text
- * says looks like what you will type. No HTML is ever taken from the text.
+ * Level text: paragraphs separated by a blank line, `inline code`, **bold**, *emphasis*, "- " bullet
+ * lists and fenced ```python blocks. Code shows as a chip (or a block) in the editor's type, so what
+ * the text says looks like what you will type. No HTML is ever taken from the text.
  */
 
 type Block = { kind: "paragraph"; text: string } | { kind: "list"; items: string[] } | { kind: "code"; code: string };
@@ -52,7 +52,7 @@ export function parseBlocks(text: string): Block[] {
 export function Inline({ text }: { text: string }) {
     return (
         <>
-            {text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, index) => {
+            {text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^\s*`][^*`]*\*)/g).map((part, index) => {
                 if (part.length > 1 && part.startsWith("`") && part.endsWith("`")) {
                     return (
                         <code
@@ -65,8 +65,16 @@ export function Inline({ text }: { text: string }) {
                 if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
                     return (
                         <strong key={index} className="text-gm-ink font-semibold">
-                            {part.slice(2, -2)}
+                            <Inline text={part.slice(2, -2)} />
                         </strong>
+                    );
+                }
+                if (index % 2 === 1) {
+                    // Persian letters are not slanted: there the colour alone marks the word.
+                    return (
+                        <em key={index} className="text-gm-ink rtl:not-italic">
+                            {part.slice(1, -1)}
+                        </em>
                     );
                 }
                 return <Fragment key={index}>{part}</Fragment>;

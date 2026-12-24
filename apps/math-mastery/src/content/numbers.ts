@@ -49,6 +49,7 @@ export const NUMBERS: readonly Level[] = [
             },
             {
                 type: "table",
+                ltr: true,
                 head: [
                     L("Ten thousands", "Zehntausender"),
                     L("Thousands", "Tausender"),

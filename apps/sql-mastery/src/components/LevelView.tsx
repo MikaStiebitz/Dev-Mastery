@@ -61,6 +61,7 @@ import {
     type Stars,
 } from "~/lib/progress";
 import { startModel } from "~/lib/queryBuilder";
+import { separator } from "~/lib/separator";
 import { coinsEarned } from "~/lib/shop";
 import { expandTemplate, getToolbox, insertSnippet, toolStates, type Tool } from "~/lib/toolbox";
 
@@ -80,7 +81,7 @@ import { ToolboxStrip } from "./toolbox/ToolboxStrip";
 type Panel = "task" | "tables";
 
 function LevelContent({ entry }: { entry: LevelEntry }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useProgress();
     const { level, course } = entry;
     const record = progress.levels[level.id];
@@ -292,7 +293,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                                 t("shop.earned.level", { coins: reward.coins }),
                             ]
                                 .filter(Boolean)
-                                .join(" · ")}
+                                .join(separator(language))}
                         </p>
                     )}
                 </div>
@@ -373,7 +374,7 @@ function LevelContent({ entry }: { entry: LevelEntry }) {
                             <span className="truncate">{t("level.tab.tables")}</span>
                             {sql.schema.length > 0 && (
                                 <span className="type-tag" aria-hidden="true">
-                                    {sql.schema.length}
+                                    {sql.schema.length.toLocaleString(language)}
                                 </span>
                             )}
                         </button>
@@ -653,7 +654,7 @@ function StepLink({ href, label, title, icon }: { href?: string; label: string; 
 }
 
 export function LevelView({ levelId }: { levelId: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const hydrated = useHydrated();
     const progress = useProgress();
     const entry = findLevel(levelId);
@@ -676,8 +677,11 @@ export function LevelView({ levelId }: { levelId: string }) {
                         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                             <span className="level-code">{levelCode(entry)}</span>
                             <span className="text-gm-ink-dim [font-family:var(--font-code)] text-xs sm:text-sm">
-                                {pick(entry.course.title)} · {t("level.number", { number: entry.number })} ·{" "}
-                                {pick(entry.stage.title)}
+                                {[
+                                    pick(entry.course.title),
+                                    t("level.number", { number: entry.number }),
+                                    pick(entry.stage.title),
+                                ].join(separator(language))}
                             </span>
                         </p>
                         <h1 className="font-display text-gm-ink mt-2 text-2xl leading-[1.05] [text-wrap:balance] [overflow-wrap:anywhere] sm:text-3xl sm:[overflow-wrap:normal]">

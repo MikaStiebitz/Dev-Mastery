@@ -36,7 +36,8 @@ export function ExamIndex() {
                             <li key={course.id} className="grid gap-4">
                                 <div className="gm-panel flex flex-wrap items-center gap-4 p-4 sm:p-5">
                                     <GraduationCap className="text-gm-cyan h-8 w-8 shrink-0" aria-hidden="true" />
-                                    <div className="min-w-0 flex-1">
+                                    {/* The basis lets the button wrap below on a phone, instead of squeezing the title. */}
+                                    <div className="min-w-0 flex-1 basis-48">
                                         <h2 className="font-display text-gm-ink text-lg break-words hyphens-auto">{localize(course.title, language)}</h2>
                                         <p className="text-gm-ink-dim text-sm">
                                             {result
@@ -57,7 +58,7 @@ export function ExamIndex() {
                                         </Link>
                                     ) : (
                                         <p className="text-gm-ink-dim flex items-center gap-2 text-sm">
-                                            <Lock className="h-4 w-4" aria-hidden="true" />
+                                            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
                                             {t("exam.lockedCourse")}
                                         </p>
                                     )}

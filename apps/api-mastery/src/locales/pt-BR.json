@@ -32,7 +32,7 @@
   "home.titleAccent": "Entenda cada resposta.",
   "home.subtitle": "Três cursos, do seu primeiro GET até webhooks e GraphQL. Você envia requisições realistas a um servidor de treino que vive no seu navegador. Sem cadastro, sem rede.",
   "home.demoNote": "Nada sai do seu navegador.",
-  "home.start": "Enviar sua primeira requisição",
+  "home.start": "Enviar a primeira requisição",
   "home.continue": "Continuar",
   "home.upNext": "A seguir: {level}",
   "home.stat.levels": "Níveis",

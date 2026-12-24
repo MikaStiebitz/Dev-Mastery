@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findLevel, levelCode, levelPath } from "~/content";
 import { classOverview, difficulty, formatDuration, levelStats, type LevelStats } from "~/lib/classStats";
+import { separator } from "~/lib/separator";
 
 type Order = "plan" | "hardest" | "least";
 
@@ -238,7 +239,9 @@ function StatsRow({
                 {due ? (
                     <span className={late && stats.overdue > 0 ? "text-gm-coral" : "text-gm-ink-soft"}>
                         {new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" }).format(due)}
-                        {late && stats.overdue > 0 && ` · ${t("classTeach.stats.overdue", { count: stats.overdue })}`}
+                        {late &&
+                            stats.overdue > 0 &&
+                            `${separator(language)}${t("classTeach.stats.overdue", { count: stats.overdue })}`}
                     </span>
                 ) : (
                     dash

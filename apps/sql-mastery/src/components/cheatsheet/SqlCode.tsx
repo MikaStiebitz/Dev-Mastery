@@ -32,10 +32,11 @@ function Hole({ name }: { name: string }) {
     const { hole } = useCheatText();
     // A word of a comment, nothing to fill in
     if (name.startsWith("note.")) return hole(name);
+    // <bdi>: two Persian words with only "=" between them would swap places
     return (
-        <span className="border-gm-ink-dim/70 text-gm-ink-soft rounded-[4px] border border-dashed px-1 font-sans text-[0.92em] italic">
+        <bdi className="border-gm-ink-dim/70 text-gm-ink-soft rounded-[4px] border border-dashed px-1 font-sans text-[0.92em] italic">
             {hole(name)}
-        </span>
+        </bdi>
     );
 }
 

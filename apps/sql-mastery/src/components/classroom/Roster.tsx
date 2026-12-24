@@ -1,6 +1,7 @@
 "use client";
 
 import type { ApiFailure, MemberProgress, TeacherClassDetail } from "@mastery/account";
+import { isolate } from "@mastery/i18n/bidi";
 import { RotateCw, UserMinus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
@@ -175,8 +176,11 @@ export function Roster({
                                             className="group/row border-gm-rule border-b last:border-b-0">
                                             <th
                                                 scope="row"
-                                                className="bg-gm-night group-hover/row:bg-gm-deep border-gm-line sticky start-0 z-[1] max-w-[11rem] truncate border-e-2 px-3 py-2.5 text-start font-sans text-sm font-semibold">
-                                                {member.username}
+                                                className="bg-gm-night group-hover/row:bg-gm-deep border-gm-line sticky start-0 z-[1] max-w-[11rem] border-e-2 px-3 py-2.5 text-start font-sans text-sm font-semibold">
+                                                {/* Cut off at its end, not at its beginning, on a page from right to left */}
+                                                <span dir="ltr" className="block truncate rtl:text-end">
+                                                    {member.username}
+                                                </span>
                                             </th>
                                             <td className="px-3 py-2.5 text-end">
                                                 <span
@@ -248,7 +252,7 @@ export function Roster({
                                                             {record
                                                                 ? record.stars
                                                                 : attempt
-                                                                  ? `${attempt.tries}×`
+                                                                  ? isolate(`${attempt.tries}×`, language)
                                                                   : "·"}
                                                         </span>
                                                         <span className="sr-only">

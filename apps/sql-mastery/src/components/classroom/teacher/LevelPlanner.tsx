@@ -505,14 +505,15 @@ function PlanItem({
                     <GripVertical className="h-4 w-4" aria-hidden="true" />
                 </IconButton>
                 <span
-                    className="text-gm-ink-dim w-7 shrink-0 text-end [font-family:var(--font-code)] text-xs tabular-nums"
+                    className="text-gm-ink-dim w-7 shrink-0 text-end [font-family:var(--font-code)] text-xs tabular-nums max-sm:hidden"
                     aria-hidden="true">
                     {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1">
-                    <span className="flex min-w-0 items-baseline gap-2">
+                    {/* On a phone a line of its own: beside the code only a few letters would fit. */}
+                    <span className="flex min-w-0 items-start gap-1 max-sm:flex-col sm:items-baseline sm:gap-2">
                         {entry && <span className="level-code shrink-0">{levelCode(entry)}</span>}
-                        <span className="text-gm-ink truncate text-sm font-semibold" title={name}>
+                        <span className="text-gm-ink text-sm font-semibold sm:truncate" title={name}>
                             {name}
                         </span>
                     </span>

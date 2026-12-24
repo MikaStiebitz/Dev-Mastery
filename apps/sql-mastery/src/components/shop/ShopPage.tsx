@@ -8,6 +8,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { summary, useHydrated } from "~/lib/progress";
 import { ShareProgressButton } from "~/components/share/ShareButtons";
 import { getRankStatus, RANKS } from "~/lib/ranks";
+import { separator } from "~/lib/separator";
 import {
     COINS_PER_LEVEL,
     COINS_THREE_STAR_BONUS,
@@ -142,7 +143,8 @@ export function ShopPage() {
                                     />
                                 </div>
                                 <p className="text-gm-ink-dim mt-2 text-xs">
-                                    <bdi dir={textDirection(language)}>{number(xp)} XP</bdi> ·{" "}
+                                    <bdi dir={textDirection(language)}>{number(xp)} XP</bdi>
+                                    {separator(language)}
                                     {hydrated && status.next
                                         ? t("shop.rank.next", {
                                               xp: status.xpToNext,

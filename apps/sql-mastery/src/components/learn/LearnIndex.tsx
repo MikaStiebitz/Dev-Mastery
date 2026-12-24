@@ -37,7 +37,7 @@ export function LearnIndex() {
                                 <BookOpen className="h-4 w-4" aria-hidden="true" />
                                 <span className="[font-family:var(--font-code)]">{t("learn.tab")}</span>
                             </p>
-                            <h1 className="font-display text-gm-ink mt-4 text-[clamp(2.1rem,6vw,4.25rem)] leading-[0.98] tracking-[0.01em] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                            <h1 className="font-display text-gm-ink mt-4 text-[clamp(2.1rem,6vw,4.25rem)] leading-[1.1] tracking-[0.01em] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                                 {t("learn.index.title")}
                             </h1>
                             <p className="text-gm-ink-soft mt-6 text-lg leading-relaxed text-pretty sm:text-xl">
