@@ -40,7 +40,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                 type: "note",
                 tone: "tip",
                 text: L(
-                    "The axes split the plane into four **quadrants**, counted counter-clockwise from the top right: in quadrant II, $x < 0$ and $y > 0$.",
+                    "The axes split the plane into four **quadrants**, counted anticlockwise from the top right: in quadrant II, $x < 0$ and $y > 0$.",
                     "Die Achsen teilen die Ebene in vier **Quadranten**, gegen den Uhrzeigersinn ab rechts oben gezählt: Im II. Quadranten ist $x < 0$ und $y > 0$.",
                 ),
             },
@@ -374,7 +374,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "A parallelogram can be cut and rearranged into a rectangle. Its area is base $g$ times height $h$: $A = g \\cdot h$. A triangle is half a parallelogram. The height always stands **perpendicular** on the base.",
+                    "A parallelogram can be cut and rearranged into a rectangle. Its area is base $g$ times height $h$: $A = g \\cdot h$. A triangle is half a parallelogram. The height is always **perpendicular** to the base.",
                     "Ein Parallelogramm lässt sich zu einem Rechteck umlegen. Sein Flächeninhalt ist Grundseite $g$ mal Höhe $h$: $A = g \\cdot h$. Ein Dreieck ist ein halbes Parallelogramm. Die Höhe steht immer **senkrecht** auf der Grundseite.",
                 ),
             },
@@ -717,7 +717,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                     [L("translate by (a|b)", "um (a|b) verschieben"), "$(x \\mid y) \\to (x + a \\mid y + b)$"],
                     [L("rotate 180° about O", "um 180° um O drehen"), "$(x \\mid y) \\to (-x \\mid -y)$"],
                     [
-                        L("rotate 90° counter-clockwise about O", "um 90° gegen den Uhrzeigersinn um O drehen"),
+                        L("rotate 90° anticlockwise about O", "um 90° gegen den Uhrzeigersinn um O drehen"),
                         "$(x \\mid y) \\to (-y \\mid x)$",
                     ],
                 ],
@@ -823,7 +823,7 @@ export const GEOMETRY_BASICS: readonly Level[] = [
                     kind: "number",
                     prompt: quarter
                         ? L(
-                              m`Rotate $P(${p[0]} \\mid ${p[1]})$ by 90° counter-clockwise about the origin. Where does it land?`,
+                              m`Rotate $P(${p[0]} \\mid ${p[1]})$ by 90° anticlockwise about the origin. Where does it land?`,
                               m`Drehe $P(${p[0]} \\mid ${p[1]})$ um 90° gegen den Uhrzeigersinn um den Ursprung. Wo landet er?`,
                           )
                         : L(

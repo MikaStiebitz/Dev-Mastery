@@ -198,7 +198,7 @@
   "account:proPrice": "Tek seferlik {price}",
   "account:proPriceUntil": "{date} tarihine kadar lansman fiyatı, sonra {price}.",
   "account:proPriceLater": "Şimdilik lansman fiyatı, sonra {price}.",
-  "account:inclVat": "KDV dahil",
+  "account:inclVat": "KDV dâhil",
   "account:earlyBird": "Lansman fiyatı",
   "account:oneTime": "tek seferlik, abonelik yok",
   "account:signInToBuy": "Satın almak için giriş yap",

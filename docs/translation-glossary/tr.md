@@ -21,6 +21,10 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 11. **Calm praise.** “Correct!” → Doğru! ✗ Harikasın!!! No added “!” or emoji.
 12. **Short, verb last, no spare pronouns.** “Your query returns 3 rows.” → Sorgun 3 satır döndürüyor. ✗ Senin sorgun 3
     satırları geri dönüyor.
+13. **Circumflex as in the TDK**: dâhil, dâhilî, hâlâ, hâl, kâğıt, zekâ, resmî, hikâye. ✗ dahil. But resmi = “the picture”.
+14. **-me/-ma reads as an order.** “Retrying unchanged is no use” → Aynı isteği yeniden göndermek işe yaramaz. ✗ Yeniden
+    deneme.
+15. **Never two numbers or formulas with only a comma between them**; ranges: 2 ila 2,5 V, 1 ile 10 arası.
 
 <!-- prettier-ignore-start -->
 
@@ -58,15 +62,18 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |Solved, Done|Çözüldü, Tamamlandı|button: Tamam|
 |Correct, Wrong|Doğru, Yanlış||
 |your answer|cevabın|server: yanıt|
+|Select all that apply.|Uygun olanların hepsini seç.||
 |quiz|quiz|quiz'i|
 |score, points|skor, puan||
 |coins|coin|not GM's “puan”|
 |star, badge|yıldız, rozet||
+|to earn, to collect stars|yıldız kazanmak, toplamak||
 |streak|seri|not in GM|
 |achievement|başarım||
 |rank|rütbe|place: sıra|
 |leaderboard|lider tablosu||
 |certificate|sertifika||
+|Certified: X, capstone|Sertifikalı: X, bitirme görevi||
 |cheat sheet|kopya kâğıdı|with â|
 |shop|mağaza||
 |theme, skin|tema, görünüm||
@@ -83,8 +90,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |class code|sınıf kodu||
 |supporter|destekçi||
 |Imprint|Yasal bilgiler||
-|button, tab|düğme, sekme|not buton|
-|slider, footer|kaydırıcı, sayfa altı||
+|button, tab|düğme, sekme|not buton; the electronic part: buton|
+|slider, footer|kaydırıcı, sayfa altı|in CSS lessons: header, footer|
 |lab|laboratuvar||
 |Tip (box)|Püf noktası|İpucu is the hint|
 |deadline|son tarih||
@@ -114,6 +121,12 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |compiler, syntax|derleyici, söz dizimi|
 |keyword, condition|anahtar kelime, koşul|
 |() [] {} <>|parantez; köşeli, süslü, açılı|
+|built-in, read-only|yerleşik, salt okunur|
+|side effect, fallback, placeholder|yan etki, yedek değer, yer tutucu|
+|convention|konvansiyon; axes in robotics: kabul|
+|test suite, hardcoded|test paketi, koda gömülü|
+|log|log, no apostrophe: logu, loglar|
+|spreadsheet|elektronik tablo|
 |branch, commit, merge, diff, repository|English, not GM's “dal”, “depo”|
 
 ## SQL
@@ -143,6 +156,13 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |one to many, many to many|bire çok, çoka çok|
 |crow's foot|kaz ayağı|
 |query builder|sorgu oluşturucu|
+|alias, constraint|takma ad, kısıt (constraint)|
+|unique, composite index; query plan|benzersiz, bileşik indeks; sorgu planı|
+|case-sensitive|büyük/küçük harfe duyarlı|
+|revenue; order item, unit|ciro; kalem, adet|
+|department|shop: reyon; company: departman|
+|sold out, shipped|stokta kalmayan, kargoya verilen|
+|review, rating, comment|değerlendirme, puan, yorum|
 
 ## Terminal
 
@@ -165,6 +185,9 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |recursively|alt dizinlerle birlikte|
 |globbing|joker karakterler|
 |hidden file, folders you cannot see|gizli dosya, görmediğin klasörler|
+|entry; level (of folders)|öğe; düzey|
+|background job, process id|arka plan işi, süreç numarası (PID)|
+|environment variable, command substitution|ortam değişkeni, komut ikamesi|
 
 ## HTTP and APIs
 
@@ -172,7 +195,7 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |-|-|
 |request, response|istek, yanıt|
 |client, server|istemci, sunucu|
-|header, body, endpoint|English|
+|header, body, endpoint, query string|English|
 |resource|kaynak|
 |query parameter|sorgu parametresi|
 |authentication, authorization|kimlik doğrulama, yetkilendirme|
@@ -187,6 +210,9 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |loan|ödünç kaydı|
 |flaky|kararsız|
 |practice server|alıştırma sunucusu|
+|docs, login|dokümanlar, giriş|
+|API key, webhook secret|API anahtarı, gizli anahtar (secret)|
+|conditional request, book 5|koşullu istek, 5 numaralı kitap|
 
 ## CSS
 
@@ -197,7 +223,7 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |cascade, padding, margin|English|
 |parent, child, sibling|üst, alt, kardeş öğe|
 |border, outline|kenarlık, dış çizgi|
-|gap, spacing|boşluk|
+|gap, spacing|boşluk; the property: `12px` gap|
 |layout, container|yerleşim, kapsayıcı|
 |flex item|flex öğesi|
 |main, cross axis|ana, çapraz eksen|
@@ -213,6 +239,12 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |component|bileşen|
 |CSS battle, par|CSS düellosu, boyut sınırı|
 |contrast: pass, fail|yeterli, yetersiz|
+|declaration, shorthand|tanım, kısa yazım|
+|nesting; is inherited|iç içe yazım; kalıtımla geçer|
+|attribute, text input|nitelik, giriş alanı|
+|focus ring, design token|odak halkası, tasarım token'ı|
+|offset, blur, spread|kaydırma, bulanıklık, yayılma|
+|screens up to 480px|`480px` ve daha dar ekranlar|
 
 ## Python
 
@@ -228,7 +260,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |context manager|bağlam yöneticisi|
 |attribute|nitelik|
 |dunder method|dunder metot|
-|inheritance, subclass|kalıtım, alt sınıf|
+|to inherit, inheritance|miras almak (✗ devralmak), kalıtım|
+|subclass, (abstract) base class|alt sınıf, (soyut) temel sınıf|
 |override|geçersiz kılmak|
 |positional, keyword argument|konumsal, isimli argüman|
 |unpack|açmak|
@@ -236,6 +269,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |recursion, base case|özyineleme, temel durum|
 |type hint|tip bildirimi|
 |pattern matching|desen eşleştirme|
+|wrapper, to wrap|wrapper, sarmalamak|
+|constructor, raw string|yapıcı metot, ham string|
 
 ## Rust
 
@@ -256,6 +291,10 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |type inference|tip çıkarımı|
 |shadowing|gölgeleme|
 |interior mutability|içten değiştirilebilirlik|
+|dangling reference|boşa işaret eden referans|
+|trait bound; trait object, associated type|trait bound; trait nesnesi, ilişkili tip|
+|signed, unsigned; to wrap around|işaretli, işaretsiz; başa sarmak|
+|thread-safe, undefined behaviour|birden çok thread için güvenli, tanımsız davranış|
 
 ## LLMs and agents
 
@@ -280,9 +319,22 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |directory (of tools)|katalog|
 |orchestration|orkestrasyon|
 |presets, bundle generator|hazır dosyalar, paket oluşturucu|
-|rubric|ölçütler|
+|rubric, grader|ölçütler, puanlayıcı|
 |Spot the risk|Riski bul|
 |The agent toolbox (course)|Ajan araç kutusu|
+|approval prompt, checkpoint|onay sorusu, kontrol noktası|
+|evidence, untrusted content|kanıt, güvenilmeyen içerik|
+|lethal trifecta|ölümcül üçlü (lethal trifecta)|
+|to steer, follow-up, brief|yönlendirmek, devam isteği, görev tanımı|
+|to rotate a key|iptal edip yenisini oluşturmak|
+|lead agent, worker|ana ajan, işçi ajan|
+|MCP: host, client, server|host, istemci (client), sunucu|
+|MCP: primitive, connector, transport|yapı taşı, bağlantı bileşeni, taşıma yöntemi|
+|progressive disclosure, a skill fires|kademeli yükleme, skill devreye girer|
+|baseline|eval: başlangıç ölçümü; setup: temel kurulum|
+|transcript, trial|işlem kaydı, deneme|
+|ticket|iş kaydı; support: destek talebi|
+|deprecated, exact version|artık önerilmiyor, kesin sürüm numarası (✗ tam sürüm)|
 
 ## Maths (school books of the MEB)
 
@@ -325,6 +377,16 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |intercept theorem|Tales teoremi|
 |circle: line, area|çember, daire|
 |trapezoid, rhombus|yamuk, eşkenar dörtgen|
+|check, exactly one|sağlama, tam olarak bir|
+|shift, stretch, reflect|ötelemek, germek, yansıtmak|
+|difference quotient, growth factor|fark bölümü, büyüme çarpanı|
+|outlier, complement|aykırı değer, tümleyen olay|
+|stake, payout; hit, miss|katılım ücreti, ödeme; isabet, ıska|
+|row $i$, entry|$i$. satır, eleman|
+|parametric, normal form|parametrik denklem, normal vektörlü denklem|
+|sine, cosine rule|sinüs, kosinüs teoremi|
+|proof, induction|ispat, tümevarım|
+|terminating, repeating decimal|sonlu, devirli ondalık sayı|
 
 ## Robotics
 
@@ -346,7 +408,8 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |rotation, translation|dönme, öteleme|
 |pose, heading|poz, yönelim|
 |singularity, gimbal lock|tekillik, gimbal kilidi|
-|controller, closed loop|denetleyici, kapalı çevrim|
+|controller|denetleyici|
+|closed, open, control loop|kapalı, açık çevrim, kontrol döngüsü|
 |setpoint, target|referans, hedef|
 |overshoot|aşım|
 |rise, settling time|yükselme, yerleşme zamanı|
@@ -354,11 +417,17 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |windup|integral yığılması|
 |step response|basamak yanıtı|
 |plant|sistem|
-|drift, estimate|kayma, tahmin|
+|drift, slip, estimate|kayma, patinaj, tahmin|
 |switch: on, off|iletimde, kesimde; not açık, kapalı|
 |to turn forward, backward|ileri, geri yönde dönmek|
 |world, tool frame|dünya, takım koordinat sistemi|
 |out of reach|erişim alanı dışında|
+|forward voltage, series resistor|iletim gerilimi, seri direnç|
+|floating input, debouncing|boşta kalan giriş, sıçrama önleme|
+|saturation, damping|doyum, sönümleme|
+|gyro bias, turn rate|sabit hata (bias), açısal hız|
+|trajectory, trapezoidal profile|yörünge, trapez hız profili|
+|distance sensor, distance|mesafe sensörü, uzaklık|
 
 ## Networking
 
@@ -384,6 +453,14 @@ entries of both sides; `(…)` is a gloss to write once per lesson.
 |binary, decimal (system)|ikilik, onluk|
 |port: up, down, blocked|çalışıyor (up), çalışmıyor (down), bloke|
 |OSI 7–1|Uygulama, Sunum, Oturum, Taşıma, Ağ, Veri bağlantısı, Fiziksel|
+|Ethernet frame, broadcast domain|çerçeve (frame), broadcast alanı|
+|layer-3 switch, subinterface|3. katman switch'i, alt arayüz|
+|private, public address|özel (private), genel (public) adres|
+|inbound, outbound|giriş (in), çıkış (out) yönünde|
+|encrypted, unencrypted|şifrelenmiş, şifrelenmemiş; şifre is the password|
+|running, startup config|çalışan, başlangıç yapılandırması|
+|longest prefix match|en uzun prefix eşleşmesi|
+|interesting octet, violation|belirleyici oktet, ihlal|
 
 ## One word, several meanings
 

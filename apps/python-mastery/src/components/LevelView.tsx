@@ -130,7 +130,9 @@ export function LevelView({ levelId }: { levelId: string }) {
             <PageLayout>
                 <section className="container mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-20 text-center">
                     <Lock className="text-gm-gold h-10 w-10" aria-hidden="true" />
-                    <h1 className="font-display text-gm-ink text-2xl">{pick(content.title)}</h1>
+                    <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere]">
+                        {pick(content.title)}
+                    </h1>
                     <p className="text-gm-ink-soft">{t("level.locked")}</p>
                     {open && (
                         <Link href={levelPath(open.level.id)} className="btn-arcade btn-arcade-lime">
@@ -159,7 +161,9 @@ export function LevelView({ levelId }: { levelId: string }) {
                         {t("level.number", { number, total })}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-3">
-                        <h1 className="font-display text-gm-ink text-2xl sm:text-3xl">{pick(content.title)}</h1>
+                        <h1 className="font-display text-gm-ink text-2xl [overflow-wrap:anywhere] sm:text-3xl">
+                            {pick(content.title)}
+                        </h1>
                         {done && <StarRow stars={done.stars} label={t("level.stars", { stars: done.stars })} />}
                     </div>
                 </header>

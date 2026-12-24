@@ -404,8 +404,8 @@ export const advanced: CourseDef = {
                 ),
             ],
             goal: L(
-                "Set the rating of book 2 to 4.8 with a correct If-Match. Then repeat the PATCH with the old ETag to see the 412.",
-                "Setz die Bewertung von Buch 2 mit einem korrekten If-Match auf 4,8. Wiederhole den PATCH dann mit dem alten ETag, um die 412 zu sehen.",
+                "Set the rating of book 2 to `4.8` with a correct If-Match. Then repeat the PATCH with the old ETag to see the 412.",
+                "Setz die Bewertung von Buch 2 mit einem korrekten If-Match auf `4.8`. Wiederhole den PATCH dann mit dem alten ETag, um die 412 zu sehen.",
             ),
             hints: [
                 L("`GET /books/2` first, to get its ETag.", "Erst `GET /books/2`, um das ETag zu holen."),

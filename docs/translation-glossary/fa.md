@@ -31,6 +31,7 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |task: level / exam|**تمرین** / مسئله|
 |question / answer|پرسش / پاسخ|
 |quiz / capstone|کوییز / پروژهٔ پایانی|
+|“Check: X”, “X check” (quiz title)|خودآزمایی: X|
 |exam / final exam|آزمون / آزمون نهایی|
 |hint / solution|راهنمایی / راه‌حل|
 |run / check|اجرا / بررسی|
@@ -42,7 +43,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |score, points / XP|امتیاز / XP|
 |streak|روزهای پیاپی|
 |achievement / badge|دستاورد / نشان|
-|certificate|گواهینامه, not گواهی|
+|certificate / “Certified: Pro”|گواهینامه, not گواهی / گواهینامه: حرفه‌ای|
+|“Star collector” / “Earn 50 stars.”|ستاره‌جمع‌کن / ۵۰ ستاره بگیرید.|
+|“Pass the Pro exam.”|در آزمون دورهٔ حرفه‌ای قبول شوید.|
 |locked / unlocked|قفل / باز شد|
 |solved / done|حل شد / انجام شد|
 |continue / skip / back|ادامه / رد کردن / بازگشت|
@@ -70,6 +73,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |theme / skin|تم / پوسته|
 |supporter / AI tutor|حامی / مربی هوش مصنوعی|
 |hub / profile|هاب / پروفایل|
+|arrow keys / shortcut / tab|کلیدهای جهت‌نما / میان‌بر / تب, not زبانه|
+|the arrow in a picture, a vector|پیکان|
+|stays as it is|همان‌طور که هست می‌ماند|
 
 ## Programming
 
@@ -85,6 +91,13 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |package|پکیج (بسته is a packet)|
 |keyword / syntax|کلیدواژه / سینتکس|
 |() / [] / {}|پرانتز / کروشه / آکولاد|
+|, / ; / :|ویرگول, not کاما / نقطه‌ویرگول / دونقطه|
+|_ / - / '…' / "…"|زیرخط / خط تیره / کوتیشن تکی / کوتیشن دوتایی|
+|array / module / item of a list|آرایه / ماژول / عنصر|
+|default / placeholder / comment|پیش‌فرض / جای‌نگهدار / کامنت|
+|a test passes / fails|پاس می‌شود / شکست می‌خورد|
+|conflict (merge, upsert)|تداخل, not تعارض|
+|environment variable|متغیر محیطی|
 |repository / branch|مخزن / شاخه|
 |commit / merge|کامیت / ادغام|
 |Latin|push، pull request، diff، issue|
@@ -106,6 +119,13 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |index / view / trigger|ایندکس / ویو / تریگر|
 |transaction / schema|تراکنش / اسکیما|
 |one-to-many / junction table|یک‌به‌چند / جدول واسط|
+|many-to-many|چندبه‌چند|
+|correlated subquery / query plan|زیرکوئری همبسته / طرح اجرای کوئری|
+|partition / tie / unknown (NULL)|پارتیشن / مساوی / نامعلوم|
+|an arbitrary row|معلوم نیست کدام ردیف, not دلخواه|
+|rounded to 2 decimals|گردشده تا ۲ رقم اعشار|
+|category / department|دسته / بخش|
+|review / rating|نظر / امتیاز|
 |stock / shipped|موجودی / ارسال‌شده|
 |case-sensitive|حساس به بزرگی و کوچکی حروف|
 |Latin|join (join کنید)، NULL، CTE|
@@ -126,6 +146,9 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |process / background|فرایند / پس‌زمینه|
 |kill a process|بستن, never کشتن|
 |exit status|کد خروج|
+|to print|نشان دادن (Python, Rust: چاپ کردن)|
+|executable / symbolic link|اجراشدنی / لینک نمادین|
+|background job / file size|کار پس‌زمینه / حجم|
 |regex / wildcard|عبارت منظم / وایلدکارد|
 
 ## HTTP and APIs
@@ -142,9 +165,13 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |webhook / delivery|وب‌هوک / ارسال|
 |pagination|صفحه‌بندی|
 |expired / deprecated|منقضی / منسوخ|
+|access token / refresh token / API key|توکن دسترسی / توکن تمدید / کلید API|
+|event / receiver|رویداد / گیرنده|
+|conditional request / lost update|درخواست شرطی / تغییر ازدست‌رفته|
+|reliability: API / TCP|پایداری / قابلیت اطمینان|
 |origin (CORS)|مبدأ|
 |loan, to borrow (a book)|امانت، امانت گرفتن, never وام|
-|Latin|idempotent (تکرارش نتیجه را عوض نمی‌کند)، preflight، payload، ETag|
+|Latin|idempotent (تکرارش نتیجه را عوض نمی‌کند)، preflight، payload، ETag، polling، backoff، cursor|
 
 ## CSS
 
@@ -159,9 +186,16 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |state / transition|حالت / ترنزیشن|
 |fully opaque|کاملاً مات|
 |component|کامپوننت|
+|element / declaration / shorthand|المان / دستور / شکل کوتاه|
+|parent / child / sibling / ancestor|والد / فرزند / هم‌والد / المان بالادستی|
+|box model / logical property|مدل جعبه‌ای / خاصیت منطقی|
+|border width, font weight / outline|ضخامت / خط دور|
+|solid (border) / pill / gradient|یکپارچه / کپسولی / گرادیان|
+|shadow: offset / blur / spread|جابه‌جایی / محوشدگی / گسترش|
+|design token|توکن طراحی|
 |accessibility / screen reader|دسترس‌پذیری / صفحه‌خوان|
 |CSS battle / match % / par|نبرد CSS / تطابق / سقف|
-|Latin|flexbox، grid، cascade، specificity (وزن سلکتور)، viewport، breakpoint، media query، hover، focus|
+|Latin|flexbox، grid، cascade، specificity (وزن سلکتور)، viewport، breakpoint، media query، container query، custom property، utility، variant، track، hover، focus|
 
 ## Python
 
@@ -176,7 +210,10 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |iterable / iterator|پیمایش‌پذیر / پیمایشگر|
 |decorator / generator|دکوراتور / تولیدگر|
 |indentation|تورفتگی|
-|Latin|comprehension، closure، lambda، f-string، context manager، docstring، type hint، dunder|
+|positional / keyword argument|آرگومان موقعیتی / کلیدواژه‌ای|
+|decorator factory / pattern matching|دکوراتورساز / تطابق الگو|
+|inheritance / base case|ارث‌بری / حالت پایه|
+|Latin|comprehension، closure، lambda، f-string، context manager، docstring، type hint، dunder، wrapper، dataclass، traceback|
 
 ## Rust
 
@@ -191,8 +228,12 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |match arm|شاخهٔ `match`|
 |generic / macro|جنریک / ماکرو|
 |thread / concurrency|ترد / هم‌روندی|
-|overflow|سرریز|
-|Latin|borrow checker، trait، struct، enum، variant، crate، slice، closure، unsafe، panic (panic می‌کند)|
+|overflow / wraps around|سرریز / دور می‌زند|
+|exclusive borrow / dangling|قرض انحصاری / معلق|
+|trait bound / channel|قید trait / کانال|
+|reference cycle / undefined behaviour|چرخهٔ ارجاع‌ها, not دور / رفتار تعریف‌نشده|
+|a pattern matches|جور است|
+|Latin|borrow checker، trait، struct، enum، variant، crate، slice، closure، unsafe، trait object، binding، guard، deadlock، invariant، panic (panic می‌کند)|
 
 ## AI and agents
 
@@ -211,9 +252,18 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |workflow|روال کار|
 |validator / criteria, rubric|اعتبارسنج / معیارها|
 |sandbox / plugin|سندباکس / افزونه|
-|secret|اطلاعات محرمانه|
+|secret / credentials|اطلاعات محرمانه / اطلاعات دسترسی|
+|allowlist / least privilege|فهرست مجاز, not مجازی / کمترین دسترسی|
+|guardrail / human review|حفاظ / بازبینی انسانی|
+|spec / brief / template|مشخصات فنی / شرح کار / الگو|
+|transport / primitive (MCP)|روش انتقال / مؤلفهٔ پایه|
+|eval / grader / baseline|ارزیابی / نمره‌دهنده / خط پایه|
+|regression / regression test|پسرفت / تست رگرسیون|
+|scope: of a task / of a token, a config|محدوده / Latin scope|
+|to hardcode / to paste|در کد ثابت کردن / جای‌گذاری کردن (in a prompt: بچسبان)|
+|production|پروداکشن|
 |untrusted|نامطمئن|
-|Latin|skill، hook، few-shot، scope، worker|
+|Latin|skill، hook، few-shot، worker|
 
 ## Maths (school-book words)
 
@@ -248,6 +298,18 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |amplitude / period|دامنهٔ نوسان / دورهٔ تناوب|
 |eigenvalue / trace|مقدار ویژه / اثر|
 |coordinate plane / grade 5|صفحهٔ مختصات / پایهٔ پنجم|
+|prime number / absolute value|عدد اول, never اول alone / قدر مطلق|
+|improper fraction / expand a fraction|کسر بزرگ‌تر از واحد / نوشتن کسر مساوی|
+|binomial formula / intercept theorem|اتحاد / قضیهٔ تالس|
+|scale factor / solid / volume|نسبت تشابه / جسم / حجم|
+|unit circle (robotics too)|دایرهٔ مثلثاتی, not دایرهٔ واحد|
+|touches the axis|بر محور مماس است, not لمس می‌کند|
+|pole / normal (line) / stretch|مجانب قائم / خط قائم / کشیدگی|
+|mixing up (typical mistake)|اشتباه گرفتن, not قاطی کردن|
+|matrix entry / inverse / transpose|درایه / وارون / ترانهاده|
+|contour line / direction vector|منحنی تراز / بردار هادی|
+|quartile / outlier / lottery|چارک / دادهٔ دورافتاده / بخت‌آزمایی|
+|implication / quantifier / proof by contradiction|گزارهٔ شرطی / سور / برهان خلف|
 
 ## Robotics, electronics, control
 
@@ -273,7 +335,14 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |complementary filter|فیلتر مکمل|
 |drift / tilt|رانش / کج‌شدگی|
 |resolution (ADC)|دقت تفکیک|
-|coast (motor)|خلاص بودن|
+|coast (motor) / stall torque|خلاص بودن / گشتاور توقف|
+|clockwise / counter-clockwise|ساعتگرد / پادساعتگرد|
+|open loop / closed loop|حلقهٔ باز / بسته, adjective حلقه‌باز / حلقه‌بسته|
+|saturated / damping / I term|اشباع / میرایی / بخش I|
+|actuator / encoder / odometry|عملگر / انکودر / اودومتری|
+|gear ratio / wheel base|نسبت تبدیل / فاصلهٔ چرخ‌ها|
+|forward voltage / debouncing|ولتاژ هدایت / حذف لرزش کلید|
+|trajectory / hobby servo|مسیر زمانی / سرووی آماتوری|
 
 ## Networking
 
@@ -293,7 +362,15 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |trunk / tag|ترانک / تگ|
 |permit / deny / implicit deny|اجازه / رد / رد ضمنی|
 |lease / pool|اجارهٔ آدرس / محدودهٔ آدرس|
-|Latin|VLAN، access port، root bridge، spanning tree، ACL، NAT|
+|packet / is dropped / is refused|بسته / دور انداخته می‌شود / پذیرفته نمی‌شود|
+|reaches / up / shut down|به … دسترسی دارد / فعال / خاموش|
+|source / destination|مبدأ / مقصد|
+|inbound / outbound|در جهت ورودی / خروجی|
+|longest prefix match / administrative distance|تطابق طولانی‌ترین پیشوند / فاصلهٔ مدیریتی|
+|the first match decides|اولین تطابق تعیین می‌کند|
+|encapsulation / hardening / violation|کپسوله‌سازی / ایمن‌سازی / نقض|
+|layer 2 / department / site|لایهٔ 2 / واحد / دفتر|
+|Latin|VLAN، access port، root bridge، root port، spanning tree، native VLAN، SVI، ACL، NAT|
 
 ## Several meanings
 
@@ -306,12 +383,12 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |mean|average میانگین, verb یعنی|
 |branch|code شاخه, office شعبه|
 |field|form, JSON فیلد, magnetic میدان|
-|match|condition برقرار بودن, pattern تطابق, join partner جفت|
+|match|condition برقرار بودن, pattern تطابق (verb با … جور است), join partner جفت|
 |open|file, joining باز, task هنوز حل نشده|
 |review|code بازبینی, repeat مرور|
 |rule|exam, class قانون, CSS, project, ACL, maths قاعده|
 |plan|agent طرح, class برنامه|
-|frame|network فریم, robot چارچوب مختصات|
+|frame|network فریم, robot چارچوب مختصات, window قاب|
 |current|electric جریان, else فعلی|
 |gain|control بهره, else به دست آوردن|
 |base|power پایه, triangle قاعده|
@@ -319,6 +396,8 @@ One word per meaning in all ten apps. **Bold**: differs from part of Git Mastery
 |product|shop محصول, maths حاصل‌ضرب|
 |statement|code دستور, maths گزاره|
 |heads / tails|شیر / خط|
+|answer|quiz پاسخ, result of a calculation جواب|
+|→ in a sentence|← between Persian words, → inside Latin and formulas|
 
 ## Traps
 

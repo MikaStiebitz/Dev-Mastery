@@ -1530,7 +1530,7 @@
   "2f2qcg6lfvm": "A balancing robot needs its tilt angle. Its gyro has a bias of 2.5 °/s, its accelerometer is noisy. Choose α so the fused angle stays within 1.5° RMS (root mean square, the typical size of the error) of the truth and drifts less than 1.5° by the end.",
   "0kcigvsmybo": "Roughly α = 0.93 to 0.97 passes. Lower α lets the accelerometer noise through; α = 1 is the pure gyro, which runs away by 2.5° every second. The time constant τ = α·Δt / (1 − α) ≈ 0.2 s says: trust the gyro for about a fifth of a second.",
   "0tfcnunuktc": "Localisation, mapping and planning",
-  "1rlu0x9b5fc": "Where am I, what is around me, how do I get there?",
+  "1yf1cbs716d": "Where am I, what is around me, how do I get there, how do I stay on the path?",
   "1yu3qw8jyf7": "A mobile robot has to answer four questions over and over. Each has its own family of algorithms, and modern robot software (ROS 2 with Nav2, for example) wires them together.",
   "21jo7ejkufv": "Question",
   "15zvugbtryl": "Name",

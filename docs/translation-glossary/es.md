@@ -12,9 +12,9 @@ Neutral Latin American Spanish that reads well in Spain. Git Mastery (GM, `apps/
 6. **¡…! only where English has "!".** "Level complete!" → "¡Nivel completado!"; "Correct" → "Correcto", not "¡Correcto!".
 7. **English nouns** take an article, no italics; acronyms take no plural s. "VLANs and trunks" → "VLAN y enlaces troncales", not "VLANs".
 8. **Code never changes.** "Open the editor with `nano {file}`" → "Abre el editor con `nano {file}`", not "Haz un nano". Punctuation follows the closing backtick or `$`.
-9. **Quotes: «…»**. Press “Reset the folder” → Pulsa «Reiniciar la carpeta», not "…". A quoted button matches its translation; quotes in code stay.
+9. **Quotes: «…»**. Press “Reset the folder” → Pulsa «Reiniciar la carpeta», not "…". The full stop comes after the closing mark: «Camina 2 km al norte». A quoted button matches its translation; quotes in code stay. A course title after "curso" also takes «…»: el curso «CSS moderno», but el curso Principiante.
 10. **Sentence case.** "Next level" → "Siguiente nivel", not "Siguiente Nivel" (GM has both).
-11. **Numbers.** Digits stay digits. In `$…$` leave `2.5`: the app itself shows 2,5 there, and a typed `2,5` fails the check. In prose write the comma: "0.2 m/s" → "0,2 m/s", "(0.4, 0.2)" → "(0,4; 0,2)"; thousands with a space: 20 000, but 1284. Code, IP addresses, versions, CSS values and contrast ratios (4.5:1) keep the point. The space before % follows the English text.
+11. **Numbers.** Digits stay digits. In `$…$` leave `2.5`: the app itself shows 2,5 there, and a typed `2,5` fails the check. In prose write the comma: "0.2 m/s" → "0,2 m/s", "(0.4, 0.2)" → "(0,4; 0,2)"; thousands with a space: 20 000, but 1284. Code, IP addresses, versions, CSS values, contrast ratios (4.5:1) and every value the learner types into a query, a request or code (`rating` 4.5, price 19.99) keep the point. The space before % follows the English text.
 12. **Placeholders move.** "Reset {app} progress" → "Reiniciar el progreso de {app}", not "Reiniciar {app} progreso".
 
 ## Interface
@@ -57,6 +57,7 @@ Not quite|No del todo
 Something went wrong|Algo salió mal|not ha salido
 instant feedback|respuesta al instante
 final exam|examen final
+Capstone|Proyecto final
 Hand in (exam) / Submit (answer)|Entregar / Enviar
 take / retake the exam|hacer / repetir el examen
 grade, grading|evaluar, evaluación|not calificar
@@ -123,6 +124,14 @@ commit|=|m.; hacer commit, not confirmar
 push / merge|subir / fusionar|not hacer push
 pull request|=|m.
 repo|repositorio
+log|=|m.; not registro
+typo|errata
+placeholder|marcador de posición
+fallback|valor de reserva
+override, overwrite|sobrescribir
+feedback|=|m.; control loop: retroalimentación
+deprecated|obsoleto
+gotchas|posibles tropiezos
 
 ## SQL
 
@@ -150,6 +159,13 @@ transaction|transacción
 schema|esquema
 query builder|constructor de consultas
 stock|existencias
+sold out|agotado
+department (shop)|sección|with employees: departamento
+review / rating|reseña / valoración
+count (the number)|recuento|cantidad = quantity
+tie / place|empate / puesto
+constraint / view|restricción / vista
+trigger, upsert, self join|=|m.
 crow's foot|pata de gallo
 the Byte Shop|Byte Shop|no article
 
@@ -171,6 +187,7 @@ home directory|directorio personal
 parent directory|directorio superior
 current directory|directorio actual
 hidden file|archivo oculto
+entry (in a folder)|elemento
 permission|permiso
 owner / others|propietario / otros
 executable|ejecutable
@@ -207,9 +224,12 @@ preflight|solicitud preflight
 cross-origin|de origen cruzado
 webhook|=|m.
 delivery (webhook)|entrega
+receiver / redelivery|receptor / reenvío
 raw|en bruto
 loan / borrow a book|préstamo / tomar prestado
 flaky|inestable
+stale|desactualizado
+lost update|actualización perdida
 
 ## CSS and Tailwind
 
@@ -230,10 +250,17 @@ breakpoint|=|m.
 viewport|=|m.
 responsive|=
 utility|clase de utilidad
+shade (`500`)|intensidad
 variant / theme|variante / tema
 hover|=|m.
 focus ring|anillo de foco
 screen reader|lector de pantalla
+hit area, target|zona de clic
+wrapper (element)|elemento envolvente
+shorthand|forma abreviada
+span (columns)|abarcar
+specificity / nesting|especificidad / anidamiento
+lazy loading|carga diferida
 heading / header|encabezado / cabecera
 CSS battle / par|batalla CSS / par (golf)
 
@@ -254,6 +281,7 @@ context manager|administrador de contextos
 generator / iterator|generador / iterador
 yield|producir
 dunder method|método dunder
+decorator / wrapper|decorador / el wrapper
 type hint|indicador de tipo
 indentation|indentación
 whitespace|espacio en blanco
@@ -273,13 +301,19 @@ borrow|tomar prestado; préstamo
 borrow checker|=|m.
 move|mover|was moved: se movió
 lifetime|tiempo de vida
+outlive|vivir más que
+binding|variable|in a pattern: vinculación
+shadowing|=|m.
 shared / mutable reference|referencia compartida / mutable
-dangle|quedar colgante
+dangle / dangling reference|quedar colgante / referencia colgante
 trait|=|m.
 trait bound|límite del trait
+trait object|objeto de trait
+static / dynamic dispatch|despacho estático / dinámico
 closure|=|m.
 struct / enum|=|m.
 match arm|rama del `match`
+wildcard arm|rama comodín
 guard|guarda|`MutexGuard`: el guard
 panic|entrar en pánico; pánico
 drop|liberar
@@ -290,6 +324,9 @@ thread|hilo
 crate|=|m.
 compile / run time|tiempo de compilación / ejecución
 interior mutability|mutabilidad interior
+raw / smart pointer|puntero crudo / inteligente
+lock / data race|cerrojo / carrera de datos
+wrap around (overflow)|dar la vuelta
 
 ## LLMs and agents
 
@@ -305,10 +342,17 @@ skill|=|f.
 hook / plugin|=|m.
 marketplace|=|m.
 permission mode|modo de permisos
+plan mode / bypass mode|modo de planificación / sin barreras
+approval prompt|confirmación|not prompt
+allowlist / deny rule|lista de permitidos / regla de denegación
+guardrails|barreras de seguridad
+checkpoint|punto de control
 read-only|solo lectura
 scope (of a change)|alcance
 least privilege|mínimo privilegio
 prompt injection|inyección de prompts
+untrusted|no confiable|unreliable: poco fiable
+few-shot prompting|=|m.
 ground in a source|basar en una fuente
 human in the loop|supervisión humana
 diff|=|m.
@@ -318,9 +362,14 @@ preset / bundle|preajuste / paquete
 trigger (a skill)|activar
 root cause|causa raíz
 subagent / transcript|subagente / transcripción
+lead / worker agent|agente principal / trabajador
+brief|encargo
 rubric / model answer|criterios / respuesta modelo
+eval|=|f.: la eval, las evals
+trial / grader|ensayo / evaluador
 issue / issue tracker|incidencia / gestor de incidencias
 leak (data)|filtrar
+Filesystem (MCP server)|=|el servidor Filesystem
 The agent toolbox (course)|La caja de herramientas del agente
 
 ## Maths
@@ -353,20 +402,33 @@ terms cancel|se anulan
 brackets|paréntesis|not corchetes
 digit / digit sum|cifra / suma de las cifras
 gcd / lcm|MCD / mcm
+divided by, divisible by|dividido entre, divisible entre|not por
+reciprocal|recíproco
+decimal places|cifras decimales
+binomial formulas|productos notables
 right triangle|triángulo rectángulo
 opposite / adjacent side|cateto opuesto / adyacente
 intercept theorem|teorema de Tales
 sine / cosine rule|teorema del seno / del coseno
 circle|circunferencia (line), círculo (area)
+circumference|perímetro del círculo
 round solid|cuerpo redondo
 mean / median / mode|media / mediana / moda
 standard deviation|desviación estándar
 fair die|dado equilibrado
+hit / miss|acierto / fallo|probabilidad de acierto, not éxito
+payout / stake / profit|premio / apuesta / ganancia
+complement (event)|suceso contrario
+expected value / z-score|valor esperado / puntuación z
 inner / outer derivative|derivada interna / externa
 antiderivative|antiderivada
 hole / pole|hueco / polo
+average rate of change|tasa de cambio media
+half-life|semivida
+sequence / series|sucesión / serie
 dot / cross product|producto escalar / vectorial
 linear map|transformación lineal
+tip / foot (vector)|punta / cola
 
 ## Robotics, electronics, control
 
@@ -377,6 +439,9 @@ resistance / resistor|resistencia / resistor
 ground|GND, tierra|not masa, suelo
 flyback diode|diodo de rueda libre
 high / low (pin)|en alto / en bajo
+button (part) / debounce|pulsador / antirrebote
+forward voltage|voltaje directo
+capacitor|=|m.; not condensador
 duty cycle|ciclo de trabajo
 motor driver|driver de motor|controller: controlador
 gearbox|caja reductora
@@ -390,6 +455,8 @@ forward / inverse kinematics|cinemática directa / inversa
 wheel base|distancia entre ruedas
 dead reckoning|navegación por estima
 roll, pitch, yaw|alabeo, cabeceo, guiñada
+gimbal lock|bloqueo de cardán
+(counter-)clockwise|en sentido horario / antihorario
 loop|lazo|closed: cerrado
 setpoint|=|m.
 overshoot|sobreimpulso
@@ -398,6 +465,8 @@ steady-state error|error estacionario|not en estado estacionario
 step response / plant|respuesta al escalón / planta
 tune|ajustar
 encoder, pull-up, windup|=|m.
+tick (encoder)|pulso
+clamp (output)|recortar
 differential drive|tracción diferencial
 heading|orientación
 segment (of a path)|tramo
@@ -418,7 +487,8 @@ up / down (port, cable)|activo / caído
 wildcard mask|máscara wildcard
 broadcast|=|m.
 frame / packet|trama / paquete
-VLAN, LAN, ACL|=|f.
+forward / drop / flood|reenviar / descartar / inundar
+VLAN, LAN, ACL, SVI, NAT|=|f.
 trunk|enlace troncal
 access port|puerto de acceso
 spanning tree|=|m.
@@ -428,6 +498,7 @@ static / default route|ruta estática / predeterminada
 lease / pool|concesión / pool (m.)
 implicit deny|denegación implícita
 privileged mode|modo privilegiado
+running / startup config|la running-config / startup-config
 interface / layer|interfaz / capa
 leading zeros|ceros a la izquierda
 encrypt|cifrar|not encriptar
@@ -472,6 +543,13 @@ frame|trama (network); sistema de referencia (robot); marco (window, picture)
 ground|tierra (circuit); suelo (floor); basar (LLM)
 gain|ganancia; ganar
 power|potencia; alimentación (supply)
+path|ruta (file, A*); camino (network, probability tree); trayectoria (robot)
+direction|dirección; sentido (ACL, rotation, both ways)
+digit|cifra (maths); dígito (a character)
+event|evento; suceso (probability)
+statement|sentencia (code); afirmación (logic, claim)
+backup|copia de seguridad; de respaldo (route)
+leak|filtrar(se) (data, keys); colarse (traffic between VLANs)
 step|paso; escalón (control input)
 right|correcto; derecha; recto (angle)
 open|pendiente (task); abierta (joining a class); abrir

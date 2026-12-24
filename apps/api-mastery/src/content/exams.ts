@@ -293,7 +293,7 @@ const advancedPool: ExamTask[] = [
         id: "a3-safe-edit",
         title: L("A careful edit", "Eine vorsichtige Änderung"),
         story: L("The server demands If-Match for every change.", "Der Server verlangt für jede Änderung If-Match."),
-        goal: L("Set the rating of book 6 to 3.5 without overwriting anyone's change.", "Setze die Bewertung von Buch 6 auf 3,5, ohne die Änderung eines anderen zu überschreiben."),
+        goal: L("Set the rating of book 6 to `3.5` without overwriting anyone's change.", "Setze die Bewertung von Buch 6 auf `3.5`, ohne die Änderung eines anderen zu überschreiben."),
         docs: ["get-book", "patch-book"],
         hidden: false,
         server: { requireIfMatch: true },

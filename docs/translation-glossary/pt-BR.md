@@ -11,8 +11,8 @@ Base: Git Mastery, then MDN, docs.python.org, Cisco, BNCC. `/` separates paralle
 5. **Neutral about people.** "Not signed in": "Sem login", not "Não logado".
 6. **"!" only where English has it.** "Nothing missed. Impressive.": "Nenhum erro. Impressionante.", not "Uau, arrasou!"
 7. **No em dash**; comma, colon or full stop. "Dev Mastery: all apps": "Dev Mastery: todos os apps", not "Dev Mastery — todos…"
-8. **Code is never translated or inflected**; its article follows the noun you think of: o (comando) `ls`, a (cláusula) `WHERE`, a (função) `len()`. "styled `div`s": "elementos `div` com estilo", not "`divs`".
-9. **Quotes are “…”**, straight only in code; the full stop follows the closing quote, backtick or `$`: Pressione “Restaurar a pasta”. Not: “…a pasta.” A quoted label equals the button's translation.
+8. **Code is never translated or inflected**; its article follows the noun you think of: o (comando) `ls`, a (função) `len()`. SQL keywords are (m): “no `WHERE`”, but “na cláusula `WHERE`”. "styled `div`s": "elementos `div` com estilo", not "`divs`".
+9. **Quotes are “…”**, straight only in code; the full stop follows the closing quote, backtick or `$`: Pressione “Restaurar a pasta”. Not: “…a pasta.” A quoted label equals the button's translation. Achievements name a course without quotes: “Conclua o curso Python Básico.”
 10. **Sentence case** in titles; months and languages in lower case. "The Running Total": "O total acumulado", not "O Total…"
 11. **Digits stay**; decimal comma in prose: 3,3 V, not 3.3 V; point in code, versions, addresses, contrast ratios (4.5:1). 10.000 linhas, 20%.
 12. **A count that can be 1 follows a colon.** "{left} levels to go": "Níveis que faltam: {left}", not "Faltam {left} níveis".
@@ -59,6 +59,7 @@ deadline / stuck / failed try | prazo / com dificuldade / tentativa errada
 theme, look / rank | tema / rank (m)
 imprint, legal notice | aviso legal
 Watch out / What to remember | Atenção / Para lembrar
+tab / entry (list, cheat sheet) | aba (the key: Tab) / item
 
 ## General programming
 
@@ -74,7 +75,11 @@ return / print | devolver (not retornar) / mostrar (not imprimir)
 quotes / backtick | aspas / crase
 default | padrão
 compile / run time | tempo de compilação / de execução
-feature | recurso
+feature | recurso (of a product, CSS, the web); funcionalidade (one you build)
+helper, linter, template, placeholder | = (m); placeholder words in code (FILE) stay English
+whitespace / underscore | espaço em branco / sublinhado
+ignoring case / duplicates | sem diferenciar maiúsculas de minúsculas / valores, linhas repetidas
+read-only | somente leitura
 
 ## SQL
 
@@ -99,6 +104,12 @@ running total / ties | total acumulado / empates
 `NULL` | `NULL` (m), not nulo
 alias | alias (m, same plural)
 crow's foot | pé de galinha
+constraint / index / query plan | restrição (constraint) / índice / plano de consulta
+partition / window frame | partição / quadro (frame)
+correlated subquery / outer row | subconsulta correlacionada / linha externa
+revenue / order item | faturamento / item do pedido
+review / rating | avaliação / nota (API lessons: avaliação (rating))
+rank, place / meets the condition | posição / atende à condição
 
 ## Terminal
 
@@ -117,6 +128,11 @@ owner / group / others | dono / grupo / outros
 background / foreground | segundo / primeiro plano
 permissions | permissões
 kill | encerrar
+regular file / parent folder / stream 1 | arquivo comum / pasta pai / fluxo 1
+append / redirect / command substitution | acrescentar / redirecionar / substituição de comando
+below `docs` (`find`, `grep -r`) | em `docs` e em todas as subpastas
+practice shell | shell de treino
+command descriptions (`man`) | 3rd person, lower case, no full stop: “lista o conteúdo…”
 
 ## HTTP and APIs
 
@@ -136,6 +152,12 @@ preflight | requisição preflight (f)
 signature / secret | assinatura / segredo
 GraphQL query, mutation / schema | = (f) / (m)
 loan / borrow | empréstimo / pegar emprestado
+a 404, the 401 | um 404, o 401 (m)
+role / scope / write (data) | papel / escopo / gravar
+idempotency key / conditional request | chave de idempotência / requisição condicional
+lost update / stale / breaking change | atualização perdida / desatualizado / mudança incompatível
+receiver / sender / redelivery | receptor / remetente / reenvio
+field name the translation hides | in brackets: exemplares (copies)
 
 ## CSS and Tailwind
 
@@ -153,9 +175,16 @@ cascade / specificity / heading | cascata / especificidade / título
 on hover / focus ring | ao passar o mouse / anel de foco
 line height / letter spacing | altura da linha / espaçamento entre letras
 utility / arbitrary value | classe utilitária / valor arbitrário
-fallback | valor reserva
+fallback (also SQL, Rust) | valor reserva
 dark mode / screen reader | modo escuro / leitor de tela
 CSS battle / par, size to beat | batalha de CSS / meta de tamanho
+contrast ratio | relação de contraste
+offset / blur / spread | deslocamento / desfoque / expansão (spread)
+shorthand / layer / nesting | forma abreviada / camada / aninhamento
+grid line / row | linha divisória do grid / linha
+label (form) / label (else) | label (m) / rótulo
+scrim / divider / shade / hard edge | camada escura / divisor / tom / borda nítida
+sibling / descendant | elemento irmão / descendente
 
 ## Python
 
@@ -176,6 +205,11 @@ pattern matching | correspondência de padrões
 indentation | indentação (not identação)
 string slice | fatia da string
 capstone | projeto final
+dict / set / tuple | dicionário / conjunto / tupla
+type hint / starter code / raw string | anotação de tipo / código inicial / string bruta (raw string)
+base case / iterator / round of a loop | caso base / iterador / volta
+memoization / cache miss / evict | memoização / falha de cache (miss) / expulsar do cache
+dunder method / operator overloading | método dunder / sobrecarga de operadores
 
 ## Rust
 
@@ -193,6 +227,14 @@ variant / arm / guard | variante / braço / guarda
 panics | entra em pânico
 dynamic dispatch | despacho dinâmico
 binding | variável
+`String`, `&str`, `Box` / `Option`, `Result`, `Vec`, `Rc`, `Mutex` | = (f) / = (m); owned: uma `String` própria
+borrow, lend | never bare “emprestar” (= lend) for borrow
+raw pointer / dereference | ponteiro bruto / desreferenciar
+dangling reference / data race | referência pendente (dangling) / corrida de dados
+interior mutability / undefined behaviour | mutabilidade interior / comportamento indefinido
+lock (verb) / guard of a lock | travar / guarda (f)
+channel: sender / receiver | transmissor / receptor
+overflow / wrap around / catch-all arm | estouro / dar a volta / braço genérico
 
 ## LLMs and agents
 
@@ -217,6 +259,15 @@ root cause | causa raiz
 stay in the loop | acompanhar e decidir
 blast radius | alcance do estrago
 progressive disclosure | carregamento progressivo
+approval prompt / approval fatigue | pedido de aprovação / fadiga de aprovações
+guardrail / deny rule / side effect | proteção (guardrail) / regra de bloqueio / efeito colateral
+codebase / context window | base de código / janela de contexto
+hunk / fetched content / follow-up | trecho (hunk) / conteúdo obtido / (pedido de) ajuste
+MCP tool / resource / capability | ferramenta / recurso / capacidade
+deprecated / pinned, unpinned | obsoleto / com, sem versão fixada
+supply chain / secret store | cadeia de suprimentos / cofre de segredos
+baseline / success rate / lead agent | linha de base / taxa de sucesso / agente principal
+a skill activates / a hook fires | a skill é ativada / o hook dispara
 
 ## Maths
 
@@ -233,7 +284,7 @@ gcd / lcm | mdc / mmc (lower case)
 reduce / fully reduced | simplificar / irredutível
 expand a fraction | escrever uma fração equivalente
 mixed number | número misto
-digit / place value | algarismo / valor posicional
+digit / place value | algarismo (in code: dígito) / valor posicional
 range / spread | amplitude / dispersão
 heads / tails / fair die | cara / coroa / dado honesto
 throw / outcome | lançamento / resultado
@@ -243,11 +294,24 @@ circle (line / area) | circunferência / círculo
 circumference | comprimento da circunferência
 intercept theorem | teorema de Tales
 unit circle | ciclo trigonométrico
-inner derivative / antiderivative | derivada de dentro / primitiva
+inner derivative / antiderivative / difference quotient | derivada de dentro / primitiva / quociente de diferenças
 geometric sequence | progressão geométrica (PG)
 induction step | passo indutivo
 no solution / infinitely many | sem solução / infinitas soluções
 grade 5–9 / 10–12 / upper school | 5º–9º ano / 1ª–3ª série / Ensino Médio
+binomial formula / Vieta's formulas | produto notável / relações de Girard
+base / rate / part (percent) / VAT | valor total / taxa percentual / parte / imposto
+growth factor / reciprocal | fator de multiplicação / inverso
+pole / removable gap | assíntota vertical / descontinuidade removível
+side condition / target function | restrição / função objetivo
+reflect in the y-axis | refletir em relação ao eixo $y$ (not “no eixo”)
+direction | direção (of a line); sentido (orientation, shift)
+tip / foot of a vector | extremidade / origem
+z-score / outlier / box plot | escore z / valor discrepante / boxplot (m)
+sigma rules, 68–95–99.7 rule | regra 68–95–99,7
+two-way table / bag (of balls) | tabela de dupla entrada / urna
+proof / by contradiction | demonstração / por absurdo
+solid / dashed line | linha cheia / tracejada
 
 ## Robotics, electronics, control
 
@@ -272,6 +336,13 @@ rise / settling time | tempo de subida / de acomodação
 steady-state error | erro em regime permanente
 wheel base / heading | distância entre as rodas / orientação
 differential drive / drive (verb) | tração diferencial / mover o robô
+feedback (control) / damping | realimentação / amortecimento
+dead reckoning / wheel slip / turn in place | navegação estimada / derrapagem / girar no lugar
+roll / pitch / yaw | rolagem / arfagem / guinada
+gear ratio / payload / runtime (battery) | relação de redução / carga útil / autonomia
+back-EMF / forward voltage | força contraeletromotriz / tensão direta
+bounce / debounce / level shifter | trepidação / debounce (m) / conversor de nível
+points take a semicolon | (1,5; 0,5)
 
 ## Networking
 
@@ -293,6 +364,13 @@ usable host / address plan | host utilizável / plano de endereços
 port up / down | porta ativa / inativa
 implicit deny | deny implícito
 lease | concessão
+link, uplink / interface, SVI, MTU, running-config | = (m) / = (f)
+forward / route / flood | encaminhar / rotear / enviar por todas as outras portas (flooding)
+administrative distance / floating route | distância administrativa / rota flutuante
+block size / designated port | tamanho do bloco / porta designada
+first match wins | vale a primeira correspondência
+inbound / outbound | na entrada / na saída de
+HQ / fault / R1, SW1 | matriz / defeito / with article: o R1, no SW1
 
 ## One word, several meanings
 
@@ -301,7 +379,7 @@ English | by domain
 key | chave (SQL, dict, API); tecla (keyboard)
 set | conjunto; definir (verb)
 order | ordem; pedido (shop)
-range | intervalo; amplitude (statistics); alcance (Wi-Fi, sensor)
+range | intervalo; amplitude (statistics); alcance (Wi-Fi, distance sensor); faixa de medição (sensor)
 branch | branch (Git); ramo (`if`); filial (office)
 match | corresponder a (pattern, ACL); par (join, exercise); semelhança (CSS battle)
 field / table / value / scope / hop / gain | always campo / tabela / valor / escopo / salto / ganho
@@ -314,12 +392,12 @@ loop | loop (code, layer 2); malha (control)
 term | expressão (“type the term”); termo ($3x$, PID)
 right / left | direita, certo, reto (angle) / esquerda; “{n} left”: restam {n}
 root | raiz; root (user)
-edge | borda (CSS); aresta (solid); extremo (domain)
+edge | borda (CSS, signal); aresta (solid, graph); extremidade (domain, interval)
 class | classe; turma (school)
 open | abrir; em aberto (task, goal); aberta (class)
 review | revisar (level, course); correção (exam)
 note | nota (box); recado (from Mo, a teacher); anotações (my notes)
-path | caminho (file, URL); trajetória (robot)
+path | caminho (file, URL, planner, tree diagram); trajetória (what a robot drives over time)
 switch | switch (network); chave (H-bridge); trocar (verb)
 pattern | padrão; modelo (toolbox)
 chapter | capítulo (Basics); etapa (the course stage)
@@ -343,6 +421,8 @@ once the course is done | assim que o curso for concluído
 folders you cannot see, hidden folders (check) | pastas de teste que você não vê
 a plain `>` | um `>` sozinho
 plain CSS | CSS puro
+a bare `ls`, only `ls` | `ls` sozinho (not “só `ls`”)
+stops (verb) | avoid “para” before a noun, it reads as “to”
 
 <!-- prettier-ignore-end -->
 

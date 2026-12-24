@@ -390,13 +390,13 @@ export const ERROR_TEXT: Record<string, EntryText> = {
         {
             title: "A join without a condition",
             summary: "Every row meets every row: far too many results.",
-            cause: "SQLite allows `JOIN` without `ON`. Then it pairs each product with each customer, a cross join of 13 × 12 rows.",
+            cause: "SQLite allows `JOIN` without `ON`. Then it pairs each order with each customer, a cross join of 14 × 12 rows.",
             fix: "Say how the rows belong together: `JOIN customers ON orders.customer_id = customers.id`. Then every order meets only its own customer, and you get one row per order.",
         },
         {
             title: "Ein Join ohne Bedingung",
             summary: "Jede Zeile trifft jede Zeile: viel zu viele Ergebnisse.",
-            cause: "SQLite erlaubt `JOIN` ohne `ON`. Dann paart es jedes Produkt mit jedem Kunden, ein Kreuzprodukt aus 13 × 12 Zeilen.",
+            cause: "SQLite erlaubt `JOIN` ohne `ON`. Dann paart es jede Bestellung mit jedem Kunden, ein Kreuzprodukt aus 14 × 12 Zeilen.",
             fix: "Sag, welche Zeilen zusammengehören: `JOIN customers ON orders.customer_id = customers.id`. Dann trifft jede Bestellung nur ihren eigenen Kunden, und du bekommst eine Zeile pro Bestellung.",
         },
     ),

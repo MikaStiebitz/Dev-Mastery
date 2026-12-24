@@ -95,7 +95,11 @@ export function ContrastChecker() {
                 {verdict ? (
                     <div aria-live="polite">
                         <p className="font-display text-gm-ink text-3xl tabular-nums">
-                            {localDecimal(verdict.ratio.toFixed(1), language)}:1
+                            {/* The course texts write 4.5:1 in every language but German. */}
+                            {language === "de"
+                                ? localDecimal(verdict.ratio.toFixed(1), language)
+                                : verdict.ratio.toFixed(1)}
+                            :1
                         </p>
                         <ul className="mt-2 grid gap-1.5">
                             <Verdict ok={verdict.aa} label={t("tools.contrast.aa")} />

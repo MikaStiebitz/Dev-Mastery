@@ -541,7 +541,7 @@ export const PRO: CourseContent = {
             kind: "lesson",
             id: "localization-and-planning",
             title: l("Localisation, mapping and planning", "Lokalisierung, Kartierung und Planung"),
-            summary: l("Where am I, what is around me, how do I get there?", "Wo bin ich, was ist um mich herum, wie komme ich hin?"),
+            summary: l("Where am I, what is around me, how do I get there, how do I stay on the path?", "Wo bin ich, was ist um mich herum, wie komme ich hin, wie bleibe ich auf dem Pfad?"),
             blocks: [
                 {
                     type: "p",

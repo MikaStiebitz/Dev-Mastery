@@ -136,10 +136,10 @@ function MobileBar({ current }: { current: ChapterSlug }) {
                 )}
                 <details className="group relative min-w-0 flex-1">
                     <summary className="focus-visible:outline-gm-cyan flex h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-lg px-2 text-sm focus-visible:outline-3 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-                        <span className="text-gm-cyan [font-family:var(--font-code)] text-xs">
+                        <span className="text-gm-cyan shrink-0 [font-family:var(--font-code)] text-xs">
                             {chapterLabel(current)}/{String(CHAPTER_SLUGS.length).padStart(2, "0")}
                         </span>
-                        <span className="text-gm-ink truncate font-semibold">
+                        <span className="text-gm-ink line-clamp-2 min-w-0 leading-tight font-semibold">
                             {t(`learn.chapter.${current}.title`)}
                         </span>
                         <ChevronDown

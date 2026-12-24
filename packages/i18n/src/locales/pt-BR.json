@@ -59,7 +59,7 @@
   "app:quiz.choose": "Ou escolha por conta própria",
   "app:quiz.button": "Testar seu nível (1 min)",
   "app:quiz.dialogTitle": "Em que ponto você está?",
-  "app:quiz.dialogIntro": "Um minuto de perguntas sobre o app inteiro. Seu progresso fica como está; o teste só abre cursos.",
+  "app:quiz.dialogIntro": "Um minuto de perguntas sobre o app inteiro. Seu progresso fica como está; o teste só libera cursos.",
   "app:quiz.startCourse": "Começar com {course}",
   "app:cheat.search": "Buscar na colinha",
   "app:cheat.empty": "Nenhum resultado. Tente uma palavra mais curta.",

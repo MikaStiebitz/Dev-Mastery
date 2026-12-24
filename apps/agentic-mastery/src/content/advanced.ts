@@ -1219,7 +1219,7 @@ export const ADVANCED: CourseContent = {
                     tone: "warn",
                     title: L("Approval fatigue is a risk", "Freigabe-Müdigkeit ist ein Risiko"),
                     text: L(
-                        "After a hundred approvals, you click “yes” without reading. That is bypass mode with extra steps. Allowlist the boring, keep prompts for the risky, and add a sandbox.",
+                        "After a hundred approvals, you click “yes” without reading. That is bypass mode with extra steps. Allowlist the boring, keep approval prompts for the risky, and add a sandbox.",
                         "Nach hundert Freigaben klickst du ohne zu lesen auf „Ja“. Das ist Bypass-Modus mit Zusatzschritten. Setze das Langweilige auf die Allowlist, behalte Nachfragen für das Riskante und füge eine Sandbox hinzu.",
                     ),
                 },
@@ -1919,7 +1919,7 @@ export const ADVANCED: CourseContent = {
                         },
                     ],
                     explain: L(
-                        "The vendors themselves limit these modes to isolated environments. Isolation replaces the prompts.",
+                        "The vendors themselves limit these modes to isolated environments. Isolation replaces the approval prompts.",
                         "Die Hersteller selbst beschränken diese Modi auf isolierte Umgebungen. Die Isolation ersetzt die Nachfragen.",
                     ),
                 },
@@ -1932,7 +1932,7 @@ export const ADVANCED: CourseContent = {
                     choices: [
                         {
                             text: L(
-                                "Allowlist the boring, safe commands, keep prompts for risky ones and add a sandbox",
+                                "Allowlist the boring, safe commands, keep approval prompts for risky ones and add a sandbox",
                                 "Die langweiligen, sicheren Befehle auf die Allowlist setzen, Nachfragen für Riskantes behalten und eine Sandbox ergänzen",
                             ),
                             correct: true,
