@@ -11,6 +11,7 @@ import {
     type AppProgress,
     type Tier,
 } from "@mastery/app";
+import { isRightToLeft } from "@mastery/i18n/languages";
 import { Award, Check, ChevronDown, Lock, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -88,7 +89,7 @@ export function CourseMap() {
             </header>
 
             <nav aria-label={t("courses.topics")} className="flex flex-wrap items-center gap-2">
-                <span className="text-gm-ink-dim mr-1 text-sm font-semibold" aria-hidden="true">
+                <span className="text-gm-ink-dim me-1 text-sm font-semibold" aria-hidden="true">
                     {t("courses.topics")}
                 </span>
                 {COURSES.map(course => (
@@ -142,7 +143,7 @@ function CourseRow({
     isCurrent: boolean;
     onToggle: () => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const shown = hydrated ? progress : { version: 1 as const, levels: {} };
@@ -168,7 +169,7 @@ function CourseRow({
                     aria-expanded={expanded}
                     aria-controls={panel}
                     onClick={onToggle}
-                    className="hover:bg-gm-void/40 focus-visible:outline-gm-cyan grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+                    className="hover:bg-gm-void/40 focus-visible:outline-gm-cyan grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-start transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
                     <span className="min-w-0">
                         <span className="text-gm-ink flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-semibold">
                             {pick(course.title)}
@@ -181,7 +182,9 @@ function CourseRow({
                         <ProCourseNote freeLevels={mathApp.proFreeLevels(course.id)} className="mt-1.5" />
                         {!expanded && (
                             <span className="text-gm-ink-soft mt-1 block text-sm">
-                                {sections.map(section => pick(section.title)).join(", ")}
+                                {sections
+                                    .map(section => pick(section.title))
+                                    .join(isRightToLeft(language) ? "، " : ", ")}
                             </span>
                         )}
                     </span>
@@ -250,8 +253,8 @@ function CourseRow({
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                     {next && (
-                        <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
-                            <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                        <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime py-2">
+                            <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
                             {summary.done
                                 ? t("courses.continueWith", { title: pick(next.level.title) })
                                 : t("courses.startWith", { title: pick(next.level.title) })}
@@ -282,7 +285,7 @@ function LevelRow({
     isNext: boolean;
     started: boolean;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, count } = useI18n();
     const record = progress.levels[level.id];
     const levelOpen = isLevelUnlocked(mathApp, progress, level.id);
     const summaryText = findLevelContent(level.id)?.level.summary;
@@ -296,7 +299,7 @@ function LevelRow({
                           ? "border-gm-cyan bg-gm-cyan text-gm-void"
                           : "border-gm-line text-gm-ink-dim"
                 }`}>
-                {record ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}
+                {record ? <Check className="h-4 w-4" aria-hidden="true" /> : count(index + 1)}
             </span>
             <span className="min-w-0 flex-1">
                 <span className={`block font-semibold ${levelOpen ? "text-gm-ink" : "text-gm-ink-soft"}`}>

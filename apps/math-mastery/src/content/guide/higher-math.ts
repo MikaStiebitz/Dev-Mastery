@@ -1,5 +1,5 @@
 import type { FigureItem, Guide, Pt } from "../types";
-import { arrow, ask, br, circle, dot, ex, fn, L, no, plus, r, rect, seg, txt, yes } from "./kit";
+import { arrow, ask, br, circle, dot, ex, fn, L, m, no, plus, r, rect, seg, txt, yes } from "./kit";
 
 const O: Pt = [0, 0];
 
@@ -120,7 +120,7 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                             tex: `|A \\cup B| = ${inA.length} + ${inB.length} - ${both.length} = ${inA.length + inB.length - both.length}`,
                         },
                         {
-                            label: L("difference", "Differenz"),
+                            label: L("difference", "Differenz", "difference of two sets"),
                             tex: `A \\setminus B = \\{${onlyA.join(";\\ ")}\\}`,
                             tone: "cyan",
                         },
@@ -169,7 +169,7 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     ),
                 ),
                 no(
-                    L("false", "falsch"),
+                    L("false", "falsch", "truth value of a statement"),
                     L(
                         "It is only false when $A$ is true and $B$ is false.",
                         "Sie ist nur falsch, wenn $A$ wahr und $B$ falsch ist.",
@@ -269,8 +269,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                         },
                     ],
                     note: L(
-                        `From $n$ to $n + 1$: a new row with ${n + 1} yellow cells is added. That is the induction step.`,
-                        `Von $n$ zu $n + 1$: Eine neue Zeile mit ${n + 1} gelben Kästchen kommt dazu. Das ist der Induktionsschritt.`,
+                        m`From $n$ to $n + 1$: a new row with ${n + 1} yellow cells is added. That is the induction step.`,
+                        m`Von $n$ zu $n + 1$: Eine neue Zeile mit ${n + 1} gelben Kästchen kommt dazu. Das ist der Induktionsschritt.`,
                     ),
                 };
             },
@@ -673,14 +673,14 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                         dot([x, shown], "cyan"),
                     ],
                     readouts: [
-                        { label: L("degree", "Grad"), tex: String(2 * (m - 1)) },
+                        { label: L("degree", "Grad", "degree of a polynomial"), tex: String(2 * (m - 1)) },
                         {
                             label: L("polynomial at $x$", "Polynom bei $x$"),
                             tex: `T(${r(x)}) = ${r(value, 4)}`,
                             tone: "cyan",
                         },
                         { label: L("exact", "exakt"), tex: `\\cos(${r(x)}) = ${r(Math.cos(x), 4)}` },
-                        { label: L("error", "Fehler"), tex: r(error, 4), tone: "coral" },
+                        { label: L("error", "Fehler", "error of an approximation"), tex: r(error, 4), tone: "coral" },
                     ],
                     note:
                         error < 0.001
@@ -1063,7 +1063,15 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
         lab: {
             view: [-4, 4, -4, 4],
             sliders: [{ name: "k", label: L("rate $k$", "Rate $k$"), min: -1, max: 1, step: 0.25, value: 0.5 }],
-            points: [{ name: "P", at: [0, 1], snap: 0.5, tone: "gold", label: "Start" }],
+            points: [
+                {
+                    name: "P",
+                    at: [0, 1],
+                    snap: 0.5,
+                    tone: "gold",
+                    label: L("Start", "Start", "where the curve begins"),
+                },
+            ],
             scene: (v, p) => {
                 const k = v.k!;
                 const P = p.P!;

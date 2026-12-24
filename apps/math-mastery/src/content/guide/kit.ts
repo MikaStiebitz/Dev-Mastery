@@ -1,6 +1,6 @@
 import type { FigureItem, Localized, Pt, QuickCheck, Text, Tone, WorkedExample } from "../types";
 
-export { L } from "../build";
+export { L, m } from "../build";
 
 /** A number for a formula: rounded, without trailing zeros (the decimal comma is added when shown). */
 export function r(value: number, digits = 2): string {
@@ -46,7 +46,7 @@ export function rect(x0: number, y0: number, x1: number, y1: number, tone: Tone 
     };
 }
 
-export const seg = (from: Pt, to: Pt, tone: Tone = "ink", dashed = false, label?: string): FigureItem => ({
+export const seg = (from: Pt, to: Pt, tone: Tone = "ink", dashed = false, label?: Text): FigureItem => ({
     kind: "segment",
     from,
     to,
@@ -55,7 +55,7 @@ export const seg = (from: Pt, to: Pt, tone: Tone = "ink", dashed = false, label?
     label,
 });
 
-export const dot = (at: Pt, tone: Tone = "cyan", label?: string, hollow = false): FigureItem => ({
+export const dot = (at: Pt, tone: Tone = "cyan", label?: Text, hollow = false): FigureItem => ({
     kind: "point",
     at,
     tone,
@@ -63,9 +63,9 @@ export const dot = (at: Pt, tone: Tone = "cyan", label?: string, hollow = false)
     hollow,
 });
 
-export const txt = (at: Pt, text: string, tone: Tone = "ink"): FigureItem => ({ kind: "text", at, text, tone });
+export const txt = (at: Pt, text: Text, tone: Tone = "ink"): FigureItem => ({ kind: "text", at, text, tone });
 
-export const arrow = (from: Pt, to: Pt, tone: Tone = "gold", label?: string): FigureItem => ({
+export const arrow = (from: Pt, to: Pt, tone: Tone = "gold", label?: Text): FigureItem => ({
     kind: "vector",
     from,
     to,

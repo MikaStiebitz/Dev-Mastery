@@ -1,5 +1,6 @@
 "use client";
 
+import { localDecimal } from "@mastery/i18n/numbers";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 
@@ -9,7 +10,7 @@ import { Tex } from "~/components/math/Tex";
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import type { ChoiceTask, ExprTask, GraphTask, NumberTask, PointsTask, Pt, SetTask, Task } from "~/content/types";
-import { formatNumber, type Answer, type Grade } from "~/lib/check";
+import { formatNumber, readCoordinate, type Answer, type Grade } from "~/lib/check";
 import { toLatex, tryParse } from "~/lib/math/expr";
 
 export interface WidgetProps<T extends Task, A extends Answer> {
@@ -98,7 +99,7 @@ function NumberWidget({
     ));
     if (task.columns) {
         return (
-            <div className="flex items-center gap-3">
+            <div dir="ltr" className="flex items-center gap-3">
                 <span
                     aria-hidden="true"
                     className="border-gm-ink-dim h-full w-2 self-stretch rounded-s-md border-y-2 border-s-2"
@@ -203,18 +204,15 @@ function PointsWidget({
         else onChange({ kind: "points", points: [...answer.points.slice(1), point] });
     };
     const addTyped = () => {
-        const px = Number(x.replace(",", "."));
-        const py = Number(y.replace(",", "."));
-        if (!Number.isFinite(px) || !Number.isFinite(py) || x.trim() === "" || y.trim() === "") return;
+        const px = readCoordinate(x);
+        const py = readCoordinate(y);
+        if (!Number.isFinite(px) || !Number.isFinite(py)) return;
         toggle([Math.round(px / snap) * snap, Math.round(py / snap) * snap]);
         setX("");
         setY("");
     };
     const tone = grade ? (grade.correct ? "lime" : "coral") : "gold";
-    const show = (value: number) => {
-        const text = formatNumber(value);
-        return language === "de" ? text.replace(".", ",") : text;
-    };
+    const show = (value: number) => localDecimal(formatNumber(value), language);
     return (
         <div className="flex flex-col gap-3">
             <Plane
@@ -229,7 +227,7 @@ function PointsWidget({
                 className="max-h-[min(70dvh,34rem)]"
             />
             <p className="text-gm-ink-dim text-xs">{t("task.points.help", { n: max })}</p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div dir="ltr" className="flex flex-wrap items-center gap-2 rtl:justify-end">
                 {answer.points.map(point => (
                     <button
                         key={`${point[0]},${point[1]}`}
@@ -251,23 +249,25 @@ function PointsWidget({
                         addTyped();
                     }}>
                     <span className="text-gm-ink-soft">{t("task.points.type")}</span>
-                    <input
-                        value={x}
-                        onChange={event => setX(event.target.value)}
-                        aria-label={t("task.points.x")}
-                        placeholder="x"
-                        inputMode="decimal"
-                        className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
-                    />
-                    <span className="text-gm-ink-dim">|</span>
-                    <input
-                        value={y}
-                        onChange={event => setY(event.target.value)}
-                        aria-label={t("task.points.y")}
-                        placeholder="y"
-                        inputMode="decimal"
-                        className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
-                    />
+                    <span dir="ltr" className="flex items-center gap-2">
+                        <input
+                            value={x}
+                            onChange={event => setX(event.target.value)}
+                            aria-label={t("task.points.x")}
+                            placeholder="x"
+                            inputMode="decimal"
+                            className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
+                        />
+                        <span className="text-gm-ink-dim">|</span>
+                        <input
+                            value={y}
+                            onChange={event => setY(event.target.value)}
+                            aria-label={t("task.points.y")}
+                            placeholder="y"
+                            inputMode="decimal"
+                            className="bg-gm-night border-gm-line text-gm-ink focus-visible:outline-gm-cyan w-16 rounded-[0.6rem] border-2 px-2 py-1.5 focus-visible:outline-2"
+                        />
+                    </span>
                     <button type="submit" className="btn-arcade btn-arcade-night btn-arcade-sm">
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         {t("task.points.add")}
@@ -330,17 +330,17 @@ export function SliderGraph({
             <div className="grid gap-3 sm:grid-cols-2">
                 {sliders.map(slider => {
                     const value = values[slider.name] ?? slider.value;
-                    const shown = formatNumber(value);
                     return (
                         <label key={slider.name} className="flex flex-col gap-1">
                             <span className="text-gm-ink-soft flex items-center justify-between text-sm font-semibold">
                                 <Tex tex={slider.name} />
-                                <span className="text-gm-ink tabular-nums">
-                                    {language === "de" ? shown.replace(".", ",") : shown}
+                                <span dir="ltr" className="text-gm-ink tabular-nums">
+                                    {localDecimal(formatNumber(value), language)}
                                 </span>
                             </span>
                             <input
                                 type="range"
+                                dir="ltr"
                                 min={slider.min}
                                 max={slider.max}
                                 step={slider.step}

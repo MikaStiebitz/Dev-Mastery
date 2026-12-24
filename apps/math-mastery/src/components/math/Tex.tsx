@@ -4,40 +4,28 @@ import katex from "katex";
 import { useMemo } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-
-/**
- * Words and operator names that formulas shared by both languages spell in English. German lessons
- * show the German ones (ggT and kgV, Gegenkathete), so a formula needs no second copy.
- */
-const GERMAN_TEX: readonly (readonly [string, string])[] = [
-    ["\\gcd", "\\operatorname{ggT}"],
-    ["\\operatorname{lcm}", "\\operatorname{kgV}"],
-    ["\\text{opposite}", "\\text{Gegenkathete}"],
-    ["\\text{adjacent}", "\\text{Ankathete}"],
-    ["\\text{hypotenuse}", "\\text{Hypotenuse}"],
-    ["\\text{distance}", "\\text{Abstand}"],
-    ["\\text{favourable outcomes}", "\\text{günstige Ergebnisse}"],
-    ["\\text{possible outcomes}", "\\text{mögliche Ergebnisse}"],
-    ["\\text{ of }", "\\text{ von }"],
-];
-
-/** German writes 2,5 where English writes 2.5: inside math, a decimal point between digits becomes {,}. */
-export function localizeTex(tex: string, language: string): string {
-    if (language !== "de") return tex;
-    let out = tex.replace(/(\d)\.(\d)/g, "$1{,}$2");
-    for (const [en, de] of GERMAN_TEX) out = out.split(en).join(de);
-    return out;
-}
+import { localizeTex } from "~/lib/math/formula";
 
 const cache = new Map<string, string>();
+
+/** Persian and Hindi words in a formula. */
+const FOREIGN_WORD = /\\text\{([^{}]*[\u0600-\u06ff\u0900-\u097f][^{}]*)\}/g;
+
+/**
+ * KaTeX knows no height for these letters and would lay a fraction bar through them. An invisible strut,
+ * as high as they get and in the size they are set in, makes the room.
+ */
+const withRoom = (tex: string): string => tex.replace(FOREIGN_WORD, "\\text{$1\\rule[-6mu]{0pt}{24mu}}");
 
 export function renderTex(tex: string, display = false): string {
     const key = `${display ? "D" : "I"}${tex}`;
     let html = cache.get(key);
     if (html === undefined) {
-        html = katex.renderToString(tex, {
+        html = katex.renderToString(withRoom(tex), {
             displayMode: display,
             throwOnError: false,
+            // The words in a formula may be Persian or Hindi. KaTeX sets them in the page's font and would
+            // write a warning for every letter it has no measurements for.
             strict: "ignore",
             output: "htmlAndMathml",
         });

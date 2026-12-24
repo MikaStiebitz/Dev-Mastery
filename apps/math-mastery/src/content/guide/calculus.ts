@@ -87,7 +87,7 @@ export const CALCULUS_GUIDE: Record<string, Guide> = {
             },
             caption: L(
                 "The first 13 terms of a geometric sequence starting at 8. Move $q$ slowly from $0.7$ to $1.2$ and into the negative numbers. The whole behaviour depends on whether $|q|$ is below 1.",
-                "Die ersten 13 Glieder einer geometrischen Folge mit Startwert 8. Schieb $q$ langsam von $0{,}7$ auf $1{,}2$ und in die negativen Zahlen. Das ganze Verhalten hängt davon ab, ob $|q|$ unter 1 liegt.",
+                "Die ersten 13 Glieder einer geometrischen Folge mit Startwert 8. Schieb $q$ langsam von $0.7$ auf $1.2$ und in die negativen Zahlen. Das ganze Verhalten hängt davon ab, ob $|q|$ unter 1 liegt.",
             ),
         },
         mistakes: [

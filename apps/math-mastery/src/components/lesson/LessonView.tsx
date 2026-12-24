@@ -17,7 +17,7 @@ import { ExploreView, FigureView } from "~/components/math/FigureView";
 import { Tex } from "~/components/math/Tex";
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import type { Guide, LessonBlock, Level } from "~/content/types";
+import { isLocalized, type Guide, type LessonBlock, type Level } from "~/content/types";
 
 import { QuickCheckView, SimView, StepExample } from "./Interactive";
 import { LabView } from "./LabView";
@@ -83,7 +83,10 @@ export function LessonBlocks({ blocks }: { blocks: readonly LessonBlock[] }) {
                     case "table":
                         return (
                             <figure key={index} className="overflow-x-auto">
-                                <table className="border-gm-line mx-auto border-collapse border-2 text-sm">
+                                {/* A table headed by formulas is maths and keeps its order; one headed by words follows the page. */}
+                                <table
+                                    dir={block.head.some(isLocalized) ? undefined : "ltr"}
+                                    className="border-gm-line mx-auto border-collapse border-2 text-sm">
                                     <thead>
                                         <tr>
                                             {block.head.map((cell, cellIndex) => (
@@ -157,7 +160,7 @@ const SECTION_ICON: Record<SectionId, LucideIcon> = {
  * A row of links on top jumps to each part.
  */
 export function LessonView({ level }: { level: Level }) {
-    const { t, pick } = useI18n();
+    const { t, pick, count } = useI18n();
     const guide = level.guide;
 
     const sections: { id: SectionId; body: ReactNode }[] = [];
@@ -245,7 +248,7 @@ export function LessonView({ level }: { level: Level }) {
                                 key={id}
                                 href={`#${id}`}
                                 className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                <span className="text-gm-ink-dim text-xs tabular-nums">{index + 1}</span>
+                                <span className="text-gm-ink-dim text-xs tabular-nums">{count(index + 1)}</span>
                                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t(`lesson.section.${id}`)}
                             </a>

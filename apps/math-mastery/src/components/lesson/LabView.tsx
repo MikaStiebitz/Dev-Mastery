@@ -1,5 +1,6 @@
 "use client";
 
+import { localDecimal } from "@mastery/i18n/numbers";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 
@@ -46,10 +47,7 @@ export function LabView({ lab }: { lab: Lab }) {
     const scene = useMemo(() => sceneOf(lab, values, points), [lab, values, points]);
     const { toPx, fromPx } = geometry(lab.view);
     const [xmin, xmax, ymin, ymax] = lab.view;
-    const local = (value: number) => {
-        const shown = formatNumber(value);
-        return language === "de" ? shown.replace(".", ",") : shown;
-    };
+    const local = (value: number) => localDecimal(formatNumber(value), language);
 
     const place = (point: LabPoint, x: number, y: number) => {
         const snap = point.snap ?? 1;
@@ -125,12 +123,13 @@ export function LabView({ lab }: { lab: Lab }) {
                     const [px, py] = toPx(at[0], at[1]);
                     const color = TONE_COLOR[point.tone ?? "gold"];
                     const active = dragging === point.name;
+                    const name = pick(point.label ?? point.name);
                     return (
                         <g
                             key={point.name}
                             role="slider"
                             tabIndex={0}
-                            aria-label={t("lab.point", { name: point.label ?? point.name })}
+                            aria-label={t("lab.point", { name })}
                             aria-valuetext={`(${local(at[0])} | ${local(at[1])})`}
                             aria-valuenow={point.axis === "y" ? at[1] : at[0]}
                             className="lab-handle cursor-grab focus:outline-none active:cursor-grabbing"
@@ -163,9 +162,9 @@ export function LabView({ lab }: { lab: Lab }) {
                                 stroke="var(--color-gm-void)"
                                 strokeWidth={2}
                             />
-                            {(point.label ?? point.name) && (
+                            {name && (
                                 <text x={px + 13} y={py - 12} className="plane-label" fill={color}>
-                                    {point.label ?? point.name}
+                                    {name}
                                 </text>
                             )}
                         </g>
@@ -190,10 +189,13 @@ export function LabView({ lab }: { lab: Lab }) {
                                     <span>
                                         <RichText text={name} />
                                     </span>
-                                    <span className="text-gm-ink tabular-nums">{local(value)}</span>
+                                    <span dir="ltr" className="text-gm-ink tabular-nums">
+                                        {local(value)}
+                                    </span>
                                 </span>
                                 <input
                                     type="range"
+                                    dir="ltr"
                                     min={slider.min}
                                     max={slider.max}
                                     step={slider.step}

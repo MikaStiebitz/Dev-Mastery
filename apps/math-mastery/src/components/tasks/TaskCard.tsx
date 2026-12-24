@@ -198,7 +198,7 @@ export function TaskCard({
                 {hint && !task.hint && notes && !solved && (
                     <div className="border-gm-gold-edge bg-gm-gold/10 text-gm-ink-soft rounded-[0.85rem] border-2 p-3 text-sm">
                         <p className="text-gm-ink font-semibold">{t("task.hint.notes")}</p>
-                        <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5">
+                        <ul className="mt-1.5 flex list-disc flex-col gap-1 ps-5">
                             {notes.map((line, index) => (
                                 <li key={index}>
                                     <RichText text={pick(line)} />
@@ -224,7 +224,7 @@ export function TaskCard({
                                   })
                         }>
                         {last && !review ? t("task.finish") : t("task.next")}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                     </button>
                 ) : (
                     <button type="button" className="btn-arcade btn-arcade-lime" disabled={!ready} onClick={check}>
@@ -249,7 +249,7 @@ export function TaskCard({
                 )}
                 {onBack && (
                     <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={onBack}>
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         {t("task.back")}
                     </button>
                 )}

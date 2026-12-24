@@ -1,5 +1,6 @@
 "use client";
 
+import { localDecimal } from "@mastery/i18n/numbers";
 import { Minus, Plus, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -35,10 +36,7 @@ export function PlotterPage() {
         () => inputs.map(input => tryParse(input.replace(/^\s*[a-z]\(x\)\s*=|^\s*y\s*=/, ""))),
         [inputs],
     );
-    const show = (value: number) => {
-        const text = Number.isFinite(value) ? formatResult(value) : "–";
-        return language === "de" ? text.replace(".", ",") : text;
-    };
+    const show = (value: number) => (Number.isFinite(value) ? localDecimal(formatResult(value), language) : "–");
     const step = (view[1] - view[0]) / 16;
     const xs = Array.from({ length: 9 }, (_, index) =>
         Number(((Math.round(view[0] / step) + index * 2 + 2) * step).toFixed(6)),
@@ -153,7 +151,7 @@ export function PlotterPage() {
                             <h2 id="table-heading" className="text-gm-ink mb-2 font-semibold">
                                 {t("plotter.table")}
                             </h2>
-                            <table className="border-gm-line border-collapse border-2 text-sm tabular-nums">
+                            <table dir="ltr" className="border-gm-line border-collapse border-2 text-sm tabular-nums">
                                 <thead>
                                     <tr>
                                         <th className="bg-gm-deep border-gm-line border px-3 py-1">x</th>

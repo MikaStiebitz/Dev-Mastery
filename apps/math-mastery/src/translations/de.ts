@@ -16,6 +16,8 @@ export const de: Record<TranslationKey, string> = {
     "cheatsheet.title": "Formelsammlung",
     "cheatsheet.intro":
         "Die Formeln aller Kurse an einem Ort, von Punkt vor Strich bis zur Taylorreihe, zum Nachschlagen beim Üben.",
+    "cheatsheet.search": "Formel suchen",
+    "cheatsheet.search.placeholder": "Formel suchen …",
     "nav.language": "Sprache",
     "nav.xp": "{xp} XP",
 
@@ -125,6 +127,7 @@ export const de: Record<TranslationKey, string> = {
     "sim.total": "{n} Würfe bisher",
     "sim.expected": "die Wahrscheinlichkeit",
     "sim.run": "{n}×",
+    "sim.percent": "{value} %",
     "sim.reset": "Von vorn",
     "level.steps": "Die Schritte dieses Levels",
     "level.step.lesson": "Lektion",
@@ -204,6 +207,8 @@ export const de: Record<TranslationKey, string> = {
     "calc.input": "Rechnung",
     "calc.delete": "Letztes Zeichen löschen",
     "calc.angleHint": "Winkel in Grad (DEG) oder Bogenmaß (RAD). Klicken zum Umschalten.",
+    "calc.decimal": "Dezimaltrennzeichen",
+    "calc.error": "Fehler",
 
     "plotter.title": "Funktionsplotter",
     "plotter.intro":
@@ -246,6 +251,7 @@ export const de: Record<TranslationKey, string> = {
     "exam.result.passed": "Prüfung bestanden!",
     "exam.result.failed": "Noch nicht bestanden",
     "exam.result.score": "{solved} von {total} richtig, {pass} % nötig",
+    "exam.result.percent": "{percent}%",
     "exam.certificateNeedsLevels":
         "Bestanden. Schließe die restlichen {n} Level des Kurses ab, dann gibt es das Zertifikat.",
     "exam.review": "Auswertung",

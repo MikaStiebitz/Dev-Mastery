@@ -1,8 +1,10 @@
 "use client";
 
+import { localDecimal } from "@mastery/i18n/numbers";
 import { useId, useMemo, useRef, type PointerEvent, type ReactNode } from "react";
 
-import type { FigureItem, Pt, Tone } from "~/content/types";
+import { useI18n } from "~/contexts/LanguageContext";
+import type { FigureItem, Pt, Text, Tone } from "~/content/types";
 import { evaluate, tryParse, type Node } from "~/lib/math/expr";
 
 /**
@@ -118,8 +120,11 @@ function Arrowheads({ prefix }: { prefix: string }) {
 }
 
 function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefix: string }) {
+    const { pick, language } = useI18n();
     const { toPx } = geometry(view);
     const color = TONE_COLOR[item.tone ?? "cyan"];
+    /** What stands next to a shape: a word in the learner's language, 0.5 with its decimal comma. */
+    const written = (text: Text) => localDecimal(pick(text), language);
     switch (item.kind) {
         case "fn": {
             const node = tryParse(item.expr);
@@ -149,7 +154,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                     />
                     {item.label && (
                         <text x={px + 9} y={py - 9} className="plane-label" fill={color}>
-                            {item.label}
+                            {written(item.label)}
                         </text>
                     )}
                 </g>
@@ -171,7 +176,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                     />
                     {item.label && (
                         <text x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 - 6} className="plane-label" fill={color}>
-                            {item.label}
+                            {written(item.label)}
                         </text>
                     )}
                 </g>
@@ -204,7 +209,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                                 textAnchor="middle"
                                 className="plane-label"
                                 fill={color}>
-                                {label}
+                                {written(label)}
                             </text>
                         );
                     })}
@@ -227,7 +232,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
                     />
                     {item.label && (
                         <text x={(x1 + x2) / 2 + 8} y={(y1 + y2) / 2 - 8} className="plane-label" fill={color}>
-                            {item.label}
+                            {written(item.label)}
                         </text>
                     )}
                 </g>
@@ -269,7 +274,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
             const [px, py] = toPx(...item.at);
             return (
                 <text x={px} y={py} textAnchor="middle" className="plane-label" fill={color}>
-                    {item.text}
+                    {written(item.text)}
                 </text>
             );
         }

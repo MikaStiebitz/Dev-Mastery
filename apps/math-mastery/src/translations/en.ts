@@ -14,6 +14,8 @@ export const en = {
     "cheatsheet.title": "Formula collection",
     "cheatsheet.intro":
         "The formulas of every course in one place, from the order of operations to Taylor series, to look up while you practise.",
+    "cheatsheet.search": "Search formulas",
+    "cheatsheet.search.placeholder": "Search formulas …",
     "nav.language": "Language",
     "nav.xp": "{xp} XP",
 
@@ -122,6 +124,7 @@ export const en = {
     "sim.total": "{n} throws so far",
     "sim.expected": "the probability",
     "sim.run": "{n}×",
+    "sim.percent": "{value} %",
     "sim.reset": "Start over",
     "level.steps": "The steps of this level",
     "level.step.lesson": "Lesson",
@@ -199,6 +202,8 @@ export const en = {
     "calc.input": "Calculation",
     "calc.delete": "Delete the last character",
     "calc.angleHint": "Angles in degrees (DEG) or radians (RAD). Click to switch.",
+    "calc.decimal": "decimal",
+    "calc.error": "Error",
 
     "plotter.title": "Function plotter",
     "plotter.intro":
@@ -241,6 +246,7 @@ export const en = {
     "exam.result.passed": "Exam passed!",
     "exam.result.failed": "Not passed yet",
     "exam.result.score": "{solved} of {total} correct, {pass}% needed",
+    "exam.result.percent": "{percent}%",
     "exam.certificateNeedsLevels": "You passed. Finish the remaining {n} levels of the course to get the certificate.",
     "exam.review": "Review",
     "exam.review.right": "Correct",

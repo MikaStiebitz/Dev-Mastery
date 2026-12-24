@@ -10,6 +10,7 @@ import {
     fn,
     fr,
     L,
+    m,
     no,
     plus,
     poly,
@@ -64,8 +65,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
             axes: false,
             grid: 1,
             sliders: [
-                { name: "a", label: L("leg $a$", "Kathete $a$"), min: 1, max: 6, step: 1, value: 4 },
-                { name: "b", label: L("leg $b$", "Kathete $b$"), min: 1, max: 6, step: 1, value: 3 },
+                { name: "a", label: L("leg $a$", "Kathete $a$", "right triangle"), min: 1, max: 6, step: 1, value: 4 },
+                { name: "b", label: L("leg $b$", "Kathete $b$", "right triangle"), min: 1, max: 6, step: 1, value: 3 },
             ],
             scene: v => {
                 const [a, b] = [v.a!, v.b!];
@@ -441,7 +442,7 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                     ),
                 ),
                 no(
-                    "$33{.}3$",
+                    "$33.3$",
                     L(
                         "Multiply by the sine, do not divide: a leg is shorter than the hypotenuse.",
                         "Mit dem Sinus malnehmen, nicht teilen: Eine Kathete ist kürzer als die Hypotenuse.",
@@ -533,7 +534,7 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                         { label: "sin", tex: r(y, 3), tone: "coral" },
                     ],
                     note: quadrant
-                        ? L(`Quadrant ${names[quadrant]}.`, `Quadrant ${names[quadrant]}.`)
+                        ? L(m`Quadrant ${names[quadrant]!}.`, m`Quadrant ${names[quadrant]!}.`)
                         : L(
                               "The point lies on an axis: one of the two values is 0, the other 1 or −1.",
                               "Der Punkt liegt auf einer Achse: Einer der beiden Werte ist 0, der andere 1 oder −1.",
@@ -773,7 +774,7 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                     ),
                 ),
                 no(
-                    "$2{.}5$",
+                    "$2.5$",
                     L(
                         "The larger angle faces the longer side.",
                         "Dem größeren Winkel liegt die längere Seite gegenüber.",
@@ -1078,7 +1079,10 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                         dot(M, "coral", "M"),
                     ],
                     readouts: [
-                        { label: L("steps", "Schritte"), tex: `\\Delta x = ${r(dx)},\\ \\Delta y = ${r(dy)}` },
+                        {
+                            label: L("steps", "Schritte", "differences in x and y"),
+                            tex: `\\Delta x = ${r(dx)},\\ \\Delta y = ${r(dy)}`,
+                        },
                         {
                             label: L("distance", "Abstand"),
                             tex: `\\sqrt{${br(dx)}^2 + ${br(dy)}^2} = ${r(d)}`,

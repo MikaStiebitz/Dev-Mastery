@@ -1,6 +1,8 @@
 import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
+import { decimal } from "./build";
+
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): one or more questions per course, each tagged
  * with its course, so the result can start at the first topic that is not known yet. Mental maths
@@ -57,7 +59,7 @@ export const MATH_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         course: "fractions",
         topic: L("Percentages", "Prozente"),
         prompt: L("What is 20 % of 150?", "Wie viel sind 20 % von 150?"),
-        options: [same("30"), same("20"), L("7.5", "7,5"), same("3")],
+        options: [same("30"), same("20"), decimal("7.5"), same("3")],
         answer: 0,
     },
     {
@@ -141,7 +143,7 @@ export const MATH_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Logarithms", "Logarithmen"),
         prompt: L("Work it out:", "Rechne aus:"),
         code: "log₂(32)",
-        options: [same("5"), same("16"), same("6"), L("2.5", "2,5")],
+        options: [same("5"), same("16"), same("6"), decimal("2.5")],
         answer: 0,
     },
     {
@@ -285,7 +287,7 @@ export const MATH_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         topic: L("Infinite series", "Unendliche Reihen"),
         prompt: L("What is the sum?", "Wie groß ist die Summe?"),
         code: "1 + 1/2 + 1/4 + 1/8 + …",
-        options: [same("2"), same("1"), L("Infinite", "Unendlich"), L("1.875", "1,875")],
+        options: [same("2"), same("1"), L("Infinite", "Unendlich"), decimal("1.875")],
         answer: 0,
     },
 ];

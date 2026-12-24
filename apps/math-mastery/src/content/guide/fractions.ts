@@ -189,9 +189,9 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                 return {
                     items: [...bar(1, 11, 0.5, 1.8, n, z, "cyan"), ...bar(1, 11, -3, 1.8, n * k, z * k, "lime")],
                     readouts: [
-                        { label: L("top", "oben"), tex: `\\frac{${z}}{${n}}`, tone: "cyan" },
+                        { label: L("top", "oben", "upper bar in the figure"), tex: `\\frac{${z}}{${n}}`, tone: "cyan" },
                         {
-                            label: L("bottom", "unten"),
+                            label: L("bottom", "unten", "lower bar in the figure"),
                             tex: `\\frac{${z} \\cdot ${k}}{${n} \\cdot ${k}} = \\frac{${z * k}}{${n * k}}`,
                             tone: "lime",
                         },
@@ -322,7 +322,10 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     ],
                     readouts: [
                         { label: L("common denominator", "Hauptnenner"), tex: String(lcm) },
-                        { label: L("expanded", "erweitert"), tex: `\\frac{${p}}{${lcm}} + \\frac{${q}}{${lcm}}` },
+                        {
+                            label: L("expanded", "erweitert", "fraction with a larger denominator"),
+                            tex: `\\frac{${p}}{${lcm}} + \\frac{${q}}{${lcm}}`,
+                        },
                         {
                             label: L("sum", "Summe"),
                             tex: `\\frac{1}{${b}} + \\frac{1}{${d}} = ${fr(p + q, lcm)}`,
@@ -560,8 +563,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
 
     decimals: {
         idea: L(
-            "$0{.}75$ and $\\frac{3}{4}$ are the same number in two spellings. Decimals simply continue the place value system to the right of the point: tenths, hundredths, thousandths. They are easy to compare and to put into a calculator; fractions are exact and easy to multiply. Being able to switch between the two is the actual skill.",
-            "$0{,}75$ und $\\frac{3}{4}$ sind dieselbe Zahl in zwei Schreibweisen. Dezimalzahlen setzen das Stellenwertsystem einfach rechts vom Komma fort: Zehntel, Hundertstel, Tausendstel. Sie lassen sich leicht vergleichen und in den Taschenrechner tippen; Brüche sind exakt und leicht malzunehmen. Zwischen beiden wechseln zu können ist die eigentliche Fähigkeit.",
+            "$0.75$ and $\\frac{3}{4}$ are the same number in two spellings. Decimals simply continue the place value system to the right of the point: tenths, hundredths, thousandths. They are easy to compare and to put into a calculator; fractions are exact and easy to multiply. Being able to switch between the two is the actual skill.",
+            "$0.75$ und $\\frac{3}{4}$ sind dieselbe Zahl in zwei Schreibweisen. Dezimalzahlen setzen das Stellenwertsystem einfach rechts vom Komma fort: Zehntel, Hundertstel, Tausendstel. Sie lassen sich leicht vergleichen und in den Taschenrechner tippen; Brüche sind exakt und leicht malzunehmen. Zwischen beiden wechseln zu können ist die eigentliche Fähigkeit.",
         ),
         examples: [
             ex(
@@ -574,18 +577,18 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     "Expand by 5: $\\frac{7}{20} = \\frac{35}{100}$.",
                     "Mit 5 erweitern: $\\frac{7}{20} = \\frac{35}{100}$.",
                 ),
-                L("35 hundredths: $0{.}35$.", "35 Hundertstel: $0{,}35$."),
+                L("35 hundredths: $0.35$.", "35 Hundertstel: $0.35$."),
             ),
             ex(
-                L("$0{.}6 \\cdot 0{.}15$", "$0{,}6 \\cdot 0{,}15$"),
+                L("$0.6 \\cdot 0.15$", "$0.6 \\cdot 0.15$"),
                 L("Calculate without the points: $6 \\cdot 15 = 90$.", "Ohne Komma rechnen: $6 \\cdot 15 = 90$."),
                 L(
                     "Count the decimal places of both factors: $1 + 2 = 3$.",
                     "Nachkommastellen beider Faktoren zählen: $1 + 2 = 3$.",
                 ),
                 L(
-                    "Give the result three decimal places: $0{.}090 = 0{.}09$.",
-                    "Dem Ergebnis drei Nachkommastellen geben: $0{,}090 = 0{,}09$.",
+                    "Give the result three decimal places: $0.090 = 0.09$.",
+                    "Dem Ergebnis drei Nachkommastellen geben: $0.090 = 0.09$.",
                 ),
             ),
         ],
@@ -620,35 +623,35 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
         },
         mistakes: [
             L(
-                "“More digits, larger number”: $0{.}35$ is smaller than $0{.}4$. Fill up with zeros to compare: $0{.}35 < 0{.}40$.",
-                "„Mehr Ziffern, größere Zahl“: $0{,}35$ ist kleiner als $0{,}4$. Zum Vergleichen mit Nullen auffüllen: $0{,}35 < 0{,}40$.",
+                "“More digits, larger number”: $0.35$ is smaller than $0.4$. Fill up with zeros to compare: $0.35 < 0.40$.",
+                "„Mehr Ziffern, größere Zahl“: $0.35$ ist kleiner als $0.4$. Zum Vergleichen mit Nullen auffüllen: $0.35 < 0.40$.",
             ),
             L(
-                "Reading $0{.}5$ as $\\frac{1}{5}$. The first place after the point is tenths: $0{.}5 = \\frac{5}{10} = \\frac{1}{2}$, and $\\frac{1}{5} = 0{.}2$.",
-                "$0{,}5$ als $\\frac{1}{5}$ lesen. Die erste Stelle nach dem Komma sind Zehntel: $0{,}5 = \\frac{5}{10} = \\frac{1}{2}$, und $\\frac{1}{5} = 0{,}2$.",
+                "Reading $0.5$ as $\\frac{1}{5}$. The first place after the point is tenths: $0.5 = \\frac{5}{10} = \\frac{1}{2}$, and $\\frac{1}{5} = 0.2$.",
+                "$0.5$ als $\\frac{1}{5}$ lesen. Die erste Stelle nach dem Komma sind Zehntel: $0.5 = \\frac{5}{10} = \\frac{1}{2}$, und $\\frac{1}{5} = 0.2$.",
             ),
         ],
         checks: [
             ask(
                 L("Which is the largest?", "Welche Zahl ist am größten?"),
                 no(
-                    "$0{.}309$",
+                    "$0.309$",
                     L(
                         "Compare place by place: 3 tenths, then 0 hundredths.",
                         "Stelle für Stelle vergleichen: 3 Zehntel, dann 0 Hundertstel.",
                     ),
                 ),
                 yes(
-                    "$0{.}32$",
+                    "$0.32$",
                     L(
                         "3 tenths like the others, but 2 hundredths beat 0 and 1.",
                         "3 Zehntel wie die anderen, aber 2 Hundertstel schlagen 0 und 1.",
                     ),
                 ),
-                no("$0{.}3199$", L("Many digits, but only 1 hundredth.", "Viele Ziffern, aber nur 1 Hundertstel.")),
+                no("$0.3199$", L("Many digits, but only 1 hundredth.", "Viele Ziffern, aber nur 1 Hundertstel.")),
             ),
             ask(
-                L("$0{.}125$ as a fraction is …", "$0{,}125$ als Bruch ist …"),
+                L("$0.125$ as a fraction is …", "$0.125$ als Bruch ist …"),
                 no(
                     "$\\frac{1}{125}$",
                     L(
@@ -662,7 +665,7 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                 ),
                 no(
                     "$\\frac{1}{4}$",
-                    L("$\\frac{1}{4} = 0{.}25$, twice as much.", "$\\frac{1}{4} = 0{,}25$, doppelt so viel."),
+                    L("$\\frac{1}{4} = 0.25$, twice as much.", "$\\frac{1}{4} = 0.25$, doppelt so viel."),
                 ),
             ),
         ],
@@ -690,8 +693,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
         examples: [
             ex(
                 L("$15\\,\\%$ of $240$ €", "$15\\,\\%$ von $240$ €"),
-                L("Go via $1\\,\\%$: $240 : 100 = 2{.}40$ €.", "Geh über $1\\,\\%$: $240 : 100 = 2{,}40$ €."),
-                L("Times 15: $2{.}40 \\cdot 15 = 36$ €.", "Mal 15: $2{,}40 \\cdot 15 = 36$ €."),
+                L("Go via $1\\,\\%$: $240 : 100 = 2.40$ €.", "Geh über $1\\,\\%$: $240 : 100 = 2.40$ €."),
+                L("Times 15: $2.40 \\cdot 15 = 36$ €.", "Mal 15: $2.40 \\cdot 15 = 36$ €."),
                 L(
                     "In your head: $10\\,\\%$ are $24$ €, $5\\,\\%$ are half of that, $12$ €. Together $36$ €.",
                     "Im Kopf: $10\\,\\%$ sind $24$ €, $5\\,\\%$ die Hälfte davon, $12$ €. Zusammen $36$ €.",
@@ -705,8 +708,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                 ),
                 L("$100\\,\\%$ are ten times that: $30$.", "$100\\,\\%$ sind das Zehnfache: $30$."),
                 L(
-                    "Check: $40\\,\\%$ of $30$ is $0{.}4 \\cdot 30 = 12$.",
-                    "Probe: $40\\,\\%$ von $30$ sind $0{,}4 \\cdot 30 = 12$.",
+                    "Check: $40\\,\\%$ of $30$ is $0.4 \\cdot 30 = 12$.",
+                    "Probe: $40\\,\\%$ von $30$ sind $0.4 \\cdot 30 = 12$.",
                 ),
             ),
         ],
@@ -715,8 +718,22 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
             axes: false,
             grid: 0,
             sliders: [
-                { name: "G", label: L("base $G$", "Grundwert $G$"), min: 20, max: 400, step: 20, value: 80 },
-                { name: "p", label: L("rate $p$ in %", "Prozentsatz $p$ in %"), min: 0, max: 100, step: 5, value: 25 },
+                {
+                    name: "G",
+                    label: L("base $G$", "Grundwert $G$", "percentages"),
+                    min: 20,
+                    max: 400,
+                    step: 20,
+                    value: 80,
+                },
+                {
+                    name: "p",
+                    label: L("rate $p$ in %", "Prozentsatz $p$ in %", "percentages"),
+                    min: 0,
+                    max: 100,
+                    step: 5,
+                    value: 25,
+                },
             ],
             scene: v => {
                 const G = v.G!;
@@ -735,7 +752,7 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     ],
                     readouts: [
                         {
-                            label: L("part $W$", "Prozentwert $W$"),
+                            label: L("part $W$", "Prozentwert $W$", "percentages"),
                             tex: `${r(G)} \\cdot \\frac{${p}}{100} = ${r(W)}`,
                             tone: "cyan",
                         },
@@ -754,8 +771,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                 "Grundwert und Prozentwert vertauschen: „12 von 48 Schülern“ hat den Grundwert 48 (die ganze Gruppe), also $p = \\frac{12}{48} = 25\\,\\%$, nicht $\\frac{48}{12}$.",
             ),
             L(
-                "Forgetting to divide by 100: $5\\,\\%$ of $80$ is $80 \\cdot 0{.}05 = 4$, not $80 \\cdot 5 = 400$.",
-                "Das Teilen durch 100 vergessen: $5\\,\\%$ von $80$ sind $80 \\cdot 0{,}05 = 4$, nicht $80 \\cdot 5 = 400$.",
+                "Forgetting to divide by 100: $5\\,\\%$ of $80$ is $80 \\cdot 0.05 = 4$, not $80 \\cdot 5 = 400$.",
+                "Das Teilen durch 100 vergessen: $5\\,\\%$ von $80$ sind $80 \\cdot 0.05 = 4$, nicht $80 \\cdot 5 = 400$.",
             ),
         ],
         checks: [
@@ -814,8 +831,8 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
 
     "percent-change": {
         idea: L(
-            "A price rises by 20 %. You could work out 20 % and add it, two steps. Or you notice: the new price is $100\\,\\% + 20\\,\\% = 120\\,\\%$ of the old one, so it is the old price times $1{.}2$. One multiplication instead of two steps, and it makes hard questions easy: several changes in a row, or going backwards from the new price to the old.",
-            "Ein Preis steigt um 20 %. Du könntest 20 % ausrechnen und addieren, zwei Schritte. Oder du merkst: Der neue Preis ist $100\\,\\% + 20\\,\\% = 120\\,\\%$ des alten, also der alte Preis mal $1{,}2$. Eine Multiplikation statt zwei Schritten, und sie macht schwere Fragen leicht: mehrere Änderungen hintereinander, oder rückwärts vom neuen Preis zum alten.",
+            "A price rises by 20 %. You could work out 20 % and add it, two steps. Or you notice: the new price is $100\\,\\% + 20\\,\\% = 120\\,\\%$ of the old one, so it is the old price times $1.2$. One multiplication instead of two steps, and it makes hard questions easy: several changes in a row, or going backwards from the new price to the old.",
+            "Ein Preis steigt um 20 %. Du könntest 20 % ausrechnen und addieren, zwei Schritte. Oder du merkst: Der neue Preis ist $100\\,\\% + 20\\,\\% = 120\\,\\%$ des alten, also der alte Preis mal $1.2$. Eine Multiplikation statt zwei Schritten, und sie macht schwere Fragen leicht: mehrere Änderungen hintereinander, oder rückwärts vom neuen Preis zum alten.",
         ),
         examples: [
             ex(
@@ -823,26 +840,26 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     "$250$ € rent rises by $4\\,\\%$, then by $5\\,\\%$",
                     "$250$ € Miete steigen um $4\\,\\%$, dann um $5\\,\\%$",
                 ),
-                L("Factors: $q_1 = 1{.}04$ and $q_2 = 1{.}05$.", "Faktoren: $q_1 = 1{,}04$ und $q_2 = 1{,}05$."),
+                L("Factors: $q_1 = 1.04$ and $q_2 = 1.05$.", "Faktoren: $q_1 = 1.04$ und $q_2 = 1.05$."),
                 L(
-                    "Multiply them in a row: $250 \\cdot 1{.}04 \\cdot 1{.}05 = 273$ €.",
-                    "Hintereinander malnehmen: $250 \\cdot 1{,}04 \\cdot 1{,}05 = 273$ €.",
+                    "Multiply them in a row: $250 \\cdot 1.04 \\cdot 1.05 = 273$ €.",
+                    "Hintereinander malnehmen: $250 \\cdot 1.04 \\cdot 1.05 = 273$ €.",
                 ),
                 L(
-                    "Together that is $1{.}04 \\cdot 1{.}05 = 1{.}092$: a rise of $9{.}2\\,\\%$, a little more than $4 + 5$.",
-                    "Zusammen ist das $1{,}04 \\cdot 1{,}05 = 1{,}092$: ein Anstieg um $9{,}2\\,\\%$, etwas mehr als $4 + 5$.",
+                    "Together that is $1.04 \\cdot 1.05 = 1.092$: a rise of $9.2\\,\\%$, a little more than $4 + 5$.",
+                    "Zusammen ist das $1.04 \\cdot 1.05 = 1.092$: ein Anstieg um $9.2\\,\\%$, etwas mehr als $4 + 5$.",
                 ),
             ),
             ex(
                 L("After a 20 % discount it costs $60$ €. Before?", "Nach 20 % Rabatt kostet es $60$ €. Vorher?"),
                 L(
-                    "Discount factor: $q = 1 - 0{.}2 = 0{.}8$. So old price $\\cdot\\, 0{.}8 = 60$.",
-                    "Rabattfaktor: $q = 1 - 0{,}2 = 0{,}8$. Also alter Preis $\\cdot\\, 0{,}8 = 60$.",
+                    "Discount factor: $q = 1 - 0.2 = 0.8$. So old price $\\cdot\\, 0.8 = 60$.",
+                    "Rabattfaktor: $q = 1 - 0.2 = 0.8$. Also alter Preis $\\cdot\\, 0.8 = 60$.",
                 ),
-                L("Go back by dividing: $60 : 0{.}8 = 75$ €.", "Zurück geht es mit Division: $60 : 0{,}8 = 75$ €."),
+                L("Go back by dividing: $60 : 0.8 = 75$ €.", "Zurück geht es mit Division: $60 : 0.8 = 75$ €."),
                 L(
-                    "Not $60 \\cdot 1{.}2 = 72$: the 20 % were taken from the old price, not from 60.",
-                    "Nicht $60 \\cdot 1{,}2 = 72$: Die 20 % wurden vom alten Preis genommen, nicht von 60.",
+                    "Not $60 \\cdot 1.2 = 72$: the 20 % were taken from the old price, not from 60.",
+                    "Nicht $60 \\cdot 1.2 = 72$: Die 20 % wurden vom alten Preis genommen, nicht von 60.",
                 ),
             ),
         ],
@@ -907,12 +924,12 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
         },
         mistakes: [
             L(
-                "Adding percentages of different bases: $+10\\,\\%$ and then $+10\\,\\%$ is $1{.}1 \\cdot 1{.}1 = 1{.}21$, so $+21\\,\\%$, not $+20\\,\\%$.",
-                "Prozentsätze mit verschiedenen Grundwerten addieren: $+10\\,\\%$ und dann $+10\\,\\%$ ist $1{,}1 \\cdot 1{,}1 = 1{,}21$, also $+21\\,\\%$, nicht $+20\\,\\%$.",
+                "Adding percentages of different bases: $+10\\,\\%$ and then $+10\\,\\%$ is $1.1 \\cdot 1.1 = 1.21$, so $+21\\,\\%$, not $+20\\,\\%$.",
+                "Prozentsätze mit verschiedenen Grundwerten addieren: $+10\\,\\%$ und dann $+10\\,\\%$ ist $1.1 \\cdot 1.1 = 1.21$, also $+21\\,\\%$, nicht $+20\\,\\%$.",
             ),
             L(
-                "Undoing a rise by subtracting the same percentage. To get from the gross price back to the net price, divide by the factor: $119 : 1{.}19 = 100$.",
-                "Eine Erhöhung rückgängig machen, indem man denselben Prozentsatz abzieht. Vom Bruttopreis zurück zum Nettopreis teilst du durch den Faktor: $119 : 1{,}19 = 100$.",
+                "Undoing a rise by subtracting the same percentage. To get from the gross price back to the net price, divide by the factor: $119 : 1.19 = 100$.",
+                "Eine Erhöhung rückgängig machen, indem man denselben Prozentsatz abzieht. Vom Bruttopreis zurück zum Nettopreis teilst du durch den Faktor: $119 : 1.19 = 100$.",
             ),
         ],
         checks: [
@@ -922,14 +939,14 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     "Welcher Faktor gehört zu einer Abnahme um $35\\,\\%$?",
                 ),
                 no(
-                    "$0{.}35$",
+                    "$0.35$",
                     L(
                         "That would leave only 35 %. After the decrease 65 % remain.",
                         "Dann blieben nur 35 % übrig. Nach der Abnahme bleiben 65 %.",
                     ),
                 ),
-                yes("$0{.}65$", L("$1 - 0{.}35$: 65 % remain.", "$1 - 0{,}35$: 65 % bleiben übrig.")),
-                no("$1{.}35$", L("That is an increase of 35 %.", "Das ist eine Zunahme um 35 %.")),
+                yes("$0.65$", L("$1 - 0.35$: 65 % remain.", "$1 - 0.35$: 65 % bleiben übrig.")),
+                no("$1.35$", L("That is an increase of 35 %.", "Das ist eine Zunahme um 35 %.")),
             ),
             ask(
                 L(
@@ -943,12 +960,9 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                         "Die $-10\\,\\%$ werden von 55 € genommen, das ist mehr als die 5 € Aufschlag.",
                     ),
                 ),
-                yes(
-                    "$49{.}50$ €",
-                    L("$50 \\cdot 1{.}1 \\cdot 0{.}9 = 49{.}5$.", "$50 \\cdot 1{,}1 \\cdot 0{,}9 = 49{,}5$."),
-                ),
+                yes("$49.50$ €", L("$50 \\cdot 1.1 \\cdot 0.9 = 49.5$.", "$50 \\cdot 1.1 \\cdot 0.9 = 49.5$.")),
                 no(
-                    "$50{.}50$ €",
+                    "$50.50$ €",
                     L(
                         "The decrease is the larger amount, so the price ends below 50 €.",
                         "Die Abnahme ist der größere Betrag, der Preis landet also unter 50 €.",
@@ -1061,7 +1075,7 @@ export const FRACTIONS_GUIDE: Record<string, Guide> = {
                     ),
                 ),
                 no(
-                    "$2{.}33$ €",
+                    "$2.33$ €",
                     L(
                         "More notebooks cannot cost less: this is proportional.",
                         "Mehr Hefte können nicht weniger kosten: Das ist proportional.",

@@ -1,6 +1,6 @@
 import { defineApp, type AchievementConfig, type PlacementQuestion } from "@mastery/app/defineApp";
 
-import { L } from "~/content/build";
+import { L, m } from "~/content/build";
 import { COURSES } from "~/content/courses";
 import { MATH_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 
@@ -54,14 +54,14 @@ const placement: readonly PlacementQuestion[] = [
 const courseAchievements: AchievementConfig[] = COURSES.flatMap(course => [
     {
         id: `${course.id}-done`,
-        title: L(`${course.title.en}: done`, `${course.title.de}: geschafft`),
-        description: L(`Finish every level of ${course.title.en}.`, `Schließe jedes Level von ${course.title.de} ab.`),
+        title: L(m`${course.title}: done`, m`${course.title}: geschafft`),
+        description: L(m`Finish every level of ${course.title}.`, m`Schließe jedes Level von ${course.title} ab.`),
         rule: { kind: "course", course: course.id } as const,
     },
     {
         id: `exam-${course.id}`,
-        title: L(`Certified: ${course.title.en}`, `Zertifiziert: ${course.title.de}`),
-        description: L(`Pass the ${course.title.en} exam.`, `Bestehe die Prüfung ${course.title.de}.`),
+        title: L(m`Certified: ${course.title}`, m`Zertifiziert: ${course.title}`),
+        description: L(m`Pass the ${course.title} exam.`, m`Bestehe die Prüfung ${course.title}.`),
         rule: { kind: "exam", course: course.id } as const,
     },
 ]);

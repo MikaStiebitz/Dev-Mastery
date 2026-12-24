@@ -48,6 +48,22 @@
     padding-block: 0.15em;
 }
 
+/*
+ * Words inside a formula. A Persian word must not pull the numbers beside it into its own direction
+ * (25 % از 80 would come out as 80 از 25 %), so each one is an island that takes the direction of its
+ * first letter. Letters KaTeX's font does not have come from the same face as the text around.
+ */
+[dir="rtl"] .katex :is(.text, .mop) {
+    unicode-bidi: plaintext;
+}
+/* A formula too wide for its box scrolls from its first sign. */
+[dir="rtl"] .katex-display {
+    direction: ltr;
+}
+:is(:lang(fa), :lang(hi)) .katex .text {
+    font-family: KaTeX_Main, var(--font-sans);
+}
+
 /* Printing a certificate prints the certificate and nothing else. */
 @media print {
     body * {

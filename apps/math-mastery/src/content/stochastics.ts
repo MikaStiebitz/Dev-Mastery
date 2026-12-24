@@ -1,4 +1,4 @@
-import { choices, fracInput, fracTex, gen, L, num, round } from "./build";
+import { choices, fracInput, fracTex, gen, L, m, num, round } from "./build";
 import type { Level } from "./types";
 
 /** Course 7, grade 6–12: statistics and probability. */
@@ -61,27 +61,30 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate the mean of $${list(values)}$.`,
-                        `Berechne den Mittelwert von $${list(values)}$.`,
+                        m`Calculate the mean of $${list(values)}$.`,
+                        m`Berechne den Mittelwert von $${list(values)}$.`,
                     ),
                     fields: [{ label: "$\\bar{x} =$", answer: sum / n }],
-                    explain: L(`$\\frac{${sum}}{${n}} = ${num(sum / n)}$`, `$\\frac{${sum}}{${n}} = ${num(sum / n)}$`),
+                    explain: L(
+                        m`$\\frac{${sum}}{${n}} = ${num(sum / n)}$`,
+                        m`$\\frac{${sum}}{${n}} = ${num(sum / n)}$`,
+                    ),
                 };
             }),
             gen("median", rng => {
                 const n = rng.int(5, 8);
                 const values = Array.from({ length: n }, () => rng.int(1, 30));
-                const m = median(values);
+                const middle = median(values);
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the median of $${list(values)}$?`,
-                        `Wie lautet der Median von $${list(values)}$?`,
+                        m`What is the median of $${list(values)}$?`,
+                        m`Wie lautet der Median von $${list(values)}$?`,
                     ),
-                    fields: [{ answer: m }],
+                    fields: [{ answer: middle }],
                     explain: L(
-                        `Sorted: $${list([...values].sort((a, b) => a - b))}$; median $${num(m)}$.`,
-                        `Sortiert: $${list([...values].sort((a, b) => a - b))}$; Median $${num(m)}$.`,
+                        m`Sorted: $${list([...values].sort((a, b) => a - b))}$; median $${num(middle)}$.`,
+                        m`Sortiert: $${list([...values].sort((a, b) => a - b))}$; Median $${num(middle)}$.`,
                     ),
                 };
             }),
@@ -97,13 +100,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `The marks $${list(values)}$ and one more have the mean $${mean}$. What is the missing value?`,
-                        `Die Werte $${list(values)}$ und ein weiterer haben den Mittelwert $${mean}$. Wie lautet der fehlende Wert?`,
+                        m`The marks $${list(values)}$ and one more have the mean $${mean}$. What is the missing value?`,
+                        m`Die Werte $${list(values)}$ und ein weiterer haben den Mittelwert $${mean}$. Wie lautet der fehlende Wert?`,
                     ),
                     fields: [{ answer: missing, form: "integer" }],
                     explain: L(
-                        `The sum must be $${mean} \\cdot ${n + 1} = ${mean * (n + 1)}$, so $${mean * (n + 1)} - ${values.reduce((a, b) => a + b, 0)} = ${missing}$.`,
-                        `Die Summe muss $${mean} \\cdot ${n + 1} = ${mean * (n + 1)}$ sein, also $${mean * (n + 1)} - ${values.reduce((a, b) => a + b, 0)} = ${missing}$.`,
+                        m`The sum must be $${mean} \\cdot ${n + 1} = ${mean * (n + 1)}$, so $${mean * (n + 1)} - ${values.reduce((a, b) => a + b, 0)} = ${missing}$.`,
+                        m`Die Summe muss $${mean} \\cdot ${n + 1} = ${mean * (n + 1)}$ sein, also $${mean * (n + 1)} - ${values.reduce((a, b) => a + b, 0)} = ${missing}$.`,
                     ),
                 };
             }),
@@ -114,8 +117,8 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `In $${list(values)}$ the last value is replaced by $${outlier}$. What happens?`,
-                        `In $${list(values)}$ wird der letzte Wert durch $${outlier}$ ersetzt. Was passiert?`,
+                        m`In $${list(values)}$ the last value is replaced by $${outlier}$. What happens?`,
+                        m`In $${list(values)}$ wird der letzte Wert durch $${outlier}$ ersetzt. Was passiert?`,
                     ),
                     options: [
                         {
@@ -135,8 +138,8 @@ export const STOCHASTICS: readonly Level[] = [
                         { label: L("Nothing changes.", "Nichts ändert sich.") },
                     ],
                     explain: L(
-                        `The middle value is still $${base}$; the mean grows to $${num((values.slice(0, 4).reduce((a, b) => a + b, 0) + outlier) / 5)}$.`,
-                        `Der mittlere Wert ist weiter $${base}$; der Mittelwert wächst auf $${num((values.slice(0, 4).reduce((a, b) => a + b, 0) + outlier) / 5)}$.`,
+                        m`The middle value is still $${base}$; the mean grows to $${num((values.slice(0, 4).reduce((a, b) => a + b, 0) + outlier) / 5)}$.`,
+                        m`Der mittlere Wert ist weiter $${base}$; der Mittelwert wächst auf $${num((values.slice(0, 4).reduce((a, b) => a + b, 0) + outlier) / 5)}$.`,
                     ),
                 };
             }),
@@ -182,11 +185,11 @@ export const STOCHASTICS: readonly Level[] = [
                         },
                         { kind: "segment", from: [6, 0], to: [6, 1], tone: "coral" },
                         { kind: "segment", from: [8, 0.5], to: [11, 0.5], tone: "ink" },
-                        { kind: "text", at: [1, -0.5], text: "min" },
+                        { kind: "text", at: [1, -0.5], text: L("min", "min", "smallest value, below a box plot") },
                         { kind: "text", at: [4, -0.5], text: "Q₁" },
-                        { kind: "text", at: [6, -0.5], text: "Med" },
+                        { kind: "text", at: [6, -0.5], text: L("Med", "Med", "median, below a box plot") },
                         { kind: "text", at: [8, -0.5], text: "Q₃" },
-                        { kind: "text", at: [11, -0.5], text: "max" },
+                        { kind: "text", at: [11, -0.5], text: L("max", "max", "largest value, below a box plot") },
                     ],
                 },
             },
@@ -197,13 +200,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the range of $${list(values)}$?`,
-                        `Wie groß ist die Spannweite von $${list(values)}$?`,
+                        m`What is the range of $${list(values)}$?`,
+                        m`Wie groß ist die Spannweite von $${list(values)}$?`,
                     ),
                     fields: [{ answer: Math.max(...values) - Math.min(...values), form: "integer" }],
                     explain: L(
-                        `$${Math.max(...values)} - ${Math.min(...values) < 0 ? `(${Math.min(...values)})` : Math.min(...values)} = ${Math.max(...values) - Math.min(...values)}$`,
-                        `$${Math.max(...values)} - ${Math.min(...values) < 0 ? `(${Math.min(...values)})` : Math.min(...values)} = ${Math.max(...values) - Math.min(...values)}$`,
+                        m`$${Math.max(...values)} - ${Math.min(...values) < 0 ? `(${Math.min(...values)})` : Math.min(...values)} = ${Math.max(...values) - Math.min(...values)}$`,
+                        m`$${Math.max(...values)} - ${Math.min(...values) < 0 ? `(${Math.min(...values)})` : Math.min(...values)} = ${Math.max(...values) - Math.min(...values)}$`,
                     ),
                 };
             }),
@@ -222,13 +225,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate the standard deviation $s$ of $${list(values)}$ (divide by $n$). Round to two decimals.`,
-                        `Berechne die Standardabweichung $s$ von $${list(values)}$ (durch $n$ teilen). Runde auf zwei Nachkommastellen.`,
+                        m`Calculate the standard deviation $s$ of $${list(values)}$ (divide by $n$). Round to two decimals.`,
+                        m`Berechne die Standardabweichung $s$ von $${list(values)}$ (durch $n$ teilen). Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$s \\approx$", answer: round(Math.sqrt(variance), 2), tol: 0.0051 }],
                     explain: L(
-                        `Mean $\\bar{x} = ${mean}$. Square each distance from it and average: $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} ${Number.isInteger(variance * 100) ? "=" : "\\approx"} ${num(round(variance, 2))}$. The root of that: $s ${Number.isInteger(Math.sqrt(variance) * 100) ? "=" : "\\approx"} ${num(round(Math.sqrt(variance), 2))}$`,
-                        `Mittelwert $\\bar{x} = ${mean}$. Jeden Abstand davon quadrieren und mitteln: $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} ${Number.isInteger(variance * 100) ? "=" : "\\approx"} ${num(round(variance, 2))}$. Die Wurzel daraus: $s ${Number.isInteger(Math.sqrt(variance) * 100) ? "=" : "\\approx"} ${num(round(Math.sqrt(variance), 2))}$`,
+                        m`Mean $\\bar{x} = ${mean}$. Square each distance from it and average: $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} ${Number.isInteger(variance * 100) ? "=" : "\\approx"} ${num(round(variance, 2))}$. The root of that: $s ${Number.isInteger(Math.sqrt(variance) * 100) ? "=" : "\\approx"} ${num(round(Math.sqrt(variance), 2))}$`,
+                        m`Mittelwert $\\bar{x} = ${mean}$. Jeden Abstand davon quadrieren und mitteln: $s^2 = \\frac{${offsets.map(o => `${o * o}`).join(" + ")}}{${offsets.length}} ${Number.isInteger(variance * 100) ? "=" : "\\approx"} ${num(round(variance, 2))}$. Die Wurzel daraus: $s ${Number.isInteger(Math.sqrt(variance) * 100) ? "=" : "\\approx"} ${num(round(Math.sqrt(variance), 2))}$`,
                     ),
                 };
             }),
@@ -239,16 +242,16 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `For the sorted list $${list(values)}$, give $Q_1$ and $Q_3$ (median of the lower and upper half, the middle value left out).`,
-                        `Gib für die sortierte Liste $${list(values)}$ die Quartile $Q_1$ und $Q_3$ an (Median der unteren und oberen Hälfte, ohne den mittleren Wert).`,
+                        m`For the sorted list $${list(values)}$, give $Q_1$ and $Q_3$ (median of the lower and upper half, the middle value left out).`,
+                        m`Gib für die sortierte Liste $${list(values)}$ die Quartile $Q_1$ und $Q_3$ an (Median der unteren und oberen Hälfte, ohne den mittleren Wert).`,
                     ),
                     fields: [
                         { label: "$Q_1 =$", answer: q1 },
                         { label: "$Q_3 =$", answer: q3 },
                     ],
                     explain: L(
-                        `Lower half $${list(values.slice(0, 3))}$: $Q_1 = ${q1}$; upper half $${list(values.slice(4))}$: $Q_3 = ${q3}$.`,
-                        `Untere Hälfte $${list(values.slice(0, 3))}$: $Q_1 = ${q1}$; obere Hälfte $${list(values.slice(4))}$: $Q_3 = ${q3}$.`,
+                        m`Lower half $${list(values.slice(0, 3))}$: $Q_1 = ${q1}$; upper half $${list(values.slice(4))}$: $Q_3 = ${q3}$.`,
+                        m`Untere Hälfte $${list(values.slice(0, 3))}$: $Q_1 = ${q1}$; obere Hälfte $${list(values.slice(4))}$: $Q_3 = ${q3}$.`,
                     ),
                 };
             }),
@@ -261,8 +264,8 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Class A: $${list(a)}$, class B: $${list(b)}$. Which has the larger standard deviation?`,
-                        `Klasse A: $${list(a)}$, Klasse B: $${list(b)}$. Welche hat die größere Standardabweichung?`,
+                        m`Class A: $${list(a)}$, class B: $${list(b)}$. Which has the larger standard deviation?`,
+                        m`Klasse A: $${list(a)}$, Klasse B: $${list(b)}$. Welche hat die größere Standardabweichung?`,
                     ),
                     options: [
                         first ? { label: "A" } : { label: "A", correct: true as const },
@@ -276,8 +279,8 @@ export const STOCHASTICS: readonly Level[] = [
                         },
                     ],
                     explain: L(
-                        `Both have mean $${mean}$, but class ${first ? "B" : "A"} lies further from it.`,
-                        `Beide haben den Mittelwert $${mean}$, aber Klasse ${first ? "B" : "A"} liegt weiter davon entfernt.`,
+                        m`Both have mean $${mean}$, but class ${first ? "B" : "A"} lies further from it.`,
+                        m`Beide haben den Mittelwert $${mean}$, aber Klasse ${first ? "B" : "A"} liegt weiter davon entfernt.`,
                     ),
                 };
             }),
@@ -318,22 +321,61 @@ export const STOCHASTICS: readonly Level[] = [
         tasks: [
             gen("die", rng => {
                 const events = [
-                    { en: "a number greater than 4", de: "eine Zahl größer als 4", n: 2 },
-                    { en: "a prime number", de: "eine Primzahl", n: 3 },
-                    { en: "at most 2", de: "höchstens 2", n: 2 },
-                    { en: "not a 6", de: "keine 6", n: 5 },
-                    { en: "a multiple of 3", de: "ein Vielfaches von 3", n: 2 },
-                    { en: "an odd number", de: "eine ungerade Zahl", n: 3 },
+                    {
+                        question: L(
+                            "What is the probability of a number greater than 4?",
+                            "Wie groß ist die Wahrscheinlichkeit für eine Zahl größer als 4?",
+                        ),
+                        n: 2,
+                    },
+                    {
+                        question: L(
+                            "What is the probability of a prime number?",
+                            "Wie groß ist die Wahrscheinlichkeit für eine Primzahl?",
+                        ),
+                        n: 3,
+                    },
+                    {
+                        question: L(
+                            "What is the probability of at most 2?",
+                            "Wie groß ist die Wahrscheinlichkeit für höchstens 2?",
+                        ),
+                        n: 2,
+                    },
+                    {
+                        question: L(
+                            "What is the probability of not a 6?",
+                            "Wie groß ist die Wahrscheinlichkeit für keine 6?",
+                        ),
+                        n: 5,
+                    },
+                    {
+                        question: L(
+                            "What is the probability of a multiple of 3?",
+                            "Wie groß ist die Wahrscheinlichkeit für ein Vielfaches von 3?",
+                        ),
+                        n: 2,
+                    },
+                    {
+                        question: L(
+                            "What is the probability of an odd number?",
+                            "Wie groß ist die Wahrscheinlichkeit für eine ungerade Zahl?",
+                        ),
+                        n: 3,
+                    },
                 ];
                 const e = rng.pick(events);
                 return {
                     kind: "number",
                     prompt: L(
-                        `A fair die is rolled. What is the probability of ${e.en}? Enter a fraction.`,
-                        `Ein fairer Würfel wird geworfen. Wie groß ist die Wahrscheinlichkeit für ${e.de}? Gib einen Bruch an.`,
+                        m`A fair die is rolled. ${e.question} Enter a fraction.`,
+                        m`Ein fairer Würfel wird geworfen. ${e.question} Gib einen Bruch an.`,
                     ),
                     fields: [{ label: "$P =$", answer: fracInput(e.n, 6), form: "fraction" }],
-                    explain: L(`$\\frac{${e.n}}{6} = ${fracTex(e.n, 6)}$`, `$\\frac{${e.n}}{6} = ${fracTex(e.n, 6)}$`),
+                    explain: L(
+                        m`$\\frac{${e.n}}{6} = ${fracTex(e.n, 6)}$`,
+                        m`$\\frac{${e.n}}{6} = ${fracTex(e.n, 6)}$`,
+                    ),
                 };
             }),
             gen("urn", rng => {
@@ -344,13 +386,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A bag holds ${red} red, ${blue} blue and ${green} green marbles. One is drawn at random. What is $P(\\text{not red})$?`,
-                        `In einem Beutel sind ${red} rote, ${blue} blaue und ${green} grüne Kugeln. Eine wird zufällig gezogen. Wie groß ist $P(\\text{nicht rot})$?`,
+                        m`A bag holds ${red} red, ${blue} blue and ${green} green marbles. One is drawn at random. What is $P(\\text{not red})$?`,
+                        m`In einem Beutel sind ${red} rote, ${blue} blaue und ${green} grüne Kugeln. Eine wird zufällig gezogen. Wie groß ist $P(\\text{nicht rot})$?`,
                     ),
                     fields: [{ label: "$P =$", answer: fracInput(blue + green, total), form: "fraction" }],
                     explain: L(
-                        `$1 - \\frac{${red}}{${total}} = ${fracTex(blue + green, total)}$`,
-                        `$1 - \\frac{${red}}{${total}} = ${fracTex(blue + green, total)}$`,
+                        m`$1 - \\frac{${red}}{${total}} = ${fracTex(blue + green, total)}$`,
+                        m`$1 - \\frac{${red}}{${total}} = ${fracTex(blue + green, total)}$`,
                     ),
                 };
             }),
@@ -360,14 +402,14 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Two fair dice are rolled. What is the probability that the sum is $${sum}$?`,
-                        `Zwei faire Würfel werden geworfen. Wie groß ist die Wahrscheinlichkeit, dass die Augensumme $${sum}$ ist?`,
+                        m`Two fair dice are rolled. What is the probability that the sum is $${sum}$?`,
+                        m`Zwei faire Würfel werden geworfen. Wie groß ist die Wahrscheinlichkeit, dass die Augensumme $${sum}$ ist?`,
                     ),
                     fields: [{ label: "$P =$", answer: fracInput(ways, 36), form: "fraction" }],
                     hint: L("There are 36 equally likely pairs.", "Es gibt 36 gleich wahrscheinliche Paare."),
                     explain: L(
-                        `${ways} of 36 pairs give ${sum}: $${fracTex(ways, 36)}$`,
-                        `${ways} von 36 Paaren ergeben ${sum}: $${fracTex(ways, 36)}$`,
+                        m`${ways} of 36 pairs give ${sum}: $${fracTex(ways, 36)}$`,
+                        m`${ways} von 36 Paaren ergeben ${sum}: $${fracTex(ways, 36)}$`,
                     ),
                 };
             }),
@@ -386,8 +428,8 @@ export const STOCHASTICS: readonly Level[] = [
                         `$${fracTex(rng.int(1, 4), 5)}$`,
                     ]),
                     explain: L(
-                        `Probabilities lie between 0 and 1; $${num(1 + p)} > 1$.`,
-                        `Wahrscheinlichkeiten liegen zwischen 0 und 1; $${num(1 + p)} > 1$.`,
+                        m`Probabilities lie between 0 and 1; $${num(1 + p)} > 1$.`,
+                        m`Wahrscheinlichkeiten liegen zwischen 0 und 1; $${num(1 + p)} > 1$.`,
                     ),
                 };
             }),
@@ -451,13 +493,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A player scores a penalty with probability $${num(p)}$. What is the probability of scoring twice in a row?`,
-                        `Eine Spielerin verwandelt einen Elfmeter mit Wahrscheinlichkeit $${num(p)}$. Wie groß ist die Wahrscheinlichkeit, zweimal hintereinander zu treffen?`,
+                        m`A player scores a penalty with probability $${num(p)}$. What is the probability of scoring twice in a row?`,
+                        m`Eine Spielerin verwandelt einen Elfmeter mit Wahrscheinlichkeit $${num(p)}$. Wie groß ist die Wahrscheinlichkeit, zweimal hintereinander zu treffen?`,
                     ),
                     fields: [{ label: "$P =$", answer: round(p * p, 4) }],
                     explain: L(
-                        `$${num(p)} \\cdot ${num(p)} = ${num(round(p * p, 4))}$`,
-                        `$${num(p)} \\cdot ${num(p)} = ${num(round(p * p, 4))}$`,
+                        m`$${num(p)} \\cdot ${num(p)} = ${num(round(p * p, 4))}$`,
+                        m`$${num(p)} \\cdot ${num(p)} = ${num(round(p * p, 4))}$`,
                     ),
                 };
             }),
@@ -467,13 +509,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A coin-operated machine works with probability $${num(p)}$ each time. It is used twice. Probability that it works **exactly once**?`,
-                        `Ein Automat funktioniert jedes Mal mit Wahrscheinlichkeit $${num(p)}$. Er wird zweimal benutzt. Wahrscheinlichkeit, dass er **genau einmal** funktioniert?`,
+                        m`A coin-operated machine works with probability $${num(p)}$ each time. It is used twice. Probability that it works **exactly once**?`,
+                        m`Ein Automat funktioniert jedes Mal mit Wahrscheinlichkeit $${num(p)}$. Er wird zweimal benutzt. Wahrscheinlichkeit, dass er **genau einmal** funktioniert?`,
                     ),
                     fields: [{ label: "$P =$", answer: round(2 * p * q, 4) }],
                     explain: L(
-                        `Two paths: $${num(p)} \\cdot ${num(q)} + ${num(q)} \\cdot ${num(p)} = ${num(round(2 * p * q, 4))}$`,
-                        `Zwei Pfade: $${num(p)} \\cdot ${num(q)} + ${num(q)} \\cdot ${num(p)} = ${num(round(2 * p * q, 4))}$`,
+                        m`Two paths: $${num(p)} \\cdot ${num(q)} + ${num(q)} \\cdot ${num(p)} = ${num(round(2 * p * q, 4))}$`,
+                        m`Zwei Pfade: $${num(p)} \\cdot ${num(q)} + ${num(q)} \\cdot ${num(p)} = ${num(round(2 * p * q, 4))}$`,
                     ),
                 };
             }),
@@ -484,13 +526,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Each of ${n} lottery tickets wins with probability $${num(p)}$, independently. What is the probability of at least one win? Round to four decimals.`,
-                        `Jedes von ${n} Losen gewinnt unabhängig mit Wahrscheinlichkeit $${num(p)}$. Wie groß ist die Wahrscheinlichkeit für mindestens einen Gewinn? Runde auf vier Nachkommastellen.`,
+                        m`Each of ${n} lottery tickets wins with probability $${num(p)}$, independently. What is the probability of at least one win? Round to four decimals.`,
+                        m`Jedes von ${n} Losen gewinnt unabhängig mit Wahrscheinlichkeit $${num(p)}$. Wie groß ist die Wahrscheinlichkeit für mindestens einen Gewinn? Runde auf vier Nachkommastellen.`,
                     ),
                     fields: [{ label: "$P \\approx$", answer: round(value, 4), tol: 0.00006 }],
                     explain: L(
-                        `$1 - ${num(1 - p)}^{${n}} \\approx ${num(round(value, 4))}$`,
-                        `$1 - ${num(1 - p)}^{${n}} \\approx ${num(round(value, 4))}$`,
+                        m`$1 - ${num(1 - p)}^{${n}} \\approx ${num(round(value, 4))}$`,
+                        m`$1 - ${num(1 - p)}^{${n}} \\approx ${num(round(value, 4))}$`,
                     ),
                 };
             }),
@@ -501,15 +543,15 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A bag holds ${red} red and ${blue} blue marbles. Two are drawn **without** putting back. Probability that both are red?`,
-                        `In einem Beutel sind ${red} rote und ${blue} blaue Kugeln. Zwei werden **ohne** Zurücklegen gezogen. Wahrscheinlichkeit, dass beide rot sind?`,
+                        m`A bag holds ${red} red and ${blue} blue marbles. Two are drawn **without** putting back. Probability that both are red?`,
+                        m`In einem Beutel sind ${red} rote und ${blue} blaue Kugeln. Zwei werden **ohne** Zurücklegen gezogen. Wahrscheinlichkeit, dass beide rot sind?`,
                     ),
                     fields: [
                         { label: "$P =$", answer: fracInput(red * (red - 1), total * (total - 1)), form: "fraction" },
                     ],
                     explain: L(
-                        `$\\frac{${red}}{${total}} \\cdot \\frac{${red - 1}}{${total - 1}} = ${fracTex(red * (red - 1), total * (total - 1))}$`,
-                        `$\\frac{${red}}{${total}} \\cdot \\frac{${red - 1}}{${total - 1}} = ${fracTex(red * (red - 1), total * (total - 1))}$`,
+                        m`$\\frac{${red}}{${total}} \\cdot \\frac{${red - 1}}{${total - 1}} = ${fracTex(red * (red - 1), total * (total - 1))}$`,
+                        m`$\\frac{${red}}{${total}} \\cdot \\frac{${red - 1}}{${total - 1}} = ${fracTex(red * (red - 1), total * (total - 1))}$`,
                     ),
                 };
             }),
@@ -525,7 +567,7 @@ export const STOCHASTICS: readonly Level[] = [
         lesson: [
             {
                 type: "table",
-                head: [L("Situation", "Situation"), L("Count", "Anzahl")],
+                head: [L("Situation", "Situation"), L("Count", "Anzahl", "number of ways")],
                 rows: [
                     [L("arrange $n$ objects", "$n$ Objekte anordnen"), "$n!$"],
                     [
@@ -565,11 +607,11 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In how many orders can ${n} people stand in a queue?`,
-                        `Auf wie viele Arten können sich ${n} Personen in einer Reihe aufstellen?`,
+                        m`In how many orders can ${n} people stand in a queue?`,
+                        m`Auf wie viele Arten können sich ${n} Personen in einer Reihe aufstellen?`,
                     ),
                     fields: [{ answer: factorial(n), form: "integer" }],
-                    explain: L(`$${n}! = ${factorial(n)}$`, `$${n}! = ${factorial(n)}$`),
+                    explain: L(m`$${n}! = ${factorial(n)}$`, m`$${n}! = ${factorial(n)}$`),
                 };
             }),
             gen("podium", rng => {
@@ -577,13 +619,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${n} runners start a race. How many different podiums (gold, silver, bronze) are possible?`,
-                        `${n} Läuferinnen starten in einem Rennen. Wie viele verschiedene Siegertreppchen (Gold, Silber, Bronze) sind möglich?`,
+                        m`${n} runners start a race. How many different podiums (gold, silver, bronze) are possible?`,
+                        m`${n} Läuferinnen starten in einem Rennen. Wie viele verschiedene Siegertreppchen (Gold, Silber, Bronze) sind möglich?`,
                     ),
                     fields: [{ answer: n * (n - 1) * (n - 2), form: "integer" }],
                     explain: L(
-                        `Order matters: $${n} \\cdot ${n - 1} \\cdot ${n - 2} = ${n * (n - 1) * (n - 2)}$`,
-                        `Reihenfolge zählt: $${n} \\cdot ${n - 1} \\cdot ${n - 2} = ${n * (n - 1) * (n - 2)}$`,
+                        m`Order matters: $${n} \\cdot ${n - 1} \\cdot ${n - 2} = ${n * (n - 1) * (n - 2)}$`,
+                        m`Reihenfolge zählt: $${n} \\cdot ${n - 1} \\cdot ${n - 2} = ${n * (n - 1) * (n - 2)}$`,
                     ),
                 };
             }),
@@ -593,13 +635,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A club of ${n} picks ${k} members for a committee. How many committees are possible?`,
-                        `Ein Verein mit ${n} Mitgliedern wählt ${k} davon für einen Ausschuss. Wie viele Ausschüsse sind möglich?`,
+                        m`A club of ${n} picks ${k} members for a committee. How many committees are possible?`,
+                        m`Ein Verein mit ${n} Mitgliedern wählt ${k} davon für einen Ausschuss. Wie viele Ausschüsse sind möglich?`,
                     ),
                     fields: [{ answer: nCr(n, k), form: "integer" }],
                     explain: L(
-                        `Order does not matter: $\\binom{${n}}{${k}} = ${nCr(n, k)}$`,
-                        `Reihenfolge egal: $\\binom{${n}}{${k}} = ${nCr(n, k)}$`,
+                        m`Order does not matter: $\\binom{${n}}{${k}} = ${nCr(n, k)}$`,
+                        m`Reihenfolge egal: $\\binom{${n}}{${k}} = ${nCr(n, k)}$`,
                     ),
                 };
             }),
@@ -608,24 +650,28 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `How many PIN codes with ${digits} digits (0–9, repeats allowed) are there?`,
-                        `Wie viele ${digits}-stellige PINs (Ziffern 0–9, Wiederholung erlaubt) gibt es?`,
+                        m`How many PIN codes with ${digits} digits (0–9, repeats allowed) are there?`,
+                        m`Wie viele ${digits}-stellige PINs (Ziffern 0–9, Wiederholung erlaubt) gibt es?`,
                     ),
                     fields: [{ answer: 10 ** digits, form: "integer" }],
-                    explain: L(`$10^{${digits}} = ${10 ** digits}$`, `$10^{${digits}} = ${10 ** digits}$`),
+                    explain: L(m`$10^{${digits}} = ${10 ** digits}$`, m`$10^{${digits}} = ${10 ** digits}$`),
                 };
             }),
             gen("which", rng => {
                 const cases = [
-                    { en: "choosing 3 toppings out of 8", de: "3 von 8 Pizzabelägen auswählen", a: "c" },
+                    { what: L("choosing 3 toppings out of 8", "3 von 8 Pizzabelägen auswählen"), a: "c" },
                     {
-                        en: "giving 3 different prizes to 8 people",
-                        de: "3 verschiedene Preise an 8 Personen vergeben",
+                        what: L(
+                            "giving 3 different prizes to 8 people",
+                            "3 verschiedene Preise an 8 Personen vergeben",
+                        ),
                         a: "p",
                     },
                     {
-                        en: "rolling a die 3 times and noting the sequence",
-                        de: "3-mal würfeln und die Folge notieren",
+                        what: L(
+                            "rolling a die 3 times and noting the sequence",
+                            "3-mal würfeln und die Folge notieren",
+                        ),
                         a: "r",
                     },
                 ];
@@ -637,7 +683,7 @@ export const STOCHASTICS: readonly Level[] = [
                 ];
                 return {
                     kind: "choice",
-                    prompt: L(`Which count fits: ${c.en}?`, `Welche Anzahl passt: ${c.de}?`),
+                    prompt: L(m`Which count fits: ${c.what}?`, m`Welche Anzahl passt: ${c.what}?`),
                     options: options.map(o =>
                         o.k === c.a ? { label: o.label, correct: true as const } : { label: o.label },
                     ),
@@ -712,13 +758,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In a survey, ${ab} people do sport (A) and eat healthily (B), ${anb} do sport but don't eat healthily, ${nab} eat healthily without sport, ${nanb} do neither. What is $P(A \\mid B)$? Give a fraction or round to three decimals.`,
-                        `In einer Umfrage treiben ${ab} Personen Sport (A) und ernähren sich gesund (B), ${anb} treiben Sport ohne gesunde Ernährung, ${nab} ernähren sich gesund ohne Sport, ${nanb} tun keins von beidem. Wie groß ist $P(A \\mid B)$? Gib einen Bruch an oder runde auf drei Nachkommastellen.`,
+                        m`In a survey, ${ab} people do sport (A) and eat healthily (B), ${anb} do sport but don't eat healthily, ${nab} eat healthily without sport, ${nanb} do neither. What is $P(A \\mid B)$? Give a fraction or round to three decimals.`,
+                        m`In einer Umfrage treiben ${ab} Personen Sport (A) und ernähren sich gesund (B), ${anb} treiben Sport ohne gesunde Ernährung, ${nab} ernähren sich gesund ohne Sport, ${nanb} tun keins von beidem. Wie groß ist $P(A \\mid B)$? Gib einen Bruch an oder runde auf drei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$P(A \\mid B) =$", answer: fracInput(ab, b), tol: 0.00051 }],
                     explain: L(
-                        `Among the ${b} who eat healthily, ${ab} do sport: $${fracTex(ab, b)}$`,
-                        `Unter den ${b}, die sich gesund ernähren, treiben ${ab} Sport: $${fracTex(ab, b)}$`,
+                        m`Among the ${b} who eat healthily, ${ab} do sport: $${fracTex(ab, b)}$`,
+                        m`Unter den ${b}, die sich gesund ernähren, treiben ${ab} Sport: $${fracTex(ab, b)}$`,
                     ),
                 };
             }),
@@ -728,13 +774,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$P(A \\cap B) = ${num(pab)}$ and $P(B) = ${num(pb)}$. Calculate $P(A \\mid B)$.`,
-                        `$P(A \\cap B) = ${num(pab)}$ und $P(B) = ${num(pb)}$. Berechne $P(A \\mid B)$.`,
+                        m`$P(A \\cap B) = ${num(pab)}$ and $P(B) = ${num(pb)}$. Calculate $P(A \\mid B)$.`,
+                        m`$P(A \\cap B) = ${num(pab)}$ und $P(B) = ${num(pb)}$. Berechne $P(A \\mid B)$.`,
                     ),
                     fields: [{ answer: round(pab / pb, 6), tol: 0.0001 }],
                     explain: L(
-                        `$\\frac{${num(pab)}}{${num(pb)}} = ${num(round(pab / pb, 4))}$`,
-                        `$\\frac{${num(pab)}}{${num(pb)}} = ${num(round(pab / pb, 4))}$`,
+                        m`$\\frac{${num(pab)}}{${num(pb)}} = ${num(round(pab / pb, 4))}$`,
+                        m`$\\frac{${num(pab)}}{${num(pb)}} = ${num(round(pab / pb, 4))}$`,
                     ),
                 };
             }),
@@ -747,13 +793,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${num(prevalence * 100)} % of people have an illness. A test finds it in ${num(sensitivity * 100)} % of the ill, but is also positive for ${num(falsePositive * 100)} % of the healthy. Someone tests positive. How likely are they ill? Round to three decimals.`,
-                        `${num(prevalence * 100)} % der Menschen haben eine Krankheit. Ein Test erkennt sie bei ${num(sensitivity * 100)} % der Kranken, ist aber auch bei ${num(falsePositive * 100)} % der Gesunden positiv. Jemand testet positiv. Wie wahrscheinlich ist die Person krank? Runde auf drei Nachkommastellen.`,
+                        m`${num(prevalence * 100)} % of people have an illness. A test finds it in ${num(sensitivity * 100)} % of the ill, but is also positive for ${num(falsePositive * 100)} % of the healthy. Someone tests positive. How likely are they ill? Round to three decimals.`,
+                        m`${num(prevalence * 100)} % der Menschen haben eine Krankheit. Ein Test erkennt sie bei ${num(sensitivity * 100)} % der Kranken, ist aber auch bei ${num(falsePositive * 100)} % der Gesunden positiv. Jemand testet positiv. Wie wahrscheinlich ist die Person krank? Runde auf drei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$P \\approx$", answer: round(value, 3), tol: 0.00051 }],
                     explain: L(
-                        `$\\frac{${num(prevalence)} \\cdot ${num(sensitivity)}}{${num(prevalence)} \\cdot ${num(sensitivity)} + ${num(1 - prevalence)} \\cdot ${num(falsePositive)}} \\approx ${num(round(value, 3))}$`,
-                        `$\\frac{${num(prevalence)} \\cdot ${num(sensitivity)}}{${num(prevalence)} \\cdot ${num(sensitivity)} + ${num(1 - prevalence)} \\cdot ${num(falsePositive)}} \\approx ${num(round(value, 3))}$`,
+                        m`$\\frac{${num(prevalence)} \\cdot ${num(sensitivity)}}{${num(prevalence)} \\cdot ${num(sensitivity)} + ${num(1 - prevalence)} \\cdot ${num(falsePositive)}} \\approx ${num(round(value, 3))}$`,
+                        m`$\\frac{${num(prevalence)} \\cdot ${num(sensitivity)}}{${num(prevalence)} \\cdot ${num(sensitivity)} + ${num(1 - prevalence)} \\cdot ${num(falsePositive)}} \\approx ${num(round(value, 3))}$`,
                     ),
                 };
             }),
@@ -769,17 +815,22 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `$P(A) = ${num(pa)}$, $P(B) = ${num(pb)}$, $P(A \\cap B) = ${num(pab)}$. Are A and B independent?`,
-                        `$P(A) = ${num(pa)}$, $P(B) = ${num(pb)}$, $P(A \\cap B) = ${num(pab)}$. Sind A und B unabhängig?`,
+                        m`$P(A) = ${num(pa)}$, $P(B) = ${num(pb)}$, $P(A \\cap B) = ${num(pab)}$. Are A and B independent?`,
+                        m`$P(A) = ${num(pa)}$, $P(B) = ${num(pb)}$, $P(A \\cap B) = ${num(pab)}$. Sind A und B unabhängig?`,
                     ),
                     options: [
                         independent ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         independent ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
-                    explain: L(
-                        `Independent means $P(A \\cap B) = P(A) \\cdot P(B)$. Here $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))}${independent ? `$, exactly $P(A \\cap B)$: independent.` : ` \\ne ${num(pab)}$: not independent.`}`,
-                        `Unabhängig heißt $P(A \\cap B) = P(A) \\cdot P(B)$. Hier ist $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))}${independent ? `$, genau $P(A \\cap B)$: unabhängig.` : ` \\ne ${num(pab)}$: nicht unabhängig.`}`,
-                    ),
+                    explain: independent
+                        ? L(
+                              m`Independent means $P(A \\cap B) = P(A) \\cdot P(B)$. Here $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))}$, exactly $P(A \\cap B)$: independent.`,
+                              m`Unabhängig heißt $P(A \\cap B) = P(A) \\cdot P(B)$. Hier ist $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))}$, genau $P(A \\cap B)$: unabhängig.`,
+                          )
+                        : L(
+                              m`Independent means $P(A \\cap B) = P(A) \\cdot P(B)$. Here $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))} \\ne ${num(pab)}$: not independent.`,
+                              m`Unabhängig heißt $P(A \\cap B) = P(A) \\cdot P(B)$. Hier ist $${num(pa)} \\cdot ${num(pb)} = ${num(round(pa * pb, 4))} \\ne ${num(pab)}$: nicht unabhängig.`,
+                          ),
                 };
             }),
         ],
@@ -842,13 +893,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$X$ is binomial with $n = ${n}$, $p = ${num(p)}$. Calculate $P(X = ${k})$, rounded to four decimals.`,
-                        `$X$ ist binomialverteilt mit $n = ${n}$, $p = ${num(p)}$. Berechne $P(X = ${k})$, gerundet auf vier Nachkommastellen.`,
+                        m`$X$ is binomial with $n = ${n}$, $p = ${num(p)}$. Calculate $P(X = ${k})$, rounded to four decimals.`,
+                        m`$X$ ist binomialverteilt mit $n = ${n}$, $p = ${num(p)}$. Berechne $P(X = ${k})$, gerundet auf vier Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 4), tol: 0.00006 }],
                     explain: L(
-                        `$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$: $\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} = ${nCr(n, k)} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} \\approx ${num(round(value, 4))}$`,
-                        `$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$: $\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} = ${nCr(n, k)} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} \\approx ${num(round(value, 4))}$`,
+                        m`$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$: $\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} = ${nCr(n, k)} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} \\approx ${num(round(value, 4))}$`,
+                        m`$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$: $\\binom{${n}}{${k}} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} = ${nCr(n, k)} \\cdot ${num(p)}^{${k}} \\cdot ${num(round(1 - p, 2))}^{${n - k}} \\approx ${num(round(value, 4))}$`,
                     ),
                 };
             }),
@@ -858,13 +909,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A multiple-choice test has ${n} questions; guessing is right with probability $${num(p)}$. How many right answers do you expect when guessing all of them?`,
-                        `Ein Test hat ${n} Fragen; Raten ist mit Wahrscheinlichkeit $${num(p)}$ richtig. Wie viele richtige Antworten erwartest du, wenn du alle rätst?`,
+                        m`A multiple-choice test has ${n} questions; guessing is right with probability $${num(p)}$. How many right answers do you expect when guessing all of them?`,
+                        m`Ein Test hat ${n} Fragen; Raten ist mit Wahrscheinlichkeit $${num(p)}$ richtig. Wie viele richtige Antworten erwartest du, wenn du alle rätst?`,
                     ),
                     fields: [{ label: "$\\mu =$", answer: n * p }],
                     explain: L(
-                        `$\\mu = n p = ${n} \\cdot ${num(p)} = ${num(n * p)}$`,
-                        `$\\mu = n p = ${n} \\cdot ${num(p)} = ${num(n * p)}$`,
+                        m`$\\mu = n p = ${n} \\cdot ${num(p)} = ${num(n * p)}$`,
+                        m`$\\mu = n p = ${n} \\cdot ${num(p)} = ${num(n * p)}$`,
                     ),
                 };
             }),
@@ -877,36 +928,39 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$n = ${n}$, $p = ${num(p)}$. Calculate $P(X \\le ${k})$, rounded to four decimals.`,
-                        `$n = ${n}$, $p = ${num(p)}$. Berechne $P(X \\le ${k})$, gerundet auf vier Nachkommastellen.`,
+                        m`$n = ${n}$, $p = ${num(p)}$. Calculate $P(X \\le ${k})$, rounded to four decimals.`,
+                        m`$n = ${n}$, $p = ${num(p)}$. Berechne $P(X \\le ${k})$, gerundet auf vier Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 4), tol: 0.00006 }],
                     explain: L(
-                        `$${Array.from({ length: k + 1 }, (_, i) => `P(X = ${i})`).join(" + ")} \\approx ${num(round(value, 4))}$`,
-                        `$${Array.from({ length: k + 1 }, (_, i) => `P(X = ${i})`).join(" + ")} \\approx ${num(round(value, 4))}$`,
+                        m`$${Array.from({ length: k + 1 }, (_, i) => `P(X = ${i})`).join(" + ")} \\approx ${num(round(value, 4))}$`,
+                        m`$${Array.from({ length: k + 1 }, (_, i) => `P(X = ${i})`).join(" + ")} \\approx ${num(round(value, 4))}$`,
                     ),
                 };
             }),
             gen("conditions", rng => {
                 const cases = [
                     {
-                        en: "rolling a die 10 times and counting sixes",
-                        de: "10-mal würfeln und die Sechsen zählen",
+                        what: L("rolling a die 10 times and counting sixes", "10-mal würfeln und die Sechsen zählen"),
                         ok: true,
                     },
                     {
-                        en: "drawing 5 cards from a deck without putting back and counting aces",
-                        de: "5 Karten ohne Zurücklegen ziehen und die Asse zählen",
+                        what: L(
+                            "drawing 5 cards from a deck without putting back and counting aces",
+                            "5 Karten ohne Zurücklegen ziehen und die Asse zählen",
+                        ),
                         ok: false,
                         why: L(
                             "Without putting back, the chance of an ace changes with every card drawn: p is not the same each time, so not binomial.",
                             "Ohne Zurücklegen ändert sich die Chance auf ein Ass mit jeder gezogenen Karte: p ist nicht jedes Mal gleich, also nicht binomialverteilt.",
                         ),
                     },
-                    { en: "20 coin flips, counting heads", de: "20 Münzwürfe, Kopf zählen", ok: true },
+                    { what: L("20 coin flips, counting heads", "20 Münzwürfe, Kopf zählen"), ok: true },
                     {
-                        en: "rolling a die until the first six and counting the rolls",
-                        de: "würfeln bis zur ersten Sechs und die Würfe zählen",
+                        what: L(
+                            "rolling a die until the first six and counting the rolls",
+                            "würfeln bis zur ersten Sechs und die Würfe zählen",
+                        ),
                         ok: false,
                         why: L(
                             "The number of rolls is not fixed in advance; it is what you count. A binomial distribution needs a fixed n.",
@@ -917,7 +971,7 @@ export const STOCHASTICS: readonly Level[] = [
                 const c = rng.pick(cases);
                 return {
                     kind: "choice",
-                    prompt: L(`Is this binomially distributed: ${c.en}?`, `Ist das binomialverteilt: ${c.de}?`),
+                    prompt: L(m`Is this binomially distributed: ${c.what}?`, m`Ist das binomialverteilt: ${c.what}?`),
                     options: [
                         c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
@@ -983,13 +1037,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$X$ takes the values $${values.join(", ")}$ with probabilities $${weights.map(w => num(w / 10)).join(", ")}$. Calculate $E(X)$.`,
-                        `$X$ nimmt die Werte $${values.join(", ")}$ mit den Wahrscheinlichkeiten $${weights.map(w => num(w / 10)).join(", ")}$ an. Berechne $E(X)$.`,
+                        m`$X$ takes the values $${values.join(", ")}$ with probabilities $${weights.map(w => num(w / 10)).join(", ")}$. Calculate $E(X)$.`,
+                        m`$X$ nimmt die Werte $${values.join(", ")}$ mit den Wahrscheinlichkeiten $${weights.map(w => num(w / 10)).join(", ")}$ an. Berechne $E(X)$.`,
                     ),
                     fields: [{ label: "$E(X) =$", answer: round(e, 6) }],
                     explain: L(
-                        `$${values.map((v, i) => `${v} \\cdot ${num(weights[i]! / 10)}`).join(" + ")} = ${num(round(e, 6))}$`,
-                        `$${values.map((v, i) => `${v} \\cdot ${num(weights[i]! / 10)}`).join(" + ")} = ${num(round(e, 6))}$`,
+                        m`$${values.map((v, i) => `${v} \\cdot ${num(weights[i]! / 10)}`).join(" + ")} = ${num(round(e, 6))}$`,
+                        m`$${values.map((v, i) => `${v} \\cdot ${num(weights[i]! / 10)}`).join(" + ")} = ${num(round(e, 6))}$`,
                     ),
                 };
             }),
@@ -1000,13 +1054,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Stake ${stake} €. You roll a die; a six pays ${payout} €, otherwise nothing. What is your expected gain per game? Round to the cent.`,
-                        `Einsatz ${stake} €. Du würfelst; eine Sechs zahlt ${payout} € aus, sonst nichts. Wie hoch ist dein erwarteter Gewinn pro Spiel? Runde auf den Cent.`,
+                        m`Stake ${stake} €. You roll a die; a six pays ${payout} €, otherwise nothing. What is your expected gain per game? Round to the cent.`,
+                        m`Einsatz ${stake} €. Du würfelst; eine Sechs zahlt ${payout} € aus, sonst nichts. Wie hoch ist dein erwarteter Gewinn pro Spiel? Runde auf den Cent.`,
                     ),
                     fields: [{ answer: round(gain, 2), tol: 0.0051, unit: "€" }],
                     explain: L(
-                        `$${payout} \\cdot \\frac{1}{6} - ${stake} \\approx ${num(round(gain, 2))}$ €`,
-                        `$${payout} \\cdot \\frac{1}{6} - ${stake} \\approx ${num(round(gain, 2))}$ €`,
+                        m`$${payout} \\cdot \\frac{1}{6} - ${stake} \\approx ${num(round(gain, 2))}$ €`,
+                        m`$${payout} \\cdot \\frac{1}{6} - ${stake} \\approx ${num(round(gain, 2))}$ €`,
                     ),
                 };
             }),
@@ -1016,13 +1070,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `You win with probability $\\frac{1}{${denominator}}$ and pay ${stake} € stake. What payout for a win makes the game fair?`,
-                        `Du gewinnst mit Wahrscheinlichkeit $\\frac{1}{${denominator}}$ und zahlst ${stake} € Einsatz. Welche Auszahlung beim Gewinn macht das Spiel fair?`,
+                        m`You win with probability $\\frac{1}{${denominator}}$ and pay ${stake} € stake. What payout for a win makes the game fair?`,
+                        m`Du gewinnst mit Wahrscheinlichkeit $\\frac{1}{${denominator}}$ und zahlst ${stake} € Einsatz. Welche Auszahlung beim Gewinn macht das Spiel fair?`,
                     ),
                     fields: [{ answer: stake * denominator, unit: "€" }],
                     explain: L(
-                        `$a \\cdot \\frac{1}{${denominator}} = ${stake}$, so $a = ${stake * denominator}$ €.`,
-                        `$a \\cdot \\frac{1}{${denominator}} = ${stake}$, also $a = ${stake * denominator}$ €.`,
+                        m`$a \\cdot \\frac{1}{${denominator}} = ${stake}$, so $a = ${stake * denominator}$ €.`,
+                        m`$a \\cdot \\frac{1}{${denominator}} = ${stake}$, also $a = ${stake * denominator}$ €.`,
                     ),
                 };
             }),
@@ -1033,13 +1087,13 @@ export const STOCHASTICS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$P(X = 1) = ${num(a)}$, $P(X = 2) = ${num(b)}$, and $X$ only takes the values 1, 2, 3. What is $P(X = 3)$?`,
-                        `$P(X = 1) = ${num(a)}$, $P(X = 2) = ${num(b)}$, und $X$ nimmt nur die Werte 1, 2, 3 an. Wie groß ist $P(X = 3)$?`,
+                        m`$P(X = 1) = ${num(a)}$, $P(X = 2) = ${num(b)}$, and $X$ only takes the values 1, 2, 3. What is $P(X = 3)$?`,
+                        m`$P(X = 1) = ${num(a)}$, $P(X = 2) = ${num(b)}$, und $X$ nimmt nur die Werte 1, 2, 3 an. Wie groß ist $P(X = 3)$?`,
                     ),
                     fields: [{ answer: c }],
                     explain: L(
-                        `All probabilities add up to 1: $1 - ${num(a)} - ${num(b)} = ${num(c)}$`,
-                        `Alle Wahrscheinlichkeiten ergeben zusammen 1: $1 - ${num(a)} - ${num(b)} = ${num(c)}$`,
+                        m`All probabilities add up to 1: $1 - ${num(a)} - ${num(b)} = ${num(c)}$`,
+                        m`Alle Wahrscheinlichkeiten ergeben zusammen 1: $1 - ${num(a)} - ${num(b)} = ${num(c)}$`,
                     ),
                 };
             }),

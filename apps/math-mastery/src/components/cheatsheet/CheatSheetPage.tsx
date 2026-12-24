@@ -32,8 +32,9 @@ export function CheatSheetPage() {
                         type="search"
                         value={query}
                         onChange={event => setQuery(event.target.value)}
-                        placeholder={language === "de" ? "Formel suchen …" : "Search formulas …"}
-                        aria-label={language === "de" ? "Formel suchen" : "Search formulas"}
+                        dir="auto"
+                        placeholder={t("cheatsheet.search.placeholder")}
+                        aria-label={t("cheatsheet.search")}
                         className="text-gm-ink placeholder:text-gm-ink-dim min-h-11 w-full bg-transparent outline-none"
                     />
                 </label>

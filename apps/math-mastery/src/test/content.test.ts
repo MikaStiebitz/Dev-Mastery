@@ -1,36 +1,23 @@
 // @vitest-environment node
-import katex from "katex";
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { textIn } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { mathApp } from "~/app.config";
-import { localizeTex } from "~/components/math/Tex";
 import { ALL_LEVELS, COURSES } from "~/content/courses";
-import { isGenerator, isLocalized, type LessonBlock, type Task, type Text } from "~/content/types";
-import { emptyAnswer, fieldValue, formatNumber, gradeTask, sameFunction, solutionOf } from "~/lib/check";
+import { isGenerator, type LessonBlock, type Task, type Text } from "~/content/types";
+import { emptyAnswer, fieldValue, formatNumber, gradeTask, sameFunction, solutionOf, type Answer } from "~/lib/check";
+import type { Language } from "~/lib/languages";
 import { evaluate, parse } from "~/lib/math/expr";
 import { resolveTask } from "~/lib/tasks";
+import { catalogs } from "~/locales";
+
+import { CODES, expectFormulas, expectSharedTex, shown, typedIn } from "./texts";
 
 /** How often every generator runs: enough to hit its edge cases, fast enough for CI. */
 const SEEDS = Number(process.env.MATH_SEEDS ?? 120);
 
-/** Every `$…$` of a text, with the German decimal comma applied as the app does. */
-function formulas(text: string): string[] {
-    return [...text.matchAll(/(?<!\\)\$([^$]+?)(?<!\\)\$/g)].map(match => match[1]!);
-}
-
-function assertTex(tex: string, where: string) {
-    const german = localizeTex(tex, "de");
-    if (/\\gcd|\\operatorname\{lcm\}|\\text\{ of \}|\\text\{(opposite|adjacent|hypotenuse|distance)\}/.test(german)) {
-        throw new Error(`${where}: English words left in the German formula "${tex}"`);
-    }
-    for (const variant of [tex, german]) {
-        try {
-            katex.renderToString(variant, { throwOnError: true, strict: "ignore" });
-        } catch (error) {
-            throw new Error(`${where}: KaTeX cannot render "${variant}": ${(error as Error).message}`);
-        }
-    }
-}
+beforeAll(() => loadCatalogs(catalogs));
 
 function texts(task: Task): { text: Text; where: string }[] {
     const list: { text: Text; where: string }[] = [
@@ -49,14 +36,25 @@ function texts(task: Task): { text: Text; where: string }[] {
     return list;
 }
 
-function checkTexts(task: Task, where: string) {
-    for (const { text, where: part } of texts(task)) {
-        const variants = isLocalized(text) ? [text.en, text.de] : [text];
-        for (const value of variants) {
-            expect(value.trim(), `${where} ${part} is empty`).not.toBe("");
-            expect(value, `${where} ${part}`).not.toMatch(/undefined|NaN|Infinity|\[object/);
-            for (const tex of formulas(value)) assertTex(tex, `${where} ${part}`);
-        }
+function checkText(text: Text, where: string) {
+    for (const language of CODES) {
+        const value = textIn(text, language);
+        expect(value.trim(), `${where} is empty (${language})`).not.toBe("");
+        expect(value, `${where} (${language})`).not.toMatch(/undefined|NaN|Infinity|\[object|⟦/);
+    }
+    expectFormulas(text, where);
+}
+
+/** The model answer as a learner would type it in a language. */
+function typedAnswer(answer: Answer, language: Language): Answer {
+    switch (answer.kind) {
+        case "number":
+            return { ...answer, values: answer.values.map(value => typedIn(value, language)) };
+        case "expr":
+        case "set":
+            return { ...answer, value: typedIn(answer.value, language) };
+        default:
+            return answer;
     }
 }
 
@@ -87,8 +85,13 @@ function wellFormed(task: Task, where: string) {
         case "choice": {
             expect(task.options.length, `${where} options`).toBeGreaterThanOrEqual(2);
             expect(task.options.filter(option => option.correct).length, `${where} exactly one correct option`).toBe(1);
-            const labels = task.options.map(option => JSON.stringify(option.label));
-            expect(new Set(labels).size, `${where} distinct options: ${labels.join(" | ")}`).toBe(labels.length);
+            // Two options may differ in English and read the same in another language.
+            for (const language of CODES) {
+                const labels = task.options.map(option => shown(option.label, language));
+                expect(new Set(labels).size, `${where} distinct options (${language}): ${labels.join(" | ")}`).toBe(
+                    labels.length,
+                );
+            }
             break;
         }
         case "number":
@@ -205,40 +208,34 @@ describe("the course content", () => {
         }
     });
 
-    it("writes every lesson in both languages, with formulas KaTeX can render", () => {
-        const check = (text: { en: string; de: string }, where: string) => {
-            expect(text.en.trim(), `${where} en`).not.toBe("");
-            expect(text.de.trim(), `${where} de`).not.toBe("");
-            for (const value of [text.en, text.de]) for (const tex of formulas(value)) assertTex(tex, where);
-        };
+    it("writes every lesson in every language, with formulas KaTeX can render", () => {
         for (const { level } of ALL_LEVELS) {
-            check(level.title, `${level.id} title`);
-            check(level.summary, `${level.id} summary`);
+            checkText(level.title, `${level.id} title`);
+            checkText(level.summary, `${level.id} summary`);
             level.lesson.forEach((block: LessonBlock, index) => {
                 const where = `${level.id} lesson ${index}`;
                 switch (block.type) {
                     case "text":
                     case "note":
-                        check(block.text, where);
+                        checkText(block.text, where);
                         break;
                     case "math":
                         for (const line of typeof block.tex === "string" ? [block.tex] : block.tex)
-                            assertTex(line, where);
-                        if (block.caption) check(block.caption, where);
+                            expectSharedTex(line, where);
+                        if (block.caption) checkText(block.caption, where);
                         break;
                     case "example":
-                        check(block.title, where);
-                        block.steps.forEach(step => check(step, where));
+                        checkText(block.title, where);
+                        block.steps.forEach(step => checkText(step, where));
                         break;
                     case "table":
                         for (const cell of [...block.head, ...block.rows.flat()]) {
-                            if (isLocalized(cell)) check(cell, where);
-                            else for (const tex of formulas(cell)) assertTex(tex, where);
+                            if (cell !== "") checkText(cell, where);
                         }
                         break;
                     case "figure":
                     case "explore":
-                        if (block.caption) check(block.caption, where);
+                        if (block.caption) checkText(block.caption, where);
                         break;
                 }
             });
@@ -253,13 +250,20 @@ describe("the course content", () => {
                     for (let seed = 1; seed <= runs; seed += 1) {
                         const task = resolveTask(source, seed * 7919, level.id);
                         const where = `${level.id}/${source.id} seed ${seed}`;
-                        checkTexts(task, where);
+                        for (const { text, where: part } of texts(task)) checkText(text, `${where} ${part}`);
                         wellFormed(task, where);
                         const grade = gradeTask(task, solutionOf(task));
                         expect(
                             grade.correct,
                             `${where}: the model answer is rejected (${grade.reason ?? "wrong"}) ${JSON.stringify(solutionOf(task))}`,
                         ).toBe(true);
+                        for (const language of CODES) {
+                            const typed = typedAnswer(solutionOf(task), language);
+                            expect(
+                                gradeTask(task, typed).correct,
+                                `${where}: the answer as typed in ${language} is rejected ${JSON.stringify(typed)}`,
+                            ).toBe(true);
+                        }
                         const miss = nearMiss(task);
                         if (miss)
                             expect(

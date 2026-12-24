@@ -15,7 +15,8 @@ export type { Localized, Tier };
  * computed solution passes the grader and that near misses fail.
  *
  * Text may contain inline math between dollar signs (`$\frac{1}{2}$`, rendered with KaTeX) and
- * **bold**. Decimal points inside math become a decimal comma in German automatically.
+ * **bold**. A decimal inside math is written 2.5 in every language: the ones with a decimal
+ * comma get it when the formula is rendered.
  */
 
 /** A piece of text that is shown as it is (math, numbers) or translated (prose). */
@@ -25,12 +26,6 @@ export function isLocalized(text: Text): text is Localized {
     return typeof text === "object";
 }
 
-/** Text of a language: English as the fallback, a plain string as it is. */
-export function textIn(text: Text, language: string): string {
-    if (!isLocalized(text)) return text;
-    return language === "de" ? text.de : text.en;
-}
-
 // ── Figures: the coordinate plane ────────────────────────────────────────────
 
 export type Tone = "cyan" | "lime" | "gold" | "coral" | "grape" | "ink";
@@ -38,15 +33,15 @@ export type Pt = readonly [number, number];
 
 export type FigureItem =
     /** The graph of y = f(x); `expr` uses x. `domain` limits it. */
-    | { kind: "fn"; expr: string; tone?: Tone; dashed?: boolean; label?: string; domain?: readonly [number, number] }
-    | { kind: "point"; at: Pt; tone?: Tone; label?: string; hollow?: boolean }
-    | { kind: "segment"; from: Pt; to: Pt; tone?: Tone; dashed?: boolean; label?: string }
-    | { kind: "polygon"; points: readonly Pt[]; tone?: Tone; fill?: boolean; labels?: readonly string[] }
-    | { kind: "vector"; from?: Pt; to: Pt; tone?: Tone; label?: string }
+    | { kind: "fn"; expr: string; tone?: Tone; dashed?: boolean; label?: Text; domain?: readonly [number, number] }
+    | { kind: "point"; at: Pt; tone?: Tone; label?: Text; hollow?: boolean }
+    | { kind: "segment"; from: Pt; to: Pt; tone?: Tone; dashed?: boolean; label?: Text }
+    | { kind: "polygon"; points: readonly Pt[]; tone?: Tone; fill?: boolean; labels?: readonly Text[] }
+    | { kind: "vector"; from?: Pt; to: Pt; tone?: Tone; label?: Text }
     | { kind: "circle"; center: Pt; r: number; tone?: Tone; fill?: boolean }
     /** The area between f and g (or the x-axis) from `from` to `to`. */
     | { kind: "area"; expr: string; lower?: string; from: number; to: number; tone?: Tone }
-    | { kind: "text"; at: Pt; text: string; tone?: Tone }
+    | { kind: "text"; at: Pt; text: Text; tone?: Tone }
     /** A vertical line x = value. */
     | { kind: "vline"; x: number; tone?: Tone; dashed?: boolean };
 
@@ -80,7 +75,7 @@ export interface LabPoint {
     snap?: number;
     axis?: "x" | "y";
     tone?: Tone;
-    label?: string;
+    label?: Text;
 }
 
 /** A value a lab shows live: a label and its formula or number, as LaTeX. */

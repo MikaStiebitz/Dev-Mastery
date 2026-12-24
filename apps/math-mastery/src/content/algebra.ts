@@ -1,4 +1,4 @@
-import { choices, fracInput, fracTex, gen, L, num, paren, poly, polyMul, signed } from "./build";
+import { choices, fracInput, fracTex, gen, L, m, num, paren, poly, polyMul, signed } from "./build";
 import type { Level } from "./types";
 
 /** Course 4, grade 7–10: terms, equations, systems, quadratics, powers and roots, formulas. */
@@ -71,13 +71,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Evaluate $${poly([a, b])}$ for $x = ${x}$.`,
-                        `Berechne $${poly([a, b])}$ für $x = ${x}$.`,
+                        m`Evaluate $${poly([a, b])}$ for $x = ${x}$.`,
+                        m`Berechne $${poly([a, b])}$ für $x = ${x}$.`,
                     ),
                     fields: [{ answer: a * x + b, form: "integer" }],
                     explain: L(
-                        `Put $${x}$ in for $x$: $${num(a)} \\cdot ${paren(x)}${plus(b)} = ${a * x + b}$`,
-                        `Setze $${x}$ für $x$ ein: $${num(a)} \\cdot ${paren(x)}${plus(b)} = ${a * x + b}$`,
+                        m`Put $${x}$ in for $x$: $${num(a)} \\cdot ${paren(x)}${plus(b)} = ${a * x + b}$`,
+                        m`Setze $${x}$ für $x$ ein: $${num(a)} \\cdot ${paren(x)}${plus(b)} = ${a * x + b}$`,
                     ),
                 };
             }),
@@ -90,14 +90,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Simplify $${mono(a, "x")} ${signed(b)} ${signedMono(c, "x")} ${signed(d)}$.`,
-                        `Fasse zusammen: $${mono(a, "x")} ${signed(b)} ${signedMono(c, "x")} ${signed(d)}$.`,
+                        m`Simplify $${mono(a, "x")} ${signed(b)} ${signedMono(c, "x")} ${signed(d)}$.`,
+                        m`Fasse zusammen: $${mono(a, "x")} ${signed(b)} ${signedMono(c, "x")} ${signed(d)}$.`,
                     ),
                     answer: poly([sx, sc], "x", true),
                     shape: "collected",
                     explain: L(
-                        `$x$-terms: $${a} ${signed(c)} = ${sx}$, numbers: $${b} ${signed(d)} = ${sc}$, so $${poly([sx, sc])}$.`,
-                        `$x$-Terme: $${a} ${signed(c)} = ${sx}$, Zahlen: $${b} ${signed(d)} = ${sc}$, also $${poly([sx, sc])}$.`,
+                        m`$x$-terms: $${a} ${signed(c)} = ${sx}$, numbers: $${b} ${signed(d)} = ${sc}$, so $${poly([sx, sc])}$.`,
+                        m`$x$-Terme: $${a} ${signed(c)} = ${sx}$, Zahlen: $${b} ${signed(d)} = ${sc}$, also $${poly([sx, sc])}$.`,
                     ),
                 };
             }),
@@ -110,15 +110,15 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Simplify $${mono(a, "a")} ${signedMono(b, "b")} ${signedMono(c, "a")} ${signedMono(d, "b")}$.`,
-                        `Fasse zusammen: $${mono(a, "a")} ${signedMono(b, "b")} ${signedMono(c, "a")} ${signedMono(d, "b")}$.`,
+                        m`Simplify $${mono(a, "a")} ${signedMono(b, "b")} ${signedMono(c, "a")} ${signedMono(d, "b")}$.`,
+                        m`Fasse zusammen: $${mono(a, "a")} ${signedMono(b, "b")} ${signedMono(c, "a")} ${signedMono(d, "b")}$.`,
                     ),
                     answer: `${a + c}*a + ${b + d}*b`,
                     vars: ["a", "b"],
                     shape: "collected",
                     explain: L(
-                        `$(${a} ${signed(c)})a + (${b} ${signed(d)})b = ${result}$`,
-                        `$(${a} ${signed(c)})a + (${b} ${signed(d)})b = ${result}$`,
+                        m`$(${a} ${signed(c)})a + (${b} ${signed(d)})b = ${result}$`,
+                        m`$(${a} ${signed(c)})a + (${b} ${signed(d)})b = ${result}$`,
                     ),
                 };
             }),
@@ -126,7 +126,7 @@ export const ALGEBRA: readonly Level[] = [
                 const c = rng.int(2, 9);
                 return {
                     kind: "choice",
-                    prompt: L(`Which term is like $${c}x^2$?`, `Welcher Term ist gleichartig zu $${c}x^2$?`),
+                    prompt: L(m`Which term is like $${c}x^2$?`, m`Welcher Term ist gleichartig zu $${c}x^2$?`),
                     options: choices(rng, `$-${rng.int(2, 9)}x^2$`, [
                         {
                             label: `$${c}x$`,
@@ -147,14 +147,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `A bike rental charges ${fee} € plus ${price} € per hour. Write the cost for $h$ hours as a term.`,
-                        `Ein Fahrradverleih verlangt ${fee} € Grundgebühr plus ${price} € pro Stunde. Schreibe die Kosten für $h$ Stunden als Term.`,
+                        m`A bike rental charges ${fee} € plus ${price} € per hour. Write the cost for $h$ hours as a term.`,
+                        m`Ein Fahrradverleih verlangt ${fee} € Grundgebühr plus ${price} € pro Stunde. Schreibe die Kosten für $h$ Stunden als Term.`,
                     ),
                     answer: `${price}*h + ${fee}`,
                     vars: ["h"],
                     domain: { h: [0, 10] },
                     label: "K(h) =",
-                    explain: L(`$K(h) = ${price}h + ${fee}$`, `$K(h) = ${price}h + ${fee}$`),
+                    explain: L(m`$K(h) = ${price}h + ${fee}$`, m`$K(h) = ${price}h + ${fee}$`),
                 };
             }),
         ],
@@ -188,14 +188,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Expand $${num(k)}(${mono(a, "x")} ${signed(b)})$.`,
-                        `Multipliziere aus: $${num(k)}(${mono(a, "x")} ${signed(b)})$.`,
+                        m`Expand $${num(k)}(${mono(a, "x")} ${signed(b)})$.`,
+                        m`Multipliziere aus: $${num(k)}(${mono(a, "x")} ${signed(b)})$.`,
                     ),
                     answer: poly([k * a, k * b], "x", true),
                     shape: "expanded",
                     explain: L(
-                        `$${num(k)} \\cdot ${a < 0 ? `(${mono(a, "x")})` : mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
-                        `$${num(k)} \\cdot ${a < 0 ? `(${mono(a, "x")})` : mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
+                        m`$${num(k)} \\cdot ${a < 0 ? `(${mono(a, "x")})` : mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
+                        m`$${num(k)} \\cdot ${a < 0 ? `(${mono(a, "x")})` : mono(a, "x")} + ${paren(k)} \\cdot ${paren(b)} = ${poly([k * a, k * b])}$`,
                     ),
                 };
             }),
@@ -205,14 +205,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Expand and simplify $(${mono(a, "x")} ${signed(b)})(${mono(c, "x")} ${signed(d)})$.`,
-                        `Multipliziere aus und fasse zusammen: $(${mono(a, "x")} ${signed(b)})(${mono(c, "x")} ${signed(d)})$.`,
+                        m`Expand and simplify $(${mono(a, "x")} ${signed(b)})(${mono(c, "x")} ${signed(d)})$.`,
+                        m`Multipliziere aus und fasse zusammen: $(${mono(a, "x")} ${signed(b)})(${mono(c, "x")} ${signed(d)})$.`,
                     ),
                     answer: poly(product, "x", true),
                     shape: "collected",
                     explain: L(
-                        `$${mono(a * c, "x^2")} ${signedMono(a * d, "x")} ${signedMono(b * c, "x")} ${signed(b * d)} = ${poly(product)}$`,
-                        `$${mono(a * c, "x^2")} ${signedMono(a * d, "x")} ${signedMono(b * c, "x")} ${signed(b * d)} = ${poly(product)}$`,
+                        m`$${mono(a * c, "x^2")} ${signedMono(a * d, "x")} ${signedMono(b * c, "x")} ${signed(b * d)} = ${poly(product)}$`,
+                        m`$${mono(a * c, "x^2")} ${signedMono(a * d, "x")} ${signedMono(b * c, "x")} ${signed(b * d)} = ${poly(product)}$`,
                     ),
                 };
             }),
@@ -223,14 +223,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Factor out $${k}x$: $${poly([k * a, k * b, 0])}$.`,
-                        `Klammere $${k}x$ aus: $${poly([k * a, k * b, 0])}$.`,
+                        m`Factor out $${k}x$: $${poly([k * a, k * b, 0])}$.`,
+                        m`Klammere $${k}x$ aus: $${poly([k * a, k * b, 0])}$.`,
                     ),
                     answer: `${k}*x*(${poly([a, b], "x", true)})`,
                     shape: "factored",
                     explain: L(
-                        `$${poly([k * a, k * b, 0])} = ${k}x(${poly([a, b])})$`,
-                        `$${poly([k * a, k * b, 0])} = ${k}x(${poly([a, b])})$`,
+                        m`$${poly([k * a, k * b, 0])} = ${k}x(${poly([a, b])})$`,
+                        m`$${poly([k * a, k * b, 0])} = ${k}x(${poly([a, b])})$`,
                     ),
                 };
             }),
@@ -239,7 +239,7 @@ export const ALGEBRA: readonly Level[] = [
                 const b = rng.int(2, 9);
                 return {
                     kind: "choice",
-                    prompt: L(`What is $-${k}(x - ${b})$?`, `Was ist $-${k}(x - ${b})$?`),
+                    prompt: L(m`What is $-${k}(x - ${b})$?`, m`Was ist $-${k}(x - ${b})$?`),
                     options: choices(rng, `$-${k}x + ${k * b}$`, [
                         {
                             label: `$-${k}x - ${k * b}$`,
@@ -252,8 +252,8 @@ export const ALGEBRA: readonly Level[] = [
                         `$${k}x + ${k * b}$`,
                     ]),
                     explain: L(
-                        `$-${k} \\cdot x + (-${k}) \\cdot (-${b}) = -${k}x + ${k * b}$`,
-                        `$-${k} \\cdot x + (-${k}) \\cdot (-${b}) = -${k}x + ${k * b}$`,
+                        m`$-${k} \\cdot x + (-${k}) \\cdot (-${b}) = -${k}x + ${k * b}$`,
+                        m`$-${k} \\cdot x + (-${k}) \\cdot (-${b}) = -${k}x + ${k * b}$`,
                     ),
                 };
             }),
@@ -352,14 +352,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Expand $(${mono(a, "x")} ${signed(b)})^2$.`,
-                        `Multipliziere aus: $(${mono(a, "x")} ${signed(b)})^2$.`,
+                        m`Expand $(${mono(a, "x")} ${signed(b)})^2$.`,
+                        m`Multipliziere aus: $(${mono(a, "x")} ${signed(b)})^2$.`,
                     ),
                     answer: poly(product, "x", true),
                     shape: "collected",
                     explain: L(
-                        `$${b > 0 ? "(a+b)^2" : "(a-b)^2"}$ with $a = ${mono(a, "x")}$, $b = ${Math.abs(b)}$: $${poly(product)}$`,
-                        `$${b > 0 ? "(a+b)^2" : "(a-b)^2"}$ mit $a = ${mono(a, "x")}$, $b = ${Math.abs(b)}$: $${poly(product)}$`,
+                        m`$${b > 0 ? "(a+b)^2" : "(a-b)^2"}$ with $a = ${mono(a, "x")}$, $b = ${Math.abs(b)}$: $${poly(product)}$`,
+                        m`$${b > 0 ? "(a+b)^2" : "(a-b)^2"}$ mit $a = ${mono(a, "x")}$, $b = ${Math.abs(b)}$: $${poly(product)}$`,
                     ),
                 };
             }),
@@ -369,14 +369,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Expand $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$.`,
-                        `Multipliziere aus: $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$.`,
+                        m`Expand $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$.`,
+                        m`Multipliziere aus: $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$.`,
                     ),
                     answer: poly([a * a, 0, -b * b], "x", true),
                     shape: "collected",
                     explain: L(
-                        `Third formula: $${poly([a * a, 0, -b * b])}$`,
-                        `Dritte binomische Formel: $${poly([a * a, 0, -b * b])}$`,
+                        m`Third formula: $${poly([a * a, 0, -b * b])}$`,
+                        m`Dritte binomische Formel: $${poly([a * a, 0, -b * b])}$`,
                     ),
                 };
             }),
@@ -385,14 +385,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Factor $${poly([1, 2 * b, b * b])}$ with a binomial formula.`,
-                        `Faktorisiere $${poly([1, 2 * b, b * b])}$ mit einer binomischen Formel.`,
+                        m`Factor $${poly([1, 2 * b, b * b])}$ with a binomial formula.`,
+                        m`Faktorisiere $${poly([1, 2 * b, b * b])}$ mit einer binomischen Formel.`,
                     ),
                     answer: `(x ${b < 0 ? "-" : "+"} ${Math.abs(b)})^2`,
                     shape: "factored",
                     explain: L(
-                        `$${b * b} = ${Math.abs(b)}^2$ and $${2 * Math.abs(b)}x = 2 \\cdot x \\cdot ${Math.abs(b)}$: $(${shift("x", b)})^2$`,
-                        `$${b * b} = ${Math.abs(b)}^2$ und $${2 * Math.abs(b)}x = 2 \\cdot x \\cdot ${Math.abs(b)}$: $(${shift("x", b)})^2$`,
+                        m`$${b * b} = ${Math.abs(b)}^2$ and $${2 * Math.abs(b)}x = 2 \\cdot x \\cdot ${Math.abs(b)}$: $(${shift("x", b)})^2$`,
+                        m`$${b * b} = ${Math.abs(b)}^2$ und $${2 * Math.abs(b)}x = 2 \\cdot x \\cdot ${Math.abs(b)}$: $(${shift("x", b)})^2$`,
                     ),
                 };
             }),
@@ -401,12 +401,12 @@ export const ALGEBRA: readonly Level[] = [
                 const b = rng.int(1, 9);
                 return {
                     kind: "expr",
-                    prompt: L(`Factor $${poly([a * a, 0, -b * b])}$.`, `Faktorisiere $${poly([a * a, 0, -b * b])}$.`),
+                    prompt: L(m`Factor $${poly([a * a, 0, -b * b])}$.`, m`Faktorisiere $${poly([a * a, 0, -b * b])}$.`),
                     answer: `(${a}*x + ${b})*(${a}*x - ${b})`,
                     shape: "factored",
                     explain: L(
-                        `$a^2 - b^2 = (a + b)(a - b)$: $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$`,
-                        `$a^2 - b^2 = (a + b)(a - b)$: $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$`,
+                        m`$a^2 - b^2 = (a + b)(a - b)$: $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$`,
+                        m`$a^2 - b^2 = (a + b)(a - b)$: $(${mono(a, "x")} + ${b})(${mono(a, "x")} - ${b})$`,
                     ),
                 };
             }),
@@ -416,13 +416,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $${base + d} \\cdot ${base - d}$ in your head with the third binomial formula.`,
-                        `Rechne $${base + d} \\cdot ${base - d}$ im Kopf mit der dritten binomischen Formel.`,
+                        m`Calculate $${base + d} \\cdot ${base - d}$ in your head with the third binomial formula.`,
+                        m`Rechne $${base + d} \\cdot ${base - d}$ im Kopf mit der dritten binomischen Formel.`,
                     ),
                     fields: [{ answer: base * base - d * d, form: "literal" }],
                     explain: L(
-                        `$(${base} + ${d})(${base} - ${d}) = ${base * base} - ${d * d} = ${base * base - d * d}$`,
-                        `$(${base} + ${d})(${base} - ${d}) = ${base * base} - ${d * d} = ${base * base - d * d}$`,
+                        m`$(${base} + ${d})(${base} - ${d}) = ${base * base} - ${d * d} = ${base * base - d * d}$`,
+                        m`$(${base} + ${d})(${base} - ${d}) = ${base * base} - ${d * d} = ${base * base - d * d}$`,
                     ),
                 };
             }),
@@ -472,12 +472,12 @@ export const ALGEBRA: readonly Level[] = [
                 const b = rng.int(-12, 12);
                 return {
                     kind: "set",
-                    prompt: L(`Solve $${poly([a, b])} = ${a * x + b}$.`, `Löse $${poly([a, b])} = ${a * x + b}$.`),
+                    prompt: L(m`Solve $${poly([a, b])} = ${a * x + b}$.`, m`Löse $${poly([a, b])} = ${a * x + b}$.`),
                     answer: [x],
                     variable: "x",
                     explain: L(
-                        `$${mono(a, "x")} = ${a * x}$, so $x = ${x}$.`,
-                        `$${mono(a, "x")} = ${a * x}$, also $x = ${x}$.`,
+                        m`$${mono(a, "x")} = ${a * x}$, so $x = ${x}$.`,
+                        m`$${mono(a, "x")} = ${a * x}$, also $x = ${x}$.`,
                     ),
                 };
             }),
@@ -491,14 +491,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${poly([a, b])} = ${poly([c, d])}$.`,
-                        `Löse $${poly([a, b])} = ${poly([c, d])}$.`,
+                        m`Solve $${poly([a, b])} = ${poly([c, d])}$.`,
+                        m`Löse $${poly([a, b])} = ${poly([c, d])}$.`,
                     ),
                     answer: [x],
                     variable: "x",
                     explain: L(
-                        `All $x$ to the left, all numbers to the right: $${mono(a - c, "x")} = ${d - b}$, so $x = ${x}$.`,
-                        `Alle $x$ nach links, alle Zahlen nach rechts: $${mono(a - c, "x")} = ${d - b}$, also $x = ${x}$.`,
+                        m`All $x$ to the left, all numbers to the right: $${mono(a - c, "x")} = ${d - b}$, so $x = ${x}$.`,
+                        m`Alle $x$ nach links, alle Zahlen nach rechts: $${mono(a - c, "x")} = ${d - b}$, also $x = ${x}$.`,
                     ),
                 };
             }),
@@ -511,14 +511,14 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${k}(${shift("x", b)})${plus(c)} = ${right}$.`,
-                        `Löse $${k}(${shift("x", b)})${plus(c)} = ${right}$.`,
+                        m`Solve $${k}(${shift("x", b)})${plus(c)} = ${right}$.`,
+                        m`Löse $${k}(${shift("x", b)})${plus(c)} = ${right}$.`,
                     ),
                     answer: [x],
                     variable: "x",
                     explain: L(
-                        `Expand first: $${poly([k, k * b + c])} = ${right}$, so $${k}x = ${k * x}$ and $x = ${x}$.`,
-                        `Erst ausmultiplizieren: $${poly([k, k * b + c])} = ${right}$, also $${k}x = ${k * x}$ und $x = ${x}$.`,
+                        m`Expand first: $${poly([k, k * b + c])} = ${right}$, so $${k}x = ${k * x}$ and $x = ${x}$.`,
+                        m`Erst ausmultiplizieren: $${poly([k, k * b + c])} = ${right}$, also $${k}x = ${k * x}$ und $x = ${x}$.`,
                     ),
                 };
             }),
@@ -530,13 +530,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${poly([a, b])} = ${r + b}$. Give the solution as a fraction.`,
-                        `Löse $${poly([a, b])} = ${r + b}$. Gib die Lösung als Bruch an.`,
+                        m`Solve $${poly([a, b])} = ${r + b}$. Give the solution as a fraction.`,
+                        m`Löse $${poly([a, b])} = ${r + b}$. Gib die Lösung als Bruch an.`,
                     ),
                     answer: [fracInput(r, a)],
                     variable: "x",
                     form: "fraction",
-                    explain: L(`$${a}x = ${r}$, $x = ${fracTex(r, a)}$`, `$${a}x = ${r}$, $x = ${fracTex(r, a)}$`),
+                    explain: L(m`$${a}x = ${r}$, $x = ${fracTex(r, a)}$`, m`$${a}x = ${r}$, $x = ${fracTex(r, a)}$`),
                 };
             }),
             gen("special", rng => {
@@ -549,19 +549,19 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Solve $${a}(x + 1)${plus(b - a)} = ${poly([c, d])}$. If there is no solution, tick “no solution”.`,
-                        `Löse $${a}(x + 1)${plus(b - a)} = ${poly([c, d])}$. Gibt es keine Lösung, kreuze „keine Lösung“ an.`,
+                        m`Solve $${a}(x + 1)${plus(b - a)} = ${poly([c, d])}$. If there is no solution, tick “no solution”.`,
+                        m`Löse $${a}(x + 1)${plus(b - a)} = ${poly([c, d])}$. Gibt es keine Lösung, kreuze „keine Lösung“ an.`,
                     ),
                     answer: none ? [] : [x0],
                     variable: "x",
                     explain: none
                         ? L(
-                              `Left side: $${poly([a, b])}$. Both sides have $${a}x$; what is left, $${b} = ${d}$, is false: no solution.`,
-                              `Linke Seite: $${poly([a, b])}$. Beide Seiten haben $${a}x$; übrig bleibt $${b} = ${d}$, und das ist falsch: keine Lösung.`,
+                              m`Left side: $${poly([a, b])}$. Both sides have $${a}x$; what is left, $${b} = ${d}$, is false: no solution.`,
+                              m`Linke Seite: $${poly([a, b])}$. Beide Seiten haben $${a}x$; übrig bleibt $${b} = ${d}$, und das ist falsch: keine Lösung.`,
                           )
                         : L(
-                              `Left side: $${poly([a, b])}$, so $${mono(a - c, "x")} = ${d - b}$ and $x = ${x0}$.`,
-                              `Linke Seite: $${poly([a, b])}$, also $${mono(a - c, "x")} = ${d - b}$ und $x = ${x0}$.`,
+                              m`Left side: $${poly([a, b])}$, so $${mono(a - c, "x")} = ${d - b}$ and $x = ${x0}$.`,
+                              m`Linke Seite: $${poly([a, b])}$, also $${mono(a - c, "x")} = ${d - b}$ und $x = ${x0}$.`,
                           ),
                 };
             }),
@@ -609,8 +609,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Solve $${poly([a, b])} ${sign} ${a * x + b}$.`,
-                        `Löse $${poly([a, b])} ${sign} ${a * x + b}$.`,
+                        m`Solve $${poly([a, b])} ${sign} ${a * x + b}$.`,
+                        m`Löse $${poly([a, b])} ${sign} ${a * x + b}$.`,
                     ),
                     options: choices(rng, `$x ${sign} ${x}$`, [
                         `$x ${flip[sign]} ${x}$`,
@@ -618,8 +618,8 @@ export const ALGEBRA: readonly Level[] = [
                         `$x ${sign} ${-x === x ? x - 2 : -x}$`,
                     ]),
                     explain: L(
-                        `$${a}x ${sign} ${a * x}$, divide by $${a} > 0$: $x ${sign} ${x}$.`,
-                        `$${a}x ${sign} ${a * x}$, durch $${a} > 0$ teilen: $x ${sign} ${x}$.`,
+                        m`$${a}x ${sign} ${a * x}$, divide by $${a} > 0$: $x ${sign} ${x}$.`,
+                        m`$${a}x ${sign} ${a * x}$, durch $${a} > 0$ teilen: $x ${sign} ${x}$.`,
                     ),
                 };
             }),
@@ -632,8 +632,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Solve $${b} - ${a}x ${sign} ${b - a * x}$.`,
-                        `Löse $${b} - ${a}x ${sign} ${b - a * x}$.`,
+                        m`Solve $${b} - ${a}x ${sign} ${b - a * x}$.`,
+                        m`Löse $${b} - ${a}x ${sign} ${b - a * x}$.`,
                     ),
                     options: choices(rng, `$x ${flipped} ${x}$`, [
                         {
@@ -647,8 +647,8 @@ export const ALGEBRA: readonly Level[] = [
                         `$x ${sign} ${-x === x ? x + 3 : -x}$`,
                     ]),
                     explain: L(
-                        `$-${a}x ${sign} ${-a * x}$, divide by $-${a}$ and flip: $x ${flipped} ${x}$.`,
-                        `$-${a}x ${sign} ${-a * x}$, durch $-${a}$ teilen und umdrehen: $x ${flipped} ${x}$.`,
+                        m`$-${a}x ${sign} ${-a * x}$, divide by $-${a}$ and flip: $x ${flipped} ${x}$.`,
+                        m`$-${a}x ${sign} ${-a * x}$, durch $-${a}$ teilen und umdrehen: $x ${flipped} ${x}$.`,
                     ),
                 };
             }),
@@ -660,13 +660,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the largest whole number $x$ with $${poly([a, b])} < ${r + b}$?`,
-                        `Welches ist die größte ganze Zahl $x$ mit $${poly([a, b])} < ${r + b}$?`,
+                        m`What is the largest whole number $x$ with $${poly([a, b])} < ${r + b}$?`,
+                        m`Welches ist die größte ganze Zahl $x$ mit $${poly([a, b])} < ${r + b}$?`,
                     ),
                     fields: [{ label: "$x =$", answer: largest, form: "integer" }],
                     explain: L(
-                        `$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, so the largest whole number is $${largest}$.`,
-                        `$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, also ist die größte ganze Zahl $${largest}$.`,
+                        m`$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, so the largest whole number is $${largest}$.`,
+                        m`$x < ${fracTex(r, a)}${Number.isInteger(r / a) ? "" : ` \\approx ${num(Math.round((r / a) * 100) / 100)}`}$, also ist die größte ganze Zahl $${largest}$.`,
                     ),
                 };
             }),
@@ -679,17 +679,22 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Is $x = ${x}$ a solution of $${poly([a, b])} > 0$?`,
-                        `Ist $x = ${x}$ eine Lösung von $${poly([a, b])} > 0$?`,
+                        m`Is $x = ${x}$ a solution of $${poly([a, b])} > 0$?`,
+                        m`Ist $x = ${x}$ eine Lösung von $${poly([a, b])} > 0$?`,
                     ),
                     options: [
                         holds ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         holds ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
-                    explain: L(
-                        `$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, ${holds ? "which is" : "which is not"} greater than 0.`,
-                        `$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, ${holds ? "das ist" : "das ist nicht"} größer als 0.`,
-                    ),
+                    explain: holds
+                        ? L(
+                              m`$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, which is greater than 0.`,
+                              m`$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, das ist größer als 0.`,
+                          )
+                        : L(
+                              m`$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, which is not greater than 0.`,
+                              m`$${num(a)} \\cdot ${paren(x)}${plus(b)} = ${value}$, das ist nicht größer als 0.`,
+                          ),
                 };
             }),
         ],
@@ -747,33 +752,33 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Solve the system: $\\begin{cases} ${mono(a, "x")} ${signedMono(b, "y")} = ${a * x + b * y} \\\\ ${mono(cc, "x")} ${signedMono(dd, "y")} = ${cc * x + dd * y} \\end{cases}$`,
-                        `Löse das Gleichungssystem: $\\begin{cases} ${mono(a, "x")} ${signedMono(b, "y")} = ${a * x + b * y} \\\\ ${mono(cc, "x")} ${signedMono(dd, "y")} = ${cc * x + dd * y} \\end{cases}$`,
+                        m`Solve the system: $\\begin{cases} ${mono(a, "x")} ${signedMono(b, "y")} = ${a * x + b * y} \\\\ ${mono(cc, "x")} ${signedMono(dd, "y")} = ${cc * x + dd * y} \\end{cases}$`,
+                        m`Löse das Gleichungssystem: $\\begin{cases} ${mono(a, "x")} ${signedMono(b, "y")} = ${a * x + b * y} \\\\ ${mono(cc, "x")} ${signedMono(dd, "y")} = ${cc * x + dd * y} \\end{cases}$`,
                     ),
                     fields: [
                         { label: "$x =$", answer: x },
                         { label: "$y =$", answer: y },
                     ],
                     explain: L(
-                        `$x = ${x}$, $y = ${y}$. Check: $${num(a)} \\cdot ${paren(x)} + ${paren(b)} \\cdot ${paren(y)} = ${a * x + b * y}$ ✓`,
-                        `$x = ${x}$, $y = ${y}$. Probe: $${num(a)} \\cdot ${paren(x)} + ${paren(b)} \\cdot ${paren(y)} = ${a * x + b * y}$ ✓`,
+                        m`$x = ${x}$, $y = ${y}$. Check: $${num(a)} \\cdot ${paren(x)} + ${paren(b)} \\cdot ${paren(y)} = ${a * x + b * y}$ ✓`,
+                        m`$x = ${x}$, $y = ${y}$. Probe: $${num(a)} \\cdot ${paren(x)} + ${paren(b)} \\cdot ${paren(y)} = ${a * x + b * y}$ ✓`,
                     ),
                 };
             }),
             gen("substitution", rng => {
                 const x = rng.int(-5, 5);
-                const m = rng.nonzero(-3, 3);
+                const slope = rng.nonzero(-3, 3);
                 const n = rng.int(-5, 5);
-                const y = m * x + n;
+                const y = slope * x + n;
                 const a = rng.nonzero(-3, 4);
                 const b = rng.nonzero(-3, 3);
                 // The second equation must still fix x once y is put in, and must keep its x.
-                const aa = a + b * m !== 0 ? a : a + 1 !== 0 ? a + 1 : a - 1;
+                const aa = a + b * slope !== 0 ? a : a + 1 !== 0 ? a + 1 : a - 1;
                 return {
                     kind: "number",
                     prompt: L(
-                        `Solve: $y = ${poly([m, n])}$ and $${mono(aa, "x")} ${signedMono(b, "y")} = ${aa * x + b * y}$.`,
-                        `Löse: $y = ${poly([m, n])}$ und $${mono(aa, "x")} ${signedMono(b, "y")} = ${aa * x + b * y}$.`,
+                        m`Solve: $y = ${poly([slope, n])}$ and $${mono(aa, "x")} ${signedMono(b, "y")} = ${aa * x + b * y}$.`,
+                        m`Löse: $y = ${poly([slope, n])}$ und $${mono(aa, "x")} ${signedMono(b, "y")} = ${aa * x + b * y}$.`,
                     ),
                     fields: [
                         { label: "$x =$", answer: x },
@@ -781,13 +786,13 @@ export const ALGEBRA: readonly Level[] = [
                     ],
                     hint: L("Put the first equation into the second.", "Setze die erste Gleichung in die zweite ein."),
                     explain: L(
-                        `$${mono(aa, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}(${poly([m, n])}) = ${aa * x + b * y}$ gives $x = ${x}$, then $y = ${poly(
-                            [m, n],
+                        m`$${mono(aa, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}(${poly([slope, n])}) = ${aa * x + b * y}$ gives $x = ${x}$, then $y = ${poly(
+                            [slope, n],
                         )
                             .replace("x", ` \\cdot ${paren(x)}`)
                             .replace(/^(-?) \\cdot /, "$1")} = ${y}$.`,
-                        `$${mono(aa, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}(${poly([m, n])}) = ${aa * x + b * y}$ ergibt $x = ${x}$, dann $y = ${poly(
-                            [m, n],
+                        m`$${mono(aa, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}(${poly([slope, n])}) = ${aa * x + b * y}$ ergibt $x = ${x}$, dann $y = ${poly(
+                            [slope, n],
                         )
                             .replace("x", ` \\cdot ${paren(x)}`)
                             .replace(/^(-?) \\cdot /, "$1")} = ${y}$.`,
@@ -805,8 +810,8 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `Where do the lines $y = ${poly([m1, n1])}$ and $y = ${poly([m2, n2])}$ meet? Place the intersection point.`,
-                        `Wo schneiden sich die Geraden $y = ${poly([m1, n1])}$ und $y = ${poly([m2, n2])}$? Setze den Schnittpunkt.`,
+                        m`Where do the lines $y = ${poly([m1, n1])}$ and $y = ${poly([m2, n2])}$ meet? Place the intersection point.`,
+                        m`Wo schneiden sich die Geraden $y = ${poly([m1, n1])}$ und $y = ${poly([m2, n2])}$? Setze den Schnittpunkt.`,
                     ),
                     view: [-5, 5, -5, 5],
                     items: [
@@ -815,8 +820,8 @@ export const ALGEBRA: readonly Level[] = [
                     ],
                     answer: [[x, y]],
                     explain: L(
-                        `$${poly([m1, n1])} = ${poly([m2, n2])}$ gives $x = ${x}$, $y = ${y}$.`,
-                        `$${poly([m1, n1])} = ${poly([m2, n2])}$ ergibt $x = ${x}$, $y = ${y}$.`,
+                        m`$${poly([m1, n1])} = ${poly([m2, n2])}$ gives $x = ${x}$, $y = ${y}$.`,
+                        m`$${poly([m1, n1])} = ${poly([m2, n2])}$ ergibt $x = ${x}$, $y = ${y}$.`,
                     ),
                 };
             }),
@@ -828,20 +833,20 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${a + c} people visit a museum and pay ${a * adult + c * child} € in total. Adults pay ${adult} €, children ${child} €. How many adults ($e$) and children ($k$) are there?`,
-                        `${a + c} Personen besuchen ein Museum und zahlen zusammen ${a * adult + c * child} €. Erwachsene zahlen ${adult} €, Kinder ${child} €. Wie viele Erwachsene ($e$) und Kinder ($k$) sind es?`,
+                        m`${a + c} people visit a museum and pay ${a * adult + c * child} € in total. Adults pay ${adult} €, children ${child} €. How many adults ($e$) and children ($k$) are there?`,
+                        m`${a + c} Personen besuchen ein Museum und zahlen zusammen ${a * adult + c * child} €. Erwachsene zahlen ${adult} €, Kinder ${child} €. Wie viele Erwachsene ($e$) und Kinder ($k$) sind es?`,
                     ),
                     fields: [
                         { label: "$e =$", answer: a, form: "integer" },
                         { label: "$k =$", answer: c, form: "integer" },
                     ],
                     hint: L(
-                        `$e + k = ${a + c}$ and $${adult}e + ${child}k = ${a * adult + c * child}$`,
-                        `$e + k = ${a + c}$ und $${adult}e + ${child}k = ${a * adult + c * child}$`,
+                        m`$e + k = ${a + c}$ and $${adult}e + ${child}k = ${a * adult + c * child}$`,
+                        m`$e + k = ${a + c}$ und $${adult}e + ${child}k = ${a * adult + c * child}$`,
                     ),
                     explain: L(
-                        `From $e + k = ${a + c}$: $k = ${a + c} - e$. Put into the second equation: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, so $${adult - child}e = ${a * (adult - child)}$. That gives $e = ${a}$ adults and $k = ${c}$ children.`,
-                        `Aus $e + k = ${a + c}$ folgt $k = ${a + c} - e$. In die zweite Gleichung eingesetzt: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, also $${adult - child}e = ${a * (adult - child)}$. Das ergibt $e = ${a}$ Erwachsene und $k = ${c}$ Kinder.`,
+                        m`From $e + k = ${a + c}$: $k = ${a + c} - e$. Put into the second equation: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, so $${adult - child}e = ${a * (adult - child)}$. That gives $e = ${a}$ adults and $k = ${c}$ children.`,
+                        m`Aus $e + k = ${a + c}$ folgt $k = ${a + c} - e$. In die zweite Gleichung eingesetzt: $${adult}e + ${child}(${a + c} - e) = ${a * adult + c * child}$, also $${adult - child}e = ${a * (adult - child)}$. Das ergibt $e = ${a}$ Erwachsene und $k = ${c}$ Kinder.`,
                     ),
                 };
             }),
@@ -903,12 +908,12 @@ export const ALGEBRA: readonly Level[] = [
                           : `(${shift("x", -a)})(${shift("x", -b)})`;
                 return {
                     kind: "set",
-                    prompt: L(`Solve $${product} = 0$.`, `Löse $${product} = 0$.`),
+                    prompt: L(m`Solve $${product} = 0$.`, m`Löse $${product} = 0$.`),
                     answer: [a, b],
                     variable: "x",
                     explain: L(
-                        `A factor is zero: $x = ${a}$ or $x = ${b}$.`,
-                        `Ein Faktor ist null: $x = ${a}$ oder $x = ${b}$.`,
+                        m`A factor is zero: $x = ${a}$ or $x = ${b}$.`,
+                        m`Ein Faktor ist null: $x = ${a}$ oder $x = ${b}$.`,
                     ),
                 };
             }),
@@ -920,12 +925,12 @@ export const ALGEBRA: readonly Level[] = [
                 const q = a * b;
                 return {
                     kind: "set",
-                    prompt: L(`Solve $${poly([1, p, q])} = 0$.`, `Löse $${poly([1, p, q])} = 0$.`),
+                    prompt: L(m`Solve $${poly([1, p, q])} = 0$.`, m`Löse $${poly([1, p, q])} = 0$.`),
                     answer: [a, b],
                     variable: "x",
                     explain: L(
-                        `$p = ${p}$, $q = ${q}$: $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q} = ${num(-p / 2)} \\pm \\sqrt{${num((p / 2) ** 2)}${plus(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$, so $x = ${Math.max(a, b)}$ or $x = ${Math.min(a, b)}$.`,
-                        `$p = ${p}$, $q = ${q}$: $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q} = ${num(-p / 2)} \\pm \\sqrt{${num((p / 2) ** 2)}${plus(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$, also $x = ${Math.max(a, b)}$ oder $x = ${Math.min(a, b)}$.`,
+                        m`$p = ${p}$, $q = ${q}$: $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q} = ${num(-p / 2)} \\pm \\sqrt{${num((p / 2) ** 2)}${plus(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$, so $x = ${Math.max(a, b)}$ or $x = ${Math.min(a, b)}$.`,
+                        m`$p = ${p}$, $q = ${q}$: $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q} = ${num(-p / 2)} \\pm \\sqrt{${num((p / 2) ** 2)}${plus(-q)}} = ${num(-p / 2)} \\pm ${num(Math.abs(a - b) / 2)}$, also $x = ${Math.max(a, b)}$ oder $x = ${Math.min(a, b)}$.`,
                     ),
                 };
             }),
@@ -942,14 +947,14 @@ export const ALGEBRA: readonly Level[] = [
                     return {
                         kind: "set",
                         prompt: L(
-                            `Solve $${poly([a, b, c])} = 0$ exactly (with roots, like (1+sqrt(5))/2).`,
-                            `Löse $${poly([a, b, c])} = 0$ exakt (mit Wurzeln, etwa (1+sqrt(5))/2).`,
+                            m`Solve $${poly([a, b, c])} = 0$ exactly (with roots, like (1+sqrt(5))/2).`,
+                            m`Löse $${poly([a, b, c])} = 0$ exakt (mit Wurzeln, etwa (1+sqrt(5))/2).`,
                         ),
                         answer: [x1, x2],
                         variable: "x",
                         explain: L(
-                            `$D = ${paren(b)}^2 - 4 \\cdot ${paren(a)} \\cdot ${paren(c)} = ${d}$, $x_{1,2} = \\frac{${-b} \\pm \\sqrt{${d}}}{${2 * a}}$`,
-                            `$D = ${paren(b)}^2 - 4 \\cdot ${paren(a)} \\cdot ${paren(c)} = ${d}$, $x_{1,2} = \\frac{${-b} \\pm \\sqrt{${d}}}{${2 * a}}$`,
+                            m`$D = ${paren(b)}^2 - 4 \\cdot ${paren(a)} \\cdot ${paren(c)} = ${d}$, $x_{1,2} = \\frac{${-b} \\pm \\sqrt{${d}}}{${2 * a}}$`,
+                            m`$D = ${paren(b)}^2 - 4 \\cdot ${paren(a)} \\cdot ${paren(c)} = ${d}$, $x_{1,2} = \\frac{${-b} \\pm \\sqrt{${d}}}{${2 * a}}$`,
                         ),
                     };
                 }
@@ -961,20 +966,35 @@ export const ALGEBRA: readonly Level[] = [
                 const k = kind === 1 ? 0 : (kind === 2 ? -1 : 1) * a * rng.int(1, 9);
                 const coefficients = [a, -2 * a * h, a * h * h + k];
                 const d = coefficients[1]! ** 2 - 4 * coefficients[0]! * coefficients[2]!;
-                const labels = [L("none", "keine"), L("exactly one", "genau eine"), L("two", "zwei")];
+                const labels = [
+                    L("none", "keine", "number of solutions"),
+                    L("exactly one", "genau eine", "number of solutions"),
+                    L("two", "zwei", "number of solutions"),
+                ];
                 return {
                     kind: "choice",
                     prompt: L(
-                        `How many solutions has $${poly(coefficients)} = 0$?`,
-                        `Wie viele Lösungen hat $${poly(coefficients)} = 0$?`,
+                        m`How many solutions has $${poly(coefficients)} = 0$?`,
+                        m`Wie viele Lösungen hat $${poly(coefficients)} = 0$?`,
                     ),
                     options: labels.map((label, index) =>
                         index === kind ? { label, correct: true as const } : { label },
                     ),
-                    explain: L(
-                        `Discriminant $D = b^2 - 4ac = ${d}${d > 0 ? " > 0$: two solutions" : d === 0 ? "$: exactly one solution" : " < 0$: no solution"}.`,
-                        `Diskriminante $D = b^2 - 4ac = ${d}${d > 0 ? " > 0$: zwei Lösungen" : d === 0 ? "$: genau eine Lösung" : " < 0$: keine Lösung"}.`,
-                    ),
+                    explain:
+                        d > 0
+                            ? L(
+                                  m`Discriminant $D = b^2 - 4ac = ${d} > 0$: two solutions.`,
+                                  m`Diskriminante $D = b^2 - 4ac = ${d} > 0$: zwei Lösungen.`,
+                              )
+                            : d === 0
+                              ? L(
+                                    "Discriminant $D = b^2 - 4ac = 0$: exactly one solution.",
+                                    "Diskriminante $D = b^2 - 4ac = 0$: genau eine Lösung.",
+                                )
+                              : L(
+                                    m`Discriminant $D = b^2 - 4ac = ${d} < 0$: no solution.`,
+                                    m`Diskriminante $D = b^2 - 4ac = ${d} < 0$: keine Lösung.`,
+                                ),
                 };
             }),
             gen("pure", rng => {
@@ -982,12 +1002,15 @@ export const ALGEBRA: readonly Level[] = [
                 const a = rng.int(1, 4);
                 return {
                     kind: "set",
-                    prompt: L(`Solve $${mono(a, "x^2")} = ${a * r * r}$.`, `Löse $${mono(a, "x^2")} = ${a * r * r}$.`),
+                    prompt: L(
+                        m`Solve $${mono(a, "x^2")} = ${a * r * r}$.`,
+                        m`Löse $${mono(a, "x^2")} = ${a * r * r}$.`,
+                    ),
                     answer: [r, -r],
                     variable: "x",
                     explain: L(
-                        `$x^2 = ${r * r}$, so $x = ${r}$ or $x = -${r}$. Don't forget the negative root.`,
-                        `$x^2 = ${r * r}$, also $x = ${r}$ oder $x = -${r}$. Die negative Lösung nicht vergessen.`,
+                        m`$x^2 = ${r * r}$, so $x = ${r}$ or $x = -${r}$. Don't forget the negative root.`,
+                        m`$x^2 = ${r * r}$, also $x = ${r}$ oder $x = -${r}$. Die negative Lösung nicht vergessen.`,
                     ),
                 };
             }),
@@ -1026,35 +1049,35 @@ export const ALGEBRA: readonly Level[] = [
         ],
         tasks: [
             gen("product", rng => {
-                const m = rng.int(2, 9);
+                const power = rng.int(2, 9);
                 const n = rng.nonzero(-4, 9, [1]);
                 const k = rng.int(2, 5);
-                const total = m + n - k;
+                const total = power + n - k;
                 return {
                     kind: "number",
                     prompt: L(
-                        `Simplify $\\frac{x^{${m}} \\cdot x^{${n}}}{x^{${k}}} = x^{?}$. Enter the exponent.`,
-                        `Vereinfache $\\frac{x^{${m}} \\cdot x^{${n}}}{x^{${k}}} = x^{?}$. Gib den Exponenten an.`,
+                        m`Simplify $\\frac{x^{${power}} \\cdot x^{${n}}}{x^{${k}}} = x^{?}$. Enter the exponent.`,
+                        m`Vereinfache $\\frac{x^{${power}} \\cdot x^{${n}}}{x^{${k}}} = x^{?}$. Gib den Exponenten an.`,
                     ),
                     fields: [{ label: "$? =$", answer: total, form: "integer" }],
                     explain: L(
-                        `Multiplying adds the exponents, dividing subtracts them: $${m} + ${paren(n)} - ${k} = ${total}$`,
-                        `Beim Multiplizieren werden die Exponenten addiert, beim Dividieren subtrahiert: $${m} + ${paren(n)} - ${k} = ${total}$`,
+                        m`Multiplying adds the exponents, dividing subtracts them: $${power} + ${paren(n)} - ${k} = ${total}$`,
+                        m`Beim Multiplizieren werden die Exponenten addiert, beim Dividieren subtrahiert: $${power} + ${paren(n)} - ${k} = ${total}$`,
                     ),
                 };
             }),
             gen("power-of-power", rng => {
                 const a = rng.int(2, 4);
-                const m = rng.int(2, 4);
+                const inner = rng.int(2, 4);
                 const n = rng.int(2, 3);
                 return {
                     kind: "expr",
-                    prompt: L(`Simplify $(${a}x^{${m}})^{${n}}$.`, `Vereinfache $(${a}x^{${m}})^{${n}}$.`),
-                    answer: `${a ** n}*x^${m * n}`,
+                    prompt: L(m`Simplify $(${a}x^{${inner}})^{${n}}$.`, m`Vereinfache $(${a}x^{${inner}})^{${n}}$.`),
+                    answer: `${a ** n}*x^${inner * n}`,
                     shape: "collected",
                     explain: L(
-                        `$${a}^{${n}} \\cdot x^{${m} \\cdot ${n}} = ${a ** n}x^{${m * n}}$`,
-                        `$${a}^{${n}} \\cdot x^{${m} \\cdot ${n}} = ${a ** n}x^{${m * n}}$`,
+                        m`$${a}^{${n}} \\cdot x^{${inner} \\cdot ${n}} = ${a ** n}x^{${inner * n}}$`,
+                        m`$${a}^{${n}} \\cdot x^{${inner} \\cdot ${n}} = ${a ** n}x^{${inner * n}}$`,
                     ),
                 };
             }),
@@ -1064,13 +1087,13 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Simplify $\\sqrt{${outer * outer * inner}}$ to the form $a\\sqrt{b}$. Type it like 3sqrt(2).`,
-                        `Vereinfache $\\sqrt{${outer * outer * inner}}$ zur Form $a\\sqrt{b}$. Tippe es wie 3sqrt(2).`,
+                        m`Simplify $\\sqrt{${outer * outer * inner}}$ to the form $a\\sqrt{b}$. Type it like 3sqrt(2).`,
+                        m`Vereinfache $\\sqrt{${outer * outer * inner}}$ zur Form $a\\sqrt{b}$. Tippe es wie 3sqrt(2).`,
                     ),
                     fields: [{ answer: `${outer}*sqrt(${inner})`, form: "exact", simplest: true }],
                     explain: L(
-                        `$\\sqrt{${outer * outer} \\cdot ${inner}} = ${outer}\\sqrt{${inner}}$`,
-                        `$\\sqrt{${outer * outer} \\cdot ${inner}} = ${outer}\\sqrt{${inner}}$`,
+                        m`$\\sqrt{${outer * outer} \\cdot ${inner}} = ${outer}\\sqrt{${inner}}$`,
+                        m`$\\sqrt{${outer * outer} \\cdot ${inner}} = ${outer}\\sqrt{${inner}}$`,
                     ),
                 };
             }),
@@ -1080,29 +1103,38 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is $${base}^{-${n}}$? Enter a fraction.`,
-                        `Was ist $${base}^{-${n}}$? Gib einen Bruch an.`,
+                        m`What is $${base}^{-${n}}$? Enter a fraction.`,
+                        m`Was ist $${base}^{-${n}}$? Gib einen Bruch an.`,
                     ),
                     fields: [{ answer: `1/${base ** n}`, form: "fraction" }],
                     explain: L(
-                        `$${base}^{-${n}} = \\frac{1}{${base}${n === 1 ? "" : `^{${n}}`}}${n === 1 ? "" : ` = \\frac{1}{${base ** n}}`}$`,
-                        `$${base}^{-${n}} = \\frac{1}{${base}${n === 1 ? "" : `^{${n}}`}}${n === 1 ? "" : ` = \\frac{1}{${base ** n}}`}$`,
+                        m`$${base}^{-${n}} = \\frac{1}{${base}${n === 1 ? "" : `^{${n}}`}}${n === 1 ? "" : ` = \\frac{1}{${base ** n}}`}$`,
+                        m`$${base}^{-${n}} = \\frac{1}{${base}${n === 1 ? "" : `^{${n}}`}}${n === 1 ? "" : ` = \\frac{1}{${base ** n}}`}$`,
                     ),
                 };
             }),
             gen("fractional-exponent", rng => {
                 const root = rng.int(2, 5);
                 const n = rng.pick([2, 3]);
-                const m = rng.pick([1, 2]);
+                const top = rng.pick([1, 2]);
                 const base = root ** n;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${base}^{\\frac{${m}}{${n}}}$.`, `Berechne $${base}^{\\frac{${m}}{${n}}}$.`),
-                    fields: [{ answer: root ** m, form: "integer" }],
-                    explain: L(
-                        `The denominator is the root: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$${m === 1 ? "" : `; the numerator is the power: $${root}^{${m}} = ${root ** m}$`}.`,
-                        `Der Nenner ist die Wurzel: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$${m === 1 ? "" : `; der Zähler ist die Potenz: $${root}^{${m}} = ${root ** m}$`}.`,
+                    prompt: L(
+                        m`Calculate $${base}^{\\frac{${top}}{${n}}}$.`,
+                        m`Berechne $${base}^{\\frac{${top}}{${n}}}$.`,
                     ),
+                    fields: [{ answer: root ** top, form: "integer" }],
+                    explain:
+                        top === 1
+                            ? L(
+                                  m`The denominator is the root: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$.`,
+                                  m`Der Nenner ist die Wurzel: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$.`,
+                              )
+                            : L(
+                                  m`The denominator is the root: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$; the numerator is the power: $${root}^{${top}} = ${root ** top}$.`,
+                                  m`Der Nenner ist die Wurzel: $\\sqrt${n === 2 ? "" : `[${n}]`}{${base}} = ${root}$; der Zähler ist die Potenz: $${root}^{${top}} = ${root ** top}$.`,
+                              ),
                 };
             }),
             gen("scientific", rng => {
@@ -1113,14 +1145,20 @@ export const ALGEBRA: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${exponent > 0 ? grouped(Math.round(value)) : plain}$ in scientific notation. Enter the exponent $n$ in $${num(mantissa)} \\cdot 10^n$.`,
-                        `Schreibe $${exponent > 0 ? grouped(Math.round(value)) : plain}$ in wissenschaftlicher Schreibweise. Gib den Exponenten $n$ in $${num(mantissa)} \\cdot 10^n$ an.`,
+                        m`Write $${exponent > 0 ? grouped(Math.round(value)) : plain}$ in scientific notation. Enter the exponent $n$ in $${num(mantissa)} \\cdot 10^n$.`,
+                        m`Schreibe $${exponent > 0 ? grouped(Math.round(value)) : plain}$ in wissenschaftlicher Schreibweise. Gib den Exponenten $n$ in $${num(mantissa)} \\cdot 10^n$ an.`,
                     ),
                     fields: [{ label: "$n =$", answer: exponent, form: "integer" }],
-                    explain: L(
-                        `The decimal point moves ${Math.abs(exponent)} places ${exponent > 0 ? "left" : "right"}: $${num(mantissa)} \\cdot 10^{${exponent}}$.`,
-                        `Das Komma wandert ${Math.abs(exponent)} Stellen nach ${exponent > 0 ? "links" : "rechts"}: $${num(mantissa)} \\cdot 10^{${exponent}}$.`,
-                    ),
+                    explain:
+                        exponent > 0
+                            ? L(
+                                  m`The decimal point moves ${exponent} places left: $${num(mantissa)} \\cdot 10^{${exponent}}$.`,
+                                  m`Das Komma wandert ${exponent} Stellen nach links: $${num(mantissa)} \\cdot 10^{${exponent}}$.`,
+                              )
+                            : L(
+                                  m`The decimal point moves ${-exponent} places right: $${num(mantissa)} \\cdot 10^{${exponent}}$.`,
+                                  m`Das Komma wandert ${-exponent} Stellen nach rechts: $${num(mantissa)} \\cdot 10^{${exponent}}$.`,
+                              ),
                 };
             }),
         ],

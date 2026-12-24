@@ -53,7 +53,10 @@ export function ExamIndex() {
                                             ` · ${t("exam.best", { solved: record.bestSolved, total: record.total, attempts: record.attempts })}`}
                                     </span>
                                 </span>
-                                <ArrowRight className="text-gm-cyan h-5 w-5 shrink-0" aria-hidden="true" />
+                                <ArrowRight
+                                    className="text-gm-cyan h-5 w-5 shrink-0 rtl:rotate-180"
+                                    aria-hidden="true"
+                                />
                             </Link>
                         </li>
                     );

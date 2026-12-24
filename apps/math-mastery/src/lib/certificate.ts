@@ -23,6 +23,8 @@ export function escapeXml(text: string): string {
 }
 
 export interface CertificateText {
+    /** The writing direction of the texts; left to right when left out. */
+    direction?: "ltr" | "rtl";
     title: string;
     awarded: string;
     name: string;
@@ -34,9 +36,20 @@ export interface CertificateText {
     footer: string;
 }
 
+/** How wide a line may get: the sheet without its frame and a margin. */
+const LINE_WIDTH = 1760;
+
+/** The font size at which a line fits on the sheet: SVG text does not wrap, and a long name must not run over the frame. */
+export function fittingSize(value: string, size: number): number {
+    // Marks sit above or below their letter and take no room of their own. A letter is a good half em wide.
+    const letters = [...value.replace(/[\p{M}\u200c\u2066-\u2069]/gu, "")].length;
+    return Math.min(size, Math.floor(LINE_WIDTH / (Math.max(1, letters) * 0.55)));
+}
+
 /** The certificate as an SVG document. Colours are fixed (it is an image, not a themed panel). */
 export function certificateSvg(text: CertificateText): string {
     const { width, height } = CERTIFICATE_SIZE;
+    const direction = text.direction === "rtl" ? ` direction="rtl"` : "";
     const line = (
         y: number,
         size: number,
@@ -45,7 +58,7 @@ export function certificateSvg(text: CertificateText): string {
         value: string,
         family = "Georgia, 'Times New Roman', serif",
     ) =>
-        `<text x="${width / 2}" y="${y}" text-anchor="middle" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
+        `<text x="${width / 2}" y="${y}" text-anchor="middle"${direction} font-family="${family}" font-size="${fittingSize(value, size)}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(text.title)}">`,
         `<rect width="${width}" height="${height}" fill="#f7f5ec"/>`,

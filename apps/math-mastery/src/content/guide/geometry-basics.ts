@@ -1,5 +1,5 @@
 import type { FigureItem, Guide, Pt } from "../types";
-import { angleDeg, ask, circle, dot, ex, L, no, poly, r, rect, seg, triangleArea, txt, yes } from "./kit";
+import { angleDeg, ask, circle, dot, ex, L, m, no, poly, r, rect, seg, triangleArea, txt, yes } from "./kit";
 
 const QUADRANT = ["I", "II", "III", "IV"] as const;
 
@@ -352,13 +352,13 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 ),
                 yes("$7$ cm", L("$7 \\cdot 7 = 49$.", "$7 \\cdot 7 = 49$.")),
                 no(
-                    "$12{.}25$ cm",
+                    "$12.25$ cm",
                     L(
                         "That is $49 : 4$, which would go from the perimeter to the side.",
                         "Das ist $49 : 4$, so käme man vom Umfang zur Seite.",
                     ),
                 ),
-                no("$24{.}5$ cm", L("Halving is not taking the root.", "Halbieren ist nicht Wurzelziehen.")),
+                no("$24.5$ cm", L("Halving is not taking the root.", "Halbieren ist nicht Wurzelziehen.")),
             ),
         ],
         recap: [
@@ -517,12 +517,12 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 L("A circle with diameter $10$ cm", "Ein Kreis mit Durchmesser $10$ cm"),
                 L("The radius is half the diameter: $r = 5$ cm.", "Der Radius ist der halbe Durchmesser: $r = 5$ cm."),
                 L(
-                    "Circumference: $u = \\pi d = 10\\pi \\approx 31{.}4$ cm.",
-                    "Umfang: $u = \\pi d = 10\\pi \\approx 31{,}4$ cm.",
+                    "Circumference: $u = \\pi d = 10\\pi \\approx 31.4$ cm.",
+                    "Umfang: $u = \\pi d = 10\\pi \\approx 31.4$ cm.",
                 ),
                 L(
-                    "Area: $A = \\pi r^2 = \\pi \\cdot 5^2 = 25\\pi \\approx 78{.}5$ cm².",
-                    "Flächeninhalt: $A = \\pi r^2 = \\pi \\cdot 5^2 = 25\\pi \\approx 78{,}5$ cm².",
+                    "Area: $A = \\pi r^2 = \\pi \\cdot 5^2 = 25\\pi \\approx 78.5$ cm².",
+                    "Flächeninhalt: $A = \\pi r^2 = \\pi \\cdot 5^2 = 25\\pi \\approx 78.5$ cm².",
                 ),
                 L(
                     "$10\\pi$ and $25\\pi$ are the exact values, the decimals are rounded.",
@@ -580,7 +580,7 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 no("$6\\pi$", L("That is the circumference $2\\pi r$.", "Das ist der Umfang $2\\pi r$.")),
                 yes("$9\\pi$", L("$\\pi \\cdot 3^2$.", "$\\pi \\cdot 3^2$.")),
                 no(
-                    "$28{.}27$",
+                    "$28.27$",
                     L(
                         "Close, but rounded. Exact means leaving $\\pi$ in.",
                         "Nah dran, aber gerundet. Exakt heißt: $\\pi$ stehen lassen.",
@@ -605,8 +605,8 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
         ],
         recap: [
             L(
-                "$\\pi \\approx 3{.}14$ is circumference divided by diameter, for every circle.",
-                "$\\pi \\approx 3{,}14$ ist Umfang durch Durchmesser, bei jedem Kreis.",
+                "$\\pi \\approx 3.14$ is circumference divided by diameter, for every circle.",
+                "$\\pi \\approx 3.14$ ist Umfang durch Durchmesser, bei jedem Kreis.",
             ),
             L(
                 "$u = 2\\pi r$ and $A = \\pi r^2$. Both need the radius, half the diameter.",
@@ -700,7 +700,7 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                             tex: `2 \\cdot (${a * b} + ${a * c} + ${b * c}) = ${2 * (a * b + a * c + b * c)}`,
                         },
                     ],
-                    note: L(`${c} layers of ${a * b} cubes each.`, `${c} Schichten mit je ${a * b} Würfeln.`),
+                    note: L(m`${c} layers of ${a * b} cubes each.`, m`${c} Schichten mit je ${a * b} Würfeln.`),
                 };
             },
             caption: L(
@@ -900,13 +900,13 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
         ),
         examples: [
             ex(
-                L("$2{.}5$ m² in cm²", "$2{,}5$ m² in cm²"),
+                L("$2.5$ m² in cm²", "$2.5$ m² in cm²"),
                 L("Lengths: $1$ m $= 100$ cm.", "Längen: $1$ m $= 100$ cm."),
                 L(
                     "Areas use the factor twice: $1$ m² $= 100 \\cdot 100 = 10\\,000$ cm².",
                     "Flächen benutzen den Faktor zweimal: $1$ m² $= 100 \\cdot 100 = 10\\,000$ cm².",
                 ),
-                L("$2{.}5 \\cdot 10\\,000 = 25\\,000$ cm².", "$2{,}5 \\cdot 10\\,000 = 25\\,000$ cm²."),
+                L("$2.5 \\cdot 10\\,000 = 25\\,000$ cm².", "$2.5 \\cdot 10\\,000 = 25\\,000$ cm²."),
                 L("Smaller unit, larger number: that fits.", "Kleinere Einheit, größere Zahl: Das passt."),
             ),
             ex(
@@ -914,8 +914,8 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 L("Time does not run in tens: $1$ h $= 60$ min.", "Zeit läuft nicht in Zehnern: $1$ h $= 60$ min."),
                 L("$200 : 60 = 3$ remainder $20$.", "$200 : 60 = 3$ Rest $20$."),
                 L(
-                    "$200$ min $= 3$ h $20$ min (not $3{.}20$ h, and not $2$ h).",
-                    "$200$ min $= 3$ h $20$ min (nicht $3{,}20$ h, und nicht $2$ h).",
+                    "$200$ min $= 3$ h $20$ min (not $3.20$ h, and not $2$ h).",
+                    "$200$ min $= 3$ h $20$ min (nicht $3.20$ h, und nicht $2$ h).",
                 ),
             ),
         ],
@@ -951,8 +951,8 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
                 "Den Längenfaktor für Flächen nehmen: $1$ m² sind nicht $100$ cm², sondern $100 \\cdot 100 = 10\\,000$ cm².",
             ),
             L(
-                "Going the wrong way: to a **smaller** unit the number gets **larger** (multiply), to a larger unit it gets smaller (divide). $3{.}5$ m $= 350$ cm, not $0{.}035$ cm.",
-                "In die falsche Richtung rechnen: Zur **kleineren** Einheit wird die Zahl **größer** (malnehmen), zur größeren kleiner (teilen). $3{,}5$ m $= 350$ cm, nicht $0{,}035$ cm.",
+                "Going the wrong way: to a **smaller** unit the number gets **larger** (multiply), to a larger unit it gets smaller (divide). $3.5$ m $= 350$ cm, not $0.035$ cm.",
+                "In die falsche Richtung rechnen: Zur **kleineren** Einheit wird die Zahl **größer** (malnehmen), zur größeren kleiner (teilen). $3.5$ m $= 350$ cm, nicht $0.035$ cm.",
             ),
         ],
         checks: [
@@ -970,16 +970,13 @@ export const GEOMETRY_BASICS_GUIDE: Record<string, Guide> = {
             ),
             ask(
                 L("$90$ minutes are …", "$90$ Minuten sind …"),
-                no("$0{.}9$ h", L("An hour has 60 minutes, not 100.", "Eine Stunde hat 60 Minuten, nicht 100.")),
-                yes(
-                    "$1{.}5$ h",
-                    L("$90 : 60 = 1{.}5$: one and a half hours.", "$90 : 60 = 1{,}5$: anderthalb Stunden."),
-                ),
+                no("$0.9$ h", L("An hour has 60 minutes, not 100.", "Eine Stunde hat 60 Minuten, nicht 100.")),
+                yes("$1.5$ h", L("$90 : 60 = 1.5$: one and a half hours.", "$90 : 60 = 1.5$: anderthalb Stunden.")),
                 no(
-                    "$1{.}3$ h",
+                    "$1.3$ h",
                     L(
-                        "1 h 30 min is not $1{.}3$ h: 30 minutes are half an hour.",
-                        "1 h 30 min sind nicht $1{,}3$ h: 30 Minuten sind eine halbe Stunde.",
+                        "1 h 30 min is not $1.3$ h: 30 minutes are half an hour.",
+                        "1 h 30 min sind nicht $1.3$ h: 30 Minuten sind eine halbe Stunde.",
                     ),
                 ),
             ),

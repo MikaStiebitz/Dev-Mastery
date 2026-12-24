@@ -7,6 +7,7 @@ import { useCallback } from "react";
 
 import { mathApp } from "~/app.config";
 import type { Text } from "~/content/types";
+import { isolateMath } from "~/lib/bidi";
 import { languageSet, type Language } from "~/lib/languages";
 import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
@@ -28,16 +29,18 @@ export type Translate = (key: TranslationKey, values?: Readonly<Record<string, s
 
 /**
  * The app's typed view of the shared runtime: `t` only accepts keys that exist and fills
- * placeholders; `pick` reads a level text (translated prose, or code that is shown as it is).
+ * placeholders; `pick` reads a level text (translated prose, or code that is shown as it is);
+ * `count` writes a bare number (a step, a level) in the digits the sentences around it use.
  */
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
     const t: Translate = useCallback(
-        (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
+        (key, values) => isolateMath(values ? fillTemplate(raw(key), values, language) : raw(key), language),
         [raw, language],
     );
-    const pick = useCallback((text: Text) => textIn(text, language), [language]);
-    return { language, setLanguage, t, pick };
+    const pick = useCallback((text: Text) => isolateMath(textIn(text, language), language), [language]);
+    const count = useCallback((value: number) => value.toLocaleString(language), [language]);
+    return { language, setLanguage, t, pick, count };
 }
 
 /** Keeps the language and the writing direction of the page in step with the chosen language. */

@@ -37,7 +37,10 @@ export interface MathInputProps {
     wide?: boolean;
 }
 
-/** A text field for a number or an expression, with a live typeset preview of what was read. */
+/**
+ * A text field for a number or an expression, with a live typeset preview of what was read. Label, field
+ * and unit read as one line of maths ("x = 5 cm"), and the keys show brackets: both stay left to right.
+ */
 export function MathInput({
     value,
     onChange,
@@ -75,7 +78,7 @@ export function MathInput({
 
     return (
         <div className={`flex flex-col gap-2 ${wide ? "w-full" : ""}`}>
-            <div className="flex flex-wrap items-center gap-2">
+            <div dir="ltr" className="flex flex-wrap items-center gap-2 rtl:justify-end">
                 {label && (
                     <span className="text-gm-ink font-semibold">
                         <RichText text={label} />
@@ -110,7 +113,11 @@ export function MathInput({
                 {unit && <span className="text-gm-ink-soft text-sm">{unit}</span>}
             </div>
             {keys && !disabled && (
-                <div className="flex flex-wrap gap-1.5" aria-label={t("input.keys")} role="group">
+                <div
+                    dir="ltr"
+                    className="flex flex-wrap gap-1.5 rtl:justify-end"
+                    aria-label={t("input.keys")}
+                    role="group">
                     {KEYS.map(key => (
                         <button
                             key={key.label}

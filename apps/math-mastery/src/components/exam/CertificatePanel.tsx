@@ -1,6 +1,7 @@
 "use client";
 
 import type { CourseCertificate } from "@mastery/app";
+import { textDirection } from "@mastery/i18n/languages";
 import { Download, Printer } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -42,6 +43,7 @@ export function CertificatePanel({
     const svg = useMemo(
         () =>
             certificateSvg({
+                direction: textDirection(language),
                 title: t("certificate.title"),
                 awarded: t("certificate.awarded"),
                 name: name.trim() || t("certificate.namePlaceholder"),
@@ -80,6 +82,7 @@ export function CertificatePanel({
                 <input
                     value={name}
                     maxLength={60}
+                    dir="auto"
                     onChange={event => rename(event.target.value)}
                     autoComplete="name"
                     className="gm-field"

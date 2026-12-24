@@ -1,3 +1,5 @@
+import { searchKey } from "@mastery/i18n/text";
+
 import type {
     ExprShape,
     ExprTask,
@@ -14,6 +16,7 @@ import type {
 import {
     evaluate,
     functionsOf,
+    latinInput,
     parse,
     ParseError,
     tryParse,
@@ -75,14 +78,17 @@ const FRACTION = /^([+-]?)(\d+)\/(\d+)$/;
 const INTEGER = /^[+-]?\d+$/;
 /** "1 3/4": a whole number, a space, a fraction. */
 const MIXED = /^([+-]?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/;
-/** "12.500" or "1,250,000": groups of three behind one kind of separator. */
-const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+$|^[+-]?\d{1,3}(?:,\d{3})+$/;
+/** "12.500" or "1,250,000": groups of three behind one kind of separator. Or "12,50,000", as it is written in India. */
+const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+$|^[+-]?\d{1,3}(?:,\d{3})+$|^[+-]?\d{1,2}(?:,\d{2})+,\d{3}$/;
 /** "1.234,57" or "1,234.57": a thousands separator and a decimal part, which can only be read one way. */
-const GROUPED_DECIMAL = /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$|^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/;
+const GROUPED_DECIMAL =
+    /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$|^[+-]?\d{1,3}(?:,\d{3})+\.\d+$|^[+-]?\d{1,2}(?:,\d{2})+,\d{3}\.\d+$/;
 /** "4.2e-4", "4,2*10^-4", "4.2·10⁻⁴": a number in scientific notation. */
 const SCIENTIFIC = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+|[*·×⋅]10(?:\^\(?[+-]?\d+\)?|[⁻⁺]?[⁰¹²³⁴-⁹]+))$/;
-/** A number with something that looks like a unit behind it: "12 m", "3,5kg". */
-const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:[a-zA-Zµ°€$]+[²³23]?|%)$/;
+/** A number with something that looks like a unit behind it: "12 m", "3,5kg", "12 متر". */
+const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:[\p{L}\p{M}°€$]+[²³23]?|%)$/u;
+/** Persian digits around a slash: "۲/۵" is how 2.5 is written in Iran, and may still mean the fraction 2/5. */
+const PERSIAN_SLASH = /[\u06f0-\u06f9]\/[\u06f0-\u06f9]/;
 
 export function gcd(a: number, b: number): number {
     let x = Math.abs(a);
@@ -91,14 +97,14 @@ export function gcd(a: number, b: number): number {
     return x;
 }
 
-/** How else a unit may be typed: cm² as cm^2 or cm2, ℓ as l, € as Euro. */
+/** How else a unit may be typed: cm² as cm^2 or cm2, ℓ as l, € as Euro, and the words of every language. */
 const UNIT_SPELLINGS: Record<string, string> = {
     "²": "(?:²|\\^?2)",
     "³": "(?:³|\\^?3)",
-    ℓ: "(?:ℓ|l|liter|litres?|liters?)",
-    "€": "(?:€|euros?|eur)",
-    "°": "(?:°|grad|deg|degrees?)",
-    "%": "(?:%|prozent|percent)",
+    ℓ: "(?:ℓ|l|liter|litres?|liters?|litros?|litre|lt|لیتر|लीटर)",
+    "€": "(?:€|euros?|eur|avro|یورو|यूरो)",
+    "°": "(?:°|grad|deg|degrees?|grados?|graus?|derece|درجه|डिग्री|अंश)",
+    "%": "(?:%|prozent|percent|por\\s*ciento|por\\s*cento|درصد|प्रतिशत)",
 };
 
 function unitPattern(unit: string): RegExp {
@@ -113,7 +119,7 @@ function unitPattern(unit: string): RegExp {
  * negative number. Spaces inside stay, so "1 3/4" can still be told from "13/4".
  */
 function trimNumberInput(input: string, unit?: string): string {
-    let text = input
+    let text = latinInput(input)
         .trim()
         .replace(/[−–—]/g, "-")
         .replace(/[₀-₉]/g, digit => String(digit.charCodeAt(0) - 0x2080))
@@ -123,6 +129,8 @@ function trimNumberInput(input: string, unit?: string): string {
         );
     // "x =", "x1 =", "f(2) =", "x_1 = x_2 =", a bare "=" or "≈" in front.
     text = text.replace(/^(?:(?:[a-zA-Z][a-zA-Z0-9_']*(?:\([a-z0-9]\))?)?\s*[=≈]\s*)+/, "");
+    // "%25" and "yüzde 25": Turkish writes and says the percent sign first.
+    text = text.replace(/^([+-]?)\s*(?:%|yüzde(?=\s))\s*(\d.*)$/i, "$1$2%");
     if (unit) text = text.replace(unitPattern(unit), "");
     // "€12.50": money is often written with the sign in front.
     if (unit === "€") text = text.replace(/^\s*€\s*/, "");
@@ -151,7 +159,7 @@ function fractionSign(text: string): string {
 export interface ReadNumber {
     value: number;
     reason?: Reason;
-    /** A second reading of the same input: "12.500" is 12.5, and 12 500 with a thousands point. */
+    /** A second reading of the same input: "12.500" is 12.5, and 12 500 with a thousands point; "۲/۵" is 2/5 and 2.5. */
     alt?: number;
     /** For "unknown-var": the letter that does not belong. */
     detail?: string;
@@ -185,6 +193,7 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
     }
     text = fractionSign(text);
     const fraction = FRACTION.exec(text);
+    const slash = fraction && PERSIAN_SLASH.test(input) ? Number(text.replace("/", ".")) : undefined;
     switch (form) {
         case "integer": {
             // "5.0" and "5,00" are whole numbers too ("12.000" may also be twelve thousand).
@@ -229,7 +238,8 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
             if (fraction) {
                 const q = Number(fraction[3]);
                 if (q === 0) return { value: Number.NaN, reason: "parse" };
-                return { value: (((fraction[1] === "-" ? -1 : 1) * Number(fraction[2])) / q) * scale };
+                const value = (((fraction[1] === "-" ? -1 : 1) * Number(fraction[2])) / q) * scale;
+                return slash === undefined ? { value } : { value, alt: slash * scale };
             }
             // Scientific notation is a way to write a number, not a calculation: "4.2e-4", "4,2*10^-4".
             if (SCIENTIFIC.test(text)) {
@@ -247,6 +257,7 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
                 const value = Number(text.replace(",", "."));
                 return GROUPED.test(text) ? { value, alt: Number(text.replace(/[.,]/g, "")) } : { value };
             }
+            if (slash !== undefined) return { value: Number.NaN, reason: "not-decimal", alt: slash };
             if (tryParse(text)) return { value: Number.NaN, reason: "not-decimal" };
             return { value: Number.NaN, reason: WITH_UNIT.test(text) ? "unit" : "parse" };
         }
@@ -259,9 +270,16 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
                 if (WITH_UNIT.test(text)) return { value: Number.NaN, reason: "unit" };
                 return { value: Number.NaN, reason: "unknown-var", detail: unknown };
             }
-            return { value: evaluate(node) * scale };
+            const value = evaluate(node) * scale;
+            return slash === undefined ? { value } : { value, alt: slash * scale };
         }
     }
+}
+
+/** One coordinate of a typed point: a plain number, NaN for anything else. */
+export function readCoordinate(input: string): number {
+    const text = latinInput(input).trim().replace(/[−–—]/g, "-").replace(",", ".");
+    return text === "" ? Number.NaN : Number(text);
 }
 
 /** The exact value of a field's answer. */
@@ -349,7 +367,8 @@ export function isSimplestRoot(node: Node): boolean {
 // ── Expressions ──────────────────────────────────────────────────────────────
 
 /** "y = 2x+1", "f(x) = …", "f'(x) = …", "f_x = …", or just "= …": the part after the name. */
-export function stripLeftSide(input: string): string {
+export function stripLeftSide(typed: string): string {
+    const input = latinInput(typed);
     const match =
         /^\s*(?:[a-zA-Z]{1,2}(?:_\{?[a-zA-Z0-9]+\}?|[0-9₀-₉])?\s*['′´`’‘]*\s*(?:\(\s*[a-zA-Z]\s*(?:[;,]\s*[a-zA-Z]\s*)*\))?)?\s*=(.*)$/.exec(
             input,
@@ -617,30 +636,64 @@ function gradeExpr(task: ExprTask, input: string): Grade {
 
 // ── Solution sets ────────────────────────────────────────────────────────────
 
-/** "no solution" as a learner may type it instead of ticking the box. */
-const EMPTY_SET =
-    /^(?:∅|\{\s*\}|keine(?:\s+l(?:ö|oe)sung(?:en)?)?|leer(?:e\s+menge)?|none|no\s+solutions?|empty(?:\s+set)?)$/i;
+/**
+ * "No solution" as a learner may type it instead of ticking the box, in every language of the app.
+ * Compared the way `searchKey` writes it: small letters, no accents, no joints inside Persian words.
+ */
+const EMPTY_SET_WORDS = [
+    String.raw`∅|\{\s*\}`,
+    String.raw`none|no\s+solutions?|empty(?:\s+set)?`,
+    String.raw`keine(?:\s+l(?:o|oe)sung(?:en)?)?|leer(?:e\s+menge)?`,
+    String.raw`(?:sin|ninguna|no\s+(?:hay|tiene|existe))\s+solucion(?:es)?|ninguna|(?:conjunto\s+)?vacio`,
+    String.raw`(?:sem|nenhuma|nao\s+(?:ha|tem|existe))\s+soluc(?:ao|oes)|nenhuma|(?:conjunto\s+)?vazio`,
+    String.raw`cozumu?\s+yok(?:tur)?|cozumsuz|yok|bos(?:\s+kume)?`,
+    String.raw`(?:هیچ\s*)?(?:جواب|پاسخ|راه\s*حل|ریشه)ی?\s+ندارد|(?:بدون|بی)\s*(?:جواب|پاسخ|راه\s*حل)|هیچ`,
+    String.raw`(?:مجموع[هۀ][\u0654ی]?\s+)?تهی`,
+    String.raw`(?:कोई\s+)?(?:हल|समाधान)\s+नहीं(?:\s+है)?|कोई\s+नहीं|रिक्त(?:\s+समुच्चय)?`,
+];
+const EMPTY_SET = new RegExp(`^(?:${EMPTY_SET_WORDS.join("|")})$`);
 
-/** What stands around a solution set: "L = {…}", "𝕃 = …", "x ∈ {…}". */
+const isEmptySet = (input: string): boolean => EMPTY_SET.test(searchKey(stripSetFrame(input)));
+
+/** What stands around a solution set: "L = {…}", "𝕃 = …", Turkish "Ç.K. = {…}", "x ∈ {…}". */
 function stripSetFrame(input: string): string {
-    return input
+    // The Persian comma always separates here; between digits "," would be a decimal comma.
+    return latinInput(input.replace(/،/g, ";"))
         .trim()
-        .replace(/^(?:L|IL|𝕃|S)\s*=\s*/i, "")
+        .replace(/^(?:L|IL|𝕃|S|Ç\.?\s*K?\.?)\s*=\s*/i, "")
         .replace(/^[a-zA-Z]\s*(?:∈|\bin\b)\s*/, "")
         .trim();
 }
 
+/**
+ * "and" and "or" as one letter: Spanish y, e, o, u and Portuguese e. They are variables and Euler's
+ * number too, so they only join when they stand alone between two finished values: "2 y 3" and
+ * "x = 2 e x = -3", but not "2e", "x = e" or "1 - e + 2".
+ */
+const JOINING_LETTER = /(?<=[^\s+\-−–—*·×/:^(=≈,;|{]\s+)[yeou](?=\s+(?:[^\s+\-−–—*·×/:^)=≈,;|}]|[-−–—]\S))/g;
+
+/** What stands between two solutions: a sign, "and" or "or" in the other languages of the app, a new "x =". */
+const SEPARATOR = new RegExp(
+    [
+        ";|∨",
+        String.raw`\b(?:und|and|oder|or|ou|ve|veya|ya\s+da)\b`,
+        String.raw`(?<![\p{L}\p{M}])(?:و|یا|और|या|अथवा|तथा|एवं)(?![\p{L}\p{M}])`,
+        String.raw`,(?!\d)|(?<!\d),`,
+        // A space before the next "x2 =" separates too: "x1 = 2 x2 = -3".
+        String.raw`\s+(?=[a-zA-Z][a-zA-Z0-9_₀-₉]*\s*=)`,
+    ].join("|"),
+    "iu",
+);
+
 /** "x = 2; x = -3", "2 und -3", "2, -3", "L = {2; -3}" → ["2", "-3"]. A decimal comma ("2,5") stays inside its number. */
 export function splitSet(input: string): string[] {
-    return (
-        stripSetFrame(input)
-            // A space before the next "x2 =" separates too: "x1 = 2 x2 = -3".
-            .split(/;|∨|\bund\b|\band\b|\boder\b|\bor\b|,(?!\d)|(?<!\d),|\s+(?=[a-zA-Z][a-zA-Z0-9_₀-₉]*\s*=)/i)
-            .map(part => part.trim())
-            .filter(part => part !== "" && part !== "{" && part !== "}")
-            .map(part => part.replace(/^\{|\}$/g, "").trim())
-            .filter(Boolean)
-    );
+    return stripSetFrame(input)
+        .replace(JOINING_LETTER, ";")
+        .split(SEPARATOR)
+        .map(part => part.trim())
+        .filter(part => part !== "" && part !== "{" && part !== "}")
+        .map(part => part.replace(/^\{|\}$/g, "").trim())
+        .filter(Boolean);
 }
 
 /** "±3" and "+-3" are two solutions: 3 and -3. */
@@ -652,7 +705,7 @@ function plusMinus(part: string): string | null {
 function gradeSet(task: SetTask, answer: Extract<Answer, { kind: "set" }>): Grade {
     const expected = task.answer.map(value => (typeof value === "number" ? value : evaluate(parse(value))));
     const form = task.form ?? "exact";
-    if (answer.none || EMPTY_SET.test(stripSetFrame(answer.value))) return { correct: expected.length === 0 };
+    if (answer.none || isEmptySet(answer.value)) return { correct: expected.length === 0 };
     const values: number[] = [];
     const typed: string[] = [];
     const add = (value: number, text: string) => {

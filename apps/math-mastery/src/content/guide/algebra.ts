@@ -599,7 +599,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                         seg([b, 2.5], [-b, -2.5], "gold", true),
                     ],
                     readouts: [
-                        { label: L("above", "oben"), tex: `${r(a)} ${sign} ${r(b)}` },
+                        { label: L("above", "oben", "upper line in the figure"), tex: `${r(a)} ${sign} ${r(b)}` },
                         { label: L("times $-1$", "mal $-1$"), tex: `${r(-a)} ${flipped} ${r(-b)}`, tone: "coral" },
                     ],
                     note:
@@ -739,8 +739,12 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 return {
                     items,
                     readouts: [
-                        { label: L("line 1", "Gerade 1"), tex: `y = ${r(m)}x ${plus(b)}`, tone: "cyan" },
-                        { label: L("line 2", "Gerade 2"), tex: "y = -0.5x + 2", tone: "gold" },
+                        {
+                            label: L("line 1", "Gerade 1", "straight line"),
+                            tex: `y = ${r(m)}x ${plus(b)}`,
+                            tone: "cyan",
+                        },
+                        { label: L("line 2", "Gerade 2", "straight line"), tex: "y = -0.5x + 2", tone: "gold" },
                         {
                             label: L("solution", "Lösung"),
                             tex: parallel ? "\\text{—}" : `(${r(x)} \\mid ${r(y)})`,
@@ -762,7 +766,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
             },
             caption: L(
                 "Each equation is a line; the solution of the system is the crossing point $S$. Set the slope to $-0.5$: what happens to the solution, and why?",
-                "Jede Gleichung ist eine Gerade; die Lösung des Systems ist der Schnittpunkt $S$. Stell die Steigung auf $-0{,}5$: Was passiert mit der Lösung, und warum?",
+                "Jede Gleichung ist eine Gerade; die Lösung des Systems ist der Schnittpunkt $S$. Stell die Steigung auf $-0.5$: Was passiert mit der Lösung, und warum?",
             ),
         },
         mistakes: [
@@ -927,9 +931,12 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                         "$x^2 = -4$ geht mit reellen Zahlen nicht: Ein Quadrat ist nie negativ.",
                     ),
                 ),
-                no(L("one", "eine"), L("That would need $x^2 = 0$.", "Dafür müsste $x^2 = 0$ sein.")),
                 no(
-                    L("two: $2$ and $-2$", "zwei: $2$ und $-2$"),
+                    L("one", "eine", "number of solutions"),
+                    L("That would need $x^2 = 0$.", "Dafür müsste $x^2 = 0$ sein."),
+                ),
+                no(
+                    L("two: $2$ and $-2$", "zwei: $2$ und $-2$", "number of solutions"),
                     L("Those solve $x^2 - 4 = 0$. Here it is plus.", "Die lösen $x^2 - 4 = 0$. Hier steht ein Plus."),
                 ),
             ),
@@ -1014,7 +1021,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                     items,
                     readouts: [
                         {
-                            label: L("power", "Potenz"),
+                            label: L("power", "Potenz", "number with an exponent"),
                             tex: n < 0 ? `${a}^{${n}} = \\frac{1}{${a ** -n}}` : `${a}^{${n}} = ${value}`,
                             tone: "gold",
                         },
@@ -1070,7 +1077,7 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
             ask(
                 L("$9^{\\frac{1}{2}} = {?}$", "$9^{\\frac{1}{2}} = {?}$"),
                 no(
-                    "$4{.}5$",
+                    "$4.5$",
                     L(
                         "The exponent $\\frac{1}{2}$ is a square root, not a half.",
                         "Der Exponent $\\frac{1}{2}$ ist eine Quadratwurzel, keine Hälfte.",
@@ -1215,8 +1222,8 @@ export const ALGEBRA_GUIDE: Record<string, Guide> = {
                 no(
                     "$v = \\frac{t}{s}$",
                     L(
-                        "Test with $s = 100$, $t = 2$: the speed is 50, not $0{.}02$.",
-                        "Test mit $s = 100$, $t = 2$: Die Geschwindigkeit ist 50, nicht $0{,}02$.",
+                        "Test with $s = 100$, $t = 2$: the speed is 50, not $0.02$.",
+                        "Test mit $s = 100$, $t = 2$: Die Geschwindigkeit ist 50, nicht $0.02$.",
                     ),
                 ),
             ),

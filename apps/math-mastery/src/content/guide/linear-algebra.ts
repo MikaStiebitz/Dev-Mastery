@@ -1,5 +1,5 @@
 import type { FigureItem, Guide, Pt } from "../types";
-import { angleDeg, arrow, ask, br, dot, ex, fn, L, no, plus, poly, r, rect, seg, txt, yes } from "./kit";
+import { angleDeg, arrow, ask, br, dot, ex, fn, L, m, no, plus, poly, r, rect, seg, txt, yes } from "./kit";
 
 const col = (a: number, b: number, digits = 2) =>
     `\\begin{pmatrix} ${r(a, digits)} \\\\ ${r(b, digits)} \\end{pmatrix}`;
@@ -257,10 +257,13 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                     "Das Skalarprodukt zweier Vektoren (nicht null) ist negativ. Der Winkel ist …",
                 ),
                 no(
-                    L("acute", "spitz"),
+                    L("acute", "spitz", "kind of angle"),
                     L("An acute angle has a positive cosine.", "Ein spitzer Winkel hat einen positiven Kosinus."),
                 ),
-                yes(L("obtuse", "stumpf"), L("Above 90° the cosine is negative.", "Über 90° ist der Kosinus negativ.")),
+                yes(
+                    L("obtuse", "stumpf", "kind of angle"),
+                    L("Above 90° the cosine is negative.", "Über 90° ist der Kosinus negativ."),
+                ),
                 no(
                     L("negative", "negativ"),
                     L(
@@ -648,7 +651,7 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                     ],
                     readouts: [
                         {
-                            label: L(`entry (${i}, ${j})`, `Eintrag (${i}, ${j})`),
+                            label: L(m`entry (${i}, ${j})`, m`Eintrag (${i}, ${j})`),
                             tex: `${A[i - 1]![0]} \\cdot ${B[0]![j - 1]} + ${A[i - 1]![1]} \\cdot ${B[1]![j - 1]} = ${C[i - 1]![j - 1]}`,
                             tone: "lime",
                         },
@@ -1054,12 +1057,12 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                     readouts: [
                         { label: L("matrix", "Matrix"), tex: `A = ${mat(2, s, 1, 1)},\\ \\det A = ${det}` },
                         {
-                            label: L("there", "hin"),
+                            label: L("there", "hin", "from P to its image Q"),
                             tex: `Q = A \\cdot ${col(P[0], P[1])} = ${col(Q[0], Q[1])}`,
                             tone: "gold",
                         },
                         {
-                            label: L("back", "zurück"),
+                            label: L("back", "zurück", "from Q back to P"),
                             tex:
                                 det === 0
                                     ? "\\text{—}"
@@ -1359,7 +1362,7 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                     readouts: [
                         { label: L("matrix", "Matrix"), tex: `A = ${mat(2, 1, 1, 2)}` },
                         {
-                            label: L("image", "Bild"),
+                            label: L("image", "Bild", "image of a vector"),
                             tex: `A \\cdot ${col(V[0], V[1])} = ${col(W[0], W[1])}`,
                             tone: "gold",
                         },
@@ -1375,8 +1378,8 @@ export const LINEAR_ALGEBRA_GUIDE: Record<string, Guide> = {
                           )
                         : cross === 0
                           ? L(
-                                `Same direction: $v$ is an eigenvector, with the eigenvalue ${r(lambda)}.`,
-                                `Gleiche Richtung: $v$ ist ein Eigenvektor, mit dem Eigenwert ${r(lambda)}.`,
+                                m`Same direction: $v$ is an eigenvector, with the eigenvalue ${r(lambda)}.`,
+                                m`Gleiche Richtung: $v$ ist ein Eigenvektor, mit dem Eigenwert ${r(lambda)}.`,
                             )
                           : L(
                                 "$Av$ points in a different direction than $v$: not an eigenvector.",

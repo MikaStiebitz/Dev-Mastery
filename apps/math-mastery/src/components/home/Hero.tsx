@@ -33,9 +33,9 @@ export function Hero() {
                 </h1>
                 <p className="text-gm-ink-soft max-w-xl text-lg leading-relaxed">{t("home.subtitle")}</p>
                 <div className="flex flex-wrap items-center gap-3">
-                    <Link href={levelPath(target.level.id)} className="btn-arcade btn-arcade-lime">
+                    <Link href={levelPath(target.level.id)} className="btn-arcade btn-arcade-lime py-2">
                         {fresh ? t("home.start") : t("home.continue", { title: pick(target.level.title) })}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                     </Link>
                     <Link href="/#courses" className="btn-arcade btn-arcade-night">
                         {t("home.seeCourses", { n: COURSES.length })}

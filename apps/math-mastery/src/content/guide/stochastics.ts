@@ -89,7 +89,7 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                         ),
                         txt([mean, -3.2], "x̄", "gold"),
                         seg([mid, 0.8], [mid, 3.2], "lime"),
-                        txt([mid, 4], "Median", "lime"),
+                        txt([mid, 4], L("Median", "Median"), "lime"),
                     ],
                     readouts: [
                         {
@@ -148,7 +148,7 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                     "$6$",
                     L("Sorted: 1, 4, 8, 9. Between 4 and 8 lies 6.", "Sortiert: 1, 4, 8, 9. Zwischen 4 und 8 liegt 6."),
                 ),
-                no("$5{.}5$", L("That is the mean, $\\frac{22}{4}$.", "Das ist der Mittelwert, $\\frac{22}{4}$.")),
+                no("$5.5$", L("That is the mean, $\\frac{22}{4}$.", "Das ist der Mittelwert, $\\frac{22}{4}$.")),
             ),
             ask(
                 L(
@@ -238,8 +238,8 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                     ],
                     readouts: [
                         { label: L("data", "Daten"), tex: values.map(value => r(value)).join(";\\ ") },
-                        { label: L("range", "Spannweite"), tex: r(4 * d) },
-                        { label: L("box", "Box"), tex: `Q_1 = ${r(q1)},\\ Q_3 = ${r(q3)}`, tone: "gold" },
+                        { label: L("range", "Spannweite", "largest minus smallest value"), tex: r(4 * d) },
+                        { label: L("box", "Box", "box plot"), tex: `Q_1 = ${r(q1)},\\ Q_3 = ${r(q3)}`, tone: "gold" },
                         { label: L("standard deviation", "Standardabweichung"), tex: `s = ${r(s)}`, tone: "coral" },
                     ],
                     note:
@@ -539,11 +539,14 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                             tone: "lime",
                         },
                         {
-                            label: L("exactly one", "genau einer"),
+                            label: L("exactly one", "genau einer", "number of hits"),
                             tex: `2 \\cdot ${r(p)} \\cdot ${r(q)} = ${r(2 * p * q, 3)}`,
                             tone: "gold",
                         },
-                        { label: L("at least one", "mindestens einer"), tex: `1 - ${r(q)}^2 = ${r(1 - q * q, 3)}` },
+                        {
+                            label: L("at least one", "mindestens einer", "number of hits"),
+                            tex: `1 - ${r(q)}^2 = ${r(1 - q * q, 3)}`,
+                        },
                     ],
                 };
             },
@@ -607,10 +610,7 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                     "Die Äste, die von einem Knoten ausgehen, ergeben zusammen immer …",
                 ),
                 yes("$1$", L("Something must happen at each step.", "Auf jeder Stufe muss irgendetwas passieren.")),
-                no(
-                    "$0{.}5$",
-                    L("Only one branch of a fair coin is $0.5$.", "Nur ein Ast einer fairen Münze ist $0.5$."),
-                ),
+                no("$0.5$", L("Only one branch of a fair coin is $0.5$.", "Nur ein Ast einer fairen Münze ist $0.5$.")),
                 no(
                     L("it depends", "kommt darauf an"),
                     L(
@@ -1172,8 +1172,16 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                         seg([0, expected], [10, expected], "gold", true, "E"),
                     ],
                     readouts: [
-                        { label: L("win", "Gewinn"), tex: `P = ${fr(k, 6)},\\ ${plus(win)}\\,\\text{€}`, tone: "lime" },
-                        { label: L("loss", "Verlust"), tex: `P = ${fr(6 - k, 6)},\\ -${s}\\,\\text{€}`, tone: "coral" },
+                        {
+                            label: L("win", "Gewinn", "money in a game"),
+                            tex: `P = ${fr(k, 6)},\\ ${plus(win)}\\,\\text{€}`,
+                            tone: "lime",
+                        },
+                        {
+                            label: L("loss", "Verlust", "money in a game"),
+                            tex: `P = ${fr(6 - k, 6)},\\ -${s}\\,\\text{€}`,
+                            tone: "coral",
+                        },
                         {
                             label: L("per game on average", "im Schnitt pro Spiel"),
                             tex: `${a} \\cdot ${fr(k, 6)} - ${s} = ${r(expected)}\\,\\text{€}`,
@@ -1248,7 +1256,7 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
                     L("The middle of 1 to 6 lies between 3 and 4.", "Die Mitte von 1 bis 6 liegt zwischen 3 und 4."),
                 ),
                 yes(
-                    "$3{.}5$",
+                    "$3.5$",
                     L(
                         "$\\frac{1 + 2 + 3 + 4 + 5 + 6}{6} = \\frac{21}{6}$.",
                         "$\\frac{1 + 2 + 3 + 4 + 5 + 6}{6} = \\frac{21}{6}$.",

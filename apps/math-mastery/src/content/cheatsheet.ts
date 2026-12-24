@@ -356,7 +356,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 "g: \\vec{x} = \\vec{p} + t\\vec{u} \\qquad E: \\vec{n} \\cdot \\vec{x} = d",
                 [
                     [
-                        "\\text{dist}(Q, E) = \\frac{|\\vec{n} \\cdot \\vec{q} - d|}{|\\vec{n}|}",
+                        "\\text{distance}(Q, E) = \\frac{|\\vec{n} \\cdot \\vec{q} - d|}{|\\vec{n}|}",
                         L("distance point to plane", "Abstand Punkt–Ebene"),
                     ],
                 ],
@@ -388,7 +388,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
             ),
             f(
                 "counting",
-                L("Counting", "Kombinatorik"),
+                L("Counting", "Kombinatorik", "combinatorics"),
                 L("$k$ out of $n$.", "$k$ aus $n$."),
                 "n! \\qquad \\frac{n!}{(n-k)!} \\qquad \\binom{n}{k} = \\frac{n!}{k!(n-k)!} \\qquad n^k",
                 [["\\binom{49}{6} = 13\\,983\\,816", L("lotto 6 out of 49", "Lotto 6 aus 49")]],
@@ -477,7 +477,7 @@ export const FORMULA_GROUPS: readonly CheatGroup[] = [
                 L("Extrema and inflection points", "Extrem- und Wendepunkte"),
                 L("Necessary and sufficient conditions.", "Notwendige und hinreichende Bedingungen."),
                 "f'(x_0) = 0,\\ f''(x_0) \\lessgtr 0 \\qquad f''(x_0) = 0,\\ f'''(x_0) \\ne 0",
-                [["x^3 - 3x: \\text{max}(-1|2),\\ \\text{min}(1|-2)", L("maximum and minimum", "Hoch- und Tiefpunkt")]],
+                [["x^3 - 3x: \\max(-1|2),\\ \\min(1|-2)", L("maximum and minimum", "Hoch- und Tiefpunkt")]],
                 [
                     ["f'' < 0", L("maximum", "Hochpunkt")],
                     ["f'' > 0", L("minimum", "Tiefpunkt")],

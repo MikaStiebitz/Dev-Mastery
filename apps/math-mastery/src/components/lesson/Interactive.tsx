@@ -12,7 +12,7 @@ import { isLocalized, type QuickCheck, type Sim, type WorkedExample } from "~/co
  * moment to think "what would I do now?" before reading on.
  */
 export function StepExample({ example }: { example: WorkedExample }) {
-    const { t, pick } = useI18n();
+    const { t, pick, count } = useI18n();
     const [shown, setShown] = useState(1);
     const total = example.steps.length;
     const all = shown >= total;
@@ -27,7 +27,7 @@ export function StepExample({ example }: { example: WorkedExample }) {
                         <span
                             aria-hidden="true"
                             className="bg-gm-grape text-gm-ink mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">
-                            {index + 1}
+                            {count(index + 1)}
                         </span>
                         <span className="text-gm-ink-soft text-[0.95rem] leading-relaxed">
                             <RichText text={pick(step)} />
@@ -66,14 +66,14 @@ export function StepExample({ example }: { example: WorkedExample }) {
 
 /** A question inside the lesson. Every option answers back; a wrong pick can be tried again. */
 export function QuickCheckView({ check, number }: { check: QuickCheck; number?: number }) {
-    const { t, pick } = useI18n();
+    const { t, pick, count } = useI18n();
     const [picked, setPicked] = useState<number | null>(null);
     const chosen = picked === null ? null : check.options[picked];
     const solved = chosen?.correct === true;
     return (
         <section className="border-gm-line bg-gm-night/60 flex flex-col gap-3 rounded-[0.85rem] border-2 p-4">
             <h3 className="text-gm-ink text-[0.98rem] leading-relaxed font-semibold">
-                {number !== undefined && <span className="text-gm-cyan tabular-nums">{number}. </span>}
+                {number !== undefined && <span className="text-gm-cyan tabular-nums">{count(number)}. </span>}
                 <RichText text={pick(check.question)} />
             </h3>
             <div className="flex flex-col gap-2">
@@ -91,7 +91,7 @@ export function QuickCheckView({ check, number }: { check: QuickCheck; number?: 
                             aria-pressed={isPicked}
                             disabled={solved && !isPicked}
                             onClick={() => setPicked(index)}
-                            className={`${state} text-gm-ink-soft focus-visible:outline-gm-cyan flex items-center gap-3 rounded-[0.7rem] border-2 px-3 py-2 text-left text-[0.95rem] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50`}>
+                            className={`${state} text-gm-ink-soft focus-visible:outline-gm-cyan flex items-center gap-3 rounded-[0.7rem] border-2 px-3 py-2 text-start text-[0.95rem] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50`}>
                             <span
                                 aria-hidden="true"
                                 className="border-gm-line text-gm-ink-dim flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold">
@@ -166,8 +166,8 @@ export function SimView({ sim }: { sim: Sim }) {
     const total = counts.reduce((sum, count) => sum + count, 0);
     const top = Math.max(...outcomes.map(outcome => outcome.p)) * 1.6;
     const percent = (value: number) => {
-        const shown = (value * 100).toFixed(1);
-        return `${language === "de" ? shown.replace(".", ",") : shown} %`;
+        const shown = Number((value * 100).toFixed(1)).toLocaleString(language, { minimumFractionDigits: 1 });
+        return t("sim.percent", { value: shown });
     };
 
     const run = (times: number) => {
@@ -181,7 +181,7 @@ export function SimView({ sim }: { sim: Sim }) {
             <figcaption className="text-gm-ink-soft text-sm leading-relaxed">
                 <RichText text={pick(sim.caption)} />
             </figcaption>
-            <div className="flex h-44 items-end gap-1.5 sm:gap-2" role="img" aria-label={t("sim.chart")}>
+            <div dir="ltr" className="flex h-44 items-end gap-1.5 sm:gap-2" role="img" aria-label={t("sim.chart")}>
                 {outcomes.map((outcome, index) => {
                     const share = total ? counts[index]! / total : 0;
                     return (
