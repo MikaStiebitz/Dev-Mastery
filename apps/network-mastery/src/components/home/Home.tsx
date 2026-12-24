@@ -31,6 +31,8 @@ export function Home() {
         ? networkApp.courses.filter(course => isCourseComplete(networkApp, progress, course)).length
         : 0;
 
+    const number = (value: number) => value.toLocaleString(language);
+
     const features = [
         { icon: SquareTerminal, title: t("home.practice.arm.title"), text: t("home.practice.arm.text") },
         { icon: CircleCheck, title: t("home.practice.circuit.title"), text: t("home.practice.circuit.text") },
@@ -69,7 +71,7 @@ export function Home() {
                                     <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                                     {started ? t("home.continue") : t("home.start")}
                                     <ArrowRight
-                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                         aria-hidden="true"
                                     />
                                 </Link>
@@ -81,9 +83,12 @@ export function Home() {
                             </div>
                             <dl className="mt-10 flex justify-center gap-8 lg:justify-start">
                                 {[
-                                    [t("home.stat.levels"), `${hydrated ? stats.done : 0}/${stats.total}`],
-                                    [t("home.stat.stars"), `${hydrated ? stats.stars : 0}`],
-                                    [t("home.stat.courses"), `${coursesDone}/${COURSES.length}`],
+                                    [
+                                        t("home.stat.levels"),
+                                        `${number(hydrated ? stats.done : 0)}/${number(stats.total)}`,
+                                    ],
+                                    [t("home.stat.stars"), number(hydrated ? stats.stars : 0)],
+                                    [t("home.stat.courses"), `${number(coursesDone)}/${number(COURSES.length)}`],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

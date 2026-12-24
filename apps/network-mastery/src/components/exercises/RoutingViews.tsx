@@ -65,7 +65,9 @@ export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSol
                                 inputMode="decimal"
                             />
                             {verdict && !verdict.ok && verdict.problem && (
-                                <p className="text-gm-gold mt-1 text-sm leading-snug sm:mt-7">{t(`vlsm.problem.${verdict.problem}`)}</p>
+                                <p className="text-gm-gold mt-1 text-sm leading-snug sm:mt-7">
+                                    <RichText text={t(`vlsm.problem.${verdict.problem}`)} />
+                                </p>
                             )}
                         </div>
                     );
@@ -105,7 +107,7 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
 
     return (
         <ExerciseFrame heading={t("kind.lpm")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
-            <div className="gm-inset overflow-x-auto p-1">
+            <div dir="ltr" className="gm-inset overflow-x-auto p-1">
                 <table className="w-full text-start font-[family-name:var(--font-code)] text-sm">
                     <caption className="text-gm-ink-dim px-3 pt-2 text-start text-xs font-bold tracking-wide uppercase">{t("lpm.table")}</caption>
                     <thead>
@@ -130,7 +132,7 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
                     return (
                         <label key={destination} className="grid gap-1.5 sm:grid-cols-[11rem_1fr] sm:items-center">
                             <span className="text-gm-ink font-[family-name:var(--font-code)] font-bold">
-                                {t("lpm.to")} {destination}
+                                {t("lpm.to", { destination })}
                             </span>
                             <select
                                 value={picked[destination] ?? ""}
@@ -169,7 +171,7 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
 /* ── Spanning tree ───────────────────────────────────────────────────────────────────────────── */
 
 export function StpView({ exercise, onSolved }: { exercise: StpExercise; onSolved: (mistakes: number) => void }) {
-    const { t, pick } = useI18n();
+    const { t } = useI18n();
     const network = useMemo(() => buildNetwork(exercise.network), [exercise]);
     const answers = useMemo(() => stpAnswers(network, exercise.vlan), [network, exercise]);
     const analysis = analyze(network);
@@ -232,7 +234,7 @@ export function StpView({ exercise, onSolved }: { exercise: StpExercise; onSolve
             <div className="gm-inset p-2 sm:p-3">
                 <TopologyDiagram network={network} showStp={solved} bridgeInfo={bridgeInfo} portMarks={marks} onPort={(device, port) => toggle(`${device}|${port}`)} />
                 <p className="text-gm-ink-dim px-2 pb-1 text-xs">
-                    <RichText text={t("stp.legend", { vlan: exercise.vlan })} />
+                    <RichText text={t("stp.legend", { vlan: String(exercise.vlan) })} />
                 </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -307,7 +309,7 @@ export function StpView({ exercise, onSolved }: { exercise: StpExercise; onSolve
                 </div>
             </fieldset>
             {!solved && <CheckRow onCheck={check} message={message} mistakes={mistakes} />}
-            {solved && <p className="text-gm-ink-soft text-sm">{pick({ en: "The amber LEDs now show the blocked ports.", de: "Die gelben LEDs zeigen jetzt die blockierten Ports." })}</p>}
+            {solved && <p className="text-gm-ink-soft text-sm">{t("stp.solved")}</p>}
         </ExerciseFrame>
     );
 }

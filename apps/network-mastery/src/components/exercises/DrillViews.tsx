@@ -112,7 +112,7 @@ export function SubnetView({ exercise, seed, onSolved }: { exercise: SubnetExerc
                     {binary ? t("drill.hideBinary") : t("drill.showBinary")}
                 </button>
                 {binary && (
-                    <div className="w-full overflow-x-auto font-[family-name:var(--font-code)] text-sm leading-relaxed">
+                    <div dir="ltr" className="w-full overflow-x-auto font-[family-name:var(--font-code)] text-sm leading-relaxed">
                         <BinaryLine label={t("drill.address")} ip={round.ip} prefix={round.prefix} />
                         <BinaryLine label={t("drill.mask")} ip={mask} prefix={round.prefix} />
                     </div>
@@ -161,7 +161,9 @@ function BinaryLine({ label, ip, prefix }: { label: string; ip: number; prefix: 
     const bits = [0, 1, 2, 3].map(octet => toBinaryOctet((ip >>> (24 - octet * 8)) & 255)).join("");
     return (
         <p className="flex gap-3 whitespace-nowrap">
-            <span className="text-gm-ink-dim inline-block w-24 shrink-0">{label}</span>
+            <span dir="auto" className="text-gm-ink-dim inline-block min-w-24 shrink-0">
+                {label}
+            </span>
             <span>
                 {bits.split("").map((bit, position) => (
                     <span key={position} className={position < prefix ? "text-gm-cyan" : "text-gm-ink-dim"}>
@@ -212,7 +214,7 @@ export function BinaryView({ exercise, seed, onSolved }: { exercise: BinaryExerc
         } else {
             setVerdict("wrong");
             setMistakes(count => count + 1);
-            setMessage(toBinary ? t("binary.wrongBits", { sum }) : t("drill.wrongOne"));
+            setMessage(toBinary ? t("binary.wrongBits", { sum: String(sum) }) : t("drill.wrongOne"));
         }
     };
 
@@ -229,13 +231,13 @@ export function BinaryView({ exercise, seed, onSolved }: { exercise: BinaryExerc
             </div>
             {toBinary ? (
                 <div>
-                    <div className="grid grid-cols-8 gap-1.5 sm:gap-2" role="group" aria-label={t("binary.bits")}>
+                    <div dir="ltr" className="grid grid-cols-8 gap-1.5 sm:gap-2" role="group" aria-label={t("binary.bits")}>
                         {WEIGHTS.map((weight, position) => (
                             <button
                                 key={weight}
                                 type="button"
                                 aria-pressed={bits[position]}
-                                aria-label={t("binary.bit", { weight })}
+                                aria-label={t("binary.bit", { weight: String(weight) })}
                                 disabled={solved}
                                 onClick={() => {
                                     setBits(current => current.map((bit, i) => (i === position ? !bit : bit)));
@@ -250,7 +252,7 @@ export function BinaryView({ exercise, seed, onSolved }: { exercise: BinaryExerc
                         ))}
                     </div>
                     <p className="text-gm-ink-soft mt-2 text-sm">
-                        {t("binary.sum")} <span className="text-gm-ink font-[family-name:var(--font-code)] font-bold">{sum}</span>
+                        <RichText text={t("binary.sum", { sum: `**${sum}**` })} />
                     </p>
                 </div>
             ) : (

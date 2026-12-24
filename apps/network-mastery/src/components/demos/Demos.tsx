@@ -1,5 +1,6 @@
 "use client";
 
+import { L, same } from "@mastery/i18n/text";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useState, type ComponentType } from "react";
 
@@ -11,11 +12,12 @@ import type { DemoId, Localized } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
 import { addressClass, formatIp, isPrivate, parseIp, parseMask, maskToPrefix, subnetFacts, toBinaryOctet } from "~/lib/net/ip";
 import { buildNetwork } from "~/lib/net/scenario";
+import { typedAddress } from "~/lib/net/typed";
 
 /* ── Subnet calculator ───────────────────────────────────────────────────────────────────────── */
 
 function readAddress(text: string): { ip: number; prefix: number } | null {
-    const parts = text.trim().split(/\s*\/\s*|\s+/);
+    const parts = typedAddress(text).split(/\s*\/\s*|\s+/);
     const ip = parseIp(parts[0] ?? "");
     if (ip === null) return null;
     const rest = parts[1] ?? "";
@@ -26,7 +28,7 @@ function readAddress(text: string): { ip: number; prefix: number } | null {
 }
 
 export function SubnetCalculator() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const [text, setText] = useState("192.168.10.77/26");
     const parsed = readAddress(text);
     const facts = parsed ? subnetFacts(parsed.ip, parsed.prefix) : null;
@@ -39,7 +41,7 @@ export function SubnetCalculator() {
               [t("subnet.first"), formatIp(facts.first)],
               [t("subnet.last"), formatIp(facts.last)],
               [t("subnet.broadcast"), formatIp(facts.broadcast)],
-              [t("subnet.hosts"), facts.hosts.toLocaleString()],
+              [t("subnet.hosts"), facts.hosts.toLocaleString(language, { numberingSystem: "latn" })],
               [t("calc.kind"), `${t("calc.class", { cls: addressClass(parsed!.ip) })} · ${isPrivate(parsed!.ip) ? t("calc.private") : t("calc.public")}`],
           ]
         : [];
@@ -57,7 +59,11 @@ export function SubnetCalculator() {
                     aria-invalid={!facts || undefined}
                     className={`gm-field font-[family-name:var(--font-code)] text-lg ${facts ? "" : "!border-gm-coral"}`}
                 />
-                {!facts && <span className="text-gm-coral text-sm">{t("calc.invalid")}</span>}
+                {!facts && (
+                    <span className="text-gm-coral text-sm">
+                        <RichText text={t("calc.invalid")} />
+                    </span>
+                )}
             </label>
             {facts && parsed && (
                 <>
@@ -69,13 +75,15 @@ export function SubnetCalculator() {
                             </div>
                         ))}
                     </dl>
-                    <div className="gm-scroll overflow-x-auto font-[family-name:var(--font-code)] text-[0.82rem] leading-relaxed">
+                    <div dir="ltr" className="gm-scroll overflow-x-auto font-[family-name:var(--font-code)] text-[0.82rem] leading-relaxed">
                         {[
                             [t("drill.address"), parsed.ip],
                             [t("drill.mask"), facts.mask],
                         ].map(([label, value]) => (
                             <p key={label as string} className="flex gap-3 whitespace-nowrap">
-                                <span className="text-gm-ink-dim inline-block w-24 shrink-0">{label}</span>
+                                <span dir="auto" className="text-gm-ink-dim inline-block min-w-24 shrink-0">
+                                    {label}
+                                </span>
                                 <span>
                                     {[0, 1, 2, 3]
                                         .map(octet => toBinaryOctet(((value as number) >>> (24 - octet * 8)) & 255))
@@ -90,7 +98,9 @@ export function SubnetCalculator() {
                                 </span>
                             </p>
                         ))}
-                        <p className="text-gm-ink-dim mt-1 text-xs">{t("calc.bitsLegend", { prefix: parsed.prefix, host: 32 - parsed.prefix })}</p>
+                        <p dir="auto" className="text-gm-ink-dim mt-1 text-xs">
+                            {t("calc.bitsLegend", { prefix: String(parsed.prefix), host: String(32 - parsed.prefix) })}
+                        </p>
                     </div>
                 </>
             )}
@@ -110,81 +120,89 @@ function BinaryDemo() {
 interface Layer {
     n: number;
     name: Localized;
-    tcpip: string;
+    tcpip: Localized;
     pdu: Localized;
-    examples: string;
+    examples: Localized;
     devices: Localized;
     job: Localized;
 }
 
+/** The four layers of the TCP/IP model. */
+const TCPIP = {
+    application: L("Application", "Anwendung", "layer of the OSI and TCP/IP model"),
+    transport: L("Transport", "Transport", "layer of the OSI and TCP/IP model"),
+    internet: L("Internet", "Internet", "layer of the TCP/IP model"),
+    link: L("Link", "Netzzugang", "lowest layer of the TCP/IP model"),
+};
+
 const LAYERS: readonly Layer[] = [
     {
         n: 7,
-        name: { en: "Application", de: "Anwendung" },
-        tcpip: "Application",
+        name: TCPIP.application,
+        tcpip: TCPIP.application,
         pdu: { en: "Data", de: "Daten" },
-        examples: "HTTP, DNS, DHCP, SSH, SMTP",
+        examples: same("HTTP, DNS, DHCP, SSH, SMTP"),
         devices: { en: "Hosts, servers, proxies", de: "Hosts, Server, Proxys" },
         job: { en: "The protocols programs speak: a browser asking for a page, a PC asking for an address.", de: "Die Protokolle, die Programme sprechen: ein Browser will eine Seite, ein PC will eine Adresse." },
     },
     {
         n: 6,
-        name: { en: "Presentation", de: "Darstellung" },
-        tcpip: "Application",
+        name: L("Presentation", "Darstellung", "layer of the OSI model"),
+        tcpip: TCPIP.application,
         pdu: { en: "Data", de: "Daten" },
-        examples: "TLS, UTF-8, JPEG",
+        examples: same("TLS, UTF-8, JPEG"),
         devices: { en: "Hosts", de: "Hosts" },
         job: { en: "Formats and encryption: how the bytes are encoded so both sides read the same thing.", de: "Formate und Verschlüsselung: wie die Bytes kodiert sind, damit beide Seiten dasselbe lesen." },
     },
     {
         n: 5,
-        name: { en: "Session", de: "Sitzung" },
-        tcpip: "Application",
+        name: L("Session", "Sitzung", "layer of the OSI model"),
+        tcpip: TCPIP.application,
         pdu: { en: "Data", de: "Daten" },
-        examples: "RPC, sockets",
+        examples: L("RPC, sockets", "RPC, Sockets"),
         devices: { en: "Hosts", de: "Hosts" },
         job: { en: "Opening, keeping and closing a conversation. In TCP/IP this lives inside the application.", de: "Ein Gespräch öffnen, halten und schließen. Bei TCP/IP steckt das in der Anwendung." },
     },
     {
         n: 4,
-        name: { en: "Transport", de: "Transport" },
-        tcpip: "Transport",
+        name: TCPIP.transport,
+        tcpip: TCPIP.transport,
         pdu: { en: "Segment (TCP) / datagram (UDP)", de: "Segment (TCP) / Datagramm (UDP)" },
-        examples: "TCP, UDP, ports 22, 53, 80, 443",
+        examples: L("TCP, UDP, ports 22, 53, 80, 443", "TCP, UDP, Ports 22, 53, 80, 443"),
         devices: { en: "Hosts, firewalls", de: "Hosts, Firewalls" },
         job: { en: "Ports pick the program on the host; TCP adds order and retransmission, UDP keeps it light.", de: "Ports wählen das Programm auf dem Host; TCP sorgt für Reihenfolge und Wiederholung, UDP bleibt schlank." },
     },
     {
         n: 3,
-        name: { en: "Network", de: "Vermittlung" },
-        tcpip: "Internet",
-        pdu: { en: "Packet", de: "Paket" },
-        examples: "IPv4, IPv6, ICMP, OSPF",
+        name: L("Network", "Vermittlung", "layer of the OSI model"),
+        tcpip: TCPIP.internet,
+        pdu: L("Packet", "Paket", "data unit of layer 3"),
+        examples: same("IPv4, IPv6, ICMP, OSPF"),
         devices: { en: "Routers, layer-3 switches", de: "Router, Layer-3-Switches" },
         job: { en: "Logical addresses and routing: getting a packet from one network to another.", de: "Logische Adressen und Routing: ein Paket von einem Netz ins andere bringen." },
     },
     {
         n: 2,
-        name: { en: "Data link", de: "Sicherung" },
-        tcpip: "Link",
-        pdu: { en: "Frame", de: "Frame (Rahmen)" },
-        examples: "Ethernet, 802.1Q, Wi-Fi (802.11), ARP",
+        name: L("Data link", "Sicherung", "layer of the OSI model"),
+        tcpip: TCPIP.link,
+        pdu: L("Frame", "Frame (Rahmen)", "data unit of layer 2"),
+        examples: same("Ethernet, 802.1Q, Wi-Fi (802.11), ARP"),
         devices: { en: "Switches, access points, NICs", de: "Switches, Access Points, Netzwerkkarten" },
         job: { en: "MAC addresses and frames on one local segment; switches forward by MAC.", de: "MAC-Adressen und Frames im lokalen Segment; Switches leiten nach MAC weiter." },
     },
     {
         n: 1,
-        name: { en: "Physical", de: "Bitübertragung" },
-        tcpip: "Link",
+        name: L("Physical", "Bitübertragung", "layer of the OSI model"),
+        tcpip: TCPIP.link,
         pdu: { en: "Bits", de: "Bits" },
-        examples: "Copper (RJ45), fibre, radio",
+        examples: L("Copper (RJ45), fibre, radio", "Kupfer (RJ45), Glasfaser, Funk"),
         devices: { en: "Cables, hubs, transceivers", de: "Kabel, Hubs, Transceiver" },
         job: { en: "Signals on a medium: voltage, light or radio waves that carry the ones and zeros.", de: "Signale auf einem Medium: Spannung, Licht oder Funk, die Einsen und Nullen tragen." },
     },
 ];
 
 function OsiDemo() {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [open, setOpen] = useState(3);
     const layer = LAYERS.find(item => item.n === open)!;
     return (
@@ -199,7 +217,7 @@ function OsiDemo() {
                             className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[0.8rem] border-2 px-3 text-start text-sm font-bold transition-colors ${
                                 item.n === open ? "border-gm-cyan bg-gm-deep text-gm-ink" : "border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi"
                             }`}>
-                            <span className="text-gm-cyan w-5 font-[family-name:var(--font-code)]">{item.n}</span>
+                            <span className="text-gm-cyan w-5 font-[family-name:var(--font-code)]">{item.n.toLocaleString(language)}</span>
                             {pick(item.name)}
                         </button>
                     </li>
@@ -212,14 +230,16 @@ function OsiDemo() {
                 <p className="text-gm-ink-soft leading-relaxed">{pick(layer.job)}</p>
                 <dl className="grid gap-2 text-sm">
                     {[
-                        [t("osi.tcpip"), layer.tcpip],
+                        [t("osi.tcpip"), pick(layer.tcpip)],
                         [t("osi.pdu"), pick(layer.pdu)],
-                        [t("osi.examples"), layer.examples],
+                        [t("osi.examples"), pick(layer.examples)],
                         [t("osi.devices"), pick(layer.devices)],
                     ].map(([label, value]) => (
                         <div key={label} className="grid gap-0.5 sm:grid-cols-[9rem_1fr]">
                             <dt className="text-gm-ink-dim font-semibold">{label}</dt>
-                            <dd className="text-gm-ink">{value}</dd>
+                            <dd className="text-gm-ink">
+                                <RichText text={value!} />
+                            </dd>
                         </div>
                     ))}
                 </dl>

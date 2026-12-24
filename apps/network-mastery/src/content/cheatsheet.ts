@@ -1,4 +1,4 @@
-import { L } from "@mastery/i18n/text";
+import { L, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
 /**
@@ -12,7 +12,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
         entries: [
             {
                 id: "modes",
-                name: L("Modes", "Modi"),
+                name: L("Modes", "Modi", "the modes of a router's console"),
                 summary: L("The prompt tells you where you are. Each mode allows other commands.", "Der Prompt zeigt, wo du bist. Jeder Modus erlaubt andere Befehle."),
                 syntax: "R1>  →  enable  →  R1#  →  configure terminal  →  R1(config)#",
                 parts: [
@@ -22,7 +22,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 ],
                 examples: [
                     ["exit", L("One level up", "Eine Ebene zurück")],
-                    ["end   (or Ctrl+Z)", L("Straight back to privileged mode", "Direkt zurück in den privilegierten Modus")],
+                    ["end", L("Straight back to privileged mode, like Ctrl+Z", "Direkt zurück in den privilegierten Modus, wie Strg+Z")],
                     ["do show ip interface brief", L("Run a show command from config mode", "Einen show-Befehl aus dem Konfigurationsmodus ausführen")],
                 ],
             },
@@ -32,8 +32,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("`?` lists what fits, Tab completes, and any unique prefix works.", "`?` zeigt, was passt, Tab vervollständigt, und jede eindeutige Abkürzung geht."),
                 syntax: "?      show ?      sh ip int br",
                 examples: [
-                    ["conf t", L("configure terminal", "configure terminal")],
-                    ["int g0/1", L("interface GigabitEthernet0/1", "interface GigabitEthernet0/1")],
+                    ["conf t", same("configure terminal")],
+                    ["int g0/1", same("interface GigabitEthernet0/1")],
                     ["no shutdown", L("`no` in front undoes or negates a command", "`no` davor macht einen Befehl rückgängig")],
                 ],
             },
@@ -80,7 +80,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("One line per interface: address, admin status, protocol. The first command when something is off.", "Eine Zeile pro Interface: Adresse, Admin-Status, Protokoll. Der erste Befehl, wenn etwas nicht stimmt."),
                 syntax: "show ip interface brief",
                 parts: [
-                    ["up / up", L("Working", "Läuft")],
+                    ["up / up", L("Working", "Läuft", "state of an interface: everything is fine")],
                     ["administratively down", L("`shutdown` is set: type `no shutdown`", "`shutdown` ist gesetzt: `no shutdown` eingeben")],
                     ["down / down", L("No cable or the other side is off", "Kein Kabel oder die Gegenseite ist aus")],
                 ],
@@ -145,7 +145,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "spanning-tree",
                 name: "spanning-tree",
                 summary: L("Choose the root bridge and look at port roles.", "Die Root Bridge bestimmen und Portrollen ansehen."),
-                syntax: "spanning-tree vlan <id> priority <0-61440, steps of 4096>",
+                syntax: "spanning-tree vlan <id> priority <0-61440>",
+                parts: [["priority", L("A multiple of 4096; the lowest value becomes root", "Ein Vielfaches von 4096; der niedrigste Wert wird Root")]],
                 examples: [
                     ["spanning-tree vlan 1 root primary", L("Make this switch the root", "Diesen Switch zur Root machen")],
                     ["spanning-tree portfast", L("Access port goes straight to forwarding (end devices only)", "Access-Port geht sofort in Forwarding (nur für Endgeräte)")],
@@ -307,7 +308,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "tracert",
                 name: "tracert / traceroute",
                 summary: L("Every router on the way; where it stops is where to look.", "Jeder Router auf dem Weg; wo es aufhört, ist der Fehler."),
-                syntax: "tracert <ip>      (router: traceroute <ip>)",
+                syntax: "tracert <ip>",
+                parts: [["traceroute <ip>", L("The same on a router", "Dasselbe auf einem Router")]],
                 examples: [["tracert 198.51.100.10", L("Hops to an internet host", "Hops zu einem Internet-Host")]],
             },
             {
@@ -340,8 +342,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "subnet-table",
                 name: L("Subnet table", "Subnetz-Tabelle"),
-                summary: L("Prefix, mask, block size and usable hosts for the common sizes.", "Präfix, Maske, Blockgröße und nutzbare Hosts für die üblichen Größen."),
-                syntax: "hosts = 2^(32 − prefix) − 2",
+                summary: L("Prefix, mask, block size and usable hosts for the common sizes. The formula counts the usable hosts of a /n.", "Präfix, Maske, Blockgröße und nutzbare Hosts für die üblichen Größen. Die Formel zählt die nutzbaren Hosts eines /n."),
+                syntax: "2^(32 − n) − 2",
                 parts: [
                     ["/24", L("255.255.255.0, block 256, 254 hosts", "255.255.255.0, Block 256, 254 Hosts")],
                     ["/25", L("255.255.255.128, block 128, 126 hosts", "255.255.255.128, Block 128, 126 Hosts")],
@@ -351,7 +353,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["/29", L("255.255.255.248, block 8, 6 hosts", "255.255.255.248, Block 8, 6 Hosts")],
                     ["/30", L("255.255.255.252, block 4, 2 hosts (point-to-point)", "255.255.255.252, Block 4, 2 Hosts (Punkt-zu-Punkt)")],
                 ],
-                examples: [["192.168.1.77/27 → network .64, broadcast .95", L("Multiples of the block size", "Vielfache der Blockgröße")]],
+                examples: [["192.168.1.77/27", L("Network .64, broadcast .95: multiples of the block size", "Netz .64, Broadcast .95: Vielfache der Blockgröße")]],
             },
             {
                 id: "private-ranges",
@@ -388,10 +390,10 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["UDP 53", L("DNS (TCP 53 for big answers)", "DNS (TCP 53 für große Antworten)")],
                     ["UDP 67/68", L("DHCP server / client", "DHCP Server / Client")],
-                    ["UDP 69", L("TFTP", "TFTP")],
+                    ["UDP 69", same("TFTP")],
                     ["UDP 123", L("NTP, time sync", "NTP, Zeitabgleich")],
                     ["UDP 161/162", L("SNMP / SNMP traps", "SNMP / SNMP-Traps")],
-                    ["UDP 514", L("Syslog", "Syslog")],
+                    ["UDP 514", same("Syslog")],
                 ],
                 examples: [["permit tcp any host 10.0.0.80 eq 443", L("A port in an ACL line", "Ein Port in einer ACL-Zeile")]],
             },

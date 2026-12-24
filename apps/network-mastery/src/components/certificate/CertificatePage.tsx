@@ -95,6 +95,7 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 <input
                                     id={nameId}
                                     type="text"
+                                    dir="auto"
                                     value={name}
                                     maxLength={60}
                                     autoComplete="name"
@@ -116,7 +117,9 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                         {t("certificate.heading")}
                                     </h2>
                                     <p className="mt-8 text-sm text-[#BBD7D9]">{t("certificate.awardedTo")}</p>
-                                    <p className="font-display mt-2 min-h-[1.2em] text-[clamp(1.5rem,4vw,2.4rem)] break-words text-[#75F97F]">
+                                    <p
+                                        dir="auto"
+                                        className="font-display mt-2 min-h-[1.2em] text-[clamp(1.5rem,4vw,2.4rem)] break-words text-[#75F97F]">
                                         {trimmed || "—"}
                                     </p>
                                     <p className="mt-6 text-sm text-[#BBD7D9]">{t("certificate.completed")}</p>

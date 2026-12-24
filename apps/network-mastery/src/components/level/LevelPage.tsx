@@ -14,6 +14,7 @@ import { MatchView } from "~/components/exercises/MatchView";
 import { OrderView } from "~/components/exercises/OrderView";
 import { LpmView, StpView, VlsmView } from "~/components/exercises/RoutingViews";
 import { PageLayout } from "~/components/layout/PageLayout";
+import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { examPath, findLevelContent, levelPath, type ExerciseLevel } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
@@ -89,7 +90,9 @@ export function LevelPage({ id }: { id: string }) {
                         <h1 className="font-display text-gm-ink mt-2 text-[clamp(1.7rem,4vw,2.75rem)] leading-[1.05] [text-wrap:balance] break-words hyphens-auto">
                             {pick(level.title)}
                         </h1>
-                        <p className="text-gm-ink-soft mt-2 max-w-2xl">{pick(level.summary)}</p>
+                        <p className="text-gm-ink-soft mt-2 max-w-2xl">
+                            <RichText text={pick(level.summary)} />
+                        </p>
                         {record && (
                             <p className="text-gm-lime mt-3 flex items-center gap-3 text-sm font-bold">
                                 {t("level.done")}

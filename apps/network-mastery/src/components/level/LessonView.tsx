@@ -10,7 +10,7 @@ import type { Block, LessonLevel } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
 import { buildNetwork } from "~/lib/net/scenario";
 
-function CodeBlock({ code, label }: { code: string; label?: string }) {
+function CodeBlock({ code, label }: { code: string; label: string }) {
     const { t } = useI18n();
     const [copied, setCopied] = useState(false);
     const copy = async () => {
@@ -25,7 +25,7 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
     return (
         <figure className="gm-inset overflow-hidden">
             <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 px-3 py-1.5">
-                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label ?? "code"}</span>
+                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label}</span>
                 <button
                     type="button"
                     onClick={copy}
@@ -175,7 +175,11 @@ function BlockView({ block }: { block: Block }) {
                                     {item.label}
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
-                                {item.note && <span className="text-gm-ink-dim block text-sm">{pick(item.note)}</span>}
+                                {item.note && (
+                                    <span className="text-gm-ink-dim block text-sm">
+                                        <RichText text={pick(item.note)} />
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ul>
