@@ -77,11 +77,15 @@ export function HeroArm() {
                         <span className="text-gm-cyan">θ1, θ2</span>
                         <span className="text-gm-ink-dim"> = </span>
                         <span className="text-gm-ink tabular-nums">
-                            {result.reachable ? `${fmt(angles[0]!)}°, ${fmt(angles[1]!)}°` : t("home.heroOut")}
+                            {result.reachable ? (
+                                `${fmt(angles[0]!)}°, ${fmt(angles[1]!)}°`
+                            ) : (
+                                <bdi>{t("home.heroOut")}</bdi>
+                            )}
                         </span>
                     </span>
                     <span className="text-gm-ink-dim">
-                        <span className="text-gm-cyan">▌</span> {t("home.heroHint")}
+                        <span className="text-gm-cyan">▌</span> <bdi>{t("home.heroHint")}</bdi>
                     </span>
                 </p>
             </div>

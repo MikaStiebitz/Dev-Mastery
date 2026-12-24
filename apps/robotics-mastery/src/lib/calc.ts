@@ -1,3 +1,5 @@
+import { latinDigits, localDecimal } from "@mastery/i18n/numbers";
+
 /**
  * The calculator's engine: a small, safe expression parser (never `eval`). Used by the calculator
  * panel and by every number field that allows a calculation ("5 / 0.02", "atan2(3; 4)").
@@ -11,7 +13,8 @@
  *   atom    = number | constant | name "(" args ")" | "(" sum ")" | "√" atom
  *
  * Numbers take a dot or a comma as the decimal mark ("3,3" = 3.3). Arguments are separated by ";"
- * or by ", " (a comma followed by a space), so a German decimal comma never splits a call.
+ * or by ", " (a comma followed by a space), so a German decimal comma never splits a call. Persian
+ * and Hindi digits, "٫", "،" and "؛" work too.
  */
 
 export type AngleMode = "deg" | "rad";
@@ -27,6 +30,17 @@ interface Token {
 }
 
 const OPS = new Set(["+", "-", "*", "/", "^", "√"]);
+
+/**
+ * Typed text in the characters the parser knows: 0-9 for the digits of every keyboard, "؛" and "،"
+ * as ";" (they separate, the Persian decimal sign is "٫"), and none of the invisible marks that come
+ * along with text copied from a page that runs right to left.
+ */
+export function plainInput(input: string): string {
+    return latinDigits(input)
+        .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+        .replace(/[\u061b\u060c]/g, ";");
+}
 
 function normalize(input: string, mode: AngleMode): string {
     return (
@@ -335,9 +349,10 @@ class Parser {
  * return degrees. `vars` adds names such as `ans`.
  */
 export function evaluate(input: string, mode: AngleMode = "deg", vars: Record<string, number> = {}): CalcResult {
-    if (!input.trim()) return { ok: false, error: "empty" };
+    const source = plainInput(input);
+    if (!source.trim()) return { ok: false, error: "empty" };
     // A comma right after a digit and followed by a space separates arguments: "atan2(3, 4)".
-    const tokens = tokenize(input.replace(/(\d),\s+/g, "$1; "), mode);
+    const tokens = tokenize(source.replace(/(\d),\s+/g, "$1; "), mode);
     if (!tokens) return { ok: false, error: "syntax" };
     try {
         const value = new Parser(tokens, mode, vars).parse();
@@ -349,7 +364,7 @@ export function evaluate(input: string, mode: AngleMode = "deg", vars: Record<st
     }
 }
 
-/** A number for display: up to `digits` significant digits, no trailing zeros, a comma for German. */
+/** A number for display: up to `digits` significant digits, no trailing zeros, the decimal sign of the language. */
 export function formatNumber(value: number, language: string, digits = 6): string {
     if (!Number.isFinite(value)) return "–";
     if (Object.is(value, -0) || Math.abs(value) < 1e-12) value = 0;
@@ -360,5 +375,5 @@ export function formatNumber(value: number, language: string, digits = 6): strin
     } else {
         text = String(Number(value.toPrecision(digits)));
     }
-    return language === "de" ? text.replace(".", ",") : text;
+    return localDecimal(text, language);
 }

@@ -6,6 +6,7 @@ import { localize, type Localized } from "@mastery/i18n/text";
 import { useCallback } from "react";
 
 import { roboticsApp } from "~/app.config";
+import { isolateFormulas } from "~/lib/bidi";
 import { languageSet, type Language } from "~/lib/languages";
 import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
@@ -25,14 +26,17 @@ export const useLanguage = i18n.useLanguage;
 
 export type Translate = (key: TranslationKey, values?: Readonly<Record<string, string | number>>) => string;
 
-/** The typed view of the shared runtime: `t` only takes keys that exist, `pick` reads a content text in the language. */
+/**
+ * The typed view of the shared runtime: `t` only takes keys that exist, `pick` reads a content text in
+ * the language. Both keep formulas and values in one piece where the page runs right to left.
+ */
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
     const t: Translate = useCallback(
-        (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
+        (key, values) => isolateFormulas(values ? fillTemplate(raw(key), values, language) : raw(key), language),
         [raw, language],
     );
-    const pick = useCallback((text: Localized) => localize(text, language), [language]);
+    const pick = useCallback((text: Localized) => isolateFormulas(localize(text, language), language), [language]);
     return { language, setLanguage, t, pick };
 }
 

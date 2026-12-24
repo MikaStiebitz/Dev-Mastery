@@ -83,7 +83,11 @@ export const widgetsEn = {
     "bridge.task.brake": "Brake it: short the motor's terminals so it stops quickly.",
     "bridge.task.coast": "Let it coast: disconnect the motor completely.",
     "bridge.goalDone": "Right. Next goal.",
-    "bridge.wrong": "Not quite: the motor now {state}.",
+    "bridge.wrong.forward": "Not quite: the motor now turns forward.",
+    "bridge.wrong.reverse": "Not quite: the motor now turns backward.",
+    "bridge.wrong.brake": "Not quite: the motor now brakes.",
+    "bridge.wrong.coast": "Not quite: the motor now coasts (free-running).",
+    "bridge.wrong.partial": "Not quite: no current flows now.",
     "bridge.shortWarn":
         "Short circuit! Both switches of one side connect the supply straight to ground. That destroys the transistors.",
 
@@ -176,6 +180,7 @@ export const widgetsEn = {
     "demo.resistance": "Resistance R",
     "demo.inputVoltage": "Input voltage",
     "demo.bits": "Resolution",
+    "demo.bitValue": "{bits} bit",
     "demo.reading": "ADC value",
     "demo.lsb": "Step size (1 LSB)",
     "demo.back": "Back to volts",
@@ -277,7 +282,11 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "bridge.task.brake": "Bremse ihn: Schließe die Motoranschlüsse kurz, damit er schnell stoppt.",
     "bridge.task.coast": "Lass ihn auslaufen: Trenne den Motor ganz.",
     "bridge.goalDone": "Richtig. Nächstes Ziel.",
-    "bridge.wrong": "Nicht ganz: Der Motor {state}.",
+    "bridge.wrong.forward": "Nicht ganz: Der Motor dreht vorwärts.",
+    "bridge.wrong.reverse": "Nicht ganz: Der Motor dreht rückwärts.",
+    "bridge.wrong.brake": "Nicht ganz: Der Motor bremst.",
+    "bridge.wrong.coast": "Nicht ganz: Der Motor läuft frei aus.",
+    "bridge.wrong.partial": "Nicht ganz: Der Motor bekommt keinen Strom.",
     "bridge.shortWarn":
         "Kurzschluss! Beide Schalter einer Seite verbinden die Versorgung direkt mit Masse. Das zerstört die Transistoren.",
 
@@ -372,6 +381,7 @@ export const widgetsDe: Record<keyof typeof widgetsEn, string> = {
     "demo.resistance": "Widerstand R",
     "demo.inputVoltage": "Eingangsspannung",
     "demo.bits": "Auflösung",
+    "demo.bitValue": "{bits} Bit",
     "demo.reading": "ADC-Wert",
     "demo.lsb": "Schrittweite (1 LSB)",
     "demo.back": "Zurück in Volt",

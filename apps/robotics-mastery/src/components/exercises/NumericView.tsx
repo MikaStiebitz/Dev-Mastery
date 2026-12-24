@@ -1,5 +1,6 @@
 "use client";
 
+import { textIn } from "@mastery/i18n/text";
 import { useState } from "react";
 
 import { RichText } from "~/components/RichText";
@@ -19,7 +20,7 @@ export function NumericView({
     exercise: NumericExercise;
     onSolved: (mistakes: number) => void;
 }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const expressions = Boolean(exercise.calculator);
     const [values, setValues] = useState<Record<string, string>>({});
     const [status, setStatus] = useState<Record<string, "right" | "wrong" | "invalid" | null>>({});
@@ -70,7 +71,7 @@ export function NumericView({
                                     <RichText text={pick(row.label)} />
                                 </dt>
                                 <dd className="text-gm-ink font-[family-name:var(--font-code)] text-sm font-bold tabular-nums">
-                                    {row.value}
+                                    {textIn(row.value, language)}
                                 </dd>
                             </div>
                         ))}

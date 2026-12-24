@@ -46,7 +46,8 @@ export function Slider({
                     {shown}
                 </output>
             </div>
-            <div className="flex items-center gap-2">
+            {/* Smaller to the left, larger to the right, like the axes the values belong to. */}
+            <div dir="ltr" className="flex items-center gap-2">
                 <button
                     type="button"
                     disabled={disabled || value <= min}
@@ -132,9 +133,11 @@ export function Readout({ items }: { items: readonly { label: string; value: str
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
             {items.map(item => (
                 <div key={item.label} className="bg-gm-deep border-gm-line rounded-[0.8rem] border-2 px-3 py-2">
-                    <dt className="text-gm-ink-dim text-xs font-semibold">{item.label}</dt>
+                    <dt dir="auto" className="text-gm-ink-dim text-xs font-semibold break-words rtl:text-right">
+                        {item.label}
+                    </dt>
                     <dd
-                        className={`font-[family-name:var(--font-code)] text-base font-bold tabular-nums ${item.tone ?? "text-gm-ink"}`}>
+                        className={`font-[family-name:var(--font-code)] text-base font-bold tabular-nums rtl:text-right ${item.tone ?? "text-gm-ink"}`}>
                         {item.value}
                     </dd>
                 </div>

@@ -72,7 +72,7 @@ export function OrderView({
                             <span className="border-gm-line bg-gm-void text-gm-ink-dim flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums">
                                 {index + 1}
                             </span>
-                            <span className="text-gm-ink min-w-0 flex-1 leading-snug">
+                            <span className="text-gm-ink min-w-0 flex-1 leading-snug break-words">
                                 <RichText text={pick(item.text)} />
                             </span>
                             {!solved && (

@@ -125,7 +125,7 @@ export function QuestionCard({
                                     <span className="bg-gm-void h-2 w-2 rounded-full" />
                                 ) : null}
                             </span>
-                            <span className="text-gm-ink min-w-0 leading-snug">
+                            <span className="text-gm-ink min-w-0 leading-snug break-words">
                                 <RichText text={pick(choice.text)} />
                                 {revealed && state === "right" && (
                                     <span className="sr-only"> ({t("quiz.correct")})</span>

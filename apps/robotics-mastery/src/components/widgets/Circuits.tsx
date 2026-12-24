@@ -185,10 +185,10 @@ export function LedSchematic({
 }
 
 const SWITCHES = [
-    { key: "hl", x: 80, y1: 40, y2: 92 },
-    { key: "ll", x: 80, y1: 148, y2: 200 },
-    { key: "hr", x: 260, y1: 40, y2: 92 },
-    { key: "lr", x: 260, y1: 148, y2: 200 },
+    { key: "hl", symbol: "S1", x: 80, y1: 40, y2: 92 },
+    { key: "ll", symbol: "S2", x: 80, y1: 148, y2: 200 },
+    { key: "hr", symbol: "S3", x: 260, y1: 40, y2: 92 },
+    { key: "lr", symbol: "S4", x: 260, y1: 148, y2: 200 },
 ] as const;
 
 /** Which wire pieces carry current for a bridge state (for highlighting). */
@@ -210,13 +210,11 @@ export function BridgeSchematic({
     state,
     onToggle,
     label,
-    names,
 }: {
     bridge: Bridge;
     state: BridgeState;
     onToggle?: (key: keyof Bridge) => void;
     label: string;
-    names: Record<keyof Bridge, string>;
 }) {
     const live = liveParts(state, bridge);
     const flow = state === "forward" ? "forward" : state === "reverse" ? "reverse" : null;
@@ -314,7 +312,7 @@ export function BridgeSchematic({
                             textAnchor={sw.x < 170 ? "end" : "start"}
                             className={`text-[12px] font-bold ${closed ? "fill-gm-cyan" : "fill-gm-ink-dim"}`}>
                             {/* Only "S1" in the drawing: the full name ("S1 high left") does not fit beside the switch; the buttons carry it. */}
-                            {names[sw.key].split(" ")[0]}
+                            {sw.symbol}
                         </text>
                     </g>
                 );

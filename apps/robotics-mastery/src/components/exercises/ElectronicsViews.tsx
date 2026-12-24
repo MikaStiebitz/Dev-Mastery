@@ -1,5 +1,6 @@
 "use client";
 
+import { textDirection } from "@mastery/i18n/languages";
 import { useState } from "react";
 
 import { Chart } from "~/components/widgets/Chart";
@@ -263,21 +264,23 @@ export function useBridgeNames(): Record<keyof Bridge, string> {
 
 /** The four toggle buttons of an H-bridge, the accessible way to flip its switches. */
 export function BridgeToggles({ bridge, onToggle, disabled }: { bridge: Bridge; onToggle: (key: keyof Bridge) => void; disabled?: boolean }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const names = useBridgeNames();
     return (
-        <div className="grid grid-cols-2 gap-2">
+        // The buttons stand where their switches are in the drawing, in every writing direction.
+        <div dir="ltr" className="grid grid-cols-2 gap-2">
             {(["hl", "hr", "ll", "lr"] as const).map(key => (
                 <button
                     key={key}
                     type="button"
+                    dir={textDirection(language)}
                     aria-pressed={bridge[key]}
                     disabled={disabled}
                     onClick={() => onToggle(key)}
-                    className={`focus-visible:outline-gm-cyan flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-[0.8rem] border-2 px-3 text-sm font-bold focus-visible:outline-3 disabled:cursor-not-allowed ${
+                    className={`focus-visible:outline-gm-cyan flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-[0.8rem] border-2 px-3 py-1.5 text-start text-sm font-bold focus-visible:outline-3 disabled:cursor-not-allowed ${
                         bridge[key] ? "border-gm-cyan-edge bg-gm-cyan text-gm-void" : "border-gm-line bg-gm-deep text-gm-ink-soft hover:border-gm-grape-hi"
                     }`}>
-                    <span>{names[key]}</span>
+                    <span className="min-w-0 break-words">{names[key]}</span>
                     <span className="text-xs">{bridge[key] ? t("bridge.on") : t("bridge.off")}</span>
                 </button>
             ))}
@@ -287,7 +290,6 @@ export function BridgeToggles({ bridge, onToggle, disabled }: { bridge: Bridge; 
 
 export function BridgeView({ exercise, onSolved }: { exercise: BridgeExercise; onSolved: (mistakes: number) => void }) {
     const { t } = useI18n();
-    const names = useBridgeNames();
     const [bridge, setBridge] = useState<Bridge>(OFF);
     const [step, setStep] = useState(0);
     const [mistakes, setMistakes] = useState(0);
@@ -316,7 +318,7 @@ export function BridgeView({ exercise, onSolved }: { exercise: BridgeExercise; o
             }
         } else {
             setMistakes(count => count + 1);
-            setMessage(state === "short" ? t("bridge.shortWarn") : t("bridge.wrong", { state: t(`bridge.state.${state}`) }));
+            setMessage(state === "short" ? t("bridge.shortWarn") : t(`bridge.wrong.${state}`));
         }
     };
 
@@ -327,7 +329,7 @@ export function BridgeView({ exercise, onSolved }: { exercise: BridgeExercise; o
                     <li
                         key={index}
                         aria-current={index === step && !solved ? "step" : undefined}
-                        className={`gm-chip border-2 ${
+                        className={`gm-chip border-2 whitespace-normal! ${
                             index < step || solved
                                 ? "border-gm-lime-edge bg-gm-lime text-gm-void"
                                 : index === step
@@ -340,7 +342,7 @@ export function BridgeView({ exercise, onSolved }: { exercise: BridgeExercise; o
             </ol>
             {!solved && goal && <p className="text-gm-ink font-semibold">{t(`bridge.task.${goal}`)}</p>}
             <div className="grid gap-5 md:grid-cols-[1.2fr_1fr] md:items-center">
-                <BridgeSchematic bridge={bridge} state={state} onToggle={toggle} label={t("bridge.label")} names={names} />
+                <BridgeSchematic bridge={bridge} state={state} onToggle={toggle} label={t("bridge.label")} />
                 <div className="grid gap-3">
                     <BridgeToggles bridge={bridge} onToggle={toggle} disabled={solved} />
                     <p

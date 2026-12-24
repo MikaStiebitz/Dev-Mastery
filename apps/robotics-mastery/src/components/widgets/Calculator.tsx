@@ -102,7 +102,7 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                 />
             </button>
             {open && (
-                <div id={`${id}-panel`} className="border-gm-line grid gap-3 border-t-2 p-3.5">
+                <div id={`${id}-panel`} dir="ltr" className="border-gm-line grid gap-3 border-t-2 p-3.5">
                     <div className="grid gap-1">
                         <label htmlFor={`${id}-expr`} className="sr-only">
                             {t("calc.expression")}
@@ -126,7 +126,9 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                         />
                         <p className="flex min-h-10 items-center justify-end gap-2 text-sm" aria-live="polite">
                             {expression.trim() === "" ? (
-                                <span className="text-gm-ink-dim">{t("calc.help")}</span>
+                                <span dir="auto" className="text-gm-ink-dim">
+                                    {t("calc.help")}
+                                </span>
                             ) : preview.ok ? (
                                 <>
                                     <span className="text-gm-ink-dim">=</span>
@@ -146,7 +148,9 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                                     </button>
                                 </>
                             ) : (
-                                <span className="text-gm-coral">{t(`calc.error.${preview.error}`)}</span>
+                                <span dir="auto" className="text-gm-coral">
+                                    {t(`calc.error.${preview.error}`)}
+                                </span>
                             )}
                         </p>
                     </div>
@@ -214,7 +218,7 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
 
                     {history.length > 0 && (
                         <div>
-                            <h4 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">
+                            <h4 dir="auto" className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">
                                 {t("calc.history")}
                             </h4>
                             <ul className="mt-1 grid gap-0.5">

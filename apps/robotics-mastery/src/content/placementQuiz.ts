@@ -1,6 +1,8 @@
 import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
+import { value } from "./l";
+
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses, with
  * round numbers that work without a calculator. The right option comes first here; the quiz shuffles.
@@ -16,7 +18,7 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "12 V across a 240 Ω resistor. What current flows?",
             "12 V an einem 240-Ω-Widerstand. Welcher Strom fließt?",
         ),
-        options: [same("50 mA"), same("20 mA"), L("2.88 A", "2,88 A"), same("5 mA")],
+        options: [same("50 mA"), same("20 mA"), value("2.88 A", "2,88 A"), same("5 mA")],
         answer: 0,
     },
     {
@@ -27,18 +29,18 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "5 V into a divider of two equal 10 kΩ resistors. Voltage at the middle?",
             "5 V an einem Teiler aus zwei gleichen 10-kΩ-Widerständen. Spannung in der Mitte?",
         ),
-        options: [L("2.5 V", "2,5 V"), same("5 V"), L("1.25 V", "1,25 V"), same("0 V")],
+        options: [value("2.5 V", "2,5 V"), same("5 V"), value("1.25 V", "1,25 V"), same("0 V")],
         answer: 0,
     },
     {
         id: "pwm",
         tier: "beginner",
-        topic: L("PWM", "PWM"),
+        topic: same("PWM"),
         prompt: L(
             "PWM with a 25 % duty cycle on 12 V. Average voltage?",
             "PWM mit 25 % Tastgrad an 12 V. Mittlere Spannung?",
         ),
-        options: [same("3 V"), same("9 V"), same("12 V"), L("0.25 V", "0,25 V")],
+        options: [same("3 V"), same("9 V"), same("12 V"), value("0.25 V", "0,25 V")],
         answer: 0,
     },
     {
@@ -90,7 +92,7 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "atan2",
         tier: "advanced",
-        topic: L("atan2", "atan2"),
+        topic: same("atan2"),
         prompt: L(
             "The point (0, 2): what is atan2(y, x) in degrees?",
             "Der Punkt (0, 2): Was ist atan2(y, x) in Grad?",
@@ -146,16 +148,16 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         ),
         options: [
             L("Two: elbow up and elbow down", "Zwei: Ellenbogen oben und unten"),
-            L("Exactly one", "Genau eine"),
-            L("None", "Keine"),
-            L("Infinitely many", "Unendlich viele"),
+            L("Exactly one", "Genau eine", "solutions"),
+            L("None", "Keine", "no solutions"),
+            L("Infinitely many", "Unendlich viele", "solutions"),
         ],
         answer: 0,
     },
     {
         id: "pid-integral",
         tier: "pro",
-        topic: L("PID", "PID"),
+        topic: same("PID"),
         prompt: L(
             "An arm sags a little below its target under gravity. Which PID term removes that lasting error?",
             "Ein Arm hängt unter der Schwerkraft dauerhaft etwas unter dem Ziel. Welcher PID-Anteil beseitigt das?",
@@ -171,7 +173,7 @@ export const ROBOTICS_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "pid-derivative",
         tier: "pro",
-        topic: L("Damping", "Dämpfung"),
+        topic: L("Damping", "Dämpfung", "making a control loop swing less"),
         prompt: L(
             "Which PID term damps overshoot by reacting to how fast the error changes?",
             "Welcher PID-Anteil dämpft das Überschwingen, weil er auf die Änderungsrate des Fehlers reagiert?",

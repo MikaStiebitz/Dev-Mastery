@@ -1,4 +1,4 @@
-import { l } from "./l";
+import { l, same, value } from "./l";
 import type { CourseContent } from "./types";
 
 /**
@@ -28,15 +28,15 @@ export const BEGINNER: CourseContent = {
                         "Ein Roboter ist eine Maschine, die ihre Umgebung **misst**, **entscheidet**, was zu tun ist, und auf die Welt **einwirkt**, immer wieder, viele Male pro Sekunde. Eine Waschmaschine spult ein festes Programm ab; ein Saugroboter bemerkt die Wand und dreht ab. Diese Rückkopplung ist der Unterschied.",
                     ),
                 },
-                { type: "formula", tex: "Sense → Think → Act → (Sense …)", note: l("The sense–think–act loop. Everything in this app is a piece of it.", "Die Sense-Think-Act-Schleife. Alles in dieser App ist ein Stück davon.") },
+                { type: "formula", tex: l("Sense → Think → Act → (Sense …)", "Sense → Think → Act → (Sense …)"), note: l("The sense–think–act loop. Everything in this app is a piece of it.", "Die Sense-Think-Act-Schleife. Alles in dieser App ist ein Stück davon.") },
                 {
                     type: "table",
-                    head: [l("Part", "Teil"), l("Job", "Aufgabe"), l("Examples", "Beispiele")],
+                    head: [l("Part", "Teil", "a part of the robot, table heading"), l("Job", "Aufgabe", "what a part of the robot is there for, table heading"), l("Examples", "Beispiele")],
                     rows: [
                         [l("Sensors", "Sensoren"), l("Measure the world and the robot itself", "Messen die Welt und den Roboter selbst"), l("Button, encoder, ultrasonic, IMU, camera, LiDAR", "Taster, Encoder, Ultraschall, IMU, Kamera, LiDAR")],
-                        [l("Controller", "Steuerung"), l("Turns measurements into commands", "Macht aus Messwerten Befehle"), l("Microcontroller (Arduino, ESP32), single-board computer (Raspberry Pi)", "Mikrocontroller (Arduino, ESP32), Einplatinencomputer (Raspberry Pi)")],
+                        [l("Controller", "Steuerung", "the robot's computer, the part that thinks"), l("Turns measurements into commands", "Macht aus Messwerten Befehle"), l("Microcontroller (Arduino, ESP32), single-board computer (Raspberry Pi)", "Mikrocontroller (Arduino, ESP32), Einplatinencomputer (Raspberry Pi)")],
                         [l("Actuators", "Aktoren"), l("Move something", "Bewegen etwas"), l("DC motor, servo, stepper, pneumatic cylinder", "Gleichstrommotor, Servo, Schrittmotor, Pneumatikzylinder")],
-                        [l("Power", "Energie"), l("Supplies everything", "Versorgt alles"), l("LiPo battery, power supply, voltage regulator", "LiPo-Akku, Netzteil, Spannungsregler")],
+                        [l("Power", "Energie", "the battery and power supply of the robot"), l("Supplies everything", "Versorgt alles"), l("LiPo battery, power supply, voltage regulator", "LiPo-Akku, Netzteil, Spannungsregler")],
                         [l("Mechanics", "Mechanik"), l("Holds it together, transmits force", "Hält alles zusammen, überträgt Kraft"), l("Frame, gears, wheels, joints, links", "Rahmen, Getriebe, Räder, Gelenke, Glieder")],
                     ],
                 },
@@ -60,7 +60,7 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "links",
                     items: [
-                        { label: "Modern Robotics (Lynch & Park), free textbook and videos", href: "https://hades.mech.northwestern.edu/index.php/Modern_Robotics", note: l("The reference for kinematics and control later on.", "Das Standardwerk für Kinematik und Regelung später.") },
+                        { label: l("Modern Robotics (Lynch & Park), free textbook and videos", "Modern Robotics (Lynch & Park), freies Lehrbuch mit Videos"), href: "https://hades.mech.northwestern.edu/index.php/Modern_Robotics", note: l("The reference for kinematics and control later on.", "Das Standardwerk für Kinematik und Regelung später.") },
                     ],
                 },
             ],
@@ -89,12 +89,12 @@ export const BEGINNER: CourseContent = {
                 { type: "h", text: l("Prefixes you will meet constantly", "Vorsilben, die dir ständig begegnen") },
                 {
                     type: "table",
-                    head: [l("Prefix", "Vorsilbe"), l("Factor", "Faktor"), l("Example", "Beispiel")],
+                    head: [l("Prefix", "Vorsilbe", "unit prefix such as milli and kilo, table heading"), l("Factor", "Faktor"), l("Example", "Beispiel")],
                     rows: [
-                        [l("m (milli)", "m (Milli)"), l("÷ 1000", "÷ 1000"), l("20 mA = 0.02 A", "20 mA = 0,02 A")],
+                        [l("m (milli)", "m (Milli)"), l("÷ 1000", "÷ 1000"), value("20 mA = 0.02 A", "20 mA = 0,02 A")],
                         [l("µ (micro)", "µ (Mikro)"), l("÷ 1 000 000", "÷ 1 000 000"), l("100 µF capacitor", "Kondensator mit 100 µF")],
-                        [l("k (kilo)", "k (Kilo)"), l("× 1000", "× 1000"), l("4.7 kΩ = 4700 Ω", "4,7 kΩ = 4700 Ω")],
-                        [l("M (mega)", "M (Mega)"), l("× 1 000 000", "× 1 000 000"), l("1 MΩ", "1 MΩ")],
+                        [l("k (kilo)", "k (Kilo)"), l("× 1000", "× 1000"), value("4.7 kΩ = 4700 Ω", "4,7 kΩ = 4700 Ω")],
+                        [l("M (mega)", "M (Mega)"), l("× 1 000 000", "× 1 000 000"), same("1 MΩ")],
                     ],
                 },
                 {
@@ -219,7 +219,7 @@ export const BEGINNER: CourseContent = {
             ],
             takeaways: [
                 l("Series: resistances add. Parallel: the result is smaller than the smallest.", "Reihe: Widerstände addieren sich. Parallel: das Ergebnis ist kleiner als der kleinste."),
-                l("Vout = Vin · R2 / (R1 + R2).", "Vout = Vin · R2 / (R1 + R2)."),
+                same("Vout = Vin · R2 / (R1 + R2)."),
                 l("Too small wastes current, too large makes a weak output.", "Zu klein verschwendet Strom, zu groß macht einen schwachen Ausgang."),
             ],
         },
@@ -259,7 +259,7 @@ export const BEGINNER: CourseContent = {
                     type: "table",
                     head: [l("LED colour", "LED-Farbe"), l("Typical Uf", "Typische Uf"), l("Typical current", "Typischer Strom")],
                     rows: [
-                        [l("Red", "Rot"), l("1.8 to 2.2 V", "1,8 bis 2,2 V"), l("10 to 20 mA", "10 bis 20 mA")],
+                        [l("Red", "Rot", "colour of an LED"), l("1.8 to 2.2 V", "1,8 bis 2,2 V"), l("10 to 20 mA", "10 bis 20 mA")],
                         [l("Yellow, green (old)", "Gelb, Grün (alt)"), l("2.0 to 2.4 V", "2,0 bis 2,4 V"), l("10 to 20 mA", "10 bis 20 mA")],
                         [l("Blue, white, bright green", "Blau, Weiß, helles Grün"), l("2.8 to 3.4 V", "2,8 bis 3,4 V"), l("10 to 20 mA", "10 bis 20 mA")],
                     ],
@@ -324,10 +324,10 @@ export const BEGINNER: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Logic family", "Logikfamilie"), l("HIGH", "HIGH"), l("Careful with", "Vorsicht bei")],
+                    head: [l("Logic family", "Logikfamilie"), same("HIGH"), l("Careful with", "Vorsicht bei", "what can go wrong with it, table heading")],
                     rows: [
-                        [l("5 V (Arduino Uno)", "5 V (Arduino Uno)"), l("above about 3 V", "über etwa 3 V"), l("feeding 5 V into a 3.3 V board", "5 V in eine 3,3-V-Platine geben")],
-                        [l("3.3 V (ESP32, RP2040, Raspberry Pi)", "3,3 V (ESP32, RP2040, Raspberry Pi)"), l("above about 2 to 2.5 V", "über etwa 2 bis 2,5 V"), l("pins are not 5 V tolerant: use a divider or level shifter", "Pins sind nicht 5-V-fest: Teiler oder Pegelwandler nutzen")],
+                        [same("5 V (Arduino Uno)"), l("above about 3 V", "über etwa 3 V"), l("feeding 5 V into a 3.3 V board", "5 V in eine 3,3-V-Platine geben")],
+                        [value("3.3 V (ESP32, RP2040, Raspberry Pi)", "3,3 V (ESP32, RP2040, Raspberry Pi)"), l("above about 2 to 2.5 V", "über etwa 2 bis 2,5 V"), l("pins are not 5 V tolerant: use a divider or level shifter", "Pins sind nicht 5-V-fest: Teiler oder Pegelwandler nutzen")],
                     ],
                 },
                 { type: "h", text: l("The floating input", "Der schwebende Eingang") },
@@ -341,6 +341,10 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "code",
                     label: "Arduino C++",
+                    comments: [
+                        l("internal pull-up: idle = HIGH", "interner Pull-up: Ruhe = HIGH"),
+                        l("pressed pulls it LOW", "gedrückt zieht ihn auf LOW"),
+                    ],
                     code: "const int BUTTON = 4;\n\nvoid setup() {\n  pinMode(BUTTON, INPUT_PULLUP);   // internal pull-up: idle = HIGH\n}\n\nvoid loop() {\n  bool pressed = digitalRead(BUTTON) == LOW;   // pressed pulls it LOW\n}",
                 },
                 { type: "h", text: l("Bouncing", "Prellen") },
@@ -382,13 +386,13 @@ export const BEGINNER: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Peripheral", "Peripherie"), l("What it does", "Was sie tut"), l("Robot use", "Einsatz im Roboter")],
+                    head: [l("Peripheral", "Peripherie"), l("What it does", "Was sie tut"), l("Robot use", "Einsatz im Roboter", "what the robot uses it for, table heading")],
                     rows: [
-                        [l("GPIO", "GPIO"), l("Digital in/out", "Digitaler Ein-/Ausgang"), l("Buttons, LEDs, enable pins", "Taster, LEDs, Enable-Pins")],
-                        [l("ADC", "ADC"), l("Turns a voltage into a number", "Macht aus einer Spannung eine Zahl"), l("Battery voltage, potentiometers, analog sensors", "Akkuspannung, Potis, analoge Sensoren")],
-                        [l("PWM", "PWM"), l("Fast on/off with an adjustable ratio", "Schnelles An/Aus mit einstellbarem Verhältnis"), l("Motor speed, servo position, LED brightness", "Motordrehzahl, Servostellung, LED-Helligkeit")],
+                        [same("GPIO"), l("Digital in/out", "Digitaler Ein-/Ausgang"), l("Buttons, LEDs, enable pins", "Taster, LEDs, Enable-Pins")],
+                        [same("ADC"), l("Turns a voltage into a number", "Macht aus einer Spannung eine Zahl"), l("Battery voltage, potentiometers, analog sensors", "Akkuspannung, Potis, analoge Sensoren")],
+                        [same("PWM"), l("Fast on/off with an adjustable ratio", "Schnelles An/Aus mit einstellbarem Verhältnis"), l("Motor speed, servo position, LED brightness", "Motordrehzahl, Servostellung, LED-Helligkeit")],
                         [l("Timers and interrupts", "Timer und Interrupts"), l("Exact timing, react to edges", "Genaues Timing, auf Flanken reagieren"), l("Encoder counting, a fixed control loop rate", "Encoder zählen, feste Regeltakt-Rate")],
-                        [l("UART, I²C, SPI", "UART, I²C, SPI"), l("Talk to other chips", "Mit anderen Chips sprechen"), l("IMU, motor drivers, a Raspberry Pi", "IMU, Motortreiber, ein Raspberry Pi")],
+                        [same("UART, I²C, SPI"), l("Talk to other chips", "Mit anderen Chips sprechen"), l("IMU, motor drivers, a Raspberry Pi", "IMU, Motortreiber, ein Raspberry Pi")],
                     ],
                 },
                 { type: "h", text: l("The ADC turns volts into numbers", "Der ADC macht aus Volt Zahlen") },
@@ -404,6 +408,13 @@ export const BEGINNER: CourseContent = {
                 {
                     type: "code",
                     label: "Arduino C++",
+                    comments: [
+                        l("The skeleton of almost every robot program", "Das Gerüst fast jedes Roboterprogramms"),
+                        l("configure pins, start serial, init sensors", "Pins einstellen, serielle Schnittstelle starten, Sensoren vorbereiten"),
+                        l("sense", "messen", "the first step of the robot loop"),
+                        l("think", "denken", "the second step of the robot loop"),
+                        l("act", "handeln", "the third step of the robot loop"),
+                    ],
                     code: "// The skeleton of almost every robot program\nvoid setup() {\n  // configure pins, start serial, init sensors\n}\n\nvoid loop() {\n  int raw = analogRead(A0);          // sense\n  float volts = raw * 5.0 / 1024.0;\n  bool tooClose = volts > 2.0;       // think\n  digitalWrite(LED_BUILTIN, tooClose); // act\n}",
                 },
                 {
@@ -434,8 +445,8 @@ export const BEGINNER: CourseContent = {
                     "Dein Roboter liest seine Sensoren mit einem **10-Bit-ADC** und **3,3 V** Referenz. Berechne die Werte. Der Taschenrechner ist offen, falls du ihn magst.",
                 ),
                 given: [
-                    { label: l("Resolution", "Auflösung"), value: "10 bit = 1024" },
-                    { label: l("Reference", "Referenz"), value: "3.3 V" },
+                    { label: l("Resolution", "Auflösung", "number of bits of an analog-digital converter"), value: l("10 bit = 1024", "10 Bit = 1024") },
+                    { label: l("Reference", "Referenz", "reference voltage of an analog-digital converter"), value: value("3.3 V", "3,3 V") },
                 ],
                 calculator: true,
                 parts: [
@@ -479,11 +490,11 @@ export const BEGINNER: CourseContent = {
                 { type: "demo", demo: "pwm", caption: l("Slide the duty cycle and watch the average line.", "Verschiebe den Tastgrad und beobachte die Mittelwertlinie.") },
                 {
                     type: "table",
-                    head: [l("Load", "Last"), l("Typical PWM frequency", "Typische PWM-Frequenz"), l("Why", "Warum")],
+                    head: [l("Load", "Last", "what the PWM signal drives (LED, motor, servo), table heading"), l("Typical PWM frequency", "Typische PWM-Frequenz"), l("Why", "Warum", "why this frequency, table heading")],
                     rows: [
-                        [l("LED", "LED"), l("500 Hz to a few kHz", "500 Hz bis einige kHz"), l("Fast enough not to flicker on camera", "Schnell genug, um auf Kamera nicht zu flackern")],
+                        [same("LED"), l("500 Hz to a few kHz", "500 Hz bis einige kHz"), l("Fast enough not to flicker on camera", "Schnell genug, um auf Kamera nicht zu flackern")],
                         [l("DC motor", "Gleichstrommotor"), l("20 to 30 kHz", "20 bis 30 kHz"), l("Above hearing: no whining", "Über dem Hörbereich: kein Pfeifen")],
-                        [l("Hobby servo", "Modellbau-Servo"), l("50 Hz", "50 Hz"), l("The pulse width (1 to 2 ms) encodes the angle, not the power", "Die Pulsbreite (1 bis 2 ms) codiert den Winkel, nicht die Leistung")],
+                        [l("Hobby servo", "Modellbau-Servo"), same("50 Hz"), l("The pulse width (1 to 2 ms) encodes the angle, not the power", "Die Pulsbreite (1 bis 2 ms) codiert den Winkel, nicht die Leistung")],
                     ],
                 },
                 {
@@ -537,7 +548,7 @@ export const BEGINNER: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Sensor", "Sensor"), l("Measures", "Misst"), l("Watch out for", "Achte auf")],
+                    head: [l("Sensor", "Sensor"), l("Measures", "Misst", "what the sensor measures, table heading"), l("Watch out for", "Achte auf")],
                     rows: [
                         [l("Rotary encoder", "Drehgeber (Encoder)"), l("Ticks per revolution of a wheel or joint", "Ticks pro Umdrehung eines Rads oder Gelenks"), l("Wheel slip: ticks count, the robot does not move", "Radschlupf: Ticks zählen, der Roboter bewegt sich nicht")],
                         [l("Potentiometer", "Potentiometer"), l("An angle as a voltage (servos have one inside)", "Einen Winkel als Spannung (Servos haben eins eingebaut)"), l("Wear, noise", "Verschleiß, Rauschen")],
@@ -586,7 +597,7 @@ export const BEGINNER: CourseContent = {
                 ),
                 given: [
                     { label: l("Speed of sound", "Schallgeschwindigkeit"), value: "343 m/s" },
-                    { label: l("Encoder", "Encoder"), value: "360 ticks/rev" },
+                    { label: l("Encoder", "Encoder"), value: l("360 ticks/rev", "360 Ticks/Umdr.", "encoder ticks per wheel revolution, a short value in a table") },
                     { label: l("Wheel diameter", "Raddurchmesser"), value: "65 mm" },
                 ],
                 calculator: true,
@@ -629,7 +640,7 @@ export const BEGINNER: CourseContent = {
             blocks: [
                 {
                     type: "table",
-                    head: [l("Motor", "Motor"), l("Strength", "Stärke"), l("Typical use", "Typischer Einsatz")],
+                    head: [l("Motor", "Motor"), l("Strength", "Stärke", "what this motor is good at, table heading"), l("Typical use", "Typischer Einsatz")],
                     rows: [
                         [l("Brushed DC motor (with gearbox)", "Bürsten-Gleichstrommotor (mit Getriebe)"), l("Cheap, simple, speed via PWM", "Billig, einfach, Drehzahl über PWM"), l("Wheels of small robots", "Räder kleiner Roboter")],
                         [l("Hobby servo", "Modellbau-Servo"), l("Built-in position control, about 180°", "Eingebaute Lageregelung, etwa 180°"), l("Grippers, small arms, steering", "Greifer, kleine Arme, Lenkung")],
@@ -710,7 +721,7 @@ export const BEGINNER: CourseContent = {
                 { type: "formula", tex: l("runtime [h] ≈ capacity [Ah] · usable share / current [A]", "Laufzeit [h] ≈ Kapazität [Ah] · nutzbarer Anteil / Strom [A]"), note: l("A 2200 mAh pack at 1.1 A lasts about 2 hours in theory. Plan with 80 % usable capacity to spare the cells.", "Ein 2200-mAh-Pack hält bei 1,1 A theoretisch etwa 2 Stunden. Plane mit 80 % nutzbarer Kapazität, um die Zellen zu schonen.") },
                 {
                     type: "table",
-                    head: [l("Part", "Bauteil"), l("Does", "Macht"), l("Note", "Hinweis")],
+                    head: [l("Part", "Bauteil", "an electronic component, table heading"), l("Does", "Macht", "what the component does, table heading"), l("Note", "Hinweis", "a remark about the component, table heading")],
                     rows: [
                         [l("Linear regulator (e.g. AMS1117)", "Linearregler (z. B. AMS1117)"), l("Turns a higher into a lower, clean voltage", "Macht aus höherer eine niedrigere, saubere Spannung"), l("Burns the difference as heat: (Uin − Uout) · I", "Verheizt die Differenz: (Uin − Uout) · I")],
                         [l("Buck converter", "Abwärtswandler (Buck)"), l("Same job by switching", "Dieselbe Aufgabe durch Schalten"), l("About 90 % efficient, a little noisier", "Etwa 90 % Wirkungsgrad, etwas mehr Störungen")],
@@ -753,8 +764,8 @@ export const BEGINNER: CourseContent = {
                     "Dein Linienfolger hat zwei Antriebsmotoren, die beim Fahren je 0,8 A ziehen, dazu 0,4 A für Mikrocontroller, Sensoren und LEDs. Er läuft mit einem 2200-mAh-LiPo. Du willst 80 % der Kapazität nutzen.",
                 ),
                 given: [
-                    { label: l("Motors", "Motoren"), value: "2 × 0.8 A" },
-                    { label: l("Electronics", "Elektronik"), value: "0.4 A" },
+                    { label: l("Motors", "Motoren"), value: value("2 × 0.8 A", "2 × 0,8 A") },
+                    { label: l("Electronics", "Elektronik"), value: value("0.4 A", "0,4 A") },
                     { label: l("Battery", "Akku"), value: "2200 mAh, 80 %" },
                 ],
                 calculator: true,
@@ -793,7 +804,7 @@ export const BEGINNER: CourseContent = {
                 pairs: [
                     { id: "resistor", left: l("Resistor", "Widerstand"), right: l("Limits the current through an LED", "Begrenzt den Strom durch eine LED") },
                     { id: "flyback", left: l("Flyback diode", "Freilaufdiode"), right: l("Catches the spike when a motor is switched off", "Fängt die Spitze beim Abschalten eines Motors ab") },
-                    { id: "mosfet", left: l("MOSFET", "MOSFET"), right: l("Lets a 3.3 V pin switch amperes", "Lässt einen 3,3-V-Pin Ampere schalten") },
+                    { id: "mosfet", left: same("MOSFET"), right: l("Lets a 3.3 V pin switch amperes", "Lässt einen 3,3-V-Pin Ampere schalten") },
                     { id: "hbridge", left: l("H-bridge driver", "H-Brücken-Treiber"), right: l("Runs a DC motor in both directions", "Betreibt einen Gleichstrommotor in beide Richtungen") },
                     { id: "regulator", left: l("Buck converter", "Abwärtswandler"), right: l("Makes 5 V from the 12 V battery efficiently", "Macht effizient 5 V aus dem 12-V-Akku") },
                     { id: "encoder", left: l("Encoder", "Encoder"), right: l("Counts how far a wheel has turned", "Zählt, wie weit sich ein Rad gedreht hat") },
@@ -826,7 +837,7 @@ export const BEGINNER: CourseContent = {
                     choices: [
                         { text: l("3 V", "3 V"), correct: true },
                         { text: l("6 V", "6 V"), why: l("That is the voltage across R1.", "Das ist die Spannung an R1.") },
-                        { text: l("4.5 V", "4,5 V") },
+                        { text: value("4.5 V", "4,5 V") },
                         { text: l("1 V", "1 V") },
                     ],
                     explain: l("9 · 1 / (2 + 1) = 3 V. The output is across R2, the resistor to ground.", "9 · 1 / (2 + 1) = 3 V. Der Ausgang liegt über R2, dem Widerstand nach Masse."),
@@ -892,13 +903,13 @@ export const BEGINNER: CourseContent = {
         {
             id: "ex-ohm-current",
             prompt: l("12 V across 480 Ω. What current flows?", "12 V an 480 Ω. Welcher Strom fließt?"),
-            choices: [{ text: l("25 mA", "25 mA"), correct: true }, { text: l("40 mA", "40 mA") }, { text: l("2.5 A", "2,5 A") }, { text: l("5.76 A", "5,76 A") }],
-            explain: l("12 / 480 = 0.025 A = 25 mA.", "12 / 480 = 0,025 A = 25 mA."),
+            choices: [{ text: same("25 mA"), correct: true }, { text: same("40 mA") }, { text: value("2.5 A", "2,5 A") }, { text: value("5.76 A", "5,76 A") }],
+            explain: value("12 / 480 = 0.025 A = 25 mA.", "12 / 480 = 0,025 A = 25 mA."),
         },
         {
             id: "ex-power",
             prompt: l("A resistor carries 0.1 A at 10 V across it. How much power does it turn into heat?", "Ein Widerstand führt 0,1 A bei 10 V. Wie viel Leistung wird zu Wärme?"),
-            choices: [{ text: l("1 W", "1 W"), correct: true }, { text: l("0.01 W", "0,01 W") }, { text: l("100 W", "100 W") }],
+            choices: [{ text: l("1 W", "1 W"), correct: true }, { text: value("0.01 W", "0,01 W") }, { text: l("100 W", "100 W") }],
             explain: l("P = U · I = 10 · 0.1 = 1 W. A small 1/4 W resistor would burn up.", "P = U · I = 10 · 0,1 = 1 W. Ein kleiner 1/4-W-Widerstand würde verbrennen."),
         },
         {
@@ -910,16 +921,16 @@ export const BEGINNER: CourseContent = {
         {
             id: "ex-parallel",
             prompt: l("Two 10 kΩ resistors in parallel. Total resistance?", "Zwei 10-kΩ-Widerstände parallel. Gesamtwiderstand?"),
-            choices: [{ text: l("5 kΩ", "5 kΩ"), correct: true }, { text: l("20 kΩ", "20 kΩ") }, { text: l("10 kΩ", "10 kΩ") }],
+            choices: [{ text: same("5 kΩ"), correct: true }, { text: same("20 kΩ") }, { text: same("10 kΩ") }],
             explain: l("Two equal resistors in parallel give half the value.", "Zwei gleiche Widerstände parallel ergeben den halben Wert."),
         },
         {
             id: "ex-divider-design",
             prompt: l("You want half of the input voltage at a divider's output. Which pair works?", "Du willst am Ausgang eines Teilers die halbe Eingangsspannung. Welches Paar passt?"),
             choices: [
-                { text: l("R1 = R2 = 4.7 kΩ", "R1 = R2 = 4,7 kΩ"), correct: true },
-                { text: l("R1 = 1 kΩ, R2 = 2 kΩ", "R1 = 1 kΩ, R2 = 2 kΩ") },
-                { text: l("R1 = 2 kΩ, R2 = 1 kΩ", "R1 = 2 kΩ, R2 = 1 kΩ") },
+                { text: value("R1 = R2 = 4.7 kΩ", "R1 = R2 = 4,7 kΩ"), correct: true },
+                { text: same("R1 = 1 kΩ, R2 = 2 kΩ") },
+                { text: same("R1 = 2 kΩ, R2 = 1 kΩ") },
             ],
             explain: l("Equal resistors split the voltage in half.", "Gleiche Widerstände teilen die Spannung in der Mitte."),
         },
@@ -979,7 +990,7 @@ export const BEGINNER: CourseContent = {
             id: "ex-ultrasonic",
             prompt: l("An echo returns after 2 ms (sound: 343 m/s). How far away is the object?", "Ein Echo kommt nach 2 ms zurück (Schall: 343 m/s). Wie weit ist das Objekt weg?"),
             choices: [{ text: l("About 34 cm", "Etwa 34 cm"), correct: true }, { text: l("About 69 cm", "Etwa 69 cm"), why: l("That forgets the way back.", "Da fehlt der Rückweg.") }, { text: l("About 3.4 cm", "Etwa 3,4 cm") }],
-            explain: l("343 · 0.002 / 2 = 0.343 m.", "343 · 0,002 / 2 = 0,343 m."),
+            explain: value("343 · 0.002 / 2 = 0.343 m.", "343 · 0,002 / 2 = 0,343 m."),
         },
         {
             id: "ex-stepper",
@@ -990,19 +1001,19 @@ export const BEGINNER: CourseContent = {
         {
             id: "ex-lipo",
             prompt: l("A \"3S\" LiPo pack is fully charged. Which voltage do you measure?", "Ein \"3S\"-LiPo-Pack ist voll geladen. Welche Spannung misst du?"),
-            choices: [{ text: l("12.6 V", "12,6 V"), correct: true }, { text: l("11.1 V", "11,1 V"), why: l("That is the nominal voltage.", "Das ist die Nennspannung.") }, { text: l("9 V", "9 V") }],
+            choices: [{ text: value("12.6 V", "12,6 V"), correct: true }, { text: value("11.1 V", "11,1 V"), why: l("That is the nominal voltage.", "Das ist die Nennspannung.") }, { text: l("9 V", "9 V") }],
             explain: l("Three cells at 4.2 V each.", "Drei Zellen zu je 4,2 V."),
         },
         {
             id: "ex-runtime",
             prompt: l("A 5000 mAh battery, 2.5 A load, all of the capacity used. Runtime?", "Akku mit 5000 mAh, 2,5 A Last, ganze Kapazität genutzt. Laufzeit?"),
             choices: [{ text: l("2 hours", "2 Stunden"), correct: true }, { text: l("12.5 hours", "12,5 Stunden") }, { text: l("0.5 hours", "0,5 Stunden") }],
-            explain: l("5 Ah / 2.5 A = 2 h.", "5 Ah / 2,5 A = 2 h."),
+            explain: value("5 Ah / 2.5 A = 2 h.", "5 Ah / 2,5 A = 2 h."),
         },
         {
             id: "ex-linear-reg",
             prompt: l("A linear regulator makes 5 V from 12 V at 0.5 A. How much heat does it produce?", "Ein Linearregler macht aus 12 V 5 V bei 0,5 A. Wie viel Wärme entsteht?"),
-            choices: [{ text: l("3.5 W", "3,5 W"), correct: true }, { text: l("2.5 W", "2,5 W") }, { text: l("6 W", "6 W") }],
+            choices: [{ text: value("3.5 W", "3,5 W"), correct: true }, { text: value("2.5 W", "2,5 W") }, { text: l("6 W", "6 W") }],
             explain: l("(12 − 5) · 0.5 = 3.5 W: a buck converter would waste far less.", "(12 − 5) · 0,5 = 3,5 W: Ein Abwärtswandler würde viel weniger verschwenden."),
         },
         {

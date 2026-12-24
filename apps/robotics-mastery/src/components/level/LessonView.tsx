@@ -1,19 +1,23 @@
 "use client";
 
+import { textIn } from "@mastery/i18n/text";
 import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { Demo } from "~/components/demos/Demos";
 import { RichText } from "~/components/RichText";
-import type { Block, LessonLevel } from "~/content/types";
+import type { Block, LessonLevel, Localized } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
+import { isolateWords } from "~/lib/bidi";
+import { codeParts, codeText } from "~/lib/code";
 
-function CodeBlock({ code, label }: { code: string; label?: string }) {
-    const { t } = useI18n();
+function CodeBlock({ code, label, comments = [] }: { code: string; label: string; comments?: readonly Localized[] }) {
+    const { t, language } = useI18n();
     const [copied, setCopied] = useState(false);
+    const parts = codeParts(code, comments, language);
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(code);
+            await navigator.clipboard.writeText(codeText(parts));
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
         } catch {
@@ -23,7 +27,7 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
     return (
         <figure className="gm-inset overflow-hidden">
             <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 py-0.5 ps-3 pe-1.5">
-                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label ?? "code"}</span>
+                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label}</span>
                 <button
                     type="button"
                     onClick={copy}
@@ -37,7 +41,15 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
                 </button>
             </figcaption>
             <pre className="gm-scroll overflow-x-auto p-3.5 font-[family-name:var(--font-code)] text-[0.82rem] leading-relaxed">
-                <code>{code}</code>
+                <code>
+                    {parts.map((part, index) =>
+                        part.comment ? (
+                            <bdi key={index}>{part.text}</bdi>
+                        ) : (
+                            <Fragment key={index}>{part.text}</Fragment>
+                        ),
+                    )}
+                </code>
             </pre>
         </figure>
     );
@@ -98,6 +110,47 @@ function Formula({ tex, note }: { tex: string; note?: string }) {
     );
 }
 
+/**
+ * A control loop as a chain of its parts. The line under it leads from the last part back to the
+ * comparison "(−)"; it is a border, so it fits words of any length and script.
+ */
+function Loop({ chain, note }: { chain: readonly string[]; note?: string }) {
+    const [first, ...others] = chain;
+    return (
+        <figure className="bg-gm-deep border-gm-grape-edge grid gap-1.5 rounded-[0.9rem] border-2 px-4 py-3.5 text-center">
+            <div
+                dir="ltr"
+                tabIndex={0}
+                className="gm-scroll text-gm-cyan focus-visible:outline-gm-cyan mx-auto max-w-full overflow-x-auto rounded-sm py-1 font-[family-name:var(--font-code)] text-[clamp(0.8rem,2.9vw,1.15rem)] leading-snug font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2">
+                <div className="flex w-max">
+                    <span className="pe-[1ch]">
+                        <bdi>{first}</bdi> →
+                    </span>
+                    <span>
+                        <span>(−)</span>
+                        {others.map((part, index) => (
+                            <Fragment key={index}>
+                                {" → "}
+                                <bdi>{part}</bdi>
+                            </Fragment>
+                        ))}
+                        <span
+                            className="border-gm-cyan relative ms-[1.5ch] me-[1ch] mt-1.5 block h-[0.8em] border-x-2 border-b-2"
+                            aria-hidden="true">
+                            <span className="absolute start-0 -top-1.5 h-0 w-0 -translate-x-[calc(50%+1px)] border-x-[5px] border-b-[7px] border-x-transparent border-b-current" />
+                        </span>
+                    </span>
+                </div>
+            </div>
+            {note && (
+                <figcaption className="text-gm-ink-soft text-sm leading-relaxed">
+                    <RichText text={note} />
+                </figcaption>
+            )}
+        </figure>
+    );
+}
+
 const CALLOUT = {
     tip: { icon: Lightbulb, border: "border-gm-lime-edge", text: "text-gm-lime" },
     warn: { icon: AlertTriangle, border: "border-gm-coral-edge", text: "text-gm-coral" },
@@ -105,7 +158,7 @@ const CALLOUT = {
 } as const;
 
 function BlockView({ block }: { block: Block }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     switch (block.type) {
         case "h":
             return (
@@ -133,11 +186,18 @@ function BlockView({ block }: { block: Block }) {
             );
         }
         case "code":
-            return <CodeBlock code={block.code} label={block.label} />;
+            return <CodeBlock code={block.code} label={block.label} comments={block.comments} />;
         case "formula":
             return (
                 <Formula
-                    tex={typeof block.tex === "string" ? block.tex : pick(block.tex)}
+                    tex={isolateWords(textIn(block.tex, language))}
+                    note={block.note ? pick(block.note) : undefined}
+                />
+            );
+        case "loop":
+            return (
+                <Loop
+                    chain={block.chain.map(part => textIn(part, language))}
                     note={block.note ? pick(block.note) : undefined}
                 />
             );
@@ -201,7 +261,7 @@ function BlockView({ block }: { block: Block }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-start gap-2 rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    {item.label}
+                                    <bdi>{textIn(item.label, language)}</bdi>
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
                                 {item.note && <span className="text-gm-ink-dim block text-sm">{pick(item.note)}</span>}

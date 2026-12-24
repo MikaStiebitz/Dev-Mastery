@@ -1,8 +1,8 @@
-import { L } from "@mastery/i18n/text";
-import type { CheatGroup } from "@mastery/app/cheatsheet";
+import { L, same } from "@mastery/i18n/text";
+import type { FormulaGroup } from "~/lib/cheatsheet";
 
 /** The robotics formula sheet: electronics, maths and frames, kinematics, control. Every example is worked. */
-export const CHEAT_GROUPS: readonly CheatGroup[] = [
+export const CHEAT_GROUPS: readonly FormulaGroup[] = [
     {
         id: "electronics",
         title: L("Electronics", "Elektronik"),
@@ -41,7 +41,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "led-resistor",
                 name: L("LED series resistor", "LED-Vorwiderstand"),
                 summary: L("The resistor takes the voltage the LED does not, and sets the current.", "Der Widerstand nimmt die Spannung, die die LED nicht braucht, und legt den Strom fest."),
-                syntax: "R = (Usupply − Uf) / I",
+                syntax: L("R = (Usupply − Uf) / I", "R = (U_Versorgung − Uf) / I"),
                 parts: [["Uf", L("Forward voltage: about 2 V red, 3 V blue/white", "Flussspannung: etwa 2 V rot, 3 V blau/weiß")]],
                 examples: [["(5 V − 2 V) / 15 mA = 200 Ω → 220 Ω (E12)", L("Round up to the next standard value", "Auf den nächsten Normwert aufrunden")]],
             },
@@ -49,7 +49,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "pwm",
                 name: "PWM",
                 summary: L("Switching fast between on and off gives an average voltage.", "Schnelles Schalten zwischen an und aus ergibt eine mittlere Spannung."),
-                syntax: "U_avg = duty · U_supply      duty = t_on / T",
+                syntax: L("U_avg = duty · U_supply      duty = t_on / T", "U_avg = Tastgrad · U_Versorgung      Tastgrad = t_on / T"),
                 examples: [
                     ["0.6 · 12 V = 7.2 V", L("60 % duty on a 12 V motor", "60 % Tastgrad an einem 12-V-Motor")],
                     ["analogWrite(pin, 153)  // 153/255 = 60 %", L("Arduino: duty from 0 to 255", "Arduino: Tastgrad von 0 bis 255")],
@@ -59,7 +59,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "adc",
                 name: L("ADC reading", "ADC-Messwert"),
                 summary: L("An n-bit converter splits the reference voltage into 2ⁿ steps.", "Ein n-Bit-Wandler teilt die Referenzspannung in 2ⁿ Stufen."),
-                syntax: "raw = ⌊U / Uref · 2ⁿ⌋      U ≈ raw · Uref / 2ⁿ      step = Uref / 2ⁿ",
+                syntax: L("raw = ⌊U / Uref · 2ⁿ⌋      U ≈ raw · Uref / 2ⁿ      step = Uref / 2ⁿ", "Rohwert = ⌊U / Uref · 2ⁿ⌋      U ≈ Rohwert · Uref / 2ⁿ      Stufe = Uref / 2ⁿ"),
                 examples: [["512 · 3.3 V / 1024 = 1.65 V", L("10-bit ADC at 3.3 V, mid-scale", "10-Bit-ADC bei 3,3 V, Mitte")]],
             },
             {
@@ -67,19 +67,19 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("H-bridge states", "H-Brücken-Zustände"),
                 summary: L("Four switches drive a DC motor both ways. Never close both switches of one side.", "Vier Schalter treiben einen Gleichstrommotor in beide Richtungen. Nie beide Schalter einer Seite schließen."),
                 parts: [
-                    ["S1 + S4", L("Forward", "Vorwärts")],
-                    ["S3 + S2", L("Reverse", "Rückwärts")],
+                    ["S1 + S4", L("Forward", "Vorwärts", "direction in which the motor turns")],
+                    ["S3 + S2", L("Reverse", "Rückwärts", "direction in which the motor turns")],
                     ["S2 + S4", L("Brake: both low switches, motor terminals shorted", "Bremsen: beide unteren Schalter, Motoranschlüsse kurzgeschlossen")],
-                    ["all open", L("Coast: the motor spins down freely", "Auslaufen: Motor dreht frei aus")],
+                    [L("all open", "alle offen", "all four switches of the H-bridge are open"), L("Coast: the motor spins down freely", "Auslaufen: Motor dreht frei aus")],
                     ["S1 + S2, S3 + S4", L("Shoot-through: short circuit!", "Shoot-through: Kurzschluss!")],
                 ],
-                examples: [["IN1 = HIGH, IN2 = LOW → forward", L("Typical driver inputs (L298N, DRV8833)", "Typische Treibereingänge (L298N, DRV8833)")]],
+                examples: [[L("IN1 = HIGH, IN2 = LOW → forward", "IN1 = HIGH, IN2 = LOW → vorwärts"), L("Typical driver inputs (L298N, DRV8833)", "Typische Treibereingänge (L298N, DRV8833)")]],
             },
             {
                 id: "battery",
                 name: L("Battery runtime", "Akkulaufzeit"),
                 summary: L("Capacity divided by current, with a safety margin.", "Kapazität geteilt durch Strom, mit Sicherheitsreserve."),
-                syntax: "t = C / I · usable share      E = U · C",
+                syntax: L("t = C / I · usable share      E = U · C", "t = C / I · nutzbarer Anteil      E = U · C"),
                 examples: [["2.2 Ah / 2 A · 0.8 = 0.88 h = 52.8 min", L("Use only 80 % of a LiPo", "Nur 80 % eines LiPo nutzen")]],
             },
         ],
@@ -114,8 +114,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("Homogeneous transform", "Homogene Transformation"),
                 summary: L("Rotation plus translation in one 3×3 matrix; chain frames by multiplying.", "Drehung plus Verschiebung in einer 3×3-Matrix; Frames durch Multiplizieren verketten."),
                 syntax: "T = [[R, t], [0, 1]]      p_W = T_WB · p_B      T_WC = T_WB · T_BC",
-                parts: [["T⁻¹", L("[[Rᵀ, −Rᵀ·t], [0, 1]]", "[[Rᵀ, −Rᵀ·t], [0, 1]]")]],
-                examples: [["pose (2, 1, 90°) · (1.5, 0) = (2, 2.5)", L("Robot frame to world", "Roboter-Frame in die Welt")]],
+                parts: [["T⁻¹", same("[[Rᵀ, −Rᵀ·t], [0, 1]]")]],
+                examples: [[L("pose (2, 1, 90°) · (1.5, 0) = (2, 2.5)", "Pose (2, 1, 90°) · (1.5, 0) = (2, 2.5)"), L("Robot frame to world", "Roboter-Frame in die Welt")]],
             },
             {
                 id: "rotations-3d",
@@ -153,15 +153,15 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "ik-wrist",
                 name: L("Wrist decoupling", "Handgelenk-Entkopplung"),
                 summary: L("For a required tool angle φ: solve for the wrist, then the last joint.", "Für einen vorgegebenen Werkzeugwinkel φ: erst das Handgelenk lösen, dann das letzte Gelenk."),
-                syntax: "wrist = target − L3·(cos φ, sin φ)      θ3 = φ − θ1 − θ2",
-                examples: [["(2.2, 1.0), φ = −30°, L3 = 0.6 → wrist (1.680, 1.300)", L("Then two-link IK for the wrist", "Dann Zweigelenk-IK fürs Handgelenk")]],
+                syntax: L("wrist = target − L3·(cos φ, sin φ)      θ3 = φ − θ1 − θ2", "Handgelenk = Ziel − L3·(cos φ, sin φ)      θ3 = φ − θ1 − θ2"),
+                examples: [[L("(2.2, 1.0), φ = −30°, L3 = 0.6 → wrist (1.680, 1.300)", "(2.2, 1.0), φ = −30°, L3 = 0.6 → Handgelenk (1.680, 1.300)"), L("Then two-link IK for the wrist", "Dann Zweigelenk-IK fürs Handgelenk")]],
             },
             {
                 id: "workspace",
                 name: L("Workspace", "Arbeitsraum"),
                 summary: L("A two-link arm reaches a ring.", "Ein Zweigelenkarm erreicht einen Ring."),
                 syntax: "|L1 − L2| ≤ √(x² + y²) ≤ L1 + L2",
-                examples: [["L = (3, 1) → from 2 to 4", L("A ring with a hole", "Ein Ring mit Loch")]],
+                examples: [[L("L = (3, 1) → from 2 to 4", "L = (3, 1) → von 2 bis 4"), L("A ring with a hole", "Ein Ring mit Loch")]],
             },
             {
                 id: "jacobian",
@@ -183,7 +183,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("Odometry", "Odometrie"),
                 summary: L("Integrate v and ω to track the pose. Drifts over time.", "v und ω integrieren, um die Pose zu verfolgen. Driftet mit der Zeit."),
                 syntax: "x += v·cos θ·Δt   y += v·sin θ·Δt   θ += ω·Δt",
-                examples: [["v = 0.2 m/s for 5 s → 1 m", L("Straight ahead", "Geradeaus")]],
+                examples: [[L("v = 0.2 m/s for 5 s → 1 m", "v = 0.2 m/s für 5 s → 1 m"), L("Straight ahead", "Geradeaus")]],
             },
         ],
     },
@@ -195,19 +195,19 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 id: "pid",
                 name: "PID",
                 summary: L("P drives, I removes the remaining error, D damps.", "P treibt, I beseitigt den Restfehler, D dämpft."),
-                syntax: "u = Kp·e + Ki·∫e dt + Kd·de/dt      e = setpoint − measurement",
+                syntax: L("u = Kp·e + Ki·∫e dt + Kd·de/dt      e = setpoint − measurement", "u = Kp·e + Ki·∫e dt + Kd·de/dt      e = Sollwert − Messwert"),
                 parts: [
                     ["Kp ↑", L("Faster, more overshoot", "Schneller, mehr Überschwingen")],
                     ["Ki ↑", L("No steady-state error, risk of windup", "Keine bleibende Abweichung, Gefahr von Windup")],
                     ["Kd ↑", L("Less overshoot, more noise", "Weniger Überschwingen, mehr Rauschen")],
                 ],
-                examples: [["P only under load F: e = F / Kp", L("Why a P controller sags", "Warum ein P-Regler durchhängt")]],
+                examples: [[L("P only under load F: e = F / Kp", "Nur P unter Last F: e = F / Kp"), L("Why a P controller sags", "Warum ein P-Regler durchhängt")]],
             },
             {
                 id: "pid-discrete",
                 name: L("Discrete PID", "Diskreter PID"),
                 summary: L("Sum for the integral, difference for the derivative, at a fixed Δt.", "Summe fürs Integral, Differenz für die Ableitung, bei festem Δt."),
-                syntax: "integral += e·Δt   (not while saturated)\nderiv = −(pos − lastPos) / Δt",
+                syntax: L("integral += e·Δt   (not while saturated)\nderiv = −(pos − lastPos) / Δt", "integral += e·Δt   (nicht in der Sättigung)\nderiv = −(pos − lastPos) / Δt"),
                 examples: [["u = constrain(kp*e + ki*integral + kd*deriv, -MAX, MAX)", L("Clamp to the motor's limit", "Auf das Motorlimit begrenzen")]],
             },
             {
@@ -215,12 +215,12 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("Step-response measures", "Kennwerte der Sprungantwort"),
                 summary: L("How a controller is judged.", "Woran man einen Regler misst."),
                 parts: [
-                    ["rise", L("Time to 90 % of the setpoint", "Zeit bis 90 % des Sollwerts")],
-                    ["overshoot", L("Peak above the setpoint, in %", "Spitze über dem Sollwert, in %")],
-                    ["settling", L("Time until it stays within ±5 %", "Zeit, bis es innerhalb ±5 % bleibt")],
-                    ["steady-state error", L("What is left at the end", "Was am Ende übrig bleibt")],
+                    [L("rise", "Anstieg", "rise time of a step response"), L("Time to 90 % of the setpoint", "Zeit bis 90 % des Sollwerts")],
+                    [L("overshoot", "Überschwingen"), L("Peak above the setpoint, in %", "Spitze über dem Sollwert, in %")],
+                    [L("settling", "Einschwingen", "settling time of a step response"), L("Time until it stays within ±5 %", "Zeit, bis es innerhalb ±5 % bleibt")],
+                    [L("steady-state error", "bleibende Abweichung"), L("What is left at the end", "Was am Ende übrig bleibt")],
                 ],
-                examples: [["peak 1.06 at setpoint 1 → 6 % overshoot", L("Overshoot in per cent", "Überschwingen in Prozent")]],
+                examples: [[L("peak 1.06 at setpoint 1 → 6 % overshoot", "Spitze 1.06 bei Sollwert 1 → 6 % Überschwingen"), L("Overshoot in per cent", "Überschwingen in Prozent")]],
             },
             {
                 id: "trapezoid",
@@ -241,20 +241,20 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("Torque and gears", "Drehmoment und Getriebe"),
                 summary: L("Gravity torque on a horizontal arm, and what a gearbox does to it.", "Schwerkraftmoment am waagerechten Arm, und was ein Getriebe daraus macht."),
                 syntax: "τ = Σ m·g·r      τ_out = τ_motor·N·η      ω_out = ω_motor / N",
-                examples: [["0.5 kg at 0.4 m: 0.5 · 9.81 · 0.4 = 1.96 N·m", L("Payload at the tip", "Nutzlast an der Spitze")]],
+                examples: [[L("0.5 kg at 0.4 m: 0.5 · 9.81 · 0.4 = 1.96 N·m", "0.5 kg bei 0.4 m: 0.5 · 9.81 · 0.4 = 1.96 N·m"), L("Payload at the tip", "Nutzlast an der Spitze")]],
             },
             {
                 id: "complementary",
                 name: L("Complementary filter", "Komplementärfilter"),
                 summary: L("Fuse gyro (smooth, drifts) and accelerometer (noisy, no drift).", "Gyro (glatt, driftet) und Beschleunigungssensor (verrauscht, ohne Drift) fusionieren."),
-                syntax: "angle = α·(angle + gyro·Δt) + (1 − α)·accel      τ = α·Δt / (1 − α)",
+                syntax: L("angle = α·(angle + gyro·Δt) + (1 − α)·accel      τ = α·Δt / (1 − α)", "Winkel = α·(Winkel + Gyro·Δt) + (1 − α)·Accel      τ = α·Δt / (1 − α)"),
                 examples: [["α = 0.95, Δt = 10 ms → τ ≈ 0.19 s", L("Trust the gyro for about a fifth of a second", "Dem Gyro etwa eine Fünftelsekunde vertrauen")]],
             },
             {
                 id: "astar",
                 name: "A*",
                 summary: L("Grid path planning: expand the cell with the lowest g + h.", "Pfadplanung im Gitter: die Zelle mit dem kleinsten g + h erweitern."),
-                syntax: "f = g + h      h = straight-line distance (never overestimates)",
+                syntax: L("f = g + h      h = straight-line distance (never overestimates)", "f = g + h      h = Luftlinie (überschätzt nie)"),
                 examples: [["heapq.heappush(open, (g + 1 + h(nxt), g + 1, nxt))", L("Python: the priority queue step", "Python: der Schritt mit der Prioritätswarteschlange")]],
             },
         ],

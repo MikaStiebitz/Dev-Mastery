@@ -2,9 +2,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, textIn } from "@mastery/i18n/text";
 import { SHARE_UI_KEYS } from "@mastery/ui/share/adapter";
 import { SHARE_COLOR_TOKENS, hexToRgb, oklchToRgb, readOklchToken } from "@mastery/ui/share/palette";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { roboticsApp } from "~/app.config";
 import { drawExam, scoreExam } from "~/components/exam/ExamPage";
@@ -13,6 +15,7 @@ import { niceTicks } from "~/components/widgets/Chart";
 import { ALL_LEVELS, COURSES, EXAM_PASS_PERCENT, EXAM_QUESTIONS } from "~/content";
 import { evaluate, formatNumber } from "~/lib/calc";
 import { driveResult, readNumber, shuffled } from "~/lib/exercises";
+import { LANGUAGES } from "~/lib/languages";
 import {
     DEFAULT_IMU,
     bridgeState,
@@ -21,6 +24,7 @@ import {
     E12_VALUES,
     elbowOf,
     filterMetrics,
+    formatOhms,
     forwardKinematics,
     imuSignals,
     inverseKinematics2,
@@ -33,11 +37,14 @@ import {
 import { buildCertificateCard, buildProgressCard } from "~/lib/share/buildCards";
 import { heroOf, shareText } from "~/lib/share/kinds";
 import { SHARE_COLORS } from "~/lib/share/palette";
+import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
 import { en } from "~/translations/en";
 
 const css = readFileSync(path.resolve(__dirname, "../styles/theme.css"), "utf8");
 const NOW = "2026-12-07T10:00:00.000Z";
+
+beforeAll(() => loadCatalogs(catalogs));
 
 describe("the app config", () => {
     it("is built from the content: same courses, same level ids in the same order", () => {
@@ -52,11 +59,16 @@ describe("the app config", () => {
         }
     });
 
-    it("has a placement question and achievements in both languages", () => {
+    it("has a placement question and achievements in every language, no two with the same name", () => {
         expect(roboticsApp.placement?.questions.length).toBeGreaterThanOrEqual(3);
-        for (const achievement of roboticsApp.achievements ?? []) {
-            expect(achievement.title.de.length, achievement.id).toBeGreaterThan(0);
-            expect(achievement.description.de.length, achievement.id).toBeGreaterThan(0);
+        const achievements = roboticsApp.achievements ?? [];
+        for (const { code } of LANGUAGES) {
+            const titles = achievements.map(achievement => localize(achievement.title, code).trim());
+            expect(new Set(titles).size, code).toBe(achievements.length);
+            for (const achievement of achievements) {
+                expect(localize(achievement.title, code).trim(), achievement.id).not.toBe("");
+                expect(localize(achievement.description, code).trim(), achievement.id).not.toBe("");
+            }
         }
     });
 });
@@ -231,8 +243,36 @@ describe("the calculator", () => {
     });
 
     it("formats numbers per language", () => {
-        expect(formatNumber(1.5, "de")).toBe("1,5");
-        expect(formatNumber(1.5, "en")).toBe("1.5");
+        for (const language of ["de", "es", "pt-BR", "tr"]) {
+            expect(formatNumber(1.5, language)).toBe("1,5");
+            expect(formatOhms(4700, language)).toBe("4,7 kΩ");
+        }
+        // Values and formulas keep 0-9 and the point in Persian and Hindi lessons.
+        for (const language of ["en", "fa", "hi"]) {
+            expect(formatNumber(1.5, language)).toBe("1.5");
+            expect(formatOhms(4700, language)).toBe("4.7 kΩ");
+        }
+    });
+
+    it("reads what it shows, in every language", () => {
+        for (const { code } of LANGUAGES) {
+            for (const number of [0.0227, -12.5, 1234.5, 6000]) {
+                expect(value(formatNumber(number, code)), `${number} in ${code}`).toBe(number);
+                expect(readNumber(formatNumber(number, code), false), `${number} in ${code}`).toEqual({
+                    ok: true,
+                    value: number,
+                });
+            }
+        }
+    });
+
+    it("reads Persian and Hindi digits, separators and copied text", () => {
+        expect(value("۵ / ۲۲۰")).toBeCloseTo(5 / 220, 12);
+        expect(value("२.५ · cos(४०)")).toBeCloseTo(value("2.5 · cos(40)"), 12);
+        expect(value("atan2(۴؛ −۳)")).toBeCloseTo(126.8699, 4);
+        expect(value("atan2(۴، −۳)")).toBeCloseTo(126.8699, 4);
+        // A value copied from a Persian page brings the invisible marks around it along.
+        expect(value("\u2066(0.4 − 0.2) / 0.4\u2069")).toBeCloseTo(0.5, 12);
     });
 
     it("answer fields take plain numbers, or expressions when allowed", () => {
@@ -245,6 +285,19 @@ describe("the calculator", () => {
         expect(readNumber("1e-3", false)).toEqual({ ok: true, value: 0.001 });
         expect(readNumber("abc", false)).toEqual({ ok: false, reason: "invalid" });
         expect(readNumber("1e400", false)).toEqual({ ok: false, reason: "invalid" });
+    });
+
+    it("answer fields take the digits, decimal signs and minus signs of every keyboard", () => {
+        for (const expressions of [false, true]) {
+            const read = (text: string) => readNumber(text, expressions, "deg", "mA");
+            for (const text of ["12.5", "12,5", "۱۲٫۵", "۱۲.۵", "۱۲,۵", "١٢٫٥", "१२.५", "१२,५", "۱۲٫۵ mA", "१२.५ mA"])
+                expect(read(text), text).toEqual({ ok: true, value: 12.5 });
+            for (const text of ["-2.5", "−2,5", "–2,5", "−۲٫۵", "–२.५"])
+                expect(read(text), text).toEqual({ ok: true, value: -2.5 });
+        }
+        expect(readNumber("۶٬۰۰۰", false, "deg", "rpm")).toEqual({ ok: true, value: 6000 });
+        // "،" separates, it is no decimal sign: unreadable is fairer than a wrong number.
+        expect(readNumber("۳،۵", false)).toEqual({ ok: false, reason: "invalid" });
     });
 
     it("answer fields take the unit along, also with another prefix", () => {
@@ -271,6 +324,38 @@ describe("the calculator", () => {
         expect(read("1 MΩ", "Ω")).toBe(1e6);
         expect(read("5/0,02 V", "V", true)).toBeCloseTo(250, 9);
         expect(read("2pi", "m", true)).toBeCloseTo(2 * Math.PI, 12);
+    });
+
+    it("answer fields take the units as each language writes them", () => {
+        const cases: [string, string, number][] = [
+            ["93,75 rpm", "rpm", 93.75],
+            ["93,75 dev/dk", "rpm", 93.75],
+            ["۹۳٫۷۵ دور بر دقیقه", "rpm", 93.75],
+            ["45 grados", "°", 45],
+            ["45 graus", "°", 45],
+            ["45 derece", "°", 45],
+            ["۴۵ درجه", "°", 45],
+            ["४५ डिग्री", "°", 45],
+            ["4,7 kohmios", "Ω", 4700],
+            ["4700 ohms", "Ω", 4700],
+            ["۴٫۷ کیلو اهم", "Ω", 4700],
+            ["۴k۷", "Ω", 4700],
+            ["4,7 kΩ", "Ω", 4700],
+            ["۵۰ میلی‌آمپر", "mA", 50],
+            ["۰٫۰۵ آمپر", "mA", 50],
+            ["५० mA", "mA", 50],
+            ["3 वोल्ट", "V", 3],
+            ["2,5 sn", "s", 2.5],
+            ["2 dk", "s", 120],
+            ["۲ ثانیه", "s", 2],
+            ["0,23 m/sn", "m/s", 0.23],
+        ];
+        for (const [text, unit, expected] of cases) {
+            const result = readNumber(text, false, "deg", unit);
+            expect(result, text).toMatchObject({ ok: true });
+            if (result.ok) expect(result.value, text).toBeCloseTo(expected, 9);
+        }
+        expect(readNumber("۵۰ ولت", false, "deg", "mA")).toEqual({ ok: false, reason: "unit" });
     });
 
     it("answer fields name a unit of the wrong kind instead of grading it", () => {
@@ -304,7 +389,8 @@ describe("the lesson formulas and chart axes", () => {
                 if (level.kind !== "lesson") continue;
                 for (const block of level.blocks) {
                     if (block.type !== "formula") continue;
-                    for (const tex of typeof block.tex === "string" ? [block.tex] : [block.tex.en, block.tex.de]) {
+                    for (const { code } of LANGUAGES) {
+                        const tex = textIn(block.tex, code);
                         for (const part of formulaParts(tex)) {
                             if (part.aligned) continue;
                             // A wrapped line never needs its run of spaces: each chunk is a formula of its own.

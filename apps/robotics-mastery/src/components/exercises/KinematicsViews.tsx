@@ -33,7 +33,7 @@ export function fitView(points: readonly (readonly [number, number])[], margin =
 export function MatrixView({ rows, label }: { rows: number[][]; label: string }) {
     const { language } = useI18n();
     return (
-        <figure className="flex items-center gap-3">
+        <figure dir="ltr" className="flex items-center gap-3 rtl:justify-end">
             <figcaption className="text-gm-ink-soft font-[family-name:var(--font-code)] text-sm font-bold">
                 {label} =
             </figcaption>
@@ -486,8 +486,11 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
                             const unreadable = row[key].trim() !== "" && !p[key].ok;
                             return (
                                 <label className="flex min-w-0 flex-col justify-end gap-1">
-                                    <span className="text-gm-ink-dim text-xs leading-tight font-bold">{label}</span>
+                                    <span className="text-gm-ink-dim text-xs leading-tight font-bold break-words">
+                                        {label}
+                                    </span>
                                     <input
+                                        dir="ltr"
                                         aria-label={`${label} ${i + 1}`}
                                         value={row[key]}
                                         onChange={event =>
@@ -537,7 +540,7 @@ export function DriveView({ exercise, onSolved }: { exercise: DriveExercise; onS
                                     {field("right", t("drive.right"))}
                                     {field("time", t("drive.time"))}
                                 </div>
-                                <p className="text-gm-ink-soft font-[family-name:var(--font-code)] text-xs tabular-nums">
+                                <p className="text-gm-ink-soft font-[family-name:var(--font-code)] text-xs tabular-nums rtl:text-right">
                                     {v === null || w === null
                                         ? "v = – · ω = –"
                                         : `v = ${fmt(v)} m/s · ω = ${fmt(w)} °/s`}

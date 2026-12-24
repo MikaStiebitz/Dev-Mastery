@@ -57,7 +57,7 @@ export function CourseMap() {
                         <ProCourseNote freeLevels={roboticsApp.proFreeLevels(course.id)} className="mt-2" />
 
                         <div className="mt-4">
-                            <div className="text-gm-ink-dim flex items-center justify-between text-xs font-semibold tabular-nums">
+                            <div className="text-gm-ink-dim flex flex-wrap items-center justify-between gap-x-3 text-xs font-semibold tabular-nums">
                                 <span>{t("course.progress", { done: hydrated ? sum.done : 0, total: sum.total })}</span>
                                 <span>{t("course.stars", { stars: hydrated ? sum.stars : 0, max: sum.maxStars })}</span>
                             </div>
@@ -99,7 +99,7 @@ export function CourseMap() {
                                                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                                             )}
                                         </span>
-                                        <span className="min-w-0 flex-1">
+                                        <span className="min-w-0 flex-1 break-words">
                                             <span className="text-gm-ink block text-sm leading-snug font-semibold">
                                                 {pick(level.title)}
                                             </span>

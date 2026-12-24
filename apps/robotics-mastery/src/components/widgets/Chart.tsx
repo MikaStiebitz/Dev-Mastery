@@ -159,7 +159,9 @@ export function Chart({
                                     x={width - pad.right - 4}
                                     y={sy(guide.y) - 5}
                                     textAnchor="end"
-                                    className="fill-gm-ink-soft text-[11px]">
+                                    // A label that would run out of the plot gets smaller instead.
+                                    style={{ fontSize: Math.min(11, innerW / (guide.label.length * 0.6)) }}
+                                    className="fill-gm-ink-soft">
                                     {guide.label}
                                 </text>
                             )}

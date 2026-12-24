@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { RichText } from "~/components/RichText";
 import { FilterChart, GAIN_RANGES, PidCharts, pidReadout } from "~/components/exercises/ControlViews";
-import { BridgeToggles, PwmChart, ResistorSlider, useBridgeNames } from "~/components/exercises/ElectronicsViews";
+import { BridgeToggles, PwmChart, ResistorSlider } from "~/components/exercises/ElectronicsViews";
 import { armView, MatrixView } from "~/components/exercises/KinematicsViews";
 import { BridgeSchematic, DividerSchematic, LedSchematic } from "~/components/widgets/Circuits";
 import { Readout, Slider } from "~/components/widgets/Controls";
@@ -128,13 +128,12 @@ function PwmDemo() {
 
 function BridgeDemo() {
     const { t } = useI18n();
-    const names = useBridgeNames();
     const [bridge, setBridge] = useState<Bridge>({ hl: false, ll: false, hr: false, lr: false });
     const state = bridgeState(bridge);
     const toggle = (key: keyof Bridge) => setBridge(current => ({ ...current, [key]: !current[key] }));
     return (
         <div className="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
-            <BridgeSchematic bridge={bridge} state={state} onToggle={toggle} label={t("bridge.label")} names={names} />
+            <BridgeSchematic bridge={bridge} state={state} onToggle={toggle} label={t("bridge.label")} />
             <div className="grid gap-3">
                 <BridgeToggles bridge={bridge} onToggle={toggle} />
                 <p className={`rounded-[0.8rem] border-2 px-3 py-2 text-sm font-bold ${state === "short" ? "border-gm-coral-edge text-gm-coral" : "border-gm-line text-gm-ink"}`} aria-live="polite">
@@ -156,7 +155,7 @@ function AdcDemo() {
         <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
             <div className="grid gap-4">
                 <Slider label={t("demo.inputVoltage")} value={volts} min={0} max={3.3} step={0.01} onChange={setVolts} format={v => `${fmt(v)} V`} language={language} />
-                <Slider label={t("demo.bits")} value={bits} min={4} max={16} step={1} onChange={setBits} format={v => `${v} bit`} language={language} />
+                <Slider label={t("demo.bits")} value={bits} min={4} max={16} step={1} onChange={setBits} format={v => t("demo.bitValue", { bits: String(v) })} language={language} />
             </div>
             <Readout
                 items={[
@@ -309,7 +308,7 @@ export function ArmIkDemo({ three = false }: { three?: boolean }) {
                 )}
             </Plane>
             <div className="grid gap-4">
-                <div role="group" aria-label={t("arm.elbow")} className="border-gm-line inline-flex w-fit rounded-full border-2 p-0.5">
+                <div role="group" aria-label={t("arm.elbow")} className="border-gm-line inline-flex w-fit max-w-full flex-wrap rounded-full border-2 p-0.5">
                     {(["up", "down"] as const).map(option => (
                         <button
                             key={option}

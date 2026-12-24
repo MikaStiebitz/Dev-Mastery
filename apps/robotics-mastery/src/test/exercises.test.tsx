@@ -265,6 +265,15 @@ describe("a wrong attempt is not a solution", () => {
         expect(onSolved).not.toHaveBeenCalled();
         expect(screen.getByRole("status").textContent).toMatch(/short/i);
     });
+
+    it("the H-bridge says what the motor does instead, in a whole sentence", () => {
+        const level = first("hbridge");
+        render(wrap(<ExerciseSwitch level={level} onSolved={vi.fn()} />));
+        const buttons = [...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+        fireEvent.click(buttons[0]!); // S1 alone: the circuit is not closed
+        click("Check");
+        expect(screen.getByRole("status").textContent).toBe("Not quite: no current flows now.");
+    });
 });
 
 describe("number fields", () => {
@@ -283,6 +292,17 @@ describe("number fields", () => {
         expect(onSolved).toHaveBeenCalledWith(0);
         // The check button is gone: the focus lands on the verdict, not on the page's top.
         expect(document.activeElement?.textContent).toContain("Solved");
+    });
+
+    it("Persian digits are as good as 0-9, and need no translation back", () => {
+        const onSolved = vi.fn();
+        render(wrap(<ExerciseSwitch level={numeric} onSolved={onSolved} />));
+        const persian = (text: string) => text.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]!).replace(".", "٫");
+        numeric.exercise.parts.forEach((part, index) => setValue(fields()[index]!, persian(String(part.answer))));
+        // The "= 12.5" under a field is for calculations, not for a number that is already one.
+        expect(document.body.textContent).not.toMatch(/= \d/);
+        click("Check");
+        expect(onSolved).toHaveBeenCalledWith(0);
     });
 
     it("an entry that is not a number is pointed out and costs no attempt", () => {

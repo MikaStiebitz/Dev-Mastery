@@ -111,7 +111,7 @@ export function MatchView({
                                         <span className="border-gm-line bg-gm-void text-gm-ink-dim flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums">
                                             {number(pair.id)}
                                         </span>
-                                        <span className="text-gm-ink min-w-0 text-sm leading-snug">
+                                        <span className="text-gm-ink min-w-0 text-sm leading-snug break-words">
                                             <RichText text={pick(pair.left)} />
                                         </span>
                                         {partner && (
@@ -163,7 +163,7 @@ export function MatchView({
                                         <span className="border-gm-line bg-gm-void text-gm-ink-dim flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold">
                                             {String.fromCharCode(65 + index)}
                                         </span>
-                                        <span className="text-gm-ink min-w-0 text-sm leading-snug">
+                                        <span className="text-gm-ink min-w-0 text-sm leading-snug break-words">
                                             <RichText text={pick(pair.right)} />
                                         </span>
                                     </button>
