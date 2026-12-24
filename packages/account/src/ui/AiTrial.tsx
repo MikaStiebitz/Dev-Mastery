@@ -7,7 +7,7 @@ import { Button } from "@mastery/ui/button";
 
 import { createAiClient } from "../ai";
 import { openAiTutor } from "../aiContext";
-import { createAiTranslator, type AiTranslate } from "../aiStrings";
+import { useAiTranslator, type AiTranslate } from "../aiStrings";
 import { useOptionalAccountServices } from "../services";
 import { useShopOpen } from "../shopOpen";
 import { useProPrice } from "../useProPrice";
@@ -84,8 +84,8 @@ export function TrialOver({ t }: { t: AiTranslate }) {
 /** For a learner who is stuck: a way into the tutor right where the hints are. */
 export function AskTutorButton({ language, className }: { language?: string; className?: string }) {
     const services = useOptionalAccountServices();
+    const t = useAiTranslator(language ?? services?.language ?? "en");
     if (!services?.enabled) return null;
-    const t = createAiTranslator(language ?? services.language);
     return (
         <Button type="button" variant="ghost" size="sm" className={className} onClick={openAiTutor}>
             <Sparkles className="text-gm-gold h-4 w-4" aria-hidden="true" />
