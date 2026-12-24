@@ -28,7 +28,7 @@ export function RewriteView({
     draftId?: string;
     onSolved: (mistakes: number) => void;
 }) {
-    const { t, pick, language } = useI18n();
+    const { t, pick } = useI18n();
     const id = useId();
     const [text, setText] = useState("");
     const [grade, setGrade] = useState<Grade | null>(null);
@@ -94,7 +94,7 @@ export function RewriteView({
                     </label>
                     <button
                         type="button"
-                        onClick={() => edit(exercise.weak[language])}
+                        onClick={() => edit(pick(exercise.weak))}
                         disabled={solved}
                         className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-md px-1 text-sm underline underline-offset-4 focus-visible:outline-2">
                         {t("rewrite.useWeak")}
@@ -106,6 +106,8 @@ export function RewriteView({
                     onChange={event => edit(event.target.value)}
                     rows={9}
                     disabled={solved}
+                    // Empty, it follows the page, so the placeholder does too
+                    dir={text ? "auto" : undefined}
                     placeholder={t("rewrite.placeholder")}
                     className="gm-field min-h-44 resize-y leading-relaxed"
                     aria-describedby={empty ? `${id}-empty` : undefined}

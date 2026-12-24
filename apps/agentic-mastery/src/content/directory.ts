@@ -1170,8 +1170,11 @@ export const DIRECTORY: readonly DirectoryEntry[] = [
 ];
 
 /** Where the popularity order comes from: shown on the page under the list. */
-export const POPULARITY_SOURCES: readonly { label: string; href: string }[] = [
-    { label: "Claude Marketplace (install counts)", href: "https://claude.com/marketplace/plugins" },
-    { label: "skills.sh (install counts)", href: "https://skills.sh/" },
+export const POPULARITY_SOURCES: readonly { label: string | Localized; href: string }[] = [
+    {
+        label: L("Claude Marketplace (install counts)", "Claude Marketplace (Installationszahlen)"),
+        href: "https://claude.com/marketplace/plugins",
+    },
+    { label: L("skills.sh (install counts)", "skills.sh (Installationszahlen)"), href: "https://skills.sh/" },
     { label: "MCP Registry", href: "https://registry.modelcontextprotocol.io/" },
 ];

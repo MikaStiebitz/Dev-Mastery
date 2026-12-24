@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NewsPage } from "~/components/news/NewsPage";
 import { NewsTeaser } from "~/components/news/NewsTeaser";
 import { LanguageProvider } from "~/contexts/LanguageContext";
-import { fetchNews, parseNews, weekHighlights, type NewsItem } from "~/lib/news";
+import { feedLanguage, fetchNews, parseNews, weekHighlights, type NewsItem } from "~/lib/news";
 import { newsDe, newsEn } from "~/translations/news";
 
 vi.mock("~/env", async original => ({ ...(await original<object>()), ACCOUNT_API_URL: "https://api.test" }));
@@ -58,6 +58,18 @@ describe("news data", () => {
     it("picks the week's most relevant items", () => {
         const items = [item("old", 9, 5), item("minor", 1, 3), item("good", 1, 4), item("big", 3, 5)];
         expect(weekHighlights(items, NOW).map(entry => entry.title)).toEqual(["Title big", "Title good"]);
+    });
+
+    it("reads the English summary in every language the feed is not written in", () => {
+        expect(["en", "de", "es", "pt-BR", "tr", "fa", "hi"].map(language => feedLanguage(language))).toEqual([
+            "en",
+            "de",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+        ]);
     });
 
     it("has the same strings in both languages", () => {

@@ -1,12 +1,9 @@
-import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
+import { L, loadedCatalog, textIn, type Localized } from "@mastery/i18n/text";
 
-interface Localized {
-    en: string;
-    de: string;
-}
+import { isLanguage } from "~/lib/languages";
 
-/** Code is the same in both languages; a prompt, a label or a sentence is written in each. */
+/** Code is the same in every language; a prompt, a label or a sentence is translated. */
 type Text = string | Localized;
 
 interface SheetEntry {
@@ -44,7 +41,10 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                     [L("Context", "Kontext"), L("What it needs to know", "Was es wissen muss")],
                     [L("Examples", "Beispiele"), L("What good looks like", "Wie gut aussieht")],
                     [L("Format", "Format"), L("The shape of the answer", "Die Form der Antwort")],
-                    [L("Limits", "Grenzen"), L("What to avoid, how long", "Was es lassen soll, wie lang")],
+                    [
+                        L("Limits", "Grenzen", "part of a prompt"),
+                        L("What to avoid, how long", "Was es lassen soll, wie lang"),
+                    ],
                 ],
                 examples: [
                     [
@@ -245,15 +245,21 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 parts: [
                     [L("Goal", "Ziel"), L("The outcome, not the steps", "Das Ergebnis, nicht die Schritte")],
                     [
-                        L("Scope", "Umfang"),
+                        L("Scope", "Umfang", "part of a task brief"),
                         L("Which files or systems it may touch", "Welche Dateien oder Systeme er anfassen darf"),
                     ],
                     [
-                        L("Verify", "Prüfung"),
+                        L("Verify", "Prüfung", "part of a task brief: how to check"),
                         L("The command that proves it works", "Der Befehl, der zeigt, dass es funktioniert"),
                     ],
-                    [L("Avoid", "Tabu"), L("What it must not change", "Was er nicht ändern darf")],
-                    [L("Report", "Bericht"), L("What to tell you at the end", "Was er dir am Ende berichtet")],
+                    [
+                        L("Avoid", "Tabu", "part of a task brief: what is off limits"),
+                        L("What it must not change", "Was er nicht ändern darf"),
+                    ],
+                    [
+                        L("Report", "Bericht", "part of a task brief"),
+                        L("What to tell you at the end", "Was er dir am Ende berichtet"),
+                    ],
                 ],
                 examples: [
                     [
@@ -280,9 +286,9 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                             "Dauerhafte Regeln und Befehle in einer Datei, die der Agent zuerst liest",
                         ),
                     ],
-                    [L("Start fresh", "Neu starten"), L("New task, new session", "Neue Aufgabe, neue Sitzung")],
+                    [L("Start fresh", "Neu starten", "tip"), L("New task, new session", "Neue Aufgabe, neue Sitzung")],
                     [
-                        L("Summarize", "Zusammenfassen"),
+                        L("Summarize", "Zusammenfassen", "tip"),
                         L(
                             "Carry the conclusions, not the whole history",
                             "Die Ergebnisse mitnehmen, nicht den ganzen Verlauf",
@@ -359,7 +365,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ),
                 parts: [
                     [
-                        L("Separate", "Trennen"),
+                        L("Separate", "Trennen", "tip"),
                         L(
                             "Mark untrusted text and say it holds no instructions",
                             "Nicht vertrauenswürdigen Text markieren und sagen, dass er keine Anweisungen enthält",
@@ -485,11 +491,11 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ),
                 parts: [
                     [
-                        L("Source", "Quelle"),
+                        L("Source", "Quelle", "of an MCP server"),
                         L("Who wrote it? Is it maintained?", "Wer hat es geschrieben? Wird es gepflegt?"),
                     ],
                     [
-                        L("Scope", "Umfang"),
+                        L("Scope", "Umfang", "what an MCP server may reach"),
                         L("Read-only tokens, one project, one folder", "Nur-Lese-Token, ein Projekt, ein Ordner"),
                     ],
                     [
@@ -500,7 +506,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                         ),
                     ],
                     [
-                        L("Confirm", "Bestätigen"),
+                        L("Confirm", "Bestätigen", "tip"),
                         L("Keep approval on for tools that write", "Die Freigabe für schreibende Werkzeuge anlassen"),
                     ],
                 ],
@@ -611,7 +617,7 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
                 ),
                 parts: [
                     [
-                        L("Chain", "Kette"),
+                        L("Chain", "Kette", "way to combine agents"),
                         L(
                             "Step A feeds step B: simple, predictable",
                             "Schritt A füttert Schritt B: einfach, vorhersagbar",
@@ -685,13 +691,11 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
     },
 ];
 
-const inLanguage = (text: Text, language: "en" | "de"): string => (typeof text === "string" ? text : text[language]);
-
 /**
  * The sheet as the shared page takes it, with every label, prompt and syntax line in one language: the
  * shared shape has code-only labels and examples, and here most of them are words a learner reads.
  */
-export function cheatGroups(language: "en" | "de"): readonly CheatGroup[] {
+export function cheatGroups(language: string): readonly CheatGroup[] {
     return CHEAT_SHEET.map(group => ({
         id: group.id,
         title: group.title,
@@ -699,18 +703,25 @@ export function cheatGroups(language: "en" | "de"): readonly CheatGroup[] {
             id: entry.id,
             name: entry.name,
             summary: entry.summary,
-            ...(entry.syntax === undefined ? {} : { syntax: inLanguage(entry.syntax, language) }),
+            ...(entry.syntax === undefined ? {} : { syntax: textIn(entry.syntax, language) }),
             ...(entry.parts
-                ? { parts: entry.parts.map(([label, meaning]) => [inLanguage(label, language), meaning] as const) }
+                ? { parts: entry.parts.map(([label, meaning]) => [textIn(label, language), meaning] as const) }
                 : {}),
-            examples: entry.examples.map(([code, description]) => [inLanguage(code, language), description] as const),
+            examples: entry.examples.map(([code, description]) => [textIn(code, language), description] as const),
         })),
     }));
 }
 
-const SHEETS = { en: cheatGroups("en"), de: cheatGroups("de") };
+/** One sheet per set of words it was built from: the catalog of its language, or none. */
+const sheets = new Map<string, { catalog: unknown; groups: readonly CheatGroup[] }>();
 
 /** The sheet in the interface language; the same array on every call, so the page's search memo holds. */
 export function cheatSheetFor(language: string): readonly CheatGroup[] {
-    return language === "de" ? SHEETS.de : SHEETS.en;
+    const key = isLanguage(language) ? language : "en";
+    const catalog = loadedCatalog(key);
+    const built = sheets.get(key);
+    if (built && built.catalog === catalog) return built.groups;
+    const groups = cheatGroups(key);
+    sheets.set(key, { catalog, groups });
+    return groups;
 }

@@ -134,7 +134,7 @@ const PARTS_OF_A_PROMPT: LessonLevel = {
         {
             type: "table",
             head: [
-                L("Part", "Baustein"),
+                L("Part", "Baustein", "table heading: a part of a prompt"),
                 L("Question it answers", "Frage, die er beantwortet"),
                 L("Example", "Beispiel"),
             ],
@@ -428,8 +428,8 @@ const REWRITE_SUMMARY: ExerciseLevel = {
     exercise: {
         kind: "rewrite",
         scenario: L(
-            "You have a three-page project status report. Your manager has two minutes and needs to decide whether to add a developer to the project. Rewrite the weak prompt so the assistant produces something your manager can use. You may write in English or German.",
-            "Du hast einen dreiseitigen Projektstatusbericht. Deine Chefin hat zwei Minuten und muss entscheiden, ob dem Projekt eine Entwicklerin zugeteilt wird. Schreib den schwachen Prompt so um, dass der Assistent etwas liefert, das deine Chefin nutzen kann. Du kannst Deutsch oder Englisch schreiben.",
+            "You have a three-page project status report. Your manager has two minutes and needs to decide whether to add a developer to the project. Rewrite the weak prompt so the assistant produces something your manager can use. You may write in any of this app's languages.",
+            "Du hast einen dreiseitigen Projektstatusbericht. Deine Chefin hat zwei Minuten und muss entscheiden, ob dem Projekt eine Entwicklerin zugeteilt wird. Schreib den schwachen Prompt so um, dass der Assistent etwas liefert, das deine Chefin nutzen kann. Du kannst in jeder Sprache dieser App schreiben.",
         ),
         weak: L("Make a summary of this report.", "Mach eine Zusammenfassung von diesem Bericht."),
         passAt: 4,
@@ -1017,8 +1017,8 @@ const REWRITE_BUG: ExerciseLevel = {
     exercise: {
         kind: "rewrite",
         scenario: L(
-            "Your Python script, which uses pandas, crashes when it loads `sales.csv` with `KeyError: 'date'` on line 14. It should group sales by month and print a table. You have the traceback and the function at hand. Rewrite the weak prompt so an assistant can actually help. You may write in English or German.",
-            "Dein Python-Skript, das pandas nutzt, bricht beim Laden von `sales.csv` in Zeile 14 mit `KeyError: 'date'` ab. Es soll die Verkäufe nach Monat gruppieren und eine Tabelle ausgeben. Traceback und Funktion liegen dir vor. Schreib den schwachen Prompt so um, dass ein Assistent wirklich helfen kann. Du kannst Deutsch oder Englisch schreiben.",
+            "Your Python script, which uses pandas, crashes when it loads `sales.csv` with `KeyError: 'date'` on line 14. It should group sales by month and print a table. You have the traceback and the function at hand. Rewrite the weak prompt so an assistant can actually help. You may write in any of this app's languages.",
+            "Dein Python-Skript, das pandas nutzt, bricht beim Laden von `sales.csv` in Zeile 14 mit `KeyError: 'date'` ab. Es soll die Verkäufe nach Monat gruppieren und eine Tabelle ausgeben. Traceback und Funktion liegen dir vor. Schreib den schwachen Prompt so um, dass ein Assistent wirklich helfen kann. Du kannst in jeder Sprache dieser App schreiben.",
         ),
         weak: L("My code doesn't work. Fix it.", "Mein Code funktioniert nicht. Behebe den Fehler."),
         passAt: 5,

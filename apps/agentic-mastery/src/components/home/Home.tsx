@@ -19,37 +19,52 @@ import { CourseMap } from "./CourseMap";
 
 /** A static agent session in the hero: what the course is about, in one glance. */
 function SessionPanel() {
+    const { t } = useI18n();
     return (
-        <div className="gm-panel overflow-hidden" aria-hidden="true">
+        <div className="gm-panel overflow-hidden" aria-hidden="true" dir="ltr">
             <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2.5">
                 <span className="bg-gm-coral h-2.5 w-2.5 rounded-full" />
                 <span className="bg-gm-gold h-2.5 w-2.5 rounded-full" />
                 <span className="bg-gm-lime h-2.5 w-2.5 rounded-full" />
-                <span className="text-gm-ink-dim ms-2 font-[family-name:var(--font-code)] text-xs">agent session</span>
+                <span className="text-gm-ink-dim ms-2 font-[family-name:var(--font-code)] text-xs">
+                    {t("home.session.title")}
+                </span>
             </div>
             <div className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
                 <p>
-                    <span className="text-gm-grape-hi">you</span>
+                    <span className="text-gm-grape-hi" dir="auto">
+                        {t("home.session.you")}
+                    </span>
                     <span className="text-gm-ink-dim"> › </span>
-                    <span className="text-gm-ink">Fix the failing login test. Don&apos;t touch the API.</span>
+                    <span className="text-gm-ink" dir="auto">
+                        {t("home.session.task")}
+                    </span>
                 </p>
                 <p>
-                    <span className="text-gm-cyan">agent</span>
+                    <span className="text-gm-cyan" dir="auto">
+                        {t("home.session.agent")}
+                    </span>
                     <span className="text-gm-ink-dim"> › </span>
-                    <span className="text-gm-ink-soft">Plan: 1. read the test 2. fix the helper 3. run the suite</span>
+                    <span className="text-gm-ink-soft" dir="auto">
+                        {t("home.session.plan")}
+                    </span>
                 </p>
                 <p className="border-gm-lime-edge bg-gm-void rounded-lg border-2 px-3 py-2">
-                    <span className="text-gm-lime">✓ approved</span>
+                    <span className="text-gm-lime" dir="auto">
+                        ✓ {t("home.session.approved")}
+                    </span>
                     <span className="text-gm-ink-dim"> · </span>
                     <span className="text-gm-ink">npm test -- login</span>
                 </p>
                 <p className="border-gm-coral-edge bg-gm-void rounded-lg border-2 px-3 py-2">
-                    <span className="text-gm-coral">⚠ needs you</span>
+                    <span className="text-gm-coral" dir="auto">
+                        ⚠ {t("home.session.needsYou")}
+                    </span>
                     <span className="text-gm-ink-dim"> · </span>
                     <span className="text-gm-ink">git push --force origin main</span>
                 </p>
                 <p className="text-gm-ink-dim">
-                    <span className="text-gm-cyan">▌</span> You decide what runs.
+                    <span className="text-gm-cyan">▌</span> <span dir="auto">{t("home.session.decide")}</span>
                 </p>
             </div>
         </div>
@@ -108,7 +123,7 @@ export function Home() {
                                     <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                                     {started ? t("home.continue") : t("home.start")}
                                     <ArrowRight
-                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                         aria-hidden="true"
                                     />
                                 </Link>

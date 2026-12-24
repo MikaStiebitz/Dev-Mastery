@@ -1,29 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { findLevelContent } from "~/content";
-import type { RewriteExercise } from "~/content/types";
-import { gradeRewrite, looksLikeKeywordList } from "~/lib/rubric";
+import { looksLikeKeywordList } from "~/lib/rubric";
+
+import { grade } from "./rubric/grade";
 
 /**
  * The rubric has no model behind it, so these tests play the learner: good rewrites in other words,
- * another order and both languages must get every check; lazy rewrites and keyword piles must not pass.
+ * another order, English and German, must get every check; lazy rewrites and keyword piles must not pass.
  */
-
-function rewrite(id: string): RewriteExercise {
-    const entry = findLevelContent(id);
-    if (!entry || entry.level.kind !== "exercise" || entry.level.exercise.kind !== "rewrite") throw new Error(id);
-    return entry.level.exercise;
-}
-
-function grade(id: string, text: string) {
-    const result = gradeRewrite(rewrite(id), text);
-    return {
-        passed: result.passed,
-        keywordList: result.keywordList,
-        met: result.results.filter(entry => entry.met).map(entry => entry.check.id),
-        missing: result.results.filter(entry => !entry.met).map(entry => entry.check.id),
-    };
-}
 
 const GOOD: Record<string, string[]> = {
     "rewrite-summary": [

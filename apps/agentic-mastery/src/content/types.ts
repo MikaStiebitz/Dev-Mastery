@@ -14,16 +14,16 @@ export type Block =
     | { type: "p"; text: Localized }
     | { type: "h"; text: Localized }
     | { type: "list"; items: readonly Localized[]; ordered?: boolean }
-    /** Language-neutral code or configuration (a JSON file, a shell command, a CLAUDE.md excerpt). */
-    | { type: "code"; code: string; label?: string }
-    /** An example prompt, in both languages. `tone` colours it as a weak or a good one. */
+    /** Language-neutral code or configuration (a JSON file, a shell command, a CLAUDE.md excerpt). A label is a file name, or words to translate. */
+    | { type: "code"; code: string; label?: string | Localized }
+    /** An example prompt, translated like any other text. `tone` colours it as a weak or a good one. */
     | { type: "prompt"; text: Localized; label?: Localized; tone?: "weak" | "good" }
     /** A weak and a better version side by side, with what changed. */
     | { type: "compare"; weak: Localized; good: Localized; note?: Localized }
     | { type: "callout"; tone: "tip" | "warn" | "note"; text: Localized; title?: Localized }
     | { type: "table"; head: readonly Localized[]; rows: readonly (readonly Localized[])[] }
-    /** Official sources to read next. `href` must be https. */
-    | { type: "links"; items: readonly { label: string; href: string; note?: Localized }[] };
+    /** Official sources to read next. `href` must be https; a label is the name of the (English) page. */
+    | { type: "links"; items: readonly { label: string | Localized; href: string; note?: Localized }[] };
 
 /* ── Quiz ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -51,8 +51,9 @@ export interface Question {
 
 /**
  * A deterministic text rule, checked on the learner's text lowercased with accents folded
- * (`lib/rubric.ts`). Terms are matched as substrings, so "beispiel" also matches "Beispiele". Write
- * terms in lowercase, and give both languages' words: a learner may answer in either.
+ * (`normalize` in `lib/rubric.ts`). Terms are matched as substrings, so "beispiel" also matches
+ * "Beispiele". Write terms in lowercase, and give the words of all seven languages: a learner may
+ * answer in any of them, whatever the interface language is (`rubrics.ts`, `rubricPatterns/`).
  */
 export type Rule =
     /** At least one of the terms appears. */
@@ -61,6 +62,8 @@ export type Rule =
     | { kind: "count"; terms: readonly string[]; min: number }
     /** A regular expression (flags default to "i") matches. */
     | { kind: "regex"; pattern: string; flags?: string }
+    /** At least `min` of the regular expressions match: each stands for another thing to mention. */
+    | { kind: "matches"; patterns: readonly string[]; min: number }
     | { kind: "minWords"; count: number }
     | { kind: "minLines"; count: number }
     | { kind: "and"; rules: readonly Rule[] }
@@ -87,7 +90,7 @@ export interface RewriteExercise {
     checks: readonly RubricCheck[];
     /** How many checks must pass. Defaults to all of them. */
     passAt?: number;
-    /** A model answer in each language. It must PASS the rubric in both languages. */
+    /** A model answer. It must PASS the rubric in every language. */
     model: Localized;
     /** Things only the learner can judge ("I could tell from the answer whether it worked"). All must be ticked. */
     selfCheck: readonly Localized[];

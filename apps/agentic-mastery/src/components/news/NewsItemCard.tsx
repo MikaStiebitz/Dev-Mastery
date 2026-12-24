@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { COURSES, coursePath } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
-import type { NewsItem } from "~/lib/news";
+import { feedLanguage, type NewsItem } from "~/lib/news";
 
 export function NewsItemCard({ item }: { item: NewsItem }) {
     const { t, pick, language } = useI18n();
@@ -23,12 +23,14 @@ export function NewsItemCard({ item }: { item: NewsItem }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-gm-cyan focus-visible:outline-gm-cyan rounded underline-offset-4 hover:underline focus-visible:outline-3">
-                    {item.title}
+                    <bdi lang="en">{item.title}</bdi>
                     <ExternalLink className="ms-1 inline h-3.5 w-3.5 align-[-0.1em]" aria-hidden="true" />
                     <span className="sr-only"> {t("news.external")}</span>
                 </a>
             </h3>
-            <p className="text-gm-ink-soft text-sm leading-relaxed">{pick(item.summary)}</p>
+            <p lang={feedLanguage(language)} dir="ltr" className="text-gm-ink-soft text-sm leading-relaxed">
+                {pick(item.summary)}
+            </p>
             {course ? (
                 <p className="text-gm-ink-dim mt-auto text-xs">
                     {t("news.course")}{" "}

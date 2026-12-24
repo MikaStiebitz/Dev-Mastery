@@ -1,16 +1,21 @@
 import { validateCheatSheet } from "@mastery/app/cheatsheet";
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { CHEAT_SHEET, cheatGroups, cheatSheetFor } from "~/content/cheatsheet";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
+
+const CODES = LANGUAGES.map(({ code }) => code);
+beforeAll(() => loadCatalogs(catalogs));
 
 describe("the agentic cheat sheet", () => {
-    it("is sound in both languages: slugs, texts, at least one example per entry", () => {
-        expect(validateCheatSheet(cheatGroups("en"))).toEqual([]);
-        expect(validateCheatSheet(cheatGroups("de"))).toEqual([]);
+    it("is sound in every language: slugs, texts, at least one example per entry", () => {
+        for (const language of CODES) expect(validateCheatSheet(cheatGroups(language)), language).toEqual([]);
     });
 
     it("keeps every syntax on one line (the page shows it on one line; longer code is an example)", () => {
-        for (const language of ["en", "de"] as const) {
+        for (const language of CODES) {
             for (const group of cheatGroups(language)) {
                 for (const entry of group.entries) {
                     expect(entry.syntax ?? "", `${language} ${entry.id}`).not.toMatch(/\n/);
@@ -59,7 +64,7 @@ describe("the agentic cheat sheet", () => {
     });
 
     it("hands the page the same array for a language every time", () => {
-        expect(cheatSheetFor("de")).toBe(cheatSheetFor("de"));
+        for (const language of CODES) expect(cheatSheetFor(language), language).toBe(cheatSheetFor(language));
         expect(cheatSheetFor("en")).toBe(cheatSheetFor("fr"));
         expect(cheatSheetFor("de")).not.toBe(cheatSheetFor("en"));
     });

@@ -1,4 +1,5 @@
-import { L as t } from "@mastery/i18n/text";
+import { L as t, same } from "@mastery/i18n/text";
+import { BROWSER_RULES } from "./rubrics";
 import type { Block, Choice, CourseContent, ExerciseLevel, LessonLevel, Localized, Question, QuizLevel } from "./types";
 
 /**
@@ -22,20 +23,24 @@ const list = (items: readonly (readonly [string, string])[], ordered = false): B
     ordered,
     items: items.map(([en, de]) => t(en, de)),
 });
-const code = (body: string, label?: string): Block => ({ type: "code", code: body, ...(label ? { label } : {}) });
+const code = (body: string, label?: string | Localized): Block => ({
+    type: "code",
+    code: body,
+    ...(label ? { label } : {}),
+});
 const callout = (tone: "tip" | "warn" | "note", en: string, de: string, title?: readonly [string, string]): Block => ({
     type: "callout",
     tone,
     text: t(en, de),
     ...(title ? { title: t(title[0], title[1]) } : {}),
 });
-const table = (
-    head: readonly (readonly [string, string])[],
-    rows: readonly (readonly (readonly [string, string])[])[],
-): Block => ({
+/** English and German, with the meaning where the English words are ambiguous; or a text that is one already. */
+type Cell = readonly [en: string, de: string, context?: string] | Localized;
+const cell = (value: Cell): Localized => ("en" in value ? value : t(...value));
+const table = (head: readonly Cell[], rows: readonly (readonly Cell[])[]): Block => ({
     type: "table",
-    head: head.map(([en, de]) => t(en, de)),
-    rows: rows.map(row => row.map(([en, de]) => t(en, de))),
+    head: head.map(cell),
+    rows: rows.map(row => row.map(cell)),
 });
 const compare = (
     weak: readonly [string, string],
@@ -47,7 +52,9 @@ const compare = (
     good: t(good[0], good[1]),
     ...(note ? { note: t(note[0], note[1]) } : {}),
 });
-const links = (items: readonly { label: string; href: string; note?: readonly [string, string] }[]): Block => ({
+const links = (
+    items: readonly { label: string | Localized; href: string; note?: readonly [string, string] }[],
+): Block => ({
     type: "links",
     items: items.map(item => ({
         label: item.label,
@@ -55,9 +62,6 @@ const links = (items: readonly { label: string; href: string; note?: readonly [s
         ...(item.note ? { note: t(item.note[0], item.note[1]) } : {}),
     })),
 });
-/** A table cell that reads the same in both languages (a command, a file name). */
-const same = (text: string): readonly [string, string] => [text, text];
-
 /** A quiz choice: `c(en, de, true)` is a right one; a wrong one may carry its own explanation. */
 const c = (en: string, de: string, correct = false, why?: readonly [string, string]): Choice => ({
     text: t(en, de),
@@ -99,7 +103,7 @@ const agentLandscape: LessonLevel = {
         h("Four places an agent can live", "Vier Orte, an denen ein Agent lebt"),
         table(
             [
-                ["Surface", "Oberfläche"],
+                ["Surface", "Oberfläche", "table heading: where an agent runs"],
                 ["Good for", "Gut für"],
                 ["Examples (Dec 2026)", "Beispiele (Dez. 2026)"],
             ],
@@ -285,7 +289,7 @@ const mcpSetup: LessonLevel = {
                 "claude mcp list        # what is configured, and its status",
                 "claude mcp remove notion",
             ),
-            "Terminal",
+            t("Terminal", "Terminal"),
         ),
         p(
             "Every `claude mcp add` writes to a **scope**. Pick it on purpose:",
@@ -293,8 +297,8 @@ const mcpSetup: LessonLevel = {
         ),
         table(
             [
-                ["Scope", "Scope"],
-                ["Loads in", "Lädt in"],
+                ["Scope", "Scope", "table heading: where an MCP server is registered"],
+                ["Loads in", "Lädt in", "table heading: in which projects"],
                 ["Stored in", "Gespeichert in"],
             ],
             [
@@ -374,7 +378,10 @@ const mcpSetup: LessonLevel = {
         links([
             { label: "Claude Code: Connect to tools via MCP", href: `${CC}/mcp` },
             { label: "Codex: Model Context Protocol", href: "https://learn.chatgpt.com/docs/extend/mcp?surface=cli" },
-            { label: "Stripe MCP (setup for several agents)", href: "https://docs.stripe.com/mcp" },
+            {
+                label: t("Stripe MCP (setup for several agents)", "Stripe MCP (Einrichtung für mehrere Agenten)"),
+                href: "https://docs.stripe.com/mcp",
+            },
         ]),
     ],
     takeaways: [
@@ -410,7 +417,7 @@ const popularServers: LessonLevel = {
         ),
         table(
             [
-                ["Job", "Aufgabe"],
+                ["Job", "Aufgabe", "table heading: what a server is for"],
                 ["Popular servers (Dec 2026)", "Beliebte Server (Dez. 2026)"],
                 ["Why it helps", "Warum es hilft"],
             ],
@@ -445,7 +452,7 @@ const popularServers: LessonLevel = {
                     ],
                 ],
                 [
-                    ["Design", "Design"],
+                    ["Design", "Design", "kind of work"],
                     same("Figma, shadcn/ui"),
                     [
                         "Real tokens and components instead of invented ones",
@@ -599,18 +606,18 @@ const skillsInPractice: LessonLevel = {
         h("Where they live (Claude Code)", "Wo sie liegen (Claude Code)"),
         table(
             [
-                ["Location", "Ort"],
+                ["Location", "Ort", "table heading: whose skill it is"],
                 ["Path", "Pfad"],
-                ["Loads in", "Lädt in"],
+                ["Loads in", "Lädt in", "table heading: in which projects"],
             ],
             [
                 [
-                    ["Personal", "Persönlich"],
+                    ["Personal", "Persönlich", "skill location"],
                     same("~/.claude/skills/<name>/SKILL.md"),
                     ["All your projects on this machine", "Allen deinen Projekten auf diesem Rechner"],
                 ],
                 [
-                    ["Project", "Projekt"],
+                    ["Project", "Projekt", "skill location"],
                     same(".claude/skills/<name>/SKILL.md"),
                     [
                         "This repository; commit it and your team has it",
@@ -618,7 +625,7 @@ const skillsInPractice: LessonLevel = {
                     ],
                 ],
                 [
-                    ["Plugin", "Plugin"],
+                    ["Plugin", "Plugin", "skill location"],
                     same("<plugin>/skills/<name>/SKILL.md"),
                     [
                         "Wherever the plugin is on, as `/plugin:skill`",
@@ -759,7 +766,7 @@ const plugins: LessonLevel = {
                     same("/plugin marketplace add anthropics/claude-plugins-community"),
                 ],
                 [
-                    ["Any other", "Jeder andere"],
+                    ["Any other", "Jeder andere", "marketplace"],
                     [
                         "Whatever its author put there; not reviewed by Anthropic",
                         "Was der Autor hineingelegt hat; nicht von Anthropic geprüft",
@@ -955,8 +962,8 @@ const hooks: LessonLevel = {
         h("The events you will use first (Claude Code)", "Die Events, die du zuerst nutzt (Claude Code)"),
         table(
             [
-                ["Event", "Event"],
-                ["Fires", "Feuert"],
+                ["Event", "Event", "hook event"],
+                ["Fires", "Feuert", "table heading: when a hook event happens"],
                 ["Typical use", "Typischer Einsatz"],
             ],
             [
@@ -1140,7 +1147,7 @@ const headless: LessonLevel = {
                 "# Codex: read-only by default; edits only when you allow them",
                 'codex exec --sandbox workspace-write "Update the changelog for this release"',
             ),
-            "Terminal",
+            t("Terminal", "Terminal"),
         ),
         h("Nobody is there to approve", "Niemand ist da, um freizugeben"),
         p(
@@ -1211,8 +1218,8 @@ const rewriteBrowser: ExerciseLevel = {
     exercise: {
         kind: "rewrite",
         scenario: t(
-            "You changed the signup form. Your agent has the Playwright MCP server connected, and the app runs locally at `http://localhost:3000`. Production is `https://app.example.com`. Rewrite the weak prompt so the agent checks the form properly, safely, and reports back in a way you can trust. English or German both work.",
-            "Du hast das Anmeldeformular geändert. Dein Agent hat den Playwright-MCP-Server angebunden, und die App läuft lokal unter `http://localhost:3000`. Produktion ist `https://app.example.com`. Schreibe den schwachen Prompt so um, dass der Agent das Formular gründlich und sicher prüft und so berichtet, dass du dem Ergebnis trauen kannst. Englisch oder Deutsch gehen beide.",
+            "You changed the signup form. Your agent has the Playwright MCP server connected, and the app runs locally at `http://localhost:3000`. Production is `https://app.example.com`. Rewrite the weak prompt so the agent checks the form properly, safely, and reports back in a way you can trust. Any of this app's languages works.",
+            "Du hast das Anmeldeformular geändert. Dein Agent hat den Playwright-MCP-Server angebunden, und die App läuft lokal unter `http://localhost:3000`. Produktion ist `https://app.example.com`. Schreibe den schwachen Prompt so um, dass der Agent das Formular gründlich und sicher prüft und so berichtet, dass du dem Ergebnis trauen kannst. Jede Sprache dieser App geht.",
         ),
         weak: t("Check if the signup works.", "Prüf mal, ob die Anmeldung funktioniert."),
         checks: [
@@ -1223,7 +1230,7 @@ const rewriteBrowser: ExerciseLevel = {
                     "Name the browser tool: the Playwright MCP server.",
                     "Nenne das Browser-Werkzeug: den Playwright-MCP-Server.",
                 ),
-                rule: { kind: "any", terms: ["playwright", "browser"] },
+                rule: BROWSER_RULES.tool,
             },
             {
                 id: "target",
@@ -1232,7 +1239,7 @@ const rewriteBrowser: ExerciseLevel = {
                     "Give the exact URL: the local app at `localhost:3000`.",
                     "Gib die genaue URL an: die lokale App unter `localhost:3000`.",
                 ),
-                rule: { kind: "any", terms: ["localhost", "127.0.0.1", "lokal", "local"] },
+                rule: BROWSER_RULES.target,
             },
             {
                 id: "steps",
@@ -1241,11 +1248,7 @@ const rewriteBrowser: ExerciseLevel = {
                     "Say what to do: fill the fields, submit, try a wrong input.",
                     "Sag, was zu tun ist: Felder ausfüllen, absenden, eine falsche Eingabe probieren.",
                 ),
-                rule: {
-                    kind: "count",
-                    terms: ["fill", "type", "click", "submit", "enter", "ausfull", "eingeb", "klick", "absend", "tipp"],
-                    min: 2,
-                },
+                rule: BROWSER_RULES.steps,
             },
             {
                 id: "expect",
@@ -1254,21 +1257,7 @@ const rewriteBrowser: ExerciseLevel = {
                     "Describe the expected result: which page or message should appear, and which error for a bad input.",
                     "Beschreibe das erwartete Ergebnis: welche Seite oder Meldung erscheinen soll und welcher Fehler bei falscher Eingabe.",
                 ),
-                rule: {
-                    kind: "any",
-                    terms: [
-                        "expect",
-                        "should",
-                        "must show",
-                        "success",
-                        "erwart",
-                        "soll",
-                        "muss",
-                        "erfolg",
-                        "error message",
-                        "fehlermeldung",
-                    ],
-                },
+                rule: BROWSER_RULES.expect,
             },
             {
                 id: "safety",
@@ -1277,11 +1266,7 @@ const rewriteBrowser: ExerciseLevel = {
                     "Say explicitly: not on production, only test data.",
                     "Sag ausdrücklich: nicht auf Produktion, nur Testdaten.",
                 ),
-                rule: {
-                    kind: "regex",
-                    pattern:
-                        "(not|never|no|don't|do not|nicht|nie|kein)[^.\\n]{0,40}(production|prod|app\\.example\\.com|produktion|echte)|test ?(data|daten|user|account|konto|e-?mail)",
-                },
+                rule: BROWSER_RULES.safety,
             },
             {
                 id: "report",
@@ -1290,7 +1275,7 @@ const rewriteBrowser: ExerciseLevel = {
                     "Ask for screenshots and console errors, so you can check the result yourself.",
                     "Verlange Screenshots und Konsolenfehler, damit du das Ergebnis selbst prüfen kannst.",
                 ),
-                rule: { kind: "any", terms: ["screenshot", "console", "konsole", "log"] },
+                rule: BROWSER_RULES.report,
             },
         ],
         model: t(

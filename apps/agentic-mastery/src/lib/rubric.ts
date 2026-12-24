@@ -1,13 +1,69 @@
-import type { Localized, RewriteExercise, Rule, RubricCheck } from "~/content/types";
+import { latinDigits } from "@mastery/i18n/numbers";
+
+import type { RewriteExercise, Rule, RubricCheck } from "~/content/types";
 
 /**
  * The prompt-rewrite grader. No model call: a checklist of rules over the learner's text, so the
  * same text always gets the same answer, offline, and a test can run the model answer through it.
  */
 
-/** Lowercase and fold accents (ä→a, é→e); ß becomes "ss". Terms in a rule go through the same fold. */
+/** Accents, short vowels, joints and the letters that are typed in more than one way: one form for each. */
+function foldLetters(text: string): string {
+    return (
+        latinDigits(text)
+            .replace(/ß/g, "ss")
+            .normalize("NFD")
+            // Accents; Arabic vowel signs, hamza above and tatweel; zero-width joints; the nukta of ज़
+            .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u200b-\u200f\u093c]/g, "")
+            .replace(/ı/g, "i")
+            .replace(/[يى]/g, "ی")
+            .replace(/ك/g, "ک")
+            .replace(/[ةە]/g, "ه")
+            // हिन्दी and हिंदी, पाँच and पांच, बॉस and बास
+            .replace(/ँ/g, "ं")
+            .replace(/[ङञणनम]\u094d(?=[क-भ])/g, "ं")
+            .replace(/ऑ/g, "आ")
+            .replace(/ॉ/g, "ा")
+            .replace(/[।॥]/g, ".")
+    );
+}
+
+/**
+ * The text a rule reads: lowercase, accents folded (ä→a, é→e, ş→s, ı→i; ß becomes "ss"), digits 0-9
+ * and one form for Persian and Devanagari letters. Terms in a rule go through the same fold.
+ */
 export function normalize(text: string): string {
-    return text.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[̀-ͯ]/g, "");
+    return foldLetters(text.toLowerCase());
+}
+
+const WORD_CHAR = "\\p{L}\\p{M}\\p{N}_";
+const WORD_BOUNDARY = `(?:(?<=[${WORD_CHAR}])(?![${WORD_CHAR}])|(?<![${WORD_CHAR}])(?=[${WORD_CHAR}]))`;
+
+/**
+ * `\b` and `\w` know a to z only, which is all the folded text of a Latin alphabet has. A pattern
+ * with letters of another script gets both for every script.
+ */
+function compile(pattern: string, flags = "i"): RegExp {
+    const source = foldLetters(pattern);
+    if (!/(?![a-z])\p{L}/iu.test(source)) return new RegExp(source, flags);
+    let inClass = false;
+    const unicode = source.replace(/\\?[^]/gu, token => {
+        if (token === "[") inClass = true;
+        if (token === "]") inClass = false;
+        if (token === "\\b" && !inClass) return WORD_BOUNDARY;
+        if (token === "\\w") return inClass ? WORD_CHAR : `[${WORD_CHAR}]`;
+        return token;
+    });
+    return new RegExp(unicode, `${flags}u`);
+}
+
+const compiled = new Map<string, RegExp>();
+
+function matches(pattern: string, text: string, flags?: string): boolean {
+    const key = `${flags ?? ""}/${pattern}`;
+    let expression = compiled.get(key);
+    if (!expression) compiled.set(key, (expression = compile(pattern, flags)));
+    return expression.test(text);
 }
 
 function words(text: string): number {
@@ -18,28 +74,26 @@ function lines(text: string): number {
     return text.split(/\r?\n/).filter(line => line.trim().length > 0).length;
 }
 
-export function ruleMet(rule: Rule, raw: string): boolean {
-    const text = normalize(raw);
+export function ruleMet(rule: Rule, raw: string, text = normalize(raw)): boolean {
     switch (rule.kind) {
         case "any":
             return rule.terms.some(term => text.includes(normalize(term)));
         case "count":
             return rule.terms.filter(term => text.includes(normalize(term))).length >= rule.min;
         case "regex":
-            return (
-                new RegExp(rule.pattern, rule.flags ?? "i").test(raw) ||
-                new RegExp(rule.pattern, rule.flags ?? "i").test(text)
-            );
+            return matches(rule.pattern, text, rule.flags);
+        case "matches":
+            return rule.patterns.filter(pattern => matches(pattern, text)).length >= rule.min;
         case "minWords":
             return words(raw) >= rule.count;
         case "minLines":
             return lines(raw) >= rule.count;
         case "and":
-            return rule.rules.every(inner => ruleMet(inner, raw));
+            return rule.rules.every(inner => ruleMet(inner, raw, text));
         case "or":
-            return rule.rules.some(inner => ruleMet(inner, raw));
+            return rule.rules.some(inner => ruleMet(inner, raw, text));
         case "not":
-            return !ruleMet(rule.rule, raw);
+            return !ruleMet(rule.rule, raw, text);
     }
 }
 
@@ -58,21 +112,58 @@ export interface Grade {
 }
 
 /**
- * The small words every sentence needs, in English and German. None of them is a word a rubric looks
- * for, so a prompt written in sentences has several and a pile of keywords has almost none.
+ * Turkish puts into endings what other languages say with small words: `raporunu` (his report),
+ * `istiyorum` (I want), `olduğunu` (that it is). A pile of keywords has the bare words.
  */
-const FUNCTION_WORDS = new Set(
-    (
+const TURKISH_ENDING =
+    /^[a-z]{2,}(?:[iu]yor|[iu]yorum|[ea]c[ea]k|[ea]c[ea]gi[a-z]*|[dt][iu]g[iu][a-z]*|m[ea]s[iu][a-z]*|[ea]r[ea]k|[iu]nc[ea]|l[ea]r[iu][a-z]*|[iu]n[iu]|[dt][ea]ki|y[iu])$/;
+
+/** Tells the words of a list (and those with one of the endings) from all others. */
+function oneOf(words: string, ending?: RegExp): (word: string) => boolean {
+    const known = new Set(normalize(words).split(" "));
+    return word => known.has(word) || ending?.test(word) === true;
+}
+
+/**
+ * The small words every sentence needs, language by language (English and German share a set). None of
+ * them is a word a rubric looks for, so a prompt written in sentences has several of its language and a
+ * pile of keywords has almost none.
+ */
+const FUNCTION_WORDS: readonly ((word: string) => boolean)[] = [
+    oneOf(
         "the a an to of and is are in for it you your me my i that this with on be as at or if so she he we her his " +
-        "has have do does can will was were by from which what who them they their our its but there us please would could " +
-        "der die das den dem des ein eine einen einem einer und ist sind im fur zu zum zur du dir dich mir mich mein meine " +
-        "meinen meiner ich sie er es wir uns mit auf von als auch ob wenn dass oder aber hat haben kann wird bei aus was wie " +
-        "bitte dein deine deinen unser unsere"
-    ).split(" "),
-);
+            "has have do does can will was were by from which what who them they our their its but there us please would could " +
+            "der die das den dem des ein eine einen einem einer und ist sind im fur zu zum zur du dir dich mir mich mein meine " +
+            "meinen meiner ich sie er es wir uns mit auf von als auch ob wenn dass oder aber hat haben kann wird bei aus was wie " +
+            "bitte dein deine deinen unser unsere",
+    ),
+    oneOf(
+        "el la los las un una unos unas de del al a y o e en con por para que se su sus mi mis tu tus lo le les me te nos es son " +
+            "esta este esto estas estos esa ese eso estan esten ha han he hay haya tiene tengo tienen si pero donde quien hasta desde " +
+            "cada muy ya tambien ser sea fue eran era puede pueda pueden porfa favor cual cuales nuestro nuestra algo",
+    ),
+    oneOf(
+        "o a os as um uma uns umas de do da dos das no na nos nas ao aos e ou em com por para pra que se seu sua seus suas meu minha " +
+            "meus minhas eu ele ela eles elas voce me te lhe isso isto esse essa este esta estes estas estao estiver ha tem tenho mas " +
+            "onde quem ate desde cada muito ja tambem ser seja foi eram era pode possa podem favor qual quais nosso nossa algo",
+    ),
+    oneOf(
+        "bir ve bu ile icin ama fakat da de mi mu ne o su ki gibi kadar olarak olan olsun var varsa her bana beni benim ben sen sana " +
+            "seni senin biz bize bizim onu ona onun onlar lutfen ya veya hem daha ise cok hangi nasil bunu buna bunun sonra kendi",
+        TURKISH_ENDING,
+    ),
+    oneOf(
+        "و در به از که را این آن با برای است هست هستند بود شد شود شده می نمی یک تا هم یا ما من تو شما او آنها خود اگر ولی اما بعد روی " +
+            "هر چه کن کنید کند کنم باشد باشند دارد دارم دارند لطفا ها های بده بدهید",
+    ),
+    oneOf(
+        "का की के को में से पर है हैं हूँ और या यह वह ये वे इस उस इसे उसे इन उन इन्हें उन्हें उनके उनकी एक जो कि तो भी हो हों हम मैं मेरा मेरी मेरे " +
+            "मुझे तुम तुम्हें आप आपका आपकी हमारा हमारी हमारे हमें अपना अपनी अपने ने था थी थे गया गई गए कर करो करें कीजिए रहा रही रहे जब तब तक लिए साथ कृपया",
+    ),
+];
 
 /** A line like "Expected: monthly totals" or "Format: 5 bullets": a label and its value. */
-const LABELED_LINE = /^\s*(?:[-*]\s*)?[\p{L}][\p{L}\p{N} /&+-]{0,30}:\s*\S/u;
+const LABELED_LINE = /^\s*(?:[-*]\s*)?\p{L}[\p{L}\p{M}\p{N}\u200c /&+-]{0,30}:\s*\S/u;
 
 /**
  * True for text that strings rubric words together without sentences around them. A brief laid out as
@@ -81,12 +172,8 @@ const LABELED_LINE = /^\s*(?:[-*]\s*)?[\p{L}][\p{L}\p{N} /&+-]{0,30}:\s*\S/u;
 export function looksLikeKeywordList(raw: string): boolean {
     const labeled = raw.split(/\r?\n/).filter(line => LABELED_LINE.test(line)).length;
     if (labeled >= 3 && words(raw) >= 20) return false;
-    const found = new Set(
-        normalize(raw)
-            .split(/[^a-z]+/)
-            .filter(word => FUNCTION_WORDS.has(word)),
-    );
-    return found.size < 3;
+    const found = [...new Set(normalize(raw).split(/[^\p{L}\p{M}]+/u))];
+    return FUNCTION_WORDS.every(isSmall => found.filter(isSmall).length < 3);
 }
 
 export function needed(exercise: Pick<RewriteExercise, "checks" | "passAt">): number {
@@ -98,14 +185,10 @@ export const GRADED_LENGTH = 20_000;
 
 export function gradeRewrite(exercise: Pick<RewriteExercise, "checks" | "passAt">, raw: string): Grade {
     const text = raw.slice(0, GRADED_LENGTH);
-    const results = exercise.checks.map(check => ({ check, met: ruleMet(check.rule, text) }));
+    const folded = normalize(text);
+    const results = exercise.checks.map(check => ({ check, met: ruleMet(check.rule, text, folded) }));
     const met = results.filter(result => result.met).length;
     const required = needed(exercise);
     const keywordList = met >= required && looksLikeKeywordList(text);
     return { results, met, needed: required, passed: met >= required && !keywordList, keywordList };
-}
-
-/** The text a language's learner would write: the model answer's own language. */
-export function modelAnswer(exercise: RewriteExercise, language: keyof Localized): string {
-    return exercise.model[language];
 }
