@@ -60,11 +60,13 @@ const FOREIGN = {
  * The problems of one translation: `errors` break something, `warnings` are worth a second look.
  *
  * @param {{ en: string, de: string }} source
- * @param {string} translation
+ * @param {string} marked the translation
  * @param {string} language
  * @returns {{ errors: string[], warnings: string[] }}
  */
-export function checkTranslation(source, translation, language) {
+export function checkTranslation(source, marked, language) {
+    // The marks around calculations in Persian sentences (./isolate.mjs) are not part of the words
+    const translation = marked.replace(/[\u2066-\u2069]/g, "");
     /** @type {string[]} */
     const errors = [];
     /** @type {string[]} */

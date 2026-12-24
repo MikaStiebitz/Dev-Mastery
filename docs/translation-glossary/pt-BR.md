@@ -1,0 +1,321 @@
+# Brazilian Portuguese (pt-BR)
+
+Base: Git Mastery, then MDN, docs.python.org, Cisco, BNCC. `/` separates parallel terms; `= (m)` / `= (f)`: stays English with that gender, plural -s, no italics. A lesson's first mention may add the other term: "malha fechada (closed loop)".
+
+## Voice
+
+1. **você** plus 3rd person, never tu. "Type a command and press Enter.": "Digite um comando e pressione Enter.", not "Digita…"
+2. **Buttons and menus: infinitive or noun; instructions: imperative.** Button "Show the solution": "Mostrar a solução", not "Mostre…". Task "Choose one answer.": "Escolha uma resposta."
+3. **Short sentences**, as many as in English. "You need {pass}% to pass.": "Você precisa de {pass}% para passar.", not "Para que seja aprovado, será necessário…"
+4. **Meaning, not words.** "Which one wins?" (CSS): "Qual das duas vale?", not "Qual ganha?"
+5. **Neutral about people.** "Not signed in": "Sem login", not "Não logado".
+6. **"!" only where English has it.** "Nothing missed. Impressive.": "Nenhum erro. Impressionante.", not "Uau, arrasou!"
+7. **No em dash**; comma, colon or full stop. "Dev Mastery: all apps": "Dev Mastery: todos os apps", not "Dev Mastery — todos…"
+8. **Code is never translated or inflected**; its article follows the noun you think of: o (comando) `ls`, a (cláusula) `WHERE`, a (função) `len()`. "styled `div`s": "elementos `div` com estilo", not "`divs`".
+9. **Quotes are “…”**, straight only in code; the full stop follows the closing quote, backtick or `$`: Pressione “Restaurar a pasta”. Not: “…a pasta.” A quoted label equals the button's translation.
+10. **Sentence case** in titles; months and languages in lower case. "The Running Total": "O total acumulado", not "O Total…"
+11. **Digits stay**; decimal comma in prose: 3,3 V, not 3.3 V; point in code, versions, addresses. 10.000 linhas, 20%.
+
+Where Git Mastery wavers: branch is (f), team is "time", support is "aceitar" or "ter suporte a", not "suportar".
+
+<!-- prettier-ignore-start -->
+
+## Interface words
+
+English | pt-BR | Note
+---|---|---
+course / stage / level | curso / etapa / nível | not estágio
+lesson / task / goal | lição / tarefa / objetivo
+final exam / Exams (menu) | prova final / Provas | not exame
+hand in / retake / attempt | entregar / refazer a prova / tentativa
+Passed / Not passed yet | Aprovado / Ainda não passou
+hint, tip / solution | dica / solução
+Check (button) | Conferir
+Right!, Correct / Not quite | Certo!, Correto / Quase
+solved / done, complete / earned | resolvido / concluído / conquistado | not completo
+streak | sequência
+coins / shop / skin | moedas / loja / skin (f)
+achievement / badge / leaderboard | conquista / selo / ranking
+playground, arcade, quiz, app | = (m)
+cheat sheet / toolbox | colinha / caixa de ferramentas
+progress / score / best / certificate | progresso / pontuação / recorde / certificado
+start over / try again / play again | recomeçar / tentar de novo / jogar de novo | not novamente
+reset | reiniciar (level, progress); restaurar (data, folder, view); redefinir (password)
+run | Executar (button); in sentences rodar: “rode”
+delete / remove | excluir, apagar / remover | not deletar
+sign in / sign out | entrar / sair | API lessons: fazer login
+username | nome de usuário
+Home (menu) / preview / search | Início / prévia / buscar
+Get Pro / supporter | Comprar o Pro / apoiador
+click / tap / press | clicar em / tocar em / pressionar
+class / teacher / student | turma / docente / estudante
+imprint, legal notice | aviso legal
+Watch out / What to remember | Atenção / Para lembrar
+
+## General programming
+
+English | pt-BR
+---|---
+array, cache, deploy, diff, log, plugin, pull request, token, workflow | = (m)
+API, branch, flag, issue, release, string, thread, URL | = (f)
+whole number | número inteiro
+loop / loop over | loop (m, not laço) / percorrer
+throw / catch | lançar / capturar
+`{}` / `[]` / `()` | chaves / colchetes / parênteses
+quotes / backtick | aspas / crase
+default | padrão
+compile / run time | tempo de compilação / de execução
+feature | recurso
+
+## SQL
+
+English | pt-BR
+---|---
+query / subquery | consulta / subconsulta
+outer / inner query | consulta externa / interna
+statement / clause | instrução / cláusula
+row / column | linha / coluna (not registro, campo)
+database / schema | banco de dados / schema (m)
+join | join (m), fazer um join (not junção)
+matching row, partner | linha correspondente, par
+primary / foreign / composite key | chave primária / estrangeira / composta
+view, trigger, CTE | = (f)
+commit / roll back | confirmar / desfazer
+aggregate / window function | função de agregação / de janela
+running total / ties | total acumulado / empates
+`NULL` | `NULL` (m), not nulo
+alias | alias (m, same plural)
+crow's foot | pé de galinha
+
+## Terminal
+
+English | pt-BR
+---|---
+shell, prompt, pipe, pipeline, job | = (m)
+folder / directory | pasta / diretório, as in English
+normal output / errors | saída normal / saída de erro
+standard input / output | entrada / saída padrão
+exit status | código de saída
+option / argument | opção / argumento
+wildcard / pattern | curinga (m) / padrão
+quoted | entre aspas
+hidden file | arquivo oculto
+owner / group / others | dono / grupo / outros
+background / foreground | segundo / primeiro plano
+permissions | permissões
+kill | encerrar
+
+## HTTP and APIs
+
+English | pt-BR
+---|---
+request / response | requisição / resposta (not solicitação)
+header / body | cabeçalho / corpo
+method, verb / status code | método / código de status
+endpoint, webhook, payload, backoff | = (m)
+query string | = (f)
+access / refresh token | token de acesso / refresh token
+rate limit / retry | limite de requisições / nova tentativa
+poll | consultar de tempos em tempos (polling)
+preflight | requisição preflight (f)
+signature / secret | assinatura / segredo
+GraphQL query, mutation / schema | = (f) / (m)
+loan / borrow | empréstimo / pegar emprestado
+
+## CSS and Tailwind
+
+English | pt-BR
+---|---
+layout, grid, container, breakpoint, card, padding | = (m)
+viewport, media query, container query | = (f)
+custom property | propriedade personalizada
+parent / child | elemento pai / filho
+main / cross axis | eixo principal / transversal
+gap / free space | espaço (`gap`) / espaço livre
+track / span 2 columns | trilha / ocupar 2 colunas
+wrap / stack / centre | quebrar linha / empilhar / centralizar
+cascade / specificity / heading | cascata / especificidade / título
+on hover / focus ring | ao passar o mouse / anel de foco
+line height / letter spacing | altura da linha / espaçamento entre letras
+utility / arbitrary value | classe utilitária / valor arbitrário
+fallback | valor reserva
+dark mode / screen reader | modo escuro / leitor de tela
+
+## Python
+
+English | pt-BR
+---|---
+f-string, docstring, lambda, closure | = (f)
+list comprehension | compreensão de lista
+slice / unpack | fatia / desempacotar
+raise an exception | levantar uma exceção
+generator / yield | gerador / produzir
+iterable / lazy | iterável / sob demanda (lazy)
+decorator / wrapper | decorador / wrapper (m)
+context manager | gerenciador de contexto
+positional / keyword argument | argumento posicional / nomeado
+parent class / inherit | classe pai / herdar
+remainder / floor division | resto / divisão inteira
+pattern matching | correspondência de padrões
+indentation | indentação (not identação)
+string slice | fatia da string
+capstone | projeto final
+
+## Rust
+
+English | pt-BR
+---|---
+trait, struct, slice, macro, stack | = (f)
+enum, crate, heap, lifetime, borrow checker, trait bound, trait object, shadowing | = (m)
+ownership / owner | ownership (m) / dono
+take ownership | assumir a posse
+borrow (verb / noun) | pegar emprestado / empréstimo
+shared / mutable reference | referência compartilhada / mutável
+move / drop | mover / descartar
+go out of scope / outlive | sair do escopo / viver mais que
+variant / arm / guard | variante / braço / guarda
+panics | entra em pânico
+dynamic dispatch | despacho dinâmico
+binding | variável
+
+## LLMs and agents
+
+English | pt-BR
+---|---
+prompt, system prompt, hook, marketplace, worker | = (m)
+skill, sandbox, allowlist, worktree, eval | = (f)
+agentic coding | programação com agentes
+coding agent / subagent | agente de programação / subagente
+tool call | chamada de ferramenta
+instructions file | arquivo de instruções
+prompt injection / untrusted | injeção de prompt / não confiável
+grader / trial / transcript | avaliador / tentativa / transcrição
+least privilege / rights | privilégio mínimo / permissões
+scope creep | aumento de escopo
+brief / hand-over | briefing (m) / passagem de contexto
+root cause | causa raiz
+stay in the loop | acompanhar e decidir
+blast radius | alcance do estrago
+progressive disclosure | carregamento progressivo
+
+## Maths
+
+English | pt-BR
+---|---
+slope / y-intercept | coeficiente angular / linear (of a curve: inclinação)
+vertex form / discriminant | forma canônica / discriminante (m)
+right triangle / coordinate plane | triângulo retângulo / plano cartesiano
+quadratic equation / formula | equação do 2º grau / fórmula de Bhaskara
+linear function | função afim
+like terms | termos semelhantes
+expand / factor out | aplicar a distributiva / colocar em evidência
+gcd / lcm | mdc / mmc (lower case)
+reduce / fully reduced | simplificar / irredutível
+expand a fraction | escrever uma fração equivalente
+mixed number | número misto
+digit / place value | algarismo / valor posicional
+range / spread | amplitude / dispersão
+heads / tails / fair die | cara / coroa / dado honesto
+opposite / adjacent | cateto oposto / adjacente
+circle (line / area) | circunferência / círculo
+circumference | comprimento da circunferência
+intercept theorem | teorema de Tales
+unit circle | ciclo trigonométrico
+inner derivative / antiderivative | derivada de dentro / primitiva
+geometric sequence | progressão geométrica (PG)
+induction step | passo indutivo
+no solution / infinitely many | sem solução / infinitas soluções
+grade 5–9 / 10–12 / upper school | 5º–9º ano / 1ª–3ª série / Ensino Médio
+
+## Robotics, electronics, control
+
+English | pt-BR
+---|---
+PWM, duty cycle, ADC, encoder, setpoint, windup, bias | = (m)
+voltage / current / power | tensão (not voltagem) / corrente / potência
+supply / ground | alimentação / GND (m)
+voltage divider | divisor de tensão
+H-bridge / flyback diode | ponte H / diodo de roda livre
+drift | deriva
+stall torque / friction | torque de travamento / atrito
+joint / link / gripper | junta / elo / garra
+forward / inverse kinematics | cinemática direta / inversa
+frame / pose | referencial / pose (f)
+open / closed loop | malha aberta / fechada
+gain / plant | ganho / planta
+overshoot | sobressinal
+rise / settling time | tempo de subida / de acomodação
+steady-state error | erro em regime permanente
+wheel base | distância entre as rodas
+
+## Networking
+
+English | pt-BR
+---|---
+switch, host, gateway, pool, ping, NAT, DHCP, OSPF | = (m)
+VLAN, LAN, ACL | = (f)
+router | roteador
+packet / frame | pacote / quadro
+subnet / mask / wildcard mask | sub-rede / máscara / máscara curinga
+interesting octet | octeto de interesse
+default gateway / route | gateway padrão / rota padrão
+next hop | próximo salto
+longest prefix match | prefixo mais longo
+access / trunk port | porta de acesso / porta trunk
+router on a stick | router-on-a-stick (m)
+root bridge / port | bridge raiz (f) / porta raiz
+implicit deny | deny implícito
+lease | concessão
+
+## One word, several meanings
+
+English | by domain
+---|---
+key | chave (SQL, dict, API); tecla (keyboard)
+set | conjunto; definir (verb)
+order | ordem; pedido (shop)
+range | intervalo; amplitude (statistics); alcance (Wi-Fi, sensor)
+branch | branch (Git); ramo (`if`); filial (office)
+match | corresponder a (pattern, ACL); par (join, exercise); semelhança (CSS battle)
+field / table / value / scope / hop / gain | always campo / tabela / valor / escopo / salto / ganho
+mean | média (maths); querer dizer (verb)
+run | rodar, execução (code); ir de … a … (colours, dates)
+frame | quadro (network); referencial (robotics)
+address | endereço; tratar de (verb)
+ground | GND (circuit); chão
+loop | loop (code, layer 2); malha (control)
+term | expressão (“type the term”); termo ($3x$, PID)
+right / left | direita, certo, reto (angle) / esquerda; “{n} left”: restam {n}
+root | raiz; root (user)
+edge | borda (CSS); aresta (solid); extremo (domain)
+class | classe; turma (school)
+
+## Traps
+
+English | Read it as
+---|---
+the later rule wins | vale a última regra
+by hand | na mão
+under the hood | por baixo dos panos
+the price sits left | o preço fica à esquerda
+the server answers 404 | o servidor responde 404
+the decimal point moves | a vírgula anda
+rise over run | variação em y sobre variação em x
+sign slip | erro de sinal
+eventually | mais cedo ou mais tarde (not eventualmente)
+actually | de fato, mesmo (not atualmente)
+assume that | suponha que (not assuma)
+once the course is done | assim que o curso for concluído
+hidden folders (check) | pastas de teste que você não vê
+a plain `>` | um `>` sozinho
+plain CSS | CSS puro
+
+<!-- prettier-ignore-end -->
+
+## Formulas
+
+Copy them: the app turns `$0.75$` into 0,75 and `\gcd` into mdc; `$0,75$` and `\operatorname{sen}` for `\sin` fail the check (prose: seno, tangente). Translate only `\text{…}`: and e, or ou, if se, of de, no solution sem solução, favourable / possible (outcomes) casos favoráveis / possíveis, none nenhum, both ambos, at least one pelo menos um, no head nenhuma cara, payout prêmio, distance distância, remainder resto, sphere esfera, cyl cil.
+
+## Stays English
+
+Dev Mastery, SQL Mastery and all app names, Pro, Byte Shop; tool names (Tailwind, Claude Code, MCP); commands, keywords, options, file and header names, keys (Enter, Ctrl); all output and errors of terminal, compiler, database and server (`404 Not Found`); names (Ada, PC1).

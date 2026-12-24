@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { CATALOG_LANGUAGES, catalogProblems, readCatalog, sourceCatalog, writeCatalog } from "./catalogs.mjs";
 import { collectTexts, SHARED_ROOT } from "./collect.mjs";
 import { formatWork, parseAnswers } from "./exchange.mjs";
+import { isolateRuns } from "./isolate.mjs";
 import { checkTranslation } from "./validate.mjs";
 
 /**
@@ -75,7 +76,7 @@ async function takeAnswers(root, language, file, save) {
         for (const problem of errors) console.log(`✗ ${name}: ${problem}`);
         for (const problem of warnings) console.log(`! ${name}: ${problem}`);
         if (errors.length > 0) bad += 1;
-        else catalog[source.kind][name] = translation;
+        else catalog[source.kind][name] = language === "fa" ? isolateRuns(translation) : translation;
     }
     console.log(`${answers.size} answers, ${bad} refused.`);
     if (save) writeCatalog(root, language, collected, catalog);
