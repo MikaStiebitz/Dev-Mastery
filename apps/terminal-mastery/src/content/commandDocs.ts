@@ -45,7 +45,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         summary: l("change the current directory", "wechselt das Verzeichnis"),
         options: [
             ["-", l("go back to the previous directory", "zurück ins vorherige Verzeichnis")],
-            ["~", l("your home directory (also plain `cd`)", "dein Home-Verzeichnis (auch ohne Argument)")],
+            ["~", l("your home directory (also without an argument)", "dein Home-Verzeichnis (auch ohne Argument)")],
             ["..", l("the parent directory", "das übergeordnete Verzeichnis")],
         ],
         examples: [

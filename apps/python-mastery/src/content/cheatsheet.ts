@@ -1,10 +1,7 @@
 import { L, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
-/**
- * The Python cheat sheet: what the three courses teach, to look up while coding. Code inside a text
- * stands in backticks; the page takes them off (~/lib/cheatsheet).
- */
+/** The Python cheat sheet: what the three courses teach, to look up while coding. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [
     {
         id: "basics",

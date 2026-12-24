@@ -43,7 +43,9 @@ function BugRoundView({ round, revealed, resolve }: RoundProps<BugPuzzle>) {
 
             <div>
                 <p className="sheet-caption mb-1">{revealed ? t("arcade.bug.query") : t("arcade.bug.tap")}</p>
-                <p className="bg-gm-void data-frame flex flex-wrap gap-x-1 gap-y-1.5 p-3 [font-family:var(--font-code)] text-[0.875rem]">
+                <p
+                    dir="ltr"
+                    className="bg-gm-void data-frame flex flex-wrap gap-x-1 gap-y-1.5 p-3 [font-family:var(--font-code)] text-[0.875rem]">
                     {words.map((word, index) => {
                         const wrongTap = missed.includes(index);
                         const showBug = word.bug && revealed;
@@ -70,7 +72,7 @@ function BugRoundView({ round, revealed, resolve }: RoundProps<BugPuzzle>) {
                 </p>
                 {!revealed && missed.length > 0 && (
                     <p className="text-gm-coral mt-2 text-sm" aria-live="polite">
-                        {left === 1 ? t("arcade.clause.wrongTapOne") : t("arcade.clause.wrongTap", { left })}
+                        {left === 1 ? t("arcade.bug.wrongTapOne") : t("arcade.bug.wrongTap", { left })}
                     </p>
                 )}
             </div>

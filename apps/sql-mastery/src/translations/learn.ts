@@ -30,7 +30,6 @@ const en = {
     "learn.markRead": "Mark as read",
     "learn.isRead": "Read",
     "learn.markHint": "The tick is saved on this device only.",
-    "learn.try": "Try it",
     "learn.running": "Starting SQLite …",
     "learn.failed": "SQLite could not start in this browser.",
     "learn.realOutput": "real SQLite output",
@@ -157,7 +156,6 @@ const en = {
         "Anna Becker bought Dungeon Dash (order 1) and Pixel Puzzle (order 7). Chiara Rossi bought Retro Box (order 2) and Wireless Pad (order 14). Emil Novak bought a Wireless Pad too (order 5).",
     "learn.rel.model": "In the diagram",
     "learn.rel.data": "In the data",
-    "learn.rel.table.cards": "cards",
     "learn.notation.label": "Notation",
     "learn.notation.crow": "Crow's foot",
     "learn.notation.short": "1 / n",
@@ -213,8 +211,6 @@ const en = {
     "learn.quiz.score": "{correct} of {total} right",
     "learn.quiz.done": "All four right. You can read relationships now.",
     "learn.quiz.reset": "Start again",
-    "learn.quiz.col.pair": "Pair",
-    "learn.quiz.col.answer": "Your answer",
 
     // ── 4 ER diagrams ──
     "learn.er.lede":
@@ -357,7 +353,6 @@ const de: Record<keyof typeof en, string> = {
     "learn.markRead": "Als gelesen markieren",
     "learn.isRead": "Gelesen",
     "learn.markHint": "Das Häkchen wird nur auf diesem Gerät gespeichert.",
-    "learn.try": "Ausprobieren",
     "learn.running": "SQLite startet …",
     "learn.failed": "SQLite konnte in diesem Browser nicht starten.",
     "learn.realOutput": "echte Ausgabe von SQLite",
@@ -486,7 +481,6 @@ const de: Record<keyof typeof en, string> = {
         "Anna Becker hat Dungeon Dash (Bestellung 1) und Pixel Puzzle (Bestellung 7) gekauft. Chiara Rossi hat Retro Box (Bestellung 2) und Wireless Pad (Bestellung 14) gekauft. Emil Novak hat auch ein Wireless Pad gekauft (Bestellung 5).",
     "learn.rel.model": "Im Diagramm",
     "learn.rel.data": "In den Daten",
-    "learn.rel.table.cards": "cards",
     "learn.notation.label": "Schreibweise",
     "learn.notation.crow": "Krähenfuß",
     "learn.notation.short": "1 / n",
@@ -543,8 +537,6 @@ const de: Record<keyof typeof en, string> = {
     "learn.quiz.score": "{correct} von {total} richtig",
     "learn.quiz.done": "Alle vier richtig. Beziehungen lesen kannst du jetzt.",
     "learn.quiz.reset": "Noch mal",
-    "learn.quiz.col.pair": "Paar",
-    "learn.quiz.col.answer": "Deine Antwort",
 
     "learn.er.lede":
         "Ein Entity-Relationship-Diagramm, kurz ER-Diagramm, ist die Landkarte einer Datenbank: jede Tabelle ein Kasten, jede Verbindung eine Linie.",

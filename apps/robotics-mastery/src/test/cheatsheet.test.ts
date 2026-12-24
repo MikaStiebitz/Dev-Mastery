@@ -1,9 +1,8 @@
-import { validateCheatSheet } from "@mastery/app/cheatsheet";
+import { plainLine, validateCheatSheet } from "@mastery/app/cheatsheet";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { CHEAT_GROUPS } from "~/content/cheatsheet";
-import { cheatSheetIn } from "~/lib/cheatsheet";
 import { LANGUAGES } from "~/lib/languages";
 import { bridgeState } from "~/lib/robotics";
 import { catalogs } from "~/locales";
@@ -12,25 +11,17 @@ beforeAll(() => loadCatalogs(catalogs));
 
 describe("the robotics formula sheet", () => {
     it.each(LANGUAGES.map(language => language.code))("is sound in %s: slugs, no empty text, examples", language => {
-        const groups = cheatSheetIn(CHEAT_GROUPS, language);
-        expect(validateCheatSheet(groups)).toEqual([]);
-        for (const entry of groups.flatMap(group => group.entries)) {
-            for (const line of [entry.syntax ?? "-", ...(entry.parts ?? []), ...entry.examples].map(part =>
-                typeof part === "string" ? part : part[0],
-            ))
-                expect(line.trim(), entry.id).not.toBe("");
-            const labels = (entry.parts ?? []).map(part => part[0]);
+        expect(validateCheatSheet(CHEAT_GROUPS)).toEqual([]);
+        for (const entry of CHEAT_GROUPS.flatMap(group => group.entries)) {
+            const labels = (entry.parts ?? []).map(([label]) => plainLine(label, language));
             expect(new Set(labels).size, `${entry.id}: labels differ`).toBe(labels.length);
         }
     });
 
     it("shows the words in a formula in the learner's language", () => {
-        const pid = (language: string) =>
-            cheatSheetIn(CHEAT_GROUPS, language)
-                .flatMap(group => group.entries)
-                .find(entry => entry.id === "pid")!;
-        expect(pid("en").syntax).toContain("e = setpoint − measurement");
-        expect(pid("de").syntax).toContain("e = Sollwert − Messwert");
+        const pid = CHEAT_GROUPS.flatMap(group => group.entries).find(entry => entry.id === "pid")!;
+        expect(plainLine(pid.syntax!, "en")).toContain("e = setpoint − measurement");
+        expect(plainLine(pid.syntax!, "de")).toContain("e = Sollwert − Messwert");
     });
 });
 

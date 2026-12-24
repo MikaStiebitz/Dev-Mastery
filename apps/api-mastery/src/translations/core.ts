@@ -6,7 +6,6 @@ export const coreEn = {
         "Learn how APIs work: methods, status codes, headers, JSON, authentication, paging, webhooks and GraphQL. Send real-looking requests to a practice server in your browser, free.",
 
     "nav.main": "Main navigation",
-    "nav.home": "Home",
     "nav.courses": "Courses",
     "nav.playground": "Playground",
     "nav.achievements": "Achievements",
@@ -33,9 +32,6 @@ export const coreEn = {
         "Everything runs in your browser, including the practice server. No request leaves your device (the AI tutor in Pro is the one exception, and only when you ask it), and your progress stays here unless you sign in.",
     "footer.nav": "Footer navigation",
     "footer.source": "Source code",
-    "footer.imprint": "Imprint",
-    "footer.update": "A new version is available.",
-    "footer.reload": "Reload",
 
     "home.kicker": "HTTP · REST · Auth · Webhooks · GraphQL",
     "home.title": "Talk to any API.",
@@ -79,10 +75,7 @@ export const coreEn = {
     "course.examLocked": "Finish every level to unlock the exam",
     "course.examPassed": "Passed with {percent}%",
     "course.certificate": "Certificate",
-    "course.levelCount": "{count} levels",
-    "course.status.done": "Done",
     "course.status.next": "Next",
-    "course.status.locked": "Locked",
 
     "kind.challenge": "Task",
     "kind.quiz": "Quiz",
@@ -100,7 +93,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Lerne, wie APIs funktionieren: Methoden, Statuscodes, Header, JSON, Authentifizierung, Paging, Webhooks und GraphQL. Sende Requests an einen Übungsserver im Browser, kostenlos.",
 
     "nav.main": "Hauptnavigation",
-    "nav.home": "Start",
     "nav.courses": "Kurse",
     "nav.playground": "Spielwiese",
     "nav.achievements": "Erfolge",
@@ -127,9 +119,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Alles läuft in deinem Browser, auch der Übungsserver. Kein Request verlässt dein Gerät (Ausnahme ist der KI-Tutor in Pro, und nur, wenn du ihn fragst), und dein Fortschritt bleibt hier, solange du dich nicht anmeldest.",
     "footer.nav": "Navigation im Fußbereich",
     "footer.source": "Quellcode",
-    "footer.imprint": "Impressum",
-    "footer.update": "Es gibt eine neue Version.",
-    "footer.reload": "Neu laden",
 
     "home.kicker": "HTTP · REST · Auth · Webhooks · GraphQL",
     "home.title": "Sprich mit jeder API.",
@@ -173,10 +162,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "course.examLocked": "Schließe alle Level ab, um die Prüfung freizuschalten",
     "course.examPassed": "Bestanden mit {percent} %",
     "course.certificate": "Zertifikat",
-    "course.levelCount": "{count} Level",
-    "course.status.done": "Fertig",
     "course.status.next": "Als Nächstes",
-    "course.status.locked": "Gesperrt",
 
     "kind.challenge": "Aufgabe",
     "kind.quiz": "Quiz",

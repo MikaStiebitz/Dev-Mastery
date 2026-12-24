@@ -1,6 +1,5 @@
-import { L, m } from "@mastery/i18n/text";
+import { L, m, same } from "@mastery/i18n/text";
 
-import { codeText } from "./codeText";
 import type { PythonLevel } from "./types";
 
 /**
@@ -216,7 +215,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
     },
     {
         id: "args-kwargs",
-        title: L(m`${codeText("*args")} and ${codeText("**kwargs")}`, m`${codeText("*args")} und ${codeText("**kwargs")}`),
+        title: L(m`${same("*args")} and ${same("**kwargs")}`, m`${same("*args")} und ${same("**kwargs")}`),
         lesson: {
             en: "A parameter with one star, `*args`, collects extra positional arguments into a **tuple**. A parameter with two stars, `**kwargs`, collects extra keyword arguments into a **dict**.\n\n```python\ndef show(title, *items, **options):\n    print(title, items, options)\n\nshow(\"Menu\", \"tea\", \"cake\", sugar=2, milk=True)\n# Menu ('tea', 'cake') {'sugar': 2, 'milk': True}\n```\n\nThe names `args` and `kwargs` are only convention. Stars also work when **calling**: `show(*[\"a\", \"b\"])` spreads a list into separate arguments, and `show(**{\"x\": 1})` spreads a dict into keyword arguments. Use this for functions that accept \"any number of\" inputs, like `print` itself.\n\nTo loop over a dict's keys and values together, use `.items()`: `for key, value in options.items():`.",
             de: "Ein Parameter mit einem Stern, `*args`, sammelt zusätzliche Positionsargumente in einem **Tupel**. Ein Parameter mit zwei Sternen, `**kwargs`, sammelt zusätzliche Schlüsselwortargumente in einem **Dict**.\n\n```python\ndef show(title, *items, **options):\n    print(title, items, options)\n\nshow(\"Menu\", \"tea\", \"cake\", sugar=2, milk=True)\n# Menu ('tea', 'cake') {'sugar': 2, 'milk': True}\n```\n\nDie Namen `args` und `kwargs` sind nur Konvention. Sterne funktionieren auch beim **Aufruf**: `show(*[\"a\", \"b\"])` verteilt eine Liste auf einzelne Argumente, und `show(**{\"x\": 1})` verteilt ein Dict auf Schlüsselwortargumente. Nutze das für Funktionen, die „beliebig viele\" Eingaben annehmen, wie `print` selbst.\n\nUm Schlüssel und Werte eines Dicts gemeinsam zu durchlaufen, nimmst du `.items()`: `for key, value in options.items():`.",
@@ -511,7 +510,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
     },
     {
         id: "inheritance-super",
-        title: L(m`Inheritance and ${codeText("super()")}`, m`Vererbung und ${codeText("super()")}`),
+        title: L(m`Inheritance and ${same("super()")}`, m`Vererbung und ${same("super()")}`),
         lesson: {
             en: "A **subclass** inherits everything from its parent class and can add or replace behaviour. Put the parent in parentheses. `super()` gives access to the parent's version of a method:\n\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return f\"{self.name} makes a sound\"\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)      # let Animal store the name\n        self.tricks = tricks\n\n    def speak(self):                # overrides Animal.speak\n        return f\"{self.name} barks\"\n```\n\nA `Dog` has `name`, `tricks` and `speak()`, and `isinstance(d, Animal)` is `True`. Overriding lets one piece of code treat many kinds of objects alike: it calls `.speak()` and each object answers in its own way.",
             de: "Eine **Unterklasse** erbt alles von ihrer Elternklasse und kann Verhalten ergänzen oder ersetzen. Die Elternklasse steht in Klammern. `super()` gibt Zugriff auf die Version der Elternklasse:\n\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return f\"{self.name} makes a sound\"\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)      # Animal speichert den Namen\n        self.tricks = tricks\n\n    def speak(self):                # überschreibt Animal.speak\n        return f\"{self.name} barks\"\n```\n\nEin `Dog` hat `name`, `tricks` und `speak()`, und `isinstance(d, Animal)` ist `True`. Durch Überschreiben kann derselbe Code viele Objektarten gleich behandeln: Er ruft `.speak()` auf, und jedes Objekt antwortet auf seine Weise.",

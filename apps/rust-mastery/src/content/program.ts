@@ -1,3 +1,4 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { localize, type Localized, type Message } from "@mastery/i18n/text";
 
 /** A program to show: fixed code, or fixed code with translated comments (`program` in build.ts). */
@@ -14,4 +15,5 @@ export function programText(program: Program, language: string): string {
 }
 
 /** One line: a line break would turn the rest of a comment into code. */
-const comment = (text: Localized, language: string): string => localize(text, language).replace(/\s*\n\s*/g, " ");
+const comment = (text: Localized, language: string): string =>
+    withoutMarks(localize(text, language)).replace(/\s*\n\s*/g, " ");

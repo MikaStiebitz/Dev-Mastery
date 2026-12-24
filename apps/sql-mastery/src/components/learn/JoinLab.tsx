@@ -250,7 +250,7 @@ export function JoinLab() {
             <div className="border-gm-line border-b-2 p-4 sm:p-5">
                 <Switcher value={type} onChange={choose} />
                 <p className="text-gm-ink-soft mt-4 max-w-[60ch] text-[0.9375rem] leading-relaxed" aria-live="polite">
-                    <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm font-bold rtl:ms-2 rtl:me-0">
+                    <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm font-bold">
                         {JOIN_KEYWORD[type]}
                     </span>
                     {t(`learn.joins.about.${type}`)}

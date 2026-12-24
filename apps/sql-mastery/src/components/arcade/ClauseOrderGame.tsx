@@ -66,7 +66,7 @@ function ClauseRoundView({ round, revealed, resolve }: RoundProps<ClauseRound>) 
                         const late = revealed && index >= placed.length;
                         return (
                             <li key={index} className="flex min-h-10 items-stretch">
-                                <span className="bg-gm-gutter text-gm-ink-dim border-gm-rule flex w-9 shrink-0 items-center justify-center border-e [font-family:var(--font-code)] text-xs tabular-nums rtl:border-s rtl:border-e-0">
+                                <span className="bg-gm-gutter text-gm-ink-dim border-gm-rule flex w-9 shrink-0 items-center justify-center border-e [font-family:var(--font-code)] text-xs tabular-nums">
                                     {index + 1}
                                 </span>
                                 <span

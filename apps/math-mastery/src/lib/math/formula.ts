@@ -1,3 +1,4 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { usesDecimalComma } from "@mastery/i18n/numbers";
 import { L, localize, type Localized } from "@mastery/i18n/text";
 
@@ -148,7 +149,7 @@ export function localizeTex(tex: string, language: string): string {
     if (language !== "en") out = out.replace(/\\gcd(?![a-zA-Z])/g, "\\operatorname{gcd}");
     for (const { find, put, word, keep } of FORMULA_WORDS) {
         if (keep?.includes(language) || !out.includes(find)) continue;
-        const shown = localize(word, language);
+        const shown = withoutMarks(localize(word, language));
         out = out
             .split(find)
             .join(put.replace("%", () => (put.startsWith("\\operatorname") ? asOperator(shown) : shown)));

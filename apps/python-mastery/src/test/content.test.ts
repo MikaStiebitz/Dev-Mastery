@@ -1,3 +1,4 @@
+import { quizBankProblems } from "@mastery/app/quiz";
 import { localize } from "@mastery/i18n/text";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { gradeSubmission, stripComments, type Gradable } from "@mastery/python-engine";
@@ -97,11 +98,8 @@ describe("the playground's first program", () => {
 });
 
 describe("the placement quiz", () => {
-    it.each(CODES)("offers options that read differently in %s", language => {
-        for (const question of PYTHON_PLACEMENT_QUIZ) {
-            const options = question.options.map(option => localize(option, language).trim().toLocaleLowerCase(language));
-            expect(new Set(options).size, question.id).toBe(options.length);
-        }
+    it("has no problems in any language", () => {
+        expect(quizBankProblems(PYTHON_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 });
 

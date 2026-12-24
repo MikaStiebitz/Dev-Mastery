@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import { l } from "~/content/l";
 import type { VlsmExercise } from "~/content/types";
-import { technicalRuns } from "~/lib/bidi";
 import { binaryCorrect, checkVlsm, fillCorrect, subnetFieldCorrect } from "~/lib/exercises";
 import { subnetFacts } from "~/lib/net/ip";
 import { isHelpSign, typedAddress, typedText } from "~/lib/net/typed";
@@ -100,31 +99,5 @@ describe("answers from other keyboards", () => {
         const problems = (a: string, b: string) => checkVlsm(exercise, { a, b }).map(verdict => verdict.problem);
         expect(problems("۱۹۲.۱۶۸.۱.۰/۲۵", "۱۹۲٫۱۶۸٫۱٫۱۲۸/۲۶")).toEqual([undefined, undefined]);
         expect(problems("१९२.१६८.१.०/२५", "192,168,1,192∕27")).toEqual([undefined, "too-small"]);
-    });
-});
-
-describe("technical words in a Persian sentence", () => {
-    /** The pieces that stand in a left-to-right island. */
-    const islands = (text: string) => {
-        const runs = technicalRuns(text);
-        expect(runs.map(run => run.text).join("")).toBe(text);
-        return runs.filter(run => run.technical).map(run => run.text);
-    };
-
-    it("stand in one piece, without the marks of the sentence", () => {
-        expect(islands("پیشوند /26 شصت و دو میزبان دارد.")).toEqual(["/26"]);
-        expect(islands("بعد از R1(config)# بنویس.")).toEqual(["R1(config)#"]);
-        expect(islands("از 10.0.0.0 – 10.255.255.255 استفاده کن.")).toEqual(["10.0.0.0 – 10.255.255.255"]);
-        expect(islands("نشانی (192.168.1.1)، ماسک 255.255.255.0؟")).toEqual(["192.168.1.1", "255.255.255.0"]);
-        expect(islands("پیشوند fe80:: محلی است.")).toEqual(["fe80::"]);
-    });
-
-    it("stay together where the catalog marks a calculation", () => {
-        expect(islands("یعنی \u20662 · 3 = 6\u2069 است.")).toEqual(["\u20662 · 3 = 6\u2069"]);
-        expect(islands("اگر \u2066> 3\u2069 باشد، /26 بنویس.")).toEqual(["\u2066> 3\u2069", "/26"]);
-    });
-
-    it("are not found in a sentence without any", () => {
-        expect(islands("سوییچ قاب را می‌فرستد.")).toEqual([]);
     });
 });

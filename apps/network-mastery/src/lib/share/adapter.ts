@@ -7,7 +7,7 @@ import { NETWORK_POSTER_THEME } from "./theme";
 /** What the shared share dialog needs to know about Network Mastery's two cards. */
 export const networkShareAdapter: ShareAdapter<NetworkShareCard> = {
     formats: () => [...SOCIAL_FORMATS],
-    text: (card, t) => shareText(card, t),
+    text: (card, t, language) => shareText(card, t, language),
     url: () => shareUrl(),
     filename: (card, format) => `networkmastery-${filenameSubject(card)}-${format}.png`,
     render: (card, format, context) =>

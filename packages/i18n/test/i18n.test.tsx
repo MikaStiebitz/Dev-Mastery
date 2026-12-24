@@ -158,7 +158,7 @@ describe("fillTemplate", () => {
 });
 
 describe("catalogs", () => {
-    const set = createLanguageSet(["en", "de", "es", "tr", "fa"], "en");
+    const set = createLanguageSet(["en", "de", "es", "tr", "fa", "pt-BR"], "en");
     const title = L("Catalog title", "Katalogtitel");
     /** Resolves or rejects when the test says so, like a slow download. */
     const downloads: Record<string, { done: (catalog: Catalog) => void; fail: () => void }> = {};
@@ -172,7 +172,12 @@ describe("catalogs", () => {
     const app = createI18n({
         languages: set,
         dictionaries: { en: { hello: "Hello", left: "Only English" }, de: { hello: "Hallo" } },
-        catalogs: { es: download("es"), tr: download("tr"), fa: download("fa") },
+        catalogs: {
+            es: download("es"),
+            tr: download("tr"),
+            fa: download("fa"),
+            "pt-BR": download("pt-BR"),
+        },
         fallbackLanguage: "en",
         storageKey: "catalog-language",
         explicitKey: "catalog-language-explicit",
@@ -227,19 +232,74 @@ describe("catalogs", () => {
         pick("de");
         await finish("tr", { hello: "Merhaba" });
         expect(page()).toBe("de: Hallo, Katalogtitel, Only English");
+        expect(localStorage.getItem("catalog-language")).toBe("de");
         // Loaded by now: the next switch needs no download
         pick("tr");
         expect(page()).toBe("tr: Merhaba, Catalog title, Only English");
     });
 
-    it("stays readable when a catalog cannot be loaded, and remembers the choice", async () => {
+    it("stays in its language when a catalog cannot be loaded, and stores a choice only once it is shown", async () => {
+        pick("de");
         pick("fa");
         await act(async () => downloads.fa!.fail());
-        expect(page()).toBe("en: Hello, Catalog title, Only English");
-        expect(localStorage.getItem("catalog-language")).toBe("fa");
+        expect(page()).toBe("de: Hallo, Katalogtitel, Only English");
+        expect(localStorage.getItem("catalog-language")).toBe("de");
+        expect(localStorage.getItem("dev-mastery-language")).toBe("de");
         pick("fa");
+        expect(localStorage.getItem("catalog-language")).toBe("de");
         await finish("fa", { hello: "سلام" });
         expect(page()).toBe("fa: سلام, Catalog title, Only English");
+        expect(localStorage.getItem("catalog-language")).toBe("fa");
+        expect(localStorage.getItem("dev-mastery-language")).toBe("fa");
+    });
+
+    describe("a catalog that failed before in this page", () => {
+        const reload = vi.fn();
+        const fail = (language: string) => act(async () => downloads[language]!.fail());
+
+        beforeEach(() => {
+            sessionStorage.clear();
+            reload.mockClear();
+            vi.stubGlobal("location", { ...window.location, reload });
+        });
+        afterEach(() => vi.unstubAllGlobals());
+
+        it("is asked for in a new page when it is picked again with a connection, once", async () => {
+            pick("pt-BR");
+            await fail("pt-BR");
+            expect(reload).not.toHaveBeenCalled();
+            expect(localStorage.getItem("catalog-language")).toBeNull();
+            pick("pt-BR");
+            await fail("pt-BR");
+            expect(reload).toHaveBeenCalledOnce();
+            expect(localStorage.getItem("catalog-language")).toBe("pt-BR");
+            // Missing after the reload as well: no loop, however often it is picked
+            pick("pt-BR");
+            await fail("pt-BR");
+            expect(reload).toHaveBeenCalledOnce();
+        });
+
+        it("waits for the connection", async () => {
+            const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+            for (let round = 0; round < 3; round += 1) {
+                pick("pt-BR");
+                await fail("pt-BR");
+            }
+            expect(reload).not.toHaveBeenCalled();
+            expect(localStorage.getItem("catalog-language")).toBeNull();
+            online.mockReturnValue(true);
+            pick("pt-BR");
+            await fail("pt-BR");
+            expect(reload).toHaveBeenCalledOnce();
+        });
+
+        it("may be asked for again later, once the language has been shown", async () => {
+            sessionStorage.setItem("catalog-language-retry", "pt-BR");
+            pick("pt-BR");
+            await finish("pt-BR", { hello: "Olá" });
+            expect(page()).toBe("pt-BR: Olá, Catalog title, Only English");
+            expect(sessionStorage.getItem("catalog-language-retry")).toBeNull();
+        });
     });
 });
 

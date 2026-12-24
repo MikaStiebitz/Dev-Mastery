@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { CodeBlock, type LineMark } from "~/components/code/CodeBlock";
+import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import {
     isLocalized,
@@ -14,7 +15,6 @@ import {
     type LinesTask,
     type Task,
 } from "~/content/types";
-import { isolateCode } from "~/lib/bidi";
 import { wrongBlanks, type Answer, type Grade } from "~/lib/check";
 import { tokenize, TOKEN_CLASS } from "~/lib/highlight";
 
@@ -116,7 +116,7 @@ function ChoiceWidget({
     grade,
     labelledBy,
 }: WidgetProps<ChoiceTask, Extract<Answer, { kind: "choice" }>>) {
-    const { pick, language } = useI18n();
+    const { pick } = useI18n();
     return (
         <RadioOptions
             count={task.options.length}
@@ -129,7 +129,7 @@ function ChoiceWidget({
             {index => {
                 const { label } = task.options[index]!;
                 return isLocalized(label) ? (
-                    isolateCode(pick(label), language)
+                    <RichText text={pick(label)} />
                 ) : (
                     <span dir="ltr" className="block">
                         {label}

@@ -424,7 +424,7 @@ export function createAccountTranslator(
     return (key, values) => {
         const template =
             messages?.[key] ?? own?.[key] ?? catalogString(language, `account:${key}`) ?? accountStringsEn[key];
-        return values ? fillTemplate(template, values, language) : template;
+        return fillTemplate(template, values ?? {}, language);
     };
 }
 

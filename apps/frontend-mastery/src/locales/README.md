@@ -6,9 +6,8 @@ real CSS and the app measures the rendered page. Speak like a friendly colleague
 
 ## Markup
 
-- Lesson texts, tasks, hints, goals, tips and failure messages know two marks: `` `code` `` and `**bold**`. Everything
-  in backticks stays letter for letter. There is no `*italic*`: a few English texts have single stars, leave them out.
-- Do not add a mark inside another one (``**`code`**`` shows the backticks). Where English does it, copy it.
+- Lesson texts, tasks, hints, goals, tips and failure messages know three marks: `` `code` ``, `**bold**` and `*emphasis*`.
+  Everything in backticks stays letter for letter. Code may stand inside bold (``**`code`**``), no other mark inside another.
 - Titles, the cheat sheet, the placement quiz, the certificate and all interface texts are shown plain. Add no marks
   there, and keep the backticks where the English text has them.
 - `⟦0⟧` and `{count}` are values. In `src/lib/failure.ts` they are selectors, CSS properties and sizes, so do not
@@ -51,6 +50,6 @@ Short texts without a capital letter in `css-basics.ts`, `css-layout.ts` and `cs
 
 ## Numbers and Persian
 
-- Numbers inside code keep the point. In a sentence Spanish, Portuguese and Turkish write a comma: 4,5:1.
+- Numbers inside code and contrast ratios keep the point (4.5:1). Other numbers in a sentence follow the glossary.
 - "Left" and "right" in lessons are the real sides of the page. The preview does not mirror, so never swap them.
-- Persian: count with ۰ to ۹, technical values keep 0 to 9. Do not type direction marks, the tool sets them.
+- Persian: count with ۰ to ۹, technical values keep 0 to 9. Do not type direction marks, the page sets them.

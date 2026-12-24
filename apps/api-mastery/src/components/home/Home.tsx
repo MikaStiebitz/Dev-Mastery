@@ -25,7 +25,9 @@ function ExchangePanel({ note }: { note: string }) {
                 <span className="bg-gm-lime h-2.5 w-2.5 rounded-full" />
                 <span className="text-gm-ink-dim ms-2 font-[family-name:var(--font-code)] text-xs">api.shelf.test</span>
             </div>
-            <div className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
+            <div
+                dir="ltr"
+                className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
                 <p className="border-gm-line bg-gm-void rounded-lg border-2 px-3 py-2">
                     <span className="text-gm-lime font-bold">GET</span>
                     <span className="text-gm-ink"> /books?genre=scifi&amp;per_page=1</span>

@@ -1,8 +1,4 @@
-import { isRightToLeft } from "@mastery/i18n/languages";
 import { Fragment, type ReactNode } from "react";
-
-import { useLanguage } from "~/contexts/LanguageContext";
-import { hasRightToLeft, technicalRuns } from "~/lib/bidi";
 
 interface Piece {
     style: "plain" | "bold" | "code";
@@ -49,64 +45,6 @@ function show({ style, text }: Piece, key: number): ReactNode {
     );
 }
 
-/** Takes `length` letters off the front, splitting the piece the cut falls into. */
-function take(pieces: Piece[], length: number): Piece[] {
-    const taken: Piece[] = [];
-    let left = length;
-    while (left > 0 && pieces.length > 0) {
-        const { style, text } = pieces.shift()!;
-        taken.push({ style, text: text.slice(0, left) });
-        if (text.length > left) pieces.unshift({ style, text: text.slice(left) });
-        left -= text.length;
-    }
-    return taken;
-}
-
-/**
- * The same in a right-to-left sentence, with every technical piece in an island of its own. Bold may
- * begin or end inside one: the letters of `**C**onnected` stay in one row.
- */
-function showRightToLeft(pieces: readonly Piece[]): ReactNode[] {
-    const shown: ReactNode[] = [];
-    let words: Piece[] = [];
-    const showWords = () => {
-        for (const run of technicalRuns(words.map(piece => piece.text).join(""))) {
-            const children = take(words, run.text.length).map(show);
-            const key = shown.length;
-            shown.push(
-                run.technical ? (
-                    <bdi key={key} dir="ltr">
-                        {children}
-                    </bdi>
-                ) : (
-                    <Fragment key={key}>{children}</Fragment>
-                ),
-            );
-        }
-        words = [];
-    };
-    for (const piece of pieces) {
-        if (piece.style !== "code") {
-            words.push(piece);
-            continue;
-        }
-        showWords();
-        shown.push(show(piece, shown.length));
-    }
-    showWords();
-    return shown;
-}
-
 export function RichText({ text, className }: { text: string; className?: string }) {
-    const { language } = useLanguage();
-    const pieces = piecesOf(text);
-    if (!isRightToLeft(language)) return <span className={className}>{pieces.map(show)}</span>;
-    // A text without a Persian letter (an address range, a formula) reads left to right as a whole.
-    if (!hasRightToLeft(text))
-        return (
-            <span className={className} dir="ltr">
-                {pieces.map(show)}
-            </span>
-        );
-    return <span className={className}>{showRightToLeft(pieces)}</span>;
+    return <span className={className}>{piecesOf(text).map(show)}</span>;
 }

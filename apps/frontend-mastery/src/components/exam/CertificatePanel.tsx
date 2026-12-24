@@ -1,6 +1,6 @@
 "use client";
 
-import type { CourseCertificate } from "@mastery/app/certificate";
+import { issuedDay, type CourseCertificate } from "@mastery/app/certificate";
 import { localize } from "@mastery/app/registry";
 import { textDirection } from "@mastery/i18n/languages";
 import { Award, Download } from "lucide-react";
@@ -54,7 +54,7 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                           max: certificate.maxStars,
                       })
                     : t("cert.resultNoExam", { stars: certificate.stars, max: certificate.maxStars }),
-            dateLine: t("cert.date", { date }),
+            dateLine: t("cert.date", { date: issuedDay(date, language) }),
             idLine: t("cert.id", { id }),
             footer: "devmastery.org/frontend",
             direction: textDirection(language),
@@ -94,7 +94,7 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
             setIssued(entry);
             const finalText = {
                 ...text,
-                dateLine: t("cert.date", { date: entry.date }),
+                dateLine: t("cert.date", { date: issuedDay(entry.date, language) }),
                 idLine: t("cert.id", { id: certificateId(trimmed, course.id, entry.date) }),
             };
             const url = URL.createObjectURL(await canvasToBlob(await renderCertificate(finalText)));
@@ -136,7 +136,7 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                 />
                 {issued && trimmed && (
                     <p className="text-gm-ink-dim mt-2 [font-family:var(--font-code)] text-xs break-words">
-                        {t("cert.issuedOn", { date: issued.date, id })}
+                        {t("cert.issuedOn", { date: issuedDay(issued.date, language), id })}
                     </p>
                 )}
                 <button

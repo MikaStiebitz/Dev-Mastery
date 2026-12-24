@@ -1,10 +1,10 @@
 "use client";
 
+import { commentWords } from "@mastery/i18n/bidi";
 import { Play } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { rightToLeftComment } from "~/lib/bidi";
 import { highlight, TOKEN_CLASS, type Token } from "~/lib/highlight";
 import { playgroundHref } from "~/lib/playground";
 
@@ -37,14 +37,17 @@ export interface CodeBlockProps {
     className?: string;
 }
 
+/** The slashes of a comment, with code that is commented out and the error it gives. */
+const COMMENT = /^.*\/\/\s*(?:error\[E\d+\]:\s*)?/;
+
 /** A token's text; the words of a comment in a right-to-left language run the other way. */
 function TokenText({ token }: { token: Token }): ReactNode {
-    const comment = token.kind === "comment" ? rightToLeftComment(token.text) : null;
-    if (!comment) return token.text;
+    const words = token.kind === "comment" ? commentWords(token.text, COMMENT) : null;
+    if (words === null) return token.text;
     return (
         <>
-            {comment.code}
-            <bdi dir="rtl">{comment.words}</bdi>
+            {token.text.slice(0, words)}
+            <bdi dir="rtl">{token.text.slice(words)}</bdi>
         </>
     );
 }

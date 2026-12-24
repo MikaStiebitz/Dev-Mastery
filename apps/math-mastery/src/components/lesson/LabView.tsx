@@ -200,6 +200,7 @@ export function LabView({ lab }: { lab: Lab }) {
                                     max={slider.max}
                                     step={slider.step}
                                     value={value}
+                                    aria-valuetext={local(value)}
                                     onChange={event =>
                                         setValues({
                                             ...values,

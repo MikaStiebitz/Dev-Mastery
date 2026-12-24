@@ -1,12 +1,24 @@
 // @vitest-environment node
+import { quizBankProblems } from "@mastery/app/quiz";
+import { usesDecimalComma } from "@mastery/i18n/numbers";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { textIn } from "@mastery/i18n/text";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { mathApp } from "~/app.config";
 import { ALL_LEVELS, COURSES } from "~/content/courses";
+import { MATH_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { isGenerator, type LessonBlock, type Task, type Text } from "~/content/types";
-import { emptyAnswer, fieldValue, formatNumber, gradeTask, sameFunction, solutionOf, type Answer } from "~/lib/check";
+import {
+    emptyAnswer,
+    fieldValue,
+    formatNumber,
+    gradeTask,
+    localAnswer,
+    sameFunction,
+    solutionOf,
+    type Answer,
+} from "~/lib/check";
 import type { Language } from "~/lib/languages";
 import { evaluate, parse } from "~/lib/math/expr";
 import { resolveTask } from "~/lib/tasks";
@@ -45,8 +57,9 @@ function checkText(text: Text, where: string) {
     expectFormulas(text, where);
 }
 
-/** The model answer as a learner would type it in a language. */
+/** The model answer as a learner would type it in a language. With a comma it is what "Show the solution" writes. */
 function typedAnswer(answer: Answer, language: Language): Answer {
+    if (usesDecimalComma(language)) return localAnswer(answer, language);
     switch (answer.kind) {
         case "number":
             return { ...answer, values: answer.values.map(value => typedIn(value, language)) };
@@ -192,6 +205,10 @@ describe("the course content", () => {
             // Flattened, the sections are the course: no level left out, none twice, none out of order.
             expect(course.sections.flatMap(section => section.levels)).toEqual(course.levels.map(level => level.id));
         }
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(MATH_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 
     it("gives every level a lesson and four to six tasks, with unique ids", () => {

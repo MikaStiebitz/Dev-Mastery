@@ -26,6 +26,7 @@ export function AnswerField({
     placeholder?: string;
     /** Shown under a wrong answer. */
     hint?: string;
+    /** "decimal" only where nothing but numbers and dots is typed: the number pad of an iPhone has no slash. */
     inputMode?: "text" | "decimal" | "numeric";
     wide?: boolean;
 }) {

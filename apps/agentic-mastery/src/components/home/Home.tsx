@@ -30,7 +30,9 @@ function SessionPanel() {
                     {t("home.session.title")}
                 </span>
             </div>
-            <div className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
+            <div
+                dir="ltr"
+                className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
                 <p>
                     <span className="text-gm-grape-hi" dir="auto">
                         {t("home.session.you")}

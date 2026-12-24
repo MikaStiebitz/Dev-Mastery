@@ -4,6 +4,7 @@ import { useOptionalAccount } from "@mastery/account/AuthProvider";
 import { AppSwitcher } from "@mastery/app/AppSwitcher";
 import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
 import { HubButton, HubMenuItem } from "@mastery/app/HubButton";
+import { LanguageMenu } from "@mastery/app/LanguageMenu";
 import { NavTip } from "@mastery/app/NavTip";
 import { Menu, MenuItem, MenuSeparator } from "@mastery/ui/menu";
 import {
@@ -24,6 +25,7 @@ import { usePathname } from "next/navigation";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import { coursePath, findLevel } from "~/content";
+import { LANGUAGES } from "~/lib/languages";
 import { summary, useHydrated, useProgress } from "~/lib/progress";
 import { useCoins } from "~/lib/shopStore";
 import { GIT_MASTERY_URL, HUB_URL, REPOSITORY_URL } from "~/lib/site";
@@ -32,7 +34,6 @@ import { AccountButton } from "./AccountButton";
 import { SupportButton } from "../support/SupportButton";
 import { useSponsor } from "../support/SupportRoot";
 import { Brand, BrandMark } from "./Brand";
-import { LanguageMenu } from "./LanguageMenu";
 
 /**
  * A lean version of Git Mastery's bar: the same sticky void strip with a 2px rule, the keycap, the
@@ -41,7 +42,7 @@ import { LanguageMenu } from "./LanguageMenu";
  * below lg they move into one labelled menu, where a phone also finds support and the repository.
  */
 export function Navbar() {
-    const { t, language } = useI18n();
+    const { t, language, setLanguage } = useI18n();
     const pathname = usePathname();
     const progress = useProgress();
     const hydrated = useHydrated();
@@ -231,7 +232,12 @@ export function Navbar() {
                         </Link>
                     </NavTip>
 
-                    <LanguageMenu />
+                    <LanguageMenu
+                        languages={LANGUAGES}
+                        language={language}
+                        label={t("nav.language")}
+                        onLanguageChange={code => setLanguage(code as typeof language)}
+                    />
 
                     <SupportButton />
 

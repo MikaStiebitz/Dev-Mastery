@@ -95,7 +95,7 @@ function Toc({ current }: { current: ChapterSlug }) {
                                         : "text-gm-ink-soft hover:bg-gm-deep/60 hover:text-gm-ink"
                                 }`}>
                                 <span
-                                    className={`border-gm-line self-stretch border-e pe-2.5 pt-0.5 text-end [font-family:var(--font-code)] text-xs rtl:border-s rtl:border-e-0 rtl:ps-2.5 rtl:pe-0 rtl:text-start ${active ? "text-gm-cyan" : "text-gm-ink-dim"}`}>
+                                    className={`border-gm-line self-stretch border-e pe-2.5 pt-0.5 text-end [font-family:var(--font-code)] text-xs rtl:text-left ${active ? "text-gm-cyan" : "text-gm-ink-dim"}`}>
                                     {chapterLabel(slug)}
                                 </span>
                                 <span className={`leading-snug ${active ? "font-semibold" : ""}`}>
@@ -217,7 +217,7 @@ function Pager({ slug }: { slug: ChapterSlug }) {
                         {t("learn.pager.previous")}
                     </span>
                     <span className="text-gm-ink font-semibold">
-                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm rtl:ms-2 rtl:me-0">
+                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm">
                             {chapterLabel(previous)}
                         </span>
                         {t(`learn.chapter.${previous}.title`)}
@@ -239,7 +239,7 @@ function Pager({ slug }: { slug: ChapterSlug }) {
                         <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
                     </span>
                     <span className="text-gm-ink font-semibold">
-                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm rtl:ms-2 rtl:me-0">
+                        <span className="text-gm-cyan me-2 [font-family:var(--font-code)] text-sm">
                             {chapterLabel(next)}
                         </span>
                         {t(`learn.chapter.${next}.title`)}

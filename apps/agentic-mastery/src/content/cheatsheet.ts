@@ -1,29 +1,8 @@
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-import { L, loadedCatalog, textIn, type Localized } from "@mastery/i18n/text";
+import { L } from "@mastery/i18n/text";
 
-import { isLanguage } from "~/lib/languages";
-
-/** Code is the same in every language; a prompt, a label or a sentence is translated. */
-type Text = string | Localized;
-
-interface SheetEntry {
-    id: string;
-    name: Text;
-    summary: Localized;
-    /** One line. Anything longer is an example: the page shows the syntax on a single line. */
-    syntax?: Text;
-    parts?: readonly (readonly [Text, Localized])[];
-    examples: readonly (readonly [Text, Localized])[];
-}
-
-interface SheetGroup {
-    id: string;
-    title: Localized;
-    entries: readonly SheetEntry[];
-}
-
-/** The agentic cheat sheet: prompting, agents, MCP, skills and orchestration. Vendor-neutral. */
-export const CHEAT_SHEET: readonly SheetGroup[] = [
+/** The agentic cheat sheet: prompting, agents, MCP, skills and orchestration. Vendor-neutral. Code is the same in every language, prompts and labels are texts. */
+export const CHEAT_SHEET: readonly CheatGroup[] = [
     {
         id: "prompting",
         title: L("Prompting", "Prompting"),
@@ -690,38 +669,3 @@ export const CHEAT_SHEET: readonly SheetGroup[] = [
         ],
     },
 ];
-
-/**
- * The sheet as the shared page takes it, with every label, prompt and syntax line in one language: the
- * shared shape has code-only labels and examples, and here most of them are words a learner reads.
- */
-export function cheatGroups(language: string): readonly CheatGroup[] {
-    return CHEAT_SHEET.map(group => ({
-        id: group.id,
-        title: group.title,
-        entries: group.entries.map(entry => ({
-            id: entry.id,
-            name: entry.name,
-            summary: entry.summary,
-            ...(entry.syntax === undefined ? {} : { syntax: textIn(entry.syntax, language) }),
-            ...(entry.parts
-                ? { parts: entry.parts.map(([label, meaning]) => [textIn(label, language), meaning] as const) }
-                : {}),
-            examples: entry.examples.map(([code, description]) => [textIn(code, language), description] as const),
-        })),
-    }));
-}
-
-/** One sheet per set of words it was built from: the catalog of its language, or none. */
-const sheets = new Map<string, { catalog: unknown; groups: readonly CheatGroup[] }>();
-
-/** The sheet in the interface language; the same array on every call, so the page's search memo holds. */
-export function cheatSheetFor(language: string): readonly CheatGroup[] {
-    const key = isLanguage(language) ? language : "en";
-    const catalog = loadedCatalog(key);
-    const built = sheets.get(key);
-    if (built && built.catalog === catalog) return built.groups;
-    const groups = cheatGroups(key);
-    sheets.set(key, { catalog, groups });
-    return groups;
-}

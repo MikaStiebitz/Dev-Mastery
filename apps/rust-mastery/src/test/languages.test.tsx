@@ -1,13 +1,11 @@
-import { localize, L, registerCatalog, textId } from "@mastery/i18n/text";
+import { L, registerCatalog, textId } from "@mastery/i18n/text";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CodeBlock } from "~/components/code/CodeBlock";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { program } from "~/content/build";
-import { codeText } from "~/content/codeText";
 import { programText } from "~/content/program";
-import { isolateCode, rightToLeftComment } from "~/lib/bidi";
 import { CERTIFICATE_ISSUER, certificateSvg, type CertificateText } from "~/lib/certificate";
 
 afterEach(cleanup);
@@ -27,6 +25,11 @@ fn main() {
         expect(programText("fn main() {}", "de")).toBe("fn main() {}");
     });
 
+    it("has no direction marks in it: they are no code", () => {
+        registerCatalog("fa", { ui: {}, text: { [textId("a new line")]: "خط (2, −3)" } });
+        expect(programText(example, "fa")).toContain("// خط (2, −3)\n}");
+    });
+
     it("cannot be broken by a translation with a line break in it", () => {
         registerCatalog("tr", { ui: {}, text: { [textId("a new line")]: "yeni\nsatır" } });
         expect(programText(example, "tr")).toContain("// yeni satır\n}");
@@ -34,31 +37,18 @@ fn main() {
 });
 
 describe("right-to-left text around code", () => {
-    it("finds the words of a Persian comment, after the slashes and an error code", () => {
-        expect(rightToLeftComment("// منتقل شد")).toEqual({ code: "// ", words: "منتقل شد" });
-        expect(rightToLeftComment('// println!("{s}"); // error[E0382]: منتقل شد')).toEqual({
-            code: '// println!("{s}"); // error[E0382]: ',
-            words: "منتقل شد",
-        });
-        expect(rightToLeftComment("// moved")).toBeNull();
-    });
-
-    it("shows those words from the right, and the code from the left", () => {
-        render(
-            <LanguageProvider>
-                <CodeBlock code="let t = s; // منتقل شد" label="Code" />
-            </LanguageProvider>,
-        );
-        expect(screen.getByText("منتقل شد")).toHaveAttribute("dir", "rtl");
-        expect(screen.getByRole("group", { name: "Code" })).toHaveAttribute("dir", "ltr");
-    });
-
-    it("keeps code in its own order only where the sentence runs the other way", () => {
-        expect(isolateCode("No: `a` was moved", "es")).toBe("No: `a` was moved");
-        expect(isolateCode("خیر: `a.clone()` لازم است", "fa")).toBe("خیر: \u2066`a.clone()`\u2069 لازم است");
-        expect(localize(codeText("v.get(10)"), "pt-BR")).toBe("v.get(10)");
-        expect(localize(codeText("v.get(10)"), "fa")).toBe("\u2066v.get(10)\u2069");
-    });
+    it.each(["let t = s; // منتقل شد", '// println!("{s}"); // error[E0382]: منتقل شد'])(
+        "shows the words of the comment from the right, and the code from the left: %s",
+        code => {
+            render(
+                <LanguageProvider>
+                    <CodeBlock code={code} label="Code" />
+                </LanguageProvider>,
+            );
+            expect(screen.getByText("منتقل شد")).toHaveAttribute("dir", "rtl");
+            expect(screen.getByRole("group", { name: "Code" })).toHaveAttribute("dir", "ltr");
+        },
+    );
 });
 
 describe("the certificate's image", () => {

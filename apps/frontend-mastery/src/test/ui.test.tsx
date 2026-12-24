@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Home } from "~/components/home/Home";
 import { Navbar } from "~/components/layout/Navbar";
+import { RichText } from "~/components/RichText";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { BATTLES, COURSES } from "~/content";
 import { frontendApp } from "~/lib/../app.config";
@@ -31,6 +32,33 @@ beforeEach(() => {
     localStorage.setItem("frontend-mastery-language-explicit", "1");
 });
 afterEach(cleanup);
+
+/** Every text of a piece of content, in English and German. */
+const textsIn = (value: unknown): string[] => {
+    if (typeof value !== "object" || value === null) return [];
+    if ("en" in value && "de" in value) return [String(value.en), String(value.de)];
+    return Object.values(value).flatMap(textsIn);
+};
+
+describe("the marks of a text", () => {
+    it("become code, bold and emphasis, also code inside bold", () => {
+        const { container } = render(<RichText text="**`none`** removes *rows and* `a * b`, 2 * 3 * 4" />);
+        expect(container.innerHTML).toBe(
+            '<strong class="text-gm-ink font-semibold"><code class="fm-code">none</code></strong> removes ' +
+                '<em>rows and</em> <code class="fm-code">a * b</code>, 2 * 3 * 4',
+        );
+    });
+
+    it("leave no star or backtick behind in a lesson or a battle", () => {
+        for (const text of textsIn([COURSES, BATTLES])) {
+            const { container, unmount } = render(<RichText text={text} />);
+            const words = container.cloneNode(true) as HTMLElement;
+            for (const code of words.querySelectorAll("code")) code.remove();
+            expect(words.textContent, text).not.toMatch(/[*`]/);
+            unmount();
+        }
+    });
+});
 
 describe("the app definition", () => {
     it("has the four lesson courses and the battles, with every level counted", () => {

@@ -83,7 +83,7 @@ describe("the achievement strip", () => {
     it("shows icons for known ids, skips unknown ones and folds the rest into +n", () => {
         renderIn("en", <AchievementStrip ids={["first-query", "from-the-future", "flawless", "joiner"]} max={2} />);
         expect(screen.getByTitle("First query")).toBeInTheDocument();
-        expect(screen.getByTitle("Clean run")).toBeInTheDocument();
+        expect(screen.getByTitle("Flawless")).toBeInTheDocument();
         expect(screen.queryByTitle("Joiner")).toBeNull();
         expect(screen.getByText("+1")).toBeInTheDocument();
     });

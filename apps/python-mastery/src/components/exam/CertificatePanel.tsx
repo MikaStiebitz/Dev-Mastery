@@ -1,6 +1,6 @@
 "use client";
 
-import type { CourseCertificate } from "@mastery/app/certificate";
+import { issuedDay, type CourseCertificate } from "@mastery/app/certificate";
 import { localize } from "@mastery/app/registry";
 import { textDirection } from "@mastery/i18n/languages";
 import { Award, Download } from "lucide-react";
@@ -8,7 +8,6 @@ import { useEffect, useId, useMemo, useState } from "react";
 
 import { pythonApp } from "~/app.config";
 import { useI18n } from "~/contexts/LanguageContext";
-import { isolate } from "~/lib/bidi";
 import {
     canvasToBlob,
     certificateId,
@@ -51,8 +50,8 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                 certificate.examPercent !== null
                     ? t("cert.result", { percent: certificate.examPercent, stars: certificate.stars, max: certificate.maxStars })
                     : t("cert.resultNoExam", { stars: certificate.stars, max: certificate.maxStars }),
-            dateLine: t("cert.date", { date: isolate(date, language) }),
-            idLine: t("cert.id", { id: isolate(id, language) }),
+            dateLine: t("cert.date", { date: issuedDay(date, language) }),
+            idLine: t("cert.id", { id }),
             footer: "devmastery.org/python",
             direction: textDirection(language),
         }),
@@ -91,8 +90,8 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
             setIssued(entry);
             const finalText = {
                 ...text,
-                dateLine: t("cert.date", { date: isolate(entry.date, language) }),
-                idLine: t("cert.id", { id: isolate(certificateId(trimmed, course.id, entry.date), language) }),
+                dateLine: t("cert.date", { date: issuedDay(entry.date, language) }),
+                idLine: t("cert.id", { id: certificateId(trimmed, course.id, entry.date) }),
             };
             const url = URL.createObjectURL(await canvasToBlob(await renderCertificate(finalText)));
             const link = document.createElement("a");
@@ -131,7 +130,7 @@ export function CertificatePanel({ certificate }: { certificate: CourseCertifica
                 />
                 {issued && trimmed && (
                     <p className="text-gm-ink-dim mt-2 [font-family:var(--font-code)] text-xs">
-                        {t("cert.issuedOn", { date: isolate(issued.date, language), id: isolate(id, language) })}
+                        {t("cert.issuedOn", { date: issuedDay(issued.date, language), id })}
                     </p>
                 )}
                 <button

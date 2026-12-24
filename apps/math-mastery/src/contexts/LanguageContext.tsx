@@ -3,11 +3,11 @@
 import { createI18n, useDocumentLanguage } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { textIn } from "@mastery/i18n/text";
+import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
 import { useCallback } from "react";
 
 import { mathApp } from "~/app.config";
 import type { Text } from "~/content/types";
-import { isolateMath } from "~/lib/bidi";
 import { languageSet, type Language } from "~/lib/languages";
 import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
@@ -35,10 +35,10 @@ export type Translate = (key: TranslationKey, values?: Readonly<Record<string, s
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
     const t: Translate = useCallback(
-        (key, values) => isolateMath(values ? fillTemplate(raw(key), values, language) : raw(key), language),
+        (key, values) => (values ? fillTemplate(raw(key), values, language) : raw(key)),
         [raw, language],
     );
-    const pick = useCallback((text: Text) => isolateMath(textIn(text, language), language), [language]);
+    const pick = useCallback((text: Text) => textIn(text, language), [language]);
     const count = useCallback((value: number) => value.toLocaleString(language), [language]);
     return { language, setLanguage, t, pick, count };
 }
@@ -47,5 +47,6 @@ export function useI18n() {
 export function DocumentLanguage() {
     const { language } = useLanguage();
     useDocumentLanguage(language);
+    usePlainCopy(language);
     return null;
 }

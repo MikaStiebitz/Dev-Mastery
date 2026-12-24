@@ -1,6 +1,5 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { localize, type Localized } from "@mastery/i18n/text";
-
-import { isolateFormulas, withoutMarks } from "./bidi";
 
 export interface CodePart {
     text: string;
@@ -19,7 +18,7 @@ export function codeParts(code: string, comments: readonly Localized[], language
         if (at < 0) continue;
         parts.push(
             { text: code.slice(from, at), comment: false },
-            { text: isolateFormulas(localize(comment, language), language), comment: true },
+            { text: localize(comment, language), comment: true },
         );
         from = at + comment.en.length;
     }

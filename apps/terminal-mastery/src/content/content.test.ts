@@ -1,3 +1,4 @@
+import { quizBankProblems } from "@mastery/app/quiz";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { localize, registerCatalog, textId } from "@mastery/i18n/text";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -96,6 +97,12 @@ describe.each(LANGUAGES.map(entry => entry.code))("the texts in %s", language =>
             }
             expect(verdict, level.id).toEqual({ ok: true });
         }
+    });
+});
+
+describe("the placement quiz", () => {
+    it("has no problems in any language", () => {
+        expect(quizBankProblems(TERMINAL_PLACEMENT_QUIZ, undefined, LANGUAGES.map(({ code }) => code))).toEqual([]);
     });
 });
 

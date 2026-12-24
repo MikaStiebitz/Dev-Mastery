@@ -1,8 +1,8 @@
-import { L, m } from "@mastery/i18n/text";
+import { L, m, same } from "@mastery/i18n/text";
 
 import type { Ctx } from "../types";
 import { FsError } from "../vfs";
-import { code, say } from "../words";
+import { say } from "../words";
 
 export interface OptSpec {
     /** Short flags without a value, e.g. "alh". */
@@ -143,7 +143,7 @@ const REAL_OPTIONS: Readonly<Record<string, { short: string; long?: readonly str
 export function notSimulated(ctx: Ctx, option: string): number {
     const { world } = ctx.shell;
     world.notSimulated = true;
-    const flag = code(world, option);
+    const flag = same(option);
     const note = L(
         m`the real ${ctx.name} has ${flag}, but this practice shell does not. '${ctx.name} --help' lists what works here.`,
         m`Das echte ${ctx.name} kennt ${flag}, diese Übungs-Shell aber nicht. '${ctx.name} --help' zeigt, was hier geht.`,

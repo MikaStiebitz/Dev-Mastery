@@ -42,7 +42,7 @@ export function parseAnswers(content) {
         lines = [];
     };
     for (const line of content.replace(/\r\n/g, "\n").split("\n")) {
-        const start = /^@@ (\S+)\s*$/.exec(line);
+        const start = /^@@ (\S.*?)\s*$/.exec(line);
         if (start) {
             close();
             name = start[1] ?? null;

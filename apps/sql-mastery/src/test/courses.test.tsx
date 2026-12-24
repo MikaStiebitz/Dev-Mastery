@@ -200,8 +200,15 @@ describe("placement question", () => {
         });
     });
 
-    it("has a valid quiz bank", () => {
-        expect(quizBankProblems(SQL_PLACEMENT_QUIZ)).toEqual([]);
+    it("has a valid quiz bank in every language", async () => {
+        await loadCatalogs(catalogs);
+        expect(
+            quizBankProblems(
+                SQL_PLACEMENT_QUIZ,
+                undefined,
+                LANGUAGES.map(({ code }) => code),
+            ),
+        ).toEqual([]);
     });
 
     it("keeps the quiz options apart in every language", async () => {

@@ -13,7 +13,7 @@ import { drawExam, scoreExam } from "~/components/exam/ExamPage";
 import { formulaParts } from "~/components/level/LessonView";
 import { niceTicks } from "~/components/widgets/Chart";
 import { ALL_LEVELS, COURSES, EXAM_PASS_PERCENT, EXAM_QUESTIONS } from "~/content";
-import { evaluate, formatNumber } from "~/lib/calc";
+import { evaluate, formatNumber, formatPair } from "~/lib/calc";
 import { driveResult, readNumber, shuffled } from "~/lib/exercises";
 import { LANGUAGES } from "~/lib/languages";
 import {
@@ -131,7 +131,7 @@ describe("share cards", () => {
             hero.kicker,
             hero.title,
             ...(hero.stats ?? []).map(stat => stat.label),
-            shareText(card, t),
+            shareText(card, t, "en"),
         ]) {
             expect(text).not.toMatch(/\{\w+\}|^share\./);
         }
@@ -147,8 +147,9 @@ describe("share cards", () => {
         expect(card.levelsTotal).toBe(beginner.levels.length);
         const hero = heroOf(card, { t, language: "en" });
         expect(hero.subtitle).toBe("Ada");
-        expect(shareText(card, t)).toContain("90");
-        expect(shareText(card, t)).not.toMatch(/\{\w+\}/);
+        expect(shareText(card, t, "en")).toContain("90");
+        expect(shareText(card, t, "en")).not.toMatch(/\{\w+\}/);
+        expect(shareText(card, t, "fa")).toContain("۹۰");
     });
 });
 
@@ -245,11 +246,13 @@ describe("the calculator", () => {
     it("formats numbers per language", () => {
         for (const language of ["de", "es", "pt-BR", "tr"]) {
             expect(formatNumber(1.5, language)).toBe("1,5");
+            expect(formatPair(2.75, 1.88, language)).toBe("2,75; 1,88");
             expect(formatOhms(4700, language)).toBe("4,7 kΩ");
         }
         // Values and formulas keep 0-9 and the point in Persian and Hindi lessons.
         for (const language of ["en", "fa", "hi"]) {
             expect(formatNumber(1.5, language)).toBe("1.5");
+            expect(formatPair(30, 60.5, language, 3, "°")).toBe("30°, 60.5°");
             expect(formatOhms(4700, language)).toBe("4.7 kΩ");
         }
     });

@@ -22,7 +22,6 @@ export const en = {
     "nav.language": "Language",
     "nav.xp": "{xp} XP",
     "nav.xpHint": "Experience points: 10 per level",
-    "nav.xpReadout": "{xp} experience points",
 
     "tier.beginner": "Beginner",
     "tier.advanced": "Advanced",

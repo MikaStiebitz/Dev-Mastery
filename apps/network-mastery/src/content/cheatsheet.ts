@@ -5,7 +5,7 @@ import type { CheatGroup } from "@mastery/app/cheatsheet";
  * The networking command sheet: router and switch CLI (the common IOS-style syntax the labs use),
  * PC tools, and the numbers worth knowing by heart. Every entry has a worked example.
  */
-export const CHEAT_GROUPS: readonly CheatGroup[] = [
+export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
     {
         id: "cli",
         title: L("CLI basics", "CLI-Grundlagen"),

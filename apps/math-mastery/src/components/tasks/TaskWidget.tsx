@@ -330,12 +330,13 @@ export function SliderGraph({
             <div className="grid gap-3 sm:grid-cols-2">
                 {sliders.map(slider => {
                     const value = values[slider.name] ?? slider.value;
+                    const shown = localDecimal(formatNumber(value), language);
                     return (
                         <label key={slider.name} className="flex flex-col gap-1">
                             <span className="text-gm-ink-soft flex items-center justify-between text-sm font-semibold">
                                 <Tex tex={slider.name} />
                                 <span dir="ltr" className="text-gm-ink tabular-nums">
-                                    {localDecimal(formatNumber(value), language)}
+                                    {shown}
                                 </span>
                             </span>
                             <input
@@ -347,6 +348,7 @@ export function SliderGraph({
                                 value={value}
                                 disabled={disabled}
                                 aria-label={slider.name}
+                                aria-valuetext={shown}
                                 onChange={event =>
                                     onChange({
                                         ...values,

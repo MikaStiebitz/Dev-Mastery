@@ -7,7 +7,7 @@ import { FigureView } from "~/components/math/FigureView";
 import { RichText } from "~/components/RichText";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
 import type { Localized, Task } from "~/content/types";
-import { emptyAnswer, gradeTask, isAnswered, solutionOf, type Answer, type Grade } from "~/lib/check";
+import { emptyAnswer, gradeTask, isAnswered, localAnswer, solutionOf, type Answer, type Grade } from "~/lib/check";
 
 import { TaskWidget } from "./TaskWidget";
 
@@ -84,7 +84,7 @@ export function TaskCard({
     onForward,
     onBack,
 }: TaskCardProps) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [answer, setAnswer] = useState<Answer>(() => review?.answer ?? emptyAnswer(task));
     const [grade, setGrade] = useState<Grade | null>(() => (review ? { correct: true } : null));
     const [solved, setSolved] = useState(review !== undefined);
@@ -119,11 +119,12 @@ export function TaskCard({
     };
 
     const reveal = () => {
-        setAnswer(solutionOf(task));
+        const solution = localAnswer(solutionOf(task), language);
+        setAnswer(solution);
         setGrade({ correct: true });
         setRevealed(true);
         setSolved(true);
-        onSolved?.({ answer: solutionOf(task), revealed: true });
+        onSolved?.({ answer: solution, revealed: true });
     };
 
     const reason = grade && !grade.correct ? reasonText(t, grade) : null;

@@ -1,12 +1,8 @@
 import { L, m, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
-import { codeText } from "./codeText";
 
-/**
- * The Rust cheat sheet: syntax and the ideas the compiler checks, to look up while coding. Backticks
- * mark the code in a text; the page shows it without them (lib/cheatsheet.ts).
- */
+/** The Rust cheat sheet: syntax and the ideas the compiler checks, to look up while coding. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [
     {
         id: "basics",
@@ -173,7 +169,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             },
             {
                 id: "result",
-                name: L(m`${codeText("Result<T, E>")} and ${codeText("?")}`, m`${codeText("Result<T, E>")} und ${codeText("?")}`),
+                name: L(m`${same("Result<T, E>")} and ${same("?")}`, m`${same("Result<T, E>")} und ${same("?")}`),
                 summary: L("A success or an error you must handle. `?` passes the error up to the caller.", "Ein Erfolg oder ein Fehler, den du behandeln musst. `?` reicht den Fehler an den Aufrufer weiter."),
                 syntax: "fn read_n(s: &str) -> Result<i32, std::num::ParseIntError> {\n    let n: i32 = s.trim().parse()?;\n    Ok(n * 2)\n}",
                 parts: [

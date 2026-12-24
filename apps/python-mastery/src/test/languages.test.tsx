@@ -7,7 +7,7 @@ import { errorHint, errorText } from "~/components/Console";
 import { RichText } from "~/components/RichText";
 import { programText } from "~/content/program";
 import { LanguageProvider, useI18n, type Translate } from "~/contexts/LanguageContext";
-import { isolate, plainCode, rightToLeftComment } from "~/lib/bidi";
+import { rightToLeftComment } from "~/lib/comment";
 import { inputLines, typedExpression, useDraft } from "~/lib/drafts";
 import { LANGUAGES } from "~/lib/languages";
 import { catalogs } from "~/locales";
@@ -84,6 +84,14 @@ describe("a program with texts in it", () => {
         expect(programText("x = 1\n", "de")).toBe("x = 1\n");
     });
 
+    it("has no direction marks in it: they are no code", () => {
+        registerCatalog("fa", {
+            ui: {},
+            text: { [textId("Say hello.")]: "نقطه (2, −3)", [textId(prompt.en)]: "نام `name` (−1)؟" },
+        });
+        expect(programText(program, "fa")).toBe('# نقطه (2, −3)\nname = input("نام name (−1)؟ ")\n');
+    });
+
     it("cannot be broken by a translation: no line break in a comment, no quote that ends a string", () => {
         registerCatalog("tr", {
             ui: {},
@@ -99,13 +107,8 @@ describe("right-to-left text around code", () => {
         expect(rightToLeftComment("x = '#'  # مقدار x")).toBe(11);
         expect(rightToLeftComment("# compare(a, b) -> (در هر دو)")).toBe(19);
         expect(rightToLeftComment("# plain words")).toBeNull();
+        expect(rightToLeftComment("# f(مقدار): کد")).toBe(2);
         expect(rightToLeftComment("print('سلام')")).toBeNull();
-    });
-
-    it("gives code its own order only where the sentence runs the other way", () => {
-        expect(isolate("7 // 2", "fa")).toBe("\u20667 // 2\u2069");
-        expect(isolate("7 // 2", "es")).toBe("7 // 2");
-        expect(plainCode("`a` and `b`", "de")).toBe("a and b");
     });
 
     it("marks those words in a lesson's code block", () => {

@@ -13,7 +13,6 @@ import { TaskWidget } from "~/components/tasks/TaskWidget";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findCourseContent } from "~/content/courses";
 import { isLocalized, type Text } from "~/content/types";
-import { isolateCode } from "~/lib/bidi";
 import { emptyAnswer, isAttempted, solutionAnswer, type Answer } from "~/lib/check";
 import { drawExam, EXAM_SIZE, gradeExam, readExamRun, writeExamRun, type ExamGrade, type ExamTask } from "~/lib/exam";
 import { recordExamOutcome, useExamResults } from "~/lib/examResults";
@@ -23,7 +22,7 @@ type Phase = "briefing" | "run" | "results";
 
 const NO_CHANGE = () => {};
 
-/** What the learner had answered, for the review: a text, or code as it is. Null where a line cannot say it. */
+/** What the learner had answered, for the review: a text, or code as it is ("" deletes lines). Null where a line cannot say it. */
 function answerText({ task }: ExamTask, answer: Answer | undefined): Text | null {
     if (!answer || answer.kind !== task.kind) return null;
     if (task.kind === "choice" && answer.kind === "choice") return task.options[answer.index]?.label ?? null;
@@ -34,7 +33,7 @@ function answerText({ task }: ExamTask, answer: Answer | undefined): Text | null
 
 /** The final exam of one course: briefing, the sheet (no feedback until the end), results with a review. */
 export function ExamRunner({ courseId }: { courseId: string }) {
-    const { t, plural, list, pick, language } = useI18n();
+    const { t, plural, list, pick } = useI18n();
     const course = findCourseContent(courseId);
     const config = rustApp.findCourse(courseId);
     const exam = rustApp.exams?.find(entry => entry.course === courseId);
@@ -304,10 +303,10 @@ export function ExamRunner({ courseId }: { courseId: string }) {
                                             plural("exam.review.lines", pickedLines.length, {
                                                 lines: list(pickedLines.map(String)),
                                             })
+                                        ) : yours === "" ? (
+                                            t("task.fix.delete")
                                         ) : yours && isLocalized(yours) ? (
-                                            <span className="rs-code whitespace-pre-wrap">
-                                                {isolateCode(pick(yours), language)}
-                                            </span>
+                                            <RichText text={pick(yours)} />
                                         ) : yours ? (
                                             <code className="rs-code whitespace-pre-wrap">{yours}</code>
                                         ) : (

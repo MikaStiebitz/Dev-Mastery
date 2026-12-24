@@ -7,8 +7,7 @@ import { fileURLToPath } from "node:url";
 import { CATALOG_LANGUAGES, catalogProblems, readCatalog, sourceCatalog, writeCatalog } from "./catalogs.mjs";
 import { collectTexts, SHARED_ROOT } from "./collect.mjs";
 import { formatWork, parseAnswers } from "./exchange.mjs";
-import { isolateRuns } from "./isolate.mjs";
-import { checkTranslation } from "./validate.mjs";
+import { checkTranslation, withoutMarks } from "./validate.mjs";
 
 /**
  * Keeps the catalogs of the apps (`npm run i18n -- <command> <app> …`, see docs/translations.md).
@@ -65,18 +64,21 @@ async function takeAnswers(root, language, file, save) {
     const catalog = readCatalog(root, language);
     let bad = 0;
     const answers = parseAnswers(fs.readFileSync(file, "utf8"));
-    for (const [name, translation] of answers) {
+    for (const [name, answer] of answers) {
         const source = known.get(name);
         if (!source) {
             console.log(`? ${name}: the app has no such text`);
             bad += 1;
             continue;
         }
+        // Reading an answer drops the spaces around it; the few texts that need them get them back
+        const [, before = "", after = ""] = /^(\s*)[\s\S]*?(\s*)$/.exec(source.en) ?? [];
+        const translation = `${before}${withoutMarks(answer).trim()}${after}`;
         const { errors, warnings } = checkTranslation(source, translation, language);
         for (const problem of errors) console.log(`✗ ${name}: ${problem}`);
         for (const problem of warnings) console.log(`! ${name}: ${problem}`);
         if (errors.length > 0) bad += 1;
-        else catalog[source.kind][name] = language === "fa" ? isolateRuns(translation) : translation;
+        else catalog[source.kind][name] = translation;
     }
     console.log(`${answers.size} answers, ${bad} refused.`);
     if (save) writeCatalog(root, language, collected, catalog);

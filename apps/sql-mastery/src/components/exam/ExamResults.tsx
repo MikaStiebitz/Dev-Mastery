@@ -71,7 +71,7 @@ export function ExamResults({ course, exam, outcome, certificate, onRetry }: Exa
                             <li
                                 key={id}
                                 className="border-gm-rule grid min-h-12 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-stretch border-t first:border-t-0">
-                                <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex items-center justify-center border-e [font-family:var(--font-code)] text-xs rtl:border-s rtl:border-e-0">
+                                <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex items-center justify-center border-e [font-family:var(--font-code)] text-xs">
                                     {index + 1}
                                 </span>
                                 <span className="text-gm-ink flex items-center px-3 py-2 text-[0.9375rem] font-semibold">

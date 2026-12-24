@@ -8,8 +8,8 @@ processes that result. Speak like a friendly colleague beside the screen: short,
 
 - Level texts, hints, quiz questions, options and feedback know two marks: `` `code` `` and `*emphasis*` with **one**
   star. There is no `**bold**`. A star that is a pattern (`*.log`) stays inside its backticks, or it starts an emphasis.
-- The placement quiz knows only `` `code` ``. Titles, the cheat sheet, the certificate and the interface texts are shown
-  plain. Keep the backticks that stand there in English (the check wants them), but add no new marks.
+- The placement quiz knows only `` `code` ``. Titles, the cheat sheet, the certificate and most interface texts are
+  shown plain: no marks there. The interface texts that have backticks in English show them as code.
 - `⟦0⟧` and `{count}` are values.
 
 ## Stays as it is
@@ -52,7 +52,7 @@ processes that result. Speak like a friendly colleague beside the screen: short,
 - Everything a learner types or reads in the terminal keeps 0 to 9: permissions (755), sizes, line numbers, process
   numbers, results. Persian prose around it counts with ۰ to ۹. Digits typed on a Persian or Hindi keyboard are
   accepted.
-- Do not type direction marks: the tool and the terminal set them.
+- Do not type direction marks: the page and the terminal set them.
 
 ## What went wrong in German
 

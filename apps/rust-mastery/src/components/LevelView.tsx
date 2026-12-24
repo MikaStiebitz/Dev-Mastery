@@ -37,7 +37,7 @@ function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
                                 code={programText(block.code, language)}
                                 playground={block.play}
                                 output={block.output}
-                                caption={block.caption ? pick(block.caption) : undefined}
+                                caption={block.caption && <RichText text={pick(block.caption)} />}
                             />
                         );
                     case "note":
@@ -53,7 +53,13 @@ function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
                             </p>
                         );
                     case "error":
-                        return <Diagnostic key={index} message={block.message} />;
+                        return (
+                            <Diagnostic
+                                key={index}
+                                message={block.message}
+                                caption={block.caption && <RichText text={pick(block.caption)} />}
+                            />
+                        );
                 }
             })}
         </div>

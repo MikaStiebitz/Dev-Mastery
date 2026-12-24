@@ -2,7 +2,7 @@ import { L, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
 /** The frontend cheat sheet: CSS and Tailwind to look up while building a page. */
-export const CHEAT_GROUPS: readonly CheatGroup[] = [
+export const CHEAT_GROUPS: readonly CheatGroup<string>[] = [
     {
         id: "foundations",
         title: L("Foundations", "Grundlagen"),

@@ -25,7 +25,6 @@ export const en = {
 
     "nav.main": "Main navigation",
     "nav.home": "Home",
-    "nav.course": "Course",
     "nav.playground": "Playground",
     "nav.language": "Language",
     "nav.starOnGithub": "Star us on GitHub",
@@ -56,7 +55,6 @@ export const en = {
     "home.levelState.completed": "Completed, {stars} of 3 stars",
     "home.levelState.open": "Start level",
     "home.levelState.locked": "Locked",
-    "home.current": "NEXT",
     "home.features.title": "What makes it different",
     "home.features.real.title": "A real database",
     "home.features.real.body":
@@ -77,8 +75,6 @@ export const en = {
     "home.cta.button": "Write it now",
 
     "level.number": "Level {number}",
-    "level.notFound": "This level does not exist.",
-    "level.backHome": "Back to the course",
     "level.tab.task": "Task",
     "level.tab.tables": "Tables",
     "level.tabs": "Level panels",
@@ -180,12 +176,11 @@ export const en = {
     "tables.legend.removed": "deleted",
     "tables.legendLabel": "Changes since the level started",
     "tables.more": "{count} more rows not shown",
-    "tables.columns": "Columns",
     "tables.primaryKey": "primary key",
 
     "playground.title": "Playground",
     "playground.subtitle":
-        "The whole Byte Shop database, no task, no grading. Try anything; Reset brings the original data back.",
+        "The whole Byte Shop database, no task, no grading. Try anything; “Reset data” brings the original data back.",
     "playground.reset": "Reset data",
     "playground.path": "playground",
 

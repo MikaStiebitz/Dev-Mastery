@@ -1,7 +1,6 @@
-import { m } from "@mastery/i18n/text";
+import { m, same } from "@mastery/i18n/text";
 
 import { code, L, program, r } from "./build";
-import { codeText } from "./codeText";
 import type { Level } from "./types";
 
 /** Advanced, part one: Option and Result, collections, lifetimes, generics and traits. */
@@ -9,8 +8,8 @@ export const ADVANCED_FIRST: readonly Level[] = [
     {
         id: "option-result",
         title: L(
-            m`Option, Result and the ${codeText("?")} operator`,
-            m`Option, Result und der ${codeText("?")}-Operator`,
+            m`Option, Result and the ${same("?")} operator`,
+            m`Option, Result und der ${same("?")}-Operator`,
         ),
         summary: L("Missing values and errors as ordinary types", "Fehlende Werte und Fehler als gewöhnliche Typen"),
         lesson: [

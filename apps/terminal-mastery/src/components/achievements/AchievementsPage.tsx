@@ -2,6 +2,7 @@
 
 import { achievementStates } from "@mastery/app/achievements";
 import { certificates, type CourseCertificate } from "@mastery/app/certificate";
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { Award, Lock, Printer, Share2, Trophy } from "lucide-react";
 
 import { terminalApp } from "~/app.config";
@@ -16,7 +17,7 @@ function CertificateCard({ certificate }: { certificate: CourseCertificate }) {
     if (!course) return null;
     const title = pick(course.title);
     const date = new Date(certificate.earnedAt).toLocaleDateString(language, { year: "numeric", month: "long", day: "numeric" });
-    const text = t("certificates.shareText", { course: title });
+    const text = withoutMarks(t("certificates.shareText", { course: title }));
 
     async function share() {
         if (navigator.share) {

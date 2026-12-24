@@ -23,7 +23,6 @@ export const de: Record<TranslationKey, string> = {
     "nav.language": "Sprache",
     "nav.xp": "{xp} XP",
     "nav.xpHint": "Erfahrungspunkte: 10 pro Level",
-    "nav.xpReadout": "{xp} Erfahrungspunkte",
 
     "tier.beginner": "Einsteiger",
     "tier.advanced": "Fortgeschritten",

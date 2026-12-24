@@ -99,7 +99,7 @@ describe("share cards", () => {
             hero.kicker,
             hero.title,
             ...(hero.stats ?? []).map(stat => stat.label),
-            shareText(card, t),
+            shareText(card, t, "en"),
         ]) {
             expect(text).not.toMatch(/\{\w+\}|^share\./);
         }
@@ -115,8 +115,9 @@ describe("share cards", () => {
         expect(card.levelsTotal).toBe(beginner.levels.length);
         const hero = heroOf(card, { t, language: "en" });
         expect(hero.subtitle).toBe("Ada");
-        expect(shareText(card, t)).toContain("90");
-        expect(shareText(card, t)).not.toMatch(/\{\w+\}/);
+        expect(shareText(card, t, "en")).toContain("90");
+        expect(shareText(card, t, "en")).not.toMatch(/\{\w+\}/);
+        expect(shareText(card, t, "fa")).toContain("۹۰");
     });
 });
 

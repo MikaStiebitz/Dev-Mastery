@@ -1,3 +1,4 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { localize, type Localized, type Message } from "@mastery/i18n/text";
 
 /**
@@ -27,6 +28,6 @@ export function programText(program: Program, language: string): string {
 
 /** One line of plain words: a line break would turn the rest of a comment into code. */
 const wordsOf = (text: Localized, language: string): string =>
-    localize(text, language)
+    withoutMarks(localize(text, language))
         .replaceAll("`", "")
         .replace(/\s*\n\s*/g, " ");

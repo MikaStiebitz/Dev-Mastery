@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { searchCheatSheet, validateCheatSheet, type CheatGroup } from "../src/cheatsheet";
+import { searchCheatSheet, showLine, validateCheatSheet, type CheatGroup } from "../src/cheatsheet";
 import { CheatSheet } from "../src/ui/CheatSheet";
 
 const GROUPS: CheatGroup[] = [
@@ -62,6 +62,27 @@ describe("cheat sheet data", () => {
         expect(problems).toContain('entry "Bad Id": no example');
         expect(problems).toContain('entry "dup" appears twice');
     });
+
+    it("takes a text where code has words in it: in search and in the checks", () => {
+        const entry = GROUPS[0]!.entries[0]!;
+        const sheet = (syntax: { en: string; de: string }): CheatGroup[] => [
+            { ...GROUPS[0]!, entries: [{ ...entry, syntax, parts: [[syntax, entry.summary]] }] },
+        ];
+        const formula = sheet({ en: "e = setpoint − measurement", de: "e = Sollwert − Messwert" });
+        expect(validateCheatSheet(formula)).toEqual([]);
+        expect(searchCheatSheet(formula, "sollwert", "de")).toHaveLength(1);
+        expect(searchCheatSheet(formula, "setpoint", "de")).toHaveLength(1);
+        expect(validateCheatSheet(sheet({ en: "e = 1", de: "" }))).toContain('entry "print": part 1 has no label');
+    });
+
+    it("draws code and formulas from left to right, a prompt in words like a sentence", () => {
+        const line = (fa: string) => showLine({ en: "x", de: "x", fa }, "fa");
+        expect(showLine("git add .", "fa")).toEqual({ text: "git add .", dir: "ltr" });
+        expect(showLine({ en: "Role", de: "Rolle" }, "de")).toEqual({ text: "Rolle", dir: "ltr" });
+        expect(line("e = هدف − مقدار")).toEqual({ text: "e = \u2068هدف\u2069 − \u2068مقدار\u2069", dir: "ltr" });
+        expect(line("فایل `.env` را نخوان.")).toEqual({ text: "فایل `.env` را نخوان.", dir: "rtl" });
+        expect(line("سریع با 2xx جواب بده")).toEqual({ text: "سریع با \u20662xx\u2069 جواب بده", dir: "rtl" });
+    });
 });
 
 describe("CheatSheet", () => {
@@ -85,13 +106,13 @@ describe("CheatSheet", () => {
         const groups: CheatGroup[] = [
             {
                 ...GROUPS[0]!,
-                entries: [{ ...entry, syntax: "\u2066U = 3 V\u2069" }],
+                entries: [{ ...entry, syntax: { en: "I = U / R", de: "I = U / R", fa: "شدت = U / R" } }],
             },
         ];
-        render(<CheatSheet groups={groups} language="de" title="Spickzettel" intro="" />);
-        fireEvent.click(screen.getByRole("button", { name: /U = 3 V/ }));
-        expect(writeText).toHaveBeenCalledWith("U = 3 V");
-        await screen.findAllByText("Kopiert");
+        render(<CheatSheet groups={groups} language="fa" title="برگه" intro="" />);
+        fireEvent.click(screen.getByRole("button", { name: /شدت = U/ }));
+        expect(writeText).toHaveBeenCalledWith("شدت = U / R");
+        await waitFor(() => expect(screen.getAllByRole("status").some(status => status.textContent)).toBe(true));
         vi.unstubAllGlobals();
     });
 
@@ -116,6 +137,6 @@ describe("CheatSheet", () => {
         ];
         render(<CheatSheet groups={groups} language="fa" title="برگه تقلب" intro="" />);
         expect(screen.getByText("no", { selector: "p code" })).toBeInTheDocument();
-        expect(screen.getByText("up/up")).toHaveAttribute("dir", "ltr");
+        expect(screen.getByText("no shutdown")).toHaveAttribute("dir", "ltr");
     });
 });

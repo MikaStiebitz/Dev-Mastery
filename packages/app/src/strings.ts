@@ -160,6 +160,6 @@ export function createAppTranslator(language: string, messages?: Partial<Record<
     const table = BUILT_IN[language];
     return (key, values) => {
         const text = messages?.[key] ?? table?.[key] ?? catalogString(language, `app:${key}`) ?? appStringsEn[key];
-        return values ? fillTemplate(text, values, language) : text;
+        return fillTemplate(text, values ?? {}, language);
     };
 }

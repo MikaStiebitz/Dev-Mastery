@@ -17,6 +17,7 @@ import {
     evaluate,
     functionsOf,
     latinInput,
+    localNumbers,
     parse,
     ParseError,
     tryParse,
@@ -966,5 +967,18 @@ export function solutionOf(task: Task): Answer {
         }
         case "graph":
             return { kind: "graph", values: task.target };
+    }
+}
+
+/** An answer the way the language writes its numbers, for showing it in the fields: 2,5 in German. */
+export function localAnswer(answer: Answer, language: string): Answer {
+    switch (answer.kind) {
+        case "number":
+            return { ...answer, values: answer.values.map(value => localNumbers(value, language)) };
+        case "expr":
+        case "set":
+            return { ...answer, value: localNumbers(answer.value, language) };
+        default:
+            return answer;
     }
 }

@@ -1,3 +1,4 @@
+import { quizBankProblems } from "@mastery/app/quiz";
 import { usesDecimalComma } from "@mastery/i18n/numbers";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { localize, type Localized } from "@mastery/i18n/text";
@@ -297,8 +298,8 @@ describe("across the app", () => {
         expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro"]);
     });
 
-    it("has placement questions whose options differ in every language", () => {
-        for (const question of ROBOTICS_PLACEMENT_QUIZ) expectDistinct(question.options, question.id);
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(ROBOTICS_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 
     it("has a demo in a lesson for every widget the lessons can embed", () => {

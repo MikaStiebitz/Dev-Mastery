@@ -55,7 +55,8 @@ export function SubnetCalculator() {
                     onChange={event => setText(event.target.value)}
                     spellCheck={false}
                     autoComplete="off"
-                    inputMode="decimal"
+                    // No "decimal": the number pad of an iPhone has no slash
+                    inputMode="text"
                     aria-invalid={!facts || undefined}
                     className={`gm-field font-[family-name:var(--font-code)] text-lg ${facts ? "" : "!border-gm-coral"}`}
                 />

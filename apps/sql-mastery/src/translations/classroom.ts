@@ -131,9 +131,7 @@ const en = {
     "classroom.roster.colStars": "Stars",
     "classroom.roster.colNow": "Now at",
     "classroom.roster.colActive": "Last active",
-    "classroom.roster.colLevels": "Levels",
     "classroom.roster.never": "not yet",
-    "classroom.roster.elsewhere": "elsewhere",
     "classroom.roster.empty":
         "Nobody has joined yet. Share the code above: learners show up here as soon as they join.",
     "classroom.roster.levelCell": "Level {number}, {title}: {state}",
@@ -333,9 +331,7 @@ const de: Record<keyof typeof en, string> = {
     "classroom.roster.colStars": "Sterne",
     "classroom.roster.colNow": "Gerade bei",
     "classroom.roster.colActive": "Zuletzt aktiv",
-    "classroom.roster.colLevels": "Level",
     "classroom.roster.never": "noch nicht",
-    "classroom.roster.elsewhere": "woanders",
     "classroom.roster.empty":
         "Noch ist niemand beigetreten. Teil den Code oben: Lernende erscheinen hier, sobald sie beitreten.",
     "classroom.roster.levelCell": "Level {number}, {title}: {state}",

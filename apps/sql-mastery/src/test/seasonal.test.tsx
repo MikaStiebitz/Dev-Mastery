@@ -14,6 +14,7 @@ import { LanguageProvider } from "~/contexts/LanguageContext";
 import { completeLevel, type Progress } from "~/lib/progress";
 import {
     activeEventAt,
+    formatEventDate,
     inEventAt,
     nextWindow,
     SEASONAL_EVENTS,
@@ -108,6 +109,11 @@ describe("the calendar", () => {
         expect(seasonalOffer(SEASONAL_EVENTS[2]!, false, utc(2026, 3, 1))).toBe("teaser");
         expect(seasonalOffer(SEASONAL_EVENTS[2]!, false, utc(2026, 12, 3))).toBe("on-sale");
         expect(seasonalOffer(SEASONAL_EVENTS[2]!, true, utc(2026, 3, 1))).toBe("owned");
+    });
+
+    it("names its days in Gregorian months in Persian too, unlike a learner's own dates", () => {
+        expect(formatEventDate(utc(2026, 12, 31), "en")).toBe("December 31");
+        expect(formatEventDate(utc(2026, 12, 31), "fa")).toBe("۳۱ دسامبر");
     });
 });
 

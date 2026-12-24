@@ -172,7 +172,7 @@ function TeacherHub({ classes }: { classes: TeacherClassSummary[] }) {
                                             </span>
                                             {/* On a phone the other columns fold into one line under the name. */}
                                             <span className="text-gm-ink-dim mt-1 block [font-family:var(--font-code)] text-xs sm:hidden">
-                                                {formatCode(item.code)} ·{" "}
+                                                <bdi>{formatCode(item.code)}</bdi> ·{" "}
                                                 {item.memberCount === 1
                                                     ? t("classroom.roster.countOne")
                                                     : t("classroom.roster.count", { count: item.memberCount })}{" "}
@@ -182,7 +182,7 @@ function TeacherHub({ classes }: { classes: TeacherClassSummary[] }) {
                                                     : t("classroom.teacher.closed")}
                                             </span>
                                         </span>
-                                        <span className="border-gm-rule text-gm-cyan hidden self-stretch border-s px-4 py-4 [font-family:var(--font-code)] text-sm sm:block rtl:border-s-0 rtl:border-e">
+                                        <span className="border-gm-rule text-gm-cyan hidden self-stretch border-s px-4 py-4 [font-family:var(--font-code)] text-sm sm:block">
                                             {formatCode(item.code)}
                                         </span>
                                         <span className="border-gm-rule text-gm-ink hidden self-stretch border-s px-4 py-4 text-end tabular-nums sm:block">

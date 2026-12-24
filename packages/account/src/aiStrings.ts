@@ -160,7 +160,7 @@ export function createAiTranslator(language: string): AiTranslate {
     const own = STRINGS[language] ?? STRINGS[language.split("-")[0] ?? ""] ?? aiStringsEn;
     return (key, values) => {
         const template = own[key] ?? aiStringsEn[key];
-        return values ? fillTemplate(template, values, language) : template;
+        return fillTemplate(template, values ?? {}, language);
     };
 }
 

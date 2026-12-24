@@ -1,3 +1,4 @@
+import { quizBankProblems } from "@mastery/app/quiz";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { localize, textIn } from "@mastery/i18n/text";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -89,6 +90,10 @@ describe("the course content", () => {
             const labels = question.options.map(option => shown(option, language));
             expect(new Set(labels).size, `placement ${question.id}`).toBe(labels.length);
         }
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(RUST_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 
     it("shows the same program in every language: only the words of a comment change", () => {

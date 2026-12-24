@@ -1,11 +1,11 @@
 "use client";
 
 import type { CourseCertificate } from "@mastery/app";
+import { isolate } from "@mastery/i18n/bidi";
 import { Download, Printer } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { isolate } from "~/lib/bidi";
 import { CERTIFICATE_ISSUER, CERTIFICATE_NAME_KEY, certificateId, certificateSvg } from "~/lib/certificate";
 
 /**

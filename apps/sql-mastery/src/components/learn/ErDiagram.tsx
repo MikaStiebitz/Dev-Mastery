@@ -117,7 +117,7 @@ function Diagram({
                                     ? "border-gm-cyan-edge bg-gm-cyan text-gm-void"
                                     : "border-gm-grape-hi bg-gm-void text-gm-ink hover:bg-gm-deep"
                             }`}>
-                            1:n
+                            <span>1:n</span>
                         </button>
                     );
                 })}
@@ -175,7 +175,7 @@ export function ErDiagram({ compact = false }: { compact?: boolean }) {
                     aria-live="polite">
                     {current ? (
                         <>
-                            <div className="bg-gm-gutter border-gm-line text-gm-ink-soft flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-3 [font-family:var(--font-code)] text-xs sm:border-e sm:border-b-0 sm:rtl:border-s sm:rtl:border-e-0">
+                            <div className="bg-gm-gutter border-gm-line text-gm-ink-soft flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-3 [font-family:var(--font-code)] text-xs sm:border-e sm:border-b-0">
                                 <span className="text-gm-ink-dim">{t("learn.er.via")}</span>
                                 <span className="text-gm-grape-hi">
                                     {current.relationship.many.entity}.{current.relationship.many.column}

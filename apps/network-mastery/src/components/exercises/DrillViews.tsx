@@ -131,7 +131,7 @@ export function SubnetView({ exercise, seed, onSolved }: { exercise: SubnetExerc
                         state={verdicts[field] ?? null}
                         disabled={roundDone}
                         placeholder={FIELD_PLACEHOLDER[field]}
-                        inputMode={field === "hosts" ? "numeric" : "decimal"}
+                        inputMode={field === "hosts" ? "numeric" : field === "prefix" ? "text" : "decimal"}
                     />
                 ))}
             </div>

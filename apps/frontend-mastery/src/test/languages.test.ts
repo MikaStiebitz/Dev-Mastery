@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { quizBankProblems } from "@mastery/app/quiz";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { localize, type Localized } from "@mastery/i18n/text";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -24,10 +25,6 @@ function expectDistinct(texts: readonly Localized[], language: string, where: st
 }
 
 describe.each(CODES)("texts that must stay apart: %s", language => {
-    it("the options of the placement quiz", () => {
-        for (const question of FRONTEND_PLACEMENT_QUIZ) expectDistinct(question.options, language, question.id);
-    });
-
     it("the answers of the placement questions", () => {
         for (const question of frontendApp.placement?.questions ?? [])
             expectDistinct(
@@ -53,6 +50,12 @@ describe.each(CODES)("texts that must stay apart: %s", language => {
             language,
             "rules",
         );
+    });
+});
+
+describe("the placement quiz", () => {
+    it("has no problems in any language", () => {
+        expect(quizBankProblems(FRONTEND_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 });
 

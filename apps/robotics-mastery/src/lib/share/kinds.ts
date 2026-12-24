@@ -42,10 +42,10 @@ export type RoboticsShareCard = ProgressShareCard | CertificateShareCard;
 
 const number = (value: number, language: string) => value.toLocaleString(language);
 
-export function shareText(card: RoboticsShareCard, t: ShareTranslate): string {
+export function shareText(card: RoboticsShareCard, t: ShareTranslate, language: string): string {
     return card.kind === "progress"
-        ? fillTemplate(t("share.text.progress"), { levels: card.levelsDone, stars: card.stars })
-        : fillTemplate(t("share.text.certificate"), { course: card.courseName, percent: card.examPercent });
+        ? fillTemplate(t("share.text.progress"), { levels: card.levelsDone, stars: card.stars }, language)
+        : fillTemplate(t("share.text.certificate"), { course: card.courseName, percent: card.examPercent }, language);
 }
 
 export const shareUrl = (): string => `${SITE_URL}/`;

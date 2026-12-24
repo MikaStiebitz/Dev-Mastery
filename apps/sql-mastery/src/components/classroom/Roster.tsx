@@ -94,7 +94,7 @@ export function Roster({
                         ))}
                     </div>
                 )}
-                <span className="text-gm-ink-dim ms-auto [font-family:var(--font-code)] text-xs rtl:ms-0 rtl:me-auto">
+                <span className="text-gm-ink-dim ms-auto [font-family:var(--font-code)] text-xs">
                     {t("classroom.roster.updated", { time })}
                 </span>
                 <button

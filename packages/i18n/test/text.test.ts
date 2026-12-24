@@ -98,6 +98,7 @@ describe("search", () => {
         expect(searchKey("نرم‌افزار")).toBe(searchKey("نرمافزار"));
         expect(searchKey("۴۰۴")).toBe("404");
         expect(searchKey("फ़ाइल")).toBe(searchKey("फाइल"));
+        expect(searchKey("क्\u200dष")).toBe(searchKey("क्ष"));
         // Hindi vowel signs carry the word; they stay
         expect(searchKey("कि")).not.toBe(searchKey("का"));
     });

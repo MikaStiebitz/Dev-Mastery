@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ProCourseNote } from "@mastery/account/Pro";
 
 import { terminalApp } from "~/app.config";
+import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
 import { examPath, levelPath } from "~/lib/levelPaths";
@@ -22,7 +23,9 @@ export function CourseMap() {
             <h2 id="courses-title" className="font-display text-gm-ink text-2xl sm:text-3xl">
                 {t("courses.title")}
             </h2>
-            <p className="text-gm-ink-soft mt-2 max-w-2xl">{t("courses.intro")}</p>
+            <p className="text-gm-ink-soft mt-2 max-w-2xl">
+                <RichText text={t("courses.intro")} />
+            </p>
             <div className="mt-8 flex flex-col gap-6">
                 {terminalApp.courses.map(course => {
                     const entries = terminalApp.courseLevels(course);

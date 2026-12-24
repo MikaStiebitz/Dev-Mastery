@@ -33,6 +33,10 @@ The catalog in use is saved all the same, so the app starts in that language off
   `/_next/static/` files the page uses (`KEEP_FILES`), and the worker saves the ones it does not have. "Ready
   for offline" waits for its answer. The same happens after an update took over and after a language change.
 - **Language picked later:** the request passes through the worker, which keeps every static file it fetches.
+  Without a connection the page stays in its language, and the choice is stored only once the language is
+  shown, so the next offline start is in the language used before (`packages/i18n/src/createI18n.tsx`). Picked
+  again with a connection it needs a new page, because the bundler remembers the failed import: the provider
+  reloads once.
 - **Update:** installing a new version also downloads its catalogs of the languages the old version had
   saved, because it may take over with no page open.
 

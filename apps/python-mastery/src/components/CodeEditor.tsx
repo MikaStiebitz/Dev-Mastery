@@ -22,7 +22,7 @@ import { isRightToLeft } from "@mastery/i18n/languages";
 import { useEffect, useRef } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { rightToLeftComment } from "~/lib/bidi";
+import { rightToLeftComment } from "~/lib/comment";
 
 /**
  * The Python editor: CodeMirror with Python highlighting in the app's palette, line numbers,

@@ -7,7 +7,7 @@ import { ROBOTICS_POSTER_THEME } from "./theme";
 /** What the shared share dialog needs to know about Robotics Mastery's two cards. */
 export const roboticsShareAdapter: ShareAdapter<RoboticsShareCard> = {
     formats: () => [...SOCIAL_FORMATS],
-    text: (card, t) => shareText(card, t),
+    text: (card, t, language) => shareText(card, t, language),
     url: () => shareUrl(),
     filename: (card, format) => `roboticsmastery-${filenameSubject(card)}-${format}.png`,
     render: (card, format, context) =>

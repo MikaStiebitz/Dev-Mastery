@@ -1,8 +1,8 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { clsx } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
+
+import { cn } from "./cn";
 
 /**
  * Arcade buttons: a solid colour "edge" sits under the face and the face sinks into it on
@@ -50,8 +50,8 @@ const buttonVariants = cva(
     },
 );
 
-/** A height the caller sets stands: it replaces the least height of the size. */
-const mergeButton = extendTailwindMerge({ extend: { conflictingClassGroups: { h: ["min-h"] } } });
+/** A height the caller sets stands: `min-h-0` then takes the place of the least height of the size. */
+const OWN_HEIGHT = /(?:^|\s)h-/;
 
 export interface ButtonProps
     extends React.ButtonHTMLAttributes<HTMLButtonElement>,
@@ -60,11 +60,10 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-    ({ className, variant, size, asChild = false, ...props }, ref) => {
+    ({ className = "", variant, size, asChild = false, ...props }, ref) => {
         const Comp = asChild ? Slot : "button";
-        return (
-            <Comp className={mergeButton(clsx(buttonVariants({ variant, size, className })))} ref={ref} {...props} />
-        );
+        const classes = cn(buttonVariants({ variant, size }), OWN_HEIGHT.test(className) && "min-h-0", className);
+        return <Comp className={classes} ref={ref} {...props} />;
     },
 );
 Button.displayName = "Button";

@@ -145,7 +145,7 @@ const en = {
     "builder.confirm.oneRow": "1 row will be affected.",
     "builder.confirm.noRows": "No row matches. Nothing will change.",
     "builder.confirm.allRows": "There is no WHERE, so this hits every row of the table.",
-    "builder.confirm.undo": "Reset brings the original data back.",
+    "builder.confirm.undo": "You can reset the data afterwards to get the original back.",
     "builder.confirm.run": "Yes, run it",
     "builder.confirm.cancel": "Cancel",
     "builder.unsupported": "The builder cannot put this level's statement together. Write it in the editor instead.",
@@ -293,7 +293,7 @@ const de: Record<keyof typeof en, string> = {
     "builder.confirm.oneRow": "Betrifft 1 Zeile.",
     "builder.confirm.noRows": "Keine Zeile passt. Es ändert sich nichts.",
     "builder.confirm.allRows": "Es gibt kein WHERE, also trifft es jede Zeile der Tabelle.",
-    "builder.confirm.undo": "Mit Zurücksetzen kommen die ursprünglichen Daten zurück.",
+    "builder.confirm.undo": "Du kannst die Daten danach zurücksetzen und bekommst die ursprünglichen zurück.",
     "builder.confirm.run": "Ja, ausführen",
     "builder.confirm.cancel": "Abbrechen",
     "builder.unsupported":

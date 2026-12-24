@@ -33,4 +33,9 @@ describe("checkTranslation", () => {
         expect(errors(en, "Con $x = 3$ el valor de `f` es $4$.")).toHaveLength(1);
         expect(errors(en, "Con $x = 2$ el valor de `f` es $4.")).not.toEqual([]);
     });
+
+    it("refuses invisible direction marks, which the apps set themselves", () => {
+        expect(errors("Below −3 degrees", "زیر \u2066−3\u2069 درجه", "fa")).toHaveLength(1);
+        expect(errors("Below −3 degrees", "زیر −3 درجه", "fa")).toEqual([]);
+    });
 });

@@ -50,7 +50,7 @@ of a library ("Shelf") and the app checks what arrived. Speak like a friendly co
 - Numbers in goals, steps and hints are often what the learner types, so they stay 0 to 9 in every language. A test
   checks. Status codes stay 0 to 9 everywhere. Other prose in Persian counts with ۰ to ۹.
 - Digits typed on a Persian or Hindi keyboard are accepted in the address, in headers and in JSON numbers.
-- Do not type direction marks, the tool sets them.
+- Do not type direction marks, the page sets them.
 
 ## What went wrong in German
 

@@ -1,11 +1,11 @@
 /** Programs about the system: processes, users, the date, the environment, running scripts. */
 
-import { L, m } from "@mastery/i18n/text";
+import { L, m, same } from "@mastery/i18n/text";
 
 import { findInPath } from "../builtins";
 import { COMMAND_DOCS, findDoc } from "../../content/commandDocs";
 import type { NativeCommand, World } from "../types";
-import { code, say } from "../words";
+import { say } from "../words";
 import { optionError, parseOpts, readInputs } from "./util";
 
 const ps: NativeCommand = ctx => {
@@ -17,7 +17,7 @@ const ps: NativeCommand = ctx => {
         if (arg.startsWith("--sort=")) sortKey = arg.slice(7);
         else if (arg === "--sort" || arg === "k") sortKey = ctx.args[++index];
         else if (arg.startsWith("--")) {
-            const option = code(ctx.shell.world, `'${arg}'`);
+            const option = same(`'${arg}'`);
             const note = L(
                 m`unknown option ${option} in this practice shell. Try \`ps aux\` and sort with \`sort\`.`,
                 m`Option ${option} kennt diese Übungs-Shell nicht. Probiere \`ps aux\` und sortiere mit \`sort\`.`,
@@ -46,8 +46,8 @@ const ps: NativeCommand = ctx => {
         const field = sortKey.replace(/^[-+]/, "").replace(/^%/, "p");
         const value = (proc: (typeof list)[number]) => (field === "pcpu" || field === "cpu" ? proc.cpu : field === "pmem" || field === "mem" || field === "rss" || field === "vsz" ? proc.mem : field === "pid" ? proc.pid : null);
         if (value(mine) === null) {
-            const wanted = code(ctx.shell.world, `'${sortKey}'`);
-            const known = code(ctx.shell.world, "%cpu, %mem, pid");
+            const wanted = same(`'${sortKey}'`);
+            const known = same("%cpu, %mem, pid");
             const note = L(
                 m`unknown sort specifier ${wanted}. Known here: ${known} (a leading - sorts largest first).`,
                 m`unbekannter Sortierschlüssel ${wanted}. Hier gibt es: ${known} (ein - davor sortiert das Größte nach oben).`,

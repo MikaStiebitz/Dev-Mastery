@@ -49,6 +49,14 @@ const numbers = text =>
         .flatMap(number => number.split(/[^\d]+/))
         .filter(Boolean);
 
+/**
+ * The translation without the invisible direction marks some editors and keyboards add. The apps set
+ * them when they show a text (src/bidi.ts).
+ *
+ * @param {string} text
+ */
+export const withoutMarks = text => text.replace(/[\u2066-\u2069]/g, "");
+
 const SCRIPT = { fa: /\p{Script=Arabic}/u, hi: /\p{Script=Devanagari}/u };
 /** Letters that only slip in by accident. */
 const FOREIGN = {
@@ -63,19 +71,18 @@ const FOREIGN = {
  * The problems of one translation: `errors` break something, `warnings` are worth a second look.
  *
  * @param {{ en: string, de: string }} source
- * @param {string} marked the translation
+ * @param {string} translation
  * @param {string} language
  * @returns {{ errors: string[], warnings: string[] }}
  */
-export function checkTranslation(source, marked, language) {
-    // The marks around calculations in Persian sentences (./isolate.mjs) are not part of the words
-    const translation = marked.replace(/[\u2066-\u2069]/g, "");
+export function checkTranslation(source, translation, language) {
     /** @type {string[]} */
     const errors = [];
     /** @type {string[]} */
     const warnings = [];
     const { en, de } = source;
     if (!translation.trim()) return { errors: ["empty"], warnings };
+    if (withoutMarks(translation) !== translation) errors.push("direction marks (U+2066 to U+2069) in the text");
 
     // Placeholders and values: every one the English text has, and no other
     for (const [name, pattern] of /** @type {const} */ ([

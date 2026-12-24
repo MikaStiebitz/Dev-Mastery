@@ -1,12 +1,13 @@
 "use client";
 
+import { plainCode } from "@mastery/i18n/bidi";
 import { createI18n, useDocumentLanguage } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { localize, type Localized } from "@mastery/i18n/text";
+import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
 import { useCallback } from "react";
 
 import { pythonApp } from "~/app.config";
-import { plainCode } from "~/lib/bidi";
 import { languageSet, type Language } from "~/lib/languages";
 import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
@@ -34,10 +35,7 @@ export type Translate = (key: TranslationKey, values?: Readonly<Record<string, s
 export function useI18n() {
     const { language, setLanguage, t: raw } = useLanguage();
     const t: Translate = useCallback(
-        (key, values) => {
-            const text = plainCode(raw(key), language);
-            return values ? fillTemplate(text, values, language) : text;
-        },
+        (key, values) => plainCode(values ? fillTemplate(raw(key), values, language) : raw(key), language),
         [raw, language],
     );
     const pick = useCallback((text: Localized) => localize(text, language), [language]);
@@ -48,5 +46,6 @@ export function useI18n() {
 export function DocumentLanguage() {
     const { language } = useLanguage();
     useDocumentLanguage(language);
+    usePlainCopy(language);
     return null;
 }

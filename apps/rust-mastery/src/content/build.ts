@@ -1,4 +1,4 @@
-import { L, type Localized, type Message } from "@mastery/i18n/text";
+import { L as makeText, type Localized, type Message } from "@mastery/i18n/text";
 
 /** Code as written: backslashes (`\n`) stay what they are. */
 export const r = String.raw;
@@ -22,4 +22,8 @@ export function program(template: TemplateStringsArray, ...comments: Localized[]
     return { strings: code(template.raw.join("\0")).split("\0"), values: comments };
 }
 
-export { L };
+/**
+ * A name of this module's own, not a re-export: bundled with the content, a call is then a short `n(…)`
+ * and not `(0, module.L)(…)`, more than a thousand times on every page.
+ */
+export const L = makeText;

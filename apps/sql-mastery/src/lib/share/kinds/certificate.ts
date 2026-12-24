@@ -20,13 +20,17 @@ export const certificateKind: ShareKind<CertificateShareCard> = {
     descriptionKey: "share.dialog.description.certificate",
     // The certificate sheet first: that is what someone sharing a certificate wants to show.
     formats: () => ["certificate", ...SOCIAL_FORMATS],
-    text: (card, t) =>
-        fillTemplate(t("share.text.certificate"), {
-            course: card.courseName,
-            levels: card.levelsTotal,
-            solved: card.examSolved,
-            total: card.examTotal,
-        }),
+    text: (card, t, language) =>
+        fillTemplate(
+            t("share.text.certificate"),
+            {
+                course: card.courseName,
+                levels: card.levelsTotal,
+                solved: card.examSolved,
+                total: card.examTotal,
+            },
+            language,
+        ),
     url: () => `${SITE_URL}/`,
     filenameSubject: card => `certificate-${card.courseId}`,
     hero: (card, { t, language }): PosterHero => {

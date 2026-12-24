@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { Check, ChevronRight, GripVertical, ListPlus, Plus, Search, X } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
@@ -24,7 +25,7 @@ export interface LibraryDragData {
 
 /** Lowercase, accents folded: "Einführung" is found by "einfuhrung", as people actually type. */
 function fold(text: string, language: string): string {
-    return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(language);
+    return withoutMarks(text).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(language);
 }
 
 /**

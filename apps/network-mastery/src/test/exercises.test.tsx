@@ -64,8 +64,13 @@ function byText(selector: string, text: string): HTMLElement {
 const fields = () => [...document.querySelectorAll<HTMLInputElement>("input.gm-field")];
 const selects = () => [...document.querySelectorAll<HTMLSelectElement>("select")];
 const setValue = (input: HTMLInputElement | HTMLSelectElement, value: number | string) => fireEvent.change(input, { target: { value: String(value) } });
-/** Types an answer with the digits of the language's keyboard. */
-const typeIn = (input: HTMLInputElement, value: number | string) => setValue(input, ownDigits(String(value), language));
+/** What the number pads of a phone can type. An iPhone's has no slash, minus or letter. */
+const PADS: Record<string, RegExp> = { decimal: /^[\d.]*$/, numeric: /^\d*$/ };
+/** Types an answer with the digits of the language's keyboard, if the keyboard a phone opens has all its signs. */
+const typeIn = (input: HTMLInputElement, value: number | string) => {
+    expect(String(value)).toMatch(PADS[input.getAttribute("inputmode") ?? ""] ?? /^/);
+    setValue(input, ownDigits(String(value), language));
+};
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 /** The console input of the open device tab. */

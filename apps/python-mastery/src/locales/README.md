@@ -41,8 +41,7 @@ A test compares these, so do not bend the label: write "press «Run»" rather th
 
 ## Persian
 
-- Code in backticks, code blocks and `⟦0⟧` values keeps its order by itself, and `npm run i18n -- apply`
-  marks calculations. Never type direction marks yourself.
+- Code, `⟦0⟧` values and calculations keep their order by themselves. Never type direction marks.
 - Inside a sentence count with ۰ to ۹; values, line numbers and code keep 0 to 9.
 - In code, the comma is `,` also when the comment around it uses `،`.
 

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { isolateRuns } from "./bidi";
 import { textDirection, type KnownLanguage, type LanguageSet } from "./languages";
 import { sharedCatalogs } from "./locales";
 import { loadedCatalog, registerCatalog, type Catalog } from "./text";
@@ -12,8 +13,8 @@ import { loadedCatalog, registerCatalog, type Catalog } from "./text";
  *
  * - the first render is always the default language, so the static export hydrates without a
  *   mismatch; an effect then switches to the stored or detected language;
- * - only a language the visitor picked is stored; an auto-detected one is recomputed on every visit
- *   so a wrong guess never sticks;
+ * - only a language the visitor picked is stored, and only once it is on screen; an auto-detected
+ *   one is recomputed on every visit so a wrong guess never sticks;
  * - a picked language holds for every app on the same origin (devmastery.org and its `/git`, `/sql`,
  *   ...), not only for the app it was picked in;
  * - `t(key)` looks in the active language, then in the fallback language, then returns the key
@@ -80,12 +81,49 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
         }
     };
 
+    const storeLanguage = (language: Code) => {
+        try {
+            localStorage.setItem(storageKey, language);
+            localStorage.setItem(explicitKey, "1");
+            localStorage.setItem(SHARED_LANGUAGE_KEY, language);
+            localStorage.setItem(SHARED_LANGUAGE_EXPLICIT_KEY, "1");
+        } catch {
+            // Storage unavailable (private mode); the choice lasts for this session
+        }
+    };
+
+    /** Languages whose catalog could not be loaded since the page was opened. */
+    const failed = new Set<Code>();
+
+    /**
+     * The bundler remembers a failed import, so only a new page can ask for that catalog again. Once per
+     * tab and language until the language has been shown: a file that is really missing never makes a loop.
+     */
+    const retryKey = `${storageKey}-retry`;
+    const reloadFor = (language: Code) => {
+        try {
+            if (sessionStorage.getItem(retryKey) === language) return;
+            sessionStorage.setItem(retryKey, language);
+        } catch {
+            return;
+        }
+        storeLanguage(language);
+        location.reload();
+    };
+    const forgetRetry = (language: Code) => {
+        try {
+            if (sessionStorage.getItem(retryKey) === language) sessionStorage.removeItem(retryKey);
+        } catch {
+            // Without session storage nothing was reloaded either
+        }
+    };
+
     const translate = (language: Code, key: string): string => {
         const own = dictionaries[language]?.[key] ?? loadedCatalog(language)?.ui[key];
-        if (own) return own;
+        if (own) return isolateRuns(own, language);
         if (language !== fallbackLanguage) {
             const fallback = dictionaries[fallbackLanguage]?.[key];
-            if (fallback) return fallback;
+            if (fallback) return isolateRuns(fallback, language);
         }
         return key;
     };
@@ -120,20 +158,30 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
 
         // The language asked for last wins, whichever catalog arrives first
         const wanted = useRef<Code | null>(null);
-        const show = useCallback((next: Code) => {
+        const show = useCallback((next: Code, picked = false) => {
+            const display = () => {
+                setLanguageState(next);
+                forgetRetry(next);
+                if (picked) storeLanguage(next);
+            };
             wanted.current = next;
             const shownAtOnce = isReady(next);
-            if (shownAtOnce) setLanguageState(next);
+            if (shownAtOnce) display();
             if (loadedCatalog(next)) return;
+            const failedBefore = failed.has(next);
             loadLanguage(next).then(
                 () => {
                     if (wanted.current !== next) return;
-                    if (!shownAtOnce) setLanguageState(next);
+                    if (!shownAtOnce) display();
                     else if (loadedCatalog(next)) setArrived(count => count + 1);
                 },
                 () => {
-                    // Not downloadable right now: the page stays in the language it is in, and the
-                    // stored choice brings the language back on the next visit
+                    // Not downloadable right now: the page stays in the language it is in, and so does
+                    // the stored choice, or the next start without a connection would be in English
+                    failed.add(next);
+                    if (picked && failedBefore && wanted.current === next && navigator.onLine !== false) {
+                        reloadFor(next);
+                    }
                 },
             );
         }, []);
@@ -156,20 +204,7 @@ export function createI18n<Code extends KnownLanguage>(options: I18nOptions<Code
         }, [show]);
 
         // Remember the language only when the visitor chooses it
-        const setLanguage = useCallback(
-            (next: Code) => {
-                show(next);
-                try {
-                    localStorage.setItem(storageKey, next);
-                    localStorage.setItem(explicitKey, "1");
-                    localStorage.setItem(SHARED_LANGUAGE_KEY, next);
-                    localStorage.setItem(SHARED_LANGUAGE_EXPLICIT_KEY, "1");
-                } catch {
-                    // Storage unavailable (private mode); the choice lasts for this session
-                }
-            },
-            [show],
-        );
+        const setLanguage = useCallback((next: Code) => show(next, true), [show]);
 
         const t = useCallback((key: string) => translate(language, key), [language]);
         // A new object when a catalog arrives, so everything that reads the language draws again

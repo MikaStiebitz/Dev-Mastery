@@ -28,20 +28,20 @@ of 12 tasks and a certificate.
 ## How the texts are marked up
 
 - `` `code` `` and `**bold**` in lessons, prompts, hints, reasons and explanations. Nothing else.
-- Options of a task ("It does not compile: `a` was moved") show their backticks as they are. Keep them.
+- Options of a task ("It does not compile: `a` was moved") and the lines under an example know the same two marks.
 - `home.title` is the headline: `**…**` marks the words in the accent colour. Mark the words that say
   "borrow checker", with an ending or a verb next to them if the sentence needs it.
 - Short texts in lower case without a full stop ("moved: t owns it now") are comments behind `//` in a
   program: one line, no backticks beyond the English ones.
-- The cheat sheet marks code with backticks too. The page takes them away.
+- The cheat sheet marks code with backticks too.
 - Titles and the placement questions are plain characters. Their code is a value: "What does ⟦0⟧
   return?" becomes "What does v.get(10) return?".
 
 ## Persian
 
-Code in backticks, `⟦0⟧` values and comments keep their order by themselves, and `npm run i18n -- apply`
-marks calculations. Never type direction marks. Count with ۰ to ۹ in a sentence ("۳ خطا"); line numbers,
-values of a program and everything in code keep 0 to 9.
+Code, `⟦0⟧` values, comments and calculations keep their order by themselves. Never type direction marks.
+Count with ۰ to ۹ in a sentence ("۳ خطا"); line numbers, values of a program and everything in code keep
+0 to 9.
 
 ## Easy to get wrong
 

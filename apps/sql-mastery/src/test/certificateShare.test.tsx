@@ -76,10 +76,11 @@ describe("the certificate share card", () => {
     it("names the file after the course and links to the site", () => {
         expect(sqlShareAdapter.filename(card(), "certificate")).toBe("sqlmastery-certificate-beginner.png");
         expect(kindOf(card()).url(card())).toBe("https://sqlmastery.app/");
-        const caption = sqlShareAdapter.text(card(), t);
+        const caption = sqlShareAdapter.text(card(), t, "en");
         expect(caption).toContain("SQL Fundamentals");
         expect(caption).toContain("4 of 4");
         expect(caption).not.toMatch(/\{\w+\}/);
+        expect(sqlShareAdapter.text(card(), t, "fa")).toContain("۴ of ۴");
     });
 
     it("has every string in both languages", () => {
@@ -130,6 +131,12 @@ describe("the certificate share card", () => {
         await renderCertificate(words("hi", "पाठ्यक्रम पूरा", "प्रमाणपत्र"));
         expect(nameAt()).toMatchObject({ x: 150, direction: "ltr" });
         expect(placed.map(({ text }) => text)).toEqual(expect.arrayContaining(["प्रमाणपत्र", "पाठ्यक्रम", "पूरा"]));
+    });
+
+    it("dates the certificate in the calendar of the language", () => {
+        const dated = (language: string) => certificateText(card(), key => key, language).date;
+        expect(dated("en")).toBe("December 7, 2026");
+        expect(dated("fa")).toBe("۱۶ آذر ۱۴۰۵");
     });
 
     it("puts the certificate's ID on the certificate image", async () => {

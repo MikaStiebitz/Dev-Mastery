@@ -709,6 +709,11 @@ export function numberLatex(raw: string, language = "en"): string {
     return usesDecimalComma(language) ? text.replace(".", "{,}") : text;
 }
 
+/** Every number in a plain text, with a decimal comma for the languages that write one: "0,5x + 1,25". */
+export function localNumbers(text: string, language: string): string {
+    return usesDecimalComma(language) ? text.replace(/(\d)\.(\d)/g, "$1,$2") : text;
+}
+
 function sciLatex(raw: string): string {
     const [mantissa, exponent] = raw.split("e");
     return `${mantissa}\\cdot 10^{${Number(exponent)}}`;

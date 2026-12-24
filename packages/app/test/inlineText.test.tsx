@@ -15,8 +15,9 @@ describe("InlineText", () => {
     });
 
     it("keeps a text without a Persian word in its own order on a Persian page", () => {
-        expect(html("SELECT *", "fa")).toBe('<bdi dir="ltr">SELECT *</bdi>');
-        expect(html({ en: "10 / 2", de: "10 / 2", same: true }, "fa")).toBe('<bdi dir="ltr">10 / 2</bdi>');
+        expect(html("SELECT *", "fa")).toBe("\u2066SELECT *\u2069");
+        expect(html({ en: "10 / 2", de: "10 / 2", same: true }, "fa")).toBe("\u206610 / 2\u2069");
+        expect(html("`a` → `b`", "fa")).toBe("\u2066<code>a</code> → <code>b</code>\u2069");
         expect(html({ en: "Yes", de: "Ja", fa: "بله، HTTP" }, "fa")).toBe("بله، HTTP");
         expect(html("SELECT *", "es")).toBe("SELECT *");
     });

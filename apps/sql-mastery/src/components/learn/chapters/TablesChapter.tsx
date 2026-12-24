@@ -223,7 +223,7 @@ export function TableExplorer({ table }: { table: SampleTable }) {
                             <div
                                 key={label}
                                 className="border-gm-rule col-span-2 grid grid-cols-subgrid border-b last:border-b-0">
-                                <dt className="bg-gm-gutter border-gm-line text-gm-ink-dim border-e px-3 py-2 [font-family:var(--font-code)] text-xs leading-5 rtl:border-s rtl:border-e-0">
+                                <dt className="bg-gm-gutter border-gm-line text-gm-ink-dim border-e px-3 py-2 [font-family:var(--font-code)] text-xs leading-5">
                                     {label}
                                 </dt>
                                 <dd className="text-gm-ink px-3 py-2 leading-5">{content}</dd>
@@ -263,11 +263,11 @@ function TypeSheet() {
                             key={type}
                             className="border-gm-rule grid grid-cols-[5.5rem_minmax(0,1fr)] border-b last:border-b-0 sm:grid-cols-[6.5rem_8rem_minmax(0,1fr)]">
                             <span
-                                className={`bg-gm-gutter border-gm-line border-e px-3 py-3 [font-family:var(--font-code)] text-xs font-semibold rtl:border-s rtl:border-e-0 ${type === "NULL" ? "text-gm-coral" : "text-gm-cyan"}`}>
+                                className={`bg-gm-gutter border-gm-line border-e px-3 py-3 [font-family:var(--font-code)] text-xs font-semibold ${type === "NULL" ? "text-gm-coral" : "text-gm-cyan"}`}>
                                 {type}
                             </span>
                             <span
-                                className={`border-gm-rule hidden border-e px-3 py-3 [font-family:var(--font-code)] text-xs sm:block rtl:border-s rtl:border-e-0 ${type === "NULL" ? "null-cell" : "text-gm-ink"}`}>
+                                className={`border-gm-rule hidden border-e px-3 py-3 [font-family:var(--font-code)] text-xs sm:block ${type === "NULL" ? "null-cell" : "text-gm-ink"}`}>
                                 {example}
                             </span>
                             <span className="text-gm-ink-soft px-3 py-2.5 text-sm leading-relaxed">

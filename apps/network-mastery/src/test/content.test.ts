@@ -1,3 +1,5 @@
+import { quizBankProblems } from "@mastery/app/quiz";
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { localize, same, type Localized } from "@mastery/i18n/text";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -389,13 +391,15 @@ describe.each(CODES)("in %s", language => {
     it("names buttons and keys in a hint the way the page does", () => {
         const level = ALL_LEVELS.find(entry => entry.level.id === "host-config")!.level;
         if (level.kind !== "exercise" || level.exercise.kind !== "lab") throw new Error("host-config is not a lab");
-        const hints = level.exercise.hints.map(hint => localize(hint, language)).join("\n");
-        for (const key of ["host.static", "host.apply"] as const) expect(hints, key).toContain(ui(key, language));
-        const control = ui("term.key.endKey", language);
-        for (const key of ["term.helpRouter", "term.key.end"] as const) expect(ui(key, language), key).toContain(control);
+        const shown = (text: Localized) => withoutMarks(localize(text, language));
+        const label = (key: TranslationKey) => withoutMarks(ui(key, language));
+        const hints = level.exercise.hints.map(shown).join("\n");
+        for (const key of ["host.static", "host.apply"] as const) expect(hints, key).toContain(label(key));
+        const control = label("term.key.endKey");
+        for (const key of ["term.helpRouter", "term.key.end"] as const) expect(label(key), key).toContain(control);
         const about = localizedTexts([COURSES, CHEAT_GROUPS]).filter(({ text }) => text.en.includes("Ctrl+Z"));
         expect(about.length).toBeGreaterThan(0);
-        for (const { path, text } of about) expect(localize(text, language), path).toContain(control);
+        for (const { path, text } of about) expect(shown(text), path).toContain(control);
     });
 
     it("tells the states and choices of the page apart", () => {
@@ -448,6 +452,10 @@ describe("across the app", () => {
     it("never repeats a level id between courses", () => {
         const ids = ALL_LEVELS.map(entry => entry.level.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(NETWORK_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 
     it("has the three courses in teaching order", () => {

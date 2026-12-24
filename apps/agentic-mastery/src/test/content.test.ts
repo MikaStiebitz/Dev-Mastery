@@ -1,3 +1,4 @@
+import { quizBankProblems } from "@mastery/app/quiz";
 import { loadCatalogs } from "@mastery/i18n/testing";
 import { localize, same, type Localized } from "@mastery/i18n/text";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import {
     type Question,
     type Rule,
 } from "~/content";
+import { AGENTIC_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { assemble, validateBuilder, type Picks } from "~/lib/builders";
 import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, riskIds, shuffled } from "~/lib/exercises";
 import { LANGUAGES } from "~/lib/languages";
@@ -251,6 +253,10 @@ describe("across the app", () => {
     it("never repeats a level id between courses", () => {
         const ids = ALL_LEVELS.map(entry => entry.level.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(AGENTIC_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 
     it("has the courses in their permanent order", () => {

@@ -1,10 +1,10 @@
 "use client";
 
+import { isolate } from "@mastery/i18n/bidi";
 import { useId } from "react";
 
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import { isolateFormulas } from "~/lib/bidi";
 import { evaluate, formatNumber, plainInput } from "~/lib/calc";
 import { readNumber } from "~/lib/exercises";
 
@@ -63,7 +63,7 @@ export function NumberField({
                     ? calcProblem(value)
                     : t("number.invalid")
               : !plainNumber
-                ? isolateFormulas(`= ${formatNumber(parsed.value, language, 6)}${unit ? ` ${unit}` : ""}`, language)
+                ? isolate(`= ${formatNumber(parsed.value, language, 6)}${unit ? ` ${unit}` : ""}`, language)
                 : "";
     return (
         <div className="grid gap-1">

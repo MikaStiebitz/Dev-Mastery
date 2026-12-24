@@ -1,6 +1,6 @@
 import { ALL_LANGUAGES } from "@mastery/i18n/languages";
 import { localDecimal } from "@mastery/i18n/numbers";
-import { L, m, same } from "@mastery/i18n/text";
+import { L as makeText, m as makeMessage, same } from "@mastery/i18n/text";
 import { formatNumber, gcd } from "~/lib/check";
 import type { Rng } from "~/lib/math/random";
 
@@ -144,4 +144,10 @@ export function near(rng: Rng, value: number, spread = 3, count = 3): number[] {
     return [...result];
 }
 
-export { L, m, same };
+/**
+ * Names of this module's own, not a re-export: bundled with the content, a call is then a short `n(…)`
+ * and not `(0, module.L)(…)`, several thousand times.
+ */
+export const L = makeText;
+export const m = makeMessage;
+export { same };

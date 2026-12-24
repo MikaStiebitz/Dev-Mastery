@@ -38,5 +38,5 @@ export function pwaText(
     values?: Readonly<Record<string, string | number>>,
 ): string {
     const text = TABLES[language]?.[key] ?? catalogString(language, `pwa:${key}`) ?? pwaStringsEn[key];
-    return values ? fillTemplate(text, values, language) : text;
+    return fillTemplate(text, values ?? {}, language);
 }

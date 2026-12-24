@@ -51,7 +51,8 @@ const KEYS: readonly Key[] = [
     { label: "+", insert: "+", tone: "op" },
     { label: "−", insert: "-", tone: "op" },
     { label: "0", insert: "0" },
-    { label: ",", insert: ",", action: "decimal" },
+    // Shows and types the decimal sign of the language
+    { label: ".", action: "decimal" },
     { label: ";", insert: ";", tone: "op" },
     { label: "Ans", action: "ans", tone: "op" },
     { label: "=", action: "equals", tone: "go" },
@@ -98,6 +99,7 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
     };
 
     const live = useMemo(() => (input.trim() ? calculate(input, ans, angle) : null), [input, ans, angle]);
+    const decimal = usesDecimalComma(language) ? "," : ".";
     const show = (result: CalcResult) => (result.ok ? localDecimal(result.text, language) : t("calc.error"));
 
     const equals = () => {
@@ -114,7 +116,7 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
         if (key.action === "equals") return equals();
         if (key.action === "clear") return setInput("");
         if (key.action === "delete") return setInput(previous => previous.slice(0, -1));
-        const text = key.action === "ans" ? "Ans" : (key.insert ?? "");
+        const text = key.action === "ans" ? "Ans" : key.action === "decimal" ? decimal : (key.insert ?? "");
         const field = inputRef.current;
         const start = field?.selectionStart ?? input.length;
         const end = field?.selectionEnd ?? input.length;
@@ -195,7 +197,7 @@ export function CalculatorPad({ compact = false }: { compact?: boolean }) {
                         className={`${TONE[key.tone ?? "digit"]} focus-visible:outline-gm-cyan ${
                             compact ? "h-9" : "h-11"
                         } rounded-[0.6rem] border-2 font-semibold transition-[filter,border-color] duration-100 focus-visible:outline-2 active:translate-y-px`}>
-                        {key.action === "decimal" && !usesDecimalComma(language) ? "." : key.label}
+                        {key.action === "decimal" ? decimal : key.label}
                     </button>
                 ))}
             </div>

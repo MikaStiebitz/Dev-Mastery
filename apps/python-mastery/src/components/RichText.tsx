@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { rightToLeftComment } from "~/lib/bidi";
+import { rightToLeftComment } from "~/lib/comment";
 
 /**
  * Level text: paragraphs separated by a blank line, `inline code`, **bold**, "- " bullet lists and

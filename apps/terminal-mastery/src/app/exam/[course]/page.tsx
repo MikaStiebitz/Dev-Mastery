@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: ExamRouteProps): Promise<Meta
     if (!course) return {};
     return {
         title: `${course.title.en} final exam · Terminal Mastery`,
-        description: `The final exam of the ${course.title.en} course: shell tasks on a clock, without hints, checked on hidden folders.`,
+        description: `The final exam of the ${course.title.en} course: shell tasks on a clock, without hints, checked on folders you cannot see.`,
     };
 }
 

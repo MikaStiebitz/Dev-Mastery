@@ -352,9 +352,8 @@
  * "rtl" for Persian in the apps whose layout mirrors (Git Mastery's shell stays left to right).
  *
  * Code never mirrors: a command, a formula, an address or a diagram reads left to right inside a
- * right-to-left page, and stands apart from the words around it. Labels in code type take the
- * direction of their own first letter, so a Persian label still reads as Persian. These rules are
- * unlayered, so they win over utilities.
+ * right-to-left page, and stands apart from the words around it. These rules are unlayered, so they
+ * win over utilities; an element that says `dir` itself is left alone.
  */
 [dir="rtl"]
     :is(
@@ -372,13 +371,30 @@
             [inputmode="decimal"],
             [inputmode="numeric"]
         )
-    ) {
+    ):not([dir="rtl"], [dir="auto"]) {
     direction: ltr;
     unicode-bidi: isolate;
 }
 
-[dir="rtl"] :is(.font-code, [class*="var(--font-code)"]):not(pre, code) {
+/*
+ * A label in code type takes the direction of its own first letter, so "git add ." keeps its order and
+ * a Persian label still reads as Persian. Only the text: borders, margins and the row of an icon and
+ * its label follow the page. A row that is code itself (the words of a query, a matrix) says dir="ltr".
+ */
+[dir="rtl"] :is(.font-code, [class*="var(--font-code)"]):not(pre, code, [dir]),
+[dir="rtl"]
+    :is(.font-code, [class*="var(--font-code)"]):is(.flex, .inline-flex, .grid, .inline-grid):not([dir])
+    > :not([dir]),
+[dir="rtl"] :is(.font-code, [class*="var(--font-code)"]):not([dir]) :is(p, li, dt, dd, th, td, button):not([dir]) {
+    unicode-bidi: plaintext;
+}
+
+[dir="rtl"] :is(input, select, textarea):is(.font-code, [class*="var(--font-code)"]):not([dir]) {
     direction: ltr;
+}
+
+/* The hint in an empty code editor is a sentence of the page's language. */
+[dir="rtl"] .cm-placeholder {
     unicode-bidi: plaintext;
 }
 

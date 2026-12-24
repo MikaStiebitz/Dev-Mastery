@@ -1,4 +1,4 @@
-import { latinDigits, localDecimal } from "@mastery/i18n/numbers";
+import { latinDigits, localDecimal, usesDecimalComma } from "@mastery/i18n/numbers";
 
 /**
  * The calculator's engine: a small, safe expression parser (never `eval`). Used by the calculator
@@ -376,4 +376,10 @@ export function formatNumber(value: number, language: string, digits = 6): strin
         text = String(Number(value.toPrecision(digits)));
     }
     return localDecimal(text, language);
+}
+
+/** Two numbers side by side, a point or two angles: "2.75, 1.88", and "2,75; 1,88" where the comma is the decimal sign. */
+export function formatPair(a: number, b: number, language: string, digits = 6, unit = ""): string {
+    const between = usesDecimalComma(language) ? "; " : ", ";
+    return [a, b].map(value => formatNumber(value, language, digits) + unit).join(between);
 }

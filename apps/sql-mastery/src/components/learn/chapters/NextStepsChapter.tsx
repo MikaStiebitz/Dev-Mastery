@@ -80,7 +80,7 @@ export function NextStepsChapter() {
                         <li
                             key={n}
                             className="border-gm-rule grid grid-cols-[2.5rem_minmax(0,1fr)] border-b last:border-b-0">
-                            <span className="bg-gm-gutter border-gm-line text-gm-cyan flex justify-end border-e px-2.5 pt-3.5 [font-family:var(--font-code)] text-xs rtl:justify-start rtl:border-s rtl:border-e-0">
+                            <span className="bg-gm-gutter border-gm-line text-gm-cyan flex justify-end border-e px-2.5 pt-3.5 [font-family:var(--font-code)] text-xs">
                                 {String(n).padStart(2, "0")}
                             </span>
                             <p className="text-gm-ink-soft px-4 py-3 text-[0.9375rem] leading-relaxed">

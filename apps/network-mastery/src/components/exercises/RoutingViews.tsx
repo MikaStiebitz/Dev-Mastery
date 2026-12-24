@@ -62,7 +62,6 @@ export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSol
                                 state={verdict ? (verdict.ok ? "right" : "wrong") : null}
                                 disabled={solved}
                                 placeholder="10.0.0.0/26"
-                                inputMode="decimal"
                             />
                             {verdict && !verdict.ok && verdict.problem && (
                                 <p className="text-gm-gold mt-1 text-sm leading-snug sm:mt-7">

@@ -244,7 +244,7 @@ function StageRow({
     return (
         <li className="border-gm-rule grid grid-cols-[3rem_minmax(0,1fr)] border-t first:border-t-0 sm:grid-cols-[4rem_minmax(0,1fr)]">
             <div
-                className={`bg-gm-gutter border-gm-line flex flex-col items-center gap-1.5 border-e pt-6 [font-family:var(--font-code)] text-sm rtl:border-s rtl:border-e-0 ${
+                className={`bg-gm-gutter border-gm-line flex flex-col items-center gap-1.5 border-e pt-6 [font-family:var(--font-code)] text-sm ${
                     current ? "mark-amber text-gm-cyan" : isDone ? "text-gm-lime" : "text-gm-ink-dim"
                 }`}>
                 <span aria-hidden="true">{number}</span>
@@ -342,7 +342,7 @@ function LevelRow({ levelId }: { levelId: string }) {
     const row =
         "border-gm-rule grid min-h-12 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-stretch border-t sm:grid-cols-[4.25rem_minmax(0,1fr)_auto]";
     const codeCell =
-        "bg-gm-gutter border-gm-line flex items-center justify-center border-e rtl:border-s rtl:border-e-0 [font-family:var(--font-code)] text-xs";
+        "bg-gm-gutter border-gm-line flex items-center justify-center border-e [font-family:var(--font-code)] text-xs";
 
     return (
         <li className="first:[&>*]:border-t-0">

@@ -3,6 +3,7 @@
 import { createI18n, useDocumentLanguage } from "@mastery/i18n/createI18n";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { textIn } from "@mastery/i18n/text";
+import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
 import { useCallback } from "react";
 
 import { rustApp } from "~/app.config";
@@ -66,5 +67,6 @@ export function useI18n() {
 export function DocumentLanguage() {
     const { language } = useLanguage();
     useDocumentLanguage(language);
+    usePlainCopy(language);
     return null;
 }

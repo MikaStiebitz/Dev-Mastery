@@ -1,4 +1,5 @@
-import type { KnownLanguage } from "./languages";
+import { hold, isolateRuns } from "./bidi";
+import { isRightToLeft, type KnownLanguage } from "./languages";
 import { latinDigits } from "./numbers";
 
 /**
@@ -13,7 +14,8 @@ import { latinDigits } from "./numbers";
  *   in the same language.
  * - `same("git log")` is a text that reads the same in every language: code, addresses, names.
  * - `localize(text, language)` reads it. English is the fallback, so a hole shows up as English and
- *   never as nothing; the catalog test of each app fails on a hole long before that.
+ *   never as nothing; the catalog test of each app fails on a hole long before that. In Persian it
+ *   comes with the invisible marks that keep formulas and code upright (./bidi).
  *
  * How the catalogs are kept: docs/translations.md.
  */
@@ -55,8 +57,10 @@ export function messagePattern(strings: readonly string[]): string {
     return strings.map((part, index) => (index === 0 ? part : `⟦${index - 1}⟧${part}`)).join("");
 }
 
-const showValue = (value: MessageValue, language: string): string =>
-    isText(value) ? localize(value, language) : String(value);
+const showValue = (value: MessageValue, language: string, held = false): string => {
+    if (!isText(value)) return String(value);
+    return held && value.same ? hold(value.en) : wordsOf(value, language, held);
+};
 
 function fillMessage(message: Message, language: string): string {
     return message.strings
@@ -64,9 +68,9 @@ function fillMessage(message: Message, language: string): string {
         .join("");
 }
 
-function fillPattern(pattern: string, message: Message, language: string): string {
+function fillPattern(pattern: string, message: Message, language: string, held: boolean): string {
     return pattern.replace(/⟦(\d+)⟧/g, (_match, index: string) =>
-        showValue(message.values[Number(index)] ?? "", language),
+        showValue(message.values[Number(index)] ?? "", language, held),
     );
 }
 
@@ -120,8 +124,11 @@ export const loadedCatalog = (language: string): Catalog | undefined => catalogs
  */
 export const catalogString = (language: string, key: string): string | undefined => catalogs.get(language)?.ui[key];
 
-/** The text in a language: its own words, else the catalog's, else English. */
-export function localize(text: Localized, language: string): string {
+/**
+ * The words in a language: the text's own, else the catalog's, else the English ones. `held` keeps the
+ * values that are code together for `isolateRuns`.
+ */
+function wordsOf(text: Localized, language: string, held = false): string {
     if (language === "en") return text.en;
     if (language === "de") return text.de || text.en;
     const own = text[language as "es"];
@@ -131,15 +138,22 @@ export function localize(text: Localized, language: string): string {
     if (text.message) {
         const pattern = catalog?.text[textId(messagePattern(text.message.strings), text.context)];
         // Without a translation the sentence is English, and so are the texts inside it
-        return pattern ? fillPattern(pattern, text.message, language) : text.en;
+        return pattern ? fillPattern(pattern, text.message, language, held) : text.en;
     }
     return catalog?.text[textId(text.en, text.context)] || text.en;
 }
 
+/**
+ * The text as it is shown in a language. What is copied, saved, sent or compared goes through
+ * `withoutMarks` (./bidi).
+ */
+export const localize = (text: Localized, language: string): string =>
+    isolateRuns(wordsOf(text, language, isRightToLeft(language)), language);
+
 /** For search: the text in the language and in English, so a learner finds the English term too. */
 export function searchText(text: string | Localized, language: string): string {
     if (typeof text === "string") return text;
-    const shown = localize(text, language);
+    const shown = wordsOf(text, language);
     return shown === text.en ? shown : `${shown} ${text.en}`;
 }
 
@@ -160,9 +174,9 @@ export function searchKey(text: string): string {
         .replace(/ك/g, "ک");
 }
 
-/** A value that is code or a formula as it is, or a text to read in the language. */
+/** A value that is code or a formula as it is, or a text to read in the language: shown like `localize`. */
 export function textIn(text: string | Localized, language: string): string {
-    return typeof text === "string" ? text : localize(text, language);
+    return typeof text === "string" ? isolateRuns(text, language) : localize(text, language);
 }
 
 /** Strings only in English and German turned into texts, leaf by leaf: for tables kept per language. */

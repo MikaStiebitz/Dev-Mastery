@@ -2,6 +2,7 @@
 
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { Check, Copy, Download, ImageIcon, Link2, RotateCcw, Share2 } from "lucide-react";
 import {
     useCallback,
@@ -102,7 +103,7 @@ function ShareContent<Card>({
     const [format, setFormat] = useState<string>(formats[0]!);
     const [images, setImages] = useState<Partial<Record<string, Rendered>>>({});
     const [attempt, setAttempt] = useState(0);
-    const [caption, setCaption] = useState(() => adapter.text(card, t, language));
+    const [caption, setCaption] = useState(() => withoutMarks(adapter.text(card, t, language)));
     const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
     const [canCopy, setCanCopy] = useState(false);
     const [sharing, setSharing] = useState(false);

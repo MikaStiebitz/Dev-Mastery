@@ -1,11 +1,10 @@
 "use client";
 
-import { localDecimal } from "@mastery/i18n/numbers";
 import { useId, useMemo, useRef, type PointerEvent, type ReactNode } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
 import type { FigureItem, Pt, Text, Tone } from "~/content/types";
-import { evaluate, tryParse, type Node } from "~/lib/math/expr";
+import { evaluate, localNumbers, tryParse, type Node } from "~/lib/math/expr";
 
 /**
  * The coordinate plane every figure, graph task and the plotter draw on: an SVG with one unit the
@@ -40,8 +39,8 @@ export function labelStep(span: number): number {
     return 10 * power;
 }
 
-function niceNumber(value: number): string {
-    return String(Number(value.toFixed(6)));
+function niceNumber(value: number, language: string): string {
+    return localNumbers(String(Number(value.toFixed(6))), language);
 }
 
 export interface PlaneGeometry {
@@ -124,7 +123,7 @@ function ItemShape({ item, view, prefix }: { item: FigureItem; view: View; prefi
     const { toPx } = geometry(view);
     const color = TONE_COLOR[item.tone ?? "cyan"];
     /** What stands next to a shape: a word in the learner's language, 0.5 with its decimal comma. */
-    const written = (text: Text) => localDecimal(pick(text), language);
+    const written = (text: Text) => localNumbers(pick(text), language);
     switch (item.kind) {
         case "fn": {
             const node = tryParse(item.expr);
@@ -321,6 +320,7 @@ export function Plane({
     label,
     className,
 }: PlaneProps) {
+    const { language } = useI18n();
     const prefix = useId().replace(/:/g, "");
     const svgRef = useRef<SVGSVGElement>(null);
     const [xmin, xmax, ymin, ymax] = view;
@@ -434,7 +434,7 @@ export function Plane({
                                     y={Math.min(axisX + 18, height - 4)}
                                     textAnchor="middle"
                                     className="plane-tick">
-                                    {niceNumber(value)}
+                                    {niceNumber(value, language)}
                                 </text>
                             </g>
                         );
@@ -449,7 +449,7 @@ export function Plane({
                                     y={py + 4}
                                     textAnchor={axisY > 30 ? "end" : "start"}
                                     className="plane-tick">
-                                    {niceNumber(value)}
+                                    {niceNumber(value, language)}
                                 </text>
                             </g>
                         );

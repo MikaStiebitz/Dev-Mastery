@@ -138,30 +138,10 @@ describe("a rich text", () => {
             </p>,
         );
 
-    it("keeps technical words of a Persian sentence left to right", () => {
+    it("shows code and bold words as elements", () => {
         text("fa", "پیشوند /26 با `show ip route` و **۶۲** میزبان.");
-        expect([...html().querySelectorAll("bdi")].map(island => [island.dir, island.textContent])).toEqual([
-            ["ltr", "/26"],
-        ]);
         expect(html().querySelector("code")).toHaveTextContent("show ip route");
         expect(html().querySelector("strong")).toHaveTextContent("۶۲");
         expect(html()).toHaveTextContent("پیشوند /26 با show ip route و ۶۲ میزبان.");
-    });
-
-    it("keeps a word whole when only its first letter is bold", () => {
-        text("fa", "حرف **C**onnected یعنی وصل.");
-        expect(html().querySelector("bdi")).toHaveTextContent("Connected");
-        expect(html().querySelector("bdi strong")).toHaveTextContent("C");
-    });
-
-    it("shows a text without Persian letters left to right as a whole", () => {
-        text("fa", "10.0.0.0 – 10.255.255.255");
-        expect(html()).toHaveAttribute("dir", "ltr");
-    });
-
-    it("adds nothing in a language written left to right", () => {
-        text("de", "Der Präfix /26 und `ping`");
-        expect(html().innerHTML).toMatch(/^Der Präfix \/26 und <code/);
-        expect(html()).not.toHaveAttribute("dir");
     });
 });

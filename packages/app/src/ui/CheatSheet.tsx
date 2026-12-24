@@ -3,13 +3,10 @@
 import { Check, Copy, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { entryName, searchCheatSheet, type CheatGroup } from "../cheatsheet";
+import { entryName, plainLine, searchCheatSheet, showLine, type CheatGroup, type CheatLine } from "../cheatsheet";
 import { localize } from "../registry";
 import { createAppTranslator, type AppStringKey } from "../strings";
 import { InlineText } from "./InlineText";
-
-/** The invisible marks that keep a formula upright in a Persian line; a copy goes without them. */
-const DIRECTION_MARKS = /[\u2066-\u2069]/g;
 
 /**
  * Puts text on the clipboard. The async clipboard needs a secure page and the permission; where it is
@@ -52,7 +49,7 @@ function CopyButton({ text, label, copiedLabel }: { text: string; label: string;
             <button
                 type="button"
                 onClick={() => {
-                    void copyText(text.replace(DIRECTION_MARKS, "")).then(done => {
+                    void copyText(text).then(done => {
                         if (!done) return;
                         setCopied(true);
                         window.clearTimeout(timer.current);
@@ -73,6 +70,25 @@ function CopyButton({ text, label, copiedLabel }: { text: string; label: string;
             </span>
         </>
     );
+}
+
+interface LineProps {
+    line: CheatLine;
+    language: string;
+}
+
+function CodeLine({ line, language, className }: LineProps & { className: string }) {
+    const { text, dir } = showLine(line, language);
+    return (
+        <code dir={dir} className={`text-gm-ink overflow-x-auto [font-family:var(--font-code)] text-xs ${className}`}>
+            {text}
+        </code>
+    );
+}
+
+function PartLabel({ line, language }: LineProps) {
+    const { text, dir } = showLine(line, language);
+    return <bdi dir={dir}>{text}</bdi>;
 }
 
 export interface CheatSheetProps {
@@ -138,11 +154,13 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                 </p>
                                 {entry.syntax ? (
                                     <div className="bg-gm-void border-gm-line mt-3 flex items-center gap-2 rounded-[0.75rem] border px-3 py-1.5">
-                                        <code className="text-gm-ink min-w-0 flex-1 overflow-x-auto [font-family:var(--font-code)] text-xs whitespace-nowrap">
-                                            {entry.syntax}
-                                        </code>
+                                        <CodeLine
+                                            line={entry.syntax}
+                                            language={language}
+                                            className="min-w-0 flex-1 whitespace-nowrap"
+                                        />
                                         <CopyButton
-                                            text={entry.syntax}
+                                            text={plainLine(entry.syntax, language)}
                                             label={t("cheat.copy")}
                                             copiedLabel={t("cheat.copied")}
                                         />
@@ -153,9 +171,9 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                     // the meaning under its label (a phone, two columns on a tablet).
                                     <dl className="mt-3 grid grid-cols-1 gap-x-3 gap-y-1 text-sm @sm:grid-cols-[auto_1fr]">
                                         {entry.parts.map(([label, meaning], index) => (
-                                            <div key={`${index}-${label}`} className="contents">
+                                            <div key={index} className="contents">
                                                 <dt className="text-gm-gold [font-family:var(--font-code)] text-xs leading-5 [overflow-wrap:anywhere] rtl:text-right">
-                                                    {label}
+                                                    <PartLabel line={label} language={language} />
                                                 </dt>
                                                 <dd className="text-gm-ink-soft min-w-0 @max-sm:mb-1.5">
                                                     <InlineText text={meaning} language={language} />
@@ -166,17 +184,19 @@ export function CheatSheet({ groups, language, title, intro, messages }: CheatSh
                                 ) : null}
                                 <ul className="mt-3 flex flex-col gap-2" role="list">
                                     {entry.examples.map(([code, description], index) => (
-                                        <li key={`${index}-${code}`} className="flex items-start gap-2">
+                                        <li key={index} className="flex items-start gap-2">
                                             <div className="min-w-0 flex-1">
-                                                <code className="text-gm-ink block w-fit max-w-full overflow-x-auto [font-family:var(--font-code)] text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
-                                                    {code}
-                                                </code>
+                                                <CodeLine
+                                                    line={code}
+                                                    language={language}
+                                                    className="block w-fit max-w-full [overflow-wrap:anywhere] whitespace-pre-wrap"
+                                                />
                                                 <span className="text-gm-ink-dim text-xs">
                                                     <InlineText text={description} language={language} />
                                                 </span>
                                             </div>
                                             <CopyButton
-                                                text={code}
+                                                text={plainLine(code, language)}
                                                 label={t("cheat.copy")}
                                                 copiedLabel={t("cheat.copied")}
                                             />

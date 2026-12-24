@@ -10,7 +10,7 @@ function f(
     syntax: string,
     examples: readonly (readonly [string, Localized])[],
     parts?: readonly (readonly [string, Localized])[],
-): CheatEntry {
+): CheatEntry<string> {
     return parts ? { id, name, summary, syntax, examples, parts } : { id, name, summary, syntax, examples };
 }
 
@@ -18,7 +18,7 @@ function f(
  * The formula collection: the cheat-sheet shape of the framework, with LaTeX in `syntax`, the parts'
  * labels and the examples (CheatSheetPage typesets them). Summaries and meanings may hold $math$.
  */
-export const FORMULA_GROUPS: readonly CheatGroup[] = [
+export const FORMULA_GROUPS: readonly CheatGroup<string>[] = [
     {
         id: "arithmetic",
         title: L("Arithmetic", "Arithmetik"),

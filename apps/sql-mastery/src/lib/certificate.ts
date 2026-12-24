@@ -1,3 +1,4 @@
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
 import { isRightToLeft } from "@mastery/i18n/languages";
 import { L, localize } from "@mastery/i18n/text";
@@ -182,7 +183,7 @@ export function issueCertificate(courseId: string, name: string, now = new Date(
 export function getLinkedInAddToProfileUrl(title: string, certId: string, issuedAt: Date): string {
     const params = new URLSearchParams({
         startTask: "CERTIFICATION_NAME",
-        name: `SQL Mastery: ${title}`,
+        name: `SQL Mastery: ${withoutMarks(title)}`,
         organizationName: CERTIFICATE_ISSUER,
         issueYear: String(issuedAt.getUTCFullYear()),
         issueMonth: String(issuedAt.getUTCMonth() + 1),

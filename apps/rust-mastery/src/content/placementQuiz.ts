@@ -1,7 +1,6 @@
 import { L, m, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
-import { codeText } from "./codeText";
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses. The
@@ -60,8 +59,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "beginner",
         topic: L("Borrowing", "Borrowing"),
         prompt: L(
-            m`How many ${codeText("&mut")} references to one value may exist at the same time?`,
-            m`Wie viele ${codeText("&mut")}-Referenzen auf einen Wert darf es gleichzeitig geben?`,
+            m`How many ${same("&mut")} references to one value may exist at the same time?`,
+            m`Wie viele ${same("&mut")}-Referenzen auf einen Wert darf es gleichzeitig geben?`,
         ),
         options: [
             L("One", "Eine"),
@@ -90,8 +89,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "question-mark",
         tier: "advanced",
-        topic: L(m`The ${codeText("?")} operator`, m`Der ${codeText("?")}-Operator`),
-        prompt: L(m`What does ${codeText("?")} do with an Err?`, m`Was macht ${codeText("?")} mit einem Err?`),
+        topic: L(m`The ${same("?")} operator`, m`Der ${same("?")}-Operator`),
+        prompt: L(m`What does ${same("?")} do with an Err?`, m`Was macht ${same("?")} mit einem Err?`),
         options: [
             L("Returns it from the function right away", "Gibt ihn sofort aus der Funktion zurück"),
             L("Panics", "Löst einen panic aus"),
@@ -110,7 +109,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             L("3 and 0", "3 und 0"),
             L("3 and a panic", "3 und ein panic"),
             L("0 and 0", "0 und 0"),
-            L(m`${codeText("Some(3)")} and 0`, m`${codeText("Some(3)")} und 0`),
+            L(m`${same("Some(3)")} and 0`, m`${same("Some(3)")} und 0`),
         ],
         answer: 0,
     },
@@ -127,7 +126,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         id: "trait-bound",
         tier: "advanced",
         topic: L("Generics and traits", "Generics und Traits"),
-        prompt: L(m`What does ${codeText("T: Display")} say here?`, m`Was sagt ${codeText("T: Display")} hier?`),
+        prompt: L(m`What does ${same("T: Display")} say here?`, m`Was sagt ${same("T: Display")} hier?`),
         code: "fn show<T: Display>(t: T) { … }",
         options: [
             L("T must implement the Display trait", "T muss den Trait Display implementieren"),
@@ -158,7 +157,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         id: "rc",
         tier: "pro",
         topic: same("Rc"),
-        prompt: L(m`When do you reach for ${codeText("Rc<T>")}?`, m`Wann greifst du zu ${codeText("Rc<T>")}?`),
+        prompt: L(m`When do you reach for ${same("Rc<T>")}?`, m`Wann greifst du zu ${same("Rc<T>")}?`),
         options: [
             L("Several owners of one value, in one thread", "Mehrere Besitzer eines Werts, in einem Thread"),
             L("Sharing a value between threads", "Einen Wert zwischen Threads teilen"),
@@ -172,8 +171,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Interior mutability", "Innere Veränderbarkeit"),
         prompt: L(
-            m`Two ${codeText("borrow_mut()")} on the same RefCell at the same time:`,
-            m`Zwei ${codeText("borrow_mut()")} auf dieselbe RefCell gleichzeitig:`,
+            m`Two ${same("borrow_mut()")} on the same RefCell at the same time:`,
+            m`Zwei ${same("borrow_mut()")} auf dieselbe RefCell gleichzeitig:`,
         ),
         options: [
             L("Panic at runtime", "Panic zur Laufzeit"),
@@ -188,8 +187,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Trait objects", "Trait-Objekte"),
         prompt: L(
-            m`What does a ${codeText("Vec<Box<dyn Shape>>")} let you do?`,
-            m`Was erlaubt ein ${codeText("Vec<Box<dyn Shape>>")}?`,
+            m`What does a ${same("Vec<Box<dyn Shape>>")} let you do?`,
+            m`Was erlaubt ein ${same("Vec<Box<dyn Shape>>")}?`,
         ),
         options: [
             L(
@@ -211,10 +210,10 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "Mehrere Threads sollen einen Zähler ändern. Welcher Typ?",
         ),
         options: [
-            codeText("Arc<Mutex<i32>>"),
-            codeText("Rc<RefCell<i32>>"),
-            codeText("Box<i32>"),
-            codeText("&mut i32"),
+            same("Arc<Mutex<i32>>"),
+            same("Rc<RefCell<i32>>"),
+            same("Box<i32>"),
+            same("&mut i32"),
         ],
         answer: 0,
     },
@@ -223,16 +222,16 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Threads", "Threads"),
         prompt: L(
-            m`${codeText('thread::spawn(|| println!("{v:?}"))')} fails because it borrows the local v. The usual fix?`,
-            m`${codeText('thread::spawn(|| println!("{v:?}"))')} scheitert, weil es das lokale v ausleiht. Die übliche Lösung?`,
+            m`${same('thread::spawn(|| println!("{v:?}"))')} fails because it borrows the local v. The usual fix?`,
+            m`${same('thread::spawn(|| println!("{v:?}"))')} scheitert, weil es das lokale v ausleiht. Die übliche Lösung?`,
         ),
         options: [
-            L(m`A move closure: ${codeText("move || …")}`, m`Eine move-Closure: ${codeText("move || …")}`),
+            L(m`A move closure: ${same("move || …")}`, m`Eine move-Closure: ${same("move || …")}`),
             L("Mark v as mut", "v als mut markieren"),
             L("Wrap the closure in unsafe", "Die Closure in unsafe packen"),
             L(
-                m`Call ${codeText("join()")} before ${codeText("spawn()")}`,
-                m`${codeText("join()")} vor ${codeText("spawn()")} aufrufen`,
+                m`Call ${same("join()")} before ${same("spawn()")}`,
+                m`${same("join()")} vor ${same("spawn()")} aufrufen`,
             ),
         ],
         answer: 0,

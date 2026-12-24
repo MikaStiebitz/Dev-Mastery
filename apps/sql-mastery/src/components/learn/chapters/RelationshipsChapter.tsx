@@ -486,7 +486,7 @@ function EndsTable() {
                                         />
                                     </svg>
                                 </td>
-                                <td className="text-gm-cyan border-gm-rule border-s px-3 py-2.5 [font-family:var(--font-code)] font-semibold rtl:border-s-0 rtl:border-e">
+                                <td className="text-gm-cyan border-gm-rule border-s px-3 py-2.5 [font-family:var(--font-code)] font-semibold">
                                     {rangeLabel(end)}
                                 </td>
                                 <td className="text-gm-ink border-gm-rule border-s px-3 py-2.5">
@@ -534,7 +534,7 @@ export function CardinalityQuiz() {
                             <li
                                 key={item.id}
                                 className={`border-gm-rule grid grid-cols-[2.5rem_minmax(0,1fr)] border-b last:border-b-0 ${choice ? (right ? "mark-mint" : "mark-coral") : ""}`}>
-                                <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex justify-end border-e px-2.5 pt-4 [font-family:var(--font-code)] text-xs rtl:justify-start rtl:border-s rtl:border-e-0">
+                                <span className="bg-gm-gutter border-gm-line text-gm-ink-dim flex justify-end border-e px-2.5 pt-4 [font-family:var(--font-code)] text-xs">
                                     {String(index + 1).padStart(2, "0")}
                                 </span>
                                 <div className="px-4 py-3.5">
@@ -566,7 +566,7 @@ export function CardinalityQuiz() {
                                                             }
                                                             className="sr-only"
                                                         />
-                                                        {option}
+                                                        <span>{option}</span>
                                                     </label>
                                                 );
                                             })}

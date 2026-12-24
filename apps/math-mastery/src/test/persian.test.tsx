@@ -6,6 +6,7 @@ import { CheatSheetPage } from "~/components/cheatsheet/CheatSheetPage";
 import { SimView } from "~/components/lesson/Interactive";
 import { LessonBlocks } from "~/components/lesson/LessonView";
 import { CalculatorPad } from "~/components/math/Calculator";
+import { Plane } from "~/components/math/Plane";
 import { renderTex } from "~/components/math/Tex";
 import { PlotterPage } from "~/components/plotter/PlotterPage";
 import { RichText } from "~/components/RichText";
@@ -18,6 +19,8 @@ import { progressStore } from "~/lib/progress";
 
 // The pages under test bring the family's bar with them, which asks the router where it is.
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {} }) }));
+// The calculator asks whether to put the cursor back after a key, which a phone does not want.
+vi.stubGlobal("matchMedia", () => ({ matches: true }));
 
 /** What changes in a right-to-left page, and what must not: maths runs from left to right everywhere. */
 
@@ -154,7 +157,46 @@ describe("numbers on the page", () => {
             await renderIn(language, <CalculatorPad />);
             fireEvent.change(screen.getByRole("textbox"), { target: { value: "5/2" } });
             expect(screen.getByText(result)).toBeInTheDocument();
-            expect(screen.getByText(key, { selector: "button" })).toBeInTheDocument();
+            fireEvent.change(screen.getByRole("textbox"), { target: { value: "" } });
+            // The key types what it shows, and the calculator reads it
+            for (const label of ["2", key, "5"]) fireEvent.click(screen.getByText(label, { selector: "button" }));
+            expect(screen.getByRole("textbox")).toHaveValue(`2${key}5`);
+            expect(screen.getByText(result)).toBeInTheDocument();
+            cleanup();
+        }
+    });
+
+    it("writes the solution it shows and the numbers on an axis with the decimal sign of the language", async () => {
+        const task: NumberTask = {
+            id: "t",
+            kind: "number",
+            prompt: text("?"),
+            explain: text("!"),
+            fields: [{ answer: 2.5 }],
+        };
+        for (const [language, solution, tick] of [
+            ["en", "2.5", "0.2"],
+            ["de", "2,5", "0,2"],
+            ["pt-BR", "2,5", "0,2"],
+            ["fa", "2.5", "0.2"],
+        ] as const) {
+            await renderIn(
+                language,
+                <>
+                    <TaskCard task={task} number={1} count={1} onDone={() => {}} />
+                    <Plane view={[-1, 1, -1, 1]} label="plane" />
+                </>,
+            );
+            const field = screen.getByRole("textbox");
+            for (const wrong of ["-99999", "-99998"]) {
+                fireEvent.change(field, { target: { value: wrong } });
+                fireEvent.click(screen.getAllByRole("button")[0]!);
+            }
+            fireEvent.click(screen.getByRole("button", { name: /Show the solution|Lösung/ }));
+            expect(field, language).toHaveValue(solution);
+            const ticks = [...document.querySelectorAll(".plane-tick")].map(element => element.textContent);
+            expect(ticks, language).toContain(tick);
+            expect(ticks, language).toContain(`-${tick}`);
             cleanup();
         }
     });

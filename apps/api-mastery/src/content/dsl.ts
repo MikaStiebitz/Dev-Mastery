@@ -1,4 +1,4 @@
-import { L, m, same } from "@mastery/i18n/text";
+import { L as makeText, m as makeMessage, same } from "@mastery/i18n/text";
 import { parseUrl } from "~/sim/http";
 import type { Exchange } from "~/sim/session";
 import type { Ctx, Localized, Objective, SolverApi } from "./types";
@@ -168,5 +168,9 @@ export function unchanged(ctx: Ctx, id: number, except: readonly string[]): bool
 /**
  * `L` writes a text. What a learner has to type letter for letter and a translator might be tempted to
  * translate (a book title, a genre) goes in as a value of `m`; what is only code is `same`.
+ * `L` and `m` are names of this module's own, not a re-export: bundled with the content, a call is then
+ * a short `n(…)` and not `(0, module.L)(…)`, a thousand times over.
  */
-export { L, m, same };
+export const L = makeText;
+export const m = makeMessage;
+export { same };

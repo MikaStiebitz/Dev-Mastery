@@ -24,8 +24,12 @@ export interface ProgressShareCard {
 
 export const progressKind: ShareKind<ProgressShareCard> = {
     titleKey: "share.dialog.title.progress",
-    text: (card, t) =>
-        fillTemplate(t("share.text.progress"), { levels: card.levelsDone, rank: card.rankName, stars: card.stars }),
+    text: (card, t, language) =>
+        fillTemplate(
+            t("share.text.progress"),
+            { levels: card.levelsDone, rank: card.rankName, stars: card.stars },
+            language,
+        ),
     url: () => `${SITE_URL}/`,
     filenameSubject: card => `progress-${card.rankId}`,
     hero: (card, { t, language }): PosterHero => {

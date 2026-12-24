@@ -1,10 +1,10 @@
 "use client";
 
+import { isolate } from "@mastery/i18n/bidi";
 import type { PythonError, RunOutcome } from "@mastery/python-engine";
 import { AlertTriangle, Hourglass, RotateCw, WifiOff } from "lucide-react";
 
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
-import { isolate } from "~/lib/bidi";
 import { retryPython, type PythonState } from "~/lib/engine";
 
 /** `NameError: name 'x' is not defined (line 3)`; an error without a message is just its type. */
@@ -49,7 +49,7 @@ export function ErrorReport({ error, eofHint }: { error: PythonError; eofHint: s
                                       frame.name
                                           ? t("console.traceIn", {
                                                 line: String(frame.line),
-                                                name: isolate(`${frame.name}()`, language),
+                                                name: `${frame.name}()`,
                                             })
                                           : t("console.line", { line: String(frame.line) })
                                   }${

@@ -6,7 +6,6 @@ export const coreEn = {
         "Learn to work with AI agents: prompting basics, agentic coding, MCP servers, skills and orchestration. Interactive exercises, free in your browser.",
 
     "nav.main": "Main navigation",
-    "nav.home": "Home",
     "nav.courses": "Courses",
     "nav.achievements": "Achievements",
     "nav.cheatsheet": "Cheat sheet",
@@ -32,9 +31,6 @@ export const coreEn = {
         "Everything runs in your browser. Your answers and progress stay on your device unless you sign in.",
     "footer.nav": "Footer navigation",
     "footer.source": "Source code",
-    "footer.imprint": "Imprint",
-    "footer.update": "A new version is available.",
-    "footer.reload": "Reload",
 
     "home.kicker": "Prompting · Agents · MCP · Skills",
     "home.title": "Work with AI agents.",
@@ -85,10 +81,7 @@ export const coreEn = {
     "course.examLocked": "Finish every level to unlock the exam",
     "course.examPassed": "Passed with {percent}%",
     "course.certificate": "Certificate",
-    "course.levelCount": "{count} levels",
-    "course.status.done": "Done",
     "course.status.next": "Next",
-    "course.status.locked": "Locked",
 
     "kind.lesson": "Lesson",
     "kind.quiz": "Quiz",
@@ -111,7 +104,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Lerne, mit KI-Agenten zu arbeiten: Prompting-Grundlagen, Agentic Coding, MCP-Server, Skills und Orchestrierung. Interaktive Übungen, kostenlos im Browser.",
 
     "nav.main": "Hauptnavigation",
-    "nav.home": "Start",
     "nav.courses": "Kurse",
     "nav.achievements": "Erfolge",
     "nav.cheatsheet": "Spickzettel",
@@ -137,9 +129,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Alles läuft in deinem Browser. Antworten und Fortschritt bleiben auf deinem Gerät, solange du dich nicht anmeldest.",
     "footer.nav": "Navigation im Fußbereich",
     "footer.source": "Quellcode",
-    "footer.imprint": "Impressum",
-    "footer.update": "Es gibt eine neue Version.",
-    "footer.reload": "Neu laden",
 
     "home.kicker": "Prompting · Agenten · MCP · Skills",
     "home.title": "Arbeite mit KI-Agenten.",
@@ -190,10 +179,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "course.examLocked": "Schließe alle Level ab, um die Prüfung freizuschalten",
     "course.examPassed": "Bestanden mit {percent} %",
     "course.certificate": "Zertifikat",
-    "course.levelCount": "{count} Level",
-    "course.status.done": "Fertig",
     "course.status.next": "Als Nächstes",
-    "course.status.locked": "Gesperrt",
 
     "kind.lesson": "Lektion",
     "kind.quiz": "Quiz",

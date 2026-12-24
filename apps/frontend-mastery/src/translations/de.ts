@@ -266,11 +266,6 @@ export const de: Record<TranslationKey, string> = {
         "Dein Code läuft in einer Sandbox auf dieser Seite. Der Fortschritt liegt auf deinem Gerät, solange du dich nicht anmeldest.",
     "footer.source": "Quellcode",
 
-    "update.title": "Neue Version verfügbar",
-    "update.body": "Lade neu, um die neuesten Lektionen und Korrekturen zu bekommen.",
-    "update.dismiss": "Später",
-    "update.reload": "Neu laden",
-
     "notFound.title": "Seite nicht gefunden",
     "notFound.body": "Diese Seite gibt es nicht, oder sie ist umgezogen.",
     "notFound.home": "Zurück zum Start",

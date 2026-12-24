@@ -1,8 +1,8 @@
 import { L, same } from "@mastery/i18n/text";
-import type { FormulaGroup } from "~/lib/cheatsheet";
+import type { CheatGroup } from "@mastery/app/cheatsheet";
 
 /** The robotics formula sheet: electronics, maths and frames, kinematics, control. Every example is worked. */
-export const CHEAT_GROUPS: readonly FormulaGroup[] = [
+export const CHEAT_GROUPS: readonly CheatGroup[] = [
     {
         id: "electronics",
         title: L("Electronics", "Elektronik"),

@@ -1,5 +1,6 @@
 "use client";
 
+import { isolateWords } from "@mastery/i18n/bidi";
 import { textIn } from "@mastery/i18n/text";
 import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -8,7 +9,6 @@ import { Demo } from "~/components/demos/Demos";
 import { RichText } from "~/components/RichText";
 import type { Block, LessonLevel, Localized } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
-import { isolateWords } from "~/lib/bidi";
 import { codeParts, codeText } from "~/lib/code";
 
 function CodeBlock({ code, label, comments = [] }: { code: string; label: string; comments?: readonly Localized[] }) {
@@ -76,7 +76,9 @@ export function formulaParts(tex: string): FormulaPart[] {
 function Formula({ tex, note }: { tex: string; note?: string }) {
     return (
         <figure className="bg-gm-deep border-gm-grape-edge grid gap-1.5 rounded-[0.9rem] border-2 px-4 py-3.5 text-center">
-            <div className="text-gm-cyan grid min-w-0 gap-3 font-[family-name:var(--font-code)] text-[1.15rem] leading-relaxed font-bold">
+            <div
+                dir="ltr"
+                className="text-gm-cyan grid min-w-0 gap-3 font-[family-name:var(--font-code)] text-[1.15rem] leading-relaxed font-bold">
                 {formulaParts(tex).map((part, index) =>
                     part.aligned ? (
                         // Focusable, so a matrix wider than a phone can be scrolled with the keyboard too.
