@@ -158,29 +158,39 @@ function PrivacyDe() {
             <p>
                 Den KI-Tutor kann fragen, wer Pro hat; ein Konto ohne Pro kann ihn mit wenigen kostenlosen Fragen
                 ausprobieren. Dann gehen deine Frage, der bisherige Verlauf des Gesprächs, der sichtbare Text der Seite,
-                auf der du gerade bist, und was du dort eingetippt hast (zum Beispiel deine Abfrage oder deinen Befehl)
-                an unseren Server und von dort an Cloudflare Workers AI (Cloudflare, Inc.), wo ein Sprachmodell die
-                Antwort erzeugt. Cloudflare verarbeitet das als unser Auftragsverarbeiter und nutzt es nicht zum
-                Trainieren von Modellen. Gib bitte keine persönlichen Daten in den Chat ein. Wir speichern weder deine
-                Fragen noch die Antworten, nur wie viele Fragen dein Konto an einem Tag gestellt hat und wie viele
-                kostenlose Fragen es schon genutzt hat. Erklärungen, die nicht von deiner Eingabe abhängen, speichern
-                wir bis zu 30 Tage für alle, damit nicht jede dieselbe Erklärung neu erzeugt wird.
+                auf der du gerade bist, was du dort eingetippt hast (zum Beispiel deine Abfrage oder deinen Befehl) und
+                eigener Code, den du dem Tutor zum Prüfen gibst, an unseren Server und von dort an Cloudflare Workers AI
+                (Cloudflare, Inc.), wo ein Sprachmodell die Antwort erzeugt. Cloudflare verarbeitet das als unser
+                Auftragsverarbeiter und nutzt es nicht zum Trainieren von Modellen. Gib bitte keine persönlichen Daten
+                und keine Passwörter oder Schlüssel in den Chat ein. Wir speichern weder deine Fragen noch die
+                Antworten, nur wie viele Fragen dein Konto an einem Tag gestellt hat und wie viele kostenlose Fragen es
+                schon genutzt hat. Erklärungen und Übungsfragen zu einem Level, die nicht von deiner Eingabe abhängen,
+                speichern wir bis zu 30 Tage für alle, damit nicht jedes Mal dasselbe neu erzeugt wird.
             </p>
             <p>
                 Damit der Tutor weiß, wo du stehst, gehen außerdem mit: in welchem Kurs und Level du gerade bist, was
                 die App dir zuletzt zurückgemeldet hat (etwa eine Fehlermeldung oder „noch nicht ganz“) und, wenn du im
-                Chat fragst, um einen Übungsvorschlag oder eine Quizfrage bittest, eine kurze Zusammenfassung deines
-                Fortschritts in dieser App: wie viele Level du geschafft hast, welche dir schwergefallen sind (mit
-                Sternen und Zahl der Fehlversuche) und welche als Nächstes offen sind. Das liest der Tutor aus dem
-                Speicher deines Browsers; auch diese Angaben speichern wir nicht. Wie oft du in einem Level um einen
-                Tipp gebeten hast, merkt sich nur dein Browser, bis du den Tab schließt.
+                Chat fragst, um einen Übungsvorschlag, eine Quizfrage oder eine Übungsrunde bittest oder ein
+                Vorstellungsgespräch übst, eine kurze Zusammenfassung deines Fortschritts in dieser App: wie viele Level
+                du geschafft hast, welche dir schwergefallen sind (mit Sternen und Zahl der Fehlversuche) und welche als
+                Nächstes offen sind. Das liest der Tutor aus dem Speicher deines Browsers; auch diese Angaben speichern
+                wir nicht. Wie oft du in einem Level um einen Tipp gebeten hast und was ihr zuletzt besprochen habt,
+                merkt sich nur dein Browser, bis du den Tab schließt. Übungsfragen, die du falsch beantwortet hast,
+                bleiben im Speicher deines Browsers, damit sie später wiederkommen können.
             </p>
             <p>
-                Diktieren und Sprachchat nutzen die Spracherkennung deines Browsers. Je nach Browser schickt der Browser
+                Diktieren und Sprechen nutzen die Spracherkennung deines Browsers. Je nach Browser schickt der Browser
                 deine Aufnahme dafür an seinen Anbieter (zum Beispiel Google bei Chrome, Apple bei Safari); das
                 geschieht nach dessen Datenschutzerklärung. Kann dein Browser das nicht (zum Beispiel Firefox), geht die
                 Aufnahme an unseren Server und wird bei Cloudflare Workers AI in Text umgewandelt und danach verworfen.
-                Vorlesen erledigt dein Browser auf dem Gerät. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+            </p>
+            <p>
+                Zum Vorlesen nutzt der Tutor eine Stimme deines Browsers. Manche dieser Stimmen laufen online: Dann
+                schickt der Browser den vorgelesenen Text an seinen Anbieter (zum Beispiel Microsoft bei Edge, Google
+                bei Chrome). In den Einstellungen des Tutors sind sie mit „online“ markiert, und du kannst dort eine
+                andere wählen. Die natürliche Stimme aus Pro läuft dagegen ganz auf deinem Computer. Du lädst sie einmal
+                von unserem Server, sie bleibt im Speicher deines Browsers, bis du sie dort löschst, und der vorgelesene
+                Text verlässt dein Gerät nicht. Rechtsgrundlage für den Tutor ist Art. 6 Abs. 1 lit. b DSGVO.
             </p>
 
             <h2>10. Speicherdauer</h2>
@@ -197,7 +207,7 @@ function PrivacyDe() {
                 </li>
                 <li>
                     KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, Zähler der kostenlosen Fragen bis zur
-                    Löschung des Kontos, gemeinsame Erklärungen 30 Tage.
+                    Löschung des Kontos, gemeinsame Erklärungen und Übungsfragen 30 Tage.
                 </li>
                 <li>Server-Protokolle bei Cloudflare: wenige Tage.</li>
             </ul>
@@ -371,28 +381,38 @@ function PrivacyEn() {
             <h2>9. AI tutor</h2>
             <p>
                 With Pro you can ask the AI tutor; an account without Pro can try it with a few free questions. Your
-                question, the conversation so far, the visible text of the page you are on and what you typed there
-                (your query or command, for example) then go to our server and on to Cloudflare Workers AI (Cloudflare,
-                Inc.), where a language model writes the answer. Cloudflare processes this as our processor and does not
-                use it to train models. Please do not type personal data into the chat. We store neither your questions
-                nor the answers, only how many questions your account asked on a day and how many of its free questions
-                it has used. Explanations that do not depend on what you typed are kept for up to 30 days for everyone,
-                so the same explanation is not generated again for each person.
+                question, the conversation so far, the visible text of the page you are on, what you typed there (your
+                query or command, for example) and code of your own that you give the tutor to look at then go to our
+                server and on to Cloudflare Workers AI (Cloudflare, Inc.), where a language model writes the answer.
+                Cloudflare processes this as our processor and does not use it to train models. Please do not type
+                personal data, passwords or keys into the chat. We store neither your questions nor the answers, only
+                how many questions your account asked on a day and how many of its free questions it has used.
+                Explanations and practice questions on a level that do not depend on what you typed are kept for up to
+                30 days for everyone, so the same thing is not generated again each time.
             </p>
             <p>
                 So the tutor knows where you stand, it also gets: which course and level you are in, what the app last
                 told you (an error message or "not quite", for example) and, when you ask in the chat, ask what to
-                practise next or ask for a quiz question, a short summary of your progress in that app: how many levels
-                you finished, which ones were hard for you (with stars and the number of failed attempts) and which are
-                open next. The tutor reads this from your browser's storage, and we do not store it either. How often
-                you asked for a hint in a level is kept only by your browser, until you close the tab.
+                practise next, ask for a quiz question or a practice round, or practise a job interview, a short summary
+                of your progress in that app: how many levels you finished, which ones were hard for you (with stars and
+                the number of failed attempts) and which are open next. The tutor reads this from your browser's
+                storage, and we do not store it either. How often you asked for a hint in a level and what you last
+                talked about is kept only by your browser, until you close the tab. Practice questions you got wrong
+                stay in your browser's storage, so they can come back later.
             </p>
             <p>
-                Dictation and voice chat use your browser's speech recognition. Depending on the browser, it sends the
+                Dictation and talking use your browser's speech recognition. Depending on the browser, it sends the
                 recording to its maker for that (Google for Chrome, Apple for Safari, for example), under their privacy
                 policy. If your browser cannot do it (Firefox, for example), the recording goes to our server, is turned
-                into text at Cloudflare Workers AI and then discarded. Reading answers aloud happens in your browser on
-                the device. The legal basis is Art. 6 (1) (b) GDPR.
+                into text at Cloudflare Workers AI and then discarded.
+            </p>
+            <p>
+                To read answers aloud, the tutor uses a voice of your browser. Some of these voices run online: the
+                browser then sends the text it reads to its maker (Microsoft for Edge, Google for Chrome, for example).
+                The tutor's settings mark them as "online", and you can pick another one there. The natural voice that
+                comes with Pro runs entirely on your computer. You download it once from our server, it stays in your
+                browser's storage until you delete it there, and the text it reads does not leave your device. The legal
+                basis for the tutor is Art. 6 (1) (b) GDPR.
             </p>
 
             <h2>10. How long we keep data</h2>
@@ -405,7 +425,7 @@ function PrivacyEn() {
                 <li>Purchase records: as long as tax and commercial law require, usually up to ten years.</li>
                 <li>
                     AI tutor: the count of questions per day until the next day, the count of free questions until the
-                    account is deleted, shared explanations 30 days.
+                    account is deleted, shared explanations and practice questions 30 days.
                 </li>
                 <li>Server logs at Cloudflare: a few days.</li>
             </ul>

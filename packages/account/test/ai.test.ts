@@ -4,7 +4,8 @@ import { AI_SUBJECTS, parseAiRequest } from "../../../worker/src/ai";
 import { createAiClient, readAnswerStream } from "../src/ai";
 import { isExamPath, looksLikeLevelPath, pageContext, readPage } from "../src/aiContext";
 import { AI_SUBJECT_LABELS, createAiTranslator } from "../src/aiStrings";
-import { speakableText, speechLocale } from "../src/speech";
+import { speechLocale } from "../src/speech";
+import { speakableText } from "../src/voice/text";
 
 function stream(text: string): ReadableStream<Uint8Array> {
     return new Response(text).body!;

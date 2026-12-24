@@ -1,0 +1,20 @@
+// The natural voice of the AI tutor: an assets-only Worker on devmastery.org/voice/*. No script, so requests
+// cost nothing. What is served is built by build.mjs into dist/ (the model is not in Git). Deployed by the
+// `voice` job in .github/workflows/deploy-hub.yml, only when this folder changed.
+{
+    "$schema": "../worker/node_modules/wrangler/config-schema.json",
+    "name": "dev-mastery-voice",
+    "account_id": "9e5ad6843121e1ce6d9ea2bb8371be3c",
+    "compatibility_date": "2026-12-01",
+
+    "assets": {
+        "directory": "./dist",
+        "not_found_handling": "none",
+        "html_handling": "auto-trailing-slash",
+    },
+
+    "routes": [{ "pattern": "devmastery.org/voice/*", "zone_name": "devmastery.org" }],
+
+    "workers_dev": false,
+    "preview_urls": false,
+}

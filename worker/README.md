@@ -701,8 +701,18 @@ npx wrangler d1 execute gitmastery-accounts --remote --command \
 `src/ai.ts` (prompt, limits, cache key) and `src/aiRoutes.ts` (routes). Accounts with Pro get the tutor; other accounts get a few free answers, once.
 
     GET  /v1/ai/status       Pro?, today's allowance and what is left
-    POST /v1/ai/chat         { app, mode: chat|hint|explain, language, page, messages } -> server-sent events
-    POST /v1/ai/transcribe   raw audio (WebM/Ogg/MP4) -> { text }, only for browsers without speech recognition
+    POST /v1/ai/chat         { app, mode, language, page, messages, … } -> server-sent events
+    POST /v1/ai/transcribe   raw audio (WebM/Ogg/MP4) -> { text }, only for browsers without speech recognition;
+                             ?language= (left out: detected) and ?app= (the subject's words)
+
+| mode                                  | for                    | what it is                                                                                                       | counts as |
+| ------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | --------- |
+| `chat` `hint` `explain` `plan` `quiz` | everybody (trial: few) | a question, a hint, the task in other words, what to practise next, one quiz question                            | 1         |
+| `session`                             | Pro                    | a talk with a goal, `session: { kind, turn }`: `interview` (5 questions, then feedback) or `teach` (3 questions) | 1 a turn  |
+| `review`                              | Pro                    | a look at the learner's own `code` or error message                                                              | 2         |
+| `round`                               | Pro                    | five multiple-choice questions as JSON; on a level shared by everybody (`variant` 0 to 3)                        | 3         |
+
+`spoken: true` asks for an answer to be read aloud: short, no Markdown, one question at the end.
 
 - Model: Workers AI, `AI_MODEL` (empty = Gemma 4 26B). Its thinking is switched off; a measured answer costs about
   8 neurons, so the free 10,000 neurons a day cover roughly 1,000 answers. Past that, Workers Paid bills
@@ -710,11 +720,12 @@ npx wrangler d1 execute gitmastery-accounts --remote --command \
 - Limits (vars): `AI_DAILY_MESSAGES_PER_USER` (30), `AI_DAILY_MESSAGES_TOTAL` (2000, the brake for everybody),
   `AI_DAILY_AUDIO_SECONDS_PER_USER` / `_TOTAL`. Both counts are reserved before the model runs and given back if
   it fails. Set the total to 0 to switch the tutor off without a deploy of the apps.
-- Free trial: `AI_TRIAL_MESSAGES` (3) answers per account without Pro, for good (`ai_trial`), all free answers of a
-  day capped by `AI_TRIAL_DAILY_TOTAL` (300). 0 switches it off. Speech to text stays Pro only.
+- Free trial: `AI_TRIAL_MESSAGES` (2) answers per account without Pro, for good (`ai_trial`), all free answers of a
+  day capped by `AI_TRIAL_DAILY_TOTAL` (300). 0 switches it off. Speech to text and the Pro modes above stay Pro only.
 - The system prompt is the server's alone; page text and the learner's attempt go in as fenced material. The rule
   that matters: in a level the tutor never gives the solution.
-- "Explain this task" for a page nobody typed into is cached in `ai_cache` for 30 days and costs nothing.
+- "Explain this task" and a level's practice round for a page nobody typed into are cached in `ai_cache` for 30
+  days and cost nothing the next time.
 - Nothing a learner asks or is told is stored or logged, only the daily counts (`ai_usage`, swept daily).
 - Migration `0010_ai_tutor.sql` must be applied (`npm run migrate:remote`) before the Worker with these routes
   serves traffic; without it only the AI routes fail.

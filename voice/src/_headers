@@ -1,0 +1,11 @@
+# The document isolation policy gives this page shared memory, so the voice can use several processor cores,
+# without asking anything of the page that embeds it. Browsers that do not know it use one core.
+# Only our own sites may embed it: it answers messages from whoever does (src/host.js checks that again).
+/voice/v1/*
+  Document-Isolation-Policy: isolate-and-credentialless
+  Cross-Origin-Resource-Policy: cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; frame-ancestors https://devmastery.org https://gitmastery.me https://www.gitmastery.me https://sqlmastery.app https://www.sqlmastery.app
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=0, must-revalidate

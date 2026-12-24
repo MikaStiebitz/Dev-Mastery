@@ -36,6 +36,11 @@ recolor every app (`packages/ui/src/styles/pro-skins.css`), the supporter badge 
 supporter perk in Git and SQL Mastery (Barista look, coffee command), as if a supporter code was
 redeemed.
 
+The **AI tutor** is in every app, Git and SQL included: 30 questions a day with Pro, 2 answers for good on a
+free account. Practice rounds, mock interviews, "you explain, I check", looking at the learner's own code and
+the natural voice are Pro only (worker/README.md has the modes and what each counts). The natural voice costs
+nothing to run: it is a download that speaks on the learner's computer (voice/README.md).
+
 The locks only switch on once the Worker sells (a live Stripe key, see worker/README.md); until
 then every level stays open.
 
