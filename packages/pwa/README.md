@@ -19,3 +19,27 @@ What the worker does: precaches every page, every RSC payload and `_next/static`
 first with the precached copy as the fallback (3 s timeout); `_next/static` is cache first. Updates wait
 until the page confirms them ("update available" toast), unless the page already is that build.
 `version.json` is never precached (an app with a worker does not use it).
+
+## Language catalogs
+
+The catalogs (`src/locales/<language>.json` of the app and of `packages/i18n`) are chunks of their own, and
+the one kind of file under `_next/static` that is not precached: nobody should download five languages to
+read one. `next build` keeps the marker each catalog starts with (`mastery-catalog:es`), by which the build
+script finds the chunk (`catalogIn` in `src/build/precache.js`) and prints "not precached: … (es catalog …)".
+
+The catalog in use is saved all the same, so the app starts in that language offline:
+
+- **First visit:** the page has loaded it before the worker runs. `PwaRoot` sends the worker the
+  `/_next/static/` files the page uses (`KEEP_FILES`), and the worker saves the ones it does not have. "Ready
+  for offline" waits for its answer. The same happens after an update took over and after a language change.
+- **Language picked later:** the request passes through the worker, which keeps every static file it fetches.
+- **Update:** installing a new version also downloads its catalogs of the languages the old version had
+  saved, because it may take over with no page open.
+
+A chunk that holds a catalog and other code is precached, as the app may need that code offline, and the build
+prints a warning (⚠): every visitor then downloads that language. Nothing but `src/locales/index.ts` may
+import a catalog, and only with `import()`. The same warning for all of them after an upgrade of Next means
+that its chunks look different now and `catalogIn` has to learn the new shape.
+
+A page of an older build that asks for a catalog the last deploy removed gets a 404: it stays in its language
+and does not reload.

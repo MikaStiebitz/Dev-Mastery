@@ -2,9 +2,9 @@ import { normaliseBasePath } from "../basePath.js";
 
 /**
  * The page's half of the service-worker lifecycle: where the worker lives, how an update is noticed,
- * whether it is news to the player, and how it is applied. The worker's half is
- * scripts/pwa/sw-template.js; the two meet in two messages (GET_BUILD_ID, SKIP_WAITING) and one event
- * (`controllerchange`).
+ * whether it is news to the player, how it is applied, and which files the page needs kept. The worker's
+ * half is scripts/pwa/sw-template.js; the two meet in three messages (GET_BUILD_ID, SKIP_WAITING,
+ * KEEP_FILES) and one event (`controllerchange`).
  *
  * Written against small structural types instead of the DOM classes, so the update flow — the part
  * that can trap a player in a reload loop if it is wrong — is unit-tested with plain EventTargets.
@@ -56,6 +56,11 @@ export interface RegistrationLike extends Listening {
 export interface ContainerLike extends Listening {
     /** The worker controlling this page; `null` on a first visit and after a hard reload. */
     readonly controller: object | null;
+}
+
+export interface ReadyContainerLike extends ContainerLike {
+    /** Resolves once the site has an active worker. */
+    readonly ready: Promise<{ readonly active: WorkerLike | null }>;
 }
 
 /**
@@ -196,5 +201,74 @@ export function createUpdateApplier(reload: () => void, fallbackMs = UPDATE_FALL
         waiting.postMessage(SKIP_WAITING_MESSAGE);
         setTimeout(reloadOnce, fallbackMs);
         return true;
+    };
+}
+
+/**
+ * The files under `/_next/static/` this page has loaded, from the browser's own record of it. The
+ * catalog of the page's language is among them: the one kind of file the worker does not download on
+ * its own (it cannot know the language).
+ */
+export function staticFilesInUse(
+    basePath: string,
+    origin: string = window.location.origin,
+    entries: readonly { readonly name: string }[] = performance.getEntriesByType("resource"),
+): string[] {
+    const folder = `${origin}${normaliseBasePath(basePath)}/_next/static/`;
+    return [...new Set(entries.map(entry => entry.name).filter(name => name.startsWith(folder)))];
+}
+
+/**
+ * Asks a worker to keep these files for offline use. Resolves to whether it has all of them; a worker
+ * from before this message existed never answers, and then this never resolves.
+ */
+export function keepFiles(
+    worker: WorkerLike,
+    urls: readonly string[],
+    createChannel: () => ChannelLike = () => new MessageChannel(),
+): Promise<boolean> {
+    return new Promise(resolve => {
+        const channel = createChannel();
+        channel.port1.onmessage = event => {
+            const data: unknown = event.data;
+            channel.port1.close();
+            resolve(typeof data === "object" && data !== null && "saved" in data && data.saved === true);
+        };
+        try {
+            worker.postMessage({ type: "KEEP_FILES", urls }, [channel.port2]);
+        } catch {
+            resolve(false);
+        }
+    });
+}
+
+/**
+ * Has every worker that becomes responsible for this page keep the files the page runs on: the first
+ * one, which activates after the page has loaded them, and each update, which starts with a cache of its
+ * own. `onKept` is called when a worker has them all, the moment "works offline" is true for this page.
+ * Returns a function that stops it.
+ */
+export function keepFilesInUse(
+    container: ReadyContainerLike,
+    filesInUse: () => string[],
+    onKept: () => void,
+    keep: (worker: WorkerLike, urls: readonly string[]) => Promise<boolean> = keepFiles,
+): () => void {
+    let stopped = false;
+    let asked: WorkerLike | null = null;
+
+    const ask = async () => {
+        const { active } = await container.ready;
+        // A first install makes the worker ready and then lets it take control: one worker, one question.
+        if (stopped || !active || active === asked) return;
+        asked = active;
+        if ((await keep(active, filesInUse())) && !stopped) onKept();
+    };
+
+    void ask();
+    container.addEventListener("controllerchange", ask);
+    return () => {
+        stopped = true;
+        container.removeEventListener("controllerchange", ask);
     };
 }

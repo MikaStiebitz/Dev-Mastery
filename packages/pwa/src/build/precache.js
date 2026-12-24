@@ -1,5 +1,6 @@
 // @ts-check
 import { createHash } from "node:crypto";
+import { Script } from "node:vm";
 import { normaliseBasePath } from "../basePath.js";
 
 /**
@@ -12,7 +13,9 @@ import { normaliseBasePath } from "../basePath.js";
  * that client-side navigation asks for, all of Next's static output, and the small public assets the
  * UI actually uses (icons, sounds, fonts, the hero poster). What is left out is what the game never
  * needs to be played — the hero video, the social-media card, README art — because a player installing
- * on a metered connection should not pay for marketing.
+ * on a metered connection should not pay for marketing. The language catalogs are left out for the same
+ * reason: five languages of up to 300 KB each, of which a player reads one at most. The worker saves
+ * the one in use as soon as it runs (KEEP_FILES in sw-template.js).
  */
 
 /**
@@ -28,11 +31,19 @@ const NOT_FETCHED_BY_APP = new Set(["robots.txt", "sitemap.xml", "sw.js", "_head
 
 const VIDEO = /\.(?:mp4|webm|mov|m4v|ogv)$/i;
 
+/** The first entry of every catalog (`src/locales/es.json`); it survives into the built chunk. */
+const CATALOG_MARKER = /mastery-catalog:([\w-]+)/;
+
 /**
+ * @typedef {object} CatalogChunk
+ * @property {string} language
+ * @property {boolean} alone false when the bundler put other code (or a second language) next to it
+ *
  * @typedef {object} ExportedFile
  * @property {string} path path relative to out/, either separator
  * @property {number} size bytes
  * @property {string} hash content hash, any stable string
+ * @property {CatalogChunk} [catalog] for a script with a language catalog in it (catalogIn)
  *
  * @typedef {{ include: true } | { include: false; reason: string }} PrecacheDecision
  *
@@ -47,9 +58,43 @@ const VIDEO = /\.(?:mp4|webm|mov|m4v|ogv)$/i;
  */
 
 /**
+ * The language catalog in a built script, or undefined when there is none.
+ *
+ * Turbopack gives every `import("./es.json")` a chunk of its own, whose one module hands over the
+ * parsed file. Whether that is all a chunk holds is found out by running it: the modules are called
+ * with a stand-in for the bundler's runtime, and anything that is not a catalog of that language (code
+ * throws on the stand-in) makes it a mixed chunk. Only a chunk that is the catalog alone may be left out
+ * of the precache; a mixed one carries code the app needs offline.
+ *
+ * @param {string} source
+ * @returns {CatalogChunk | undefined}
+ */
+export function catalogIn(source) {
+    const [marker, language] = CATALOG_MARKER.exec(source) ?? [];
+    if (!marker || !language) return undefined;
+
+    /** @type {unknown[]} */
+    const pushed = [];
+    /** @type {unknown[]} */
+    const values = [];
+    try {
+        const TURBOPACK = { push: (/** @type {unknown[]} */ chunk) => pushed.push(...chunk) };
+        new Script(source).runInNewContext({ TURBOPACK }, { timeout: 1000 });
+        for (const part of pushed) {
+            if (typeof part === "function") part({ v: (/** @type {unknown} */ value) => values.push(value) });
+        }
+    } catch {
+        return { language, alone: false };
+    }
+    const modules = pushed.filter(part => typeof part === "function").length;
+    const catalogs = values.filter(value => /** @type {{ catalog?: unknown } | null} */ (value)?.catalog === marker);
+    return { language, alone: modules > 0 && values.length === modules && catalogs.length === modules };
+}
+
+/**
  * Whether one exported file belongs in the precache, and if not, why (the build prints the reason).
  *
- * @param {Pick<ExportedFile, "path" | "size">} file
+ * @param {Pick<ExportedFile, "path" | "size" | "catalog">} file
  * @returns {PrecacheDecision}
  */
 export function precacheDecision(file) {
@@ -68,6 +113,9 @@ export function precacheDecision(file) {
     }
     // Next's own output: chunks, CSS, fonts and the build manifests. Content-hashed and required.
     if (path.startsWith("_next/static/")) {
+        if (file.catalog?.alone) {
+            return { include: false, reason: `${file.catalog.language} catalog, saved once that language is used` };
+        }
         return { include: true };
     }
     if (VIDEO.test(name)) {
@@ -109,26 +157,33 @@ export function precacheUrl(path, basePath) {
  *
  * @param {readonly ExportedFile[]} files
  * @param {string} basePath
- * @returns {{ entries: PrecacheEntry[]; skipped: SkippedFile[] }}
+ * @returns {{ entries: PrecacheEntry[]; skipped: SkippedFile[]; catalogs: Record<string, string[]> }}
+ *     `catalogs` lists the URLs of the catalogs left out, by language: an update downloads those of the
+ *     languages the device already uses
  */
 export function buildPrecacheManifest(files, basePath) {
     /** @type {PrecacheEntry[]} */
     const entries = [];
     /** @type {SkippedFile[]} */
     const skipped = [];
+    /** @type {Record<string, string[]>} */
+    const catalogs = {};
 
-    for (const file of files) {
+    // In a fixed order, so the lists do not depend on how the file system listed the export.
+    for (const file of [...files].sort((a, b) => compare(toPosix(a.path), toPosix(b.path)))) {
         const decision = precacheDecision(file);
         if (decision.include) {
             entries.push({ url: precacheUrl(file.path, basePath), hash: file.hash, size: file.size });
         } else {
             skipped.push({ path: toPosix(file.path), reason: decision.reason });
+            if (file.catalog?.alone) {
+                (catalogs[file.catalog.language] ??= []).push(precacheUrl(file.path, basePath));
+            }
         }
     }
 
     entries.sort((a, b) => compare(a.url, b.url));
-    skipped.sort((a, b) => compare(a.path, b.path));
-    return { entries, skipped };
+    return { entries, skipped, catalogs };
 }
 
 /**

@@ -11,6 +11,9 @@ filled the first time Python runs. The cache name carries Pyodide's version and 
 deploy keeps it and an upgrade of Pyodide starts a fresh one (old ones are deleted on activate). After
 the first run, Python works offline.
 
+The language catalogs are left out too and saved once a language is used, the same way as in
+`@mastery/pwa` (packages/pwa/README.md, "Language catalogs").
+
 - Manifest: `src/app/manifest.ts` + `src/lib/pwa/webManifest.ts`; icons in `public/` (`icon-192.png`,
   `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, drawn from `icon.svg`).
 - Registration and update prompt: `src/lib/pwa/serviceWorkerClient.ts`, `src/components/pwa/`.
