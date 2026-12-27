@@ -114,7 +114,23 @@ function PrivacyDe() {
                 speichern dazu den Namen, dein Konto und den Zeitpunkt, den Code selbst nicht. Ohne deinen Eintrag
                 erscheint nichts von dir. Du kannst den Namen jederzeit auf derselben Seite ändern oder entfernen; er
                 verschwindet auch mit deinem Konto. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO),
-                die du durch das Entfernen für die Zukunft widerrufst.
+                die du durch das Entfernen für die Zukunft widerrufst. Hast du in deinem Profil Links hinterlegt (siehe
+                unten), stehen sie neben deinem Namen.
+            </p>
+            <h3>Öffentliches Profil (Pro) und eigene Links</h3>
+            <p>
+                Mit Pro kannst du auf devmastery.org/profile eine eigene Seite einrichten und veröffentlichen. Darauf
+                steht für alle sichtbar dein Benutzername, was du selbst einträgst (Name, kurzer Text, Links zu GitHub,
+                zu deiner Website und zu anderen Diensten, Farbe) und, nur wenn du es einschaltest, wie viele Level du
+                in den Apps gelöst hast und welche Zertifikate du hast. Die kleine Pixelfigur wird aus deinem
+                Benutzernamen berechnet; Bilder lädst du nicht hoch. Wer mit Supporter-Code in der Hall of Fame steht,
+                kann dort Links hinterlegen, ohne eigene Seite. Wir speichern, was du einträgst, und den Zeitpunkt der
+                letzten Änderung. Wir bitten Suchmaschinen, Profile nicht aufzunehmen. Folgst du einem Link auf einem
+                Profil, verlässt du unser Angebot, und es gilt die Datenschutzerklärung des Ziels. Du kannst alles
+                jederzeit ändern, die Veröffentlichung abschalten oder das Profil löschen; es verschwindet auch mit
+                deinem Konto. Profile mit rechtswidrigem oder anstößigem Inhalt können wir offline nehmen.
+                Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die du durch Abschalten oder
+                Löschen für die Zukunft widerrufst.
             </p>
 
             <h2>6. E-Mail (freiwillig)</h2>
@@ -370,7 +386,20 @@ function PrivacyEn() {
                 we store the name, your account and the time, but not the code. Nothing of yours appears unless you add
                 it. You can change or remove the name on the same page at any time, and it goes with your account. The
                 legal basis is your consent (Art. 6 (1) (a) GDPR), which you withdraw for the future by removing the
-                name.
+                name. If you added links to your profile (see below), they show next to your name.
+            </p>
+            <h3>Public profile (Pro) and your links</h3>
+            <p>
+                With Pro you can set up and publish a page of your own at devmastery.org/profile. It shows, visible to
+                everyone, your username, what you enter yourself (name, a short text, links to GitHub, your website and
+                other services, a colour) and, only if you switch it on, how many levels you solved in the apps and
+                which certificates you have. The small pixel figure is computed from your username; you upload no
+                pictures. Someone on the Hall of Fame with a supporter code can save links there without a page of their
+                own. We store what you enter and the time of the last change. We ask search engines not to index
+                profiles. Following a link on a profile leaves our service, and the privacy policy of its destination
+                applies. You can change everything, unpublish or delete the profile at any time, and it goes with your
+                account. We may take a profile with unlawful or offensive content offline. The legal basis is your
+                consent (Art. 6 (1) (a) GDPR), which you withdraw for the future by unpublishing or deleting.
             </p>
 
             <h2>6. Email (optional)</h2>

@@ -2,12 +2,14 @@ import type { TranslationKey } from "./en";
 import { certificatesDe } from "./certificates";
 import { homeDe } from "./home";
 import { overviewDe } from "./overview";
+import { profileDe } from "./profile";
 
 /** The hub's German strings. Same keys as en.ts. */
 export const de: Readonly<Record<TranslationKey, string>> = {
     ...homeDe,
     ...overviewDe,
     ...certificatesDe,
+    ...profileDe,
     "meta.title": "Dev Mastery: Lerne Git, SQL und mehr, indem du spielst",
     "meta.description":
         "Browserspiele für echte Entwickler-Werkzeuge: echte Git-Befehle tippen, echtes SQL gegen SQLite schreiben. Kostenlos, ohne Installation, ohne Konto.",
@@ -183,6 +185,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.plus.ai": "Der KI-Tutor in jeder App, mit Übungsrunden, Vorstellungsgespräch und Sprechen",
     "pro.plus.courses": "Der Pro-Kurs jeder App, mit Prüfung und Zertifikat",
     "pro.plus.certificates": "Für jedes Zertifikat eine öffentliche Seite, zum Teilen oder für LinkedIn",
+    "pro.plus.profile": "Dein eigenes öffentliches Profil mit GitHub und weiteren Links",
     "pro.plus.presets": "Agenten-Presets: die ganze Bibliothek und der Bündel-Generator in Agentic Mastery",
     "pro.plus.skins": "Fünf Skins und das Supporter-Abzeichen",
     "pro.plus.perks": "Die Supporter-Extras in Git und SQL Mastery: der Barista-Look, der Kaffee-Befehl und der Rest",

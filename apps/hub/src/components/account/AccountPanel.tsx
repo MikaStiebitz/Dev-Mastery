@@ -9,7 +9,7 @@ import {
 } from "@mastery/account/AccountExtras";
 import { ProviderSignIn } from "@mastery/account/ProviderSignIn";
 import { PasswordInput } from "@mastery/account/PasswordInput";
-import { LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
+import { IdCard, LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -192,6 +192,11 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
             <p className="text-gm-ink-dim mt-2 text-xs leading-relaxed">{t("account.gitNote")}</p>
 
             <div className="mt-4 flex flex-wrap gap-3">
+                {/* A plain link: the dialog closes with the page it leaves. */}
+                <a href="/profile/" className="btn-arcade btn-arcade-sm btn-arcade-lime" title={t("profile.nav.help")}>
+                    <IdCard className="h-4 w-4" aria-hidden="true" />
+                    {t("profile.nav")}
+                </a>
                 <button
                     type="button"
                     onClick={() => void account.refresh()}

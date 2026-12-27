@@ -315,3 +315,31 @@ describe("the hall of fame", () => {
         expect(screen.queryByRole("button", { name: "Add your name" })).toBeNull();
     });
 });
+
+describe("links on the Hall of Fame", () => {
+    it("shows a person's links beside their name, and leads to their page", async () => {
+        stubApi({
+            "/v1/supporters": () =>
+                json({
+                    entries: [
+                        {
+                            name: "Ada",
+                            kind: "pro",
+                            profile: "ada",
+                            links: [
+                                { kind: "github", url: "https://github.com/ada" },
+                                { kind: "website", url: "javascript:alert(1)" },
+                            ],
+                        },
+                    ],
+                }),
+        });
+        await renderHome({ baseUrl: API });
+        expect(await screen.findByRole("link", { name: "Ada on GitHub" })).toHaveAttribute(
+            "href",
+            "https://github.com/ada",
+        );
+        expect(screen.getByRole("link", { name: "Profile of Ada" }).getAttribute("href")).toMatch(/^\/u\/?\?name=ada$/);
+        expect(screen.queryByRole("link", { name: "Ada on Website" })).not.toBeInTheDocument();
+    });
+});

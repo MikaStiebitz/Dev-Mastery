@@ -7,7 +7,8 @@
  *     DELETE /v1/supporters/me    take it off again
  *
  * Buying Pro or sponsoring puts nobody on the board; only their own POST does. What a visitor gets is
- * the name as typed and "pro" or "supporter", nothing that leads back to the account.
+ * the name as typed and "pro" or "supporter". Only what the person added to their profile
+ * (`profileRoutes.ts`) comes with it: their links, and their username once they publish a page.
  *
  * Someone who sponsored without buying Pro proves it with the supporter code from their thank-you
  * message (`supporterCode.ts`). A refund ends Pro and with it the entry's place on the board.
@@ -20,6 +21,7 @@ import type { Authed } from "./authCore";
 import { hasAccess, PRO_SKU } from "./billing";
 import { clientIp, errorResponse, json, noContent, readJsonBody } from "./http";
 import { checkDisplayName } from "./moderation/username";
+import { storedLinks, type ProfileLink } from "./profileLinks";
 import { accountWriteGate, leaderboardGate, syncGate, type Gate } from "./ratelimit";
 import { isSupporterCode } from "./supporterCode";
 import type { Env } from "./types";
@@ -33,6 +35,9 @@ const FRESH_MS = 60_000;
 export interface SupporterEntry {
     name: string;
     kind: "pro" | "supporter";
+    links?: ProfileLink[];
+    /** The username of a published profile page. */
+    profile?: string;
 }
 
 const cache = new WeakMap<D1Database, { at: number; entries: SupporterEntry[] }>();
@@ -46,12 +51,54 @@ function unavailable(error: unknown): null {
     return null;
 }
 
+/** A change to someone's profile shows on the board at once, at least in this isolate. */
+export function forgetBoard(db: D1Database): void {
+    cache.delete(db);
+}
+
+interface ProfileOnBoard {
+    user_id: number;
+    username: string;
+    links: string;
+    published: number;
+}
+
+/** What the people on the board added to their profiles; empty before migration 0017. */
+async function readProfiles(db: D1Database): Promise<Map<number, ProfileOnBoard>> {
+    try {
+        const { results } = await db
+            .prepare(
+                `SELECT p.user_id, u.username, p.links, p.published
+                   FROM supporter_wall w
+                   JOIN profiles p ON p.user_id = w.user_id
+                   JOIN users u ON u.id = w.user_id
+                  WHERE w.hidden = 0 AND p.hidden = 0`,
+            )
+            .all<ProfileOnBoard>();
+        return new Map(results.map(row => [row.user_id, row]));
+    } catch (error) {
+        unavailable(error);
+        return new Map();
+    }
+}
+
+function entry(name: string, pro: boolean, profile: ProfileOnBoard | undefined): SupporterEntry {
+    const links = profile ? storedLinks(profile.links) : [];
+    return {
+        name,
+        kind: pro ? "pro" : "supporter",
+        ...(links.length > 0 ? { links } : {}),
+        // Only Pro has a page; see `profileRoutes.ts`.
+        ...(pro && profile?.published === 1 ? { profile: profile.username } : {}),
+    };
+}
+
 /** Null when the table is not there yet. Same rule for "has Pro" as `listEntitlements` + `hasAccess`. */
 async function readBoard(db: D1Database): Promise<SupporterEntry[] | null> {
     try {
         const { results } = await db
             .prepare(
-                `SELECT name, pro FROM (
+                `SELECT user_id, name, pro FROM (
                     SELECT w.name, w.supporter, w.created_at, w.user_id,
                            EXISTS (SELECT 1 FROM entitlements e
                                     WHERE e.user_id = w.user_id AND e.sku IN ('pro', 'hub-pass')
@@ -64,8 +111,9 @@ async function readBoard(db: D1Database): Promise<SupporterEntry[] | null> {
                   LIMIT ?1`,
             )
             .bind(MAX_ENTRIES)
-            .all<{ name: string; pro: number }>();
-        return results.map(row => ({ name: row.name, kind: row.pro === 1 ? "pro" : "supporter" }));
+            .all<{ user_id: number; name: string; pro: number }>();
+        const profiles = await readProfiles(db);
+        return results.map(row => entry(row.name, row.pro === 1, profiles.get(row.user_id)));
     } catch (error) {
         return unavailable(error);
     }

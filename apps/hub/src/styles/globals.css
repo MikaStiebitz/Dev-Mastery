@@ -3,6 +3,7 @@
 @import "./theme.css";
 @import "./palettes.css";
 @import "./home.css";
+@import "./profile.css";
 @import "@mastery/ui/pro-skins.css";
 
 /* The shared primitives live in packages/ui; Tailwind only scans this app by default. */
