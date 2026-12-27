@@ -1,6 +1,7 @@
 "use client";
 
 import { newlyEarned } from "@mastery/app/achievements";
+import { GuideLevelLink } from "@mastery/app/GuideLevelLink";
 import { Names } from "@mastery/app/Names";
 import { isLevelUnlocked, nextOpenLevel, starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
@@ -18,7 +19,9 @@ import { PageLayout } from "~/components/layout/PageLayout";
 import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { examPath, findLevelContent, levelPath, type ExerciseLevel } from "~/content";
+import { guideForLevel } from "~/content/guides";
 import { useI18n } from "~/contexts/LanguageContext";
+import { guidePath } from "~/lib/guides";
 import { estimateMinutes, KIND_ICONS, kindKey } from "~/lib/levels";
 import { progressStore, useHydrated } from "~/lib/progress";
 
@@ -44,6 +47,7 @@ export function LevelPage({ id }: { id: string }) {
     }
 
     const { level, course } = entry;
+    const guide = guideForLevel(level.id);
     const record = progress.levels[id];
     const unlocked = hydrated && isLevelUnlocked(networkApp, progress, id);
     const Icon = KIND_ICONS[kindKey(level)];
@@ -94,6 +98,7 @@ export function LevelPage({ id }: { id: string }) {
                         <p className="text-gm-ink-soft mt-2 max-w-2xl">
                             <RichText text={pick(level.summary)} />
                         </p>
+                        {guide && <GuideLevelLink guide={guide} href={guidePath(guide.slug)} Link={Link} />}
                         {record && (
                             <p className="text-gm-lime mt-3 flex items-center gap-3 text-sm font-bold">
                                 {t("level.done")}

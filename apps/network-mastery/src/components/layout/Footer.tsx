@@ -1,7 +1,8 @@
 "use client";
 
 import { HubLink } from "@mastery/app/HubLink";
-import { Github, ShieldCheck } from "lucide-react";
+import { BookOpen, Github, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { LegalLinks } from "@mastery/app/LegalLinks";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -27,6 +28,10 @@ export function Footer() {
                 </div>
                 <nav aria-label={t("footer.nav")} className="flex flex-col gap-1">
                     <HubLink language={language} hubUrl={HUB_URL} />
+                    <Link href="/guides/" lang="en" className={linkClass}>
+                        <BookOpen className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                        Guides
+                    </Link>
                     <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
                         <Github className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                         {t("footer.source")}

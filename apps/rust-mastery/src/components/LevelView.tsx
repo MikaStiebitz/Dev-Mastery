@@ -1,6 +1,7 @@
 "use client";
 
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
+import { GuideLevelLink } from "@mastery/app/GuideLevelLink";
 import { ArrowRight, BookOpen, Check, Home, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -13,9 +14,11 @@ import { RichText } from "~/components/RichText";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import { findLevelContent, levelPath } from "~/content/courses";
+import { guideForLevel } from "~/content/guides";
 import { programText } from "~/content/program";
 import type { LessonBlock } from "~/content/types";
 import { gradeTask, type Answer } from "~/lib/check";
+import { guidePath } from "~/lib/guides";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 
 function Lesson({ blocks }: { blocks: readonly LessonBlock[] }) {
@@ -186,9 +189,7 @@ export function LevelView({ levelId }: { levelId: string }) {
             <div className="gm-panel mx-auto flex max-w-xl flex-col items-center gap-4 rounded-[1rem] p-8 text-center">
                 <Lock className="text-gm-gold h-8 w-8" aria-hidden="true" />
                 <h1 className="font-display text-gm-ink text-xl">{t("level.locked.title")}</h1>
-                <p className="text-gm-ink-soft text-sm">
-                    {t("level.locked.body", { previous: pick(before.title) })}
-                </p>
+                <p className="text-gm-ink-soft text-sm">{t("level.locked.body", { previous: pick(before.title) })}</p>
                 <div className="flex flex-wrap justify-center gap-3">
                     {resolved.previous && (
                         <Link href={levelPath(resolved.previous.id)} className="btn-arcade btn-arcade-lime">
@@ -262,6 +263,13 @@ export function LevelView({ levelId }: { levelId: string }) {
                 <p className="text-gm-ink-soft">
                     <RichText text={pick(level.summary)} />
                 </p>
+                {guideForLevel(level.id) && (
+                    <GuideLevelLink
+                        guide={guideForLevel(level.id)!}
+                        href={guidePath(guideForLevel(level.id)!.slug)}
+                        Link={Link}
+                    />
+                )}
             </header>
 
             {stage === "lesson" && (

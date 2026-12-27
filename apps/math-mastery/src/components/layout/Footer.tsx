@@ -60,6 +60,12 @@ export function Footer() {
                             </Link>
                         </li>
                         <li>
+                            <Link href="/guides/" lang="en" className={linkClass}>
+                                <BookOpen className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                Guides
+                            </Link>
+                        </li>
+                        <li>
                             <Link href="/achievements/" className={linkClass}>
                                 <Trophy className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                 {t("nav.achievements")}
