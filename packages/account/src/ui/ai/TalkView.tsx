@@ -85,7 +85,9 @@ export function TalkView({
                     running && "min-h-14",
                     resting ? "text-sm" : "text-base",
                 )}
-                dir="auto">
+                dir="auto"
+                // The caption is also what the learner is saying; only the tutor's words are a machine's.
+                data-ai-generated={phase === "speaking" || resting || undefined}>
                 {caption}
             </p>
         </div>

@@ -83,8 +83,10 @@ export interface AiRequestBody {
 export interface AiStatus {
     enabled: boolean;
     pro: boolean;
-    limits: { messages: number; audioSeconds: number };
-    remaining: { messages: number; audioSeconds: number };
+    /** `month` only where the account has a monthly allowance besides the daily one. */
+    limits: { messages: number; month?: number; audioSeconds: number };
+    /** `messages` is what can be asked now: what is left of the day, or of the month if that is less. */
+    remaining: { messages: number; month?: number; audioSeconds: number };
     /** Only for an account without Pro: its free answers, once. A limit of 0 means no trial. */
     trial?: { limit: number; remaining: number };
 }

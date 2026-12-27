@@ -141,17 +141,26 @@ function PrivacyDe() {
             <h2>8. Kauf von Pro</h2>
             <p>
                 Bezahlt wird über Stripe Managed Payments (Stripe Payments Europe, Ltd., Irland, und verbundene
-                Unternehmen der Stripe-Gruppe, auch in den USA). Im Bezahlvorgang tritt Link, ein Dienst von Stripe, als
-                Verkäufer auf und verarbeitet Zahlungsdaten, Rechnungsadresse und E-Mail für Beleg und Support in
-                eigener Verantwortung nach der Datenschutzerklärung von Stripe und Link. Wir sehen keine Kartendaten.
-                Wir speichern die Stripe-Kundennummer, Betrag, Währung, Datum und Status des Kaufs, damit Pro an deinem
-                Konto freigeschaltet bleibt und Erstattungen zugeordnet werden können. Rechtsgrundlage ist Art. 6 Abs. 1
-                lit. b DSGVO, für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO.
+                Unternehmen der Stripe-Gruppe, auch in den USA). Die Sold through Link, LLC („Link“) wickelt den Kauf
+                als Merchant of Record in unserem Auftrag ab und verarbeitet Zahlungsdaten, Rechnungsadresse und E-Mail
+                für Beleg und Support auch in eigener Verantwortung nach der Datenschutzerklärung von Stripe und Link.
+                Wir sehen keine Kartendaten. Wir speichern die Stripe-Kundennummer, Betrag, Währung, Datum und Status
+                des Kaufs, damit Pro an deinem Konto freigeschaltet bleibt und Erstattungen zugeordnet werden können.
+                Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO.
             </p>
             <p>
                 Was Stripe und Link über dich speichern, kannst du dort einsehen und löschen lassen; wende dich dafür an
                 Link (link.com) oder Stripe. Löschst du dein Dev-Mastery-Konto, bleibt von deinem Kauf bei uns nur eine
                 Zeile ohne Bezug zu dir (Betrag, Datum, Status).
+            </p>
+            <h3>Widerruf online</h3>
+            <p>
+                Erklärst du auf <a href="/widerruf/">devmastery.org/widerruf</a> einen Widerruf, verarbeiten wir den
+                Namen, die Angabe zum Kauf und die E-Mail-Adresse, die du dort einträgst. Daraus entstehen zwei Mails
+                über Cloudflare Email Service: die Erklärung an unser Postfach (siehe Abschnitt 6) und die
+                Eingangsbestätigung an dich. In der Datenbank speichern wir dafür nichts. Die Mails bewahren wir als
+                Nachweis auf, so lange gesetzliche Pflichten es verlangen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c
+                DSGVO.
             </p>
 
             <h2>9. KI-Tutor</h2>
@@ -206,8 +215,8 @@ function PrivacyDe() {
                     zehn Jahre.
                 </li>
                 <li>
-                    KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, Zähler der kostenlosen Fragen bis zur
-                    Löschung des Kontos, gemeinsame Erklärungen und Übungsfragen 30 Tage.
+                    KI-Tutor: Zähler der Fragen pro Tag bis zum Ende des Kalendermonats (für das Monatslimit), Zähler
+                    der kostenlosen Fragen bis zur Löschung des Kontos, gemeinsame Erklärungen und Übungsfragen 30 Tage.
                 </li>
                 <li>Server-Protokolle bei Cloudflare: wenige Tage.</li>
             </ul>
@@ -365,17 +374,25 @@ function PrivacyEn() {
             <h2>8. Buying Pro</h2>
             <p>
                 Payment is handled by Stripe Managed Payments (Stripe Payments Europe, Ltd., Ireland, and affiliated
-                companies of the Stripe group, also in the USA). In the checkout, Link, a Stripe service, acts as the
-                seller and processes payment details, billing address and the email for receipt and support under its
-                own responsibility, as described in the privacy policy of Stripe and Link. We never see card details. We
-                store the Stripe customer number and the amount, currency, date and status of the purchase, so Pro stays
-                unlocked on your account and refunds can be matched. The legal basis is Art. 6 (1) (b) GDPR, for keeping
-                the records Art. 6 (1) (c) GDPR.
+                companies of the Stripe group, also in the USA). Sold through Link, LLC (“Link”) processes the purchase
+                on our behalf as merchant of record and handles payment details, billing address and the email for
+                receipt and support, partly under its own responsibility, as described in the privacy policy of Stripe
+                and Link. We never see card details. We store the Stripe customer number and the amount, currency, date
+                and status of the purchase, so Pro stays unlocked on your account and refunds can be matched. The legal
+                basis is Art. 6 (1) (b) GDPR, for keeping the records Art. 6 (1) (c) GDPR.
             </p>
             <p>
                 You can see and have deleted what Stripe and Link hold about you with them (link.com) or Stripe. If you
                 delete your Dev Mastery account, all that stays of your purchase with us is one row with no link to you
                 (amount, date, status).
+            </p>
+            <h3>Withdrawing online</h3>
+            <p>
+                If you declare a withdrawal at <a href="/widerruf/">devmastery.org/widerruf</a>, we process the name,
+                the details of the purchase and the email address you enter there. They become two emails sent through
+                Cloudflare Email Service: your statement to our mailbox (see section 6) and the confirmation to you. We
+                store nothing about it in our database. We keep the emails as proof for as long as the law requires. The
+                legal basis is Art. 6 (1) (c) GDPR.
             </p>
 
             <h2>9. AI tutor</h2>
@@ -424,8 +441,9 @@ function PrivacyEn() {
                 </li>
                 <li>Purchase records: as long as tax and commercial law require, usually up to ten years.</li>
                 <li>
-                    AI tutor: the count of questions per day until the next day, the count of free questions until the
-                    account is deleted, shared explanations and practice questions 30 days.
+                    AI tutor: the count of questions per day until the end of the calendar month (for the monthly
+                    limit), the count of free questions until the account is deleted, shared explanations and practice
+                    questions 30 days.
                 </li>
                 <li>Server logs at Cloudflare: a few days.</li>
             </ul>

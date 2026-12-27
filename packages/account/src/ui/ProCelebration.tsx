@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Check, Gem, Heart, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Gem, Heart, Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@mastery/ui/dialog";
 
-import type { AccountServices } from "../services";
+import { openAiTutor } from "../aiContext";
+import { rememberHallOfFameAsked, useHallOfFameEntry } from "../hallOfFame";
+import { useOptionalAccountServices, type AccountServices } from "../services";
 import { useEntitlements } from "../useEntitlements";
+import { HallOfFameQuestion } from "./HallOfFameAsk";
 
 /**
  * The moment after a Pro purchase: confetti, a big gem, a thank-you from the person who builds the
@@ -203,6 +206,12 @@ export function ProCelebration({
     const { canvas, burst } = useConfetti();
     const [slow, setSlow] = useState(false);
     const celebrated = useRef(false);
+    const username = useOptionalAccountServices()?.username ?? null;
+    const wall = useHallOfFameEntry(open && pro);
+    // Asked here, so the card does not ask again later.
+    useEffect(() => {
+        if (wall.state === "open" && username) rememberHallOfFameAsked(username);
+    }, [wall.state, username]);
 
     // Not unlocked yet: ask again every few seconds for a while, then say it takes longer.
     useEffect(() => {
@@ -309,6 +318,32 @@ export function ProCelebration({
                                     ))}
                                 </ul>
                             </section>
+
+                            <section
+                                className="pro-rise space-y-2"
+                                style={{ "--pro-delay": "750ms" } as React.CSSProperties}>
+                                <h3 className="text-gm-ink flex items-center gap-2 text-sm font-semibold">
+                                    <Sparkles className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                                    {t("celebrateTutor")}
+                                </h3>
+                                <p className="text-gm-ink-soft text-sm leading-relaxed">{t("celebrateTutorText")}</p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        onClose();
+                                        // After the dialog has given the focus back.
+                                        setTimeout(openAiTutor, 0);
+                                    }}>
+                                    {t("celebrateTutorTry")}
+                                </Button>
+                            </section>
+
+                            {wall.state !== "none" && (
+                                <div className="border-gm-gold-edge/60 rounded-xl border p-4">
+                                    <HallOfFameQuestion entry={wall} />
+                                </div>
+                            )}
 
                             <section
                                 className="pro-rise space-y-2"

@@ -2,13 +2,16 @@
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR } from "./LegalShell";
+import { Address, LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR, Phone } from "./LegalShell";
 
 /**
- * devmastery.org/pro/bedingungen: what a Pro purchase is. Written for Stripe Managed Payments, where
- * Stripe sells to the buyer (merchant of record) and Dev Mastery provides Pro. If the Worker is
- * switched to plain Stripe (STRIPE_MANAGED_PAYMENTS=false), these terms need a full withdrawal
- * notice and a consent step before checkout; see docs/pricing.md.
+ * devmastery.org/pro/bedingungen: what a Pro purchase is, and the withdrawal notice. Sold with Stripe
+ * Managed Payments: Sold through Link, LLC collects the payment as merchant of record, but its terms
+ * say it is NOT the seller of record ("User, as Seller"). Mikkon Studios is the buyer's contract
+ * partner, so the statutory right of withdrawal is ours to explain and to honour (§§ 355, 356a BGB),
+ * and the Widerrufsbelehrung below follows the statutory sample (Anlage 1 zu Art. 246a EGBGB): keep
+ * its wording (the thank-you mail repeats it: CONTRACT in worker/src/mail.ts). No waiver for digital
+ * content is collected at checkout, so buyers keep all 14 days.
  */
 export function ProTermsPage() {
     const { language } = useI18n();
@@ -28,12 +31,13 @@ function TermsDe() {
 
             <h2>2. Kauf und Bezahlung</h2>
             <p>
-                Bezahlt wird über Stripe Managed Payments. Im Bezahlvorgang tritt Link, ein Dienst von Stripe, als
-                Verkäufer auf, berechnet den Preis einschließlich Umsatzsteuer, stellt den Beleg aus und informiert dich
-                dort über Widerrufs- und Erstattungsrechte. Dafür gelten zusätzlich die Bedingungen von Stripe und Link,
-                die du im Bezahlvorgang siehst. Auf dem Kontoauszug steht die Buchung als „LINK.COM*“ mit unserem Namen.
-                Der Preis steht auf der <a href="/pro/">Pro-Seite</a> und enthält die Umsatzsteuer. Es ist kein Abo: Es
-                fällt nur der eine Betrag an.
+                Du kaufst Pro bei uns: Verkäufer ist {OPERATOR.business}. Bezahlt wird über Stripe Managed Payments. Die
+                Sold through Link, LLC („Link“), ein Unternehmen der Stripe-Gruppe, wickelt den Kauf als Merchant of
+                Record in unserem Auftrag ab: Sie zieht den Preis ein, führt die Umsatzsteuer ab, schickt den Beleg und
+                hilft bei Fragen zur Zahlung. Dafür gelten zusätzlich die Bedingungen von Stripe und Link, die du im
+                Bezahlvorgang siehst. Auf dem Kontoauszug steht die Buchung als „LINK.COM*“ mit unserem Namen. Der Preis
+                steht auf der <a href="/pro/">Pro-Seite</a> und enthält die Umsatzsteuer. Es ist kein Abo: Es fällt nur
+                der eine Betrag an.
             </p>
 
             <h2>3. Was Pro enthält</h2>
@@ -51,18 +55,19 @@ function TermsDe() {
                 verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
             </p>
             <p>
-                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und Konto. Eine Übungsrunde zählt als drei Fragen,
-                eigener Code als zwei. Er ist eine Lernhilfe: Antworten eines Sprachmodells können falsch sein. Das
-                Kontingent und das Modell dahinter können wir anpassen, und an einzelnen Tagen kann der Tutor wegen
+                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und höchstens 300 pro Kalendermonat und Konto. Wer Pro
+                vor dem 1. Januar 2027 gekauft hat, für den gilt das Monatslimit nicht. Eine Übungsrunde zählt als drei
+                Fragen, eigener Code als zwei. Er ist eine Lernhilfe: Antworten eines Sprachmodells können falsch sein.
+                Das Kontingent und das Modell dahinter können wir anpassen, und an einzelnen Tagen kann der Tutor wegen
                 hoher Last pausieren.
             </p>
             <p>
                 Die natürliche Stimme des Tutors ist eine KI-Stimme (Modell Supertonic 3), die auf deinem Computer
                 läuft. Sie braucht einen Computer mit ausreichender Leistung und spricht nicht jede Sprache der Apps.
-                Für sie gelten zusätzlich die Nutzungsbeschränkungen ihrer{" "}
-                <a href="/voice/v1/licenses/MODEL-LICENSE.txt">Lizenz</a> (Anhang A): Du darfst sie zum Beispiel nicht
-                nutzen, um Gesetze zu brechen, anderen zu schaden oder jemanden darüber zu täuschen, dass eine Maschine
-                spricht.
+                Ihr Ton trägt ein maschinenlesbares Wasserzeichen, das ihn als KI-erzeugt kennzeichnet. Für sie gelten
+                zusätzlich die Nutzungsbeschränkungen ihrer <a href="/voice/v1/licenses/MODEL-LICENSE.txt">Lizenz</a>{" "}
+                (Anhang A): Du darfst sie zum Beispiel nicht nutzen, um Gesetze zu brechen, anderen zu schaden oder
+                jemanden darüber zu täuschen, dass eine Maschine spricht.
             </p>
 
             <h2>4. Konto und Dauer</h2>
@@ -78,13 +83,54 @@ function TermsDe() {
             </p>
 
             <h2>5. Widerruf und Erstattung</h2>
+            <h3>Widerrufsbelehrung</h3>
             <p>
-                Dein gesetzliches Widerrufsrecht und wann es bei digitalen Inhalten erlischt, erklärt dir Link im
-                Bezahlvorgang und auf dem Beleg. Unabhängig davon: Passt Pro nicht für dich, schreib uns innerhalb von
-                14 Tagen nach dem Kauf an <Mail />, und du bekommst den vollen Preis zurück, ohne Begründung. Du kannst
-                dich auch an den Support von Link wenden (link.com).
+                <strong>Widerrufsrecht.</strong> Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen
+                diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des
+                Vertragsabschlusses. Um Ihr Widerrufsrecht auszuüben, müssen Sie uns ({OPERATOR.business}, Inhaber{" "}
+                {OPERATOR.name}, {OPERATOR.street}, {OPERATOR.city}, Telefon <Phone />, E-Mail <Mail />) mittels einer
+                eindeutigen Erklärung (z. B. ein mit der Post versandter Brief oder E-Mail) über Ihren Entschluss,
+                diesen Vertrag zu widerrufen, informieren. Sie können dafür das unten stehende Muster-Widerrufsformular
+                verwenden, das jedoch nicht vorgeschrieben ist. Sie können Ihr Widerrufsrecht auch online unter{" "}
+                <a href="/widerruf/">devmastery.org/widerruf</a> ausüben. Wenn Sie diese Online-Funktion nutzen, so
+                übermitteln wir Ihnen unverzüglich auf einem dauerhaften Datenträger (z. B. durch eine E-Mail) eine
+                Eingangsbestätigung mit Informationen zu dem Inhalt der Widerrufserklärung sowie dem Datum und der
+                Uhrzeit ihres Eingangs. Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die
+                Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.
             </p>
-            <p>Mit einer vollen Erstattung oder einer Rückbuchung endet Pro am Konto.</p>
+            <p>
+                <strong>Folgen des Widerrufs.</strong> Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle
+                Zahlungen, die wir von Ihnen erhalten haben, unverzüglich und spätestens binnen vierzehn Tagen ab dem
+                Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf dieses Vertrags bei uns eingegangen ist.
+                Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion
+                eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; in keinem Fall
+                werden Ihnen wegen dieser Rückzahlung Entgelte berechnet.
+            </p>
+            <h3>Muster-Widerrufsformular</h3>
+            <p>
+                (Wenn Sie den Vertrag widerrufen wollen, dann füllen Sie bitte dieses Formular aus und senden Sie es
+                zurück.)
+            </p>
+            <ul>
+                <li>
+                    An {OPERATOR.business}, {OPERATOR.street}, {OPERATOR.city}, E-Mail <Mail />
+                </li>
+                <li>
+                    Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der
+                    folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*)
+                </li>
+                <li>Bestellt am (*)/erhalten am (*)</li>
+                <li>Name des/der Verbraucher(s)</li>
+                <li>Anschrift des/der Verbraucher(s)</li>
+                <li>Unterschrift des/der Verbraucher(s) (nur bei Mitteilung auf Papier)</li>
+                <li>Datum</li>
+            </ul>
+            <p>(*) Unzutreffendes streichen.</p>
+            <h3>Zusätzlich</h3>
+            <p>
+                Du kannst dich auch an den Support von Link wenden (link.com). Mit einer vollen Erstattung oder einer
+                Rückbuchung endet Pro am Konto.
+            </p>
 
             <h2>6. Minderjährige</h2>
             <p>
@@ -123,10 +169,11 @@ function TermsEn() {
 
             <h2>2. Buying and paying</h2>
             <p>
-                Payment is handled by Stripe Managed Payments. In the checkout, Link, a Stripe service, acts as the
-                seller, charges the price including VAT, issues the receipt and tells you there about your rights of
-                withdrawal and refunds. The terms of Stripe and Link, shown in the checkout, apply to that as well. On
-                your bank statement the charge appears as “LINK.COM*” followed by our name. The price is on the{" "}
+                You buy Pro from us: {OPERATOR.business} is the seller. Payment is handled by Stripe Managed Payments.
+                Sold through Link, LLC (“Link”), a company of the Stripe group, processes the purchase on our behalf as
+                merchant of record: it collects the price, remits the VAT, sends the receipt and helps with questions
+                about the payment. The terms of Stripe and Link, shown in the checkout, apply to that as well. On your
+                bank statement the charge appears as “LINK.COM*” followed by our name. The price is on the{" "}
                 <a href="/pro/">Pro page</a> and includes VAT. It is not a subscription: you pay the one amount only.
             </p>
 
@@ -145,13 +192,15 @@ function TermsEn() {
                 long as Pro as a whole stays of equal value.
             </p>
             <p>
-                The AI tutor answers up to 30 questions per day and account. A practice round counts as three questions,
-                your own code as two. It is a learning aid: a language model's answers can be wrong. We may adjust the
-                allowance and the model behind it, and on some days the tutor may pause under heavy load.
+                The AI tutor answers up to 30 questions per day and at most 300 per calendar month and account. The
+                monthly limit does not apply to Pro bought before 1 January 2027. A practice round counts as three
+                questions, your own code as two. It is a learning aid: a language model's answers can be wrong. We may
+                adjust the allowance and the model behind it, and on some days the tutor may pause under heavy load.
             </p>
             <p>
                 The tutor's natural voice is an AI voice (the Supertonic 3 model) that runs on your computer. It needs a
-                reasonably fast computer and does not speak every language of the apps. The use restrictions of its{" "}
+                reasonably fast computer and does not speak every language of the apps. Its audio carries a
+                machine-readable watermark saying that it was generated by AI. The use restrictions of its{" "}
                 <a href="/voice/v1/licenses/MODEL-LICENSE.txt">licence</a> (Attachment A) apply to it as well: you may
                 not use it to break the law, to harm others or to deceive anyone about a machine speaking, for example.
             </p>
@@ -169,13 +218,47 @@ function TermsEn() {
             </p>
 
             <h2>5. Withdrawal and refunds</h2>
+            <h3>Right of withdrawal</h3>
             <p>
-                Link explains your statutory right of withdrawal, and when it ends for digital content, in the checkout
-                and on the receipt. Apart from that: if Pro is not right for you, write to <Mail /> within 14 days of
-                the purchase and you get the full price back, no reason needed. You can also contact Link's support
-                (link.com).
+                You have the right to withdraw from this contract within fourteen days without giving a reason. The
+                period ends fourteen days after the day the contract was concluded. To withdraw, tell us with a clear
+                statement, for example by letter or email:
             </p>
-            <p>A full refund or a chargeback ends Pro on the account.</p>
+            <Address language="en" />
+            <p>
+                Phone: <Phone />, email: <Mail />
+            </p>
+            <p>
+                You can also withdraw online at <a href="/widerruf/">devmastery.org/widerruf</a>. If you do, we send you
+                a confirmation right away, by email, with what you declared and the date and time we received it. It is
+                enough to send your statement before the period ends.
+            </p>
+            <h3>What happens then</h3>
+            <p>
+                We refund everything you paid us, without undue delay and at the latest within fourteen days of
+                receiving your withdrawal, with the same means of payment you used, unless we expressly agree otherwise,
+                and without any fee.
+            </p>
+            <h3>Model withdrawal form</h3>
+            <p>(Complete and return this form only if you wish to withdraw from the contract.)</p>
+            <ul>
+                <li>
+                    To {OPERATOR.business}, {OPERATOR.street}, {OPERATOR.city}, email <Mail />
+                </li>
+                <li>
+                    I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following
+                    goods (*)/for the provision of the following service (*)
+                </li>
+                <li>Ordered on (*)/received on (*)</li>
+                <li>Name of consumer(s)</li>
+                <li>Address of consumer(s)</li>
+                <li>Signature of consumer(s) (only if this form is notified on paper)</li>
+                <li>Date</li>
+            </ul>
+            <p>(*) Delete as appropriate.</p>
+            <p>
+                You can also contact Link's support (link.com). A full refund or a chargeback ends Pro on the account.
+            </p>
 
             <h2>6. Minors</h2>
             <p>

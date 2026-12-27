@@ -64,6 +64,10 @@ export interface Env {
     AI_DAILY_MESSAGES_PER_USER?: string;
     /** Tutor answers for everybody together per UTC day: the brake on the bill. */
     AI_DAILY_MESSAGES_TOTAL?: string;
+    /** Questions per Pro account and calendar month; "0" = no monthly limit. */
+    AI_MONTHLY_MESSAGES_PER_USER?: string;
+    /** Pro bought before this moment (ISO) has no monthly limit. Empty = the limit is for everybody. */
+    AI_MONTHLY_LIMIT_FROM?: string;
     /** Free tutor answers per account without Pro, for good. */
     AI_TRIAL_MESSAGES?: string;
     AI_TRIAL_DAILY_TOTAL?: string;

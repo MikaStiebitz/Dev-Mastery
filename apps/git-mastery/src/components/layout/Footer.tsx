@@ -14,6 +14,7 @@ import {
     School,
     ShieldCheck,
     GitPullRequest,
+    Undo2,
 } from "lucide-react";
 import { useSponsor } from "../SponsorDialog";
 import Link from "next/link";
@@ -23,7 +24,7 @@ import { InstallAppButton } from "../pwa/InstallAppButton";
 import { accountsEnabled } from "~/lib/accountApi";
 import { textDirection } from "~/lib/languages";
 import { hubHref } from "@mastery/app/registry";
-import { legalLabels, PRIVACY_URL } from "@mastery/app/LegalLinks";
+import { legalLabels, PRIVACY_URL, WITHDRAW_URL } from "@mastery/app/LegalLinks";
 
 import { HUB_URL } from "~/lib/site";
 
@@ -140,6 +141,12 @@ export function Footer({ className = "", hideProTips = false }: FooterProps) {
                             className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
                             <ShieldCheck className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                             {legalLabels(language).privacy}
+                        </a>
+                        <a
+                            href={WITHDRAW_URL}
+                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan -ms-2 inline-flex min-h-10 items-center gap-2.5 rounded-[0.7rem] px-2 text-sm font-semibold underline underline-offset-4 transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-2">
+                            <Undo2 className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                            {legalLabels(language).withdraw}
                         </a>
                     </div>
                 </div>

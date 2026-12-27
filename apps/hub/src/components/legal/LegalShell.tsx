@@ -20,6 +20,7 @@ export const OPERATOR = {
     country: "Deutschland",
     countryEn: "Germany",
     email: "support@devmastery.org",
+    phone: "+49 1520 2998592",
 } as const;
 
 /** When the texts were last changed, shown under each title. */
@@ -82,4 +83,9 @@ export function Address({ language }: { language: "de" | "en" }) {
 
 export function Mail() {
     return <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;
+}
+
+/** The second quick way to reach the operator that § 5 DDG asks for, next to email. */
+export function Phone() {
+    return <a href={`tel:${OPERATOR.phone.replace(/ /g, "")}`}>{OPERATOR.phone}</a>;
 }

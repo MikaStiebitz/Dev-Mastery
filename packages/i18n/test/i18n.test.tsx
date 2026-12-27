@@ -374,7 +374,7 @@ describe("opening a page", () => {
         );
         await settled();
     }
-    /** The shared packages' catalogs are real files: they need a moment. */
+    /** Lets the downloads of a page end. */
     const settled = () => act(() => new Promise(resolve => setTimeout(resolve, 60)));
     const page = () => screen.getByTestId("page").textContent;
     const load = () => screen.getByTestId("load").textContent;
@@ -403,9 +403,13 @@ describe("opening a page", () => {
         reload.mockClear();
         setNavigatorLanguages(["en"]);
         vi.stubGlobal("location", { ...window.location, reload });
+        // Only the app's catalogs matter here. The shared packages' are real files that every new page would
+        // load afresh, and on a busy machine that takes longer than `settled` waits.
+        vi.doMock("../src/locales", () => ({ sharedCatalogs: {} }));
     });
     afterEach(() => {
         cleanup();
+        vi.doUnmock("../src/locales");
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });

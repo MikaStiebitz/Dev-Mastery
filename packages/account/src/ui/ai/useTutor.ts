@@ -35,6 +35,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
     const client = useMemo(() => createAiClient({ baseUrl: services.billing.baseUrl }), [services.billing.baseUrl]);
     const [remaining, setRemaining] = useState<number | null>(null);
     const [limit, setLimit] = useState<number | null>(null);
+    const [monthLimit, setMonthLimit] = useState<number | null>(null);
     // The services object is new on every render of its provider; the calls below always use the newest.
     const latest = useRef(services);
     latest.current = services;
@@ -48,6 +49,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
                 const free = result.pro ? undefined : result.trial;
                 setRemaining(free ? free.remaining : result.remaining.messages);
                 setLimit(free ? free.limit : result.limits.messages);
+                setMonthLimit(result.limits.month ?? null);
             });
         return () => {
             live = false;
@@ -71,7 +73,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
             );
             if (result.ok) setRemaining(result.remaining);
             else if (result.code === "pro_required") setRemaining(0);
-            else if (result.code === "ai_quota_exhausted") {
+            else if (result.code === "ai_quota_exhausted" || result.code === "ai_month_exhausted") {
                 // A round can be refused while single questions are still left.
                 if (cost === 1) setRemaining(0);
             }
@@ -92,6 +94,8 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
             switch (code) {
                 case "ai_quota_exhausted":
                     return t("errorQuota", { limit: limit ?? 30 });
+                case "ai_month_exhausted":
+                    return t("errorMonth", { limit: monthLimit ?? 300 });
                 case "ai_busy":
                 case "ai_unavailable":
                     return t("errorBusy");
@@ -105,7 +109,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
                     return t("errorGeneric");
             }
         },
-        [limit, t],
+        [limit, monthLimit, t],
     );
 
     return useMemo(

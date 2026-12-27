@@ -106,6 +106,9 @@ describe("account mail", () => {
             const thanks = proThanksMail(language, "ada", "https://devmastery.org/");
             expect(thanks.text).toContain("https://devmastery.org/pro");
             expect(thanks.html).toContain('href="https://devmastery.org/pro"');
+            // § 312f BGB: the confirmation carries the seller and the withdrawal notice.
+            expect(thanks.text).toContain("Mikkon Studios");
+            expect(thanks.text).toContain("https://devmastery.org/widerruf/");
             expect(proThanksMail(language, "ada", undefined).html).not.toContain("<a ");
         }
         expect(passwordChangedMail("de", "ada").subject).toContain("Passwort");

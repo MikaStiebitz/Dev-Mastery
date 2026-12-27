@@ -65,8 +65,8 @@ function rss(rows: Row[], german: boolean): string {
         ].join(""),
     );
     const description = german
-        ? "Neues zu Coding-Agenten und MCP, automatisch zusammengefasst."
-        : "What's new around coding agents and MCP, summarised automatically.";
+        ? "Neues zu Coding-Agenten und MCP, automatisch von einer KI zusammengefasst."
+        : "What's new around coding agents and MCP, summarised automatically by an AI.";
     return (
         `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>` +
         `<title>Agentic Mastery: ${german ? "Neuigkeiten" : "News"}</title><link>${SITE}</link>` +
@@ -99,7 +99,8 @@ export async function routeFeed(request: Request, env: Env, path: string): Promi
         course: row.course,
         relevance: row.relevance,
     }));
-    const response = json({ items }, 200, request, env);
+    // `aiGenerated` names the fields of an item that a model wrote (Art. 50(2) EU AI Act).
+    const response = json({ items, aiGenerated: ["summary"] }, 200, request, env);
     // `json` answers "no-store"; this list is the same for everybody.
     response.headers.set("Cache-Control", caching["Cache-Control"]);
     return response;

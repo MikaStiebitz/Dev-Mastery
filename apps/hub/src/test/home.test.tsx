@@ -1,3 +1,4 @@
+import { HALL_OF_FAME_EVENT } from "@mastery/account/hallOfFame";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -289,6 +290,20 @@ describe("the hall of fame", () => {
             fireEvent.click(screen.getByRole("button", { name: "Add my name" }));
         });
         expect(await screen.findByText(/That code does not look right/)).toBeInTheDocument();
+    });
+
+    it("shows a name entered through the question after buying, without a reload", async () => {
+        signedIn();
+        stubApi({
+            "/v1/supporters": () => json({ entries }),
+            "/v1/supporters/me": () => json({ available: true, pro: true, name: null }),
+        });
+        await renderHome({ baseUrl: API });
+        await screen.findByLabelText("Name on the board");
+        act(() => {
+            window.dispatchEvent(new CustomEvent(HALL_OF_FAME_EVENT, { detail: { name: "Mika S", kind: "pro" } }));
+        });
+        expect(screen.getByText("Mika S").closest("li")).toHaveTextContent(/^3RDMika SYouPro$/);
     });
 
     it("offers no form while the server has no board yet", async () => {

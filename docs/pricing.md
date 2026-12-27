@@ -72,8 +72,10 @@ apps above, and those apps were days old when Pro launched.
 
 ## How it is sold
 
-Stripe Checkout with **Stripe Managed Payments**: Stripe is the merchant of record, so it collects
-and files VAT in every country, sends receipts and handles disputes. That costs more per sale than
+Stripe Checkout with **Stripe Managed Payments**: Sold through Link (a Stripe company) is the merchant of
+record, so it collects and files VAT in the countries Stripe lists (Germany and the EU among them, Brazil not),
+sends receipts and handles disputes. It is **not** the seller of record: Stripe's terms name the business as the
+seller, so consumer law (withdrawal notice and button, /widerruf) is Mikkon Studios' duty. That costs more per sale than
 plain Stripe, but for a one-person project selling small amounts across the EU, not having to do
 OSS VAT returns is worth it. `STRIPE_MANAGED_PAYMENTS=false` switches to plain Stripe without
 changing anything else.

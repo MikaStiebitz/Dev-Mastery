@@ -1,7 +1,9 @@
 /**
  * Account mail: confirming an address, resetting a password, the security notices that go with
  * them (password changed, address changed, account deleted) and a thank-you when Pro is bought.
- * Nothing else is ever sent: receipts come from Stripe's Link, and there is no newsletter.
+ * Plus the two mails of an online withdrawal (withdrawalRoutes.ts): the declaration to the operator and
+ * the receipt to the buyer. Nothing else is ever sent: receipts for a purchase come from Stripe's Link,
+ * and there is no newsletter.
  *
  * Sent through Cloudflare Email Service's `send_email` binding (`EMAIL`), from an address on a
  * domain onboarded there (`EMAIL_FROM`). Both are optional: without them the routes that need mail
@@ -105,7 +107,7 @@ const COPY = {
         proLines: (username: string) => [
             `Hi ${username},`,
             "thank you for buying Dev Mastery Pro. It is unlocked on your account now, in every app: the pro courses, the pro skins and your supporter badge in the hub.",
-            "Sign in with this account on any device and it is there. Your receipt comes from Link, the service that sold it to you, in a separate mail.",
+            "Sign in with this account on any device and it is there. Your receipt comes in a separate mail from Link, which processes the payment for us.",
         ],
         proAction: "Open Dev Mastery",
         proFooter: "Questions or problems? Just reply to this mail.",
@@ -146,7 +148,7 @@ const COPY = {
         proLines: (username: string) => [
             `Hallo ${username},`,
             "danke, dass du Dev Mastery Pro gekauft hast. Es ist jetzt in deinem Konto freigeschaltet, in jeder App: die Pro-Kurse, die Pro-Skins und dein Supporter-Abzeichen im Hub.",
-            "Melde dich auf jedem Gerät mit diesem Konto an, dann ist es da. Den Beleg schickt dir Link, der Verkäufer, in einer eigenen Mail.",
+            "Melde dich auf jedem Gerät mit diesem Konto an, dann ist es da. Den Beleg bekommst du in einer eigenen Mail von Link, das die Zahlung für uns abwickelt.",
         ],
         proAction: "Dev Mastery öffnen",
         proFooter: "Fragen oder Probleme? Antworte einfach auf diese Mail.",
@@ -191,15 +193,107 @@ export function accountDeletedMail(language: MailLanguage, username: string): Ma
     return compose(copy.deletedSubject, copy.deletedLines(username), null, copy.deletedFooter);
 }
 
+/**
+ * The confirmation of the contract on a durable medium that § 312f BGB asks for, with the withdrawal
+ * notice and the model form. Same wording as devmastery.org/pro/bedingungen (ProTermsPage.tsx): change
+ * both together. Without it the 14 days would not start.
+ */
+const CONTRACT: Record<MailLanguage, string[]> = {
+    de: [
+        "Deine Vertragsbestätigung: Dev Mastery Pro, einmaliger Kauf ohne Abo. Verkäufer ist Mikkon Studios (Inhaber Mika Stiebitz), Harmoniestraße 10, 90489 Nürnberg, Telefon +49 1520 2998592, E-Mail support@devmastery.org. Der Preis enthält die Umsatzsteuer; den bezahlten Betrag zeigt der Beleg von Link. Die Bedingungen: https://devmastery.org/pro/bedingungen/",
+        "Widerrufsbelehrung. Widerrufsrecht: Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses. Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (Mikkon Studios, Inhaber Mika Stiebitz, Harmoniestraße 10, 90489 Nürnberg, Telefon +49 1520 2998592, E-Mail support@devmastery.org) mittels einer eindeutigen Erklärung (z. B. ein mit der Post versandter Brief oder E-Mail) über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das unten stehende Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist. Sie können Ihr Widerrufsrecht auch online unter https://devmastery.org/widerruf/ ausüben. Wenn Sie diese Online-Funktion nutzen, so übermitteln wir Ihnen unverzüglich auf einem dauerhaften Datenträger (z. B. durch eine E-Mail) eine Eingangsbestätigung mit Informationen zu dem Inhalt der Widerrufserklärung sowie dem Datum und der Uhrzeit ihres Eingangs. Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.",
+        "Folgen des Widerrufs: Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen, die wir von Ihnen erhalten haben, unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf dieses Vertrags bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; in keinem Fall werden Ihnen wegen dieser Rückzahlung Entgelte berechnet.",
+        "Muster-Widerrufsformular (wenn Sie den Vertrag widerrufen wollen, füllen Sie bitte dieses Formular aus und senden Sie es zurück): An Mikkon Studios, Harmoniestraße 10, 90489 Nürnberg, E-Mail support@devmastery.org. Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Waren (*)/die Erbringung der folgenden Dienstleistung (*). Bestellt am (*)/erhalten am (*). Name des/der Verbraucher(s). Anschrift des/der Verbraucher(s). Unterschrift des/der Verbraucher(s) (nur bei Mitteilung auf Papier). Datum. (*) Unzutreffendes streichen.",
+    ],
+    en: [
+        "Your contract confirmation: Dev Mastery Pro, one payment, no subscription. The seller is Mikkon Studios (owner Mika Stiebitz), Harmoniestraße 10, 90489 Nürnberg, Germany, phone +49 1520 2998592, email support@devmastery.org. The price includes VAT; the amount you paid is on the receipt from Link. The terms: https://devmastery.org/pro/bedingungen/",
+        "Right of withdrawal: you have the right to withdraw from this contract within fourteen days without giving a reason. The period ends fourteen days after the day the contract was concluded. To withdraw, tell us (Mikkon Studios, address, phone and email above) with a clear statement, for example by letter or email. You can also withdraw online at https://devmastery.org/widerruf/. If you do, we send you a confirmation right away, by email, with what you declared and the date and time we received it. It is enough to send your statement before the period ends.",
+        "What happens then: we refund everything you paid us, without undue delay and at the latest within fourteen days of receiving your withdrawal, with the same means of payment you used, unless we expressly agree otherwise, and without any fee.",
+        "Model withdrawal form (complete and return this form only if you wish to withdraw from the contract): To Mikkon Studios, Harmoniestraße 10, 90489 Nürnberg, email support@devmastery.org. I/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*)/for the provision of the following service (*). Ordered on (*)/received on (*). Name of consumer(s). Address of consumer(s). Signature of consumer(s) (only if this form is notified on paper). Date. (*) Delete as appropriate.",
+    ],
+};
+
 /** After a paid Pro purchase. `hubUrl` is where the button leads; without one there is no button. */
 export function proThanksMail(language: MailLanguage, username: string, hubUrl: string | undefined): Mail {
     const copy = COPY[language];
     const url = hubUrl?.trim().replace(/\/+$/, "");
     return compose(
         copy.proSubject,
-        copy.proLines(username),
+        [...copy.proLines(username), ...CONTRACT[language]],
         url ? { label: copy.proAction, url: `${url}/pro` } : null,
         copy.proFooter,
+    );
+}
+
+/** What a buyer declared on devmastery.org/widerruf, as it goes into both mails. */
+export interface Withdrawal {
+    name: string;
+    /** What identifies the contract: a username, an order number, the day of the purchase. */
+    contract: string;
+    email: string;
+}
+
+/** Date and time the way both sides read it, on the clock of the operator. */
+function berlinTime(language: MailLanguage, at: Date): string {
+    return new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", {
+        dateStyle: "long",
+        timeStyle: "long",
+        timeZone: "Europe/Berlin",
+    }).format(at);
+}
+
+/**
+ * The receipt § 356a (4) BGB asks for, on a durable medium: what was declared, and the date and time
+ * it arrived. It confirms receipt, not that the withdrawal is valid.
+ */
+export function withdrawalReceiptMail(language: MailLanguage, withdrawal: Withdrawal, at: Date): Mail {
+    const when = berlinTime(language, at);
+    if (language === "de") {
+        return compose(
+            "Eingang deines Widerrufs bei Dev Mastery",
+            [
+                `Hallo ${withdrawal.name},`,
+                `dein Widerruf ist am ${when} bei uns eingegangen. Du hast erklärt:`,
+                "„Ich widerrufe den unten genannten Vertrag.“",
+                `Name: ${withdrawal.name}`,
+                `Vertrag: ${withdrawal.contract}`,
+                `E-Mail: ${withdrawal.email}`,
+                "Ist der Widerruf wirksam, bekommst du den gezahlten Betrag spätestens binnen vierzehn Tagen zurück, über dasselbe Zahlungsmittel.",
+            ],
+            null,
+            "Fragen? Antworte einfach auf diese Mail.",
+        );
+    }
+    return compose(
+        "We received your withdrawal (Dev Mastery)",
+        [
+            `Hi ${withdrawal.name},`,
+            `your withdrawal reached us on ${when}. You declared:`,
+            "“I withdraw from the contract named below.”",
+            `Name: ${withdrawal.name}`,
+            `Contract: ${withdrawal.contract}`,
+            `Email: ${withdrawal.email}`,
+            "If the withdrawal is valid, you get the amount you paid back within fourteen days at the latest, with the same means of payment.",
+        ],
+        null,
+        "Questions? Just reply to this mail.",
+    );
+}
+
+/** To the operator: the declaration and what to do about it. */
+export function withdrawalNoticeMail(withdrawal: Withdrawal, at: Date): Mail {
+    const due = new Date(at.getTime() + 14 * 86_400_000);
+    return compose(
+        "Widerruf eingegangen (Dev Mastery Pro)",
+        [
+            `Eingegangen: ${berlinTime("de", at)} (${at.toISOString()})`,
+            `Name: ${withdrawal.name}`,
+            `Vertrag: ${withdrawal.contract}`,
+            `E-Mail: ${withdrawal.email}`,
+            `Zu tun: Kauf prüfen und im Stripe-Dashboard unter „Zahlungen“ voll erstatten, spätestens bis ${new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(due)}. Die Erstattung nimmt Pro automatisch zurück.`,
+        ],
+        null,
+        "Antworten auf diese Mail gehen an die Person, die widerrufen hat. Diese Mail als Nachweis aufbewahren.",
     );
 }
 
@@ -207,14 +301,14 @@ export function proThanksMail(language: MailLanguage, username: string, hubUrl: 
  * Send one mail. Returns false instead of throwing: the caller decides what a failure means, and a
  * password-reset request must answer the same whether or not a mail went out.
  */
-export async function sendMail(env: Env, to: string, mail: Mail): Promise<boolean> {
+export async function sendMail(env: Env, to: string, mail: Mail, replyTo = env.EMAIL_REPLY_TO): Promise<boolean> {
     if (!env.EMAIL || !env.EMAIL_FROM) return false;
     try {
         await env.EMAIL.send({
             to,
             from: { email: env.EMAIL_FROM, name: "Dev Mastery (Mikkon Studios)" },
             // Replies reach a person: the sender address itself takes no mail.
-            ...(env.EMAIL_REPLY_TO?.includes("@") ? { replyTo: env.EMAIL_REPLY_TO } : {}),
+            ...(replyTo?.includes("@") ? { replyTo } : {}),
             subject: mail.subject,
             text: mail.text,
             html: mail.html,

@@ -44,6 +44,8 @@ export default function ImpressumPage() {
                             </strong>
                             <br />
                             E-Mail: <a href="mailto:support@devmastery.org">support@devmastery.org</a>
+                            <br />
+                            {language === "de" ? "Telefon" : "Phone"}: <a href="tel:+4915202998592">+49 1520 2998592</a>
                         </p>
                         <p>
                             {language === "de"
