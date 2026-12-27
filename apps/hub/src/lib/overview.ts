@@ -1,3 +1,5 @@
+import { addedSince, countedIds } from "@mastery/app/addedLevels";
+
 import { CATALOG } from "./catalog.generated";
 import type { Tier } from "./catalog.build";
 
@@ -299,7 +301,10 @@ function overviewOfApp(id: string, save: NormalizedSave | null, extras: Extras):
             stars,
             cells,
             exam,
-            certificate: done === course.levels.length && exam?.passed === true,
+            // Levels added after a course was finished do not take its certificate away.
+            certificate:
+                countedIds(course.levels, addedSince(id), level => cleared.get(level)?.at) !== null &&
+                exam?.passed === true,
         };
     });
 

@@ -1,5 +1,5 @@
 import type { CourseConfig, MasteryApp } from "./defineApp";
-import { isCourseComplete, summarize, type AppProgress } from "./progress";
+import { countedLevels, type AppProgress } from "./progress";
 
 /**
  * A course certificate: every level of the course done and, when the app has an exam for the course,
@@ -23,18 +23,21 @@ export function courseCertificate(
     progress: AppProgress,
     course: CourseConfig,
 ): CourseCertificate | null {
-    if (!isCourseComplete(app, progress, course)) return null;
+    const counted = countedLevels(app, progress, course);
+    if (!counted) return null;
     const exam = app.exams?.find(entry => entry.course === course.id);
     const result = progress.exams?.[course.id];
     if (exam && (!result || result.percent < exam.passPercent)) return null;
 
     let earnedAt = "";
-    for (const entry of app.courseLevels(course)) {
-        const at = progress.levels[entry.level.id]?.at ?? "";
-        if (at > earnedAt) earnedAt = at;
+    let stars = 0;
+    for (const entry of counted) {
+        const record = progress.levels[entry.level.id]!;
+        if (record.at > earnedAt) earnedAt = record.at;
+        stars += record.stars;
     }
     if (result && result.at > earnedAt) earnedAt = result.at;
-    const { stars, maxStars } = summarize(app, progress, course);
+    const maxStars = counted.length * 3;
     return { app: app.id, course: course.id, earnedAt, stars, maxStars, examPercent: exam ? result!.percent : null };
 }
 
