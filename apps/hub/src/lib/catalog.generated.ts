@@ -421,6 +421,17 @@ export const CATALOG: Catalog = {
                     "toolbox-headless-ci", "toolbox-rewrite-browser-check", "toolbox-quiz",
                 ],
             },
+            {
+                id: "review",
+                tier: "advanced",
+                exam: true,
+                levels: [
+                    "review-why", "review-first-diff", "review-basics-quiz", "review-reading-order",
+                    "review-order", "review-tests", "review-test-diff", "review-security",
+                    "review-endpoint-diff", "review-dependencies", "review-agent-report",
+                    "review-smells-match", "review-second-opinion", "review-final-quiz",
+                ],
+            },
         ],
     },
     robotics: {

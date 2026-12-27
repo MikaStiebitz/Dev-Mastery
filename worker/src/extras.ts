@@ -72,7 +72,7 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         "agentic",
         {
             id: "agentic",
-            courses: new Set(["beginner", "advanced", "pro", "toolbox"]),
+            courses: new Set(["beginner", "advanced", "pro", "toolbox", "review"]),
             shopItems: new Set<string>(),
             arcadeGames: new Set<string>(),
         },
