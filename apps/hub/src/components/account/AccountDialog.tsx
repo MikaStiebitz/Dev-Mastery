@@ -43,7 +43,7 @@ export function AccountDialogProvider({ children }: { children: ReactNode }) {
             {children}
             {account.enabled ? (
                 <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogContent className="max-w-md" aria-describedby={undefined} closeLabel={t("account.close")}>
+                    <DialogContent className="max-w-3xl" aria-describedby={undefined} closeLabel={t("account.close")}>
                         <DialogTitle className="font-display text-gm-ink pe-10 text-xl">
                             {t("account.title")}
                         </DialogTitle>

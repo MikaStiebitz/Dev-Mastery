@@ -1,12 +1,7 @@
 "use client";
 
 import { createAccountTranslator, describeAccountError, type ApiResult } from "@mastery/account";
-import {
-    AccountSecurity,
-    ForgotPassword,
-    ReturnNotice,
-    useProfile,
-} from "@mastery/account/AccountExtras";
+import { AccountSecurity, ForgotPassword, ReturnNotice, useProfile } from "@mastery/account/AccountExtras";
 import { ProviderSignIn } from "@mastery/account/ProviderSignIn";
 import { PasswordInput } from "@mastery/account/PasswordInput";
 import { IdCard, LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
@@ -85,7 +80,7 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
 
     if (!account.session) {
         return (
-            <div className={frame} id={embedded ? undefined : "account"}>
+            <div className={`@container ${frame}`} id={embedded ? undefined : "account"}>
                 {heading}
                 <p className={`text-gm-ink-soft text-sm leading-relaxed ${embedded ? "" : "mt-2"}`}>
                     {t("account.intro")}
@@ -93,96 +88,101 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                 <div className="mt-3">
                     <ReturnNotice />
                 </div>
-                <ProviderSignIn />
+                <div className="mt-4 grid items-start gap-x-8 @xl:auto-cols-fr @xl:grid-flow-col">
+                    <ProviderSignIn />
+                    <div className="min-w-0">
+                        <div role="group" aria-label={ta("tabsLabel")} className="gm-inset grid grid-cols-2 gap-1 p-1">
+                            {(["signIn", "register"] as const).map(option => (
+                                <button
+                                    key={option}
+                                    type="button"
+                                    aria-pressed={mode === option}
+                                    onClick={() => {
+                                        setMode(option);
+                                        setError(null);
+                                        setNotice(null);
+                                    }}
+                                    className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-[0.7rem] text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 ${
+                                        mode === option
+                                            ? "bg-gm-grape text-gm-ink"
+                                            : "text-gm-ink-dim hover:text-gm-ink"
+                                    }`}>
+                                    {ta(option === "signIn" ? "tabSignIn" : "tabRegister")}
+                                </button>
+                            ))}
+                        </div>
 
-                <div role="group" aria-label={ta("tabsLabel")} className="gm-inset mt-4 grid grid-cols-2 gap-1 p-1">
-                    {(["signIn", "register"] as const).map(option => (
-                        <button
-                            key={option}
-                            type="button"
-                            aria-pressed={mode === option}
-                            onClick={() => {
-                                setMode(option);
-                                setError(null);
-                                setNotice(null);
-                            }}
-                            className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-[0.7rem] text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 ${
-                                mode === option ? "bg-gm-grape text-gm-ink" : "text-gm-ink-dim hover:text-gm-ink"
-                            }`}>
-                            {ta(option === "signIn" ? "tabSignIn" : "tabRegister")}
-                        </button>
-                    ))}
-                </div>
-
-                <form className="mt-4 flex flex-col gap-3" onSubmit={submit}>
-                    <label className="flex flex-col gap-1.5" htmlFor={`${ids}-user`}>
-                        <span className={label}>{ta("username")}</span>
-                        <input
-                            id={`${ids}-user`}
-                            className={field}
-                            autoComplete="username"
-                            value={username}
-                            onChange={event => setUsername(event.target.value)}
-                            required
-                        />
-                        {mode === "register" ? (
-                            <span className="text-gm-ink-dim text-xs">{ta("usernameHint")}</span>
+                        <form className="mt-4 flex flex-col gap-3" onSubmit={submit}>
+                            <label className="flex flex-col gap-1.5" htmlFor={`${ids}-user`}>
+                                <span className={label}>{ta("username")}</span>
+                                <input
+                                    id={`${ids}-user`}
+                                    className={field}
+                                    autoComplete="username"
+                                    value={username}
+                                    onChange={event => setUsername(event.target.value)}
+                                    required
+                                />
+                                {mode === "register" ? (
+                                    <span className="text-gm-ink-dim text-xs">{ta("usernameHint")}</span>
+                                ) : null}
+                            </label>
+                            <label className="flex flex-col gap-1.5" htmlFor={`${ids}-password`}>
+                                <span className={label}>{ta("password")}</span>
+                                <PasswordInput
+                                    id={`${ids}-password`}
+                                    autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+                                    value={password}
+                                    onChange={event => setPassword(event.target.value)}
+                                    labels={passwordLabels}
+                                    required
+                                />
+                                {mode === "register" ? (
+                                    <span className="text-gm-ink-dim text-xs">{ta("passwordHint")}</span>
+                                ) : null}
+                            </label>
+                            {mode === "register" ? (
+                                <p className="text-gm-gold text-xs leading-relaxed">{ta("noRecoveryWarning")}</p>
+                            ) : (
+                                <p className="text-gm-ink-dim text-xs leading-relaxed">{t("account.sharedNote")}</p>
+                            )}
+                            {/* What just happened to the account that was signed in here: "Account deleted." */}
+                            {notice ? (
+                                <p role="status" className="text-gm-lime text-sm">
+                                    {notice}
+                                </p>
+                            ) : null}
+                            {error ? (
+                                <p role="alert" className="text-gm-coral text-sm">
+                                    {error}
+                                </p>
+                            ) : null}
+                            <button
+                                type="submit"
+                                disabled={busy}
+                                aria-busy={busy}
+                                className="btn-arcade btn-arcade-sm btn-arcade-lime self-start">
+                                {busy ? (
+                                    <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                                ) : (
+                                    <UserRound className="h-4 w-4" aria-hidden="true" />
+                                )}
+                                {ta(mode === "signIn" ? "signInAction" : "registerAction")}
+                            </button>
+                        </form>
+                        {mode === "signIn" ? (
+                            <div className="mt-3">
+                                <ForgotPassword />
+                            </div>
                         ) : null}
-                    </label>
-                    <label className="flex flex-col gap-1.5" htmlFor={`${ids}-password`}>
-                        <span className={label}>{ta("password")}</span>
-                        <PasswordInput
-                            id={`${ids}-password`}
-                            autoComplete={mode === "signIn" ? "current-password" : "new-password"}
-                            value={password}
-                            onChange={event => setPassword(event.target.value)}
-                            labels={passwordLabels}
-                            required
-                        />
-                        {mode === "register" ? (
-                            <span className="text-gm-ink-dim text-xs">{ta("passwordHint")}</span>
-                        ) : null}
-                    </label>
-                    {mode === "register" ? (
-                        <p className="text-gm-gold text-xs leading-relaxed">{ta("noRecoveryWarning")}</p>
-                    ) : (
-                        <p className="text-gm-ink-dim text-xs leading-relaxed">{t("account.sharedNote")}</p>
-                    )}
-                    {/* What just happened to the account that was signed in here: "Account deleted." */}
-                    {notice ? (
-                        <p role="status" className="text-gm-lime text-sm">
-                            {notice}
-                        </p>
-                    ) : null}
-                    {error ? (
-                        <p role="alert" className="text-gm-coral text-sm">
-                            {error}
-                        </p>
-                    ) : null}
-                    <button
-                        type="submit"
-                        disabled={busy}
-                        aria-busy={busy}
-                        className="btn-arcade btn-arcade-sm btn-arcade-lime self-start">
-                        {busy ? (
-                            <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-                        ) : (
-                            <UserRound className="h-4 w-4" aria-hidden="true" />
-                        )}
-                        {ta(mode === "signIn" ? "signInAction" : "registerAction")}
-                    </button>
-                </form>
-                {mode === "signIn" ? (
-                    <div className="mt-3">
-                        <ForgotPassword />
                     </div>
-                ) : null}
+                </div>
             </div>
         );
     }
 
     return (
-        <div className={frame} id={embedded ? undefined : "account"}>
+        <div className={`@container ${frame}`} id={embedded ? undefined : "account"}>
             {heading}
             <p className={`text-gm-ink flex items-center gap-2 text-sm font-semibold ${embedded ? "" : "mt-2"}`}>
                 <UserRound className="text-gm-lime h-4 w-4" aria-hidden="true" />
@@ -191,9 +191,12 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
             <p className="text-gm-ink-soft mt-2 text-sm leading-relaxed">{t("account.adoptNote")}</p>
             <p className="text-gm-ink-dim mt-2 text-xs leading-relaxed">{t("account.gitNote")}</p>
 
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 @xl:flex @xl:flex-wrap">
                 {/* A plain link: the dialog closes with the page it leaves. */}
-                <a href="/profile/" className="btn-arcade btn-arcade-sm btn-arcade-lime" title={t("profile.nav.help")}>
+                <a
+                    href="/profile/"
+                    className="btn-arcade btn-arcade-sm btn-arcade-lime col-span-2"
+                    title={t("profile.nav.help")}>
                     <IdCard className="h-4 w-4" aria-hidden="true" />
                     {t("profile.nav")}
                 </a>
@@ -227,75 +230,77 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                 </p>
             ) : null}
 
-            <div className="mt-5">
+            <div className="mt-5 space-y-3">
                 <ReturnNotice />
                 <AccountSecurity />
             </div>
 
-            <details className="gm-inset mt-4 p-3">
-                <summary className="text-gm-ink-soft cursor-pointer text-sm leading-9 font-semibold">
-                    {ta("changePassword")}
-                </summary>
-                <form
-                    className="mt-3 flex flex-col gap-2"
-                    onSubmit={event => {
-                        event.preventDefault();
-                        void run(() => account.changePassword(newPassword), ta("passwordChanged"));
-                    }}>
-                    <label className="flex flex-col gap-1.5" htmlFor={`${ids}-new`}>
-                        <span className={label}>{ta("newPassword")}</span>
-                        <PasswordInput
-                            id={`${ids}-new`}
-                            autoComplete="new-password"
-                            value={newPassword}
-                            onChange={event => setNewPassword(event.target.value)}
-                            labels={passwordLabels}
-                            required
-                        />
-                    </label>
-                    <p className="text-gm-ink-dim text-xs">{ta("passwordChangeHint")}</p>
-                    <button
-                        type="submit"
-                        disabled={busy}
-                        className="btn-arcade btn-arcade-sm btn-arcade-night self-start">
-                        {ta("save")}
-                    </button>
-                </form>
-            </details>
-
-            <details className="gm-inset mt-3 p-3">
-                <summary className="text-gm-coral cursor-pointer text-sm leading-9 font-semibold">
-                    {ta("deleteAccount")}
-                </summary>
-                <form
-                    className="mt-3 flex flex-col gap-2"
-                    onSubmit={event => {
-                        event.preventDefault();
-                        void run(() => account.deleteAccount(deletePassword), ta("deleted"));
-                    }}>
-                    <p className="text-gm-ink text-sm font-semibold">{ta("deleteWarningTitle")}</p>
-                    <p className="text-gm-ink-soft text-xs leading-relaxed">{ta("deleteWarningBody")}</p>
-                    {needsPassword ? (
-                        <label className="flex flex-col gap-1.5" htmlFor={`${ids}-delete`}>
-                            <span className={label}>{ta("deletePasswordLabel")}</span>
+            <div className="border-gm-line mt-5 grid items-start gap-3 border-t pt-5 @xl:grid-cols-2 @xl:gap-x-8">
+                <details className="gm-inset p-3">
+                    <summary className="text-gm-ink-soft cursor-pointer text-sm leading-9 font-semibold">
+                        {ta("changePassword")}
+                    </summary>
+                    <form
+                        className="mt-3 flex flex-col gap-2"
+                        onSubmit={event => {
+                            event.preventDefault();
+                            void run(() => account.changePassword(newPassword), ta("passwordChanged"));
+                        }}>
+                        <label className="flex flex-col gap-1.5" htmlFor={`${ids}-new`}>
+                            <span className={label}>{ta("newPassword")}</span>
                             <PasswordInput
-                                id={`${ids}-delete`}
-                                autoComplete="current-password"
-                                value={deletePassword}
-                                onChange={event => setDeletePassword(event.target.value)}
+                                id={`${ids}-new`}
+                                autoComplete="new-password"
+                                value={newPassword}
+                                onChange={event => setNewPassword(event.target.value)}
                                 labels={passwordLabels}
                                 required
                             />
                         </label>
-                    ) : null}
-                    <button
-                        type="submit"
-                        disabled={busy}
-                        className="btn-arcade btn-arcade-sm btn-arcade-coral self-start">
-                        {ta("deleteForever")}
-                    </button>
-                </form>
-            </details>
+                        <p className="text-gm-ink-dim text-xs">{ta("passwordChangeHint")}</p>
+                        <button
+                            type="submit"
+                            disabled={busy}
+                            className="btn-arcade btn-arcade-sm btn-arcade-night self-start">
+                            {ta("save")}
+                        </button>
+                    </form>
+                </details>
+
+                <details className="gm-inset p-3">
+                    <summary className="text-gm-coral cursor-pointer text-sm leading-9 font-semibold">
+                        {ta("deleteAccount")}
+                    </summary>
+                    <form
+                        className="mt-3 flex flex-col gap-2"
+                        onSubmit={event => {
+                            event.preventDefault();
+                            void run(() => account.deleteAccount(deletePassword), ta("deleted"));
+                        }}>
+                        <p className="text-gm-ink text-sm font-semibold">{ta("deleteWarningTitle")}</p>
+                        <p className="text-gm-ink-soft text-xs leading-relaxed">{ta("deleteWarningBody")}</p>
+                        {needsPassword ? (
+                            <label className="flex flex-col gap-1.5" htmlFor={`${ids}-delete`}>
+                                <span className={label}>{ta("deletePasswordLabel")}</span>
+                                <PasswordInput
+                                    id={`${ids}-delete`}
+                                    autoComplete="current-password"
+                                    value={deletePassword}
+                                    onChange={event => setDeletePassword(event.target.value)}
+                                    labels={passwordLabels}
+                                    required
+                                />
+                            </label>
+                        ) : null}
+                        <button
+                            type="submit"
+                            disabled={busy}
+                            className="btn-arcade btn-arcade-sm btn-arcade-coral self-start">
+                            {ta("deleteForever")}
+                        </button>
+                    </form>
+                </details>
+            </div>
         </div>
     );
 }

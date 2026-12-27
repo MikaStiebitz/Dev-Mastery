@@ -113,6 +113,9 @@ function ForgotPasswordBody() {
     );
 }
 
+/** Every part of the settings starts with the same line and the same space. */
+const SECTION = "border-gm-line space-y-3 border-t pt-5";
+
 /** Loads the account's profile (email, providers, password) for the signed-in view. */
 export function useProfile(): { profile: AccountProfile | null; reload: () => Promise<void> } {
     const account = useOptionalAccountServices();
@@ -178,14 +181,14 @@ function SignInProviders({
     };
 
     return (
-        <div className="space-y-2">
+        <div className={SECTION}>
             <p className="text-gm-ink text-sm font-semibold">{t("providersSection")}</p>
-            <ul className="space-y-2">
+            <ul className="gm-inset divide-gm-line divide-y">
                 {shown.map(provider => {
                     const on = linked.includes(provider) || justLinked === provider;
                     const name = OAUTH_PROVIDER_NAMES[provider];
                     return (
-                        <li key={provider} className="gm-inset flex min-h-13 items-center gap-3 px-3 py-2">
+                        <li key={provider} className="flex min-h-15 items-center gap-3 px-3 py-2">
                             <ProviderMark provider={provider} className="text-gm-ink" />
                             <span className="min-w-0 flex-1">
                                 <span className="text-gm-ink block text-sm font-semibold">{name}</span>
@@ -196,7 +199,9 @@ function SignInProviders({
                             {!on && (
                                 <Button
                                     type="button"
+                                    size="sm"
                                     variant="outline"
+                                    className="min-w-28 shrink-0"
                                     disabled={busy}
                                     aria-label={t("providerLinkLabel", { provider: name })}
                                     onClick={() => void change(() => signInWith(provider, { link: true }))}>
@@ -206,7 +211,9 @@ function SignInProviders({
                             {on && removable && (
                                 <Button
                                     type="button"
+                                    size="sm"
                                     variant="ghost"
+                                    className="min-w-28 shrink-0"
                                     disabled={busy}
                                     aria-label={t("providerUnlinkLabel", { provider: name })}
                                     onClick={async () => {
@@ -267,107 +274,122 @@ function AccountSecurityBody() {
     const emailChanged = (email.trim().toLowerCase() || null) !== profile.email;
 
     return (
-        <div className="space-y-6">
-            <div aria-live="polite">{notice && <Notice tone={notice.tone}>{notice.text}</Notice>}</div>
-
-            <form className="space-y-2" noValidate onSubmit={saveEmail} aria-labelledby={`${ids}-email-title`}>
-                <p
-                    id={`${ids}-email-title`}
-                    className="text-gm-ink flex flex-wrap items-center gap-2 text-sm font-semibold">
-                    <Mail className="h-4 w-4" aria-hidden="true" />
-                    {t("emailSection")}
-                    {profile.emailVerified && (
-                        <span className="text-gm-lime inline-flex items-center gap-1 text-xs font-medium">
-                            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t("emailVerified")}
-                        </span>
-                    )}
-                </p>
-                <Label htmlFor={`${ids}-email`} className="sr-only">
-                    {t("emailSection")}
-                </Label>
-                <Input
-                    id={`${ids}-email`}
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={event => setEmail(event.target.value)}
-                />
-                {emailChanged && profile.hasPassword && (
-                    <>
-                        <Label htmlFor={`${ids}-email-password`}>{t("currentPassword")}</Label>
-                        <PasswordInput
-                            id={`${ids}-email-password`}
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={event => setPassword(event.target.value)}
-                            labels={labels}
-                        />
-                    </>
+        <div className="@container">
+            <div aria-live="polite">
+                {notice && (
+                    <div className="pb-4">
+                        <Notice tone={notice.tone}>{notice.text}</Notice>
+                    </div>
                 )}
-                <p className="text-gm-ink-dim text-xs leading-relaxed">
-                    {profile.email && !profile.emailVerified ? t("emailUnverified") : t("emailHint")}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                    {emailChanged && (
-                        <Button type="submit" disabled={busy || (profile.hasPassword && password.length === 0)}>
-                            {email.trim() === "" ? t("emailRemove") : t("emailSave")}
-                        </Button>
-                    )}
-                    {!emailChanged && profile.email && !profile.emailVerified && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={async () => {
-                                setBusy(true);
-                                const result = await authed(token => billing.resendVerification(token));
-                                setBusy(false);
-                                if (!result.ok) return fail(result.code);
-                                setNotice({ tone: "ok", text: t("emailSent", { email: profile.email ?? "" }) });
-                            }}>
-                            {t("emailResend")}
-                        </Button>
-                    )}
+            </div>
+
+            {/* One column in a narrow dialog, two once it is wide: signing in on the left, Pro on the right. */}
+            <div className="grid items-start gap-x-8 gap-y-5 @xl:grid-cols-2">
+                <div className="min-w-0 space-y-5">
+                    <form className={SECTION} noValidate onSubmit={saveEmail} aria-labelledby={`${ids}-email-title`}>
+                        <p
+                            id={`${ids}-email-title`}
+                            className="text-gm-ink flex flex-wrap items-center gap-2 text-sm font-semibold">
+                            <Mail className="h-4 w-4" aria-hidden="true" />
+                            {t("emailSection")}
+                            {profile.emailVerified && (
+                                <span className="text-gm-lime inline-flex items-center gap-1 text-xs font-medium">
+                                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {t("emailVerified")}
+                                </span>
+                            )}
+                        </p>
+                        <Label htmlFor={`${ids}-email`} className="sr-only">
+                            {t("emailSection")}
+                        </Label>
+                        <Input
+                            id={`${ids}-email`}
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={event => setEmail(event.target.value)}
+                        />
+                        {emailChanged && profile.hasPassword && (
+                            <>
+                                <Label htmlFor={`${ids}-email-password`}>{t("currentPassword")}</Label>
+                                <PasswordInput
+                                    id={`${ids}-email-password`}
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={event => setPassword(event.target.value)}
+                                    labels={labels}
+                                />
+                            </>
+                        )}
+                        <p className="text-gm-ink-dim text-xs leading-relaxed">
+                            {profile.email && !profile.emailVerified ? t("emailUnverified") : t("emailHint")}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {emailChanged && (
+                                <Button type="submit" disabled={busy || (profile.hasPassword && password.length === 0)}>
+                                    {email.trim() === "" ? t("emailRemove") : t("emailSave")}
+                                </Button>
+                            )}
+                            {!emailChanged && profile.email && !profile.emailVerified && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={async () => {
+                                        setBusy(true);
+                                        const result = await authed(token => billing.resendVerification(token));
+                                        setBusy(false);
+                                        if (!result.ok) return fail(result.code);
+                                        setNotice({ tone: "ok", text: t("emailSent", { email: profile.email ?? "" }) });
+                                    }}>
+                                    {t("emailResend")}
+                                </Button>
+                            )}
+                        </div>
+                    </form>
+
+                    <SignInProviders profile={profile} reload={reload} onError={fail} />
                 </div>
-            </form>
 
-            <SignInProviders profile={profile} reload={reload} onError={fail} />
+                <div className="min-w-0 space-y-5">
+                    <div className="border-gm-line border-t pt-5 empty:hidden">
+                        <ProSection />
+                    </div>
 
-            <ProSection />
-
-            <div className="space-y-2">
-                <p className="text-gm-ink text-sm font-semibold">{t("purchasesSection")}</p>
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={async () => {
-                            setBusy(true);
-                            const restored = await restore();
-                            setBusy(false);
-                            if (restored === null) return fail("network_error");
-                            setNotice({
-                                tone: "ok",
-                                text: restored > 0 ? t("restored", { count: restored }) : t("nothingToRestore"),
-                            });
-                        }}>
-                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        {t("restorePurchases")}
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={busy}
-                        onClick={async () => {
-                            const result = await authed(token => billing.portal(token, currentReturnTo()));
-                            if (!result.ok) return fail(result.code);
-                            window.location.assign(result.url);
-                        }}>
-                        <Receipt className="h-4 w-4" aria-hidden="true" />
-                        {t("manageBilling")}
-                    </Button>
+                    <div className={SECTION}>
+                        <p className="text-gm-ink text-sm font-semibold">{t("purchasesSection")}</p>
+                        <div className="grid gap-3">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={async () => {
+                                    setBusy(true);
+                                    const restored = await restore();
+                                    setBusy(false);
+                                    if (restored === null) return fail("network_error");
+                                    setNotice({
+                                        tone: "ok",
+                                        text: restored > 0 ? t("restored", { count: restored }) : t("nothingToRestore"),
+                                    });
+                                }}>
+                                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                                {t("restorePurchases")}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={async () => {
+                                    const result = await authed(token => billing.portal(token, currentReturnTo()));
+                                    if (!result.ok) return fail(result.code);
+                                    window.location.assign(result.url);
+                                }}>
+                                <Receipt className="h-4 w-4" aria-hidden="true" />
+                                {t("manageBilling")}
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
