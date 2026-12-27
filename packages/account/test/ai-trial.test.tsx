@@ -26,8 +26,7 @@ function fakeWorker(trial: { limit: number; remaining: number }) {
             });
         if (path === "/v1/ai/chat")
             return new Response('data: {"d":"Look at the last line."}\n\ndata: {"done":true,"remaining":0}\n\n');
-        if (path === "/v1/billing/catalog")
-            return reply({ enabled: true, currency: "eur", pro: { amount: 500, regularAmount: 1500 } });
+        if (path === "/v1/billing/catalog") return reply({ enabled: true, currency: "eur", pro: { amount: 500 } });
         return reply({ entitlements: [] });
     }) as typeof globalThis.fetch;
     return { fetch, paths };

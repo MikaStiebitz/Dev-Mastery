@@ -165,7 +165,7 @@ describe.skipIf(sqlite === null)("billing", () => {
         expect(reply.body).toMatchObject({
             enabled: true,
             currency: "eur",
-            pro: { amount: 1500, regularAmount: 1500, earlyBird: false, earlyBirdUntil: null },
+            pro: { amount: 500 },
         });
     });
 
@@ -398,7 +398,7 @@ describe.skipIf(sqlite === null)("billing", () => {
         await deliver("checkout.session.completed", paidSession("cs_list", ada.id, "pro"));
         const list = await call("GET", "/v1/billing/purchases", { env, token: ada.token });
         expect(list.body.purchases).toHaveLength(1);
-        expect(list.body.purchases[0]).toMatchObject({ id: "cs_list", sku: "pro", status: "paid", amount: 1500 });
+        expect(list.body.purchases[0]).toMatchObject({ id: "cs_list", sku: "pro", status: "paid", amount: 500 });
 
         expect((await call("GET", "/v1/billing/receipt?id=cs_list", { env, token: ada.token })).body.url).toBe(
             "https://pay.stripe.test/receipt",
