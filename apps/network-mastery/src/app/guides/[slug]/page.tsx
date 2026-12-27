@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { networkApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { PageTitle } from "~/contexts/LanguageContext";
 import { findLevelContent, levelPath } from "~/content";
@@ -47,6 +48,7 @@ export default async function GuidePage({ params }: Props) {
                 guidesHref={GUIDES_PATH}
                 guideHref={guidePath}
                 play={{
+                    pro: networkApp.isProLevel(guide.levelId),
                     href: levelPath(guide.levelId),
                     title: level?.title.en ?? "The exercise",
                     goal: level ? plainGuideText(level.summary.en) : "",

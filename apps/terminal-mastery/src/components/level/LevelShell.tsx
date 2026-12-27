@@ -1,6 +1,7 @@
 "use client";
 
 import { newlyEarned } from "@mastery/app/achievements";
+import { GuideLevelLink } from "@mastery/app/GuideLevelLink";
 import { starsFor } from "@mastery/app/progress";
 import { ArrowRight, BookOpen, Lock, PartyPopper, Trophy } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +13,8 @@ import { RichText } from "~/components/RichText";
 import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
 import type { Level } from "~/content";
+import { guideForLevel } from "~/content/guides";
+import { guidePath } from "~/lib/guides";
 import { afterLevel } from "~/lib/levelPaths";
 import { progressStore, useHydrated } from "~/lib/progress";
 import { isLevelUnlocked } from "@mastery/app/progress";
@@ -50,7 +53,9 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
     const progress = useProgress();
     const hydrated = useHydrated();
     const entry = terminalApp.findLevel(level.id);
-    const locked = hydrated && !isLevelUnlocked(terminalApp, progress, level.id);
+    const guide = guideForLevel(level.id);
+    // A level that a guide ends in is always open: its reader comes from a search result with nothing solved.
+    const locked = hydrated && !guide && !isLevelUnlocked(terminalApp, progress, level.id);
     const next = afterLevel(level.id);
     const total = entry ? terminalApp.courseLevels(entry.course).length : 0;
     const nextLink = useRef<HTMLAnchorElement>(null);
@@ -93,7 +98,10 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
                         </span>
                     ) : null}
                 </header>
-                <h1 className="font-display text-gm-ink mb-5 text-2xl sm:text-3xl">{pick(level.title)}</h1>
+                <div className="mb-5">
+                    <h1 className="font-display text-gm-ink text-2xl sm:text-3xl">{pick(level.title)}</h1>
+                    {guide && <GuideLevelLink guide={guide} href={guidePath(guide.slug)} Link={Link} />}
+                </div>
 
                 {completion ? (
                     <div role="status" className="border-gm-lime-edge bg-gm-lime text-gm-void mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-2 px-4 py-3">

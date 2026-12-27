@@ -48,7 +48,8 @@ export function LevelPage({ id }: { id: string }) {
     const { level, course } = entry;
     const guide = guideForLevel(level.id);
     const record = progress.levels[id];
-    const unlocked = hydrated && isLevelUnlocked(roboticsApp, progress, id);
+    // A level that a guide ends in is always open: its reader comes from a search result with nothing solved.
+    const unlocked = hydrated && (Boolean(guide) || isLevelUnlocked(roboticsApp, progress, id));
     const Icon = KIND_ICONS[kindKey(level)];
 
     const finish = (stars: 1 | 2 | 3) => {

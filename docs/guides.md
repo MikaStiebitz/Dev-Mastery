@@ -33,5 +33,6 @@ Pick a query that already shows impressions, and a level that teaches it.
 
 ## Where they exist
 
-Frontend (8), Rust (1), Network (4), Math (3), Robotics (2). Math Mastery already has `content/guide` (the explanations that belong to
+Frontend (13), Rust (1), Network (4), Math (3), Robotics (2), Terminal (2), Python (2). A level that a guide ends in is
+always open, even if the level before it is not solved: the reader comes from a search result. Math Mastery already has `content/guide` (the explanations that belong to
 each level), so its search guides live in `content/guides`: do not mix them up.

@@ -1,7 +1,7 @@
 "use client";
 
 import { hubHref } from "@mastery/app/registry";
-import { FlaskConical, Github, Home, ShieldCheck, Trophy, Gamepad2, GraduationCap } from "lucide-react";
+import { BookOpen, FlaskConical, Github, Home, ShieldCheck, Trophy, Gamepad2, GraduationCap } from "lucide-react";
 import { LegalLinks } from "@mastery/app/LegalLinks";
 import Link from "next/link";
 
@@ -47,6 +47,12 @@ export function Footer() {
                             <Link href="/playground/" className={linkClass}>
                                 <FlaskConical className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                                 {t("nav.playground")}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link href="/guides/" lang="en" className={linkClass}>
+                                <BookOpen className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                Guides
                             </Link>
                         </li>
                         <li>

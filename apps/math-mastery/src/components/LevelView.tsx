@@ -136,7 +136,8 @@ export function LevelView({ levelId }: { levelId: string }) {
     const { level, course } = entry;
     const guide = guideForLevel(level.id);
     const section = findSection(level.id);
-    const locked = hydrated && !override && !isLevelUnlocked(mathApp, progress, levelId);
+    // A level that a guide ends in is always open: its reader comes from a search result with nothing solved.
+    const locked = hydrated && !override && !guide && !isLevelUnlocked(mathApp, progress, levelId);
     const done = progress.levels[levelId];
     const next = mathApp.levels[mathApp.levels.findIndex(candidate => candidate.level.id === levelId) + 1];
     const calculator = calculatorAllowed(course, level);

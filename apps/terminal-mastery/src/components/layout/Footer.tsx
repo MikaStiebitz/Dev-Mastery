@@ -2,7 +2,7 @@
 
 import { HubLink } from "@mastery/app/HubLink";
 import { LegalLinks } from "@mastery/app/LegalLinks";
-import { Github, ShieldCheck } from "lucide-react";
+import { BookOpen, Github, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -41,6 +41,12 @@ export function Footer() {
                         <li>
                             <Link href="/cheatsheet/" className={linkClass}>
                                 {t("nav.cheatsheet")}
+                            </Link>
+                        </li>
+                        <li>
+                            <Link href="/guides/" lang="en" className={linkClass}>
+                                <BookOpen className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
+                                Guides
                             </Link>
                         </li>
                         <li>
