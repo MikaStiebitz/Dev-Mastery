@@ -159,7 +159,7 @@ function ProviderSignInBody() {
     };
 
     return (
-        <div className="mt-4 space-y-3">
+        <div className="my-4 space-y-3">
             <MergeGraph providers={providers} caption={t("signInArtCaption")} />
             <div role="group" aria-label={t("providersLabel")} className="space-y-2.5 pb-1">
                 {providers.map(provider => (
