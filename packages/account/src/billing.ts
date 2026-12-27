@@ -2,12 +2,25 @@ import { normalizeBaseUrl, type ApiResult, type AuthSuccess, type Empty, type Ro
 import { sanitizeEntitlements, type Entitlement } from "./entitlements";
 
 /**
- * The account routes every app shares and Git Mastery can use too: email, password reset, Google
- * sign-in, and buying. Unlike `createAccountClient` this is not bound to an app id, because none of
+ * The account routes every app shares and Git Mastery can use too: email, password reset, sign-in
+ * with Google, GitHub or Apple, and buying. Unlike `createAccountClient` this is not bound to an app id, because none of
  * these routes is per app.
  *
  * Like the rest of the package nothing throws: every call returns a result object.
  */
+
+export type OAuthProvider = "google" | "github" | "apple";
+/** In the order the buttons are shown. */
+export const OAUTH_PROVIDERS: readonly OAuthProvider[] = ["google", "apple", "github"];
+export const OAUTH_PROVIDER_NAMES: Readonly<Record<OAuthProvider, string>> = {
+    google: "Google",
+    github: "GitHub",
+    apple: "Apple",
+};
+
+export function isOAuthProvider(value: unknown): value is OAuthProvider {
+    return OAUTH_PROVIDERS.includes(value as OAuthProvider);
+}
 
 export interface AccountProfile {
     username: string;
@@ -16,6 +29,8 @@ export interface AccountProfile {
     emailVerified: boolean;
     hasPassword: boolean;
     google: boolean;
+    /** Every provider the account can sign in with. Older Workers leave it out. */
+    providers?: OAuthProvider[];
     entitlements: Entitlement[];
 }
 
@@ -49,10 +64,22 @@ export interface BillingClient {
     ): Promise<ApiResult<{ email: string | null; emailVerified: boolean; sent: boolean }>>;
     resendVerification(token: string): Promise<ApiResult<{ emailVerified: boolean; sent: boolean }>>;
     requestPasswordReset(email: string): Promise<ApiResult<Empty>>;
-    /** Where to send the browser for Google. `link` with a session adds Google to that account. */
-    startGoogle(returnTo: string, options?: { link?: boolean; token?: string }): Promise<ApiResult<{ url: string }>>;
-    exchangeGoogleCode(code: string): Promise<ApiResult<AuthSuccess>>;
-    unlinkGoogle(token: string): Promise<ApiResult<Empty>>;
+    /** The providers the Worker has set up, so no button leads nowhere. */
+    providers(): Promise<ApiResult<{ providers: OAuthProvider[] }>>;
+    /**
+     * Where to send the browser for a provider. `bind` is this browser's secret (`oauthBind`); `link`
+     * with a session adds the provider to that account instead of signing in.
+     */
+    startOAuth(
+        provider: OAuthProvider,
+        returnTo: string,
+        options: { bind: string; link?: boolean; token?: string },
+    ): Promise<ApiResult<{ url: string }>>;
+    /** Trade the one-time code of a sign-in for a session. */
+    exchangeOAuthCode(code: string, bind: string): Promise<ApiResult<AuthSuccess>>;
+    /** Finish linking with the one-time code the Worker sent back. */
+    linkOAuthCode(code: string, bind: string): Promise<ApiResult<{ linked: OAuthProvider }>>;
+    unlinkProvider(token: string, provider: OAuthProvider): Promise<ApiResult<Empty>>;
     entitlements(token: string): Promise<ApiResult<{ entitlements: Entitlement[] }>>;
     /** Open Stripe Checkout for a product (only "pro" exists) and return its address. */
     checkout(token: string, sku: string, returnTo: string): Promise<ApiResult<{ url: string }>>;
@@ -122,16 +149,24 @@ export function createBillingClient(options: {
         resendVerification: token => call("/v1/account/email/resend", { method: "POST", token }),
         requestPasswordReset: email =>
             call<Empty>("/v1/auth/password-reset/request", { method: "POST", body: { email } }),
-        startGoogle: (returnTo, start = {}) =>
-            call("/v1/auth/google/start", {
+        async providers() {
+            const result = await call<{ providers?: unknown }>("/v1/auth/providers");
+            if (!result.ok) return result;
+            const providers = Array.isArray(result.providers) ? result.providers.filter(isOAuthProvider) : [];
+            return { ok: true, providers };
+        },
+        startOAuth: (provider, returnTo, start) =>
+            call(`/v1/auth/${provider}/start`, {
                 method: "POST",
                 token: start.token,
-                body: { returnTo, ...(start.link ? { link: true } : {}) },
+                body: { returnTo, bind: start.bind, ...(start.link ? { link: true } : {}) },
             }),
-        async exchangeGoogleCode(code) {
-            const result = await call<Record<string, unknown>>("/v1/auth/google/exchange", {
+        linkOAuthCode: (code, bind) =>
+            call("/v1/auth/oauth/exchange", { method: "POST", body: { code, bind, link: true } }),
+        async exchangeOAuthCode(code, bind) {
+            const result = await call<Record<string, unknown>>("/v1/auth/oauth/exchange", {
                 method: "POST",
-                body: { code },
+                body: { code, bind },
             });
             if (!result.ok) return result;
             const { token, expiresAt, username, role } = result;
@@ -146,7 +181,8 @@ export function createBillingClient(options: {
                 role: role === "teacher" ? "teacher" : "student",
             };
         },
-        unlinkGoogle: token => call<Empty>("/v1/account/google/unlink", { method: "POST", token }),
+        unlinkProvider: (token, provider) =>
+            call<Empty>(`/v1/account/${provider}/unlink`, { method: "POST", token }),
         entitlements: async token =>
             withEntitlements(await call<{ entitlements: Entitlement[] }>("/v1/billing/entitlements", { token })),
         checkout: (token, sku, returnTo) =>
@@ -167,7 +203,8 @@ export function createBillingClient(options: {
 /** What the Worker put in the fragment when it sent the browser back. */
 export type ReturnSignal =
     | { kind: "login"; code: string }
-    | { kind: "linked" }
+    | { kind: "link"; code: string }
+    | { kind: "linked"; provider: OAuthProvider }
     | { kind: "auth-error"; code: string }
     | { kind: "purchase"; outcome: "done" | "cancelled" }
     | null;
@@ -176,7 +213,8 @@ export function readReturnSignal(hash: string): ReturnSignal {
     const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
     const login = params.get("mastery-login");
     if (login && /^[A-Za-z0-9_-]{16,128}$/.test(login)) return { kind: "login", code: login };
-    if (params.get("mastery-auth") === "linked") return { kind: "linked" };
+    const link = params.get("mastery-link");
+    if (link && /^[A-Za-z0-9_-]{16,128}$/.test(link)) return { kind: "link", code: link };
     const error = params.get("mastery-auth-error");
     if (error && /^[a-z_]{1,40}$/.test(error)) return { kind: "auth-error", code: error };
     const purchase = params.get("mastery-purchase");
@@ -201,7 +239,34 @@ export function takeReturnSignal(): ReturnSignal {
     return signal;
 }
 
-/** This page's address without its fragment: where Google and Checkout send the browser back. */
+const BIND_KEY = "dev-mastery-oauth-bind";
+let memoryBind: string | null = null;
+
+/**
+ * This browser's sign-in secret. The Worker hands a session (or a link) only to whoever can send the
+ * same value it was given at the start, so a sign-in link someone else made and sent over is worth
+ * nothing here. Kept in localStorage because the way back from a provider is a fresh page load.
+ */
+export function oauthBind(): string {
+    try {
+        const stored = window.localStorage.getItem(BIND_KEY);
+        if (stored && /^[A-Za-z0-9_-]{32,128}$/.test(stored)) return stored;
+    } catch {
+        // No storage: the value below lasts as long as the page, which is not long enough to sign in.
+    }
+    if (!memoryBind) {
+        const bytes = globalThis.crypto.getRandomValues(new Uint8Array(32));
+        memoryBind = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    }
+    try {
+        window.localStorage.setItem(BIND_KEY, memoryBind);
+    } catch {
+        // As above.
+    }
+    return memoryBind;
+}
+
+/** This page's address without its fragment: where the providers and Checkout send the browser back. */
 export function currentReturnTo(): string {
     if (typeof window === "undefined") return "";
     return window.location.origin + window.location.pathname + window.location.search;

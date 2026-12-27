@@ -35,6 +35,7 @@ export const MIGRATIONS = [
     "0014_feed.sql",
     "0016_supporter_wall.sql",
     "0017_profiles.sql",
+    "0018_oauth_identities.sql",
 ];
 
 export async function openDatabase(): Promise<SqliteDb | null> {

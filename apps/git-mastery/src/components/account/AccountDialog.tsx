@@ -15,13 +15,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import {
-    AccountSecurity,
-    ForgotPassword,
-    GoogleSignIn,
-    ReturnNotice,
-    useProfile,
-} from "@mastery/account/AccountExtras";
+import { AccountSecurity, ForgotPassword, ReturnNotice, useProfile } from "@mastery/account/AccountExtras";
+import { ProviderSignIn } from "@mastery/account/ProviderSignIn";
 import {
     AlertTriangle,
     ArrowLeftRight,
@@ -483,14 +478,14 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="@container mt-3 space-y-6">
             <div className="gm-inset space-y-2 p-4">
                 <p className="text-gm-ink flex items-center gap-2 font-semibold">
                     <UserRound className="text-gm-grape-hi h-4 w-4" aria-hidden="true" />
                     {auth.username}
                 </p>
                 <StatusLine />
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="grid gap-2 pt-1 @md:flex @md:flex-wrap">
                     <Button size="sm" variant="outline" onClick={() => void auth.syncNow()} disabled={busy}>
                         <RefreshCw className="h-4 w-4" aria-hidden="true" />
                         {t("account.syncNow")}
@@ -518,60 +513,62 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
 
             <RoleSetting onClose={onClose} />
 
-            <div className="border-gm-line space-y-3 border-t pt-5">
+            <div className="space-y-3">
                 <ReturnNotice />
                 <AccountSecurity />
             </div>
 
-            <form
-                className="space-y-3"
-                onSubmit={async event => {
-                    event.preventDefault();
-                    const ok = await run(() => auth.changeUsername(newUsername), "account.usernameChanged");
-                    if (ok) setNewUsername("");
-                }}>
-                <Label htmlFor="new-username">{t("account.changeUsername")}</Label>
-                <div className="flex gap-2">
-                    <Input
-                        id="new-username"
-                        value={newUsername}
-                        onChange={event => setNewUsername(event.target.value)}
-                        placeholder={auth.username ?? ""}
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        maxLength={20}
-                        required
-                    />
-                    <Button type="submit" variant="outline" disabled={busy}>
-                        {t("account.save")}
-                    </Button>
-                </div>
-            </form>
+            <div className="border-gm-line grid items-start gap-5 border-t pt-5 @xl:grid-cols-2 @xl:gap-x-8">
+                <form
+                    className="space-y-3"
+                    onSubmit={async event => {
+                        event.preventDefault();
+                        const ok = await run(() => auth.changeUsername(newUsername), "account.usernameChanged");
+                        if (ok) setNewUsername("");
+                    }}>
+                    <Label htmlFor="new-username">{t("account.changeUsername")}</Label>
+                    <div className="flex gap-2">
+                        <Input
+                            id="new-username"
+                            value={newUsername}
+                            onChange={event => setNewUsername(event.target.value)}
+                            placeholder={auth.username ?? ""}
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            maxLength={20}
+                            required
+                        />
+                        <Button type="submit" variant="outline" disabled={busy}>
+                            {t("account.save")}
+                        </Button>
+                    </div>
+                </form>
 
-            <form
-                className="space-y-3"
-                onSubmit={async event => {
-                    event.preventDefault();
-                    const ok = await run(() => auth.changePassword(newPassword), "account.passwordChanged");
-                    if (ok) setNewPassword("");
-                }}>
-                <Label htmlFor="new-password">{t("account.changePassword")}</Label>
-                <div className="flex gap-2">
-                    <PasswordInput
-                        id="new-password"
-                        value={newPassword}
-                        onChange={event => setNewPassword(event.target.value)}
-                        placeholder={t("account.newPassword")}
-                        autoComplete="new-password"
-                        minLength={8}
-                        required
-                    />
-                    <Button type="submit" variant="outline" disabled={busy}>
-                        {t("account.save")}
-                    </Button>
-                </div>
-                <p className="text-gm-ink-dim text-xs">{t("account.passwordChangeHint")}</p>
-            </form>
+                <form
+                    className="space-y-3"
+                    onSubmit={async event => {
+                        event.preventDefault();
+                        const ok = await run(() => auth.changePassword(newPassword), "account.passwordChanged");
+                        if (ok) setNewPassword("");
+                    }}>
+                    <Label htmlFor="new-password">{t("account.changePassword")}</Label>
+                    <div className="flex gap-2">
+                        <PasswordInput
+                            id="new-password"
+                            value={newPassword}
+                            onChange={event => setNewPassword(event.target.value)}
+                            placeholder={t("account.newPassword")}
+                            autoComplete="new-password"
+                            minLength={8}
+                            required
+                        />
+                        <Button type="submit" variant="outline" disabled={busy}>
+                            {t("account.save")}
+                        </Button>
+                    </div>
+                    <p className="text-gm-ink-dim text-xs">{t("account.passwordChangeHint")}</p>
+                </form>
+            </div>
 
             <div className="border-gm-line space-y-3 border-t pt-5">
                 <Label className="text-gm-coral">{t("account.dangerZone")}</Label>
@@ -663,28 +660,33 @@ function AccountDialogBody({ onClose, request }: { onClose: () => void; request:
             {/* Keyed by the request, so opening the dialog again for a different purpose (the
                 classroom's "create a teacher account") starts on that tab, not the last one. */}
             <ReturnNotice />
-            <GoogleSignIn />
+            <div className="@container">
+                <div className="mt-4 grid items-start gap-x-8 @xl:auto-cols-fr @xl:grid-flow-col">
+                    <ProviderSignIn />
+                    <div className="min-w-0">
+                        <Tabs key={request.id} defaultValue={request.tab}>
+                            <TabsList className="w-full">
+                                <TabsTrigger value="signIn" className="flex-1">
+                                    {t("account.tab.signIn")}
+                                </TabsTrigger>
+                                <TabsTrigger value="register" className="flex-1">
+                                    {t("account.tab.register")}
+                                </TabsTrigger>
+                            </TabsList>
 
-            <Tabs key={request.id} defaultValue={request.tab}>
-                <TabsList className="w-full">
-                    <TabsTrigger value="signIn" className="flex-1">
-                        {t("account.tab.signIn")}
-                    </TabsTrigger>
-                    <TabsTrigger value="register" className="flex-1">
-                        {t("account.tab.register")}
-                    </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="signIn" className="pt-4">
-                    <SignInForm mode="signIn" onDone={onClose} />
-                    <div className="pt-3">
-                        <ForgotPassword />
+                            <TabsContent value="signIn" className="pt-4">
+                                <SignInForm mode="signIn" onDone={onClose} />
+                                <div className="pt-3">
+                                    <ForgotPassword />
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="register" className="pt-4">
+                                <SignInForm mode="register" onDone={onClose} initialRole={request.role} />
+                            </TabsContent>
+                        </Tabs>
                     </div>
-                </TabsContent>
-                <TabsContent value="register" className="pt-4">
-                    <SignInForm mode="register" onDone={onClose} initialRole={request.role} />
-                </TabsContent>
-            </Tabs>
+                </div>
+            </div>
 
             <DialogFooter>
                 <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
@@ -759,7 +761,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             {enabled && (
                 <>
                     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                        <DialogContent className="sm:max-w-md">
+                        <DialogContent className="sm:max-w-3xl">
                             <AccountDialogBody onClose={() => setIsOpen(false)} request={request} />
                         </DialogContent>
                     </Dialog>

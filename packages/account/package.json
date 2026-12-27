@@ -26,6 +26,7 @@
         "./entitlements": "./src/entitlements.ts",
         "./useEntitlements": "./src/useEntitlements.ts",
         "./AccountExtras": "./src/ui/AccountExtras.tsx",
+        "./ProviderSignIn": "./src/ui/ProviderSignIn.tsx",
         "./Pro": "./src/ui/Pro.tsx",
         "./ProSupport": "./src/ui/ProSupport.tsx",
         "./shopOpen": "./src/shopOpen.ts",

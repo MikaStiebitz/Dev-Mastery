@@ -95,7 +95,8 @@ describe("signing in", () => {
         expect(within(dialog()).getByText("Enter your password.")).toBeInTheDocument();
         expect(within(dialog()).getByLabelText("Username")).toHaveAttribute("aria-invalid", "true");
         expect(within(dialog()).getByLabelText("Username")).toHaveFocus();
-        expect(server.log).toEqual([]);
+        // Only the list of sign-in providers was asked for, when the dialog opened.
+        expect(server.log).toEqual(["GET /v1/auth/providers"]);
     });
 
     it("shows the server's answer for a wrong password", async () => {

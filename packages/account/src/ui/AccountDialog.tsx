@@ -38,7 +38,8 @@ import { useAccount } from "../AuthProvider";
 import type { ApiResult, Role } from "../client";
 import { passwordProblem, usernameProblem, USERNAME_MAX_LENGTH } from "../rules";
 import { describeAccountError, type AccountTranslate } from "../strings";
-import { AccountSecurity, ForgotPassword, GoogleSignIn, ReturnNotice } from "./AccountExtras";
+import { AccountSecurity, ForgotPassword, ReturnNotice } from "./AccountExtras";
+import { ProviderSignIn } from "./ProviderSignIn";
 import { PasswordInput } from "./PasswordInput";
 
 /**
@@ -438,7 +439,7 @@ function SignedOut({ initialMode, onDone }: { initialMode: Mode; onDone: () => v
     };
 
     return (
-        <div className="mt-5">
+        <div className="@container mt-5">
             <div role="tablist" aria-label={t("tabsLabel")} className="gm-inset flex w-full gap-1 p-1.5">
                 {modes.map(option => {
                     const selected = option === mode;
@@ -469,21 +470,25 @@ function SignedOut({ initialMode, onDone }: { initialMode: Mode; onDone: () => v
             <div className="mt-3">
                 <ReturnNotice />
             </div>
-            {/* Google signs in an existing account and makes a new one alike, so it sits above both. */}
-            <GoogleSignIn />
-            {/* Keyed so switching starts the other form fresh rather than carrying half an entry over. */}
-            <AuthForm
-                key={mode}
-                mode={mode}
-                onDone={onDone}
-                panelId={`${ids}-panel-${mode}`}
-                tabId={`${ids}-tab-${mode}`}
-            />
-            {mode === "signIn" && (
-                <div className="mt-4">
-                    <ForgotPassword />
+            <div className="mt-4 grid items-start gap-x-8 @xl:auto-cols-fr @xl:grid-flow-col">
+                {/* A provider signs in an existing account and makes a new one alike, so it sits above both. */}
+                <ProviderSignIn />
+                <div className="min-w-0">
+                    {/* Keyed so switching starts the other form fresh rather than carrying half an entry over. */}
+                    <AuthForm
+                        key={mode}
+                        mode={mode}
+                        onDone={onDone}
+                        panelId={`${ids}-panel-${mode}`}
+                        tabId={`${ids}-tab-${mode}`}
+                    />
+                    {mode === "signIn" && (
+                        <div className="mt-4">
+                            <ForgotPassword />
+                        </div>
+                    )}
                 </div>
-            )}
+            </div>
         </div>
     );
 }
@@ -576,7 +581,7 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
     };
 
     return (
-        <div className="mt-5 space-y-6">
+        <div className="@container mt-5 space-y-6">
             <div className="gm-inset space-y-3 p-4">
                 <p className="text-gm-ink flex min-w-0 items-center gap-2 font-semibold">
                     <UserRound className="text-gm-grape-hi h-4 w-4 shrink-0" aria-hidden="true" />
@@ -621,91 +626,95 @@ function ManageAccount({ onClose }: { onClose: () => void }) {
                 )}
             </div>
 
-            <form
-                className="space-y-2"
-                noValidate
-                onSubmit={async event => {
-                    event.preventDefault();
-                    const problem = usernameProblem(newUsername);
-                    if (problem) {
-                        setFieldError({ field: "username", text: t(`error.username.${problem}`) });
-                        return;
-                    }
-                    setFieldError(null);
-                    if (await run(() => account.changeUsername(newUsername), t("usernameChanged"))) setNewUsername("");
-                }}>
-                <Label htmlFor={`${ids}-new-username`}>{t("changeUsername")}</Label>
-                <div className="flex gap-2">
-                    <Input
-                        id={`${ids}-new-username`}
-                        dir="ltr"
-                        value={newUsername}
-                        onChange={event => setNewUsername(event.target.value)}
-                        placeholder={account.username ?? ""}
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        maxLength={USERNAME_MAX_LENGTH}
-                        aria-invalid={fieldError?.field === "username"}
-                        aria-describedby={describedBy("username")}
-                        className="min-w-0 flex-1"
-                    />
-                    <Button type="submit" variant="outline" disabled={busy}>
-                        {t("save")}
-                    </Button>
-                </div>
-                {fieldMessage("username")}
-            </form>
-
-            <form
-                className="space-y-2"
-                noValidate
-                onSubmit={async event => {
-                    event.preventDefault();
-                    const problem = passwordProblem(newPassword, "new");
-                    if (problem) {
-                        setFieldError({ field: "password", text: t(`error.password.${problem}`) });
-                        return;
-                    }
-                    setFieldError(null);
-                    if (await run(() => account.changePassword(newPassword), t("passwordChanged"))) setNewPassword("");
-                }}>
-                <Label htmlFor={`${ids}-new-password`}>{t("changePassword")}</Label>
-                {/* For password managers only: whose password this form changes, so the saved entry is
-                    updated instead of a second, nameless one being offered. */}
-                <input
-                    type="text"
-                    name="username"
-                    autoComplete="username"
-                    value={account.username ?? ""}
-                    readOnly
-                    hidden
-                    tabIndex={-1}
-                    aria-hidden="true"
-                />
-                <div className="flex flex-wrap gap-2">
-                    <div className="min-w-52 flex-1">
-                        <PasswordInput
-                            id={`${ids}-new-password`}
-                            value={newPassword}
-                            onChange={event => setNewPassword(event.target.value)}
-                            placeholder={t("newPassword")}
-                            autoComplete="new-password"
-                            aria-invalid={fieldError?.field === "password"}
-                            aria-describedby={describedBy("password", `${ids}-password-hint`)}
-                            labels={passwordLabels}
+            <div className="grid items-start gap-5 @xl:grid-cols-2 @xl:gap-x-8">
+                <form
+                    className="space-y-2"
+                    noValidate
+                    onSubmit={async event => {
+                        event.preventDefault();
+                        const problem = usernameProblem(newUsername);
+                        if (problem) {
+                            setFieldError({ field: "username", text: t(`error.username.${problem}`) });
+                            return;
+                        }
+                        setFieldError(null);
+                        if (await run(() => account.changeUsername(newUsername), t("usernameChanged")))
+                            setNewUsername("");
+                    }}>
+                    <Label htmlFor={`${ids}-new-username`}>{t("changeUsername")}</Label>
+                    <div className="flex gap-2">
+                        <Input
+                            id={`${ids}-new-username`}
+                            dir="ltr"
+                            value={newUsername}
+                            onChange={event => setNewUsername(event.target.value)}
+                            placeholder={account.username ?? ""}
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            maxLength={USERNAME_MAX_LENGTH}
+                            aria-invalid={fieldError?.field === "username"}
+                            aria-describedby={describedBy("username")}
+                            className="min-w-0 flex-1"
                         />
+                        <Button type="submit" variant="outline" disabled={busy}>
+                            {t("save")}
+                        </Button>
                     </div>
-                    <Button type="submit" variant="outline" disabled={busy}>
-                        {t("save")}
-                    </Button>
-                </div>
-                {fieldMessage("password")}
-                <FieldMessage id={`${ids}-password-hint`} tone="hint">
-                    {t("passwordChangeHint")}
-                </FieldMessage>
-            </form>
+                    {fieldMessage("username")}
+                </form>
+
+                <form
+                    className="space-y-2"
+                    noValidate
+                    onSubmit={async event => {
+                        event.preventDefault();
+                        const problem = passwordProblem(newPassword, "new");
+                        if (problem) {
+                            setFieldError({ field: "password", text: t(`error.password.${problem}`) });
+                            return;
+                        }
+                        setFieldError(null);
+                        if (await run(() => account.changePassword(newPassword), t("passwordChanged")))
+                            setNewPassword("");
+                    }}>
+                    <Label htmlFor={`${ids}-new-password`}>{t("changePassword")}</Label>
+                    {/* For password managers only: whose password this form changes, so the saved entry is
+                    updated instead of a second, nameless one being offered. */}
+                    <input
+                        type="text"
+                        name="username"
+                        autoComplete="username"
+                        value={account.username ?? ""}
+                        readOnly
+                        hidden
+                        tabIndex={-1}
+                        aria-hidden="true"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <div className="min-w-52 flex-1">
+                            <PasswordInput
+                                id={`${ids}-new-password`}
+                                value={newPassword}
+                                onChange={event => setNewPassword(event.target.value)}
+                                placeholder={t("newPassword")}
+                                autoComplete="new-password"
+                                aria-invalid={fieldError?.field === "password"}
+                                aria-describedby={describedBy("password", `${ids}-password-hint`)}
+                                labels={passwordLabels}
+                            />
+                        </div>
+                        <Button type="submit" variant="outline" disabled={busy}>
+                            {t("save")}
+                        </Button>
+                    </div>
+                    {fieldMessage("password")}
+                    <FieldMessage id={`${ids}-password-hint`} tone="hint">
+                        {t("passwordChangeHint")}
+                    </FieldMessage>
+                </form>
+            </div>
 
             <section aria-labelledby={`${ids}-danger`} className="border-gm-line space-y-4 border-t-2 pt-5">
                 <h3 id={`${ids}-danger`} className="text-gm-coral text-sm leading-none font-semibold">
@@ -910,7 +919,7 @@ export function AccountDialogProvider({ children }: { children: ReactNode }) {
             {children}
             {enabled && (
                 <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogContent className="sm:max-w-md" closeLabel={t("close")}>
+                    <DialogContent className="sm:max-w-3xl" closeLabel={t("close")}>
                         <AccountDialogBody request={request} onClose={() => setOpen(false)} />
                     </DialogContent>
                 </Dialog>

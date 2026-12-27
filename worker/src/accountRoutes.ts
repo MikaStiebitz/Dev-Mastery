@@ -1,7 +1,7 @@
 /**
  * Email on an account: adding and confirming an address, and resetting a forgotten password.
  *
- *   GET  /v1/account/profile               who am I: email, Google, password, entitlements
+ *   GET  /v1/account/profile               who am I: email, providers, password, entitlements
  *   POST /v1/account/email                 set, change or remove the address (password re-confirmed)
  *   POST /v1/account/email/resend          another confirmation mail
  *   POST /v1/auth/email/verify             the confirmation link's page posts its token here
@@ -63,7 +63,7 @@ export function identityError(identity: Exclude<IdentityCheck, { ok: true }>, re
 /**
  * Prove it is really the account's owner at the keyboard, not someone at an unlocked laptop or
  * holding a stolen token: the password for an account that has one, a sign-in from the last
- * fifteen minutes for one that signs in with Google only.
+ * fifteen minutes for one that signs in with Google, GitHub or Apple only.
  */
 export async function confirmIdentity(
     env: Env,
@@ -91,13 +91,16 @@ export async function confirmIdentity(
 }
 
 export async function loadProfile(env: Env, account: accounts.AccountRow) {
+    const providers = await accounts.linkedProviders(env.DB, account);
     return {
         username: account.username,
         role: account.role,
         email: account.email,
         emailVerified: account.email !== null && account.email_verified_at > 0,
         hasPassword: accounts.hasPassword(account.password_hash),
-        google: account.google_sub !== null,
+        /** Kept for app versions that only know Google. */
+        google: providers.includes("google"),
+        providers,
         entitlements: await accounts.listEntitlements(env.DB, account.id),
     };
 }
