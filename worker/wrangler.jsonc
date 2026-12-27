@@ -155,6 +155,11 @@
         "AI_MODEL": "",
         "AI_DAILY_MESSAGES_PER_USER": "30",
         "AI_DAILY_MESSAGES_TOTAL": "2000",
+        // Questions per Pro account and calendar month (UTC), on top of the daily ones; "0" = no monthly
+        // limit. Pro bought before AI_MONTHLY_LIMIT_FROM (1 January 2027, Berlin time) has none: it was
+        // sold with the daily allowance only. The Pro terms on the hub name the same date.
+        "AI_MONTHLY_MESSAGES_PER_USER": "300",
+        "AI_MONTHLY_LIMIT_FROM": "2026-12-31T23:00:00Z",
         // Free answers for an account without Pro (once, for good), and all of them together a day.
         "AI_TRIAL_MESSAGES": "2",
         "AI_TRIAL_DAILY_TOTAL": "300",

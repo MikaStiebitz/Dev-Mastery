@@ -21,6 +21,7 @@ import { PracticeView } from "./ai/PracticeView";
 import { TalkView } from "./ai/TalkView";
 import { useConversation } from "./ai/useConversation";
 import { useTutor } from "./ai/useTutor";
+import { usePathname } from "./usePathname";
 import { VoiceSettingsView } from "./ai/VoiceSettingsView";
 
 export { AiMarkdown, tutorLinkPath } from "./ai/markdown";
@@ -35,22 +36,6 @@ export { AiMarkdown, tutorLinkPath } from "./ai/markdown";
  * Without Pro a signed-in account gets a few free answers (`AiTrial.tsx`); after that, and for a visitor who
  * is signed out, the panel says what the tutor is and links to Pro. The Worker decides.
  */
-
-/** The path, kept current across client-side navigation (which fires no event of its own). */
-function usePathname(): string {
-    const [path, setPath] = useState("");
-    useEffect(() => {
-        const read = () => setPath(window.location.pathname);
-        read();
-        const timer = window.setInterval(read, 800);
-        window.addEventListener("popstate", read);
-        return () => {
-            window.clearInterval(timer);
-            window.removeEventListener("popstate", read);
-        };
-    }, []);
-    return path;
-}
 
 interface PanelProps {
     app: string;

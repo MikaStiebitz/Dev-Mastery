@@ -67,8 +67,9 @@ export const aiStringsEn = {
     remainingOne: "1 question left today",
     trialLeftOne: "1 free answer left",
     trialOverBody:
-        "With Pro the tutor answers up to 30 questions a day in every app, sets practice rounds and talks with you.",
+        "With Pro the tutor answers up to 30 questions a day, 300 a month, in every app, sets practice rounds and talks with you.",
     errorQuota: "That is more than is left of your {limit} questions for today. Your tutor is back tomorrow.",
+    errorMonth: "That is more than is left of your {limit} questions for this month. Your tutor is back on the 1st.",
     tryAgain: "Try again",
 
     tabChat: "Chat",
@@ -76,7 +77,7 @@ export const aiStringsEn = {
     tabTalk: "Talk",
 
     lockedBody: "A tutor that knows the level you are on, asks instead of telling, and has time every day.",
-    perkHelp: "30 questions a day: hints that fit your attempt, explanations, a practice plan",
+    perkHelp: "30 questions a day, 300 a month: hints that fit your attempt, explanations, a practice plan",
     perkRounds: "Practice rounds for every level, and your mistakes come back until they stick",
     perkTalks: "A mock job interview with feedback, or explain a topic and have it checked",
     perkVoice: "Talk instead of typing, with a natural voice on your computer",

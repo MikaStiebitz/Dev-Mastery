@@ -1,6 +1,7 @@
 "use client";
 
 import { createAccountClient, type ApiResult, type Empty } from "@mastery/account";
+import { HALL_OF_FAME_EVENT } from "@mastery/account/hallOfFame";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAccount } from "~/components/account/HubAccountProvider";
@@ -74,6 +75,17 @@ export function useSupporterBoard(): SupporterBoard {
             current = false;
         };
     }, [client, token]);
+
+    // Entered through the question asked after buying, which is not this board's form.
+    useEffect(() => {
+        const added = (event: Event) => {
+            const entry = (event as CustomEvent<SupporterEntry>).detail;
+            setEntries(list => (list.some(one => one.name === entry.name) ? list : [...list, entry]));
+            setMe(current => (current ? { ...current, name: entry.name } : current));
+        };
+        window.addEventListener(HALL_OF_FAME_EVENT, added);
+        return () => window.removeEventListener(HALL_OF_FAME_EVENT, added);
+    }, []);
 
     return {
         entries,

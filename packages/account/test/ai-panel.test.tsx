@@ -319,3 +319,21 @@ describe("talking", () => {
         expect(screen.getByRole("heading", { name: "Your AI tutor comes with Pro" })).toBeTruthy();
     });
 });
+
+describe("monthly allowance", () => {
+    it("says the month is used up and when the tutor is back, not 'tomorrow'", async () => {
+        const worker = await openTutor([]);
+        const status = worker.fetch;
+        const refusing = (async (url: string, init?: RequestInit) =>
+            new URL(url).pathname === "/v1/ai/chat"
+                ? new Response(JSON.stringify({ error: "ai_month_exhausted" }), { status: 429 })
+                : status(url, init)) as typeof globalThis.fetch;
+        globalThis.fetch = refusing;
+        const field = screen.getByPlaceholderText("Ask about this level…");
+        fireEvent.change(field, { target: { value: "What is a branch?" } });
+        fireEvent.click(button("Send"));
+
+        expect(await screen.findByText(/back on the 1st/)).toBeTruthy();
+        expect(screen.getByText("0 questions left today")).toBeTruthy();
+    });
+});

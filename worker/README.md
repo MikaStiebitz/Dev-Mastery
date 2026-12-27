@@ -718,7 +718,8 @@ npx wrangler d1 execute gitmastery-accounts --remote --command \
   8 neurons, so the free 10,000 neurons a day cover roughly 1,000 answers. Past that, Workers Paid bills
   $0.011 per 1,000 neurons.
 - Limits (vars): `AI_DAILY_MESSAGES_PER_USER` (30), `AI_DAILY_MESSAGES_TOTAL` (2000, the brake for everybody),
-  `AI_DAILY_AUDIO_SECONDS_PER_USER` / `_TOTAL`. Both counts are reserved before the model runs and given back if
+  `AI_DAILY_AUDIO_SECONDS_PER_USER` / `_TOTAL`, and `AI_MONTHLY_MESSAGES_PER_USER` (300 per calendar month, UTC;
+  0 = none). Pro bought before `AI_MONTHLY_LIMIT_FROM` has no monthly limit. Both counts are reserved before the model runs and given back if
   it fails. Set the total to 0 to switch the tutor off without a deploy of the apps.
 - Free trial: `AI_TRIAL_MESSAGES` (2) answers per account without Pro, for good (`ai_trial`), all free answers of a
   day capped by `AI_TRIAL_DAILY_TOTAL` (300). 0 switches it off. Speech to text and the Pro modes above stay Pro only.
@@ -726,7 +727,7 @@ npx wrangler d1 execute gitmastery-accounts --remote --command \
   that matters: in a level the tutor never gives the solution.
 - "Explain this task" and a level's practice round for a page nobody typed into are cached in `ai_cache` for 30
   days and cost nothing the next time.
-- Nothing a learner asks or is told is stored or logged, only the daily counts (`ai_usage`, swept daily).
+- Nothing a learner asks or is told is stored or logged, only the daily counts (`ai_usage`, kept until the month is over).
 - Migration `0010_ai_tutor.sql` must be applied (`npm run migrate:remote`) before the Worker with these routes
   serves traffic; without it only the AI routes fail.
 - Migration `0011_ai_trial.sql` adds the trial. Without it the Worker behaves as before (Pro only).

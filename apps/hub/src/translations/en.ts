@@ -133,7 +133,7 @@ export const en = {
     "pro.ai.point.plan": "A practice plan from your progress, with links to the right levels",
     "pro.ai.point.chat": "A chat on every page, in Git and SQL Mastery too. Type or dictate",
     "pro.ai.point.language": "Answers in the language you ask in",
-    "pro.ai.point.limit": "30 questions a day",
+    "pro.ai.point.limit": "30 questions a day, 300 a month",
     "pro.ai.demo.label": "What it looks like (example)",
     "pro.ai.demo.listen": "Hear it",
     "pro.ai.demo.pause": "Pause",

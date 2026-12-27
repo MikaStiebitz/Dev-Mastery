@@ -68,8 +68,9 @@ export const aiStringsTr: AiStrings = {
     remainingOne: "Bugün 1 sorun kaldı",
     trialLeftOne: "1 ücretsiz yanıtın kaldı",
     trialOverBody:
-        "Pro ile öğretmen her uygulamada günde 30 soruya kadar yanıt verir, alıştırma turları hazırlar ve seninle konuşur.",
+        "Pro ile öğretmen her uygulamada günde 30, ayda 300 soruya kadar yanıt verir, alıştırma turları hazırlar ve seninle konuşur.",
     errorQuota: "Bu, bugünkü {limit} sorundan kalandan fazla. Öğretmenin yarın yine burada.",
+    errorMonth: "Bu, bu ayki {limit} sorundan kalandan fazla. Öğretmenin ayın 1'inde yine burada.",
     tryAgain: "Tekrar dene",
 
     tabChat: "Sohbet",
@@ -77,7 +78,7 @@ export const aiStringsTr: AiStrings = {
     tabTalk: "Konuşma",
 
     lockedBody: "Seviyeni bilen, söylemek yerine soran ve her gün sana vakti olan bir öğretmen.",
-    perkHelp: "Günde 30 soru: denemene uygun ipuçları, açıklamalar ve bir çalışma planı",
+    perkHelp: "Günde 30, ayda 300 soru: denemene uygun ipuçları, açıklamalar ve bir çalışma planı",
     perkRounds: "Her seviye için alıştırma turları; hataların, oturana kadar geri gelir",
     perkTalks: "Geri bildirimli bir iş görüşmesi provası yap ya da bir konuyu anlat, kontrol edilsin",
     perkVoice: "Yazmak yerine konuş, bilgisayarında doğal bir sesle",

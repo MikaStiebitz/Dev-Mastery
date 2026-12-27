@@ -259,6 +259,23 @@ export async function listEntitlements(db: D1Database, userId: number): Promise<
     }));
 }
 
+/**
+ * Is the account's Pro from `sinceMs` or later? False for Pro bought (or granted) before that, which
+ * is how a change to what Pro includes leaves earlier buyers as they were. A new purchase after a
+ * refund counts from its own day.
+ */
+export async function hasProSince(db: D1Database, userId: number, sinceMs: number): Promise<boolean> {
+    const row = await db
+        .prepare(
+            `SELECT MIN(granted_at) AS first FROM entitlements
+              WHERE user_id = ?1 AND sku IN ('pro', 'hub-pass') AND revoked_at IS NULL
+                AND (expires_at IS NULL OR expires_at > unixepoch())`,
+        )
+        .bind(userId)
+        .first<{ first: number | null }>();
+    return row?.first != null && row.first * 1000 >= sinceMs;
+}
+
 export async function setStripeCustomer(db: D1Database, userId: number, customerId: string): Promise<void> {
     await db
         .prepare("UPDATE users SET stripe_customer_id = ?1 WHERE id = ?2 AND stripe_customer_id IS NULL")

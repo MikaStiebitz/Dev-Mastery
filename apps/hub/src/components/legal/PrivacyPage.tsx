@@ -206,8 +206,8 @@ function PrivacyDe() {
                     zehn Jahre.
                 </li>
                 <li>
-                    KI-Tutor: Zähler der Fragen pro Tag bis zum nächsten Tag, Zähler der kostenlosen Fragen bis zur
-                    Löschung des Kontos, gemeinsame Erklärungen und Übungsfragen 30 Tage.
+                    KI-Tutor: Zähler der Fragen pro Tag bis zum Ende des Kalendermonats (für das Monatslimit), Zähler
+                    der kostenlosen Fragen bis zur Löschung des Kontos, gemeinsame Erklärungen und Übungsfragen 30 Tage.
                 </li>
                 <li>Server-Protokolle bei Cloudflare: wenige Tage.</li>
             </ul>
@@ -424,8 +424,9 @@ function PrivacyEn() {
                 </li>
                 <li>Purchase records: as long as tax and commercial law require, usually up to ten years.</li>
                 <li>
-                    AI tutor: the count of questions per day until the next day, the count of free questions until the
-                    account is deleted, shared explanations and practice questions 30 days.
+                    AI tutor: the count of questions per day until the end of the calendar month (for the monthly
+                    limit), the count of free questions until the account is deleted, shared explanations and practice
+                    questions 30 days.
                 </li>
                 <li>Server logs at Cloudflare: a few days.</li>
             </ul>
