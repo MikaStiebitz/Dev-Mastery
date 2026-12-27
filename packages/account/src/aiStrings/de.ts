@@ -126,6 +126,10 @@ export const aiStringsDe: AiStrings = {
     sessionStep: "Frage {count} von {total}",
     sessionEnd: "Beenden",
 
+    talkIntro:
+        "Sprich mit deinem Tutor wie mit einem Menschen: fragen, Antwort hören, nachfragen. Er hört von selbst wieder zu, und du kannst ihn jederzeit unterbrechen.",
+    talkLanguage: "Sprache im Gespräch",
+    talkLanguageText: "Darin hört dein Tutor zu und antwortet.",
     talkPurpose: "Worüber willst du sprechen?",
     talkFree: "Frei fragen",
     talkFreeText: "Frag, was du wissen willst, wie im Chat, nur laut.",
@@ -133,24 +137,34 @@ export const aiStringsDe: AiStrings = {
     talkListening: "Ich höre zu. Tippe, wenn du fertig bist.",
     talkThinking: "Denkt nach …",
     talkSpeaking: "Tippen zum Unterbrechen",
+    talkInterrupt: "Red einfach dazwischen",
     talkEnd: "Gespräch beenden",
     talkTranscript: "Im Chat nachlesen",
     talkNoMic: "Dieser Browser kann nicht zuhören, deshalb klappt Sprechen hier nicht. Der Chat schon.",
     talkNote: "Du sprichst mit einer KI. Jede Antwort zählt als eine Frage.",
+    talkOpenMic: "Das Mikrofon bleibt an, bis du das Gespräch beendest.",
 
     voiceTitle: "Stimme und Sprache",
+    voiceChange: "Stimme ändern",
     voicePick: "Stimme",
     voiceOnline: "online",
     voiceSpeed: "Tempo",
     voiceRate: "{rate}× Tempo",
     voiceTest: "Anhören",
-    voiceSample: "Hallo! Ein Commit ist eine Momentaufnahme deines Projekts. Was möchtest du heute lernen?",
     naturalTitle: "Natürliche Stimme",
     naturalText:
         "Eine KI-Stimme, die auf deinem Computer läuft. Sie klingt natürlicher als die meisten Gerätestimmen, und was du hörst, bleibt auf deinem Gerät.",
+    naturalLanguages: "Sie spricht 31 Sprachen, aber kein Persisch und kein Chinesisch.",
     naturalChecking: "Dein Computer wird geprüft …",
     naturalUnsupported:
         "Sie braucht einen Computer mit etwas Leistung, also kein Handy. Hier spricht die Stimme deines Geräts.",
+    offerTitle: "Soll dein Tutor natürlicher klingen?",
+    offerText:
+        "Diese Stimme klingt weniger nach Maschine als die meisten Gerätestimmen. Sie wird einmal geladen und läuft dann auf deinem Computer.",
+    offerNo: "Nein danke",
+    offerLoading:
+        "Du kannst schon lossprechen. Lass die Seite offen: Der Tutor wechselt die Stimme, sobald alles geladen ist.",
+    offerReady: "Fertig. Dein Tutor spricht jetzt mit der natürlichen Stimme.",
     naturalInstall: "Einmal laden ({size} MB)",
     naturalInstallNote: "Danach bleibt sie in diesem Browser. Am besten im WLAN.",
     naturalDownloading: "{loaded} von {size} MB",

@@ -134,6 +134,8 @@ function audioContext(): AudioContext | null {
 
 /** A short breath between two sentences, in seconds. */
 const PAUSE = 0.16;
+/** And after a comma, where a long first sentence was cut. */
+const CLAUSE_PAUSE = 0.04;
 /** Sentences being made while another one is said. */
 const AHEAD = 2;
 
@@ -147,6 +149,7 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
     const audible = () => context.state === "running";
     let playing = false;
     let stopped = false;
+    let pause = 0;
 
     const make = () => {
         const { naturalVoice: which, rate } = voiceSettings();
@@ -186,7 +189,8 @@ function naturalVoice(context: AudioContext, events: VoiceEvents): Voice {
                 playing = false;
                 void next();
             };
-            source.start(context.currentTime + PAUSE);
+            source.start(context.currentTime + pause);
+            pause = /[,;:،–—]$/.test(item.sentence.text) ? CLAUSE_PAUSE : PAUSE;
         } catch {
             if (stopped) return;
             stopped = true;
@@ -229,14 +233,19 @@ let active: Speaker | null = null;
 
 /**
  * Start reading. Only one answer is read at a time, so this stops any other. Null when this browser cannot
- * speak at all. `language` is the app's, for text too short to tell.
+ * speak at all. `language` is for text too short to tell. `eager` starts as soon as there is half a sentence, for
+ * a conversation; only the natural voice needs it, which takes a moment for each piece.
  */
-export function createSpeaker(language: string, events: SpeakerEvents): Speaker | null {
+export function createSpeaker(
+    language: string,
+    events: SpeakerEvents,
+    { eager = false }: { eager?: boolean } = {},
+): Speaker | null {
     active?.stop();
     const context = voiceSettings().engine === "natural" ? audioContext() : null;
     if (!canSpeak() && !context) return null;
 
-    const cutter = new SentenceCutter();
+    const cutter = new SentenceCutter(undefined, eager && wantsNatural(language));
     let spoken = language;
     let voice: Voice | null = null;
     let complete = false;

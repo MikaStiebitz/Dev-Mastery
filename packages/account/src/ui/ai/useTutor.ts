@@ -19,8 +19,9 @@ export interface Tutor {
     limit: number | null;
     /** Is there enough left for an answer of this kind? */
     affordable(mode: AiMode): boolean;
+    /** In the app's language, unless the body names another. */
     ask(
-        body: Omit<AiRequestBody, "app" | "language">,
+        body: Omit<AiRequestBody, "app" | "language"> & { language?: string },
         onDelta: (text: string) => void,
         signal?: AbortSignal,
     ): Promise<ApiResult<AiAnswer>>;

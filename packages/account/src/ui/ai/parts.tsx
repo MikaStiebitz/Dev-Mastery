@@ -84,6 +84,11 @@ export function PanelSelect({
     );
 }
 
+/** The language of a conversation: what the learner chose to speak, or the app's. */
+export function useTalkLanguage(language: string): string {
+    return useVoiceSettings().listen ?? language;
+}
+
 /** Which language the learner speaks into the microphone. Starts as the app's and is remembered. */
 export function ListenLanguage({ language, t, className }: { language: string; t: AiTranslate; className?: string }) {
     const { listen } = useVoiceSettings();
