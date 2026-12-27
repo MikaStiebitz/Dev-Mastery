@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageLayout } from "~/components/layout/PageLayout";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { GuideDemo } from "~/components/guides/GuideDemo";
 import { findEntry } from "~/content";
 import { findGuide, GUIDES } from "~/content/guides";
@@ -39,6 +40,7 @@ export default async function GuidePage({ params }: Props) {
     const level = entry?.type === "lesson" ? entry.level : null;
     return (
         <PageLayout>
+            <PageTitle texts={[plainGuideText(guide.title)]} />
             <GuideArticle
                 guide={guide}
                 guides={GUIDES}

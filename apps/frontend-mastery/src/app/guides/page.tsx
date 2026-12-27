@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageLayout } from "~/components/layout/PageLayout";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { GUIDES } from "~/content/guides";
 import { guidePath } from "~/lib/guides";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function GuidesPage() {
     return (
         <PageLayout>
+            <PageTitle texts={["Guides"]} />
             <div lang="en" dir="ltr" className="container mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:py-12">
                 <header className="grid gap-3">
                     <h1 className="font-display text-gm-ink text-3xl leading-tight sm:text-4xl">
