@@ -136,10 +136,12 @@ export const aiStringsHi: AiStrings = {
     talkListening: "सुन रहा हूँ। बोल लेने पर टैप करें।",
     talkThinking: "सोच रहा है…",
     talkSpeaking: "बीच में बोलने के लिए टैप करें",
+    talkInterrupt: "बीच में बोलने के लिए बस बोलें",
     talkEnd: "बातचीत समाप्त करें",
     talkTranscript: "चैट में पढ़ें",
     talkNoMic: "यह ब्राउज़र सुन नहीं सकता, इसलिए यहाँ बातचीत काम नहीं करती। चैट काम करती है।",
     talkNote: "आप एक AI से बात कर रहे हैं। हर जवाब एक सवाल गिना जाता है।",
+    talkOpenMic: "बातचीत ख़त्म करने तक माइक्रोफ़ोन चालू रहता है।",
 
     voiceTitle: "आवाज़ और भाषा",
     voiceChange: "आवाज़ बदलें",

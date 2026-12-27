@@ -25,14 +25,15 @@ interface Recognition {
     onresult: ((event: RecognitionEvent) => void) | null;
     onerror: ((event: { error: string }) => void) | null;
     onend: (() => void) | null;
-    start(): void;
+    /** Chrome (desktop) recognises from a given microphone; others ignore it and use the default one. */
+    start(track?: MediaStreamTrack): void;
     stop(): void;
     abort(): void;
 }
 
 type RecognitionConstructor = new () => Recognition;
 
-function recognitionConstructor(): RecognitionConstructor | null {
+export function recognitionConstructor(): RecognitionConstructor | null {
     if (typeof window === "undefined") return null;
     const w = window as unknown as {
         SpeechRecognition?: RecognitionConstructor;
@@ -166,6 +167,8 @@ export interface Recording {
     stop(): Promise<Blob | null>;
     /** Stop and throw the audio away. */
     cancel(): void;
+    /** What is being recorded. */
+    stream: MediaStream;
 }
 
 /** Record from the microphone, for the Worker's speech-to-text. Rejects when access is refused. */
@@ -183,6 +186,7 @@ export async function startRecording(onAutoStop: () => void): Promise<Recording>
     const timer = window.setTimeout(onAutoStop, MAX_RECORDING_MS);
     recorder.start();
     return {
+        stream,
         stop: () =>
             new Promise(resolve => {
                 window.clearTimeout(timer);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AI_SESSION_TURNS, type AiChatMessage, type AiMode, type AiSessionKind } from "../../ai";
 import { learnerProgress, pageContext, useAiPageState } from "../../aiContext";
+import { speakableText } from "../../voice/text";
 import type { Tutor } from "./useTutor";
 
 /**
@@ -17,6 +18,8 @@ export interface Entry extends AiChatMessage {
     action?: AiMode;
     cached?: boolean;
     error?: boolean;
+    /** What was heard of an answer that the learner interrupted: the tutor should not believe it said it all. */
+    heard?: string;
 }
 
 export interface Session {
@@ -49,6 +52,8 @@ export interface Conversation {
     endSession(): void;
     /** Stop the answer that is coming. */
     stop(): void;
+    /** The learner interrupted the newest answer after this much of it. */
+    interrupted(heard: string): void;
     clear(): void;
 }
 
@@ -167,7 +172,13 @@ export function useConversation(tutor: Tutor): Conversation {
 
             const history: AiChatMessage[] = [...now.current.entries, userEntry]
                 .filter(entry => !entry.error && (!current || entry.id > current.firstId))
-                .map(({ role, content }) => ({ role, content }));
+                .reduce<AiChatMessage[]>((all, { role, content, heard }) => {
+                    const before = all.at(-1);
+                    // Somebody who went on talking before the answer came said one thing, in two pieces.
+                    if (role === "user" && before?.role === "user") before.content += `\n${content}`;
+                    else all.push({ role, content: heard ?? content });
+                    return all;
+                }, []);
             const progress = WITH_PROGRESS.has(asked) ? learnerProgress(now.current.learner) : "";
             const answerId = nextId.current++;
             setEntries(before => [
@@ -200,9 +211,11 @@ export function useConversation(tutor: Tutor): Conversation {
                 },
                 controller.signal,
             );
-            // `clear` and unmounting have let go of it already.
-            if (abort.current === controller) abort.current = null;
-            setBusy(false);
+            // `stop`, `clear` and unmounting have let go of it already.
+            if (abort.current === controller) {
+                abort.current = null;
+                setBusy(false);
+            }
 
             if (result.ok) {
                 if (mode === "hint") {
@@ -240,17 +253,29 @@ export function useConversation(tutor: Tutor): Conversation {
         (kind, options = {}) => run("session", "", kind, options),
         [run],
     );
-    const stop = useCallback(() => abort.current?.abort(), []);
-    const clear = useCallback(() => {
+    const stop = useCallback(() => {
         abort.current?.abort();
+        // At once, not when the request has noticed: the learner may already be asking the next thing.
         abort.current = null;
+        setBusy(false);
+    }, []);
+    const interrupted = useCallback((heard: string) => {
+        setEntries(all => {
+            const last = all.at(-1);
+            if (last?.role !== "assistant" || last.error || heard.length >= speakableText(last.content).length)
+                return all;
+            return [...all.slice(0, -1), { ...last, heard: `${heard} —` }];
+        });
+    }, []);
+    const clear = useCallback(() => {
+        stop();
         setEntries([]);
         setSession(null);
-    }, []);
+    }, [stop]);
     const endSession = useCallback(() => setSession(null), []);
 
     return useMemo(
-        () => ({ entries, busy, session, send, startSession, endSession, stop, clear }),
-        [busy, clear, endSession, entries, send, session, startSession, stop],
+        () => ({ entries, busy, session, send, startSession, endSession, stop, interrupted, clear }),
+        [busy, clear, endSession, entries, interrupted, send, session, startSession, stop],
     );
 }

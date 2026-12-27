@@ -136,10 +136,12 @@ export const aiStringsEn = {
     talkListening: "I'm listening. Tap when you are done.",
     talkThinking: "Thinking…",
     talkSpeaking: "Tap to interrupt",
+    talkInterrupt: "Just talk to interrupt",
     talkEnd: "End conversation",
     talkTranscript: "Read in the chat",
     talkNoMic: "This browser cannot listen, so talking does not work here. The chat does.",
     talkNote: "You are talking to an AI. Every answer counts as one question.",
+    talkOpenMic: "The microphone stays on until you end the conversation.",
 
     voiceTitle: "Voice and language",
     voiceChange: "Change voice",

@@ -136,10 +136,12 @@ export const aiStringsFa: AiStrings = {
     talkListening: "گوش می‌دهم. وقتی حرفتان تمام شد، دکمه را بزنید.",
     talkThinking: "در حال فکر کردن…",
     talkSpeaking: "برای قطع کردن، دکمه را بزنید",
+    talkInterrupt: "برای قطع کردن، فقط حرف بزنید",
     talkEnd: "پایان گفت‌وگو",
     talkTranscript: "خواندن در چت",
     talkNoMic: "این مرورگر نمی‌تواند گوش بدهد، پس صحبت اینجا کار نمی‌کند. چت کار می‌کند.",
     talkNote: "با یک هوش مصنوعی حرف می‌زنید. هر پاسخ یک سؤال حساب می‌شود.",
+    talkOpenMic: "میکروفون تا پایان گفت‌وگو روشن می‌ماند.",
 
     voiceTitle: "صدا و زبان",
     voiceChange: "تغییر صدا",

@@ -138,10 +138,12 @@ export const aiStringsPt: AiStrings = {
     talkListening: "Estou ouvindo. Toque quando terminar.",
     talkThinking: "Pensando…",
     talkSpeaking: "Toque para interromper",
+    talkInterrupt: "É só falar para interromper",
     talkEnd: "Encerrar a conversa",
     talkTranscript: "Ler no chat",
     talkNoMic: "Este navegador não consegue ouvir, então falar não funciona aqui. O chat funciona.",
     talkNote: "Você está falando com uma IA. Cada resposta conta como uma pergunta.",
+    talkOpenMic: "O microfone fica ligado até você encerrar a conversa.",
 
     voiceTitle: "Voz e idioma",
     voiceChange: "Mudar voz",

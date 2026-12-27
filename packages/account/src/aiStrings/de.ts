@@ -137,10 +137,12 @@ export const aiStringsDe: AiStrings = {
     talkListening: "Ich höre zu. Tippe, wenn du fertig bist.",
     talkThinking: "Denkt nach …",
     talkSpeaking: "Tippen zum Unterbrechen",
+    talkInterrupt: "Red einfach dazwischen",
     talkEnd: "Gespräch beenden",
     talkTranscript: "Im Chat nachlesen",
     talkNoMic: "Dieser Browser kann nicht zuhören, deshalb klappt Sprechen hier nicht. Der Chat schon.",
     talkNote: "Du sprichst mit einer KI. Jede Antwort zählt als eine Frage.",
+    talkOpenMic: "Das Mikrofon bleibt an, bis du das Gespräch beendest.",
 
     voiceTitle: "Stimme und Sprache",
     voiceChange: "Stimme ändern",

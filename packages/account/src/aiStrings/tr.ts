@@ -137,10 +137,12 @@ export const aiStringsTr: AiStrings = {
     talkListening: "Dinliyorum. Bitince dokun.",
     talkThinking: "Düşünüyor…",
     talkSpeaking: "Araya girmek için dokun",
+    talkInterrupt: "Araya girmek için konuş",
     talkEnd: "Konuşmayı bitir",
     talkTranscript: "Sohbette oku",
     talkNoMic: "Bu tarayıcı dinleyemiyor, bu yüzden konuşma burada çalışmıyor. Sohbet çalışıyor.",
     talkNote: "Bir yapay zekâ ile konuşuyorsun. Her yanıt bir soru sayılır.",
+    talkOpenMic: "Mikrofon, sen konuşmayı bitirene kadar açık kalır.",
 
     voiceTitle: "Ses ve dil",
     voiceChange: "Sesi değiştir",

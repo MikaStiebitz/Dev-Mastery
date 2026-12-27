@@ -1,27 +1,22 @@
 "use client";
 
 import { separator } from "@mastery/i18n/languages";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AudioLines, Languages, Lock, MessageSquareText, Square, Volume2 } from "lucide-react";
 
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
-import { AI_SESSION_TURNS, type AiSessionKind } from "../../ai";
+import { AI_SESSION_TURNS } from "../../ai";
 import type { AiStringKey, AiTranslate } from "../../aiStrings";
-import { detectLanguage, languageName } from "../../voice/languages";
 import { NATURAL_VOICES, naturalVoiceSpeaks, useNaturalVoiceState } from "../../voice/naturalVoice";
 import { useVoiceSettings } from "../../voice/settings";
-import { createSpeaker, primeSpeech, stopSpeaking, type Speaker } from "../../voice/speaker";
 import { speakableText } from "../../voice/text";
 import { NaturalVoiceOffer } from "./NaturalVoice";
 import { ListenLanguage, useTalkLanguage } from "./parts";
-import type { Conversation, SendOptions, SendResult } from "./useConversation";
-import { useMicrophone } from "./useMicrophone";
+import type { Conversation } from "./useConversation";
+import { useTalk, type Phase, type Purpose } from "./useTalk";
 import type { Tutor } from "./useTutor";
-
-type Purpose = "free" | AiSessionKind;
-type Phase = "idle" | "listening" | "thinking" | "speaking";
 
 const PURPOSES: readonly { id: Purpose; title: AiStringKey; text: AiStringKey }[] = [
     { id: "free", title: "talkFree", text: "talkFreeText" },
@@ -61,133 +56,18 @@ export function TalkView({
     /** What is spoken here, by both sides. */
     const spoken = useTalkLanguage(language);
     const [purpose, setPurpose] = useState<Purpose>(session?.kind ?? "free");
-    const [running, setRunning] = useState(false);
-    const [answering, setAnswering] = useState(false);
-    const [saying, setSaying] = useState<string | null>(null);
-    const [heard, setHeard] = useState("");
-    const [notice, setNotice] = useState<string | null>(null);
-    const speaker = useRef<Speaker | null>(null);
-    const runningRef = useRef(false);
-    const mic = useMicrophone(tutor, text => void answer(text));
-    const { start: listen, cancel: stopListening } = mic;
-    // After an interview's last answer nobody is asked anything any more.
-    const openSession = useRef(session);
-    openSession.current = session;
-
-    const setRun = (value: boolean) => {
-        runningRef.current = value;
-        setRunning(value);
-    };
-
-    /** Say an answer while it arrives, then listen for the reply. */
-    const converse = async (ask: (options: SendOptions) => Promise<SendResult | null>, last: boolean) => {
-        stopSpeaking();
-        setNotice(null);
-        setSaying(null);
-        setAnswering(true);
-        let text = "";
-        let said = false;
-        const own = createSpeaker(spoken, {
-            onSentence: sentence => {
-                said = true;
-                setSaying(sentence);
-            },
-            onEnd: finished => {
-                if (speaker.current !== own) return;
-                speaker.current = null;
-                setSaying(null);
-                if (!runningRef.current) return;
-                if (last) setRun(false);
-                // Nothing was heard: the answer stands there to read, and the learner taps when they are ready.
-                if (!said) setNotice(t("browserNone", { language: languageName(detectLanguage(text, spoken)) }));
-                else if (finished && !last) listen(true);
-            },
-        });
-        speaker.current = own;
-        const result = await ask({
-            spoken: true,
-            language: spoken,
-            onDelta: delta => {
-                text += delta;
-                own?.push(delta);
-            },
-        });
-        setAnswering(false);
-        if (result?.ok) {
-            // Without any voice the answer is still there to read.
-            if (own) own.finish();
-            else setRun(false);
-            return;
-        }
-        own?.stop();
-        setRun(false);
-        if (result && !result.aborted) setNotice(result.message);
-    };
-
-    const answer = async (text: string) => {
-        if (!runningRef.current) return;
-        setHeard(text);
-        const open = openSession.current;
-        const last = open !== null && open.turn + 1 >= AI_SESSION_TURNS[open.kind];
-        await converse(options => conversation.send("chat", text, options), last);
-    };
-
-    const begin = () => {
-        primeSpeech();
-        setNotice(null);
-        setHeard("");
-        setRun(true);
-        if (session || purpose === "free") listen();
-        else void converse(options => conversation.startSession(purpose, options), false);
-    };
-
-    const end = useCallback(() => {
-        runningRef.current = false;
-        setRunning(false);
-        setSaying(null);
-        stopListening();
-        speaker.current?.stop();
-        speaker.current = null;
-    }, [stopListening]);
-
-    useEffect(() => {
-        if (!active) end();
-    }, [active, end]);
-    useEffect(() => end, [end]);
-
-    const phase: Phase =
-        mic.state === "speech" || mic.state === "recording"
-            ? "listening"
-            : saying !== null
-              ? "speaking"
-              : answering || mic.state === "transcribing" || (running && speaker.current)
-                ? "thinking"
-                : "idle";
-
-    const tap = () => {
-        if (phase === "listening") mic.stop();
-        else if (phase === "speaking") {
-            // Interrupting: the learner has something to say.
-            speaker.current?.stop();
-            speaker.current = null;
-            setSaying(null);
-            conversation.stop();
-            listen();
-        } else if (phase === "thinking") {
-            conversation.stop();
-            end();
-        } else listen();
-    };
+    const talk = useTalk(tutor, conversation, spoken, active);
+    const { running, phase, heard, notice } = talk;
+    const label = t(phase === "speaking" && talk.handsFree ? "talkInterrupt" : PHASE_LABEL[phase]);
 
     // Between two turns the whole answer stands there, for whoever wants to read it again.
     const lastEntry = conversation.entries.at(-1);
     const lastAnswer = lastEntry?.role === "assistant" && !lastEntry.error ? speakableText(lastEntry.content) : "";
     const resting = phase === "idle" && lastAnswer !== "";
-    const caption = phase === "listening" ? mic.interim : phase === "speaking" ? saying : resting ? lastAnswer : "";
-    const hint = notice ?? mic.notice;
+    const caption = resting ? lastAnswer : talk.caption;
     const locked = (id: Purpose) => trial && id !== "free";
 
-    if (!mic.available) {
+    if (!talk.available) {
         return <p className="text-gm-ink-soft flex-1 px-4 py-4 text-sm leading-relaxed">{t("talkNoMic")}</p>;
     }
 
@@ -226,15 +106,9 @@ export function TalkView({
                 )}
                 {running ? (
                     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
-                        <Orb
-                            phase={phase}
-                            level={() => speaker.current?.level() ?? null}
-                            label={t(PHASE_LABEL[phase])}
-                            small={resting}
-                            onTap={tap}
-                        />
+                        <Orb phase={phase} level={talk.level} label={label} small={resting} onTap={talk.tap} />
                         <p className="text-gm-ink text-sm font-semibold" role="status">
-                            {t(PHASE_LABEL[phase])}
+                            {label}
                         </p>
                         {words}
                     </div>
@@ -280,13 +154,13 @@ export function TalkView({
             </div>
 
             <div className="border-gm-line space-y-2 border-t-2 px-4 pt-3 pb-3">
-                {hint && (
+                {notice && (
                     <p className="text-gm-gold text-center text-xs leading-relaxed" role="alert">
-                        {hint}
+                        {notice}
                     </p>
                 )}
                 {!running && (
-                    <Button type="button" className="w-full" onClick={begin}>
+                    <Button type="button" className="w-full" onClick={() => talk.begin(purpose)}>
                         <AudioLines className="h-4 w-4" aria-hidden="true" />
                         {t("talkStart")}
                     </Button>
@@ -294,14 +168,7 @@ export function TalkView({
                 {(running || conversation.entries.length > 0) && (
                     <div className="flex flex-wrap items-center justify-center gap-2">
                         {running && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                    conversation.stop();
-                                    end();
-                                }}>
+                            <Button type="button" variant="outline" size="sm" onClick={talk.end}>
                                 <Square className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("talkEnd")}
                             </Button>
@@ -314,7 +181,9 @@ export function TalkView({
                         )}
                     </div>
                 )}
-                <p className="text-gm-ink-dim text-center text-[0.68rem] leading-snug">{t("talkNote")}</p>
+                <p className="text-gm-ink-dim text-center text-[0.68rem] leading-snug">
+                    {t("talkNote")} {running && talk.handsFree && t("talkOpenMic")}
+                </p>
             </div>
         </>
     );
@@ -374,7 +243,7 @@ const FACE: Readonly<Record<Phase, string>> = {
 
 /**
  * The big button of the conversation. Its bars follow the voice where the browser lets us hear it (the
- * natural voice), and otherwise just move while somebody is talking.
+ * natural voice, an open microphone), and otherwise just move while somebody is talking.
  */
 function Orb({
     phase,
@@ -405,7 +274,7 @@ function Orb({
         }
         let frame = 0;
         const draw = (time: number) => {
-            const loud = phase === "speaking" ? levelRef.current() : null;
+            const loud = phase === "speaking" || phase === "listening" ? levelRef.current() : null;
             set(
                 BARS.map((height, n) => {
                     const wave = (Math.sin(time / 130 + n * 1.9) + Math.sin(time / 210 + n * 0.7)) / 4 + 0.5;
