@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pickBrowserVoice, voiceScore } from "../src/voice/browserVoice";
-import { detectLanguage } from "../src/voice/languages";
+import { detectLanguage, GREETINGS, SPOKEN_LANGUAGES } from "../src/voice/languages";
 import { resetVoiceSettingsForTests, updateVoiceSettings, voiceSettings } from "../src/voice/settings";
 import { createSpeaker, stopSpeaking } from "../src/voice/speaker";
 import { SentenceCutter, speakableText, speechChunks } from "../src/voice/text";
@@ -240,6 +240,11 @@ describe("voice settings", () => {
             browserVoices: {},
             rate: 1,
             listen: null,
+            offerDeclined: false,
         });
     });
+});
+
+it("greets in every language on offer, and recognises it", () => {
+    for (const [code] of SPOKEN_LANGUAGES) expect(detectLanguage(GREETINGS[code]!, code)).toBe(code);
 });

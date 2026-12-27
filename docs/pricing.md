@@ -7,7 +7,7 @@ never every month.
 
 - **Git Mastery and SQL Mastery**, every level.
 - Every **beginner and advanced course** in every other app, with its levels, hints, exam,
-  certificate and achievements.
+  certificate and achievements (except Agentic Mastery's "Reviewing AI code", which is Pro).
 - The first levels of every Pro course, to try it.
 - The **account**: progress sync across devices, leaderboard, classrooms for teachers and students.
 
@@ -17,17 +17,17 @@ never every month.
 `2027-01-31`, the last launch day). The Pro page shows "launch price until …, then 15 €" and no struck-through
 price. Prices include VAT. It unlocks, in every app:
 
-| App      | Pro part (`pro` in the app's `app.config.ts`)          | Free levels |
-| -------- | ------------------------------------------------------ | ----------- |
-| Terminal | Processes and scripts                                  | 3           |
-| Python   | Python Pro                                             | 3           |
-| Rust     | Systems Rust                                           | 2           |
-| Agentic  | MCP, skills and orchestration (the toolbox stays free) | 3           |
-| Frontend | Modern CSS, and CSS battles 7 to 12                    | 3 / 6       |
-| API      | Webhooks, GraphQL and the browser                      | 3           |
-| Math     | University mathematics                                 | 2           |
-| Robotics | Control, dynamics, planning                            | 3           |
-| Network  | Services and security                                  | 3           |
+| App      | Pro part (`pro` in the app's `app.config.ts`)    | Free levels |
+| -------- | ------------------------------------------------ | ----------- |
+| Terminal | Processes and scripts                            | 3           |
+| Python   | Python Pro                                       | 3           |
+| Rust     | Systems Rust                                     | 2           |
+| Agentic  | MCP, skills and orchestration; Reviewing AI code | 3 each      |
+| Frontend | Modern CSS, and CSS battles 7 to 12              | 3 / 6       |
+| API      | Webhooks, GraphQL and the browser                | 3           |
+| Math     | University mathematics                           | 2           |
+| Robotics | Control, dynamics, planning                      | 3           |
+| Network  | Services and security                            | 3           |
 
 That is about a fifth of all levels. A Pro course's exam needs Pro too. In Agentic Mastery, Pro also
 opens the agent presets (`/presets/`): five starters are free, the rest of the library and the bundle

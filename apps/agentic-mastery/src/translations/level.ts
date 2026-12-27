@@ -89,6 +89,16 @@ export const levelEn = {
     "spot.safer": "Safer",
     "spot.hint": "Marked steps are checked all at once. Unmark by clicking again.",
 
+    "diff.instruction": "Click every line you would not merge. Removed lines count too.",
+    "diff.added": "added",
+    "diff.removed": "removed",
+    "diff.check": "Check my review",
+    "diff.found": "Found {found} of {total} problems",
+    "diff.wrongCount": "marks on harmless lines: {count}",
+    "diff.wrong": "Not a problem",
+    "diff.better": "Better",
+    "diff.hint": "Marked lines are checked all at once. Unmark by clicking again.",
+
     "order.instruction": "Move the steps into the right order.",
     "order.up": "Move up",
     "order.down": "Move down",
@@ -195,6 +205,16 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "spot.wrong": "Kein Risiko",
     "spot.safer": "Sicherer",
     "spot.hint": "Markierte Schritte werden gemeinsam geprüft. Erneut klicken hebt die Markierung auf.",
+
+    "diff.instruction": "Klicke jede Zeile an, die du nicht mergen würdest. Auch entfernte Zeilen zählen.",
+    "diff.added": "hinzugefügt",
+    "diff.removed": "entfernt",
+    "diff.check": "Review prüfen",
+    "diff.found": "{found} von {total} Problemen gefunden",
+    "diff.wrongCount": "Markierungen auf harmlosen Zeilen: {count}",
+    "diff.wrong": "Kein Problem",
+    "diff.better": "Besser",
+    "diff.hint": "Markierte Zeilen werden gemeinsam geprüft. Erneut klicken hebt die Markierung auf.",
 
     "order.instruction": "Bringe die Schritte in die richtige Reihenfolge.",
     "order.up": "Nach oben",

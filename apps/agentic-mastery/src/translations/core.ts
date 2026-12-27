@@ -36,7 +36,7 @@ export const coreEn = {
     "home.title": "Work with AI agents.",
     "home.titleAccent": "Stay in control.",
     "home.subtitle":
-        "Four courses from your first good prompt to orchestrating agents and choosing their tools. Interactive exercises, no AI calls, no sign-up.",
+        "Five courses from your first good prompt to reviewing the code an agent wrote. Interactive exercises, no AI calls, no sign-up.",
     "home.session.title": "agent session",
     "home.session.you": "you",
     "home.session.task": "Fix the failing login test. Don't touch the API.",
@@ -51,7 +51,7 @@ export const coreEn = {
     "home.stat.levels": "Levels",
     "home.stat.stars": "Stars",
     "home.stat.courses": "Courses done",
-    "home.pathTitle": "Four courses, one habit: check what the agent does.",
+    "home.pathTitle": "Five courses, one habit: check what the agent does.",
     "home.pathIntro":
         "Start where you are. A course opens when you finish the one before it, or when the placement question sends you ahead.",
     "home.practice.title": "Practice, not just reading",
@@ -88,6 +88,7 @@ export const coreEn = {
     "kind.rewrite": "Rewrite",
     "kind.builder": "Builder",
     "kind.spot": "Spot the risk",
+    "kind.diff": "Code review",
     "kind.order": "Order",
     "kind.match": "Match",
 
@@ -134,7 +135,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "home.title": "Arbeite mit KI-Agenten.",
     "home.titleAccent": "Behalte die Kontrolle.",
     "home.subtitle":
-        "Vier Kurse vom ersten guten Prompt bis zur Orchestrierung von Agenten und der Wahl ihrer Werkzeuge. Interaktive Übungen, keine KI-Aufrufe, keine Anmeldung.",
+        "Fünf Kurse vom ersten guten Prompt bis zum Review des Codes, den ein Agent geschrieben hat. Interaktive Übungen, keine KI-Aufrufe, keine Anmeldung.",
     "home.session.title": "Agenten-Sitzung",
     "home.session.you": "du",
     "home.session.task": "Repariere den fehlschlagenden Login-Test. Lass die API in Ruhe.",
@@ -149,7 +150,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "home.stat.levels": "Level",
     "home.stat.stars": "Sterne",
     "home.stat.courses": "Kurse geschafft",
-    "home.pathTitle": "Vier Kurse, eine Gewohnheit: prüfe, was der Agent tut.",
+    "home.pathTitle": "Fünf Kurse, eine Gewohnheit: prüfe, was der Agent tut.",
     "home.pathIntro":
         "Starte dort, wo du stehst. Ein Kurs öffnet sich, wenn du den vorherigen abgeschlossen hast oder die Einstiegsfrage dich weiterschickt.",
     "home.practice.title": "Üben statt nur lesen",
@@ -186,6 +187,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "kind.rewrite": "Umschreiben",
     "kind.builder": "Baukasten",
     "kind.spot": "Risiko finden",
+    "kind.diff": "Code-Review",
     "kind.order": "Sortieren",
     "kind.match": "Zuordnen",
 

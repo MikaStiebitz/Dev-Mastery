@@ -104,18 +104,33 @@ const achievements: readonly AchievementConfig[] = [
         description: { en: "Pass the Agent toolbox exam.", de: "Bestehe die Prüfung Agenten-Werkzeugkasten." },
         rule: { kind: "exam", course: "toolbox" },
     },
+    {
+        id: "second-pair-of-eyes",
+        title: { en: "Second pair of eyes", de: "Vier-Augen-Prinzip" },
+        description: { en: "Finish the AI code review course.", de: "Schließe den Kurs KI-Code prüfen ab." },
+        rule: { kind: "course", course: "review" },
+    },
+    {
+        id: "certified-review",
+        title: { en: "Certified: AI code review", de: "Zertifiziert: KI-Code prüfen" },
+        description: { en: "Pass the Reviewing AI code exam.", de: "Bestehe die Prüfung KI-Code prüfen." },
+        rule: { kind: "exam", course: "review" },
+    },
 ];
 
 export const agenticApp = defineApp({
     id: "agentic",
     name: "Agentic Mastery",
-    /** Dev Mastery Pro: the hardest course, its first levels stay free to try. See docs/pricing.md. */
-    pro: [{ course: "pro", freeLevels: 3 }],
+    /** Dev Mastery Pro: the hardest course and AI code review, their first levels free to try. See docs/pricing.md. */
+    pro: [
+        { course: "pro", freeLevels: 3 },
+        { course: "review", freeLevels: 3 },
+    ],
     brand: { icon: "bot", palette: "palette-agentic" },
     courses: COURSES.map(course => ({
         id: course.id,
         tier: course.tier,
-        ...(course.requires ? { requires: course.requires } : {}),
+        ...(course.requires !== undefined ? { requires: course.requires } : {}),
         title: course.title,
         description: course.description,
         levels: course.levels.map(levelConfig),

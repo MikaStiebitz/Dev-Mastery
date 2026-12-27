@@ -23,9 +23,11 @@ import { AI_SESSION_TURNS, type AiMode } from "../../ai";
 import { useAiPageState } from "../../aiContext";
 import { AI_SUBJECT_LABELS, type AiStringKey, type AiTranslate } from "../../aiStrings";
 import { canSpeak } from "../../voice/browserVoice";
+import { detectLanguage } from "../../voice/languages";
 import { createSpeaker, primeSpeech, stopSpeaking } from "../../voice/speaker";
 import { TrialOver } from "../AiTrial";
 import { AiMarkdown } from "./markdown";
+import { NaturalVoiceOffer } from "./NaturalVoice";
 import { ListenLanguage, QuickAction } from "./parts";
 import type { Conversation, Entry } from "./useConversation";
 import { useMicrophone } from "./useMicrophone";
@@ -49,6 +51,8 @@ export function ChatView({
     const { learner } = useAiPageState();
     const [draft, setDraft] = useState("");
     const [reading, setReading] = useState<number | null>(null);
+    /** The language of the last answer read aloud: there the natural voice is offered. */
+    const [offerIn, setOfferIn] = useState<string | null>(null);
     const list = useRef<HTMLDivElement>(null);
     const field = useRef<HTMLTextAreaElement>(null);
     const id = useId();
@@ -94,6 +98,8 @@ export function ChatView({
             stopSpeaking();
             return;
         }
+        // Whoever wants to hear answers may want to hear them in a better voice.
+        if (!trial) setOfferIn(detectLanguage(entry.content, language));
         primeSpeech();
         const speaker = createSpeaker(language, {
             onEnd: () => setReading(current => (current === entry.id ? null : current)),
@@ -204,6 +210,11 @@ export function ChatView({
                 )}
             </div>
 
+            {offerIn && (
+                <div className="px-3 pb-3 empty:hidden">
+                    <NaturalVoiceOffer language={offerIn} t={t} />
+                </div>
+            )}
             {trialOver && <TrialOver t={t} />}
             <div hidden={trialOver} className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
                 {!session && (inLevel || entries.length === 0 || learner) && (

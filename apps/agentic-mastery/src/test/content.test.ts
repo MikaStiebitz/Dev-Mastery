@@ -15,7 +15,16 @@ import {
 } from "~/content";
 import { AGENTIC_PLACEMENT_QUIZ } from "~/content/placementQuiz";
 import { assemble, validateBuilder, type Picks } from "~/lib/builders";
-import { correctIndexes, gradeSpot, matchCorrect, orderCorrect, orderPlaced, riskIds, shuffled } from "~/lib/exercises";
+import {
+    correctIndexes,
+    gradeDiff,
+    gradeSpot,
+    matchCorrect,
+    orderCorrect,
+    orderPlaced,
+    riskIds,
+    shuffled,
+} from "~/lib/exercises";
 import { LANGUAGES } from "~/lib/languages";
 import { gradeRewrite, ruleMet } from "~/lib/rubric";
 import { catalogs } from "~/locales";
@@ -153,6 +162,21 @@ function checkExercise(exercise: Exercise, where: string) {
             for (const step of exercise.steps) expect(Boolean(step.say || step.code), `${where}.${step.id}`).toBe(true);
             expect(gradeSpot(exercise, riskIds(exercise)).complete, where).toBe(true);
             expect(gradeSpot(exercise, []).complete, where).toBe(false);
+            break;
+        }
+        case "diff": {
+            const ids = exercise.lines.map(line => line.id);
+            expect(new Set(ids).size, `${where}: line ids`).toBe(ids.length);
+            expect(exercise.findings.length, `${where}: 1 to 3 findings`).toBeGreaterThanOrEqual(1);
+            expect(exercise.findings.length, `${where}: 1 to 3 findings`).toBeLessThanOrEqual(3);
+            const flagged = exercise.findings.flatMap(finding => finding.lines);
+            expect(new Set(flagged).size, `${where}: a line belongs to one finding`).toBe(flagged.length);
+            for (const id of flagged) expect(ids, `${where}: flagged line exists`).toContain(id);
+            expect(ids.length - flagged.length, `${where}: enough harmless lines`).toBeGreaterThanOrEqual(2);
+            const one = exercise.findings.map(finding => finding.lines[0]!);
+            expect(gradeDiff(exercise, one).complete, where).toBe(true);
+            expect(gradeDiff(exercise, ids).complete, `${where}: marking everything fails`).toBe(false);
+            expect(gradeDiff(exercise, []).complete, where).toBe(false);
             break;
         }
         case "order": {
@@ -303,7 +327,7 @@ describe("across the app", () => {
     });
 
     it("has the courses in their permanent order", () => {
-        expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro", "toolbox"]);
+        expect(COURSES.map(course => course.id)).toEqual(["beginner", "advanced", "pro", "toolbox", "review"]);
         expect(CORE_COURSE_IDS).toEqual(["beginner", "advanced", "pro"]);
     });
 

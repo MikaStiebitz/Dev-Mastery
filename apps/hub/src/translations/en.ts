@@ -169,7 +169,7 @@ export const en = {
     "pro.app.terminal": "Processes and scripts, from level 4, and its exam",
     "pro.app.python": "Python Pro, from level 4, and its exam",
     "pro.app.rust": "Systems Rust, from level 3, and its exam",
-    "pro.app.agentic": "MCP, skills and orchestration, from level 4, and its exam",
+    "pro.app.agentic": "MCP, skills and orchestration, and Reviewing AI code, each from level 4, with exams",
     "pro.app.frontend": "Modern CSS from level 4 with its exam, and CSS battles 7 to 12",
     "pro.app.api": "Webhooks, GraphQL and the browser, from level 4, and its exam",
     "pro.app.math": "University mathematics, from level 3, and its exam",

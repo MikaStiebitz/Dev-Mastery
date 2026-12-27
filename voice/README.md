@@ -19,7 +19,7 @@ node voice/serve.mjs    # http://localhost:4790/voice/v1/, then start an app wit
 ## How it works
 
 The apps embed `src/index.html` as an invisible frame and talk to it by message (`src/host.js`;
-the app side is `packages/account/src/voice/naturalVoice.ts`). Only after the learner asks for it, the page downloads
+the app side is `packages/account/src/voice/naturalVoice.ts`). Only after the learner says yes (the tutor asks before the first conversation), the page downloads
 160 MB, checks every part's hash and keeps it in Cache Storage. `src/engine.js` is the worker that makes the sound.
 
 - The header `Document-Isolation-Policy` gives the frame shared memory, and with it several processor cores, without

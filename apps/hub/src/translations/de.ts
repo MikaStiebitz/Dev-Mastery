@@ -167,7 +167,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.app.terminal": "Prozesse und Skripte ab Level 4, mit Prüfung",
     "pro.app.python": "Python Pro ab Level 4, mit Prüfung",
     "pro.app.rust": "Systems-Rust ab Level 3, mit Prüfung",
-    "pro.app.agentic": "MCP, Skills und Orchestrierung ab Level 4, mit Prüfung",
+    "pro.app.agentic": "MCP, Skills und Orchestrierung sowie KI-Code prüfen, je ab Level 4, mit Prüfungen",
     "pro.app.frontend": "Modernes CSS ab Level 4 mit Prüfung, dazu die CSS-Battles 7 bis 12",
     "pro.app.api": "Webhooks, GraphQL und der Browser ab Level 4, mit Prüfung",
     "pro.app.math": "Mathe im Studium ab Level 3, mit Prüfung",

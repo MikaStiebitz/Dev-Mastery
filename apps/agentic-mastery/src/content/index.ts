@@ -2,15 +2,17 @@ import type { LevelContent, CourseContent } from "./types";
 import { ADVANCED } from "./advanced";
 import { BEGINNER } from "./beginner";
 import { PRO } from "./pro";
+import { REVIEW } from "./review";
 import { TOOLBOX } from "./toolbox";
 
 export * from "./types";
 
 /**
  * The courses in display order. Course ids are never renamed. The first three are named after their
- * tier; `toolbox` (added 2026-12-10) is an advanced-tier course that unlocks after Advanced.
+ * tier; `toolbox` (added 2026-12-10) is an advanced-tier course that unlocks after Advanced, and
+ * `review` (added 2026-12-27, Dev Mastery Pro) is open from the start.
  */
-export const COURSES: readonly CourseContent[] = [BEGINNER, ADVANCED, PRO, TOOLBOX];
+export const COURSES: readonly CourseContent[] = [BEGINNER, ADVANCED, PRO, TOOLBOX, REVIEW];
 
 /** The original three-course path; the "Human in the loop" achievement still means these. */
 export const CORE_COURSE_IDS: readonly string[] = ["beginner", "advanced", "pro"];
