@@ -1,5 +1,6 @@
 "use client";
 
+import { ProSupportOffer, useProSupport } from "@mastery/account/ProSupport";
 import { usePathname } from "next/navigation";
 import { Heart, Server, Sparkles, Unlock } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "~/components/ui/dialog";
@@ -26,6 +27,7 @@ export function SupportNudge() {
     const pathname = usePathname();
     const { t, language } = useLanguage();
     const { openSponsor } = useSponsor();
+    const proOffer = useProSupport();
     // Only the home page: levels, the exam and the simulation are places where a player is mid-task.
     const { open, close, followed, completedLevels } = useSupportAsk({ enabled: pathname === "/", delayMs: SETTLE_MS });
 
@@ -40,32 +42,47 @@ export function SupportNudge() {
                     </span>
                     <DialogTitle>{t("support.nudge.title")}</DialogTitle>
                     <DialogDescription className="text-base">
-                        {fillTemplate(
-                            t(
-                                completedLevels >= LATE_COPY_FROM
-                                    ? "support.nudge.body.late"
-                                    : "support.nudge.body.early",
-                            ),
-                            { count: completedLevels },
-                            language,
-                        )}
+                        {proOffer?.nudge(completedLevels) ??
+                            fillTemplate(
+                                t(
+                                    completedLevels >= LATE_COPY_FROM
+                                        ? "support.nudge.body.late"
+                                        : "support.nudge.body.early",
+                                ),
+                                { count: completedLevels },
+                                language,
+                            )}
                     </DialogDescription>
                 </DialogHeader>
 
-                <ul className="text-gm-ink-soft mt-5 flex flex-col gap-2 text-sm">
-                    {[
-                        { icon: Server, label: t("sponsor.hosting") },
-                        { icon: Sparkles, label: t("sponsor.development") },
-                        { icon: Unlock, label: t("sponsor.openSource") },
-                    ].map(({ icon: Icon, label }) => (
-                        <li key={label} className="flex items-center gap-3">
-                            <Icon className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
-                            {label}
-                        </li>
-                    ))}
-                </ul>
+                {proOffer ? (
+                    <ProSupportOffer
+                        className="mt-5"
+                        onFollow={() => {
+                            followed();
+                            close();
+                        }}
+                    />
+                ) : (
+                    <ul className="text-gm-ink-soft mt-5 flex flex-col gap-2 text-sm">
+                        {[
+                            { icon: Server, label: t("sponsor.hosting") },
+                            { icon: Sparkles, label: t("sponsor.development") },
+                            { icon: Unlock, label: t("sponsor.openSource") },
+                        ].map(({ icon: Icon, label }) => (
+                            <li key={label} className="flex items-center gap-3">
+                                <Icon className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                                {label}
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
-                <SupportLinks className="mt-6" onFollow={() => followed()} />
+                <SupportLinks
+                    className={proOffer ? "mt-3" : "mt-6"}
+                    quiet={proOffer !== null}
+                    onFollow={() => followed()}
+                />
 
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <Button variant="outline" className="flex-1" onClick={close}>
