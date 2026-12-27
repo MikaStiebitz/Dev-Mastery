@@ -33,6 +33,8 @@
         "./PlacementCard": "./src/ui/PlacementCard.tsx",
         "./CheatSheet": "./src/ui/CheatSheet.tsx",
         "./cheatsheet": "./src/cheatsheet.ts",
+        "./guide": "./src/guide.ts",
+        "./GuideArticle": "./src/ui/GuideArticle.tsx",
         "./PlacementDialog": "./src/ui/PlacementDialog.tsx",
         "./PlacementQuiz": "./src/ui/PlacementQuiz.tsx",
         "./AppIcon": "./src/ui/AppIcon.tsx",
