@@ -26,7 +26,7 @@ function Marked({ text }: { text: string }) {
         if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             return (
                 <strong key={index} className="text-gm-ink font-semibold">
-                    {part.slice(2, -2)}
+                    <Marked text={part.slice(2, -2)} />
                 </strong>
             );
         }
@@ -90,6 +90,8 @@ export interface GuideArticleProps {
         goal: string;
         /** What the exercise is like, one sentence; the default fits any app. */
         how?: string;
+        /** The level is in the Pro part of its course: the page must not call it free. */
+        pro?: boolean;
     };
     /** A live example, shown under the introduction. */
     demo?: ReactNode;
@@ -130,7 +132,9 @@ export function GuideArticle({
                         Guides
                     </Link>
                 </nav>
-                <h1 className="font-display text-gm-ink text-3xl leading-tight sm:text-4xl">{guide.title}</h1>
+                <h1 className="font-display text-gm-ink text-3xl leading-tight [overflow-wrap:anywhere] sm:text-4xl">
+                    {guide.title}
+                </h1>
                 <p className="text-gm-ink-dim flex items-center gap-2 text-xs font-semibold">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {minutes} min read · updated <time dateTime={guide.updated}>{guide.updated}</time>
@@ -207,11 +211,13 @@ export function GuideArticle({
                     <strong className="text-gm-ink font-semibold">{play.title}</strong>: {play.goal}{" "}
                     {play.how ??
                         "You work through it on the page, it checks your answers in your browser, and your progress is saved on your device."}{" "}
-                    It is free.
+                    {play.pro
+                        ? "This one is in the Pro part of the course (Dev Mastery Pro is a single payment, not a subscription). The first levels of every Pro course are free to try."
+                        : "It is free."}
                 </p>
                 <div>
                     <Link href={play.href} className="btn-arcade btn-arcade-lime">
-                        Start the exercise
+                        {play.pro ? "See the exercise" : "Start the exercise"}
                         <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                     </Link>
                 </div>

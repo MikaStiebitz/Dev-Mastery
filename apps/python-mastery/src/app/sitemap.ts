@@ -1,7 +1,10 @@
+import { guideSitemapEntries } from "@mastery/app/guide";
 import type { MetadataRoute } from "next";
 
 import { pythonApp } from "~/app.config";
 import { ALL_LEVELS } from "~/content";
+import { GUIDES } from "~/content/guides";
+import { guidePath, GUIDES_PATH } from "~/lib/guides";
 import { pageUrl } from "~/lib/site";
 
 export const dynamic = "force-static";
@@ -10,6 +13,7 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
     return [
         { url: pageUrl("/"), changeFrequency: "weekly", priority: 1 },
+        ...guideSitemapEntries(GUIDES, { pageUrl, guidesPath: GUIDES_PATH, guidePath }),
         { url: pageUrl("/playground/"), changeFrequency: "monthly", priority: 0.6 },
         { url: pageUrl("/exam/"), changeFrequency: "monthly", priority: 0.5 },
         ...pythonApp.courses.map(course => ({

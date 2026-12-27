@@ -49,7 +49,8 @@ export function LevelPage({ id }: { id: string }) {
     const { level, course } = entry;
     const guide = guideForLevel(level.id);
     const record = progress.levels[id];
-    const unlocked = hydrated && isLevelUnlocked(networkApp, progress, id);
+    // A level that a guide ends in is always open: its reader comes from a search result with nothing solved.
+    const unlocked = hydrated && (Boolean(guide) || isLevelUnlocked(networkApp, progress, id));
     const Icon = KIND_ICONS[kindKey(level)];
     const wide = level.kind === "exercise" && level.exercise.kind === "lab";
 
