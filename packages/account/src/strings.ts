@@ -150,6 +150,11 @@ export const accountStringsEn = {
     proSection: "Dev Mastery Pro",
     proActive: "Pro is active on this account. Thank you!",
     proInactive: "Pro unlocks the pro levels, skins and a supporter badge in every app.",
+    supportProCosts: "The domains, servers and new levels cost money, and one developer pays for them.",
+    supportProNudge:
+        "{count} levels solved, nice! The domains, servers and new levels cost money, and one developer pays for them.",
+    supportProText: "The best way to support this: you get something back for it.",
+    supportOrDonate: "Or just donate",
     proSeeOffer: "See what Pro includes",
     proSkins: "Skins",
     proSkinDefault: "App look",
@@ -364,6 +369,11 @@ export const accountStringsDe: AccountStrings = {
     proSection: "Dev Mastery Pro",
     proActive: "Pro ist in diesem Konto aktiv. Danke dir!",
     proInactive: "Pro schaltet die Pro-Level, Skins und ein Supporter-Abzeichen in jeder App frei.",
+    supportProCosts: "Domains, Server und neue Level kosten Geld, und ein einzelner Entwickler bezahlt sie.",
+    supportProNudge:
+        "{count} Level gelöst, stark! Domains, Server und neue Level kosten Geld, und ein einzelner Entwickler bezahlt sie.",
+    supportProText: "So unterstützt du am besten: Du bekommst etwas dafür.",
+    supportOrDonate: "Oder einfach spenden",
     proSeeOffer: "Ansehen, was Pro enthält",
     proSkins: "Skins",
     proSkinDefault: "App-Look",

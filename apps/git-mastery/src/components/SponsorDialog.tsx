@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { gsap } from "gsap";
+import { ProSupportOffer, useProSupport } from "@mastery/account/ProSupport";
 import { Coffee, Github, Heart, Palette, Server, Sparkles, Terminal, Unlock } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "~/components/ui/dialog";
 import { RichText } from "~/components/rescue/RichText";
@@ -68,6 +69,7 @@ function SponsorContent() {
 
     const supporter = useSupporter();
     const codesEnabled = supporterCodesConfigured();
+    const proOffer = useProSupport();
 
     const reasons = [
         { icon: Server, label: t("sponsor.hosting") },
@@ -103,7 +105,7 @@ function SponsorContent() {
                         : t("sponsor.title")}
                 </DialogTitle>
                 <DialogDescription className="text-base">
-                    {supporter ? t("support.thanks.lead") : t("sponsor.lead")}
+                    {supporter ? t("support.thanks.lead") : (proOffer?.costs ?? t("sponsor.lead"))}
                 </DialogDescription>
             </DialogHeader>
 
@@ -126,20 +128,24 @@ function SponsorContent() {
                 </>
             ) : (
                 <>
-                    <ul className="mt-6 flex flex-col gap-2.5">
-                        {reasons.map(({ icon: Icon, label }) => (
-                            <li
-                                key={label}
-                                data-sponsor-reason
-                                className="gm-inset text-gm-ink-soft flex items-center gap-3 px-3.5 py-3 text-sm leading-snug">
-                                <Icon className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
-                                {label}
-                            </li>
-                        ))}
-                    </ul>
+                    {proOffer ? (
+                        <ProSupportOffer className="mt-5" />
+                    ) : (
+                        <ul className="mt-6 flex flex-col gap-2.5">
+                            {reasons.map(({ icon: Icon, label }) => (
+                                <li
+                                    key={label}
+                                    data-sponsor-reason
+                                    className="gm-inset text-gm-ink-soft flex items-center gap-3 px-3.5 py-3 text-sm leading-snug">
+                                    <Icon className="text-gm-gold h-5 w-5 shrink-0" aria-hidden="true" />
+                                    {label}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
-                    <div data-sponsor-cta className="mt-6 flex flex-col gap-3 sm:flex-row">
-                        <SponsorLinkButtons />
+                    <div data-sponsor-cta className={`flex flex-col gap-3 sm:flex-row ${proOffer ? "mt-3" : "mt-6"}`}>
+                        <SponsorLinkButtons quiet={proOffer !== null} />
                     </div>
 
                     {codesEnabled && (
@@ -160,7 +166,7 @@ function SponsorContent() {
     );
 }
 
-function SponsorLinkButtons() {
+function SponsorLinkButtons({ quiet = false }: { quiet?: boolean }) {
     const { t } = useLanguage();
     return (
         <>
@@ -168,7 +174,7 @@ function SponsorLinkButtons() {
                 href={GITHUB_SPONSORS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-arcade btn-arcade-gold btn-arcade-sm flex-1">
+                className={`btn-arcade btn-arcade-sm flex-1 ${quiet ? "btn-arcade-night" : "btn-arcade-gold"}`}>
                 <Github className="h-4 w-4" aria-hidden="true" />
                 {t("sponsor.github")}
             </a>

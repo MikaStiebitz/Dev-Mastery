@@ -123,23 +123,24 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                         <TerminalThemeWrapper>
                             {/* One sponsor dialog and one shop for the whole app: the navbar, the
                                 footer and the landing page all open these instances. AuthProvider
-                                sits inside GameProvider because it syncs that ProgressManager, and
-                                outside AccountProvider because the dialog reads its state. */}
-                            <SponsorProvider>
-                                <ShopProvider>
-                                    <AuthProvider>
+                                sits inside GameProvider because it syncs that ProgressManager,
+                                outside AccountProvider because the dialog reads its state, and
+                                outside the sponsor dialog and the ask because both offer Pro. */}
+                            <AuthProvider>
+                                <SponsorProvider>
+                                    <ShopProvider>
                                         <ExtrasSyncRoot />
                                         <AccountProvider>
                                             {children}
                                             <GitAiAssistant />
                                         </AccountProvider>
-                                    </AuthProvider>
-                                </ShopProvider>
-                                <SupportNudge />
-                            </SponsorProvider>
-                            <ReflogDialog />
-                            <FirstVisitDifficulty />
-                            <PwaRoot />
+                                    </ShopProvider>
+                                    <SupportNudge />
+                                    <ReflogDialog />
+                                    <FirstVisitDifficulty />
+                                    <PwaRoot />
+                                </SponsorProvider>
+                            </AuthProvider>
                         </TerminalThemeWrapper>
                     </GameProvider>
                     <SeasonalDecor />
