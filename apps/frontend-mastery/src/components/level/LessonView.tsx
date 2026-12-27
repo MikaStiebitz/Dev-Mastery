@@ -4,7 +4,7 @@ import { newlyEarned } from "@mastery/app/achievements";
 import { Names } from "@mastery/app/Names";
 import { starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
-import { ArrowRight, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -16,8 +16,10 @@ import { StarRow } from "~/components/StarRow";
 import { useI18n } from "~/contexts/LanguageContext";
 import { DEFAULT_PREVIEW_WIDTH, type LevelContent, type CourseContent } from "~/content/types";
 import { nextEntry } from "~/content";
+import { guideForLevel } from "~/content/guides";
 import { useDraft } from "~/lib/drafts";
 import { gradeTasks, type TaskResult } from "~/lib/grade";
+import { guidePath } from "~/lib/guides";
 import { levelPath } from "~/lib/levels";
 import { progressStore } from "~/lib/progress";
 import { revealFirst } from "~/lib/reveal";
@@ -75,6 +77,7 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
     const previousIndex = course.levels.findIndex(candidate => candidate.id === level.id) - 1;
     const previous = previousIndex >= 0 ? course.levels[previousIndex] : undefined;
     const title = pick(level.title);
+    const guide = guideForLevel(level.id);
 
     const check = async () => {
         if (checking) return;
@@ -137,6 +140,16 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                                 <p className="text-gm-cyan mt-2 text-sm font-semibold">
                                     <RichText text={pick(level.goal)} />
                                 </p>
+                                {guide && (
+                                    <p lang="en" dir="ltr" className="mt-2 text-sm">
+                                        <Link
+                                            href={guidePath(guide.slug)}
+                                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded-lg font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2">
+                                            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                            Guide: {guide.title}
+                                        </Link>
+                                    </p>
+                                )}
                                 {record && (
                                     <p className="text-gm-ink-dim mt-2 flex items-center gap-2 text-xs font-semibold">
                                         <StarRow stars={record.stars} />

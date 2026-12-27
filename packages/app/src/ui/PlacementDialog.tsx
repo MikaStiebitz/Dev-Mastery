@@ -24,6 +24,11 @@ export interface PlacementDialogProps {
     /** The app's link component (next/link), so the base path is applied. Defaults to a plain link. */
     Link?: LinkLike;
     messages?: Partial<Record<AppStringKey, string>>;
+    /**
+     * Do not ask on this page. A guide is an article a visitor came to read from a search result; a dialog
+     * over it is what search engines call an intrusive interstitial. The question waits for the next page.
+     */
+    hidden?: boolean;
 }
 
 const DefaultLink: LinkLike = ({ href, className, onClick, children }) => (
@@ -39,7 +44,14 @@ const DefaultLink: LinkLike = ({ href, className, onClick, children }) => (
  * sure" asks the app's self-assessment questions instead. Closing it counts as an answer
  * ("decide later"), so it is asked once and never nags. Mount it once in the app's root layout.
  */
-export function PlacementDialog({ store, language, levelHref, Link = DefaultLink, messages }: PlacementDialogProps) {
+export function PlacementDialog({
+    store,
+    language,
+    levelHref,
+    Link = DefaultLink,
+    messages,
+    hidden = false,
+}: PlacementDialogProps) {
     const t = createAppTranslator(language, messages);
     const progress = useAppProgress(store);
     const { app } = store;
@@ -53,7 +65,7 @@ export function PlacementDialog({ store, language, levelHref, Link = DefaultLink
     // Server and first client render see an empty progress; wait for the real one before asking.
     useEffect(() => setReady(true), []);
 
-    const open = ready && isFresh(progress);
+    const open = ready && !hidden && isFresh(progress);
     const tiers = TIERS.filter(tier => app.coursesOfTier(tier).length > 0);
     const allAnswered = questions.length > 0 && questions.every(question => answers[question.id] !== undefined);
     const recommended: Tier | null = allAnswered ? recommendTier(questions, answers) : null;
