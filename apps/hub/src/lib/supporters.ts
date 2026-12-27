@@ -5,11 +5,16 @@ import { HALL_OF_FAME_EVENT } from "@mastery/account/hallOfFame";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAccount } from "~/components/account/HubAccountProvider";
+import { readLinks, type ProfileLink } from "~/lib/profile";
 
 /** The supporter board (`worker/src/supporterRoutes.ts`): names their owners entered, in the order they came. */
 export interface SupporterEntry {
     name: string;
     kind: "pro" | "supporter";
+    /** What the person added to their profile. */
+    links?: ProfileLink[];
+    /** The username of their published profile page. */
+    profile?: string;
 }
 
 interface OwnEntry {
@@ -29,10 +34,17 @@ export interface SupporterBoard {
 
 function readEntries(raw: unknown): SupporterEntry[] {
     if (!Array.isArray(raw)) return [];
-    return raw.filter(
-        (entry: Partial<SupporterEntry> | null): entry is SupporterEntry =>
-            typeof entry?.name === "string" && (entry.kind === "pro" || entry.kind === "supporter"),
-    );
+    return raw
+        .filter(
+            (entry: Partial<SupporterEntry> | null): entry is SupporterEntry =>
+                typeof entry?.name === "string" && (entry.kind === "pro" || entry.kind === "supporter"),
+        )
+        .map(({ name, kind, links, profile }) => ({
+            name,
+            kind,
+            links: readLinks(links),
+            profile: typeof profile === "string" ? profile : undefined,
+        }));
 }
 
 /** The list with the first entry of this name swapped for `by` (or gone). */
@@ -100,7 +112,9 @@ export function useSupporterBoard(): SupporterBoard {
                 // The board everyone gets may be a minute old, so the own entry is put in by hand.
                 const entry = { name: result.name, kind: result.kind };
                 setEntries(list =>
-                    list.some(one => one.name === own) ? replaceFirst(list, own, [entry]) : [...list, entry],
+                    list.some(one => one.name === own)
+                        ? replaceFirst(list, own, [{ ...list.find(one => one.name === own), ...entry }])
+                        : [...list, entry],
                 );
                 setMe(current => (current ? { ...current, name: result.name } : current));
             }

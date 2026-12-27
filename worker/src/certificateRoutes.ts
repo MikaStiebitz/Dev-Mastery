@@ -23,7 +23,7 @@ import type { Env } from "./types";
 
 const PUBLIC_PATH = /^\/v1\/certificates\/public\/([A-Za-z0-9_-]{20,64})$/;
 
-interface Earned {
+export interface Earned {
     app: string;
     course: string;
     issuedAt: string | null;
@@ -40,7 +40,7 @@ async function hasPro(env: Env, userId: number): Promise<boolean> {
     return hasAccess(await listEntitlements(env.DB, userId), PRO_SKU, Date.now());
 }
 
-async function earnedCertificates(env: Env, userId: number): Promise<Earned[]> {
+export async function earnedCertificates(env: Env, userId: number): Promise<Earned[]> {
     const { results } = await env.DB.prepare("SELECT app, data FROM app_extras WHERE user_id = ?1 ORDER BY app")
         .bind(userId)
         .all<{ app: string; data: string }>();

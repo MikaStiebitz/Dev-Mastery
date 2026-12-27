@@ -812,6 +812,16 @@ needs a supporter code (`src/supporterCode.ts`). An entry disappears with a refu
 take a name off by hand, set `hidden = 1` on its `supporter_wall` row. Migration
 `0016_supporter_wall.sql`; without it the board is empty and nobody can enter.
 
+## Public profiles
+
+`GET /v1/profiles/:username` is the profile page at `devmastery.org/u/?name=…`; `GET`, `POST` and
+`DELETE /v1/profile/me` are its owner's side. Publishing needs Pro; a supporter without Pro may save
+links only, which show on their Hall of Fame entry. Links are never taken over as typed
+(`src/profileLinks.ts`): a handle is turned into the site's own address, a website has to be plain
+https with a domain. Name and bio go through the same word filter as other public names. To take a
+profile and its links offline, set `hidden = 1` on its row. Migration `0017`: apply it before the
+merge that needs it; until then there are no profiles and the board works as before.
+
 ## The "what's new" feed
 
 `GET /v1/feed` (JSON) and `GET /v1/feed.xml?lang=de|en` (RSS), shown on devmastery.org/agentic/news.

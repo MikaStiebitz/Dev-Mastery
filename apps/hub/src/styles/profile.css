@@ -1,0 +1,140 @@
+/* Public profiles (/u and /profile): a player card in the colour its owner picked (--accent). */
+
+.player-card {
+    border-color: color-mix(in oklab, var(--accent) 55%, var(--color-gm-line));
+}
+
+/* The sprite stands on a dot grid in the owner's colour. */
+.player-head {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.5rem 1.25rem;
+    border-bottom: 2px solid var(--color-gm-line);
+    background-color: color-mix(in oklab, var(--accent) 12%, var(--color-gm-night));
+    background-image: radial-gradient(
+        circle at 1px 1px,
+        color-mix(in oklab, var(--accent) 35%, transparent) 1px,
+        transparent 0
+    );
+    background-size: 18px 18px;
+}
+
+.player-sprite {
+    flex-shrink: 0;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 1rem;
+    border: 2px solid var(--accent);
+    background: var(--color-gm-void);
+    color: var(--accent);
+    box-shadow: 0 5px 0 color-mix(in oklab, var(--accent) 45%, var(--color-gm-void));
+}
+
+@media (min-width: 40rem) {
+    .player-head {
+        padding: 1.75rem;
+    }
+    .player-sprite {
+        width: 6.5rem;
+        height: 6.5rem;
+    }
+}
+
+.player-link {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.9rem;
+    border-radius: 0.85rem;
+    border: 2px solid var(--color-gm-line);
+    background: var(--color-gm-void);
+    color: var(--color-gm-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+a.player-link {
+    box-shadow: 0 4px 0 var(--color-gm-line);
+    transition:
+        transform 160ms var(--ease-out-expo),
+        box-shadow 160ms var(--ease-out-expo),
+        border-color 160ms var(--ease-out-expo);
+}
+a.player-link:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--color-gm-line);
+}
+a.player-link:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-gm-line);
+}
+a.player-link:focus-visible {
+    outline: 3px solid var(--color-gm-cyan);
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    a.player-link:hover,
+    a.player-link:active {
+        transform: none;
+    }
+}
+
+.player-swatch {
+    display: inline-flex;
+    cursor: pointer;
+}
+.player-swatch input + span {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.85rem;
+    background: var(--accent);
+    border: 2px solid var(--color-gm-void);
+    outline: 2px solid var(--color-gm-line);
+}
+.player-swatch input:checked + span {
+    outline: 3px solid var(--color-gm-ink);
+    outline-offset: 2px;
+}
+.player-swatch input:focus-visible + span {
+    outline: 3px solid var(--color-gm-cyan);
+    outline-offset: 3px;
+}
+
+.player-switch {
+    appearance: none;
+    flex-shrink: 0;
+    position: relative;
+    width: 2.75rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    border: 2px solid var(--color-gm-line);
+    background: var(--color-gm-void);
+    cursor: pointer;
+}
+.player-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: var(--color-gm-ink-dim);
+    transition: inset-inline-start 140ms var(--ease-out-expo);
+}
+.player-switch:checked {
+    background: var(--color-gm-lime);
+    border-color: var(--color-gm-lime-edge);
+}
+.player-switch:checked::after {
+    inset-inline-start: calc(100% - 1rem - 2px);
+    background: var(--color-gm-void);
+}
+.player-switch:focus-visible {
+    outline: 3px solid var(--color-gm-cyan);
+    outline-offset: 3px;
+}

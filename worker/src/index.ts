@@ -52,6 +52,7 @@ import { runFeed } from "./feed/run";
 import { routeAi } from "./aiRoutes";
 import { routeCertificates, routePublicCertificates } from "./certificateRoutes";
 import { routePublicSupporters, routeSupporters } from "./supporterRoutes";
+import { routeProfile, routePublicProfiles } from "./profileRoutes";
 import {
     RECENT_SIGN_IN_SECONDS,
     deletionNotice,
@@ -452,6 +453,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     // The names on the hub's supporter board, entered by their owners.
     const supporters = routePublicSupporters(request, env, path, method);
     if (supporters) return supporters;
+    // A published profile page is public too.
+    const profile = routePublicProfiles(request, env, path, method);
+    if (profile) return profile;
 
     const feed = await routeFeed(request, env, path);
     if (feed) return feed;
@@ -538,6 +542,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     // The account's own entry on the supporter board. See supporterRoutes.ts.
     if (path.startsWith("/v1/supporters/")) return routeSupporters(request, env, auth, path, method);
+    // The account's own public profile and Hall of Fame links. See profileRoutes.ts.
+    if (path.startsWith("/v1/profile/")) return routeProfile(request, env, auth, path, method);
     // The Pro AI tutor: answers, today's allowance, speech to text. See aiRoutes.ts.
     if (path.startsWith("/v1/ai/")) return routeAi(request, env, auth.session, path, method, url);
 
