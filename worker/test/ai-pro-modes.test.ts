@@ -77,6 +77,10 @@ describe("spoken answers", () => {
         const spoken = systemOf({ ...base, mode: "chat", messages, spoken: true });
         expect(spoken).toContain("out loud");
         expect(spoken).toContain("No Markdown");
+        // "I did not get that" is about the conversation, not about the open page.
+        const last = (body: object) => buildMessages(parseAiRequest(body)!).at(-1)!.content;
+        expect(last({ ...base, mode: "chat", messages, page: level, spoken: true })).toContain("only the background");
+        expect(last({ ...base, mode: "chat", messages, page: level })).toContain("My question:");
         expect(systemOf({ ...base, mode: "chat", messages })).not.toContain("out loud");
         expect(parseAiRequest({ ...base, mode: "explain", page: level, spoken: true })!.spoken).toBe(false);
     });

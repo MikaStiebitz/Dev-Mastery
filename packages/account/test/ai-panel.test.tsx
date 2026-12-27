@@ -272,6 +272,18 @@ describe("talking", () => {
         expect(Recognition.started).toBe(2);
     });
 
+    it("talks in the language picked for the conversation, exercises included", async () => {
+        const worker = await openTutor(["Bonjour ! Explique-moi les branches."]);
+        fireEvent.click(screen.getByRole("tab", { name: "Talk" }));
+        fireEvent.change(within(screen.getByRole("tabpanel")).getByRole("combobox"), { target: { value: "fr" } });
+        fireEvent.click(screen.getByRole("radio", { name: /You explain, I check/ }));
+        fireEvent.click(button("Tap to talk"));
+        await waitFor(() => expect(spoken).toHaveLength(2));
+        expect(worker.asked[0]).toMatchObject({ mode: "session", language: "fr" });
+        await sayAll();
+        expect(Recognition.last.lang).toBe("fr-FR");
+    });
+
     it("leaves the answer to read when the browser has no voice for it", async () => {
         await openTutor(["Ein Branch ist ein Zeiger auf einen Commit."]);
         fireEvent.click(screen.getByRole("tab", { name: "Talk" }));
@@ -297,6 +309,13 @@ describe("talking", () => {
         expect(screen.getByText("Explain a branch to me.")).toBeTruthy();
         fireEvent.click(button("Tap to interrupt"));
         expect(Recognition.started).toBe(1);
+        // The tutor knows how far it was heard, so it does not build on the rest.
+        await act(async () => Recognition.last.hear("What is a pointer?"));
+        await waitFor(() => expect(worker.asked).toHaveLength(2));
+        expect((worker.asked[1]!.messages as { content: string }[]).map(({ content }) => content)).toEqual([
+            "Explain a branch to me. —",
+            "What is a pointer?",
+        ]);
     });
 
     it("listens in the language the learner picked, not the site's", async () => {

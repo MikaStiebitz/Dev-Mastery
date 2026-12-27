@@ -74,6 +74,22 @@ export const AGENTIC_COURSES: Readonly<Record<string, readonly string[]>> = {
         "toolbox-rewrite-browser-check",
         "toolbox-quiz",
     ],
+    review: [
+        "review-why",
+        "review-first-diff",
+        "review-basics-quiz",
+        "review-reading-order",
+        "review-order",
+        "review-tests",
+        "review-test-diff",
+        "review-security",
+        "review-endpoint-diff",
+        "review-dependencies",
+        "review-agent-report",
+        "review-smells-match",
+        "review-second-opinion",
+        "review-final-quiz",
+    ],
 };
 
 /** Every level id in teaching order: the courses one after the other. */

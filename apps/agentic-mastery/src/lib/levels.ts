@@ -6,13 +6,14 @@ import {
     ShieldAlert,
     Blocks,
     CircleHelp,
+    FileDiff,
     type LucideIcon,
 } from "lucide-react";
 
 import type { LevelContent } from "~/content/types";
 
 /** The label key of a level's kind: a lesson, a quiz or the exercise's own type. */
-export type KindKey = "lesson" | "quiz" | "rewrite" | "builder" | "spot" | "order" | "match";
+export type KindKey = "lesson" | "quiz" | "rewrite" | "builder" | "spot" | "diff" | "order" | "match";
 
 export function kindKey(level: LevelContent): KindKey {
     return level.kind === "exercise" ? level.exercise.kind : level.kind;
@@ -24,6 +25,7 @@ export const KIND_ICONS: Record<KindKey, LucideIcon> = {
     rewrite: PencilLine,
     builder: Blocks,
     spot: ShieldAlert,
+    diff: FileDiff,
     order: ListOrdered,
     match: GitCompareArrows,
 };

@@ -1,37 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Download, Gauge, Loader2, Mic, Play, Square, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeft, Download, Gauge, Languages, Loader2, Play, Square, Trash2, Volume2 } from "lucide-react";
 
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
-import type { AiStringKey, AiTranslate } from "../../aiStrings";
+import type { AiTranslate } from "../../aiStrings";
 import { browserVoices, canSpeak, onVoicesChanged } from "../../voice/browserVoice";
-import { baseLanguage, languageName } from "../../voice/languages";
+import { baseLanguage, GREETINGS, languageName } from "../../voice/languages";
 import {
     checkNaturalVoice,
-    installNaturalVoice,
     NATURAL_VOICES,
     naturalVoiceSpeaks,
     removeNaturalVoice,
     useNaturalVoiceState,
-    type NaturalVoiceError,
 } from "../../voice/naturalVoice";
 import { RATES, updateVoiceSettings, useVoiceSettings } from "../../voice/settings";
 import { createSpeaker, primeSpeech, stopSpeaking } from "../../voice/speaker";
-import { ListenLanguage, PanelSelect, ProTag } from "./parts";
-
-const ERRORS: Readonly<Record<NaturalVoiceError, AiStringKey>> = {
-    network: "naturalErrorNetwork",
-    unreachable: "naturalErrorNetwork",
-    damaged: "naturalErrorNetwork",
-    space: "naturalErrorSpace",
-    slow: "naturalErrorSlow",
-    engine: "naturalErrorEngine",
-};
-
-const megabytes = (bytes: number) => Math.round(bytes / 1e6);
+import { downloadNaturalVoice, megabytes, NATURAL_ERRORS, NaturalProgress, NaturalStarting } from "./NaturalVoice";
+import { ListenLanguage, PanelSelect, ProTag, useTalkLanguage } from "./parts";
 
 /** How the tutor sounds and which language it listens for. */
 export function VoiceSettingsView({
@@ -58,10 +46,12 @@ export function VoiceSettingsView({
     }, [trial]);
     useEffect(() => () => stopSpeaking(), []);
 
-    const voices = browserVoices(language);
-    const known = baseLanguage(language);
+    // The voices on offer are those of the language that is spoken, which need not be the app's.
+    const spoken = useTalkLanguage(language);
+    const voices = browserVoices(spoken);
+    const known = baseLanguage(spoken);
     const chosen = settings.engine === "natural" && natural.phase !== "absent" ? "natural" : "browser";
-    const speaksIt = naturalVoiceSpeaks(language);
+    const speaksIt = naturalVoiceSpeaks(spoken);
     const installed = natural.phase === "installed" || natural.phase === "starting" || natural.phase === "ready";
 
     const test = () => {
@@ -70,15 +60,11 @@ export function VoiceSettingsView({
             return;
         }
         primeSpeech();
-        const speaker = createSpeaker(language, { onEnd: () => setTesting(false) });
+        const speaker = createSpeaker(spoken, { onEnd: () => setTesting(false) });
         if (!speaker) return;
         setTesting(true);
-        speaker.push(t("voiceSample"));
+        speaker.push(GREETINGS[known] ?? GREETINGS.en!);
         speaker.finish();
-    };
-    const install = async () => {
-        const result = await installNaturalVoice();
-        if (result.phase === "ready") updateVoiceSettings({ engine: "natural" });
     };
 
     const card = "border-gm-line bg-gm-void rounded-2xl border-2 p-3";
@@ -98,6 +84,15 @@ export function VoiceSettingsView({
                 <h3 className="text-gm-ink text-sm font-semibold">{t("voiceTitle")}</h3>
             </div>
             <div className="gm-scroll flex-1 space-y-3 overflow-y-auto px-4 py-4">
+                <section className="space-y-2">
+                    <h4 className="text-gm-ink flex items-center gap-2 text-sm font-semibold">
+                        <Languages className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                        {t("talkLanguage")}
+                    </h4>
+                    <ListenLanguage language={language} t={t} />
+                    <p className="text-gm-ink-dim text-xs leading-relaxed">{t("listenText")}</p>
+                </section>
+
                 <section className={cn(card, "space-y-2.5", chosen === "natural" && "border-gm-grape-hi bg-gm-deep")}>
                     <div className="flex items-start gap-2.5">
                         <input
@@ -116,9 +111,16 @@ export function VoiceSettingsView({
                                 {t("naturalTitle")}
                                 <ProTag />
                             </label>
-                            <p className="text-gm-ink-dim text-xs leading-relaxed">{t("naturalText")}</p>
+                            <p className="text-gm-ink-dim text-xs leading-relaxed">
+                                {t("naturalText")} {t("naturalLanguages")}
+                            </p>
                         </div>
                     </div>
+                    {!speaksIt && natural.phase !== "unsupported" && (
+                        <p className="text-gm-gold text-xs leading-relaxed">
+                            {t("naturalNotThis", { language: languageName(spoken) })}
+                        </p>
+                    )}
                     {trial ? (
                         <Button type="button" variant="outline" size="sm" onClick={onPro}>
                             {t("getPro")}
@@ -132,57 +134,32 @@ export function VoiceSettingsView({
                         <p className="text-gm-gold text-xs leading-relaxed">{t("naturalUnsupported")}</p>
                     ) : natural.phase === "absent" ? (
                         <div className="space-y-1.5">
-                            <Button type="button" size="sm" onClick={() => void install()}>
+                            <Button type="button" size="sm" onClick={() => void downloadNaturalVoice()}>
                                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("naturalInstall", { size: megabytes(natural.bytes) })}
                             </Button>
                             <p className="text-gm-ink-dim text-xs leading-relaxed">{t("naturalInstallNote")}</p>
                         </div>
                     ) : natural.phase === "downloading" ? (
-                        <div className="space-y-1.5" role="status">
-                            <div
-                                className="bg-gm-line h-2 overflow-hidden rounded-full"
-                                role="progressbar"
-                                aria-label={t("naturalTitle")}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={natural.bytes ? Math.round((natural.loaded / natural.bytes) * 100) : 0}>
-                                <div
-                                    className="bg-gm-lime h-full rounded-full transition-[width] duration-200"
-                                    style={{ width: `${natural.bytes ? (natural.loaded / natural.bytes) * 100 : 0}%` }}
-                                />
-                            </div>
-                            <p className="text-gm-ink-dim text-xs">
-                                {t("naturalDownloading", {
-                                    loaded: megabytes(natural.loaded),
-                                    size: megabytes(natural.bytes),
-                                })}
-                            </p>
-                        </div>
+                        <NaturalProgress loaded={natural.loaded} bytes={natural.bytes} t={t} />
                     ) : natural.phase === "failed" ? (
                         <div className="space-y-2">
                             <p className="text-gm-coral text-xs leading-relaxed" role="alert">
-                                {t(ERRORS[natural.error])}
+                                {t(NATURAL_ERRORS[natural.error])}
                             </p>
                             {natural.error !== "slow" && (
-                                <Button type="button" variant="outline" size="sm" onClick={() => void install()}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void downloadNaturalVoice()}>
                                     {t("tryAgain")}
                                 </Button>
                             )}
                         </div>
                     ) : (
                         <div className="space-y-2">
-                            {natural.phase === "starting" && (
-                                <p className="text-gm-ink-dim flex items-center gap-2 text-xs" role="status">
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                    {t("naturalStarting")}
-                                </p>
-                            )}
-                            {!speaksIt && (
-                                <p className="text-gm-gold text-xs leading-relaxed">
-                                    {t("naturalNotThis", { language: languageName(language) })}
-                                </p>
-                            )}
+                            {natural.phase === "starting" && <NaturalStarting t={t} />}
                             <div className="flex flex-wrap items-center gap-2">
                                 <PanelSelect
                                     icon={Volume2}
@@ -202,7 +179,7 @@ export function VoiceSettingsView({
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => {
-                                        updateVoiceSettings({ engine: "browser" });
+                                        updateVoiceSettings({ engine: "browser", offerDeclined: true });
                                         void removeNaturalVoice();
                                     }}>
                                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -254,7 +231,7 @@ export function VoiceSettingsView({
                             </PanelSelect>
                         ) : (
                             <p className="text-gm-gold text-xs leading-relaxed">
-                                {t("browserNone", { language: languageName(language) })}
+                                {t("browserNone", { language: languageName(spoken) })}
                             </p>
                         )}
                     </section>
@@ -281,15 +258,6 @@ export function VoiceSettingsView({
                         {testing ? t("stopReading") : t("voiceTest")}
                     </Button>
                 </div>
-
-                <section className="space-y-2 pt-1">
-                    <h4 className="text-gm-ink flex items-center gap-2 text-sm font-semibold">
-                        <Mic className="text-gm-gold h-4 w-4" aria-hidden="true" />
-                        {t("listenLanguage")}
-                    </h4>
-                    <ListenLanguage language={language} t={t} />
-                    <p className="text-gm-ink-dim text-xs leading-relaxed">{t("listenText")}</p>
-                </section>
             </div>
         </>
     );

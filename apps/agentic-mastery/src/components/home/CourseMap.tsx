@@ -19,6 +19,7 @@ const COURSE_ACCENT: Record<string, string> = {
     advanced: "border-gm-cyan-edge",
     pro: "border-gm-grape-hi",
     toolbox: "border-gm-gold-edge",
+    review: "border-gm-coral-edge",
 };
 
 /** The courses with their levels, the exam and the certificate. */
@@ -29,7 +30,7 @@ export function CourseMap() {
     const tier = createAppTranslator(language);
 
     return (
-        <div className="mt-10 grid gap-6 md:grid-cols-2 md:items-start xl:grid-cols-4">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 md:items-start xl:grid-cols-3">
             {COURSES.map(course => {
                 const config = agenticApp.findCourse(course.id)!;
                 const unlocked = isCourseUnlocked(agenticApp, progress, config);

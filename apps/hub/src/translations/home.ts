@@ -59,7 +59,7 @@ export const homeEn = {
         "Real Python in your browser, from your first print to classes. Every solution is checked by running it.",
     "python.facts": "Code editor · 3 courses",
     "agentic.pitch": "Prompt well and work with coding agents without giving up control: plan, read the diff, approve.",
-    "agentic.facts": "Prompting to orchestration · 4 courses",
+    "agentic.facts": "Prompting to code review · 5 courses",
     "robotics.pitch": "Circuits, robot arms and PID controllers in live simulations. The calculator is built in.",
     "robotics.facts": "Electronics to inverse kinematics · 3 courses",
     "network.pitch":
@@ -174,7 +174,7 @@ export const homeDe: Readonly<Record<keyof typeof homeEn, string>> = {
     "python.facts": "Code-Editor · 3 Kurse",
     "agentic.pitch":
         "Gut prompten und mit Coding-Agenten arbeiten, ohne die Kontrolle abzugeben: planen, Diff lesen, freigeben.",
-    "agentic.facts": "Prompting bis Orchestrierung · 4 Kurse",
+    "agentic.facts": "Prompting bis Code-Review · 5 Kurse",
     "robotics.pitch": "Schaltungen, Roboterarme und PID-Regler in Live-Simulationen. Der Taschenrechner ist eingebaut.",
     "robotics.facts": "Elektronik bis inverse Kinematik · 3 Kurse",
     "network.pitch": "Bau Netze aus Routern und Switches, richte VLANs und OSPF ein und sieh, ob der Ping durchkommt.",

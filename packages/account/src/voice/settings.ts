@@ -14,12 +14,21 @@ export interface VoiceSettings {
     rate: number;
     /** The language the learner speaks, when it is not the app's. */
     listen: string | null;
+    /** The learner was asked about the natural voice and does not want it. */
+    offerDeclined: boolean;
 }
 
 export const RATES = [0.85, 1, 1.15, 1.3] as const;
 
 const KEY = "dev-mastery-voice";
-const DEFAULTS: VoiceSettings = { engine: "browser", naturalVoice: 0, browserVoices: {}, rate: 1, listen: null };
+const DEFAULTS: VoiceSettings = {
+    engine: "browser",
+    naturalVoice: 0,
+    browserVoices: {},
+    rate: 1,
+    listen: null,
+    offerDeclined: false,
+};
 
 function parse(raw: string | null): VoiceSettings {
     try {
@@ -39,6 +48,7 @@ function parse(raw: string | null): VoiceSettings {
             browserVoices: Object.fromEntries(voices),
             rate: RATES.find(rate => rate === value.rate) ?? 1,
             listen: typeof value.listen === "string" && value.listen ? value.listen : null,
+            offerDeclined: value.offerDeclined === true,
         };
     } catch {
         return DEFAULTS;

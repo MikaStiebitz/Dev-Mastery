@@ -68,6 +68,7 @@ const TIER_OF_APP_COURSE: Readonly<Record<string, Readonly<Record<string, Tier>>
     },
     agentic: {
         toolbox: "advanced",
+        review: "advanced",
     },
 };
 

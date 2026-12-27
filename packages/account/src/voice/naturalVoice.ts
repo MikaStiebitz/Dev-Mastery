@@ -8,8 +8,8 @@ import { baseLanguage } from "./languages";
  * The natural voice: a speech model that runs in this browser. It lives in a page of its own, embedded
  * invisibly (`voice/` at the top of the repository says why), and this is the app's side of the messages.
  *
- * The frame is only created once the learner wants the voice; the model (160 MB) is only downloaded when they
- * ask for it, and then kept. When anything goes wrong the browser's own voice takes over (`speaker.ts`).
+ * The frame is only created where the voice is wanted or offered (a small page); the model (160 MB) is only
+ * downloaded when the learner says yes, and then kept. When anything goes wrong the browser's own voice takes over (`speaker.ts`).
  */
 
 const VOICE_URL = process.env.NEXT_PUBLIC_VOICE_URL || "https://devmastery.org/voice/v1/";

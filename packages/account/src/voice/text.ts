@@ -53,6 +53,9 @@ export function speechChunks(text: string, max = 180): string[] {
 /** A full stop after one of these does not end a sentence: "z. B.", "e.g.", "3.", "bzw." */
 const NO_END = /(^|[\s(])(\p{L}|\p{L}\.\s?\p{L}|\d+|bzw|ca|vgl|usw|etc|nr|vs|approx|incl|inkl|evtl|ggf)\.$/iu;
 
+/** A first piece shorter than this sounds chopped off. */
+const EAGER_FROM = 24;
+
 /**
  * Cuts a text into sentences while it is still being written, so the first one can be said while the model
  * writes the third. Code blocks are left out.
@@ -60,8 +63,13 @@ const NO_END = /(^|[\s(])(\p{L}|\p{L}\.\s?\p{L}|\d+|bzw|ca|vgl|usw|etc|nr|vs|app
 export class SentenceCutter {
     private buffer = "";
     private inCode = false;
+    private first = true;
 
-    constructor(private readonly max = 180) {}
+    /** `eager`: the first piece may end at a comma, so that the voice starts sooner. */
+    constructor(
+        private readonly max = 180,
+        private readonly eager = false,
+    ) {}
 
     push(text: string): string[] {
         this.buffer += text;
@@ -75,7 +83,11 @@ export class SentenceCutter {
 
     private take(all: boolean): string[] {
         const out: string[] = [];
-        const say = (raw: string) => out.push(...speechChunks(speakableText(raw), this.max));
+        const say = (raw: string) => {
+            const pieces = speechChunks(speakableText(raw), this.max);
+            if (pieces.length) this.first = false;
+            out.push(...pieces);
+        };
         for (;;) {
             const fence = this.buffer.indexOf("```");
             if (this.inCode) {
@@ -113,6 +125,10 @@ export class SentenceCutter {
             if (match[0] === "\n" || match[0].endsWith("\n")) return end;
             if (match[0].startsWith(".") && NO_END.test(text.slice(0, match.index + 1).trimStart())) continue;
             return end;
+        }
+        if (this.eager && this.first) {
+            const clause = /[,;:،]\s|\s[–—]\s/g;
+            while ((match = clause.exec(text))) if (match.index >= EAGER_FROM) return match.index + match[0].length;
         }
         return 0;
     }

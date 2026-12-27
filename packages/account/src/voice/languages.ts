@@ -27,6 +27,27 @@ export const SPOKEN_LANGUAGES: readonly (readonly [code: string, name: string])[
     ["zh", "中文"],
 ];
 
+/** What the tutor says when somebody tries out its voice, in each of them. */
+export const GREETINGS: Readonly<Record<string, string>> = {
+    de: "Hallo! Ich bin dein Tutor. Was möchtest du heute lernen?",
+    en: "Hi! I am your tutor. What would you like to learn today?",
+    es: "¡Hola! Soy tu tutor. ¿Qué te gustaría aprender hoy?",
+    fr: "Bonjour ! Je suis ton tuteur. Que veux-tu apprendre aujourd'hui ?",
+    it: "Ciao! Sono il tuo tutor. Che cosa vuoi imparare oggi?",
+    nl: "Hallo! Ik ben je tutor. Wat wil je vandaag leren?",
+    pl: "Cześć! Jestem twoim tutorem. Czego chcesz się dziś nauczyć?",
+    pt: "Oi! Eu sou o seu tutor. O que você quer aprender hoje?",
+    tr: "Merhaba! Ben senin öğretmeninim. Bugün ne öğrenmek istersin?",
+    uk: "Привіт! Я твій наставник. Що ти хочеш вивчити сьогодні?",
+    ru: "Привет! Я твой наставник. Что ты хочешь изучить сегодня?",
+    ar: "مرحبًا! أنا معلّمك. ماذا تريد أن تتعلّم اليوم؟",
+    fa: "سلام! من مربی شما هستم. امروز می‌خواهید چه چیزی یاد بگیرید؟",
+    hi: "नमस्ते! मैं आपका ट्यूटर हूँ। आज आप क्या सीखना चाहेंगे?",
+    ja: "こんにちは！あなたの先生です。今日は何を学びたいですか？",
+    ko: "안녕하세요! 저는 당신의 튜터예요. 오늘은 무엇을 배우고 싶나요?",
+    zh: "你好！我是你的导师。今天想学什么？",
+};
+
 export const baseLanguage = (code: string): string => code.toLowerCase().split(/[-_]/)[0] ?? "";
 
 export function languageName(code: string): string {
