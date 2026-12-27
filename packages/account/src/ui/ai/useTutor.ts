@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { AI_MODE_COST, createAiClient, type AiAnswer, type AiMode, type AiRequestBody } from "../../ai";
+import { AI_MODE_COST, aiCost, createAiClient, type AiAnswer, type AiMode, type AiRequestBody } from "../../ai";
 import type { AiTranslate } from "../../aiStrings";
 import type { ApiResult } from "../../client";
 import { useOptionalAccountServices } from "../../services";
@@ -18,7 +18,7 @@ export interface Tutor {
     remaining: number | null;
     limit: number | null;
     /** Is there enough left for an answer of this kind? */
-    affordable(mode: AiMode): boolean;
+    affordable(mode: AiMode, cost?: number): boolean;
     /** In the app's language, unless the body names another. */
     ask(
         body: Omit<AiRequestBody, "app" | "language"> & { language?: string },
@@ -57,6 +57,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
     const ask = useCallback<Tutor["ask"]>(
         async (body, onDelta, signal) => {
             let streamed = false;
+            const cost = aiCost(body.mode, body.messages.at(-1)?.content);
             const result = await latest.current.authed(token =>
                 client.ask(
                     token,
@@ -72,11 +73,10 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
             else if (result.code === "pro_required") setRemaining(0);
             else if (result.code === "ai_quota_exhausted") {
                 // A round can be refused while single questions are still left.
-                if (AI_MODE_COST[body.mode] === 1) setRemaining(0);
+                if (cost === 1) setRemaining(0);
             }
             // The answer came but its closing event did not: the question still counted on the server.
-            else if (streamed)
-                setRemaining(current => (current === null ? null : Math.max(current - AI_MODE_COST[body.mode], 0)));
+            else if (streamed) setRemaining(current => (current === null ? null : Math.max(current - cost, 0)));
             return result;
         },
         [app, client, language],
@@ -116,7 +116,7 @@ export function useTutor(app: string, language: string, t: AiTranslate, trial: b
             trial,
             remaining,
             limit,
-            affordable: mode => remaining === null || remaining >= (trial ? 1 : AI_MODE_COST[mode]),
+            affordable: (mode, cost = AI_MODE_COST[mode]) => remaining === null || remaining >= (trial ? 1 : cost),
             ask,
             transcribe,
             errorText,

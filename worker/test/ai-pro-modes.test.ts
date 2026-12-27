@@ -1,6 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { buildMessages, isCacheable, isCompleteRound, parseAiRequest, SESSION_TURNS, cacheKey } from "../src/ai";
+import {
+    buildMessages,
+    codeGuard,
+    costOf,
+    isCacheable,
+    isCompleteRound,
+    LIMITS,
+    MAX_CODE_LINES,
+    parseAiRequest,
+    SESSION_TURNS,
+    cacheKey,
+} from "../src/ai";
 import type { Env } from "../src/types";
 import { baseEnv, call, count, openDatabase, register, type Account } from "./harness";
 
@@ -17,6 +28,82 @@ const level = { title: "Branches", url: "/git/", text: "Create a branch.", level
 const base = { app: "git", language: "de" };
 const systemOf = (raw: unknown) => buildMessages(parseAiRequest(raw)!)[0]!.content;
 const lastOf = (raw: unknown) => buildMessages(parseAiRequest(raw)!).at(-1)!.content;
+
+const lines = (count: number, text = "x = 1") => Array.from({ length: count }, () => text).join("\n");
+const fenced = (code: string, words = "Why?") => `${words}\n\n\`\`\`python\n${code}\n\`\`\``;
+
+describe("code in a chat", () => {
+    const chat = (content: string, more = {}) => ({
+        ...base,
+        mode: "chat",
+        messages: [{ role: "user", content }],
+        ...more,
+    });
+    const kept = (content: string) => parseAiRequest(chat(content))!.messages[0]!.content;
+
+    it("takes a short piece whole, and no more than that of a file", () => {
+        const piece = fenced(lines(LIMITS.codeLines, "x".repeat(40)));
+        expect(piece.length).toBeGreaterThan(LIMITS.message);
+        expect(kept(piece)).toBe(piece);
+        const file = kept(fenced(lines(300)));
+        expect(file.match(/x = 1/g)).toHaveLength(LIMITS.codeLines);
+        expect(file.endsWith("\n```")).toBe(true);
+        // Not by several blocks or by leaving the fence open either.
+        expect(kept(`${fenced(lines(70))}\n${fenced(lines(70))}`).match(/x = 1/g)).toHaveLength(LIMITS.codeLines);
+        expect(kept(`\`\`\`\n${lines(300)}`).match(/x = 1/g)).toHaveLength(LIMITS.codeLines);
+        expect(kept("y".repeat(5000))).toHaveLength(LIMITS.message);
+    });
+
+    it("counts as two questions, but not the questions after it", () => {
+        expect(costOf(parseAiRequest(chat(fenced("x = 1")))!)).toBe(2);
+        expect(costOf(parseAiRequest(chat("What is `x`?"))!)).toBe(1);
+        const later = [
+            { role: "user", content: fenced("x = 1") },
+            { role: "assistant", content: "It sets x." },
+            { role: "user", content: "And then?" },
+        ];
+        expect(costOf(parseAiRequest({ ...base, mode: "chat", messages: later })!)).toBe(1);
+    });
+
+    it("asks for the changed lines only, and for none of them inside a level", () => {
+        expect(systemOf(chat("Hi"))).toContain("you do not write it for people");
+        expect(lastOf(chat("Hi"))).not.toContain("Note from the app");
+        expect(lastOf(chat(fenced("x = 1")))).toContain("one to three lines I have to change");
+        expect(lastOf(chat(fenced("x = 1"), { page: level }))).toContain("show no corrected line");
+    });
+});
+
+describe("the code guard", () => {
+    /** The answer in pieces of a few characters, as a model sends it. */
+    const guard = (answer: string, size = 3) => {
+        const { push, end } = codeGuard();
+        let text = "";
+        for (let i = 0; i < answer.length; i += size) {
+            const next = push(answer.slice(i, i + size));
+            text += next.text;
+            if (next.cut) return { text, cut: true };
+        }
+        return { text: text + end(), cut: false };
+    };
+
+    it("lets examples through unchanged, up to the last line", () => {
+        const longest = `${fenced(lines(MAX_CODE_LINES))}\n\nDone. ${"Words. ".repeat(80)}\n- a\n- b`;
+        for (const answer of ["", "No code.", fenced("a\n\nb"), fenced(lines(MAX_CODE_LINES)), longest])
+            for (const size of [1, 3, 500]) expect(guard(answer, size)).toEqual({ text: answer, cut: false });
+    });
+
+    it("ends a program, in one block or in many, and closes the block", () => {
+        for (const size of [1, 3, 5000]) {
+            const one = guard(fenced(lines(60)), size);
+            expect(one.cut).toBe(true);
+            expect(one.text.match(/x = 1/g)).toHaveLength(MAX_CODE_LINES);
+            expect(one.text.endsWith("\n```")).toBe(true);
+            const many = guard(Array.from({ length: 9 }, () => fenced(lines(5))).join("\n\n"), size);
+            expect(many.cut).toBe(true);
+            expect(many.text.match(/x = 1/g)).toHaveLength(MAX_CODE_LINES);
+        }
+    });
+});
 
 describe("sessions", () => {
     const answer = (turn: number, kind = "interview") => ({
@@ -91,11 +178,11 @@ describe("own code", () => {
         expect(parseAiRequest({ ...base, mode: "review", code: "  " })).toBeNull();
         const free = lastOf({ ...base, mode: "review", code: "git push --force" });
         expect(free).toContain("<code>\ngit push --force\n</code>");
-        expect(free).toContain("corrected snippet");
+        expect(free).toContain("one to three lines that change");
         expect(free).not.toContain("inside a level");
         const inLevel = lastOf({ ...base, mode: "review", code: "git brnch", page: level });
         expect(inLevel).toContain("give no corrected snippet");
-        expect(parseAiRequest({ ...base, mode: "review", code: "x".repeat(9000) })!.code).toHaveLength(6000);
+        expect(parseAiRequest({ ...base, mode: "review", code: "x".repeat(9000) })!.code).toHaveLength(4000);
     });
 });
 
@@ -184,6 +271,17 @@ describe.skipIf(sqlite === null)("the Pro modes over the API", () => {
         expect(third.status).toBe(429);
         expect(last((await ask({ ...base, mode: "review", code: "x" })).text)).toMatchObject({ remaining: 0 });
         expect(count(sqlite!, "SELECT messages FROM ai_usage_total")).toBe(7);
+    });
+
+    it("stop an answer that becomes a program, and say so", async () => {
+        pro();
+        answer = fenced(lines(60));
+        const { text } = await ask({ ...base, mode: "chat", messages: [{ role: "user", content: fenced("a") }] });
+        expect(last(text)).toMatchObject({ done: true, cut: true, remaining: 5 });
+        expect(text.match(/x = 1/g)).toHaveLength(MAX_CODE_LINES);
+        // Nor is it kept for everybody.
+        await ask({ ...base, mode: "explain", page: level });
+        expect(count(sqlite!, "SELECT COUNT(*) FROM ai_cache")).toBe(0);
     });
 
     it("give everything back when the model fails", async () => {

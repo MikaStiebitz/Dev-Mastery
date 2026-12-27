@@ -1,9 +1,10 @@
 "use client";
 
 import { separator } from "@mastery/i18n/languages";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent } from "react";
 import {
     BookOpen,
+    Code2,
     Compass,
     GraduationCap,
     Lightbulb,
@@ -19,16 +20,19 @@ import {
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
-import { AI_SESSION_TURNS, type AiMode } from "../../ai";
+import { AI_MODE_COST, AI_SESSION_TURNS, AI_SNIPPET_COST, type AiMode } from "../../ai";
 import { useAiPageState } from "../../aiContext";
 import { AI_SUBJECT_LABELS, type AiStringKey, type AiTranslate } from "../../aiStrings";
+import { looksLikeCode, snippetSize, splitCode, withSnippet } from "../../code/snippet";
 import { canSpeak } from "../../voice/browserVoice";
 import { detectLanguage } from "../../voice/languages";
 import { createSpeaker, primeSpeech, stopSpeaking } from "../../voice/speaker";
 import { TrialOver } from "../AiTrial";
+import { CodeBlock } from "./CodeBlock";
 import { AiMarkdown } from "./markdown";
 import { NaturalVoiceOffer } from "./NaturalVoice";
 import { ListenLanguage, QuickAction } from "./parts";
+import { SnippetEditor } from "./SnippetEditor";
 import type { Conversation, Entry } from "./useConversation";
 import { useMicrophone } from "./useMicrophone";
 import type { Tutor } from "./useTutor";
@@ -50,6 +54,8 @@ export function ChatView({
     const { entries, busy, session, send } = conversation;
     const { learner } = useAiPageState();
     const [draft, setDraft] = useState("");
+    /** The piece of code that goes with the question; null while there is none. */
+    const [snippet, setSnippet] = useState<string | null>(null);
     const [reading, setReading] = useState<number | null>(null);
     /** The language of the last answer read aloud: there the natural voice is offered. */
     const [offerIn, setOfferIn] = useState<string | null>(null);
@@ -88,10 +94,24 @@ export function ChatView({
         stopSpeaking();
         void send(mode, text, { answerAs });
     };
+    const code = snippet === null ? null : snippetSize(snippet);
+    const hasCode = code !== null && code.lines > 0;
+    // An answer in an interview counts as always, whatever is in it.
+    const snippetCost = session ? AI_MODE_COST.session : AI_SNIPPET_COST;
+    const snippetAffordable = tutor.affordable("chat", snippetCost);
+    const ready = hasCode ? !code.tooLong && snippetAffordable : draft.trim() !== "";
     const submit = () => {
-        if (busy || !draft.trim()) return;
-        ask("chat", draft);
+        if (busy || !ready) return;
+        ask("chat", hasCode ? withSnippet(draft.trim() || t("snippetAsk"), snippet!) : draft);
         setDraft("");
+        setSnippet(null);
+    };
+    /** Code that is pasted into the question becomes a piece of code of its own. */
+    const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+        const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+        if (!looksLikeCode(text)) return;
+        event.preventDefault();
+        setSnippet(current => (current?.trim() ? `${current.trimEnd()}\n${text}` : text));
     };
     const readAloud = (entry: Entry) => {
         if (reading === entry.id) {
@@ -143,22 +163,7 @@ export function ChatView({
                 )}
                 {entries.map(entry =>
                     entry.role === "user" ? (
-                        <div key={entry.id} className="flex justify-end">
-                            <p
-                                dir={entry.action === "review" ? "ltr" : "auto"}
-                                className={cn(
-                                    "bg-gm-grape text-gm-ink max-w-[85%] min-w-0 rounded-2xl rounded-ee-md px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
-                                    entry.action && "bg-gm-deep border-gm-line border-2",
-                                    entry.action === "review" &&
-                                        "gm-scroll max-h-40 overflow-y-auto font-mono text-xs leading-relaxed",
-                                    entry.action && entry.action !== "review" && "italic",
-                                )}>
-                                <span className="sr-only" dir="auto">
-                                    {t("you")}:{" "}
-                                </span>
-                                {entry.content}
-                            </p>
-                        </div>
+                        <Question key={entry.id} entry={entry} t={t} />
                     ) : (
                         <div key={entry.id} className="flex flex-col items-start gap-1">
                             <div
@@ -171,7 +176,14 @@ export function ChatView({
                                     {t("tutor")}:{" "}
                                 </span>
                                 {entry.content ? (
-                                    <AiMarkdown text={entry.content} />
+                                    <>
+                                        <AiMarkdown text={entry.content} t={t} />
+                                        {entry.cut && (
+                                            <p className="text-gm-ink-dim border-gm-line mt-2 border-t-2 pt-2 text-xs">
+                                                {t("codeCut")}
+                                            </p>
+                                        )}
+                                    </>
                                 ) : (
                                     <span className="text-gm-ink-dim inline-flex items-center gap-2">
                                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -216,8 +228,10 @@ export function ChatView({
                 </div>
             )}
             {trialOver && <TrialOver t={t} />}
-            <div hidden={trialOver} className="border-gm-line space-y-2.5 border-t-2 px-3 pt-3 pb-3">
-                {!session && (inLevel || entries.length === 0 || learner) && (
+            <div
+                hidden={trialOver}
+                className="gm-scroll border-gm-line max-h-[80%] shrink-0 space-y-2.5 overflow-y-auto border-t-2 px-3 pt-3 pb-3">
+                {!session && snippet === null && (inLevel || entries.length === 0 || learner) && (
                     <div className="flex flex-wrap gap-2">
                         {inLevel ? (
                             <>
@@ -295,6 +309,21 @@ export function ChatView({
                         )}
                     </p>
                 )}
+                {snippet !== null && (
+                    <SnippetEditor
+                        code={snippet}
+                        onChange={setSnippet}
+                        onRemove={() => {
+                            setSnippet(null);
+                            field.current?.focus();
+                        }}
+                        cost={snippetCost}
+                        affordable={snippetAffordable}
+                        language={language}
+                        t={t}
+                        className="h-36 sm:group-data-[large]/panel:h-64"
+                    />
+                )}
                 <form
                     className="flex items-end gap-2"
                     onSubmit={event => {
@@ -316,6 +345,7 @@ export function ChatView({
                         value={draft}
                         maxLength={1500}
                         onChange={event => setDraft(event.target.value)}
+                        onPaste={paste}
                         onKeyDown={event => {
                             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                                 event.preventDefault();
@@ -327,6 +357,18 @@ export function ChatView({
                         }
                         className="gm-field gm-scroll h-11 max-h-32 min-h-11 min-w-0 flex-1 resize-none py-2.5 text-base leading-5 placeholder:truncate"
                     />
+                    {snippet === null && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="shrink-0"
+                            title={t("snippetAdd")}
+                            aria-label={t("snippetAdd")}
+                            onClick={() => setSnippet("")}>
+                            <Code2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                    )}
                     {mic.available && (
                         <Button
                             type="button"
@@ -361,7 +403,7 @@ export function ChatView({
                             type="submit"
                             size="icon"
                             className="shrink-0"
-                            disabled={!draft.trim()}
+                            disabled={!ready}
                             title={t("send")}
                             aria-label={t("send")}>
                             <SendHorizontal className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
@@ -374,6 +416,38 @@ export function ChatView({
                 </div>
             </div>
         </>
+    );
+}
+
+/** What the learner asked: their words in a bubble, their code below it as code. */
+function Question({ entry, t }: { entry: Entry; t: AiTranslate }) {
+    const parts =
+        entry.action === "review"
+            ? [{ type: "code" as const, text: entry.content, language: "" }]
+            : entry.action
+              ? [{ type: "text" as const, text: entry.content, language: "" }]
+              : splitCode(entry.content);
+    return (
+        <div className="flex flex-col items-end gap-1.5">
+            <span className="sr-only">{t("you")}: </span>
+            {parts.map(({ type, text, language }, index) =>
+                type === "code" ? (
+                    <div key={index} className="flex w-[92%] min-w-0">
+                        <CodeBlock code={text} language={language} t={t} />
+                    </div>
+                ) : (
+                    <p
+                        key={index}
+                        dir="auto"
+                        className={cn(
+                            "bg-gm-grape text-gm-ink max-w-[85%] min-w-0 rounded-2xl rounded-ee-md px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap",
+                            entry.action && "bg-gm-deep border-gm-line border-2 italic",
+                        )}>
+                        {text.trim()}
+                    </p>
+                ),
+            )}
+        </div>
     );
 }
 

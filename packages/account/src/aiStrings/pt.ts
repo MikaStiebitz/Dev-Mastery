@@ -122,10 +122,22 @@ export const aiStringsPt: AiStrings = {
     reviewText: "Cole código ou uma mensagem de erro do seu próprio projeto.",
     reviewIntro: "O que ele faz, o que dá errado e por quê? Você recebe a causa e o próximo passo.",
     reviewField: "Código ou mensagem de erro",
-    reviewSecrets: "Tire senhas e chaves antes.",
     reviewSend: "Analisar",
     sessionStep: "Pergunta {count} de {total}",
     sessionEnd: "Encerrar",
+
+    enlarge: "Ampliar",
+    shrink: "Reduzir",
+    copyCode: "Copiar",
+    copied: "Copiado",
+    snippetAdd: "Adicionar um trecho de código",
+    snippetRemove: "Remover o código",
+    snippetLines: "{count} de {max} linhas",
+    snippetHint: "Um trecho curto, não um arquivo inteiro. Tire antes senhas e chaves.",
+    snippetTooLong:
+        "É demais. Mostre só a parte da sua pergunta, no máximo {max} linhas. Encontrá-la já costuma ser metade da solução.",
+    snippetAsk: "O que isto faz, e há algo errado?",
+    codeCut: "O tutor para por aqui. Ele explica e mostra exemplos pequenos, mas não escreve o seu programa por você.",
 
     talkIntro:
         "Fale com seu tutor como com uma pessoa: pergunte, ouça a resposta e continue perguntando. Ele volta a ouvir sozinho, e você pode interromper quando quiser.",

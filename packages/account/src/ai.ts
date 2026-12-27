@@ -1,4 +1,5 @@
 import { normalizeBaseUrl, type ApiResult } from "./client";
+import { hasSnippet } from "./code/snippet";
 
 /**
  * The client of the Pro AI tutor (`worker/src/aiRoutes.ts`). Like the rest of the package nothing
@@ -53,6 +54,14 @@ export interface AiPageContext {
     hints?: number;
 }
 
+/** A question with a piece of code counts as two: there is more to read, and it is not for coding all day. */
+export const AI_SNIPPET_COST = 2;
+
+/** What an answer to this counts as. The Worker decides; this is for showing it (`costOf` in worker/src/ai.ts). */
+export function aiCost(mode: AiMode, question = ""): number {
+    return mode === "chat" && hasSnippet(question) ? AI_SNIPPET_COST : AI_MODE_COST[mode];
+}
+
 export interface AiRequestBody {
     app: string;
     mode: AiMode;
@@ -85,6 +94,8 @@ export interface AiAnswer {
     /** Answers left today, as the Worker counted them. */
     remaining: number;
     cached: boolean;
+    /** It was stopped because it became a program (`MAX_CODE_LINES` in the Worker). */
+    cut?: boolean;
 }
 
 export interface AiClient {
@@ -123,7 +134,14 @@ export async function readAnswerStream(
     const handle = (chunk: string): ApiResult<AiAnswer> | null => {
         const line = chunk.trim();
         if (!line.startsWith("data:")) return null;
-        let event: { d?: unknown; done?: unknown; remaining?: unknown; cached?: unknown; error?: unknown };
+        let event: {
+            d?: unknown;
+            done?: unknown;
+            remaining?: unknown;
+            cached?: unknown;
+            error?: unknown;
+            cut?: unknown;
+        };
         try {
             event = JSON.parse(line.slice(5).trim()) as typeof event;
         } catch {
@@ -141,6 +159,7 @@ export async function readAnswerStream(
                 text,
                 remaining: typeof event.remaining === "number" ? event.remaining : 0,
                 cached: event.cached === true,
+                ...(event.cut === true ? { cut: true } : {}),
             };
         }
         return null;
