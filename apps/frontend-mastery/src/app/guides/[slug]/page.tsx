@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { frontendApp } from "~/app.config";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { PageTitle } from "~/contexts/LanguageContext";
 import { GuideDemo } from "~/components/guides/GuideDemo";
@@ -50,6 +51,7 @@ export default async function GuidePage({ params }: Props) {
                 guidesHref={GUIDES_PATH}
                 guideHref={guidePath}
                 play={{
+                    pro: frontendApp.isProLevel(guide.levelId),
                     href: levelPath(guide.levelId),
                     title: level?.title.en ?? "The exercise",
                     goal: level ? plainGuideText(level.goal.en) : "",

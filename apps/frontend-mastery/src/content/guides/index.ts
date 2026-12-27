@@ -1,12 +1,17 @@
 import type { Guide } from "@mastery/app/guide";
 
+import { cssFluidLayoutGuide } from "./css-fluid-layout";
+import { cssShadowsGuide } from "./css-shadows";
 import { cssUnitsGuide } from "./css-units";
 import { flexboxAlignmentGuide } from "./flexbox";
 import { gridAreasGuide } from "./grid-areas";
 import { mediaQueriesGuide } from "./media-queries";
 import { tailwindBorderRadiusGuide } from "./tailwind-border-radius";
 import { tailwindFlexGuide } from "./tailwind-flex";
+import { tailwindResponsiveGuide } from "./tailwind-responsive";
 import { tailwindSizingGuide } from "./tailwind-sizing";
+import { tailwindSpacingGuide } from "./tailwind-spacing";
+import { tailwindThemeGuide } from "./tailwind-theme";
 import { tailwindTypographyGuide } from "./tailwind-typography";
 
 /**
@@ -22,6 +27,11 @@ export const GUIDES: readonly Guide[] = [
     tailwindTypographyGuide,
     tailwindFlexGuide,
     cssUnitsGuide,
+    tailwindResponsiveGuide,
+    tailwindSpacingGuide,
+    tailwindThemeGuide,
+    cssFluidLayoutGuide,
+    cssShadowsGuide,
 ];
 
 export function findGuide(slug: string): Guide | undefined {

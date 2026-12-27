@@ -178,7 +178,8 @@ export function LevelView({ levelId }: { levelId: string }) {
 
     if (!entry || !resolved) return null;
     const { level, course } = entry;
-    const locked = hydrated && !override && !isLevelUnlocked(rustApp, progress, levelId);
+    // A level that a guide ends in is always open: its reader comes from a search result with nothing solved.
+    const locked = hydrated && !override && !guideForLevel(levelId) && !isLevelUnlocked(rustApp, progress, levelId);
     const done = progress.levels[levelId];
     const next = rustApp.levels[rustApp.levels.findIndex(candidate => candidate.level.id === levelId) + 1];
 

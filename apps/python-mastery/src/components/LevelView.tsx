@@ -1,6 +1,7 @@
 "use client";
 
 import { isLevelUnlocked, nextOpenLevel, newlyEarned, starsFor } from "@mastery/app";
+import { GuideLevelLink } from "@mastery/app/GuideLevelLink";
 import { Names } from "@mastery/app/Names";
 import { localize } from "@mastery/app/registry";
 import { separator } from "@mastery/i18n/languages";
@@ -10,9 +11,11 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { pythonApp } from "~/app.config";
 import { findLevel } from "~/content";
+import { guideForLevel } from "~/content/guides";
 import { programText } from "~/content/program";
 import { useI18n } from "~/contexts/LanguageContext";
 import { inputLines, typedExpression, useDraft } from "~/lib/drafts";
+import { guidePath } from "~/lib/guides";
 import { usePython, warmUpPython } from "~/lib/engine";
 import { levelPath, levelPosition } from "~/lib/levels";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
@@ -81,7 +84,8 @@ export function LevelView({ levelId }: { levelId: string }) {
     useEffect(() => warmUpPython(), []);
 
     const done = hydrated ? progress.levels[levelId] : undefined;
-    const unlocked = !hydrated || isLevelUnlocked(pythonApp, progress, levelId);
+    // A level that a guide ends in is always open: its reader comes from a search result with nothing solved.
+    const unlocked = !hydrated || Boolean(guideForLevel(levelId)) || isLevelUnlocked(pythonApp, progress, levelId);
 
     const visibleTests = useMemo(() => content?.tests ?? [], [content]);
     const usesCall = visibleTests.some(test => !test.hidden && test.call !== undefined);
@@ -103,6 +107,8 @@ export function LevelView({ levelId }: { levelId: string }) {
         // input() ran out of lines: the box to put them in must not stay folded away.
         if (outcome.error?.type === "EOFError") setTryItOpen(true);
     };
+
+    const guide = guideForLevel(levelId);
 
     const onCheck = async () => {
         const result = await grading.check(content, code);
@@ -168,6 +174,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                         </h1>
                         {done && <StarRow stars={done.stars} label={t("level.stars", { stars: done.stars })} />}
                     </div>
+                    {guide && <GuideLevelLink guide={guide} href={guidePath(guide.slug)} Link={Link} />}
                 </header>
 
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
