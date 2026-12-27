@@ -363,20 +363,6 @@ function Notice({ tone, children }: { tone: "ok" | "bad"; children: string }) {
     );
 }
 
-/** "31 January 2027": the last day of the launch price, from the moment it ends. */
-function launchEndDate(iso: string | null | undefined, language: string): string | null {
-    if (!iso) return null;
-    const end = Date.parse(iso);
-    if (!Number.isFinite(end)) return null;
-    try {
-        return new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric" }).format(
-            new Date(end - 1),
-        );
-    } catch {
-        return null;
-    }
-}
-
 /**
  * The buying card of the Pro page: the price, then sign in or straight to Stripe. `onSignIn` opens
  * the page's own sign-in (the hub has its own dialog). Back from a purchase it opens the thank-you;
@@ -431,10 +417,6 @@ export function ProCheckout({
         setError(describeAccountError(t, result.code));
     };
 
-    const regular =
-        catalog && catalog !== "failed" ? formatPrice(catalog.pro.regularAmount, catalog.currency, language) : "";
-    const until = catalog && catalog !== "failed" ? launchEndDate(catalog.pro.earlyBirdUntil, language) : null;
-
     return (
         <div className={cn("space-y-4", className)}>
             <ProCelebration
@@ -463,15 +445,7 @@ export function ProCheckout({
                                 {formatPrice(catalog.pro.amount, catalog.currency, language)}
                             </span>
                             <span className="text-gm-ink-dim text-sm">{t("inclVat")}</span>
-                            {catalog.pro.earlyBird && <ProBadge label={t("earlyBird")} />}
                         </div>
-                        {catalog.pro.earlyBird && (
-                            <p className="text-gm-ink-soft text-sm">
-                                {until
-                                    ? t("proPriceUntil", { date: until, price: regular })
-                                    : t("proPriceLater", { price: regular })}
-                            </p>
-                        )}
                         <p className="text-gm-ink-dim text-sm">{t("oneTime")}</p>
                     </div>
                     {pro ? (

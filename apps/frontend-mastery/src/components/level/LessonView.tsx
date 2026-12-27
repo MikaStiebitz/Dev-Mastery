@@ -1,10 +1,11 @@
 "use client";
 
 import { newlyEarned } from "@mastery/app/achievements";
+import { GuideLevelLink } from "@mastery/app/GuideLevelLink";
 import { Names } from "@mastery/app/Names";
 import { starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
-import { ArrowRight, BookOpen, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -140,16 +141,7 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                                 <p className="text-gm-cyan mt-2 text-sm font-semibold">
                                     <RichText text={pick(level.goal)} />
                                 </p>
-                                {guide && (
-                                    <p lang="en" dir="ltr" className="mt-2 text-sm">
-                                        <Link
-                                            href={guidePath(guide.slug)}
-                                            className="text-gm-ink-soft hover:text-gm-lime focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded-lg font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2">
-                                            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                            Guide: {guide.title}
-                                        </Link>
-                                    </p>
-                                )}
+                                {guide && <GuideLevelLink guide={guide} href={guidePath(guide.slug)} Link={Link} />}
                                 {record && (
                                     <p className="text-gm-ink-dim mt-2 flex items-center gap-2 text-xs font-semibold">
                                         <StarRow stars={record.stars} />

@@ -31,7 +31,7 @@ function fakeWorker(answers: { entitlements?: unknown[]; checkoutUrl?: string; s
             return reply({
                 enabled: answers.shopOpen ?? true,
                 currency: "eur",
-                pro: { amount: 500, regularAmount: 1500, earlyBird: true, earlyBirdUntil: "2027-02-01T00:00:00.000Z" },
+                pro: { amount: 500 },
             });
         if (path === "/v1/billing/checkout") return reply({ url: answers.checkoutUrl ?? "https://checkout.test/1" });
         return reply({ error: "not_found" }, 404);
@@ -176,7 +176,7 @@ describe("Pro skins", () => {
 });
 
 describe("buying Pro", () => {
-    it("shows the launch price and asks a signed-out visitor to sign in", async () => {
+    it("shows the price and asks a signed-out visitor to sign in", async () => {
         const { fetch } = fakeWorker({});
         let asked = 0;
         render(
@@ -186,10 +186,9 @@ describe("buying Pro", () => {
         );
         fireEvent.click(await screen.findByRole("button", { name: "Zum Kaufen anmelden" }));
         expect(asked).toBe(1);
-        expect(screen.getByText("Launch-Preis")).toBeTruthy();
         expect(screen.getByText(/^5\s€$/)).toBeTruthy();
-        // No struck-through "instead of" price: the launch price says when it ends and what comes after.
-        expect(screen.getByText(/Launch-Preis bis 31\. Januar 2027, danach 15\s€\./)).toBeTruthy();
+        // One price, with nothing about a launch or a later one.
+        expect(screen.queryByText(/Launch|15\s€/)).toBeNull();
         expect(screen.getByText("inkl. MwSt.")).toBeTruthy();
     });
 
