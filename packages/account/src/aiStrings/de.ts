@@ -68,8 +68,10 @@ export const aiStringsDe: AiStrings = {
     remainingOne: "Noch 1 Frage heute",
     trialLeftOne: "Noch 1 kostenlose Antwort",
     trialOverBody:
-        "Mit Pro beantwortet der Tutor bis zu 30 Fragen am Tag in jeder App, stellt dir Übungsrunden und spricht mit dir.",
+        "Mit Pro beantwortet der Tutor in jeder App bis zu 30 Fragen am Tag und 300 im Monat, stellt dir Übungsrunden und spricht mit dir.",
     errorQuota: "Das ist mehr, als von deinen {limit} Fragen für heute übrig ist. Morgen ist dein Tutor wieder da.",
+    errorMonth:
+        "Das ist mehr, als von deinen {limit} Fragen für diesen Monat übrig ist. Ab dem 1. ist dein Tutor wieder da.",
     tryAgain: "Noch mal versuchen",
 
     tabChat: "Chat",
@@ -77,7 +79,7 @@ export const aiStringsDe: AiStrings = {
     tabTalk: "Sprechen",
 
     lockedBody: "Ein Tutor, der dein Level kennt, lieber nachfragt als vorsagt und jeden Tag Zeit für dich hat.",
-    perkHelp: "30 Fragen am Tag: Tipps passend zu deinem Versuch, Erklärungen, ein Übungsplan",
+    perkHelp: "30 Fragen am Tag, 300 im Monat: Tipps passend zu deinem Versuch, Erklärungen, ein Übungsplan",
     perkRounds: "Übungsrunden zu jedem Level, und deine Fehler kommen wieder, bis sie sitzen",
     perkTalks: "Ein Vorstellungsgespräch üben, mit Feedback, oder ein Thema erklären und prüfen lassen",
     perkVoice: "Sprechen statt tippen, mit natürlicher Stimme am Computer",

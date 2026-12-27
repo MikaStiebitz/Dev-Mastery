@@ -15,6 +15,7 @@ import type { LevelEntry } from "./levels";
 import type { Outbox } from "./outbox";
 import { AccountServicesContext, useGoogleStart, useReturnSignal, type AccountServices } from "./services";
 import { createSessionStore } from "./session";
+import { HallOfFameCard } from "./ui/HallOfFameAsk";
 import { ProSkinEffect } from "./ui/ProSkinEffect";
 import { createAccountTranslator, type AccountStringKey, type AccountTranslate } from "./strings";
 
@@ -183,6 +184,7 @@ export function AuthProvider({
             <AccountServicesContext value={services}>
                 <ProSkinEffect />
                 {children}
+                <HallOfFameCard />
             </AccountServicesContext>
         </AccountContext.Provider>
     );

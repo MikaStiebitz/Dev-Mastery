@@ -55,9 +55,10 @@ function TermsDe() {
                 verbessern oder ersetzen, solange Pro als Ganzes gleichwertig bleibt.
             </p>
             <p>
-                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und Konto. Eine Übungsrunde zählt als drei Fragen,
-                eigener Code als zwei. Er ist eine Lernhilfe: Antworten eines Sprachmodells können falsch sein. Das
-                Kontingent und das Modell dahinter können wir anpassen, und an einzelnen Tagen kann der Tutor wegen
+                Der KI-Tutor beantwortet bis zu 30 Fragen pro Tag und höchstens 300 pro Kalendermonat und Konto. Wer Pro
+                vor dem 1. Januar 2027 gekauft hat, für den gilt das Monatslimit nicht. Eine Übungsrunde zählt als drei
+                Fragen, eigener Code als zwei. Er ist eine Lernhilfe: Antworten eines Sprachmodells können falsch sein.
+                Das Kontingent und das Modell dahinter können wir anpassen, und an einzelnen Tagen kann der Tutor wegen
                 hoher Last pausieren.
             </p>
             <p>
@@ -191,9 +192,10 @@ function TermsEn() {
                 long as Pro as a whole stays of equal value.
             </p>
             <p>
-                The AI tutor answers up to 30 questions per day and account. A practice round counts as three questions,
-                your own code as two. It is a learning aid: a language model's answers can be wrong. We may adjust the
-                allowance and the model behind it, and on some days the tutor may pause under heavy load.
+                The AI tutor answers up to 30 questions per day and at most 300 per calendar month and account. The
+                monthly limit does not apply to Pro bought before 1 January 2027. A practice round counts as three
+                questions, your own code as two. It is a learning aid: a language model's answers can be wrong. We may
+                adjust the allowance and the model behind it, and on some days the tutor may pause under heavy load.
             </p>
             <p>
                 The tutor's natural voice is an AI voice (the Supertonic 3 model) that runs on your computer. It needs a

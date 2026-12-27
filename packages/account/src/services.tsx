@@ -11,6 +11,7 @@ import {
 } from "./billing";
 import { normalizeBaseUrl, type ApiResult, type AuthSuccess } from "./client";
 import { createAccountTranslator, type AccountStringKey, type AccountTranslate } from "./strings";
+import { HallOfFameCard } from "./ui/HallOfFameAsk";
 import { ProSkinEffect } from "./ui/ProSkinEffect";
 
 /**
@@ -194,6 +195,7 @@ export function AccountServicesProvider({
         <AccountServicesContext value={value}>
             <ProSkinEffect />
             {children}
+            <HallOfFameCard />
         </AccountServicesContext>
     );
 }

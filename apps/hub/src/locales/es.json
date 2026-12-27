@@ -299,7 +299,7 @@
   "pro.ai.point.plan": "Un plan de práctica según tu progreso, con enlaces a los niveles adecuados",
   "pro.ai.point.chat": "Un chat en cada página, también en Git y SQL Mastery. Escribe o dicta",
   "pro.ai.point.language": "Responde en el idioma en que preguntas",
-  "pro.ai.point.limit": "30 preguntas al día",
+  "pro.ai.point.limit": "30 preguntas al día, 300 al mes",
   "pro.ai.demo.label": "Así se ve (ejemplo)",
   "pro.ai.demo.listen": "Escuchar",
   "pro.ai.demo.pause": "Pausar",

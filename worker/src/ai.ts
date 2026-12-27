@@ -21,6 +21,8 @@ export const PROMPT_VERSION = "4";
 
 export const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const DEFAULT_DAILY_MESSAGES_PER_USER = 30;
+/** Per Pro account and calendar month (UTC), on top of the daily allowance. 0 = no monthly limit. */
+export const DEFAULT_MONTHLY_MESSAGES_PER_USER = 300;
 /** Answers a free account may try, once. 0 switches the trial off. */
 export const DEFAULT_TRIAL_MESSAGES = 2;
 /** Free answers of all accounts together a day, so they never use up what Pro paid for. */
@@ -712,6 +714,11 @@ export async function cacheKey(request: AiRequest, model: string): Promise<strin
 /** The UTC day a usage row counts for. */
 export function usageDay(nowMs: number): string {
     return new Date(nowMs).toISOString().slice(0, 10);
+}
+
+/** The first day of a usage day's month, "2027-02-15" -> "2027-02-01". */
+export function monthStart(day: string): string {
+    return `${day.slice(0, 7)}-01`;
 }
 
 /** A whole number from config, or the default when it is missing or not a positive number. */

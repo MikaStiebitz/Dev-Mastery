@@ -132,7 +132,7 @@ export const de: Readonly<Record<TranslationKey, string>> = {
     "pro.ai.point.plan": "Ein Übungsplan aus deinem Fortschritt, mit Links zu den passenden Leveln",
     "pro.ai.point.chat": "Chat auf jeder Seite, auch in Git und SQL Mastery. Du kannst tippen oder diktieren",
     "pro.ai.point.language": "Antworten in der Sprache, in der du fragst",
-    "pro.ai.point.limit": "30 Fragen am Tag",
+    "pro.ai.point.limit": "30 Fragen am Tag, 300 im Monat",
     "pro.ai.demo.label": "So sieht das aus (Beispiel)",
     "pro.ai.demo.listen": "So klingt das",
     "pro.ai.demo.pause": "Anhalten",

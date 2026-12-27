@@ -5,9 +5,10 @@
  *     POST /v1/ai/chat         an answer, streamed as server-sent events (see `streamAnswer`)
  *     POST /v1/ai/transcribe   speech to text, for browsers without speech recognition of their own
  *
- * What it costs is bounded three ways: a daily allowance per account (`AI_DAILY_MESSAGES_PER_USER`),
- * a daily total for everybody (`AI_DAILY_MESSAGES_TOTAL`, the emergency brake), and a per-minute
- * limiter against a script. Both daily counts are reserved before the model runs, in one statement
+ * What it costs is bounded four ways: a daily allowance per account (`AI_DAILY_MESSAGES_PER_USER`), a
+ * monthly one (`AI_MONTHLY_MESSAGES_PER_USER`, not for Pro bought before `AI_MONTHLY_LIMIT_FROM`), a daily
+ * total for everybody (`AI_DAILY_MESSAGES_TOTAL`, the emergency brake), and a per-minute limiter against a
+ * script. Both daily counts are reserved before the model runs, in one statement
  * each that cannot go over the limit, and given back if the model fails. An answer served from the
  * cache costs nothing and is not counted.
  *
@@ -25,6 +26,7 @@ import {
     DEFAULT_DAILY_AUDIO_SECONDS_TOTAL,
     DEFAULT_DAILY_MESSAGES_PER_USER,
     DEFAULT_DAILY_MESSAGES_TOTAL,
+    DEFAULT_MONTHLY_MESSAGES_PER_USER,
     DEFAULT_MODEL,
     DEFAULT_TRIAL_DAILY_TOTAL,
     DEFAULT_TRIAL_MESSAGES,
@@ -39,11 +41,12 @@ import {
     deltaFromEvent,
     isCacheable,
     isCompleteRound,
+    monthStart,
     parseAiRequest,
     usageDay,
     type AiRequest,
 } from "./ai";
-import { listEntitlements } from "./accountDb";
+import { hasProSince, listEntitlements } from "./accountDb";
 import { hasAccess, PRO_SKU } from "./billing";
 import { corsHeaders, errorResponse, json, readCapped, TOO_LARGE } from "./http";
 import { aiGate } from "./ratelimit";
@@ -61,6 +64,7 @@ const CACHE_DAYS = 30;
 interface Limits {
     messages: number;
     messagesTotal: number;
+    month: number;
     audioSeconds: number;
     audioSecondsTotal: number;
     trial: number;
@@ -71,6 +75,7 @@ function limits(env: Env): Limits {
     return {
         messages: configNumber(env.AI_DAILY_MESSAGES_PER_USER, DEFAULT_DAILY_MESSAGES_PER_USER),
         messagesTotal: configNumber(env.AI_DAILY_MESSAGES_TOTAL, DEFAULT_DAILY_MESSAGES_TOTAL),
+        month: configNumber(env.AI_MONTHLY_MESSAGES_PER_USER, DEFAULT_MONTHLY_MESSAGES_PER_USER),
         audioSeconds: configNumber(env.AI_DAILY_AUDIO_SECONDS_PER_USER, DEFAULT_DAILY_AUDIO_SECONDS_PER_USER),
         audioSecondsTotal: configNumber(env.AI_DAILY_AUDIO_SECONDS_TOTAL, DEFAULT_DAILY_AUDIO_SECONDS_TOTAL),
         trial: configNumber(env.AI_TRIAL_MESSAGES, DEFAULT_TRIAL_MESSAGES),
@@ -94,24 +99,65 @@ async function usage(env: Env, userId: number, day: string): Promise<{ messages:
 }
 
 /**
- * Count an answer (as `cost` questions) for the account, unless that would pass `limit`. Returns the
- * new count, or null when what is left of the allowance is not enough. One statement, so two tabs
- * asking at once cannot both slip through.
+ * The account's monthly allowance, or null where there is none: switched off, or Pro bought before
+ * the day the limit came in (those buyers were sold the daily allowance only).
+ */
+async function monthlyLimit(env: Env, userId: number): Promise<number | null> {
+    const limit = limits(env).month;
+    if (limit <= 0) return null;
+    const from = Date.parse(env.AI_MONTHLY_LIMIT_FROM ?? "");
+    if (Number.isFinite(from) && !(await hasProSince(env.DB, userId, from))) return null;
+    return limit;
+}
+
+async function usedThisMonth(env: Env, userId: number, day: string): Promise<number> {
+    const row = await env.DB.prepare(
+        "SELECT COALESCE(SUM(messages), 0) AS messages FROM ai_usage WHERE user_id = ?1 AND day >= ?2",
+    )
+        .bind(userId, monthStart(day))
+        .first<{ messages: number }>();
+    return row?.messages ?? 0;
+}
+
+/** Questions left today and, where there is a monthly allowance, this month. */
+async function left(
+    env: Env,
+    userId: number,
+    day: string,
+    month: number | null,
+    usedToday?: number,
+): Promise<{ messages: number; month?: number }> {
+    const today = usedToday ?? (await usage(env, userId, day)).messages;
+    const ofDay = Math.max(limits(env).messages - today, 0);
+    if (month === null) return { messages: ofDay };
+    const ofMonth = Math.max(month - (await usedThisMonth(env, userId, day)), 0);
+    // `messages` is what can be asked now, so the smaller of the two.
+    return { messages: Math.min(ofDay, ofMonth), month: ofMonth };
+}
+
+/**
+ * Count an answer (as `cost` questions) for the account, unless that would pass `limit` for the day or
+ * `month` for the calendar month. Returns the new count of the day, or null when what is left is not
+ * enough. One statement, so two tabs asking at once cannot both slip through.
  */
 async function reserveMessage(
     env: Env,
     userId: number,
     day: string,
     limit: number,
+    month: number | null,
     cost: number,
 ): Promise<number | null> {
     if (limit < cost) return null;
     const row = await env.DB.prepare(
-        `INSERT INTO ai_usage (user_id, day, messages) VALUES (?1, ?2, ?4)
+        `INSERT INTO ai_usage (user_id, day, messages)
+         SELECT ?1, ?2, ?4
+          WHERE ?5 IS NULL
+             OR (SELECT COALESCE(SUM(messages), 0) FROM ai_usage WHERE user_id = ?1 AND day >= ?6) + ?4 <= ?5
          ON CONFLICT(user_id, day) DO UPDATE SET messages = messages + ?4 WHERE messages + ?4 <= ?3
          RETURNING messages`,
     )
-        .bind(userId, day, limit, cost)
+        .bind(userId, day, limit, cost, month, monthStart(day))
         .first<{ messages: number }>();
     return row?.messages ?? null;
 }
@@ -203,10 +249,13 @@ async function releaseTrial(env: Env, userId: number, day: string, total: boolea
     await env.DB.batch(statements);
 }
 
-/** Once a day, with the day's first answer: old counts and old cached answers go. */
+/**
+ * Once a day, with the day's first answer: old counts and old cached answers go. The accounts' counts
+ * stay until their month is over, for the monthly allowance.
+ */
 async function sweep(env: Env, day: string): Promise<void> {
     await env.DB.batch([
-        env.DB.prepare("DELETE FROM ai_usage WHERE day < ?1").bind(day),
+        env.DB.prepare("DELETE FROM ai_usage WHERE day < ?1").bind(monthStart(day)),
         env.DB.prepare("DELETE FROM ai_usage_total WHERE day < date(?1, '-60 days')").bind(day),
         env.DB.prepare("DELETE FROM ai_cache WHERE created_at < unixepoch() - ?1").bind(CACHE_DAYS * 86400),
     ]);
@@ -215,15 +264,21 @@ async function sweep(env: Env, day: string): Promise<void> {
 async function handleStatus(request: Request, env: Env, session: SessionUser): Promise<Response> {
     const pro = await hasPro(env, session.userId);
     const limit = limits(env);
-    const used = await usage(env, session.userId, usageDay(Date.now()));
+    const day = usageDay(Date.now());
+    const used = await usage(env, session.userId, day);
+    const month = pro ? await monthlyLimit(env, session.userId) : null;
     return json(
         {
             enabled: Boolean(env.AI),
             pro,
-            limits: { messages: limit.messages, audioSeconds: limit.audioSeconds },
+            limits: {
+                messages: limit.messages,
+                ...(month === null ? {} : { month }),
+                audioSeconds: limit.audioSeconds,
+            },
             used,
             remaining: {
-                messages: Math.max(limit.messages - used.messages, 0),
+                ...(await left(env, session.userId, day, month, used.messages)),
                 audioSeconds: Math.max(limit.audioSeconds - used.audioSeconds, 0),
             },
             ...(pro ? {} : { trial: await trialState(env, session.userId) }),
@@ -371,6 +426,7 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
     const chosen = model(env);
     const limit = limits(env);
     const day = usageDay(Date.now());
+    const month = trial ? null : await monthlyLimit(env, session.userId);
 
     // The same explanation for everybody on the same page: answered from the cache, free of charge.
     const key = isCacheable(parsed) ? await cacheKey(parsed, chosen) : null;
@@ -380,23 +436,21 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
             .bind(key)
             .first<{ answer: string }>();
         if (hit) {
-            const left = trial
-                ? trial.remaining
-                : Math.max(limit.messages - (await usage(env, session.userId, day)).messages, 0);
-            return answerAsStream(hit.answer, left, true, request, env);
+            const free = trial ? trial.remaining : (await left(env, session.userId, day, month)).messages;
+            return answerAsStream(hit.answer, free, true, request, env);
         }
     }
 
-    // Pro counts against its allowance of the day, a free account against its allowance for good (every
+    // Pro counts against its allowance of the day and of the month, a free account against its allowance for good (every
     // mode the trial covers counts once).
     const cost = MODE_COST[parsed.mode];
     const mine = trial
         ? await reserveTrial(env, session.userId, trial.limit)
-        : await reserveMessage(env, session.userId, day, limit.messages, cost);
+        : await reserveMessage(env, session.userId, day, limit.messages, month, cost);
     if (mine === null) {
-        return trial
-            ? errorResponse("pro_required", 403, request, env)
-            : errorResponse("ai_quota_exhausted", 429, request, env);
+        if (trial) return errorResponse("pro_required", 403, request, env);
+        const monthOver = month !== null && (await usedThisMonth(env, session.userId, day)) + cost > month;
+        return errorResponse(monthOver ? "ai_month_exhausted" : "ai_quota_exhausted", 429, request, env);
     }
     const release = (total: boolean) =>
         trial ? releaseTrial(env, session.userId, day, total) : releaseMessage(env, session.userId, day, total, cost);
@@ -429,7 +483,9 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
         return errorResponse("ai_unavailable", 503, request, env);
     }
 
-    const remaining = Math.max((trial ? trial.limit : limit.messages) - mine, 0);
+    const remaining = trial
+        ? Math.max(trial.limit - mine, 0)
+        : (await left(env, session.userId, day, month, mine)).messages;
     const body = streamAnswer(source, remaining, async text => {
         if (!text) {
             await release(true);
