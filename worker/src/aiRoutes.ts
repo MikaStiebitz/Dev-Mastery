@@ -246,6 +246,8 @@ function eventStreamHeaders(request: Request, env: Env): Record<string, string> 
     return {
         ...corsHeaders(request, env),
         "Content-Type": "text/event-stream; charset=utf-8",
+        // Every answer of these streams is written by a model (Art. 50(2) EU AI Act).
+        "X-AI-Generated": "true",
         "Cache-Control": "no-store",
         "X-Robots-Tag": "noindex",
         "X-Content-Type-Options": "nosniff",

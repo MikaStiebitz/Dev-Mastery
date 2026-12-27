@@ -9,8 +9,9 @@
 // One request is worked on at a time, in the order they came. Between two steps the worker looks at its
 // messages, so "cancel" stops a sentence half way instead of after it.
 
-/* global ort */
-importScripts("runtime/ort.wasm.min.js");
+/* global ort, devMasteryWatermark */
+// watermark.js: every sentence is marked as machine made before it leaves this worker.
+importScripts("runtime/ort.wasm.min.js", "watermark.js");
 
 const SAMPLE_RATE = 44100;
 /** One frame of the estimator is this many samples of sound, and this many numbers. */
@@ -134,7 +135,7 @@ async function say({ id, text, language, voice, speed, steps }) {
     const { wav_tts } = await networks.vocoder.run({ latent: tensor(latent, [1, FRAME_NUMBERS, frames]) });
     const ended = performance.now();
     return {
-        samples: wav_tts.data.slice(0, Math.floor(seconds * SAMPLE_RATE)),
+        samples: devMasteryWatermark.mark(wav_tts.data.slice(0, Math.floor(seconds * SAMPLE_RATE))),
         seconds,
         // How long one second of sound took: once for all, and for every step.
         timing: {

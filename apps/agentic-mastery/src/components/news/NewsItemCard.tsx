@@ -28,7 +28,11 @@ export function NewsItemCard({ item }: { item: NewsItem }) {
                     <span className="sr-only"> {t("news.external")}</span>
                 </a>
             </h3>
-            <p lang={feedLanguage(language)} dir="ltr" className="text-gm-ink-soft text-sm leading-relaxed">
+            <p
+                lang={feedLanguage(language)}
+                dir="ltr"
+                data-ai-generated="true"
+                className="text-gm-ink-soft text-sm leading-relaxed">
                 {pick(item.summary)}
             </p>
             {course ? (
