@@ -12,6 +12,7 @@ import { agenticApp } from "~/app.config";
 import { BuilderView } from "~/components/exercises/BuilderView";
 import { MatchView } from "~/components/exercises/MatchView";
 import { OrderView } from "~/components/exercises/OrderView";
+import { DiffView } from "~/components/exercises/DiffView";
 import { SpotView } from "~/components/exercises/SpotView";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { StarRow } from "~/components/StarRow";
@@ -132,6 +133,9 @@ export function LevelPage({ id }: { id: string }) {
                             )}
                             {level.kind === "exercise" && level.exercise.kind === "spot" && (
                                 <SpotView exercise={level.exercise} onSolved={solved} />
+                            )}
+                            {level.kind === "exercise" && level.exercise.kind === "diff" && (
+                                <DiffView exercise={level.exercise} onSolved={solved} />
                             )}
                             {level.kind === "exercise" && level.exercise.kind === "order" && (
                                 <OrderView exercise={level.exercise} seed={level.id} onSolved={solved} />

@@ -1,4 +1,11 @@
-import type { BuilderExercise, MatchExercise, OrderExercise, Question, SpotExercise } from "~/content/types";
+import type {
+    BuilderExercise,
+    DiffExercise,
+    MatchExercise,
+    OrderExercise,
+    Question,
+    SpotExercise,
+} from "~/content/types";
 
 /** Pure helpers for the interactive exercises: grading and the stable shuffle. */
 
@@ -93,6 +100,26 @@ export function gradeSpot(exercise: SpotExercise, picked: readonly string[]): Sp
     const wrong = picked.filter(id => !risky.has(id));
     const missed = [...risky].filter(id => !picked.includes(id));
     return { found, missed, wrong, complete: missed.length === 0 && wrong.length === 0 };
+}
+
+/* ── Review a diff ── */
+
+export interface DiffResult {
+    /** Indexes into `findings` with at least one of their lines marked. */
+    found: number[];
+    /** Marked lines that belong to no finding. */
+    wrong: string[];
+    complete: boolean;
+}
+
+export function gradeDiff(exercise: DiffExercise, picked: readonly string[]): DiffResult {
+    const marked = new Set(picked);
+    const flagged = new Set(exercise.findings.flatMap(finding => finding.lines));
+    const found = exercise.findings.flatMap((finding, index) =>
+        finding.lines.some(id => marked.has(id)) ? [index] : [],
+    );
+    const wrong = picked.filter(id => !flagged.has(id));
+    return { found, wrong, complete: found.length === exercise.findings.length && wrong.length === 0 };
 }
 
 /* ── Builder ── */

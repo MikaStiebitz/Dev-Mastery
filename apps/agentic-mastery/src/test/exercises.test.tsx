@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BuilderView } from "~/components/exercises/BuilderView";
+import { DiffView } from "~/components/exercises/DiffView";
 import { MatchView } from "~/components/exercises/MatchView";
 import { OrderView } from "~/components/exercises/OrderView";
 import { RewriteView } from "~/components/exercises/RewriteView";
@@ -61,6 +62,16 @@ function solve(exercise: Exercise, onSolved: (mistakes: number) => void) {
                 fireEvent.click(buttons[index]!);
             });
             fireEvent.click(screen.getByRole("button", { name: "Check my marks" }));
+            return;
+        }
+        case "diff": {
+            render(wrap(<DiffView exercise={exercise} onSolved={onSolved} />));
+            const buttons = screen.getAllByRole("button", { pressed: false });
+            exercise.findings.forEach(finding => {
+                const index = exercise.lines.findIndex(line => line.id === finding.lines[0]);
+                fireEvent.click(buttons[index]!);
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Check my review" }));
             return;
         }
         case "order": {

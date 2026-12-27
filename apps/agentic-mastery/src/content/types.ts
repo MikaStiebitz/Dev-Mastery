@@ -174,6 +174,33 @@ export interface OrderExercise {
     explain: Localized;
 }
 
+export interface DiffLine {
+    id: string;
+    /** Added, removed or unchanged. */
+    kind: "add" | "del" | "ctx";
+    /** One line of code, language-neutral. */
+    code: string;
+}
+
+export interface Finding {
+    /** The lines that show this problem; marking any of them finds it. A line belongs to one finding at most. */
+    lines: readonly string[];
+    why: Localized;
+    safer: Localized;
+}
+
+/** A code change to review: mark the lines that should not be merged. Other lines marked are mistakes. */
+export interface DiffExercise {
+    kind: "diff";
+    scenario: Localized;
+    /** The file name shown above the change. */
+    file: string;
+    lines: readonly DiffLine[];
+    /** One to three problems. All must be found. */
+    findings: readonly Finding[];
+    explain: Localized;
+}
+
 /** Match each left item with its right item (one to one). */
 export interface MatchExercise {
     kind: "match";
@@ -182,7 +209,7 @@ export interface MatchExercise {
     explain: Localized;
 }
 
-export type Exercise = RewriteExercise | BuilderExercise | SpotExercise | OrderExercise | MatchExercise;
+export type Exercise = RewriteExercise | BuilderExercise | SpotExercise | DiffExercise | OrderExercise | MatchExercise;
 
 /* ── Levels and courses ────────────────────────────────────────────────────────────────────── */
 
@@ -217,8 +244,8 @@ export interface CourseContent {
     /** Never renamed. `beginner`, `advanced` and `pro` equal their tier; later courses have their own id. */
     id: string;
     tier: Tier;
-    /** The course that unlocks this one; defaults to the course before it in `COURSES`. */
-    requires?: string;
+    /** The course that unlocks this one; defaults to the course before it in `COURSES`, `null` for none. */
+    requires?: string | null;
     title: Localized;
     description: Localized;
     levels: readonly LevelContent[];
