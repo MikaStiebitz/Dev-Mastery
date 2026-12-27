@@ -339,6 +339,51 @@ describe("talking", () => {
     });
 });
 
+describe("code and the large view", () => {
+    const paste = (text: string) =>
+        fireEvent.paste(screen.getByPlaceholderText(/Ask/), { clipboardData: { getData: () => text } });
+
+    it("turns pasted code into a snippet and sends it with the question", async () => {
+        const worker = await openTutor(["It adds.\n```python\nx += 1\n```"]);
+        const words = screen.getByPlaceholderText(/Ask/);
+        paste("just a sentence");
+        expect(screen.queryByRole("button", { name: "Remove the code" })).toBeNull();
+        paste("def add(x):\n    return x + 1\n");
+        expect(screen.getByText("2 of 80 lines")).toBeTruthy();
+        fireEvent.change(words, { target: { value: "Why?" } });
+        fireEvent.click(button("Send"));
+        await screen.findByText("It adds.");
+        expect(worker.asked[0]).toMatchObject({
+            mode: "chat",
+            messages: [{ role: "user", content: "Why?\n\n```python\ndef add(x):\n    return x + 1\n```" }],
+        });
+        expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
+        expect(screen.queryByRole("button", { name: "Remove the code" })).toBeNull();
+    });
+
+    it("does not send a whole file", async () => {
+        const worker = await openTutor([]);
+        paste("x = 1\nprint(x)\n".repeat(60));
+        expect(screen.getByRole("alert").textContent).toContain("at most 80 lines");
+        expect((button("Send") as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.keyDown(screen.getByPlaceholderText(/Ask/), { key: "Enter" });
+        expect(worker.asked).toHaveLength(0);
+        fireEvent.click(button("Remove the code"));
+        expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("enlarges, and Escape makes it small before it closes", async () => {
+        await openTutor([]);
+        const dialog = screen.getByRole("dialog");
+        fireEvent.click(button("Enlarge"));
+        expect(dialog.getAttribute("aria-modal")).toBe("true");
+        fireEvent.keyDown(window, { key: "Escape" });
+        expect(dialog.getAttribute("aria-modal")).toBe("false");
+        fireEvent.keyDown(window, { key: "Escape" });
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});
+
 describe("monthly allowance", () => {
     it("says the month is used up and when the tutor is back, not 'tomorrow'", async () => {
         const worker = await openTutor([]);

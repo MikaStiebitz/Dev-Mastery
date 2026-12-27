@@ -122,10 +122,22 @@ export const aiStringsTr: AiStrings = {
     reviewText: "Kendi projenden kod ya da bir hata mesajı yapıştır.",
     reviewIntro: "Ne yapıyor, ne ters gidiyor ve neden? Nedeni ve sonraki adımı öğrenirsin.",
     reviewField: "Kod ya da hata mesajı",
-    reviewSecrets: "Önce şifreleri ve anahtarları çıkar.",
     reviewSend: "İncele",
     sessionStep: "Soru {count} / {total}",
     sessionEnd: "Bitir",
+
+    enlarge: "Büyüt",
+    shrink: "Küçült",
+    copyCode: "Kopyala",
+    copied: "Kopyalandı",
+    snippetAdd: "Kod parçası ekle",
+    snippetRemove: "Kodu kaldır",
+    snippetLines: "{count} / {max} satır",
+    snippetHint: "Kısa bir parça, bütün dosya değil. Önce parolaları ve anahtarları çıkar.",
+    snippetTooLong:
+        "Bu çok fazla. Yalnızca sorunla ilgili yeri göster, en çok {max} satır. Orayı bulmak çoğu zaman çözümün yarısıdır.",
+    snippetAsk: "Bu ne yapıyor, bir yanlışlık var mı?",
+    codeCut: "Öğretmen burada duruyor. Açıklar ve küçük örnekler gösterir, ama programını senin yerine yazmaz.",
 
     talkIntro:
         "Öğretmeninle bir insanla konuşur gibi konuş: sor, yanıtı dinle, yine sor. Kendiliğinden yeniden dinlemeye başlar ve istediğin an araya girebilirsin.",

@@ -31,7 +31,9 @@ import {
     type PracticeQuestion,
 } from "../../aiPractice";
 import type { AiTranslate } from "../../aiStrings";
+import { snippetSize } from "../../code/snippet";
 import { AiInline, AiMarkdown } from "./markdown";
+import { SnippetEditor } from "./SnippetEditor";
 import { ProTag, type Icon } from "./parts";
 import type { Tutor } from "./useTutor";
 
@@ -156,6 +158,7 @@ export function PracticeView({
     if (view === "code") {
         return (
             <OwnCode
+                language={tutor.language}
                 t={t}
                 disabled={!tutor.affordable("review")}
                 onBack={home}
@@ -412,7 +415,7 @@ function Quiz({
                             </p>
                         )}
                         <div className="text-gm-ink text-[0.95rem] leading-relaxed font-semibold" dir="auto">
-                            <AiMarkdown text={question.q} />
+                            <AiMarkdown text={question.q} t={t} />
                         </div>
                         <ul className="space-y-2">
                             {question.options.map((option, n) => {
@@ -463,7 +466,7 @@ function Quiz({
                                     </p>
                                     {question.why && (
                                         <div dir="auto">
-                                            <AiMarkdown text={question.why} />
+                                            <AiMarkdown text={question.why} t={t} />
                                         </div>
                                     )}
                                 </div>
@@ -502,19 +505,21 @@ function Quiz({
 
 /** Code or an error message from the learner's own project. */
 function OwnCode({
+    language,
     t,
     disabled,
     onSend,
     onBack,
 }: {
+    language: string;
     t: AiTranslate;
     disabled: boolean;
     onSend(code: string): void;
     onBack(): void;
 }) {
     const [code, setCode] = useState("");
-    const field = useRef<HTMLTextAreaElement>(null);
-    useEffect(() => field.current?.focus(), []);
+    const { lines, tooLong } = snippetSize(code);
+    const ready = lines > 0 && !tooLong;
     return (
         <>
             <BackRow t={t} onBack={onBack}>
@@ -524,22 +529,19 @@ function OwnCode({
                 className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
                 onSubmit={event => {
                     event.preventDefault();
-                    if (code.trim()) onSend(code);
+                    if (ready) onSend(code);
                 }}>
                 <p className="text-gm-ink-soft text-sm leading-relaxed">{t("reviewIntro")}</p>
-                <textarea
-                    ref={field}
-                    value={code}
-                    maxLength={6000}
-                    spellCheck={false}
-                    dir="ltr"
-                    aria-label={t("reviewField")}
-                    placeholder={t("reviewField")}
-                    onChange={event => setCode(event.target.value)}
-                    className="gm-field gm-scroll min-h-40 flex-1 resize-none py-2.5 font-mono text-base leading-relaxed sm:text-xs"
+                <SnippetEditor
+                    code={code}
+                    onChange={setCode}
+                    cost={AI_MODE_COST.review}
+                    affordable={!disabled}
+                    language={language}
+                    t={t}
+                    className="h-64"
                 />
-                <p className="text-gm-ink-dim text-xs leading-relaxed">{t("reviewSecrets")}</p>
-                <Button type="submit" className="self-start" disabled={disabled || !code.trim()}>
+                <Button type="submit" className="self-start" disabled={disabled || !ready}>
                     {t("reviewSend")}
                 </Button>
             </form>

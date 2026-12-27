@@ -1,7 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { AudioLines, Dumbbell, Loader2, MessageSquareText, RotateCcw, Settings2, Sparkles, X } from "lucide-react";
+import {
+    AudioLines,
+    Dumbbell,
+    Loader2,
+    Maximize2,
+    MessageSquareText,
+    Minimize2,
+    RotateCcw,
+    Settings2,
+    Sparkles,
+    X,
+} from "lucide-react";
 
 import { textDirection } from "@mastery/i18n/languages";
 import { Button } from "@mastery/ui/button";
@@ -42,6 +53,9 @@ interface PanelProps {
     language: string;
     t: AiTranslate;
     onClose(): void;
+    /** Does the panel fill the window? */
+    large: boolean;
+    onLarge(large: boolean): void;
     inLevel: boolean;
     /** A free account on its trial. */
     trial?: boolean;
@@ -55,7 +69,8 @@ const TABS = [
     { id: "talk", icon: AudioLines, label: "tabTalk" },
 ] as const;
 
-function Panel({ app, language, t, inLevel, onClose, trial = false }: PanelProps) {
+function Panel({ app, language, t, inLevel, onClose, large, onLarge, trial = false }: PanelProps) {
+    const Resize = large ? Minimize2 : Maximize2;
     const tutor = useTutor(app, language, t, trial);
     const conversation = useConversation(tutor);
     const [tab, setTab] = useState<Tab>("chat");
@@ -125,6 +140,16 @@ function Panel({ app, language, t, inLevel, onClose, trial = false }: PanelProps
                             aria-label={t("voiceTitle")}
                             onClick={() => setFront(front === "voice" ? null : "voice")}>
                             <Settings2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9"
+                            title={t(large ? "shrink" : "enlarge")}
+                            aria-label={t(large ? "shrink" : "enlarge")}
+                            onClick={() => onLarge(!large)}>
+                            <Resize className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                             type="button"
@@ -244,7 +269,7 @@ export interface AiAssistantProps {
  * On phones the on-screen keyboard shrinks only the visual viewport, so a panel pinned to the
  * layout viewport ends up behind the keyboard. Keep it inside the visible part instead.
  */
-function usePhonePanelBox(active: boolean): CSSProperties | undefined {
+function usePhonePanelBox(active: boolean, large: boolean): CSSProperties | undefined {
     const [box, setBox] = useState<CSSProperties>();
     useEffect(() => {
         const viewport = window.visualViewport;
@@ -258,7 +283,7 @@ function usePhonePanelBox(active: boolean): CSSProperties | undefined {
                 setBox(undefined);
                 return;
             }
-            const height = Math.min(viewport.height - 16, 672);
+            const height = Math.min(viewport.height - 16, large ? Infinity : 672);
             setBox({ top: viewport.offsetTop + viewport.height - 8 - height, bottom: "auto", height });
         };
         update();
@@ -270,8 +295,24 @@ function usePhonePanelBox(active: boolean): CSSProperties | undefined {
             viewport.removeEventListener("scroll", update);
             phone.removeEventListener("change", update);
         };
-    }, [active]);
+    }, [active, large]);
     return box;
+}
+
+/** The large view covers the page, so the Tab key stays inside it. */
+function keepFocusIn(box: HTMLElement | null, event: KeyboardEvent): void {
+    if (!box) return;
+    const stops = [...box.querySelectorAll<HTMLElement>("a[href],button,input,select,textarea,[tabindex]")].filter(
+        el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0,
+    );
+    const first = stops[0];
+    const last = stops.at(-1);
+    if (!first || !last) return;
+    const inside = box.contains(document.activeElement);
+    if (event.shiftKey ? !inside || document.activeElement === first : !inside || document.activeElement === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+    }
 }
 
 /** The tutor's button and panel. Mount once per app, inside the account services. */
@@ -281,7 +322,9 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
     const { level, off } = useAiPageState();
     const path = usePathname();
     const [open, setOpen] = useState(false);
+    const [large, setLarge] = useState(false);
     const [mounted, setMounted] = useState(false);
+    const panel = useRef<HTMLElement>(null);
     const panelId = useId();
     const launcher = useRef<HTMLButtonElement>(null);
     const language = languageProp ?? services?.language ?? "en";
@@ -290,7 +333,7 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
 
     const hidden = off > 0 || isExamPath(path);
     const inLevel = level !== null || looksLikeLevelPath(path);
-    const phoneBox = usePhonePanelBox(open);
+    const phoneBox = usePhonePanelBox(open, large);
     useAiOpenRequest(useCallback(() => setOpen(true), []));
 
     useEffect(() => {
@@ -300,14 +343,18 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
     useEffect(() => {
         if (!open) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
+            if (event.key === "Tab" && large) keepFocusIn(panel.current, event);
+            if (event.key !== "Escape") return;
+            // Out of the large view first, so that nobody loses the conversation by one key too many.
+            if (large) setLarge(false);
+            else {
                 setOpen(false);
                 launcher.current?.focus();
             }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [open]);
+    }, [open, large]);
 
     if (!mounted || !services?.enabled || hidden) return null;
 
@@ -338,14 +385,24 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                     </button>
                 </div>
             )}
+            {open && large && (
+                <div className="bg-gm-void/80 fixed inset-0 z-(--z-overlay)" onClick={() => setLarge(false)} />
+            )}
             {open && (
                 <section
+                    ref={panel}
                     id={panelId}
                     role="dialog"
-                    aria-modal="false"
+                    aria-modal={large}
+                    data-large={large || undefined}
                     aria-label={t("title")}
                     style={phoneBox}
-                    className="gm-panel fixed inset-x-2 bottom-2 z-(--z-overlay) flex h-[min(42rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-[1.2rem] shadow-[0_18px_60px_rgb(0_0_0/0.5)] sm:inset-x-auto sm:end-6 sm:bottom-6 sm:h-[min(40rem,calc(100dvh-3rem))] sm:w-[25rem]">
+                    className={cn(
+                        "gm-panel group/panel fixed inset-x-2 bottom-2 z-(--z-overlay) flex flex-col overflow-hidden rounded-[1.2rem] shadow-[0_18px_60px_rgb(0_0_0/0.5)] sm:bottom-6",
+                        large
+                            ? "h-[calc(100dvh-1rem)] sm:inset-x-6 sm:mx-auto sm:h-[calc(100dvh-3rem)] sm:max-w-[56rem]"
+                            : "h-[min(42rem,calc(100dvh-1rem))] sm:inset-x-auto sm:end-6 sm:h-[min(40rem,calc(100dvh-3rem))] sm:w-[25rem]",
+                    )}>
                     {/* The site around it stays left to right in every language; the panel's own words do not. */}
                     <div className="flex min-h-0 flex-1 flex-col" lang={language} dir={textDirection(language)}>
                         {pro ? (
@@ -355,6 +412,8 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                                 t={t}
                                 inLevel={inLevel}
                                 onClose={() => setOpen(false)}
+                                large={large}
+                                onLarge={setLarge}
                             />
                         ) : (
                             <WithoutPro
@@ -364,6 +423,8 @@ export function AiAssistant({ app, language: languageProp, onSignIn }: AiAssista
                                 inLevel={inLevel}
                                 onSignIn={onSignIn}
                                 onClose={() => setOpen(false)}
+                                large={large}
+                                onLarge={setLarge}
                             />
                         )}
                     </div>

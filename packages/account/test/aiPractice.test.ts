@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MODE_COST, ROUND_VARIANTS, SESSION_TURNS } from "../../../worker/src/ai";
-import { AI_MODE_COST, AI_ROUND_VARIANTS, AI_SESSION_TURNS } from "../src/ai";
+import { costOf, LIMITS, MODE_COST, ROUND_VARIANTS, SESSION_TURNS, SNIPPET_COST } from "../../../worker/src/ai";
+import { AI_MODE_COST, AI_ROUND_VARIANTS, AI_SESSION_TURNS, AI_SNIPPET_COST, aiCost } from "../src/ai";
 import {
     countRound,
     dueCards,
@@ -12,6 +12,7 @@ import {
     type ReviewCard,
 } from "../src/aiPractice";
 import { aiStringsEn, createAiTranslator, loadAiStrings, type AiStringKey } from "../src/aiStrings";
+import { SNIPPET_CHARS, SNIPPET_LINES, withSnippet } from "../src/code/snippet";
 
 /** Practice rounds: reading what the model writes, and the deck of missed questions. */
 
@@ -35,6 +36,10 @@ it("counts and ends like the Worker", () => {
     expect(AI_MODE_COST).toEqual(MODE_COST);
     expect(AI_SESSION_TURNS).toEqual(SESSION_TURNS);
     expect(AI_ROUND_VARIANTS).toBe(ROUND_VARIANTS);
+    expect(AI_SNIPPET_COST).toBe(SNIPPET_COST);
+    expect([SNIPPET_LINES, SNIPPET_CHARS]).toEqual([LIMITS.codeLines, LIMITS.code]);
+    for (const content of ["Hi", "What is `x`?", withSnippet("Why?", "x = 1"), withSnippet("", "x")])
+        expect(aiCost("chat", content)).toBe(costOf({ mode: "chat", messages: [{ role: "user", content }] }));
 });
 
 describe("reading a round", () => {

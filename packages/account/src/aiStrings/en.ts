@@ -121,10 +121,22 @@ export const aiStringsEn = {
     reviewText: "Paste code or an error message from your own project.",
     reviewIntro: "What does it do, what goes wrong, and why? You get the cause and the next step.",
     reviewField: "Code or error message",
-    reviewSecrets: "Take out passwords and keys first.",
     reviewSend: "Have a look",
     sessionStep: "Question {count} of {total}",
     sessionEnd: "End",
+
+    enlarge: "Enlarge",
+    shrink: "Make smaller",
+    copyCode: "Copy",
+    copied: "Copied",
+    snippetAdd: "Add a piece of code",
+    snippetRemove: "Remove the code",
+    snippetLines: "{count} of {max} lines",
+    snippetHint: "A short piece, not a whole file. Take out passwords and keys first.",
+    snippetTooLong:
+        "That is too much. Show only the part your question is about, at most {max} lines. Finding it is often half the solution.",
+    snippetAsk: "What does this do, and is anything wrong with it?",
+    codeCut: "The tutor stops here. It explains and shows small examples, but it does not write your program for you.",
 
     talkIntro:
         "Talk to your tutor like to a person: ask, hear the answer, ask on. It listens again by itself, and you can interrupt it at any time.",

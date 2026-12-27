@@ -1,5 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 
+import type { AiTranslate } from "../../aiStrings";
+import { splitCode } from "../../code/snippet";
+import { CodeBlock } from "./CodeBlock";
+
 /* ---------- A small, safe Markdown: code, bold, lists, paragraphs. No HTML is ever injected. ---------- */
 
 const SAFE_PATH = /^\/(?!\/)[\w\-./?=&%#]*$/;
@@ -78,19 +82,11 @@ function inline(text: string, key: string): ReactNode[] {
     return out;
 }
 
-export function AiMarkdown({ text }: { text: string }) {
+export function AiMarkdown({ text, t }: { text: string; t: AiTranslate }) {
     const blocks: ReactNode[] = [];
-    const parts = text.split(/```[a-zA-Z0-9-]*\n?/);
-    parts.forEach((part, index) => {
-        if (index % 2 === 1) {
-            blocks.push(
-                <pre
-                    key={`c${index}`}
-                    dir="ltr"
-                    className="gm-inset gm-scroll overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed">
-                    {part.replace(/\n$/, "")}
-                </pre>,
-            );
+    splitCode(text).forEach(({ type, text: part, language }, index) => {
+        if (type === "code") {
+            blocks.push(<CodeBlock key={`c${index}`} code={part} language={language} t={t} />);
             return;
         }
         const lines = part.split("\n");

@@ -2,7 +2,10 @@ import { render } from "@testing-library/react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
+import { createAiTranslator } from "../src/aiStrings";
 import { AiMarkdown, tutorLinkPath } from "../src/ui/AiAssistant";
+
+const t = createAiTranslator("en");
 
 /** Tutor answers may only link into the site; full addresses on it are cut back to their path. */
 describe("tutor links", () => {
@@ -30,6 +33,7 @@ describe("tutor markdown", () => {
     it("renders a bold link as a link, not as raw markdown", () => {
         const { container } = render(
             createElement(AiMarkdown, {
+                t,
                 text: "Next: **[Variables](https://devmastery.org/python/levels/variables/)**.",
             }),
         );

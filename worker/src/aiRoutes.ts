@@ -12,7 +12,7 @@
  * each that cannot go over the limit, and given back if the model fails. An answer served from the
  * cache costs nothing and is not counted.
  *
- * A bigger answer counts as several questions (`MODE_COST`).
+ * A bigger answer counts as several questions (`costOf`).
  *
  * Without Pro an account gets `AI_TRIAL_MESSAGES` answers once, for good, within its own daily
  * ceiling (`AI_TRIAL_DAILY_TOTAL`) inside the total brake. Speech to text, practice rounds, sessions and
@@ -33,7 +33,8 @@ import {
     AI_SPEECH_TERMS,
     MAX_ANSWER_TOKENS,
     MAX_SPOKEN_TOKENS,
-    MODE_COST,
+    codeGuard,
+    costOf,
     PRO_MODES,
     buildMessages,
     cacheKey,
@@ -328,22 +329,41 @@ function answerAsStream(text: string, remaining: number, cached: boolean, reques
  * The model's stream, passed on as `data: {"d": "…"}` events and closed with
  * `data: {"done": true, "remaining": n}` (or `{"error": "…"}`). Our own shape, not the model's, so the
  * app never depends on which model answers. `onEnd` gets the whole text, for the cache and refunds.
+ * `guard` ends an answer that turns into a program; the last event then says `cut`.
  */
 function streamAnswer(
     source: ReadableStream<Uint8Array>,
     remaining: number,
-    onEnd: (text: string) => Promise<void>,
+    onEnd: (text: string, cut: boolean) => Promise<void>,
+    guard: ReturnType<typeof codeGuard> | null,
 ): ReadableStream<Uint8Array> {
     const decoder = new TextDecoder();
     const reader = source.getReader();
     let buffer = "";
     let text = "";
     let finished = false;
+    let cut = false;
+    /** Pass on a piece of the answer. False when there was nothing to pass on (yet). */
+    const send = (controller: ReadableStreamDefaultController<Uint8Array>, delta: string): boolean => {
+        const checked = guard ? guard.push(delta) : { text: delta, cut: false };
+        cut = checked.cut;
+        if (!checked.text) return false;
+        text += checked.text;
+        controller.enqueue(event({ d: checked.text }));
+        return true;
+    };
     const finish = async (controller: ReadableStreamDefaultController<Uint8Array>) => {
         if (finished) return;
         finished = true;
-        await onEnd(text);
-        controller.enqueue(text ? event({ done: true, remaining }) : event({ error: "ai_unavailable" }));
+        const rest = cut ? "" : (guard?.end() ?? "");
+        if (rest) {
+            text += rest;
+            controller.enqueue(event({ d: rest }));
+        }
+        await onEnd(text, cut);
+        controller.enqueue(
+            text ? event({ done: true, remaining, ...(cut ? { cut: true } : {}) }) : event({ error: "ai_unavailable" }),
+        );
         controller.close();
         await reader.cancel().catch(() => undefined);
     };
@@ -357,10 +377,7 @@ function streamAnswer(
                     const { done, value } = await reader.read();
                     if (done) {
                         const last = deltaFromEvent(buffer.trim());
-                        if (last) {
-                            text += last;
-                            controller.enqueue(event({ d: last }));
-                        }
+                        if (last) send(controller, last);
                         await finish(controller);
                         return;
                     }
@@ -373,13 +390,13 @@ function streamAnswer(
                         const trimmed = line.trim();
                         if (trimmed === "data: [DONE]") ended = true;
                         const delta = deltaFromEvent(trimmed);
-                        if (delta) {
-                            text += delta;
-                            controller.enqueue(event({ d: delta }));
-                            sent = true;
+                        if (delta && send(controller, delta)) sent = true;
+                        if (cut) {
+                            ended = true;
+                            break;
                         }
                     }
-                    // [DONE] is the end, whether or not the model's stream closes right after it.
+                    // [DONE] (or the guard) is the end, whether or not the model's stream closes right after it.
                     if (ended) {
                         await finish(controller);
                         return;
@@ -389,7 +406,7 @@ function streamAnswer(
             } catch {
                 if (finished) return;
                 finished = true;
-                await onEnd("").catch(() => undefined);
+                await onEnd("", false).catch(() => undefined);
                 controller.enqueue(event({ error: "ai_unavailable" }));
                 controller.close();
             }
@@ -443,7 +460,7 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
 
     // Pro counts against its allowance of the day and of the month, a free account against its allowance for good (every
     // mode the trial covers counts once).
-    const cost = MODE_COST[parsed.mode];
+    const cost = costOf(parsed);
     const mine = trial
         ? await reserveTrial(env, session.userId, trial.limit)
         : await reserveMessage(env, session.userId, day, limit.messages, month, cost);
@@ -486,19 +503,25 @@ async function handleChat(request: Request, env: Env, session: SessionUser): Pro
     const remaining = trial
         ? Math.max(trial.limit - mine, 0)
         : (await left(env, session.userId, day, month, mine)).messages;
-    const body = streamAnswer(source, remaining, async text => {
-        if (!text) {
-            await release(true);
-            return;
-        }
-        // A round that broke off half way must not become everybody's round.
-        if (key && (parsed.mode !== "round" || isCompleteRound(text))) {
-            await env.DB.prepare("INSERT OR IGNORE INTO ai_cache (key, answer) VALUES (?1, ?2)")
-                .bind(key, text)
-                .run()
-                .catch(() => undefined);
-        }
-    });
+    const body = streamAnswer(
+        source,
+        remaining,
+        async (text, cut) => {
+            if (!text) {
+                await release(true);
+                return;
+            }
+            // A round that broke off half way must not become everybody's round.
+            if (key && !cut && (parsed.mode !== "round" || isCompleteRound(text))) {
+                await env.DB.prepare("INSERT OR IGNORE INTO ai_cache (key, answer) VALUES (?1, ?2)")
+                    .bind(key, text)
+                    .run()
+                    .catch(() => undefined);
+            }
+        },
+        // A round is JSON for the app, not code for the reader.
+        parsed.mode === "round" ? null : codeGuard(),
+    );
     return new Response(body, { status: 200, headers: eventStreamHeaders(request, env) });
 }
 

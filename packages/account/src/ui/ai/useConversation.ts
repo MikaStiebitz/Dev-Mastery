@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AI_SESSION_TURNS, type AiChatMessage, type AiMode, type AiSessionKind } from "../../ai";
 import { learnerProgress, pageContext, useAiPageState } from "../../aiContext";
+import { withSnippet } from "../../code/snippet";
 import { speakableText } from "../../voice/text";
 import type { Tutor } from "./useTutor";
 
@@ -17,6 +18,8 @@ export interface Entry extends AiChatMessage {
     /** A quick action the learner pressed instead of typing: shown as its label. On an answer, what it answered. */
     action?: AiMode;
     cached?: boolean;
+    /** The answer was stopped because it became a program. */
+    cut?: boolean;
     error?: boolean;
     /** What was heard of an answer that the learner interrupted: the tutor should not believe it said it all. */
     heard?: string;
@@ -111,6 +114,18 @@ function writeHintCounts(app: string, counts: Record<string, number>): void {
     }
 }
 
+/** The Worker reads only the newest messages, and with pieces of code in them the rest would be a lot to send. */
+function trimHistory(history: AiChatMessage[]): void {
+    let chars = 0;
+    let from = history.length;
+    while (from > 0 && history.length - from < 12) {
+        chars += history[from - 1]!.content.length;
+        if (chars > 10_000 && from < history.length) break;
+        from -= 1;
+    }
+    history.splice(0, from);
+}
+
 const WITH_PROGRESS: ReadonlySet<AiMode> = new Set(["chat", "plan", "quiz", "session"]);
 
 export function useConversation(tutor: Tutor): Conversation {
@@ -172,13 +187,15 @@ export function useConversation(tutor: Tutor): Conversation {
 
             const history: AiChatMessage[] = [...now.current.entries, userEntry]
                 .filter(entry => !entry.error && (!current || entry.id > current.firstId))
-                .reduce<AiChatMessage[]>((all, { role, content, heard }) => {
+                .reduce<AiChatMessage[]>((all, { role, content: said, heard, action }) => {
+                    const content = action === "review" && role === "user" ? withSnippet("", said) : said;
                     const before = all.at(-1);
                     // Somebody who went on talking before the answer came said one thing, in two pieces.
                     if (role === "user" && before?.role === "user") before.content += `\n${content}`;
                     else all.push({ role, content: heard ?? content });
                     return all;
                 }, []);
+            trimHistory(history);
             const progress = WITH_PROGRESS.has(asked) ? learnerProgress(now.current.learner) : "";
             const answerId = nextId.current++;
             setEntries(before => [
@@ -222,7 +239,7 @@ export function useConversation(tutor: Tutor): Conversation {
                     hintCounts.current = { ...hintCounts.current, [here]: (hintCounts.current[here] ?? 0) + 1 };
                     writeHintCounts(app, hintCounts.current);
                 }
-                show({ content: result.text, cached: result.cached });
+                show({ content: result.text, cached: result.cached, cut: result.cut });
                 if (current) {
                     const { kind, firstId } = current;
                     setSession(open =>
