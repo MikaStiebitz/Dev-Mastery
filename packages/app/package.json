@@ -35,6 +35,8 @@
         "./cheatsheet": "./src/cheatsheet.ts",
         "./guide": "./src/guide.ts",
         "./GuideArticle": "./src/ui/GuideArticle.tsx",
+        "./GuideIndex": "./src/ui/GuideIndex.tsx",
+        "./GuideLevelLink": "./src/ui/GuideLevelLink.tsx",
         "./PlacementDialog": "./src/ui/PlacementDialog.tsx",
         "./PlacementQuiz": "./src/ui/PlacementQuiz.tsx",
         "./AppIcon": "./src/ui/AppIcon.tsx",
