@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ComponentGallery } from "~/components/pages/ComponentGallery";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Component gallery · Frontend Mastery",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function Route() {
-    return <ComponentGallery />;
+    return (
+        <>
+            <PageTitle id="components.title" />
+            <ComponentGallery />
+        </>
+    );
 }

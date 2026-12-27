@@ -204,10 +204,13 @@ export function classOverview(detail: TeacherClassDetail, now: number): ClassOve
     };
 }
 
-/** Seconds as "45 s", "4 min", "1 h 5 min": short enough for a table cell. */
+/**
+ * Seconds as "45 sec", "4 min", "1 hr 5 min": short enough for a table cell. Not "narrow": that is
+ * "۲h" in Persian, and in Turkish the hour ("2s") looks like seconds.
+ */
 export function formatDuration(seconds: number, language: string): string {
     const format = (value: number, unit: "second" | "minute" | "hour") =>
-        new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "narrow" }).format(value);
+        new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "short" }).format(value);
     if (seconds < 60) return format(Math.round(seconds), "second");
     const minutes = Math.round(seconds / 60);
     if (minutes < 60) return format(minutes, "minute");

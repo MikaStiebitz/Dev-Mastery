@@ -16,6 +16,7 @@ import { kindOf, type SqlShareCard } from "~/lib/share/kinds";
 import { SHARE_COLORS } from "~/lib/share/palette";
 import { layoutQuery, tokenize } from "~/lib/share/sqlArt";
 import { PROGRESS_KEY } from "~/lib/progress";
+import fa from "~/locales/fa.json";
 import { de } from "~/translations/de";
 import { en } from "~/translations/en";
 
@@ -87,14 +88,22 @@ describe("cards", () => {
         const card = levelCard();
         expect(kindOf(card).url(card)).toBe(`https://sqlmastery.app/levels/${entry.level.id}/`);
         expect(sqlShareAdapter.filename(card, "square")).toMatch(/^sqlmastery-level-\d-\d\d-square\.png$/);
-        expect(sqlShareAdapter.text(card, t)).toContain(pick(entry.level.title));
-        expect(sqlShareAdapter.text(card, t)).toContain("★★★");
+        expect(sqlShareAdapter.text(card, t, "en")).toContain(pick(entry.level.title));
+        expect(sqlShareAdapter.text(card, t, "en")).toContain("★★★");
+    });
+
+    it("keeps the course behind the level number in Persian, without a mark that turns the two around", () => {
+        const persian = (key: string) => (fa.ui as Record<string, string>)[key] ?? key;
+        const card = { ...levelCard(), levelCode: "1.03", courseName: "پایه‌ها" };
+        const hero = kindOf(card).hero(card, { t: persian, language: "fa" });
+        expect(hero.kicker).toBe("مرحلهٔ 1.03، پایه‌ها");
     });
 
     it("links an arcade score to the arcade", () => {
         const card = arcadeCard(640, 900);
         expect(kindOf(card).url(card)).toBe("https://sqlmastery.app/arcade/");
         expect(kindOf(card).filenameSubject(card)).toBe("arcade-join-detective");
+        expect(sqlShareAdapter.text(card, t, "fa")).toContain("۶۴۰");
     });
 
     it("links the progress card to the home page and counts everything done", () => {

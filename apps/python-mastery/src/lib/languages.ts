@@ -1,7 +1,7 @@
-import { createLanguageSet } from "@mastery/i18n/languages";
+import { ALL_LANGUAGES, createLanguageSet, type KnownLanguage } from "@mastery/i18n/languages";
 
-/** Python Mastery starts with English and German; more join once the courses are stable. */
-export type Language = "en" | "de";
+/** Python Mastery speaks every language of the family. English and German ship with the page, the others load on demand. */
+export type Language = KnownLanguage;
 
-export const languageSet = createLanguageSet<Language>(["en", "de"], "en");
+export const languageSet = createLanguageSet<Language>(ALL_LANGUAGES, "en");
 export const { LANGUAGES, DEFAULT_LANGUAGE, isLanguage } = languageSet;

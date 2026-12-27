@@ -1,4 +1,4 @@
-import { code, L, r } from "./build";
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Beginner, part two: control flow, ownership, borrowing, structs and enums. */
@@ -54,7 +54,13 @@ fn main() {
                 options: [
                     { label: "10", why: L("`1..4` stops before 4.", "`1..4` hört vor der 4 auf.") },
                     { label: "6", correct: true },
-                    { label: "9", why: L("The range starts at 1, not 0.", "Die Spanne beginnt bei 1, nicht bei 0.") },
+                    {
+                        label: "9",
+                        why: L(
+                            "That is 2 + 3 + 4. `1..4` starts at 1 and stops before 4.",
+                            "Das ist 2 + 3 + 4. `1..4` beginnt bei 1 und hört vor der 4 auf.",
+                        ),
+                    },
                     {
                         label: "4",
                         why: L("That is the end of the range, not a sum.", "Das ist das Ende der Spanne, keine Summe."),
@@ -250,14 +256,14 @@ fn main() {
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
-    let s = String::from("hi"); // heap data, owned by s
-    let t = s;                  // moved: t owns it now
-    // println!("{s}");         // error[E0382]: s was moved
-    let u = t.clone();          // an explicit deep copy
+    let s = String::from("hi"); // ${L("heap data, owned by s", "Daten auf dem Heap, sie gehören s")}
+    let t = s;                  // ${L("moved: t owns it now", "verschoben: jetzt gehören sie t")}
+    // println!("{s}");         // error[E0382]: ${L("s was moved", "s wurde verschoben")}
+    let u = t.clone();          // ${L("an explicit deep copy", "eine ausdrückliche tiefe Kopie")}
     println!("{t} {u}");
-}`),
+}`,
                 output: "hi hi",
             },
             {
@@ -548,8 +554,8 @@ fn main() {
                 type: "note",
                 tone: "tip",
                 text: L(
-                    "A borrow lasts until its **last use**, not until the end of the block (non-lexical lifetimes). Often the fix for a borrow error is simply to use the reference earlier or later.",
-                    "Ein Borrow dauert bis zu seiner **letzten Verwendung**, nicht bis zum Blockende (Non-Lexical Lifetimes). Oft hilft gegen einen Borrow-Fehler schon, die Referenz früher oder später zu benutzen.",
+                    "A borrow lasts until its **last use**, not until the end of the block (non-lexical lifetimes). Often the fix for a borrow error is simply to finish using the reference earlier, or to create it later.",
+                    "Ein Borrow dauert bis zu seiner **letzten Verwendung**, nicht bis zum Blockende (Non-Lexical Lifetimes). Oft hilft gegen einen Borrow-Fehler schon, die Referenz früher zum letzten Mal zu benutzen oder sie erst später anzulegen.",
                 ),
             },
         ],
@@ -799,8 +805,8 @@ error[E0599]: no method named §push§ found for reference §&str§ in the curre
             {
                 type: "text",
                 text: L(
-                    "A `struct` groups named fields; `impl` adds methods (`&self` borrows, `&mut self` borrows mutably, `self` takes ownership). An `enum` is one of several variants, each with its own data. `match` takes a value apart and must be **exhaustive**: the compiler refuses a `match` that forgets a variant.",
-                    "Ein `struct` bündelt benannte Felder; `impl` fügt Methoden hinzu (`&self` borgt, `&mut self` borgt veränderlich, `self` übernimmt das Eigentum). Ein `enum` ist eine von mehreren Varianten, jede mit eigenen Daten. `match` zerlegt einen Wert und muss **vollständig** sein: Der Compiler lehnt ein `match` ab, das eine Variante vergisst.",
+                    "A `struct` groups named fields; `impl` adds methods (`&self` borrows, `&mut self` borrows mutably, `self` takes ownership). An `enum` is one of several variants, and each can carry its own data. `match` takes a value apart and must be **exhaustive**: the compiler refuses a `match` that forgets a variant.",
+                    "Ein `struct` bündelt benannte Felder; `impl` fügt Methoden hinzu (`&self` borgt, `&mut self` borgt veränderlich, `self` übernimmt das Eigentum). Ein `enum` ist eine von mehreren Varianten, und jede kann eigene Daten tragen. `match` zerlegt einen Wert und muss **vollständig** sein: Der Compiler lehnt ein `match` ab, das eine Variante vergisst.",
                 ),
             },
             {
@@ -1105,8 +1111,8 @@ fn main() {
                     "Das Programm rechnet mit 3.0 für Pi. Rechne jeden `match`-Zweig mit den Zahlen durch.",
                 ),
                 explain: L(
-                    "`Circle(2.0)`: 3 × 2 × 2 = 12. `Rect(2.0, 5.0)`: 2 × 5 = 10. Display for `f64` omits a trailing `.0`.",
-                    "`Circle(2.0)`: 3 × 2 × 2 = 12. `Rect(2.0, 5.0)`: 2 × 5 = 10. Display für `f64` lässt ein `.0` am Ende weg.",
+                    "`Circle(2.0)`: 3 × 2 × 2 = 12. `Rect(2.0, 5.0)`: 2 × 5 = 10. `{}` prints a whole `f64` without `.0`.",
+                    "`Circle(2.0)`: 3 × 2 × 2 = 12. `Rect(2.0, 5.0)`: 2 × 5 = 10. `{}` gibt einen ganzen `f64` ohne `.0` aus.",
                 ),
             },
         ],

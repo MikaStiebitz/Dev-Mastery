@@ -1,6 +1,7 @@
 "use client";
 
 import { entryName, searchCheatSheet } from "@mastery/app/cheatsheet";
+import { createAppTranslator } from "@mastery/app/strings";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -18,7 +19,7 @@ import { PageLayout } from "../layout/PageLayout";
 export function CheatSheetPage() {
     const { t, language, pick } = useI18n();
     const [query, setQuery] = useState("");
-    const groups = useMemo(() => searchCheatSheet(FORMULA_GROUPS, query), [query]);
+    const groups = useMemo(() => searchCheatSheet(FORMULA_GROUPS, query, language), [query, language]);
     return (
         <PageLayout>
             <div className="container mx-auto flex flex-col gap-6 px-4 py-10">
@@ -32,8 +33,10 @@ export function CheatSheetPage() {
                         type="search"
                         value={query}
                         onChange={event => setQuery(event.target.value)}
-                        placeholder={language === "de" ? "Formel suchen …" : "Search formulas …"}
-                        aria-label={language === "de" ? "Formel suchen" : "Search formulas"}
+                        // Empty, it follows the page, so the placeholder does too
+                        dir={query ? "auto" : undefined}
+                        placeholder={t("cheatsheet.search.placeholder")}
+                        aria-label={t("cheatsheet.search")}
                         className="text-gm-ink placeholder:text-gm-ink-dim min-h-11 w-full bg-transparent outline-none"
                     />
                 </label>
@@ -47,6 +50,9 @@ export function CheatSheetPage() {
                         </a>
                     ))}
                 </nav>
+                <p role="status" className={groups.length === 0 ? "text-gm-ink-soft" : "sr-only"}>
+                    {groups.length === 0 ? createAppTranslator(language)("cheat.empty") : ""}
+                </p>
                 {groups.map(group => (
                     <section key={group.id} id={`group-${group.id}`} className="flex scroll-mt-24 flex-col gap-3">
                         <h2 className="font-display text-gm-ink text-xl">{pick(group.title)}</h2>

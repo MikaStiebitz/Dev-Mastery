@@ -57,9 +57,9 @@ export function SeasonBanner() {
                 bodyClassName="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
                 <div className="min-w-0">
                     {/* Not a header cell: on a phone the header has no room for it next to the name. */}
-                    <p className="text-gm-ink-dim mb-3 flex items-center gap-1.5 [font-family:var(--font-code)] text-xs">
+                    <p className="text-gm-ink-dim mb-3 flex items-center gap-1.5 text-xs">
                         <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("season.timeLeft", { time: left })}
+                        <span className="[font-family:var(--font-code)]">{t("season.timeLeft", { time: left })}</span>
                     </p>
                     <p className="text-gm-ink max-w-[36rem] text-lg leading-relaxed text-pretty">
                         {eventPitch(t, live, language)}

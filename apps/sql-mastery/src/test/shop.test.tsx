@@ -177,7 +177,7 @@ describe("the shop page", () => {
 
         // The standard look is one click away, and the theme can be put back.
         const group = screen.getByRole("radiogroup", { name: "Colour scheme" });
-        fireEvent.click(within(group).getByRole("radio", { name: /Tiefsee/ }));
+        fireEvent.click(within(group).getByRole("radio", { name: /Deep sea/ }));
         expect(document.documentElement).not.toHaveAttribute("data-sql-theme");
         fireEvent.click(within(group).getByRole("radio", { name: /Phosphor/ }));
         expect(document.documentElement).toHaveAttribute("data-sql-theme", "phosphor");

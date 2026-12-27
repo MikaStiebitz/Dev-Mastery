@@ -60,10 +60,14 @@ export const KIND_ICONS: Record<KindKey, LucideIcon> = {
 };
 
 
-/** Rough reading/doing time, from the amount of content, for "About n min". */
+/** What is no reading of its own: notes for translators, a value in other notations, comments that stand in the code. */
+const NOT_READ = new Set(["context", "same", "es", "pt-BR", "tr", "comments"]);
+
+/** Rough reading/doing time, from the amount of content, for "About n min". The same in every language. */
 export function estimateMinutes(level: LevelContent): number {
     if (level.kind === "lesson") {
-        const words = JSON.stringify(level.blocks).length / 6;
+        const read = JSON.stringify(level.blocks, (key, value) => (NOT_READ.has(key) ? undefined : value));
+        const words = read.length / 6;
         const demos = level.blocks.filter(block => block.type === "demo").length;
         return Math.max(3, Math.min(12, Math.round(words / 160) + demos * 2));
     }

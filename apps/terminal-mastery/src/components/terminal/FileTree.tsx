@@ -48,7 +48,7 @@ export function FileTree({ session, version, root = "/home/user", label, classNa
 
     const cwd = session.cwd;
     return (
-        <nav aria-label={label} className={`gm-inset gm-scroll overflow-auto p-3 [font-family:var(--font-code)] text-xs ${className}`}>
+        <nav dir="ltr" aria-label={label} className={`gm-inset gm-scroll overflow-auto p-3 [font-family:var(--font-code)] text-xs ${className}`}>
             <p className="text-gm-ink-dim mb-2 flex items-center gap-1.5 font-semibold">
                 <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 {root === "/home/user" ? "~" : root}

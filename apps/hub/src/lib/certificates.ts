@@ -3,12 +3,20 @@ import type { TranslationKey } from "~/translations/en";
 import { CATALOG } from "./catalog.generated";
 import { GAMES } from "./games";
 
-/** "Git Mastery: Beginner": Math's courses have their own names, the other apps' courses are their tiers. */
-export function courseLabel(app: string, course: string, t: (key: TranslationKey) => string): string {
+type Translate = (key: TranslationKey) => string;
+
+/** The app and its course: Math's courses have their own names, the other apps' courses are their tiers. */
+export function courseParts(app: string, course: string, t: Translate): { game: string; title: string | null } {
     const game = GAMES.find(entry => entry.id === app)?.name ?? app;
-    if (app === "math") return `${game}: ${t(`cert.course.math.${course}` as TranslationKey)}`;
+    if (app === "math") return { game, title: t(`cert.course.math.${course}` as TranslationKey) };
     const tier = CATALOG[app]?.courses.find(entry => entry.id === course)?.tier;
-    return tier ? `${game}: ${t(`progress.tier.${tier}`)}` : game;
+    return { game, title: tier ? t(`progress.tier.${tier}`) : null };
+}
+
+/** The same as one line: "Git Mastery: Beginner". */
+export function courseLabel(app: string, course: string, t: Translate): string {
+    const { game, title } = courseParts(app, course, t);
+    return title === null ? game : `${game}: ${title}`;
 }
 
 /** LinkedIn's "add a certification" form, filled in. The member still saves it there. */

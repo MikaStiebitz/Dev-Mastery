@@ -4,6 +4,7 @@ import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
+import { textDirection } from "@mastery/i18n/languages";
 import { ArrowRight, Blocks, GitCompareArrows, LibraryBig, PencilLine, Play, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
@@ -13,43 +14,55 @@ import { NewsTeaser } from "~/components/news/NewsTeaser";
 import { COURSES, levelPath } from "~/content";
 import { useI18n } from "~/contexts/LanguageContext";
 import { isCourseComplete } from "@mastery/app/progress";
+import { outOf } from "@mastery/i18n/numbers";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 import { CourseMap } from "./CourseMap";
 
 /** A static agent session in the hero: what the course is about, in one glance. */
 function SessionPanel() {
+    const { t, language } = useI18n();
+    // The window and its commands run left to right, what is said in it runs like the language
+    const spoken = textDirection(language);
     return (
-        <div className="gm-panel overflow-hidden" aria-hidden="true">
+        <div className="gm-panel overflow-hidden" aria-hidden="true" dir="ltr">
             <div className="border-gm-line bg-gm-deep flex items-center gap-2 border-b-2 px-4 py-2.5">
                 <span className="bg-gm-coral h-2.5 w-2.5 rounded-full" />
                 <span className="bg-gm-gold h-2.5 w-2.5 rounded-full" />
                 <span className="bg-gm-lime h-2.5 w-2.5 rounded-full" />
-                <span className="text-gm-ink-dim ms-2 font-[family-name:var(--font-code)] text-xs">agent session</span>
+                <span className="text-gm-ink-dim ms-2 font-[family-name:var(--font-code)] text-xs">
+                    {t("home.session.title")}
+                </span>
             </div>
-            <div className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
-                <p>
-                    <span className="text-gm-grape-hi">you</span>
+            <div
+                dir="ltr"
+                className="grid gap-3 p-4 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm">
+                <p dir={spoken}>
+                    <span className="text-gm-grape-hi">{t("home.session.you")}</span>
                     <span className="text-gm-ink-dim"> › </span>
-                    <span className="text-gm-ink">Fix the failing login test. Don&apos;t touch the API.</span>
+                    <span className="text-gm-ink">{t("home.session.task")}</span>
                 </p>
-                <p>
-                    <span className="text-gm-cyan">agent</span>
+                <p dir={spoken}>
+                    <span className="text-gm-cyan">{t("home.session.agent")}</span>
                     <span className="text-gm-ink-dim"> › </span>
-                    <span className="text-gm-ink-soft">Plan: 1. read the test 2. fix the helper 3. run the suite</span>
+                    <span className="text-gm-ink-soft">{t("home.session.plan")}</span>
                 </p>
                 <p className="border-gm-lime-edge bg-gm-void rounded-lg border-2 px-3 py-2">
-                    <span className="text-gm-lime">✓ approved</span>
+                    <span className="text-gm-lime" dir="auto">
+                        ✓ {t("home.session.approved")}
+                    </span>
                     <span className="text-gm-ink-dim"> · </span>
                     <span className="text-gm-ink">npm test -- login</span>
                 </p>
                 <p className="border-gm-coral-edge bg-gm-void rounded-lg border-2 px-3 py-2">
-                    <span className="text-gm-coral">⚠ needs you</span>
+                    <span className="text-gm-coral" dir="auto">
+                        ⚠ {t("home.session.needsYou")}
+                    </span>
                     <span className="text-gm-ink-dim"> · </span>
                     <span className="text-gm-ink">git push --force origin main</span>
                 </p>
-                <p className="text-gm-ink-dim">
-                    <span className="text-gm-cyan">▌</span> You decide what runs.
+                <p className="text-gm-ink-dim" dir={spoken}>
+                    <span className="text-gm-cyan">▌</span> {t("home.session.decide")}
                 </p>
             </div>
         </div>
@@ -69,6 +82,8 @@ export function Home() {
     const coursesDone = hydrated
         ? agenticApp.courses.filter(course => isCourseComplete(agenticApp, progress, course)).length
         : 0;
+
+    const number = (value: number) => value.toLocaleString(language);
 
     const features = [
         { icon: PencilLine, title: t("home.practice.rewrite.title"), text: t("home.practice.rewrite.text") },
@@ -108,7 +123,7 @@ export function Home() {
                                     <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                                     {started ? t("home.continue") : t("home.start")}
                                     <ArrowRight
-                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                        className="h-5 w-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                         aria-hidden="true"
                                     />
                                 </Link>
@@ -120,9 +135,9 @@ export function Home() {
                             </div>
                             <dl className="mt-10 flex justify-center gap-8 lg:justify-start">
                                 {[
-                                    [t("home.stat.levels"), `${hydrated ? stats.done : 0}/${stats.total}`],
-                                    [t("home.stat.stars"), `${hydrated ? stats.stars : 0}`],
-                                    [t("home.stat.courses"), `${coursesDone}/${COURSES.length}`],
+                                    [t("home.stat.levels"), outOf(hydrated ? stats.done : 0, stats.total, language)],
+                                    [t("home.stat.stars"), number(hydrated ? stats.stars : 0)],
+                                    [t("home.stat.courses"), outOf(coursesDone, COURSES.length, language)],
                                 ].map(([label, value]) => (
                                     <div key={label}>
                                         <dd className="font-display text-gm-gold text-2xl tabular-nums">{value}</dd>

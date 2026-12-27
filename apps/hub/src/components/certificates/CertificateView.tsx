@@ -7,8 +7,9 @@ import { Award } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-import { courseLabel } from "~/lib/certificates";
 import { GAMES } from "~/lib/games";
+
+import { CourseName } from "./CourseName";
 
 /** /certificate?id=…: what a visitor of a shared link sees. */
 export function CertificateView() {
@@ -64,7 +65,7 @@ export function CertificateView() {
                 <div className="space-y-1">
                     <p className="text-gm-ink-dim text-sm">{t("cert.public.course")}</p>
                     <p className="font-display text-gm-lime text-2xl">
-                        {courseLabel(certificate.app, certificate.course, t)}
+                        <CourseName app={certificate.app} course={certificate.course} />
                     </p>
                     {certificate.issuedAt && (
                         <p className="text-gm-ink-soft text-sm">

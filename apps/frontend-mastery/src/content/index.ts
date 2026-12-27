@@ -1,3 +1,5 @@
+import { same } from "@mastery/i18n/text";
+
 import { BATTLES } from "./battles";
 import { CSS_BASICS } from "./css-basics";
 import { CSS_LAYOUT } from "./css-layout";
@@ -50,7 +52,7 @@ export const COURSES: readonly CourseContent[] = [
         engine: "tailwind",
         // Open from the start for anyone who knows the basics of CSS; the placement opens it too.
         requires: "css-basics",
-        title: { en: "Tailwind CSS v4", de: "Tailwind CSS v4" },
+        title: same("Tailwind CSS v4"),
         description: {
             en: "Utility classes, variants, the theme and @apply, with Tailwind v4 compiling live in your browser.",
             de: "Utility-Klassen, Varianten, Theme und @apply, mit Tailwind v4, das live in deinem Browser kompiliert.",

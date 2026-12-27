@@ -91,6 +91,7 @@ export const en = {
     "legal.imprint.meta": "Legal notice",
     "legal.privacy.meta": "Privacy policy",
     "legal.terms.meta": "Pro terms",
+    "legal.languages": "The legal texts exist in German and in English. You see the English version.",
     "footer.privacy": "Privacy",
     "footer.proTerms": "Pro terms",
     "footer.source": "Source code",

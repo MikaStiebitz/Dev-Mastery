@@ -1,6 +1,6 @@
 import type { SessionSpec } from "~/shell/shell";
 
-import { homeFs, type HomeFs } from "./types";
+import { homeFs, type HomeFs, type Localized } from "./types";
 
 /** The folder the playground starts with: small, but with enough in it to pipe and search through. */
 const FILES: HomeFs = {
@@ -27,7 +27,7 @@ export const PLAYGROUND_SPEC: SessionSpec = {
 
 export interface Example {
     line: string;
-    label: { en: string; de: string };
+    label: Localized;
 }
 
 export const PLAYGROUND_EXAMPLES: readonly Example[] = [

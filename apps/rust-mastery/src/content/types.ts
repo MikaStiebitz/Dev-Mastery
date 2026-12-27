@@ -1,6 +1,8 @@
 import type { Localized } from "@mastery/app/registry";
 import type { Tier } from "@mastery/app/defineApp";
 
+import type { Program } from "./program";
+
 export type { Localized, Tier };
 
 /**
@@ -22,19 +24,13 @@ export function isLocalized(text: Text): text is Localized {
     return typeof text === "object";
 }
 
-/** Text of a language: English as the fallback, a plain string as it is. */
-export function textIn(text: Text, language: string): string {
-    if (!isLocalized(text)) return text;
-    return language === "de" ? text.de : text.en;
-}
-
 // ── Lessons ──────────────────────────────────────────────────────────────────
 
 export type LessonBlock =
-    /** A paragraph. `code` and **bold** are marked up inline. */
+    /** A paragraph. `code`, **bold** and *emphasis* are marked up inline. */
     | { type: "text"; text: Localized }
     /** A program or a snippet. `play` adds a link that opens it in the Rust Playground. */
-    | { type: "code"; code: string; caption?: Localized; output?: string; play?: boolean }
+    | { type: "code"; code: Program; caption?: Localized; output?: string; play?: boolean }
     /** An aside. */
     | { type: "note"; tone: "tip" | "warn"; text: Localized }
     /** What the compiler says, in its own format. */

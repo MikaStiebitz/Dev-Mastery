@@ -7,7 +7,7 @@ import type { HostSetup, Scenario } from "~/lib/net/scenario";
 export type { Localized, Tier };
 
 /**
- * Every visible string is `{ en, de }`. Inline markup in a string: `code` in backticks and **bold**.
+ * Every visible string is a text (`l` in l.ts). Inline markup in a string: `code` in backticks and **bold**.
  * Nothing else is interpreted (no HTML), see `components/RichText.tsx`.
  */
 
@@ -20,8 +20,8 @@ export type Block =
     | { type: "p"; text: Localized }
     | { type: "h"; text: Localized }
     | { type: "list"; items: readonly Localized[]; ordered?: boolean }
-    /** A console transcript or config snippet, language-neutral. */
-    | { type: "code"; code: string; label?: string }
+    /** A console transcript or config snippet, language-neutral; `label` is its prompt, command or device. */
+    | { type: "code"; code: string; label: string }
     /** A formula or rule in plain Unicode, shown large and centred; `note` explains it. */
     | { type: "formula"; tex: string; note?: Localized }
     | { type: "callout"; tone: "tip" | "warn" | "note"; text: Localized; title?: Localized }

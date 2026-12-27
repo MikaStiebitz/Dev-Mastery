@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { allStages } from "~/levels";
 import { difficulties } from "~/config/difficulties";
-import { getCertificateId, getCertificates, getLinkedInAddToProfileUrl } from "~/lib/certificate";
+import { getCertificateId, getCertificates, getLinkedInAddToProfileUrl, loadCertificateFonts } from "~/lib/certificate";
 
 const finishStages = (stageKeys: string[]) =>
     Object.fromEntries(
@@ -124,6 +126,51 @@ describe("certificates", () => {
             getItem.mockRestore();
             setItem.mockRestore();
             resetSessionLockedName();
+        }
+    });
+});
+
+describe("the fonts of the certificate", () => {
+    it("have the letters of Turkish names, in the font of the name", async () => {
+        const faces: { family: string; source: string; unicodeRange?: string }[] = [];
+        vi.stubGlobal(
+            "FontFace",
+            class {
+                constructor(family: string, source: string, descriptors: FontFaceDescriptors) {
+                    faces.push({ family, source, unicodeRange: descriptors.unicodeRange });
+                }
+                load = async () => this;
+            },
+        );
+        Object.defineProperty(document, "fonts", { configurable: true, value: { add() {} } });
+        try {
+            await loadCertificateFonts();
+        } finally {
+            vi.unstubAllGlobals();
+            Reflect.deleteProperty(document, "fonts");
+        }
+        for (const { source } of faces) {
+            expect(existsSync(path.join("public", /url\((.+)\)/.exec(source)![1]!)), source).toBe(true);
+        }
+        const covers = (range: string, letter: string) =>
+            range.split(", ").some(part => {
+                const [from, to] = part.slice(2).split("-");
+                return letter.codePointAt(0)! >= parseInt(from!, 16) && letter.codePointAt(0)! <= parseInt(to!, 16);
+            });
+        const serif = faces.filter(({ family }) => family === "GM Certificate Serif");
+        // The basic letters stay with the file they always came from
+        expect(serif.filter(face => face.unicodeRange === undefined)).toHaveLength(1);
+        for (const letter of "ğşİı") {
+            expect(
+                serif.some(({ unicodeRange }) => unicodeRange && covers(unicodeRange, letter)),
+                letter,
+            ).toBe(true);
+        }
+        for (const letter of "Aäöüé") {
+            expect(
+                serif.some(({ unicodeRange }) => unicodeRange && covers(unicodeRange, letter)),
+                letter,
+            ).toBe(false);
         }
     });
 });

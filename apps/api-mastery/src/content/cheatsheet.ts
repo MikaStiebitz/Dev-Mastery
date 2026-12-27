@@ -1,6 +1,5 @@
+import { L } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The API cheat sheet: HTTP and REST to look up while building or reading an API. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [
@@ -14,10 +13,10 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Method, path, headers, optional body: that is all a request is.", "Methode, Pfad, Header, optional ein Body: mehr ist ein Request nicht."),
                 syntax: "POST /orders HTTP/1.1\nHost: api.example.com\nContent-Type: application/json\nAuthorization: Bearer <token>\n\n{\"sku\": \"A1\", \"qty\": 2}",
                 parts: [
-                    ["Method", L("What you want to do", "Was du tun willst")],
-                    ["Path + query", L("Which thing, and how to filter it", "Welche Ressource, und wie gefiltert")],
-                    ["Headers", L("Metadata: format, auth, caching", "Metadaten: Format, Anmeldung, Caching")],
-                    ["Body", L("The data you send (POST, PUT, PATCH)", "Die Daten, die du sendest (POST, PUT, PATCH)")],
+                    [L("Method", "Methode"), L("What you want to do", "Was du tun willst")],
+                    [L("Path + query", "Pfad + Query"), L("Which thing, and how to filter it", "Welche Ressource, und wie gefiltert")],
+                    [L("Headers", "Header"), L("Metadata: format, auth, caching", "Metadaten: Format, Anmeldung, Caching")],
+                    [L("Body", "Body"), L("The data you send (POST, PUT, PATCH)", "Die Daten, die du sendest (POST, PUT, PATCH)")],
                 ],
                 examples: [["curl -i https://api.example.com/orders/7", L("-i also shows the response headers", "-i zeigt auch die Antwort-Header")]],
             },
@@ -125,7 +124,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
     },
     {
         id: "design",
-        title: L("Design", "Entwurf"),
+        title: L("Design", "Entwurf", "designing an API"),
         entries: [
             {
                 id: "rest-urls",
@@ -154,7 +153,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "versioning",
                 name: L("Versioning", "Versionierung"),
-                summary: L("Change without breaking clients. Adding fields is safe; removing or renaming is not.", "Ändern, ohne Clients zu brechen. Felder hinzufügen ist sicher; Entfernen oder Umbenennen nicht."),
+                summary: L("Change without breaking clients. Adding fields is safe; removing or renaming is not.", "Ändern, ohne Clients kaputt zu machen. Felder hinzufügen ist sicher; Entfernen oder Umbenennen nicht."),
                 parts: [
                     ["/v2/orders", L("Version in the path: simple and visible", "Version im Pfad: einfach und sichtbar")],
                     ["Sunset: <date>", L("Header that announces the end of an old version", "Header, der das Ende einer alten Version ankündigt")],
@@ -183,12 +182,12 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["Basic <base64>", L("user:password, only for simple cases", "Nutzer:Passwort, nur für einfache Fälle")],
                     ["X-API-Key: <key>", L("A key in a custom header", "Ein Schlüssel in einem eigenen Header")],
                 ],
-                examples: [["Authorization: Bearer eyJhbGciOi...", L("Never put tokens in URLs: they end up in logs", "Nie Token in URLs: sie landen in Logs")]],
+                examples: [["Authorization: Bearer eyJhbGciOi...", L("Never put tokens in URLs: they end up in logs", "Nie Tokens in URLs: sie landen in Logs")]],
             },
             {
                 id: "cors",
                 name: "CORS",
-                summary: L("The browser blocks cross-origin calls unless the server allows them.", "Der Browser blockt Aufrufe zwischen Ursprüngen, außer der Server erlaubt sie."),
+                summary: L("The browser blocks cross-origin calls unless the server allows them.", "Der Browser blockiert Aufrufe an eine andere Origin, außer der Server erlaubt sie."),
                 parts: [
                     ["Access-Control-Allow-Origin", L("Which origin may read the answer", "Welche Origin die Antwort lesen darf")],
                     ["Access-Control-Allow-Methods / -Headers", L("What a preflight may ask for", "Was ein Preflight anfragen darf")],
@@ -222,7 +221,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "rate-limits",
                 name: L("Rate limits", "Rate-Limits"),
-                summary: L("Protect the server. Tell clients where they stand.", "Den Server schützen. Clients sagen, wo sie stehen."),
+                summary: L("Protect the server. Tell clients where they stand.", "Schütze den Server und sag den Clients, wo sie stehen."),
                 parts: [
                     ["429 + Retry-After", L("Over the limit: wait this many seconds", "Über dem Limit: so viele Sekunden warten")],
                     ["X-RateLimit-Remaining", L("Calls left in this window", "Verbleibende Aufrufe in diesem Zeitfenster")],
@@ -237,12 +236,12 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
         entries: [
             {
                 id: "webhooks",
-                name: "Webhooks",
+                name: L("Webhooks", "Webhooks"),
                 summary: L("The server calls you when something happens, instead of you polling.", "Der Server ruft dich an, wenn etwas passiert, statt dass du abfragst."),
                 parts: [
-                    ["Signature header", L("Verify it (HMAC) before you trust the body", "Prüfe sie (HMAC), bevor du dem Body traust")],
-                    ["Respond 2xx fast", L("Do the work afterwards, or it is retried", "Arbeite danach, sonst wird wiederholt")],
-                    ["Dedupe by event id", L("Deliveries can repeat", "Zustellungen können sich wiederholen")],
+                    [L("Signature header", "Signatur-Header"), L("Verify it (HMAC) before you trust the body", "Prüfe die Signatur (HMAC), bevor du dem Body traust")],
+                    [L("Respond 2xx fast", "Schnell mit 2xx antworten"), L("Do the work afterwards, or it is retried", "Arbeite danach, sonst wird wiederholt")],
+                    [L("Dedupe by event id", "Doppelte an der Ereignis-ID erkennen"), L("Deliveries can repeat", "Zustellungen können sich wiederholen")],
                 ],
                 examples: [["expected = hmac(secret, raw_body)\nassert compare_digest(expected, signature)", L("Compare in constant time", "In konstanter Zeit vergleichen")]],
             },
@@ -252,8 +251,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("One endpoint; the client asks for exactly the fields it needs.", "Ein Endpunkt; der Client fragt genau die Felder an, die er braucht."),
                 syntax: "query {\n  user(id: 7) {\n    name\n    orders(first: 3) { id total }\n  }\n}",
                 parts: [
-                    ["query", L("Read", "Lesen")],
-                    ["mutation", L("Change", "Ändern")],
+                    ["query", L("Read", "Lesen", "what a GraphQL operation does")],
+                    ["mutation", L("Change", "Ändern", "what a GraphQL operation does")],
                     ["errors[]", L("Errors are in the body, usually with status 200", "Fehler stehen im Body, meist mit Status 200")],
                 ],
                 examples: [["POST /graphql  {\"query\": \"{ me { name } }\"}", L("A POST to the one endpoint", "Ein POST an den einen Endpunkt")]],

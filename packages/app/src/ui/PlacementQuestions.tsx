@@ -1,8 +1,8 @@
 "use client";
 
 import type { PlacementQuestion } from "../defineApp";
-import { localize } from "../registry";
 import type { AppTranslate } from "../strings";
+import { InlineText } from "./InlineText";
 
 export interface PlacementQuestionsProps {
     questions: readonly PlacementQuestion[];
@@ -23,7 +23,7 @@ export function PlacementQuestions({ questions, answers, onAnswer, language, t }
                             <span className="text-gm-ink-dim me-2 text-xs font-bold">
                                 {t("placement.question", { index: index + 1, count: questions.length })}
                             </span>
-                            {localize(question.prompt, language)}
+                            <InlineText text={question.prompt} language={language} />
                         </legend>
                         <div className="mt-2 flex flex-wrap gap-2">
                             {question.answers.map((answer, answerIndex) => {
@@ -34,12 +34,12 @@ export function PlacementQuestions({ questions, answers, onAnswer, language, t }
                                         type="button"
                                         aria-pressed={picked}
                                         onClick={() => onAnswer(question.id, answerIndex)}
-                                        className={`focus-visible:outline-gm-cyan min-h-11 cursor-pointer rounded-full border-2 px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 ${
+                                        className={`focus-visible:outline-gm-cyan min-h-11 cursor-pointer rounded-3xl border-2 px-4 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 ${
                                             picked
                                                 ? "border-gm-lime-edge bg-gm-lime text-gm-void"
                                                 : "border-gm-line bg-gm-deep text-gm-ink-soft hover:text-gm-ink"
                                         }`}>
-                                        {localize(answer.label, language)}
+                                        <InlineText text={answer.label} language={language} />
                                     </button>
                                 );
                             })}

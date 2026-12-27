@@ -1,21 +1,28 @@
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, registerCatalog, textId } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { findLevel } from "~/content";
 import { PLAYGROUND_DATASET_KEY, PLAYGROUND_DRAFT_KEY } from "~/lib/errors/links";
 import { ERROR_ENTRIES, entriesByCategory } from "~/lib/errors/entries";
-import { search } from "~/lib/errors/search";
-import { errorIndex } from "~/lib/errors/searchDocs";
+import { buildIndex, search } from "~/lib/errors/search";
+import { buildSearchDocs, errorIndex } from "~/lib/errors/searchDocs";
 import { ERROR_CATEGORIES } from "~/lib/errors/types";
-import { ERROR_TEXT, FINDER_UI } from "~/translations/errorFinder";
+import { LANGUAGES, type Language } from "~/lib/languages";
+import { catalogs } from "~/locales";
+import { ERROR_TEXT, FINDER_EXAMPLES, FINDER_UI, type FinderKey } from "~/translations/errorFinder";
 
 /**
  * The error finder's data. The entries are run against real SQLite in errorFinderData.test.ts;
- * this file checks everything around them: texts in both languages, links that lead somewhere,
+ * this file checks everything around them: texts in every language, links that lead somewhere,
  * and that the search finds the entry a pasted message belongs to.
  */
 
 const slugs = ERROR_ENTRIES.map(entry => entry.slug);
-const top = (query: string) => search(errorIndex, query)[0]?.id;
+const codes = LANGUAGES.map(language => language.code);
+const top = (query: string, language: Language = "en") => search(errorIndex(language), query)[0]?.id;
+
+beforeAll(() => loadCatalogs(catalogs));
 
 describe("entries", () => {
     it("have unique slugs that are safe in a URL", () => {
@@ -68,31 +75,34 @@ describe("entries", () => {
 });
 
 describe("texts", () => {
-    it("exist in German and English for every entry, and for nothing else", () => {
+    it("exist in every language for every entry, and for nothing else", () => {
         expect(Object.keys(ERROR_TEXT).sort()).toEqual([...slugs].sort());
         for (const slug of slugs) {
-            for (const language of ["en", "de"] as const) {
-                const text = ERROR_TEXT[slug]![language];
+            for (const language of codes) {
                 for (const field of ["title", "summary", "cause", "fix"] as const) {
-                    expect(text[field].trim().length, `${slug} ${language} ${field}`).toBeGreaterThan(8);
+                    const text = localize(ERROR_TEXT[slug]![field], language);
+                    expect(text.trim().length, `${slug} ${language} ${field}`).toBeGreaterThan(8);
                     // Inline code is marked with backticks; an odd count would swallow the rest of the line.
-                    expect(text[field].split("`").length % 2, `${slug} ${language} ${field}`).toBe(1);
+                    expect(text.split("`").length % 2, `${slug} ${language} ${field}`).toBe(1);
                 }
             }
         }
     });
 
-    it("have the same interface keys and placeholders in both languages", () => {
-        expect(Object.keys(FINDER_UI.de).sort()).toEqual(Object.keys(FINDER_UI.en).sort());
+    it("have the same interface placeholders in every language", () => {
         const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
-        for (const key of Object.keys(FINDER_UI.en) as (keyof typeof FINDER_UI.en)[]) {
-            expect(placeholders(FINDER_UI.de[key]), key).toEqual(placeholders(FINDER_UI.en[key]));
+        for (const [key, text] of Object.entries(FINDER_UI)) {
+            for (const language of codes) {
+                const shown = localize(text, language);
+                expect(shown.trim(), `${key} ${language}`).not.toBe("");
+                expect(placeholders(shown), `${key} ${language}`).toEqual(placeholders(text.en));
+            }
         }
     });
 
     it("name every category", () => {
         for (const category of ERROR_CATEGORIES) {
-            expect(FINDER_UI.en[`finder.cat.${category}` as keyof typeof FINDER_UI.en]).toBeTruthy();
+            expect(FINDER_UI[`finder.cat.${category}` as FinderKey]?.en).toBeTruthy();
         }
     });
 });
@@ -122,7 +132,7 @@ describe("search", () => {
     it("finds an entry by what people say, in English and German", () => {
         expect(top("where null finds nothing")).toBe("equals-null");
         expect(
-            search(errorIndex, "count in where")
+            search(errorIndex("en"), "count in where")
                 .slice(0, 2)
                 .map(hit => hit.id),
         ).toContain("aggregate-in-where");
@@ -139,6 +149,38 @@ describe("search", () => {
     });
 
     it("returns nothing for words that mean nothing", () => {
-        expect(search(errorIndex, "zzzzzz qqqqq")).toEqual([]);
+        expect(search(errorIndex("en"), "zzzzzz qqqqq")).toEqual([]);
+    });
+
+    it("finds a message and the examples below the field in every language", () => {
+        for (const language of codes) {
+            expect(top("Error: no such column: price2", language), language).toBe("no-such-column");
+            for (const example of FINDER_EXAMPLES) expect(top(localize(example, language), language)).toBeDefined();
+            expect(top(localize(FINDER_EXAMPLES[2]!, language), language), language).toBe("equals-null");
+        }
+    });
+});
+
+describe("search in a language from the catalogs", () => {
+    /** The first hit once the title of "no such column" reads like this in the language. */
+    const topWith = (language: Language, title: string, query: string) => {
+        const { en } = ERROR_TEXT["no-such-column"]!.title;
+        registerCatalog(language, { ui: {}, text: { [textId(en)]: title } });
+        return search(buildIndex(buildSearchDocs(language)), query)[0]?.id;
+    };
+
+    it("does not mind case, accents and the Turkish i", () => {
+        expect(topWith("tr", "Sütun adı hiçbir İkizde yok", "SUTUN ADI HICBIR IKIZDE")).toBe("no-such-column");
+        expect(topWith("es", "La columna mágica no existió", "columna magica")).toBe("no-such-column");
+    });
+
+    it("reads Persian and Hindi words whole", () => {
+        // An Arabic keyboard writes ي where Persian has ی; the joint inside a word is optional
+        expect(topWith("fa", "ستونی با این نام پیدا نمی‌شود", "ستوني پيدا نمیشود")).toBe("no-such-column");
+        expect(topWith("hi", "इस नाम का कोई कॉलम नहीं है", "कॉलम नहीं")).toBe("no-such-column");
+    });
+
+    it("still finds the English words", () => {
+        expect(topWith("tr", "Sütun yok", "where null finds nothing")).toBe("equals-null");
     });
 });

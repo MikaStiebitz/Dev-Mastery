@@ -1,6 +1,7 @@
 "use client";
 
 import { parseClassId, type ApiFailure, type ClassView, type StudentClassSummary } from "@mastery/account";
+import { outOf } from "@mastery/i18n/numbers";
 import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -148,7 +149,7 @@ function ClassLoader({ id }: { id: number }) {
 
 /** A member's page of their class: who teaches it, the note, their own progress, and leaving. */
 function StudentClassView({ summary }: { summary: StudentClassSummary }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const router = useRouter();
     const progress = useProgress();
     const { authed } = useClassroomAccount()!;
@@ -184,7 +185,9 @@ function StudentClassView({ summary }: { summary: StudentClassSummary }) {
                     <p className="text-gm-ink-dim [font-family:var(--font-code)] text-xs">
                         {t("classroom.mine.note", { teacher: summary.teacher })}
                     </p>
-                    <p className="text-gm-ink mt-2 leading-relaxed whitespace-pre-line">{summary.note}</p>
+                    <p className="text-gm-ink mt-2 leading-relaxed whitespace-pre-line" dir="auto">
+                        {summary.note}
+                    </p>
                 </section>
             )}
 
@@ -198,9 +201,7 @@ function StudentClassView({ summary }: { summary: StudentClassSummary }) {
                     <h2 id="mine-progress" className="sheet-title">
                         {t("classroom.mine.progress")}
                     </h2>
-                    <span className="sheet-meta">
-                        {own.done}/{own.total}
-                    </span>
+                    <span className="sheet-meta">{outOf(own.done, own.total, language)}</span>
                 </div>
                 <ul>
                     {own.groups.map(group => {

@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
+import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import { formatIp, maskToPrefix, parseIp, parseMask, prefixToMask } from "~/lib/net/ip";
 import type { Network } from "~/lib/net/network";
 import { analyze } from "~/lib/net/sim";
+import { typedAddress } from "~/lib/net/typed";
 
 /**
  * A PC's network settings, like the adapter dialog of a desktop OS: automatic (DHCP) or by hand
@@ -23,6 +25,7 @@ export function HostPanel({ network, device, onApplied }: { network: Network; de
     const [saved, setSaved] = useState(false);
 
     const current = analyze(network).hostAddresses.get(device);
+    const shown = current && `${formatIp(current.ip)}/${maskToPrefix(current.mask)}`;
 
     const apply = () => {
         setSaved(false);
@@ -34,11 +37,12 @@ export function HostPanel({ network, device, onApplied }: { network: Network; de
             onApplied();
             return;
         }
-        const address = parseIp(ip.trim());
-        const prefix = mask.trim().replace(/^\//, "");
-        const netmask = /^\d{1,2}$/.test(prefix) && Number(prefix) <= 32 ? prefixToMask(Number(prefix)) : parseMask(mask.trim());
-        const gw = gateway.trim() ? parseIp(gateway.trim()) : undefined;
-        const server = dns.trim() ? parseIp(dns.trim()) : undefined;
+        const address = parseIp(typedAddress(ip));
+        const typedMask = typedAddress(mask);
+        const prefix = typedMask.replace(/^\//, "");
+        const netmask = /^\d{1,2}$/.test(prefix) && Number(prefix) <= 32 ? prefixToMask(Number(prefix)) : parseMask(typedMask);
+        const gw = gateway.trim() ? parseIp(typedAddress(gateway)) : undefined;
+        const server = dns.trim() ? parseIp(typedAddress(dns)) : undefined;
         if (address === null) return setError(t("host.badIp"));
         if (netmask === null || maskToPrefix(netmask) === null) return setError(t("host.badMask"));
         if (gw === null) return setError(t("host.badGateway"));
@@ -112,16 +116,16 @@ export function HostPanel({ network, device, onApplied }: { network: Network; de
                 </button>
                 <p className="text-sm" role="status">
                     {error ? (
-                        <span className="text-gm-coral font-semibold">{error}</span>
+                        <span className="text-gm-coral font-semibold">
+                            <RichText text={error} />
+                        </span>
                     ) : saved ? (
                         <span className="text-gm-lime font-semibold">
-                            {t("host.saved")}
-                            {current ? ` ${formatIp(current.ip)}/${maskToPrefix(current.mask)}` : ""}
+                            <RichText text={shown ? t("host.saved", { ip: shown }) : t("host.savedNone")} />
                         </span>
-                    ) : current ? (
+                    ) : shown ? (
                         <span className="text-gm-ink-dim">
-                            {t("host.now", { ip: `${formatIp(current.ip)}/${maskToPrefix(current.mask)}` })}
-                            {current.source === "apipa" ? ` ${t("host.apipa")}` : ""}
+                            <RichText text={t(current.source === "apipa" ? "host.nowApipa" : "host.now", { ip: shown })} />
                         </span>
                     ) : (
                         <span className="text-gm-ink-dim">{t("host.none")}</span>

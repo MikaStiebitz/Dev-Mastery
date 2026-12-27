@@ -4,10 +4,11 @@ import { formatAgo, percentLabel } from "~/lib/format";
 
 describe("percentLabel", () => {
     it("never calls a first level of hundreds zero", () => {
-        expect(percentLabel(1, 0)).toBe("<1");
-        expect(percentLabel(0, 0)).toBe(0);
-        expect(percentLabel(7, 1)).toBe(1);
-        expect(percentLabel(669, 100)).toBe(100);
+        expect(percentLabel(1, 0, "en")).toBe("<1%");
+        expect(percentLabel(0, 0, "en")).toBe("0%");
+        expect(percentLabel(7, 1, "de")).toBe("1%");
+        expect(percentLabel(669, 100, "tr")).toBe("%100");
+        expect(percentLabel(1, 0, "fa")).toBe("کمتر از ۱٪");
     });
 });
 

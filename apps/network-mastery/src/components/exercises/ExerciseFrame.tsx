@@ -24,7 +24,12 @@ export function ExerciseFrame({
     const { t, pick } = useI18n();
     return (
         <div className="gm-panel p-5 sm:p-7">
-            <p className="text-gm-cyan text-xs font-bold tracking-wider uppercase">{heading}</p>
+            <p
+                // The English name in Turkish: SPANNING, not SPANNİNG.
+                lang={/^spanning tree$/i.test(heading) ? "en" : undefined}
+                className="text-gm-cyan text-xs font-bold tracking-wider uppercase">
+                {heading}
+            </p>
             <p className="text-gm-ink mt-1 text-lg leading-relaxed">
                 <RichText text={pick(lead)} />
             </p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { BattleIndex } from "~/components/battles/BattleIndex";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "CSS battles · Frontend Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function BattlesRoute() {
-    return <BattleIndex />;
+    return (
+        <>
+            <PageTitle id="battles.title" />
+            <BattleIndex />
+        </>
+    );
 }

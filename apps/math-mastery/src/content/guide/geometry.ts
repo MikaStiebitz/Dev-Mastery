@@ -10,6 +10,7 @@ import {
     fn,
     fr,
     L,
+    m,
     no,
     plus,
     poly,
@@ -64,8 +65,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
             axes: false,
             grid: 1,
             sliders: [
-                { name: "a", label: L("leg $a$", "Kathete $a$"), min: 1, max: 6, step: 1, value: 4 },
-                { name: "b", label: L("leg $b$", "Kathete $b$"), min: 1, max: 6, step: 1, value: 3 },
+                { name: "a", label: L("leg $a$", "Kathete $a$", "right triangle"), min: 1, max: 6, step: 1, value: 4 },
+                { name: "b", label: L("leg $b$", "Kathete $b$", "right triangle"), min: 1, max: 6, step: 1, value: 3 },
             ],
             scene: v => {
                 const [a, b] = [v.a!, v.b!];
@@ -103,7 +104,11 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                             tex: `c = \\sqrt{${a * a + b * b}} ${Number.isInteger(c) ? "=" : "\\approx"} ${r(c)}`,
                             tone: "lime",
                         },
-                        { label: L("not the sum", "nicht die Summe"), tex: `a + b = ${a + b}`, tone: "coral" },
+                        {
+                            label: L("the sum, not $c$", "die Summe, nicht $c$"),
+                            tex: `a + b = ${a + b}`,
+                            tone: "coral",
+                        },
                     ],
                     note: Number.isInteger(c)
                         ? L(
@@ -128,8 +133,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                 "Addieren, obwohl eine **Kathete** fehlt. Dann wird subtrahiert: $a^2 = c^2 - b^2$. Die Hypotenuse ist immer die längste Seite.",
             ),
             L(
-                "Using the theorem in a triangle without a right angle. It only holds there; elsewhere you need the law of cosines.",
-                "Den Satz in einem Dreieck ohne rechten Winkel anwenden. Er gilt nur dort; sonst brauchst du den Kosinussatz.",
+                "Using the theorem in a triangle without a right angle. It only holds in right triangles; elsewhere you need the law of cosines.",
+                "Den Satz in einem Dreieck ohne rechten Winkel anwenden. Er gilt nur in rechtwinkligen Dreiecken; sonst brauchst du den Kosinussatz.",
             ),
         ],
         checks: [
@@ -331,8 +336,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
         examples: [
             ex(
                 L(
-                    "From 50 m away a tower top appears at 35°. How tall is the tower?",
-                    "Aus 50 m Entfernung sieht man eine Turmspitze unter 35°. Wie hoch ist der Turm?",
+                    "From 50 m away you see the top of a tower at an angle of 35° above the horizontal. How tall is the tower?",
+                    "Aus 50 m Entfernung siehst du eine Turmspitze unter einem Winkel von 35° zur Waagerechten. Wie hoch ist der Turm?",
                 ),
                 L(
                     "Seen from the angle: 50 m is the **adjacent** side, the height the **opposite** side.",
@@ -387,8 +392,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "Change the hypotenuse: the triangle grows, the sides change, but the three ratios stay the same. Change the angle: now the ratios change. That is why they are functions of the angle alone.",
-                "Ändere die Hypotenuse: Das Dreieck wächst, die Seiten ändern sich, aber die drei Verhältnisse bleiben gleich. Ändere den Winkel: Jetzt ändern sich die Verhältnisse. Deshalb sind sie Funktionen allein des Winkels.",
+                "Change the hypotenuse: the triangle grows or shrinks, the sides change, but the three ratios stay the same. Change the angle: now the ratios change. That is why they are functions of the angle alone.",
+                "Ändere die Hypotenuse: Das Dreieck wächst oder schrumpft, die Seiten ändern sich, aber die drei Verhältnisse bleiben gleich. Ändere den Winkel: Jetzt ändern sich die Verhältnisse. Deshalb sind sie Funktionen allein des Winkels.",
             ),
         },
         mistakes: [
@@ -436,12 +441,12 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                 no(
                     "$3$",
                     L(
-                        "3 and 5 are only the ratio; the triangle is 4 times as large.",
-                        "3 und 5 sind nur das Verhältnis; das Dreieck ist 4-mal so groß.",
+                        "3 and 5 are only the ratio; the sides are 4 times as long.",
+                        "3 und 5 sind nur das Verhältnis; die Seiten sind 4-mal so lang.",
                     ),
                 ),
                 no(
-                    "$33{.}3$",
+                    "$33.3$",
                     L(
                         "Multiply by the sine, do not divide: a leg is shorter than the hypotenuse.",
                         "Mit dem Sinus malnehmen, nicht teilen: Eine Kathete ist kürzer als die Hypotenuse.",
@@ -464,8 +469,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
 
     "unit-circle": {
         idea: L(
-            "In a right triangle angles stop below 90°. But a wheel turns further: 120°, 270°, several full turns. To give sine and cosine a meaning there, put a point on a circle of radius 1 and let it travel. Its **x-coordinate is the cosine, its y-coordinate the sine** of the angle travelled. For small angles this agrees with the triangle (hypotenuse 1), and it simply keeps working all the way round, with signs showing in which quadrant the point is.",
-            "Im rechtwinkligen Dreieck hören Winkel unter 90° auf. Aber ein Rad dreht sich weiter: 120°, 270°, mehrere volle Umdrehungen. Damit Sinus und Kosinus dort einen Sinn haben, setzt man einen Punkt auf einen Kreis mit Radius 1 und lässt ihn wandern. Seine **x-Koordinate ist der Kosinus, seine y-Koordinate der Sinus** des zurückgelegten Winkels. Für kleine Winkel passt das zum Dreieck (Hypotenuse 1), und es funktioniert einfach rundherum weiter, wobei die Vorzeichen zeigen, in welchem Quadranten der Punkt liegt.",
+            "In a right triangle the other two angles stay below 90°. But a wheel turns further: 120°, 270°, several full turns. To give sine and cosine a meaning there, put a point on a circle of radius 1 and let it travel. Its **x-coordinate is the cosine, its y-coordinate the sine** of the angle travelled. For small angles this agrees with the triangle (hypotenuse 1), and it simply keeps working all the way round, with signs showing in which quadrant the point is.",
+            "Im rechtwinkligen Dreieck bleiben die beiden anderen Winkel unter 90°. Aber ein Rad dreht sich weiter: 120°, 270°, mehrere volle Umdrehungen. Damit Sinus und Kosinus dort einen Sinn haben, setzt man einen Punkt auf einen Kreis mit Radius 1 und lässt ihn wandern. Seine **x-Koordinate ist der Kosinus, seine y-Koordinate der Sinus** des zurückgelegten Winkels. Für kleine Winkel passt das zum Dreieck (Hypotenuse 1), und es funktioniert einfach rundherum weiter, wobei die Vorzeichen zeigen, in welchem Quadranten der Punkt liegt.",
         ),
         examples: [
             ex(
@@ -533,7 +538,7 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                         { label: "sin", tex: r(y, 3), tone: "coral" },
                     ],
                     note: quadrant
-                        ? L(`Quadrant ${names[quadrant]}.`, `Quadrant ${names[quadrant]}.`)
+                        ? L(m`Quadrant ${names[quadrant]!}.`, m`Quadrant ${names[quadrant]!}.`)
                         : L(
                               "The point lies on an axis: one of the two values is 0, the other 1 or −1.",
                               "Der Punkt liegt auf einer Achse: Einer der beiden Werte ist 0, der andere 1 oder −1.",
@@ -755,8 +760,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
             ),
             ask(
                 L(
-                    "In a triangle $\\alpha = 30°$ faces $a = 5$. Which side faces $\\beta = 90°$?",
-                    "In einem Dreieck liegt $\\alpha = 30°$ der Seite $a = 5$ gegenüber. Welche Seite liegt $\\beta = 90°$ gegenüber?",
+                    "In a triangle $\\alpha = 30°$ faces $a = 5$. How long is the side facing $\\beta = 90°$?",
+                    "In einem Dreieck liegt $\\alpha = 30°$ der Seite $a = 5$ gegenüber. Wie lang ist die Seite gegenüber von $\\beta = 90°$?",
                 ),
                 yes(
                     "$10$",
@@ -773,7 +778,7 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                     ),
                 ),
                 no(
-                    "$2{.}5$",
+                    "$2.5$",
                     L(
                         "The larger angle faces the longer side.",
                         "Dem größeren Winkel liegt die längere Seite gegenüber.",
@@ -801,7 +806,7 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
         ),
         examples: [
             ex(
-                L("Read off $f(x) = 3\\sin(2x) + 1$", "Lies $f(x) = 3\\sin(2x) + 1$ ab"),
+                L("What does $f(x) = 3\\sin(2x) + 1$ look like?", "Wie sieht $f(x) = 3\\sin(2x) + 1$ aus?"),
                 L(
                     "Amplitude 3: the wave swings 3 up and 3 down from its middle.",
                     "Amplitude 3: Die Welle schlägt von der Mitte aus 3 nach oben und 3 nach unten aus.",
@@ -902,8 +907,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
         examples: [
             ex(
                 L(
-                    "How much ice cream fits in a cone with $r = 3$ cm, $h = 12$ cm, plus half a scoop on top?",
-                    "Wie viel Eis passt in eine Waffel mit $r = 3$ cm, $h = 12$ cm, plus eine halbe Kugel obendrauf?",
+                    "How much ice cream fits in a cone with $r = 3$ cm, $h = 12$ cm, plus half a scoop of the same radius on top?",
+                    "Wie viel Eis passt in eine Waffel mit $r = 3$ cm, $h = 12$ cm, plus eine halbe Kugel mit demselben Radius obendrauf?",
                 ),
                 L(
                     "Cone: $V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot 9 \\cdot 12 = 36\\pi$.",
@@ -968,8 +973,8 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                     note:
                         h === 2 * rad
                             ? L(
-                                  "Height = diameter: cone, sphere and cylinder are in the ratio 1 : 2 : 3. That is Archimedes' discovery.",
-                                  "Höhe = Durchmesser: Kegel, Kugel und Zylinder stehen im Verhältnis 1 : 2 : 3. Das ist die Entdeckung des Archimedes.",
+                                  "Height = diameter: the volumes of cone, sphere and cylinder are in the ratio 1 : 2 : 3. That is Archimedes' discovery.",
+                                  "Höhe = Durchmesser: Die Volumen von Kegel, Kugel und Zylinder stehen im Verhältnis 1 : 2 : 3. Das ist die Entdeckung des Archimedes.",
                               )
                             : undefined,
                 };
@@ -1078,7 +1083,10 @@ export const GEOMETRY_GUIDE: Record<string, Guide> = {
                         dot(M, "coral", "M"),
                     ],
                     readouts: [
-                        { label: L("steps", "Schritte"), tex: `\\Delta x = ${r(dx)},\\ \\Delta y = ${r(dy)}` },
+                        {
+                            label: L("steps", "Schritte", "differences in x and y"),
+                            tex: `\\Delta x = ${r(dx)},\\ \\Delta y = ${r(dy)}`,
+                        },
                         {
                             label: L("distance", "Abstand"),
                             tex: `\\sqrt{${br(dx)}^2 + ${br(dy)}^2} = ${r(d)}`,

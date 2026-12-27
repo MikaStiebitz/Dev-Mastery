@@ -1,4 +1,5 @@
 import { defineApp, type AchievementConfig, type LevelConfig, type LevelKind } from "@mastery/app/defineApp";
+import { same } from "@mastery/i18n/text";
 
 import { COURSES, EXAM_PASS_PERCENT, type LevelDef } from "~/content";
 import { API_PLACEMENT_QUIZ } from "~/content/placementQuiz";
@@ -28,7 +29,7 @@ const achievements: readonly AchievementConfig[] = [
     },
     {
         id: "two-hundred-ok",
-        title: { en: "200 OK", de: "200 OK" },
+        title: same("200 OK"),
         description: { en: "Finish 25 levels.", de: "Schließe 25 Level ab." },
         rule: { kind: "levels", count: 25 },
     },
@@ -52,7 +53,7 @@ const achievements: readonly AchievementConfig[] = [
     },
     {
         id: "integrator",
-        title: { en: "Integrator", de: "Integrator" },
+        title: { en: "Integrator", de: "Integrator", context: "someone who connects systems" },
         description: { en: "Finish the Pro course.", de: "Schließe den Profi-Kurs ab." },
         rule: { kind: "course", course: "pro" },
     },

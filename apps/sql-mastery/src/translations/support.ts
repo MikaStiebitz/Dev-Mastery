@@ -13,7 +13,7 @@ const en = {
 
     // The sponsor dialog
     "support.title": "Keep SQL Mastery free",
-    "support.lead": "No ads, no paywall. Sponsors pay the bills that keep it that way.",
+    "support.lead": "No ads, no paywall. Sponsors pay the bills, so it can stay that way.",
     "support.hosting": "Keeps the domain and the servers online",
     "support.development": "Funds new levels and fixes",
     "support.openSource": "Keeps every line readable on GitHub",
@@ -37,7 +37,6 @@ const en = {
         "Domain, servers and new levels are paid for by sponsoring alone. One coffee a month is enough.",
 
     // What a supporter gets
-    "support.perks.title": "Your thank-you",
     "support.perks.note": "Purely cosmetic: everyone learns the same, nothing is locked behind a sponsorship.",
     "support.perk.theme": "The Barista look, a coffee-brown colour scheme (switch it on in the shop)",
     "support.perk.command": "A secret console command: `.coffee`",
@@ -103,7 +102,6 @@ const de: Record<keyof typeof en, string> = {
     "support.card.title": "SQL Mastery bleibt nur mit Sponsoren kostenlos",
     "support.card.body": "Domain, Server und neue Level bezahlt allein die Unterstützung. Ein Kaffee im Monat reicht.",
 
-    "support.perks.title": "Dein Dankeschön",
     "support.perks.note": "Rein kosmetisch: Alle lernen dasselbe, nichts ist hinter einer Unterstützung versperrt.",
     "support.perk.theme": "Der Barista-Look, ein kaffeebraunes Farbschema (im Shop einschalten)",
     "support.perk.command": "Ein geheimer Konsolenbefehl: `.coffee`",

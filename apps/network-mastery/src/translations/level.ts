@@ -1,19 +1,16 @@
 /** The level screens: lessons, quizzes, order and match drills. The network exercises are in widgets.ts. */
 
 export const levelEn = {
-    "level.course": "{course}",
     "level.of": "Level {index} of {count}",
     "level.back": "Course overview",
     "level.prev": "Previous level",
     "level.next": "Next level",
-    "level.nextCourse": "Next course",
     "level.toExam": "To the final exam",
     "level.locked.title": "This level is still locked",
     "level.locked.body": "Finish the level before it first. Courses open in order.",
     "level.locked.go": "Go to the next open level",
     "level.done": "Level done",
     "level.replay": "Replay",
-    "level.starsEarned": "{count} of 3 stars",
     "level.minutes": "About {count} min",
     "level.unknown": "This level does not exist.",
 
@@ -42,12 +39,9 @@ export const levelEn = {
     "quiz.mistakes": "{count} mistakes. Fewer mistakes earn more stars.",
 
     "exercise.check": "Check",
-    "exercise.retry": "Try again",
     "exercise.solved": "Solved",
     "exercise.attempts": "Attempts: {count}",
     "exercise.explain": "Why it works",
-    "exercise.complete": "Finish level",
-    "exercise.reset": "Reset",
 
     "order.instruction": "Move the steps into the right order.",
     "order.up": "Move up",
@@ -55,7 +49,7 @@ export const levelEn = {
     "order.position": "Step {index} of {count}",
     "order.placed": "{count} of {total} in the right place",
 
-    "match.instruction": "Pick an item on the left, then its partner on the right.",
+    "match.instruction": "Pick an item from the first list, then its partner from the second.",
     "match.left": "Concept",
     "match.right": "Match",
     "match.chosen": "Chosen",
@@ -64,19 +58,16 @@ export const levelEn = {
 } as const;
 
 export const levelDe: Record<keyof typeof levelEn, string> = {
-    "level.course": "{course}",
     "level.of": "Level {index} von {count}",
     "level.back": "Kursübersicht",
     "level.prev": "Vorheriges Level",
     "level.next": "Nächstes Level",
-    "level.nextCourse": "Nächster Kurs",
     "level.toExam": "Zur Abschlussprüfung",
     "level.locked.title": "Dieses Level ist noch gesperrt",
     "level.locked.body": "Schließe zuerst das Level davor ab. Kurse öffnen sich der Reihe nach.",
     "level.locked.go": "Zum nächsten offenen Level",
     "level.done": "Level geschafft",
     "level.replay": "Nochmal spielen",
-    "level.starsEarned": "{count} von 3 Sternen",
     "level.minutes": "Etwa {count} Min.",
     "level.unknown": "Dieses Level gibt es nicht.",
 
@@ -105,12 +96,9 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "quiz.mistakes": "{count} Fehler. Weniger Fehler bringen mehr Sterne.",
 
     "exercise.check": "Prüfen",
-    "exercise.retry": "Nochmal versuchen",
     "exercise.solved": "Gelöst",
     "exercise.attempts": "Versuche: {count}",
     "exercise.explain": "Warum das funktioniert",
-    "exercise.complete": "Level abschließen",
-    "exercise.reset": "Zurücksetzen",
 
     "order.instruction": "Bringe die Schritte in die richtige Reihenfolge.",
     "order.up": "Nach oben",
@@ -118,7 +106,7 @@ export const levelDe: Record<keyof typeof levelEn, string> = {
     "order.position": "Schritt {index} von {count}",
     "order.placed": "{count} von {total} an der richtigen Stelle",
 
-    "match.instruction": "Wähle links einen Begriff, dann rechts den passenden Partner.",
+    "match.instruction": "Wähle in der ersten Liste einen Begriff, dann in der zweiten den passenden Partner.",
     "match.left": "Begriff",
     "match.right": "Passend dazu",
     "match.chosen": "Ausgewählt",

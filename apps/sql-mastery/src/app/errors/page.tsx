@@ -1,21 +1,19 @@
 import type { Metadata } from "next";
 
 import { ErrorFinder } from "~/components/errors/ErrorFinder";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ERROR_ENTRIES } from "~/lib/errors/entries";
 import { errorPath } from "~/lib/errors/links";
 import { pageUrl } from "~/lib/site";
-import { ERROR_TEXT, FINDER_UI } from "~/translations/errorFinder";
+import { ERROR_TEXT, FINDER_META, FINDER_UI } from "~/translations/errorFinder";
 
-export const metadata: Metadata = {
-    title: FINDER_UI.en["finder.meta.title"],
-    description: FINDER_UI.en["finder.meta.description"],
-};
+export const metadata: Metadata = FINDER_META;
 
 /** The index is a list of answers, so it says so to search engines as an ItemList. */
 const structuredData = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: FINDER_UI.en["finder.title"],
+    name: FINDER_UI["finder.title"].en,
     url: pageUrl("/errors/"),
     inLanguage: "en",
     mainEntity: {
@@ -24,7 +22,7 @@ const structuredData = {
             "@type": "ListItem",
             position: i + 1,
             url: pageUrl(errorPath(entry.slug)),
-            name: ERROR_TEXT[entry.slug]!.en.title,
+            name: ERROR_TEXT[entry.slug]!.title.en,
         })),
     },
 };
@@ -32,6 +30,7 @@ const structuredData = {
 export default function ErrorsPage() {
     return (
         <>
+            <PageTitle texts={[FINDER_UI["finder.title"]]} />
             <ErrorFinder />
             <script
                 type="application/ld+json"

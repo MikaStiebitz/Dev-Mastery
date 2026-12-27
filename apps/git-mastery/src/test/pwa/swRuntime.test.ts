@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+    MAX_KEPT_FILES,
     NETWORK_TIMEOUT_MS,
     cacheName,
     classifyRequest,
     isCacheableResponse,
     isOwnCache,
+    keepableFiles,
     notFoundResponse,
     pageKeyFor,
     parseByteRange,
@@ -173,6 +175,36 @@ describe("classifyRequest", () => {
         expect(classifyRequest(ranged("/Git-Mastery/intro/"), s)).toBe("page-range");
         expect(classifyRequest(ranged("/Git-Mastery"), s)).toBe("page-range");
         expect(classifyRequest(ranged("/intro/"), s)).toBe("none");
+    });
+});
+
+describe("keepableFiles", () => {
+    const chunk = `${ORIGIN}/preview/_next/static/chunks/es.js`;
+
+    it("accepts the static files of this deployment, each once", () => {
+        const font = `${ORIGIN}/preview/_next/static/media/geist.woff2`;
+        expect(keepableFiles([chunk, font, chunk, `${chunk}#part`], scope("/preview"))).toEqual([chunk, font]);
+    });
+
+    it.each([
+        ["another origin", "https://cdn.example.com/preview/_next/static/chunks/es.js"],
+        ["another deployment on this origin", `${ORIGIN}/_next/static/chunks/es.js`],
+        ["a page", `${ORIGIN}/preview/levels/one/`],
+        ["a path that climbs out of the folder", `${ORIGIN}/preview/_next/static/../../levels/one/`],
+        ["an encoded one", `${ORIGIN}/preview/_next/static/%2e%2e/%2e%2e/levels/one/`],
+        ["a query string", `${chunk}?v=2`],
+        ["a relative URL", "/preview/_next/static/chunks/es.js"],
+        ["something that is no URL", { href: chunk }],
+    ])("drops %s", (_what, url) => {
+        expect(keepableFiles([url], scope("/preview"))).toEqual([]);
+    });
+
+    it("takes a limited number of files, and nothing that is not a list", () => {
+        const many = Array.from({ length: MAX_KEPT_FILES + 50 }, (_, index) => `${chunk}/${index}.js`);
+        expect(keepableFiles(many, scope("/preview"))).toHaveLength(MAX_KEPT_FILES);
+        for (const value of [undefined, null, chunk, { length: 1 }]) {
+            expect(keepableFiles(value, scope("/preview"))).toEqual([]);
+        }
     });
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { textIn } from "@mastery/i18n/text";
 import { Check, Copy, ExternalLink, Search, ShieldAlert, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -194,8 +195,8 @@ export function DirectoryPage() {
         }
     }, [filter]);
 
-    const shown = useMemo(() => filterDirectory(filter), [filter]);
-    const counts = useMemo(() => kindCounts(filter), [filter]);
+    const shown = useMemo(() => filterDirectory(filter, language), [filter, language]);
+    const counts = useMemo(() => kindCounts(filter, language), [filter, language]);
     const update = (patch: Partial<DirectoryFilter>) => setFilter(current => ({ ...current, ...patch }));
     const checked = new Date(`${DIRECTORY_CHECKED}T12:00:00Z`).toLocaleDateString(language, {
         day: "numeric",
@@ -244,6 +245,8 @@ export function DirectoryPage() {
                             <input
                                 type="search"
                                 value={filter.query}
+                                // Empty, it follows the page, so the placeholder does too
+                                dir={filter.query ? "auto" : undefined}
                                 onChange={event => update({ query: event.target.value })}
                                 placeholder={t("directory.search")}
                                 aria-label={t("directory.search")}
@@ -263,12 +266,12 @@ export function DirectoryPage() {
                     <div role="group" aria-label={t("directory.kindLabel")} className="flex flex-wrap gap-2">
                         <Chip pressed={filter.kind === null} onClick={() => update({ kind: null })}>
                             {t("directory.kind.all")}
-                            <span className="tabular-nums opacity-75">{counts.all}</span>
+                            <span className="tabular-nums opacity-75">{counts.all.toLocaleString(language)}</span>
                         </Chip>
                         {DIRECTORY_KINDS.map(kind => (
                             <Chip key={kind} pressed={filter.kind === kind} onClick={() => update({ kind })}>
                                 {t(`directory.kind.${kind}`)}
-                                <span className="tabular-nums opacity-75">{counts[kind]}</span>
+                                <span className="tabular-nums opacity-75">{counts[kind].toLocaleString(language)}</span>
                             </Chip>
                         ))}
                     </div>
@@ -330,7 +333,7 @@ export function DirectoryPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink underline underline-offset-4">
-                                    {source.label}
+                                    {textIn(source.label, language)}
                                 </a>
                             </li>
                         ))}

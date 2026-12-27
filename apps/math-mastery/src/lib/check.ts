@@ -1,3 +1,6 @@
+import { slashAsPoint } from "@mastery/i18n/numbers";
+import { searchKey } from "@mastery/i18n/text";
+
 import type {
     ExprShape,
     ExprTask,
@@ -14,6 +17,8 @@ import type {
 import {
     evaluate,
     functionsOf,
+    latinInput,
+    localNumbers,
     parse,
     ParseError,
     tryParse,
@@ -75,14 +80,15 @@ const FRACTION = /^([+-]?)(\d+)\/(\d+)$/;
 const INTEGER = /^[+-]?\d+$/;
 /** "1 3/4": a whole number, a space, a fraction. */
 const MIXED = /^([+-]?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/;
-/** "12.500" or "1,250,000": groups of three behind one kind of separator. */
-const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+$|^[+-]?\d{1,3}(?:,\d{3})+$/;
+/** "12.500" or "1,250,000": groups of three behind one kind of separator. Or "12,50,000", as it is written in India. */
+const GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+$|^[+-]?\d{1,3}(?:,\d{3})+$|^[+-]?\d{1,2}(?:,\d{2})+,\d{3}$/;
 /** "1.234,57" or "1,234.57": a thousands separator and a decimal part, which can only be read one way. */
-const GROUPED_DECIMAL = /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$|^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/;
+const GROUPED_DECIMAL =
+    /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$|^[+-]?\d{1,3}(?:,\d{3})+\.\d+$|^[+-]?\d{1,2}(?:,\d{2})+,\d{3}\.\d+$/;
 /** "4.2e-4", "4,2*10^-4", "4.2·10⁻⁴": a number in scientific notation. */
 const SCIENTIFIC = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+|[*·×⋅]10(?:\^\(?[+-]?\d+\)?|[⁻⁺]?[⁰¹²³⁴-⁹]+))$/;
-/** A number with something that looks like a unit behind it: "12 m", "3,5kg". */
-const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:[a-zA-Zµ°€$]+[²³23]?|%)$/;
+/** A number with something that looks like a unit behind it: "12 m", "3,5kg", "12 متر". Not "6π", which is a value. */
+const WITH_UNIT = /^[+-]?[\d.,/]+\s*(?:(?:(?!π)[\p{L}\p{M}°€$])+[²³23]?|%)$/u;
 
 export function gcd(a: number, b: number): number {
     let x = Math.abs(a);
@@ -91,14 +97,14 @@ export function gcd(a: number, b: number): number {
     return x;
 }
 
-/** How else a unit may be typed: cm² as cm^2 or cm2, ℓ as l, € as Euro. */
+/** How else a unit may be typed: cm² as cm^2 or cm2, ℓ as l, € as Euro, and the words of every language. */
 const UNIT_SPELLINGS: Record<string, string> = {
     "²": "(?:²|\\^?2)",
     "³": "(?:³|\\^?3)",
-    ℓ: "(?:ℓ|l|liter|litres?|liters?)",
-    "€": "(?:€|euros?|eur)",
-    "°": "(?:°|grad|deg|degrees?)",
-    "%": "(?:%|prozent|percent)",
+    ℓ: "(?:ℓ|l|liter|litres?|liters?|litros?|litre|lt|لیتر|लीटर)",
+    "€": "(?:€|euros?|eur|avro|یورو|यूरो)",
+    "°": "(?:°|grad|deg|degrees?|grados?|graus?|derece|درجه|डिग्री|अंश)",
+    "%": "(?:%|prozent|percent|por\\s*ciento|por\\s*cento|درصد|प्रतिशत)",
 };
 
 function unitPattern(unit: string): RegExp {
@@ -113,7 +119,7 @@ function unitPattern(unit: string): RegExp {
  * negative number. Spaces inside stay, so "1 3/4" can still be told from "13/4".
  */
 function trimNumberInput(input: string, unit?: string): string {
-    let text = input
+    let text = latinInput(input)
         .trim()
         .replace(/[−–—]/g, "-")
         .replace(/[₀-₉]/g, digit => String(digit.charCodeAt(0) - 0x2080))
@@ -123,6 +129,8 @@ function trimNumberInput(input: string, unit?: string): string {
         );
     // "x =", "x1 =", "f(2) =", "x_1 = x_2 =", a bare "=" or "≈" in front.
     text = text.replace(/^(?:(?:[a-zA-Z][a-zA-Z0-9_']*(?:\([a-z0-9]\))?)?\s*[=≈]\s*)+/, "");
+    // "%25" and "yüzde 25": Turkish writes and says the percent sign first.
+    text = text.replace(/^([+-]?)\s*(?:%|yüzde(?=\s))\s*(\d.*)$/i, "$1$2%");
     if (unit) text = text.replace(unitPattern(unit), "");
     // "€12.50": money is often written with the sign in front.
     if (unit === "€") text = text.replace(/^\s*€\s*/, "");
@@ -211,6 +219,8 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
             const p = Number(top);
             const q = Number(bottom);
             if (q === 0) return { value: Number.NaN, reason: "parse" };
+            // "۰/۷۵" is the decimal 0.75: nobody writes a fraction with 0 on top.
+            if (p === 0 && slashAsPoint(input) !== input) return { value: Number.NaN, reason: "not-fraction" };
             if (q === 1 || gcd(p, q) !== 1) return { value: (sign === "-" ? -p : p) / q, reason: "not-reduced" };
             return { value: (sign === "-" ? -p : p) / q };
         }
@@ -264,6 +274,18 @@ export function readNumber(input: string, form: NumberForm = "literal", unit?: s
     }
 }
 
+/**
+ * One coordinate of a typed point: a plain number, NaN for anything else. `snap` is the grid the points
+ * lie on: "۱۱/۵" is 11.5 only where 11.5 is on it, because on a number line of fifths "۷/۵" is 7/5.
+ */
+export function readCoordinate(input: string, snap?: number): number {
+    const pointed = slashAsPoint(input);
+    const text = latinInput(pointed).trim().replace(/[−–—]/g, "-").replace(",", ".");
+    const value = text === "" ? Number.NaN : Number(text);
+    if (pointed === input) return value;
+    return snap && Math.abs(value / snap - Math.round(value / snap)) < 1e-9 ? value : Number.NaN;
+}
+
 /** The exact value of a field's answer. */
 export function fieldValue(field: Pick<NumberField, "answer">): number {
     return typeof field.answer === "number" ? field.answer : evaluate(parse(field.answer));
@@ -280,7 +302,7 @@ export function closeEnough(given: number, expected: number, tol?: number): bool
  * field asks for. Only plain decimals count, and only when rounding the exact value gives them.
  */
 export function isRoundedForm(input: string, expected: number, unit?: string): boolean {
-    const text = cleanNumberInput(input, unit);
+    const text = cleanNumberInput(slashAsPoint(input), unit);
     const match = /^[+-]?\d*[.,](\d+)$/.exec(text);
     if (!match) return false;
     const digits = match[1]!.length;
@@ -288,31 +310,33 @@ export function isRoundedForm(input: string, expected: number, unit?: string): b
     return Number.isFinite(value) && Math.abs(value - expected) <= 0.5 * 10 ** -digits + 1e-12;
 }
 
-function gradeField(field: NumberField, input: string): { ok: boolean; reason?: Reason; detail?: string } {
+function gradeField(field: NumberField, input: string): Grade {
     const form = field.form ?? "literal";
     const read = readNumber(input, form, field.unit, field.noMixed);
     const expected = fieldValue(field);
     // "12.500" with a thousands point: right when that reading is the answer.
-    if (read.alt !== undefined && closeEnough(read.alt, expected, field.tol)) return { ok: true };
+    if (read.alt !== undefined && closeEnough(read.alt, expected, field.tol)) return { correct: true };
     // "0.75" where 2/3 is asked, or "3+4" where 6 is: the form is off, but so is the value. That is
     // simply wrong; "write it differently" would suggest the value was right.
     if (["not-fraction", "not-integer", "not-literal", "not-decimal"].includes(read.reason ?? "")) {
         const value = readNumber(input, "any", field.unit).value;
         // A rounded decimal of the right value ("0.6667" for 2/3) still gets the hint on the form.
         const rounded = isRoundedForm(input, expected, field.unit);
-        if (Number.isFinite(value) && !closeEnough(value, expected, field.tol) && !rounded) return { ok: false };
+        if (Number.isFinite(value) && !closeEnough(value, expected, field.tol) && !rounded) return { correct: false };
     }
-    if (read.reason && read.reason !== "not-reduced") return { ok: false, reason: read.reason, detail: read.detail };
+    if (read.reason && read.reason !== "not-reduced")
+        return { correct: false, reason: read.reason, detail: read.detail };
     if (!closeEnough(read.value, expected, field.tol)) {
-        if (form === "exact" && isRoundedForm(input, expected, field.unit)) return { ok: false, reason: "not-exact" };
-        return { ok: false };
+        if (form === "exact" && isRoundedForm(input, expected, field.unit))
+            return { correct: false, reason: "not-exact" };
+        return { correct: false };
     }
-    if (read.reason === "not-reduced") return { ok: false, reason: "not-reduced" };
+    if (read.reason === "not-reduced") return { correct: false, reason: "not-reduced" };
     if (field.simplest) {
         const node = tryParse(cleanNumberInput(input, field.unit));
-        if (!node || !isSimplestRoot(node)) return { ok: false, reason: "not-simplified" };
+        if (!node || !isSimplestRoot(node)) return { correct: false, reason: "not-simplified" };
     }
-    return { ok: true };
+    return { correct: true };
 }
 
 /**
@@ -349,7 +373,8 @@ export function isSimplestRoot(node: Node): boolean {
 // ── Expressions ──────────────────────────────────────────────────────────────
 
 /** "y = 2x+1", "f(x) = …", "f'(x) = …", "f_x = …", or just "= …": the part after the name. */
-export function stripLeftSide(input: string): string {
+export function stripLeftSide(typed: string): string {
+    const input = latinInput(typed);
     const match =
         /^\s*(?:[a-zA-Z]{1,2}(?:_\{?[a-zA-Z0-9]+\}?|[0-9₀-₉])?\s*['′´`’‘]*\s*(?:\(\s*[a-zA-Z]\s*(?:[;,]\s*[a-zA-Z]\s*)*\))?)?\s*=(.*)$/.exec(
             input,
@@ -617,30 +642,64 @@ function gradeExpr(task: ExprTask, input: string): Grade {
 
 // ── Solution sets ────────────────────────────────────────────────────────────
 
-/** "no solution" as a learner may type it instead of ticking the box. */
-const EMPTY_SET =
-    /^(?:∅|\{\s*\}|keine(?:\s+l(?:ö|oe)sung(?:en)?)?|leer(?:e\s+menge)?|none|no\s+solutions?|empty(?:\s+set)?)$/i;
+/**
+ * "No solution" as a learner may type it instead of ticking the box, in every language of the app.
+ * Compared the way `searchKey` writes it: small letters, no accents, no joints inside Persian words.
+ */
+const EMPTY_SET_WORDS = [
+    String.raw`∅|\{\s*\}`,
+    String.raw`none|no\s+solutions?|empty(?:\s+set)?`,
+    String.raw`keine(?:\s+l(?:o|oe)sung(?:en)?)?|leer(?:e\s+menge)?`,
+    String.raw`(?:sin|ninguna|no\s+(?:hay|tiene|existe))\s+solucion(?:es)?|ninguna|(?:conjunto\s+)?vacio`,
+    String.raw`(?:sem|nenhuma|nao\s+(?:ha|tem|existe))\s+soluc(?:ao|oes)|nenhuma|(?:conjunto\s+)?vazio`,
+    String.raw`cozumu?\s+yok(?:tur)?|cozumsuz|yok|bos(?:\s+kume)?`,
+    String.raw`(?:هیچ\s*)?(?:جواب|پاسخ|راه\s*حل|ریشه)ی?\s+ندارد|(?:بدون|بی)\s*(?:جواب|پاسخ|راه\s*حل)|هیچ`,
+    String.raw`(?:مجموع[هۀ][\u0654ی]?\s+)?تهی`,
+    String.raw`(?:कोई\s+)?(?:हल|समाधान)\s+नहीं(?:\s+है)?|कोई\s+नहीं|रिक्त(?:\s+समुच्चय)?`,
+];
+const EMPTY_SET = new RegExp(`^(?:${EMPTY_SET_WORDS.join("|")})$`);
 
-/** What stands around a solution set: "L = {…}", "𝕃 = …", "x ∈ {…}". */
+const isEmptySet = (input: string): boolean => EMPTY_SET.test(searchKey(stripSetFrame(input)));
+
+/** What stands around a solution set: "L = {…}", "𝕃 = …", Turkish "Ç.K. = {…}", "x ∈ {…}". */
 function stripSetFrame(input: string): string {
-    return input
+    // The Persian comma always separates here; between digits "," would be a decimal comma.
+    return latinInput(input.replace(/،/g, ";"))
         .trim()
-        .replace(/^(?:L|IL|𝕃|S)\s*=\s*/i, "")
+        .replace(/^(?:L|IL|𝕃|S|Ç\.?\s*K?\.?)\s*=\s*/i, "")
         .replace(/^[a-zA-Z]\s*(?:∈|\bin\b)\s*/, "")
         .trim();
 }
 
+/**
+ * "and" and "or" as one letter: Spanish y, e, o, u and Portuguese e. They are variables and Euler's
+ * number too, so they only join when they stand alone between two finished values: "2 y 3" and
+ * "x = 2 e x = -3", but not "2e", "x = e" or "1 - e + 2".
+ */
+const JOINING_LETTER = /(?<=[^\s+\-−–—*·×/:^(=≈,;|{]\s+)[yeou](?=\s+(?:[^\s+\-−–—*·×/:^)=≈,;|}]|[-−–—]\S))/g;
+
+/** What stands between two solutions: a sign, "and" or "or" in the other languages of the app, a new "x =". */
+const SEPARATOR = new RegExp(
+    [
+        ";|∨",
+        String.raw`\b(?:und|and|oder|or|ou|ve|veya|ya\s+da)\b`,
+        String.raw`(?<![\p{L}\p{M}])(?:و|یا|और|या|अथवा|तथा|एवं)(?![\p{L}\p{M}])`,
+        String.raw`,(?!\d)|(?<!\d),`,
+        // A space before the next "x2 =" separates too: "x1 = 2 x2 = -3".
+        String.raw`\s+(?=[a-zA-Z][a-zA-Z0-9_₀-₉]*\s*=)`,
+    ].join("|"),
+    "iu",
+);
+
 /** "x = 2; x = -3", "2 und -3", "2, -3", "L = {2; -3}" → ["2", "-3"]. A decimal comma ("2,5") stays inside its number. */
 export function splitSet(input: string): string[] {
-    return (
-        stripSetFrame(input)
-            // A space before the next "x2 =" separates too: "x1 = 2 x2 = -3".
-            .split(/;|∨|\bund\b|\band\b|\boder\b|\bor\b|,(?!\d)|(?<!\d),|\s+(?=[a-zA-Z][a-zA-Z0-9_₀-₉]*\s*=)/i)
-            .map(part => part.trim())
-            .filter(part => part !== "" && part !== "{" && part !== "}")
-            .map(part => part.replace(/^\{|\}$/g, "").trim())
-            .filter(Boolean)
-    );
+    return stripSetFrame(input)
+        .replace(JOINING_LETTER, ";")
+        .split(SEPARATOR)
+        .map(part => part.trim())
+        .filter(part => part !== "" && part !== "{" && part !== "}")
+        .map(part => part.replace(/^\{|\}$/g, "").trim())
+        .filter(Boolean);
 }
 
 /** "±3" and "+-3" are two solutions: 3 and -3. */
@@ -652,7 +711,7 @@ function plusMinus(part: string): string | null {
 function gradeSet(task: SetTask, answer: Extract<Answer, { kind: "set" }>): Grade {
     const expected = task.answer.map(value => (typeof value === "number" ? value : evaluate(parse(value))));
     const form = task.form ?? "exact";
-    if (answer.none || EMPTY_SET.test(stripSetFrame(answer.value))) return { correct: expected.length === 0 };
+    if (answer.none || isEmptySet(answer.value)) return { correct: expected.length === 0 };
     const values: number[] = [];
     const typed: string[] = [];
     const add = (value: number, text: string) => {
@@ -771,8 +830,18 @@ export function isAnswered(task: Task, answer: Answer): boolean {
         case "points":
             return answer.points.length > 0;
         case "graph":
-            return task.kind === "graph";
+            // Where the sliders stand at the start is never the answer (a test checks it)
+            return task.kind === "graph" && task.sliders.some(({ name, value }) => answer.values[name] !== value);
     }
+}
+
+/** Graded as written; a Persian slash ("۲/۵") that is wrong as a fraction is tried as the decimal point it often is. */
+function withSlashAsPoint(input: string, grade: (input: string) => Grade): Grade {
+    const written = grade(input);
+    const pointed = slashAsPoint(input);
+    if (written.correct || pointed === input) return written;
+    const decimal = grade(pointed);
+    return decimal.correct ? decimal : written;
 }
 
 export function gradeTask(task: Task, answer: Answer): Grade {
@@ -785,16 +854,22 @@ export function gradeTask(task: Task, answer: Answer): Grade {
         }
         case "number": {
             const { values } = answer as Extract<Answer, { kind: "number" }>;
-            const results = task.fields.map((field, index) => gradeField(field, values[index] ?? ""));
-            const wrongFields = results.flatMap((result, index) => (result.ok ? [] : [index]));
+            const results = task.fields.map((field, index) =>
+                withSlashAsPoint(values[index] ?? "", value => gradeField(field, value)),
+            );
+            const wrongFields = results.flatMap((result, index) => (result.correct ? [] : [index]));
             if (wrongFields.length === 0) return { correct: true };
             const first = results.find(result => result.reason);
             return { correct: false, wrongFields, reason: first?.reason, detail: first?.detail };
         }
         case "expr":
-            return gradeExpr(task, (answer as Extract<Answer, { kind: "expr" }>).value);
-        case "set":
-            return gradeSet(task, answer as Extract<Answer, { kind: "set" }>);
+            return withSlashAsPoint((answer as Extract<Answer, { kind: "expr" }>).value, value =>
+                gradeExpr(task, value),
+            );
+        case "set": {
+            const set = answer as Extract<Answer, { kind: "set" }>;
+            return withSlashAsPoint(set.value, value => gradeSet(task, { ...set, value }));
+        }
         case "points":
             return gradePoints(task, (answer as Extract<Answer, { kind: "points" }>).points);
         case "graph":
@@ -913,5 +988,18 @@ export function solutionOf(task: Task): Answer {
         }
         case "graph":
             return { kind: "graph", values: task.target };
+    }
+}
+
+/** An answer the way the language writes its numbers, for showing it in the fields: 2,5 in German. */
+export function localAnswer(answer: Answer, language: string): Answer {
+    switch (answer.kind) {
+        case "number":
+            return { ...answer, values: answer.values.map(value => localNumbers(value, language)) };
+        case "expr":
+        case "set":
+            return { ...answer, value: localNumbers(answer.value, language) };
+        default:
+            return answer;
     }
 }

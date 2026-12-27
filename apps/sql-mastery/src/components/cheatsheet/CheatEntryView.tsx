@@ -68,7 +68,7 @@ export function CheatEntryView({
     onUse,
     onRelated,
 }: CheatEntryViewProps) {
-    const { text, pick } = useCheatText();
+    const { text, pick, nameOf } = useCheatText();
     const bodyId = useId();
     const page = mode === "page";
 
@@ -88,7 +88,7 @@ export function CheatEntryView({
                         <span
                             dir="ltr"
                             className="text-gm-cyan block [font-family:var(--font-code)] text-sm font-semibold [overflow-wrap:anywhere]">
-                            {entry.name}
+                            {nameOf(entry)}
                         </span>
                         <span className="block min-w-0">
                             <span className="text-gm-ink flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
@@ -129,7 +129,7 @@ export function CheatEntryView({
 }
 
 function EntryBody({ entry, mode, datasetId, seed, onUse, onRelated }: Omit<CheatEntryViewProps, "open" | "onToggle">) {
-    const { text, pick } = useCheatText();
+    const { text, pick, nameOf } = useCheatText();
     const page = mode === "page";
     const example = exampleFor(entry, datasetId);
     const related = (entry.related ?? []).flatMap(id => findCheatEntry(id) ?? []);
@@ -182,7 +182,7 @@ function EntryBody({ entry, mode, datasetId, seed, onUse, onRelated }: Omit<Chea
                             }}
                             className="border-gm-line text-gm-ink-soft hover:border-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 items-center rounded-full border px-2.5 [font-family:var(--font-code)] text-xs focus-visible:outline-3 focus-visible:outline-offset-2"
                             dir="ltr">
-                            {other.name}
+                            {nameOf(other)}
                         </a>
                     ))}
                 </nav>
@@ -349,9 +349,11 @@ function RunResult({ outcome }: { outcome: ExecOutcome }) {
     if (outcome.results.length === 0) {
         return (
             <p className="text-gm-lime mt-3 text-sm">
-                {outcome.changes > 0
-                    ? text("cheat.result.changes", { count: outcome.changes })
-                    : text("cheat.result.done")}
+                {outcome.changes === 0
+                    ? text("cheat.result.done")
+                    : outcome.changes === 1
+                      ? text("cheat.result.changedOne")
+                      : text("cheat.result.changes", { count: outcome.changes })}
             </p>
         );
     }

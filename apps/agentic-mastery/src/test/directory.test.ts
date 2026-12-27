@@ -6,6 +6,7 @@ import {
     DIRECTORY_KINDS,
     DIRECTORY_TOPICS,
     POPULARITY_SOURCES,
+    type DirectoryEntry,
 } from "~/content/directory";
 import { EMPTY_FILTER, filterDirectory, filterFromSearch, hostOf, kindCounts, searchFromFilter } from "~/lib/directory";
 import { directoryDe, directoryEn } from "~/translations/directory";
@@ -61,22 +62,48 @@ describe("directory content", () => {
 
 describe("directory filters", () => {
     it("shows everything with the empty filter", () => {
-        expect(filterDirectory(EMPTY_FILTER)).toHaveLength(DIRECTORY.length);
+        expect(filterDirectory(EMPTY_FILTER, "en")).toHaveLength(DIRECTORY.length);
     });
 
     it("filters by kind, topic, top and query, case and accent folded", () => {
-        expect(filterDirectory({ ...EMPTY_FILTER, kind: "mcp" }).every(e => e.kind === "mcp")).toBe(true);
-        expect(filterDirectory({ ...EMPTY_FILTER, topic: "browser" }).every(e => e.topics.includes("browser"))).toBe(
-            true,
-        );
-        expect(filterDirectory({ ...EMPTY_FILTER, topOnly: true }).every(e => e.top)).toBe(true);
-        const hits = filterDirectory({ ...EMPTY_FILTER, query: "PLAYWRIGHT" }).map(e => e.id);
+        expect(filterDirectory({ ...EMPTY_FILTER, kind: "mcp" }, "en").every(e => e.kind === "mcp")).toBe(true);
+        expect(
+            filterDirectory({ ...EMPTY_FILTER, topic: "browser" }, "en").every(e => e.topics.includes("browser")),
+        ).toBe(true);
+        expect(filterDirectory({ ...EMPTY_FILTER, topOnly: true }, "en").every(e => e.top)).toBe(true);
+        const hits = filterDirectory({ ...EMPTY_FILTER, query: "PLAYWRIGHT" }, "en").map(e => e.id);
         expect(hits).toContain("playwright-mcp");
-        expect(filterDirectory({ ...EMPTY_FILTER, query: "zzz-no-such-tool" })).toEqual([]);
+        expect(filterDirectory({ ...EMPTY_FILTER, query: "zzz-no-such-tool" }, "en")).toEqual([]);
+    });
+
+    it("finds a word however it is typed, and the English word in every language", () => {
+        const entry: DirectoryEntry = {
+            ...DIRECTORY[0]!,
+            id: "sample",
+            name: "Sample",
+            what: {
+                en: "Checks the browser",
+                de: "Prüft den Browser",
+                es: "Hace una revisión automática",
+                tr: "Tarayıcı işlerini denetler",
+                fa: "بررسی‌های مرورگر",
+                hi: "ब्राउज़र की जाँच",
+            },
+        };
+        const finds = (query: string, language: string) =>
+            filterDirectory({ ...EMPTY_FILTER, query }, language, [entry]).length === 1;
+        expect(finds("REVISION automatica", "es")).toBe(true);
+        expect(finds("tarayici", "tr")).toBe(true);
+        expect(finds("TARAYICI İŞLERİNİ", "tr")).toBe(true);
+        // Without the half-space, and with the letters of an Arabic keyboard
+        expect(finds("بررسیهاي", "fa")).toBe(true);
+        expect(finds("जाँच", "hi")).toBe(true);
+        for (const language of ["en", "es", "tr", "fa", "hi"]) expect(finds("browser", language), language).toBe(true);
+        expect(finds("revisión", "en")).toBe(false);
     });
 
     it("counts kinds under the other filters", () => {
-        const counts = kindCounts({ ...EMPTY_FILTER, kind: "skill" });
+        const counts = kindCounts({ ...EMPTY_FILTER, kind: "skill" }, "en");
         expect(counts.all).toBe(DIRECTORY.length);
         expect(DIRECTORY_KINDS.reduce((sum, kind) => sum + counts[kind], 0)).toBe(counts.all);
     });

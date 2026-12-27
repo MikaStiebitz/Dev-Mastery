@@ -51,7 +51,7 @@ function Chip({
                 </span>
             )}
             {Icon && <Icon className="text-gm-ink-dim h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-            {tool.id}
+            <span>{tool.id}</span>
         </button>
     );
 }

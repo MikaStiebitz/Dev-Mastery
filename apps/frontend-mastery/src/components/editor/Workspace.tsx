@@ -1,10 +1,12 @@
 "use client";
 
+import type { Localized } from "@mastery/i18n/text";
 import { AlertTriangle, Lock, Monitor, Smartphone, Tablet } from "lucide-react";
 import { useState, type Ref } from "react";
 
 import { CodeEditor } from "~/components/editor/CodeEditor";
 import { Preview, type PreviewHandle } from "~/components/editor/Preview";
+import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import type { Engine, Files } from "~/content/types";
 
@@ -49,11 +51,11 @@ export function Workspace({
     previewHeight = 340,
     tabs = ["html", "css"],
 }: WorkspaceProps) {
-    const { t } = useI18n();
+    const { t, pick } = useI18n();
     const first = tabs.find(tab => editable.includes(tab)) ?? tabs[0] ?? "css";
     const [tab, setTab] = useState<Tab>(first);
     const [device, setDevice] = useState<number | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<Localized | null>(null);
     const viewWidth = device ?? previewWidth;
     const canEdit = editable.includes(tab);
 
@@ -116,7 +118,10 @@ export function Workspace({
                     <span className="text-gm-ink-soft text-sm font-semibold">{t("ws.preview")}</span>
                     <span className="font-code text-gm-ink-dim text-xs tabular-nums">{viewWidth}px</span>
                     {responsive && (
-                        <div role="group" aria-label={t("ws.device")} className="ms-auto flex items-center gap-1">
+                        <div
+                            role="group"
+                            aria-label={t("ws.device")}
+                            className="ms-auto flex flex-wrap items-center gap-1">
                             {DEVICES.map(({ id, width, icon: Icon }) => (
                                 <button
                                     key={id}
@@ -140,7 +145,10 @@ export function Workspace({
                         role="alert"
                         className="bg-gm-coral/15 text-gm-coral border-gm-coral-edge flex items-start gap-2 border-b-2 px-3 py-2 text-sm">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="font-code break-words">{error}</span>
+                        {/* The compiler's own message is code; ours is a sentence in the learner's language. */}
+                        <span className={`min-w-0 break-words ${error.same ? "font-code" : ""}`}>
+                            {error.same ? error.en : <RichText text={pick(error)} />}
+                        </span>
                     </p>
                 )}
                 <Preview

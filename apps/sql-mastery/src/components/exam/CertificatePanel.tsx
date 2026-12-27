@@ -1,5 +1,6 @@
 "use client";
 
+import { issuedDay } from "@mastery/app/certificate";
 import { Award, Download, Linkedin } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
@@ -132,6 +133,7 @@ export function CertificatePanel({ certificate }: { certificate: Certificate }) 
                 <input
                     id={nameId}
                     type="text"
+                    dir="auto"
                     value={name}
                     maxLength={60}
                     autoComplete="name"
@@ -140,7 +142,7 @@ export function CertificatePanel({ certificate }: { certificate: Certificate }) 
                 />
                 {issued && trimmed && (
                     <p className="text-gm-ink-dim mt-2 [font-family:var(--font-code)] text-xs">
-                        {t("cert.issuedOn", { date: issued.date, id: certId })}
+                        {t("cert.issuedOn", { date: issuedDay(issued.date, language), id: certId })}
                     </p>
                 )}
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">

@@ -167,6 +167,7 @@ export function SchemaHero() {
             </div>
             {/* Attract mode, in the console's input colours. */}
             <div
+                dir="ltr"
                 className="border-gm-line bg-gm-gutter min-h-[7.25rem] border-t-2 px-4 py-3 [font-family:var(--font-code)] text-[13px] leading-[1.7]"
                 aria-hidden="true">
                 {shown.split("\n").map((line, index, lines) => (
@@ -180,7 +181,11 @@ export function SchemaHero() {
                         </span>
                     </div>
                 ))}
-                {done && <p className="text-gm-lime">{t("console.rows", { count: demo.rows })}</p>}
+                {done && (
+                    <p dir="auto" className="text-gm-lime">
+                        {t("console.rows", { count: demo.rows })}
+                    </p>
+                )}
             </div>
             <figcaption className="sr-only">{t("home.schema.label")}</figcaption>
         </figure>

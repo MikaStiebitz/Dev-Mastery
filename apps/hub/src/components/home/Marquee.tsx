@@ -42,7 +42,7 @@ export function Marquee() {
         ({ "--i": index, "--cap-tilt": `${TILTS[index % TILTS.length]}deg` }) as CSSProperties;
 
     return (
-        <h1 aria-label="Dev Mastery" className="marquee">
+        <h1 aria-label="Dev Mastery" lang="en" dir="ltr" className="marquee">
             <span className="marquee-row">
                 {DEV.map((letter, index) => (
                     <span key={index} className="keycap-enter" style={drop(index)}>

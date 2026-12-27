@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { achievementStates, newlyEarned } from "../src/achievements";
-import { courseCertificate } from "../src/certificate";
+import { courseCertificate, issuedDay } from "../src/certificate";
 import { coursesToOpen, recommendTier, startCourse } from "../src/placement";
 import {
     continueLevel,
@@ -112,5 +112,13 @@ describe("achievements and certificates", () => {
         });
         const flows = complete(EMPTY_PROGRESS, ["flows-1", "flows-2"]);
         expect(courseCertificate(demoApp, flows, demoApp.findCourse("flows")!)?.examPercent).toBeNull();
+    });
+
+    it("shows the issued day in the calendar of the language", () => {
+        for (const language of ["en", "de", "es", "pt-BR", "hi", "tr"]) {
+            expect(issuedDay("2026-12-31", language), language).toBe("2026-12-31");
+        }
+        expect(issuedDay("2026-12-31", "fa")).toBe("۱۰ دی ۱۴۰۵");
+        expect(issuedDay("not a day", "fa")).toBe("not a day");
     });
 });

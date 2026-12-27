@@ -47,13 +47,24 @@ export function isAnswerCorrect(question: Question, picked: readonly number[]): 
 
 /* ── Order ── */
 
+/** Whether the item is right at this place: it belongs there, or its group (`anyOrder`) does. */
+export function orderFits(exercise: OrderExercise, index: number, id: string | undefined): boolean {
+    const here = exercise.items[index]?.id;
+    if (here === undefined || id === undefined) return false;
+    return here === id || (exercise.anyOrder ?? []).some(group => group.includes(here) && group.includes(id));
+}
+
 export function orderCorrect(exercise: OrderExercise, ids: readonly string[]): boolean {
-    return ids.length === exercise.items.length && exercise.items.every((item, index) => ids[index] === item.id);
+    return (
+        ids.length === exercise.items.length &&
+        new Set(ids).size === ids.length &&
+        ids.every((id, index) => orderFits(exercise, index, id))
+    );
 }
 
 /** How many items sit in the right place. */
 export function orderPlaced(exercise: OrderExercise, ids: readonly string[]): number {
-    return exercise.items.filter((item, index) => ids[index] === item.id).length;
+    return ids.filter((id, index) => orderFits(exercise, index, id)).length;
 }
 
 /* ── Match ── */

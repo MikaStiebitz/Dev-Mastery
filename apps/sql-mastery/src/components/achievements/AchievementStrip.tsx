@@ -19,7 +19,7 @@ export function AchievementStrip({
     max?: number;
     className?: string;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     // An id from a newer Worker than this build knows is skipped rather than rendered broken.
     const shown = ids.filter((id): id is AchievementId => known.has(id));
     if (shown.length === 0) return null;
@@ -38,7 +38,9 @@ export function AchievementStrip({
                 );
             })}
             {shown.length > max && (
-                <span className="text-gm-ink-dim text-xs font-semibold tabular-nums">+{shown.length - max}</span>
+                <span className="text-gm-ink-dim text-xs font-semibold tabular-nums">
+                    +{(shown.length - max).toLocaleString(language)}
+                </span>
             )}
         </span>
     );

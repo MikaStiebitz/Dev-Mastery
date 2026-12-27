@@ -1,3 +1,4 @@
+import { L, localize } from "@mastery/i18n/text";
 import { FileText, Scale, ShieldCheck } from "lucide-react";
 
 /**
@@ -12,12 +13,17 @@ export const PRO_TERMS_URL = "https://devmastery.org/pro/bedingungen/";
 export const OPERATOR_NAME = "Mikkon Studios";
 
 const LABELS = {
-    en: { imprint: "Legal notice", privacy: "Privacy", proTerms: "Pro terms" },
-    de: { imprint: "Impressum", privacy: "Datenschutz", proTerms: "Pro-Bedingungen" },
-} as const;
+    imprint: L("Legal notice", "Impressum"),
+    privacy: L("Privacy", "Datenschutz", "link to the privacy policy"),
+    proTerms: L("Pro terms", "Pro-Bedingungen"),
+};
 
 export function legalLabels(language: string): { imprint: string; privacy: string; proTerms: string } {
-    return language === "de" ? LABELS.de : LABELS.en;
+    return {
+        imprint: localize(LABELS.imprint, language),
+        privacy: localize(LABELS.privacy, language),
+        proTerms: localize(LABELS.proTerms, language),
+    };
 }
 
 /** Two links, each its own element, so a footer lays them out like its other links. */

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { registerCatalog } from "@mastery/i18n/text";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { createProgressStore } from "../src/store";
@@ -32,6 +33,24 @@ describe("PlacementDialog", () => {
         expect(screen.getByText("Our suggestion: Pro.")).toBeInTheDocument();
         fireEvent.click(screen.getAllByRole("link", { name: /Pro/ })[0]!);
         expect(store.read().placement?.tier).toBe("pro");
+    });
+
+    it("keeps a tier apart from its hint, and a course title apart from its number of levels", () => {
+        registerCatalog("fa", {
+            ui: {
+                "app:tier.beginner": "مبتدی",
+                "app:placement.hint.beginner": "تازه شروع کرده‌ام",
+                "app:placement.levels": "{count} مرحله",
+            },
+            text: {},
+        });
+        setup("fa");
+        // Persian letters join across a missing space, whatever the margin between them.
+        const beginner = screen.getAllByRole("link")[0]!;
+        expect(beginner.textContent).toMatch(/^مبتدی تازه/);
+        // The title is Latin and the count starts with a digit: only the title may run left to right.
+        const title = within(beginner).getByText("Basics", { selector: "bdi" });
+        expect(title.parentElement!.textContent).toBe("Basics، ۳ مرحله");
     });
 
     it("counts closing it as an answer, and never asks someone who already has progress", () => {

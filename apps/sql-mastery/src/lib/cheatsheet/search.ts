@@ -1,21 +1,21 @@
+import { localize, searchKey, type Localized } from "@mastery/i18n/text";
+
 import type { Language } from "~/lib/languages";
 
 import type { CheatEntry } from "./types";
 
 /**
  * Finds cheat sheet entries for what someone typed. Every word of the query must appear somewhere in
- * the entry (in either language, so "zählen" and "count" both work), and entries whose name or title
- * carry the word rank above those that only mention it in passing.
+ * the entry (in the language on screen or in English, so "zählen" and "count" both work), and entries
+ * whose name or title carry the word rank above those that only mention it in passing.
  */
 
 /** Lower case, no accents, ß as ss: "Größe" and "grosse" are the same word here. */
-export function normalize(text: string): string {
-    return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replaceAll("ß", "ss");
-}
+export const normalize = (text: string) => searchKey(text).replaceAll("ß", "ss");
 
 const words = (query: string) =>
     normalize(query)
-        .split(/[\s,;]+/)
+        .split(/[\s,;،؛]+/)
         .map(word => word.replace(/^[("'`]+|[)"'`]+$/g, ""))
         .filter(Boolean);
 
@@ -28,15 +28,15 @@ interface Fields {
 }
 
 function fields(entry: CheatEntry, language: Language): Fields {
-    const other: Language = language === "de" ? "en" : "de";
+    // Someone who reads in English may still know the German word
+    const other: Language = language === "en" ? "de" : "en";
+    const both = (text: Localized) => `${localize(text, language)} ${localize(text, other)}`;
     return {
         name: normalize(`${entry.name} ${entry.id.replaceAll("-", " ")}`),
-        title: normalize(`${entry.title[language]} ${entry.title[other]}`),
+        title: normalize(both(entry.title)),
         terms: normalize((entry.terms ?? []).join(" ")),
-        summary: normalize(`${entry.summary[language]} ${entry.summary[other]}`),
-        rest: normalize(
-            `${entry.syntax} ${entry.explain[language]} ${entry.explain[other]} ${entry.tip?.[language] ?? ""}`,
-        ),
+        summary: normalize(both(entry.summary)),
+        rest: normalize(`${entry.syntax} ${both(entry.explain)} ${entry.tip ? localize(entry.tip, language) : ""}`),
     };
 }
 

@@ -1,11 +1,16 @@
 // @vitest-environment node
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize } from "@mastery/i18n/text";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { ALL_LEVEL_IDS, BATTLES, BATTLE_COURSE, COURSES, EXAM_CAPSTONES } from "~/content";
 import { BATTLE_STARS } from "~/content/types";
-import type { Check, Files, LevelContent, Localized } from "~/content/types";
+import type { Check, Files, LessonBlock, LevelContent, Localized } from "~/content/types";
 import { DEFAULT_PREVIEW_WIDTH } from "~/content/types";
+import { LANGUAGES } from "~/lib/languages";
+import { sampleParts } from "~/lib/sample";
+import { catalogs } from "~/locales";
 
 import { launchBrowser, openHarness, type Harness } from "./browser";
 
@@ -21,6 +26,7 @@ let page: Page;
 let harness: Harness;
 
 beforeAll(async () => {
+    await loadCatalogs(catalogs);
     browser = await launchBrowser();
     ({ page, harness } = await openHarness(browser));
 });
@@ -32,8 +38,35 @@ afterAll(async () => {
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
 function expectText(text: Localized, where: string) {
-    expect(text.en.trim().length, `${where} (en)`).toBeGreaterThan(0);
-    expect(text.de.trim().length, `${where} (de)`).toBeGreaterThan(0);
+    for (const { code } of LANGUAGES)
+        expect(localize(text, code).trim().length, `${where} (${code})`).toBeGreaterThan(0);
+}
+
+/** Comments that are code themselves and so read the same everywhere. */
+const CODE_COMMENT = /^(\.menu .*|grow shrink basis)$/;
+
+/** A sample keeps its code in every language, and none of its words is left in English only. */
+function expectSample(block: Extract<LessonBlock, { kind: "code" }>, where: string) {
+    const words = block.words ?? [];
+    const parts = sampleParts(block.code, words, "en");
+    expect(parts.map(part => part.text).join(""), `${where}: the sample in English`).toBe(block.code);
+    expect(
+        parts.filter(part => part.words).map(part => part.text),
+        `${where}: every word is found in the code, in order`,
+    ).toEqual(words.map(text => text.en));
+    for (const comment of block.code.matchAll(/\/\*(.*?)\*\//gs)) {
+        const text = comment[1]!.trim();
+        if (!CODE_COMMENT.test(text))
+            expect(
+                words.map(word => word.en),
+                `${where}: the comment`,
+            ).toContain(text);
+    }
+    for (const word of words) {
+        expectText(word, `${where} sample`);
+        // A translation must not end the comment it stands in.
+        for (const { code } of LANGUAGES) expect(localize(word, code), `${where} (${code})`).not.toMatch(/\*\/|\n/);
+    }
 }
 
 function checkSelectors(check: Check): string[] {
@@ -53,8 +86,11 @@ function expectLevelShape(level: LevelContent) {
     expectText(level.goal, `${level.id} goal`);
     expect(level.lesson.length, `${level.id} lesson blocks`).toBeGreaterThanOrEqual(2);
     for (const block of level.lesson) {
-        if (block.kind === "code") expect(block.code.trim().length).toBeGreaterThan(0);
-        else expectText(block.text, `${level.id} lesson`);
+        if (block.kind === "code") {
+            expect(block.code.trim().length).toBeGreaterThan(0);
+            expectSample(block, level.id);
+            if (block.caption) expectText(block.caption, `${level.id} caption`);
+        } else expectText(block.text, `${level.id} lesson`);
     }
     expect(level.tasks.length, `${level.id} tasks`).toBeGreaterThanOrEqual(1);
     expect(new Set(level.tasks.map(task => task.id)).size, `${level.id} task ids`).toBe(level.tasks.length);
@@ -108,6 +144,15 @@ async function playLevel(level: LevelContent, engine: "css" | "tailwind") {
 }
 
 describe("course catalogue", () => {
+    it.each(LANGUAGES.map(({ code }) => code))("tells its levels apart by title: %s", language => {
+        for (const course of COURSES) {
+            const titles = course.levels.map(level => localize(level.title, language));
+            expect(new Set(titles).size, course.id).toBe(titles.length);
+        }
+        const battles = BATTLES.map(battle => localize(battle.title, language));
+        expect(new Set(battles).size, "battles").toBe(battles.length);
+    });
+
     it("has unique level ids across every course and battle", () => {
         expect(new Set(ALL_LEVEL_IDS).size).toBe(ALL_LEVEL_IDS.length);
         for (const id of ALL_LEVEL_IDS) expect(id).toMatch(SLUG);
@@ -155,7 +200,9 @@ describe("battles", () => {
             expectText(battle.title, `${battle.id} title`);
             expectText(battle.goal, `${battle.id} goal`);
             expect(battle.brief.length).toBeGreaterThanOrEqual(1);
+            battle.brief.forEach((line, index) => expectText(line, `${battle.id} brief ${index + 1}`));
             expect(battle.hints.length).toBeGreaterThanOrEqual(2);
+            battle.hints.forEach((hint, index) => expectText(hint, `${battle.id} hint ${index + 1}`));
             expect(battle.par).toBeGreaterThan(0);
             expect(battle.wrong?.length ?? 0).toBeGreaterThanOrEqual(1);
         });

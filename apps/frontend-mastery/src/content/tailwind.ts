@@ -829,8 +829,8 @@ export const TAILWIND: readonly LevelContent[] = [
                 de: "Jedes absolute Element braucht ein `relative` Elternteil: die Karte für das Badge, die Media für das Overlay.",
             },
             {
-                en: "Card `relative`, badge `absolute top-3 right-3 z-10`, media `relative`, shade `absolute inset-0`.",
-                de: "Karte `relative`, Badge `absolute top-3 right-3 z-10`, Media `relative`, Overlay `absolute inset-0`.",
+                en: "`.card`: `relative`. `.badge`: `absolute top-3 right-3 z-10`. `.media`: `relative`. `.shade`: `absolute inset-0`.",
+                de: "`.card`: `relative`. `.badge`: `absolute top-3 right-3 z-10`. `.media`: `relative`. `.shade`: `absolute inset-0`.",
             },
         ],
         solution: {
@@ -872,8 +872,8 @@ export const TAILWIND: readonly LevelContent[] = [
             {
                 kind: "tip",
                 text: {
-                    en: "Use `focus-visible:` for focus outlines: it shows for keyboard users but not after a mouse click. In v4, `hover:` only applies on devices that can hover, so phones do not get stuck hover styles.",
-                    de: "Nimm `focus-visible:` für Fokus-Umrandungen: Sie erscheint bei Tastaturbedienung, aber nicht nach einem Mausklick. In v4 greift `hover:` nur auf Geräten, die hovern können, damit Handys keine hängenden Hover-Styles bekommen.",
+                    en: "Use `focus-visible:` for focus outlines: keyboard users see them, but a mouse click on a button does not show one. In v4, `hover:` only applies on devices that can hover, so phones do not get stuck hover styles.",
+                    de: "Nimm `focus-visible:` für Fokus-Umrandungen: Wer die Tastatur benutzt, sieht sie, aber ein Mausklick auf einen Button zeigt keine. In v4 greift `hover:` nur auf Geräten, die hovern können, damit Handys keine hängenden Hover-Styles bekommen.",
                 },
             },
         ],
@@ -1108,7 +1108,7 @@ export const TAILWIND: readonly LevelContent[] = [
         ],
         hints: [
             {
-                en: "Brackets for literal values with `_` for spaces, round brackets for a variable.",
+                en: "Square brackets for literal values with `_` for spaces, round brackets for a variable.",
                 de: "Eckige Klammern für feste Werte mit `_` statt Leerzeichen, runde Klammern für eine Variable.",
             },
             {
@@ -1665,8 +1665,8 @@ export const TAILWIND: readonly LevelContent[] = [
                 de: "Arbeite von oben nach unten: die Kartenhülle, dann die Media, dann der Body und seine Fußzeile.",
             },
             {
-                en: "Card `w-72 overflow-hidden rounded-2xl bg-white shadow-lg`; media `h-40 bg-linear-to-r from-pink-500 to-violet-500`; body `p-5`; footer `flex items-center justify-between`; buy `hover:bg-pink-600`.",
-                de: "Karte `w-72 overflow-hidden rounded-2xl bg-white shadow-lg`; Media `h-40 bg-linear-to-r from-pink-500 to-violet-500`; Body `p-5`; Footer `flex items-center justify-between`; Buy `hover:bg-pink-600`.",
+                en: "`.card`: `w-72 overflow-hidden rounded-2xl bg-white shadow-lg`. `.media`: `h-40 bg-linear-to-r from-pink-500 to-violet-500`. `.body`: `p-5`. `.footer`: `flex items-center justify-between`. `.buy`: `hover:bg-pink-600`.",
+                de: "`.card`: `w-72 overflow-hidden rounded-2xl bg-white shadow-lg`. `.media`: `h-40 bg-linear-to-r from-pink-500 to-violet-500`. `.body`: `p-5`. `.footer`: `flex items-center justify-between`. `.buy`: `hover:bg-pink-600`.",
             },
         ],
         solution: {
@@ -1782,12 +1782,12 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
         ],
         hints: [
             {
-                en: "`w-80 mx-auto` for the shell, `ring-1` plus `shadow-xl` share the box-shadow. `mt-6` and `space-y-3` on the list.",
-                de: "`w-80 mx-auto` für die Hülle, `ring-1` und `shadow-xl` teilen sich den box-shadow. `mt-6` und `space-y-3` an die Liste.",
+                en: "`w-80 mx-auto` for the shell. `ring-1` and `shadow-xl` work together: neither replaces the other. `mt-6` and `space-y-3` on the list.",
+                de: "`w-80 mx-auto` für die Hülle. `ring-1` und `shadow-xl` wirken zusammen: Keins ersetzt das andere. `mt-6` und `space-y-3` an die Liste.",
             },
             {
-                en: "Plan `mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200`; amount `text-5xl font-bold`; per `text-sm text-slate-500`; cta `mt-8 block rounded-xl bg-indigo-600 py-3 text-center text-white hover:bg-indigo-700`.",
-                de: "Plan `mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200`; Amount `text-5xl font-bold`; Per `text-sm text-slate-500`; CTA `mt-8 block rounded-xl bg-indigo-600 py-3 text-center text-white hover:bg-indigo-700`.",
+                en: "`.plan`: `mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200`. `.amount`: `text-5xl font-bold`. `.per`: `text-sm text-slate-500`. `.cta`: `mt-8 block rounded-xl bg-indigo-600 py-3 text-center text-white hover:bg-indigo-700`.",
+                de: "`.plan`: `mx-auto w-80 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200`. `.amount`: `text-5xl font-bold`. `.per`: `text-sm text-slate-500`. `.cta`: `mt-8 block rounded-xl bg-indigo-600 py-3 text-center text-white hover:bg-indigo-700`.",
             },
         ],
         solution: {
@@ -1898,8 +1898,8 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                 de: "Klassen ohne Präfix sind das Handy-Layout; `md:`-Klassen ändern es ab 768px.",
             },
             {
-                en: "Nav `flex h-16 items-center justify-between bg-white px-6`; links `hidden gap-6 md:flex`; menu `md:hidden`; hero `py-12 md:py-24`.",
-                de: "Nav `flex h-16 items-center justify-between bg-white px-6`; Links `hidden gap-6 md:flex`; Menu `md:hidden`; Hero `py-12 md:py-24`.",
+                en: "`.nav`: `flex h-16 items-center justify-between bg-white px-6`. `.links`: `hidden gap-6 md:flex`. `.menu`: `md:hidden`. `.hero`: `py-12 md:py-24`.",
+                de: "`.nav`: `flex h-16 items-center justify-between bg-white px-6`. `.links`: `hidden gap-6 md:flex`. `.menu`: `md:hidden`. `.hero`: `py-12 md:py-24`.",
             },
         ],
         solution: {
@@ -2021,8 +2021,8 @@ export const TAILWIND_CAPSTONES: readonly LevelContent[] = [
                 de: "`mx-auto max-w-md space-y-4 p-6` fürs Formular; `grid gap-4 sm:grid-cols-2` für die Namen; Eingabefelder brauchen `block w-full`.",
             },
             {
-                en: "Inputs: `mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-200`. Submit: `w-full rounded-md bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700`.",
-                de: "Eingaben: `mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-200`. Submit: `w-full rounded-md bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700`.",
+                en: "`.in`: `mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-200`. `.submit`: `w-full rounded-md bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700`.",
+                de: "`.in`: `mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-200`. `.submit`: `w-full rounded-md bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700`.",
             },
         ],
         solution: {

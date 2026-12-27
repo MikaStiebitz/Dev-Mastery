@@ -105,6 +105,12 @@ describe("other correct requests pass", () => {
         expect(result.complete).toBe(true);
     });
 
+    it("takes a PUT without the isbn, which stays, as the lesson and the docs say", () => {
+        const body =
+            '{"title":"A Wizard of Earthsea","author_id":2,"genre":"fantasy","year":1970,"rating":4.2,"copies":2}';
+        expect(play("put-whole", [["PUT", "/books/3", JSON_TYPE, body]]).complete).toBe(true);
+    });
+
     it("follows a redirect that carries a query", () => {
         expect(
             play("follow-redirect", [
@@ -233,6 +239,20 @@ describe("sloppy answers fail", () => {
             ["GET", "/books/1", { "If-None-Match": "*" }],
         ]);
         expect(cached.done[1]).toBe(false);
+    });
+
+    it("wants the 412 for the ETag that worked before, not for a made-up one", () => {
+        const patch = (etag: string): Step => [
+            "PATCH",
+            "/books/2",
+            { ...JSON_TYPE, "If-Match": etag },
+            '{"rating":4.8}',
+        ];
+        let etag = "";
+        const good = (session: Session) => patch((etag = last(session).response.headers.etag!));
+        const made = play("if-match", [patch('"made-up"'), ["GET", "/books/2"], good]);
+        expect(made.done).toEqual([true, true, false]);
+        expect(play("if-match", [["GET", "/books/2"], good, () => patch(etag)]).done).toEqual([true, true, true]);
     });
 
     it("notices a PUT that changes the author or the genre", () => {

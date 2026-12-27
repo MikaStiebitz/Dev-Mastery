@@ -1,3 +1,5 @@
+import { localDecimal } from "@mastery/i18n/numbers";
+
 /**
  * The physics and the math behind every interactive exercise, as pure functions: circuits, PWM,
  * the H-bridge, 2D transforms, arm kinematics, differential drive, the PID loop and the
@@ -26,12 +28,12 @@ export const E12_VALUES: readonly number[] = (() => {
     return values;
 })();
 
-/** 4700 → "4.7 kΩ" ("4,7 kΩ" in German). */
+/** 4700 → "4.7 kΩ" ("4,7 kΩ" where the language writes a decimal comma). */
 export function formatOhms(ohms: number, language = "en"): string {
     const [value, unit] =
         ohms >= 1_000_000 ? [ohms / 1_000_000, "MΩ"] : ohms >= 1000 ? [ohms / 1000, "kΩ"] : [ohms, "Ω"];
     const text = String(Math.round(value * 100) / 100);
-    return `${language === "de" ? text.replace(".", ",") : text} ${unit}`;
+    return `${localDecimal(text, language)} ${unit}`;
 }
 
 export interface DividerResult {

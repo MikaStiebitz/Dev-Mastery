@@ -50,9 +50,11 @@ export function DataPanel({ world, version }: { world: World; version: number })
             </summary>
             <p className="text-gm-ink-dim mt-2 text-xs">{t("data.hint")}</p>
             <TabBar tabs={tabs} value={table} onChange={setTable} label={t("data.title")} className="mt-3" />
-            <div className="bg-gm-void border-gm-line mt-3 max-h-72 overflow-auto rounded-xl border-2">
+            <div dir="ltr" className="bg-gm-void border-gm-line mt-3 max-h-72 overflow-auto rounded-xl border-2">
                 {rows.length === 0 ? (
-                    <p className="text-gm-ink-dim p-3 text-sm">{t("data.empty")}</p>
+                    <p dir="auto" className="text-gm-ink-dim p-3 text-sm">
+                        {t("data.empty")}
+                    </p>
                 ) : (
                     <table className="w-full border-collapse text-start font-[family-name:var(--font-code)] text-xs">
                         <thead>

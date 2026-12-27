@@ -1,11 +1,126 @@
-import { describe, expect, it } from "vitest";
+import { quizBankProblems } from "@mastery/app/quiz";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize, registerCatalog, textId } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { terminalApp } from "~/app.config";
 import { check, countsAsMistake, newSession, noteFor, solve } from "~/engine/grade";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 import { Session } from "~/shell/session";
+import { COMMAND_DOCS, DOC_GROUPS, matchesDoc } from "./commandDocs";
 import { ALL_LEVELS, COURSES } from "./index";
 import { EXAM_TASKS } from "./exams";
+import { TERMINAL_PLACEMENT_QUIZ } from "./placementQuiz";
+import { PLAYGROUND_EXAMPLES } from "./playground";
+import type { Localized } from "./types";
 
 const examTasks = Object.values(EXAM_TASKS).flat();
 const challenges = [...ALL_LEVELS.filter(level => level.kind === "challenge"), ...examTasks];
+
+beforeAll(() => loadCatalogs(catalogs));
+
+describe.each(LANGUAGES.map(entry => entry.code))("the texts in %s", language => {
+    const read = (text: Localized) => localize(text, language);
+    const filled = (texts: (Localized | undefined)[], where: string) => {
+        for (const text of texts) if (text) expect(read(text).trim(), where).not.toBe("");
+    };
+    /** The answers a learner chooses from: none empty, no two alike. */
+    const distinct = (texts: readonly Localized[], where: string) => {
+        filled([...texts], where);
+        expect(new Set(texts.map(text => read(text).trim().toLocaleLowerCase(language))).size, where).toBe(texts.length);
+    };
+
+    it("are all there", () => {
+        for (const level of ALL_LEVELS) {
+            filled([level.title, level.story, level.task, level.concept, level.after, ...level.hints], level.id);
+            filled((level.notes ?? []).map(note => note.say), level.id);
+            if (level.goal?.kind === "script") filled((level.goal.requires ?? []).map(rule => rule.say), level.id);
+        }
+        for (const task of examTasks) filled([task.title, task.task], task.id);
+        for (const course of COURSES) filled([course.title, course.description], course.id);
+        for (const group of DOC_GROUPS) filled([group.title], group.id);
+        for (const doc of COMMAND_DOCS) {
+            filled([doc.summary, ...doc.options.map(([, text]) => text), ...doc.examples.map(([, text]) => text)], doc.name);
+        }
+    });
+
+    it("name levels, courses, groups, achievements and examples apart", () => {
+        for (const course of COURSES) distinct(course.levels.map(level => level.title), course.id);
+        distinct(COURSES.map(course => course.title), "courses");
+        distinct(DOC_GROUPS.map(group => group.title), "cheat sheet");
+        distinct((terminalApp.achievements ?? []).map(achievement => achievement.title), "achievements");
+        distinct(PLAYGROUND_EXAMPLES.map(example => example.label), "playground");
+    });
+
+    it("ask questions whose answers differ", () => {
+        for (const level of ALL_LEVELS) {
+            for (const question of level.quiz ?? []) {
+                filled([question.prompt, question.explain], level.id);
+                distinct(question.choices, `${level.id}: ${question.prompt.en}`);
+            }
+        }
+        for (const question of TERMINAL_PLACEMENT_QUIZ) {
+            filled([question.prompt, question.topic], question.id);
+            distinct(question.options, question.id);
+        }
+        for (const question of terminalApp.placement?.questions ?? []) {
+            filled([question.prompt], question.id);
+            distinct(question.answers.map(answer => answer.label), question.id);
+        }
+    });
+
+    it("show code between backticks that is closed, and emphasis that is closed", () => {
+        for (const level of [...ALL_LEVELS, ...examTasks]) {
+            for (const text of [level.story, level.task, level.concept, level.after, ...level.hints]) {
+                if (!text) continue;
+                const shown = read(text);
+                expect((shown.match(/`/g) ?? []).length % 2, shown).toBe(0);
+                expect((shown.replace(/`[^`]*`/g, "").match(/\*/g) ?? []).length % 2, shown).toBe(0);
+            }
+        }
+    });
+
+    it("do not change what a command prints, so every solution counts", () => {
+        for (const level of challenges) {
+            const goal = level.goal!;
+            const lines = goal.kind === "script" ? ["true"] : goal.kind === "output" ? [goal.solution] : goal.solution;
+            const session = goal.kind === "script" ? solve(level) : newSession(level);
+            const english = goal.kind === "script" ? solve(level) : newSession(level);
+            session.world.language = language;
+            let verdict = check(level, session, session.exec("true"));
+            for (const line of lines) {
+                const result = session.exec(line);
+                const wanted = english.exec(line);
+                expect([result.stdout, result.stderr, result.status], `${level.id}: ${line}`).toEqual([wanted.stdout, wanted.stderr, wanted.status]);
+                verdict = check(level, session, result);
+            }
+            expect(verdict, level.id).toEqual({ ok: true });
+        }
+    });
+});
+
+describe("the placement quiz", () => {
+    it("has no problems in any language", () => {
+        expect(quizBankProblems(TERMINAL_PLACEMENT_QUIZ, undefined, LANGUAGES.map(({ code }) => code))).toEqual([]);
+    });
+});
+
+describe("the cheat sheet search", () => {
+    const found = (query: string, language: string) => COMMAND_DOCS.filter(doc => matchesDoc(doc, query, language)).map(doc => doc.name);
+
+    it("reads the language and English, without case and accents", () => {
+        const sort = COMMAND_DOCS.find(doc => doc.name === "sort")!;
+        registerCatalog("es", { ui: {}, text: { [textId(sort.summary.en, sort.summary.context)]: "ordena líneas" } });
+        registerCatalog("tr", { ui: {}, text: { [textId(sort.summary.en, sort.summary.context)]: "SATIRLARI sıralar" } });
+        expect(found("LINEAS", "es")).toEqual(["sort"]);
+        expect(found("sort lines", "es")).toEqual(["sort"]);
+        expect(found("satırları", "tr")).toEqual(["sort"]);
+        expect(found("satirlari sirala", "tr")).toEqual(["sort"]);
+        expect(found("schneidet Spalten", "de")).toEqual(["cut"]);
+        expect(found("", "fa")).toHaveLength(COMMAND_DOCS.length);
+    });
+});
 
 describe("level content", () => {
     it("has unique slugs and both languages everywhere", () => {
@@ -132,6 +247,9 @@ describe("grading beyond the reference solution", () => {
         ["jobs-stop", ["sleep 500& jobs", "kill %1"]],
         ["env-path", ["PATH=$PATH:$HOME/bin", "mytool"]],
         ["env-path", ["export PATH=$PATH:$HOME/bin && mytool"]],
+        ["echo-redirect", ['echo -n "Hello, Shell!" > hello.txt']],
+        ["append", ['echo -n "4. Relax" >> todo.txt']],
+        ["command-substitution", ['echo "There are $(find . -type f | wc -l) files here"']],
     ])("%s accepts %j", (id, lines) => {
         expect(solves(id, lines)).toBe(true);
     });
@@ -153,6 +271,10 @@ describe("grading beyond the reference solution", () => {
         ["kill-pid", ["kill 2305 2503"]],
         ["ex-p-kill", ["kill 3101 3202"]],
         ["uniq-count", ["uniq -c fruit.txt"]],
+        ["echo-redirect", ['echo "Hello Shell" > hello.txt']],
+        ["append", ['echo "4. Relax" > todo.txt']],
+        ["append", ['echo "4. relax" >> todo.txt']],
+        ["append", ['echo "4. Relax" >> todo.txt; echo "5. Sleep" >> todo.txt']],
     ])("%s rejects %j", (id, lines) => {
         expect(solves(id, lines)).toBe(false);
     });
@@ -160,6 +282,13 @@ describe("grading beyond the reference solution", () => {
     it("a script cannot pass the exam by printing a fixed number", () => {
         expect(scriptVerdict("ex-p-count", "#!/bin/bash\necho 2\n").ok).toBe(false);
         expect(scriptVerdict("ex-p-count", '#!/bin/bash\ngrep "$1" "$2" | wc -l\n').ok).toBe(true);
+    });
+
+    it("a script cannot pass by printing the example of the task", () => {
+        const need = (line: string) => `#!/bin/bash\nif [ $# -eq 0 ]; then echo "usage: need.sh NAME"; exit 1; fi\necho "${line}"\n`;
+        expect(scriptVerdict("script-exit-status", need("ok Ana")).ok).toBe(false);
+        expect(scriptVerdict("script-exit-status", need("ok NAME")).ok).toBe(false);
+        expect(scriptVerdict("script-exit-status", need("ok $1")).ok).toBe(true);
     });
 
     it("a script has to do the work, not only print the result", () => {
@@ -201,6 +330,8 @@ describe("grading beyond the reference solution", () => {
             return noteFor(level(id), session, result)?.say.en;
         };
         expect(noteAfter("append", ['echo "4. Relax" > todo.txt'])).toContain("overwrites");
+        expect(noteAfter("append", ['echo "4. relax" >> todo.txt'])).toContain("must be exactly");
+        expect(noteAfter("append", ['echo -n "4. relax" >> todo.txt'])).toContain("must be exactly");
         expect(noteAfter("chmod-symbolic", ["chmod +x deploy.sh"])).toContain("group or others");
         expect(noteAfter("count-lines", ["wc -l server.log"])).toContain("file name");
         expect(noteAfter("find-delete", ["find work -delete -name '*.tmp'"])).toContain("left to right");

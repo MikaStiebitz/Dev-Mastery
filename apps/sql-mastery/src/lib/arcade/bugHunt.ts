@@ -143,7 +143,10 @@ export const BUG_PUZZLES: readonly BugPuzzle[] = [
         id: "group-by-status",
         query: "SELECT customer_id, SUM(quantity) FROM orders GROUP BY {{status|customer_id}};",
         kind: "logic",
-        task: { en: "Count the items each customer ordered.", de: "Zähle die bestellten Stück je Kunde." },
+        task: {
+            en: "How many items did each customer order in total?",
+            de: "Wie viele Stück hat jeder Kunde insgesamt bestellt?",
+        },
         why: {
             en: "The groups decide what the sum is per. Grouped by status it sums per status and shows a random customer for each.",
             de: "Die Gruppen bestimmen, wofür summiert wird. Nach status gruppiert gibt es eine Summe je Status und dazu einen zufälligen Kunden.",

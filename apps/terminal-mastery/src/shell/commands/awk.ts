@@ -5,9 +5,12 @@
  * that one-liners use.
  */
 
+import { L, textIn, type Localized } from "@mastery/i18n/text";
+
 import { formatPrintf } from "../format";
 import type { NativeCommand } from "../types";
 import { FsError } from "../vfs";
+import { say } from "../words";
 import { lines, optionError, parseOpts, toRegExp } from "./util";
 
 type Expr =
@@ -56,7 +59,11 @@ interface Rule {
     body?: Stmt;
 }
 
-class AwkError extends Error {}
+class AwkError extends Error {
+    constructor(readonly text: string | Localized) {
+        super(textIn(text, "en"));
+    }
+}
 
 const KEYWORDS = new Set(["print", "printf", "if", "while", "for", "else", "do", "in", "return", "exit", "delete", "getline"]);
 
@@ -286,7 +293,7 @@ function parseProgram(src: string): Rule[] {
                 return { t: "call", name: token.v, args };
             }
             case "id":
-                if (token.v === "getline") throw new AwkError("getline is not part of this practice awk");
+                if (token.v === "getline") throw new AwkError(L("getline is not part of this practice awk", "getline kennt dieses Übungs-awk nicht"));
                 // A bare `length` is the length of the whole line.
                 if (token.v === "length" && !isOp("[")) return { t: "call", name: "length", args: [] };
                 if (isOp("[")) {
@@ -333,7 +340,12 @@ function parseProgram(src: string): Rule[] {
                     const kind = token.v as "print" | "printf";
                     const atEnd = () => peek().k === "nl" || isOp(";") || isOp("}") || peek().k === "eof";
                     const destination = (): Dest | undefined => {
-                        if (isOp("|")) throw new AwkError("pipes inside the program are not part of this practice awk. Pipe the whole output instead: awk '...' | sort");
+                        if (isOp("|")) throw new AwkError(
+                            L(
+                                "pipes inside the program are not part of this practice awk. Pipe the whole output instead: awk '...' | sort",
+                                "Pipes im Programm kennt dieses Übungs-awk nicht. Leite stattdessen die ganze Ausgabe weiter: awk '...' | sort",
+                            ),
+                        );
                         if (!isOp(">") && !isOp(">>")) return undefined;
                         const append = peek().v === ">>";
                         pos += 1;
@@ -468,7 +480,7 @@ function parseProgram(src: string): Rule[] {
             skipOnlyNl();
             rule = { kind: token.v === "BEGIN" ? "begin" : "end", body: statement() };
         } else {
-            if (token.k !== "str" && (token.v === "function" || token.v === "func")) throw new AwkError("your own functions are not part of this practice awk");
+            if (token.k !== "str" && (token.v === "function" || token.v === "func")) throw new AwkError(L("your own functions are not part of this practice awk", "eigene Funktionen kennt dieses Übungs-awk nicht"));
             const pattern = isOp("{") ? undefined : expr();
             let until: Expr | undefined;
             if (pattern && isOp(",")) {
@@ -533,7 +545,8 @@ const awk: NativeCommand = ctx => {
     try {
         rules = parseProgram(source);
     } catch (error) {
-        ctx.io.err(`awk: ${error instanceof AwkError || error instanceof Error ? error.message : "syntax error"}\n`);
+        const text = error instanceof AwkError ? say(ctx.shell.world, error.text) : error instanceof Error ? error.message : "syntax error";
+        ctx.io.err(`awk: ${text}\n`);
         return 2;
     }
 
@@ -925,7 +938,7 @@ const awk: NativeCommand = ctx => {
         }
     } catch (error) {
         if (error instanceof AwkError) {
-            ctx.io.err(`awk: ${error.message}\n`);
+            ctx.io.err(`awk: ${say(ctx.shell.world, error.text)}\n`);
             return 2;
         }
         if (error instanceof FsError) {

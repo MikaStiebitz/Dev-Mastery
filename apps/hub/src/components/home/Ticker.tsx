@@ -42,7 +42,7 @@ function Run() {
 
 export function Ticker() {
     return (
-        <div aria-hidden="true" className="border-gm-line bg-gm-deep overflow-hidden border-y-2 py-3.5">
+        <div aria-hidden="true" dir="ltr" className="border-gm-line bg-gm-deep overflow-hidden border-y-2 py-3.5">
             <div className="ticker-track">
                 <Run />
                 <Run />

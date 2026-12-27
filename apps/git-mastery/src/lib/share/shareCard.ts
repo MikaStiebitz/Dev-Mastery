@@ -119,7 +119,7 @@ export { fillTemplate } from "@mastery/ui/share/platforms";
  * Kept separate from the URL because platforms handle the two differently: X and Bluesky take one
  * text field, LinkedIn takes only a URL, the native share sheet takes both.
  */
-export function getShareText(card: ShareCard, t: Translate): string {
+export function getShareText(card: ShareCard, t: Translate, language?: string): string {
     switch (card.kind) {
         case "level":
             return fillTemplate(t(card.stars >= 3 ? "share.text.levelPerfect" : "share.text.level"), {
@@ -129,21 +129,23 @@ export function getShareText(card: ShareCard, t: Translate): string {
                 stars: formatStars(card.stars),
             });
         case "progress":
-            return fillTemplate(t("share.text.progress"), {
-                levels: card.levelsDone,
-                rank: card.rankName,
-                stars: card.stars,
-            });
+            return fillTemplate(
+                t("share.text.progress"),
+                { levels: card.levelsDone, rank: card.rankName, stars: card.stars },
+                language,
+            );
         case "certificate":
-            return fillTemplate(t("share.text.certificate"), {
-                course: card.certificate.title,
-                levels: card.certificate.levelsCertified,
-            });
+            return fillTemplate(
+                t("share.text.certificate"),
+                { course: card.certificate.title, levels: card.certificate.levelsCertified },
+                language,
+            );
         case "minigame":
-            return fillTemplate(t(card.newBest ? "share.text.minigameBest" : "share.text.minigame"), {
-                game: card.gameName,
-                score: card.score,
-            });
+            return fillTemplate(
+                t(card.newBest ? "share.text.minigameBest" : "share.text.minigame"),
+                { game: card.gameName, score: card.score },
+                language,
+            );
     }
 }
 

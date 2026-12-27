@@ -87,6 +87,11 @@ describe("SqlEditor", () => {
         expect(screen.getByRole("region", { name: en["console.label"] })).toBeInTheDocument();
     });
 
+    it("shows its path left to right on every page", async () => {
+        await setup();
+        expect(screen.getByText("shop.db")).toHaveAttribute("dir", "ltr");
+    });
+
     it("offers SELECT for SE, and takes the first suggestion with Tab", async () => {
         const { view, content } = await setup();
         type(view, "SE");

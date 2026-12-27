@@ -1,3 +1,5 @@
+import { latinDigits } from "@mastery/i18n/numbers";
+
 import type { Draft } from "~/content/types";
 import { parseRawRequest, parseUrl, request, toRawRequest, withQuery, type HttpRequest } from "~/sim/http";
 
@@ -18,11 +20,18 @@ export function draftFrom(starter?: Draft): EditorDraft {
     };
 }
 
-/** What goes on the wire: blank header names are dropped, the rest is normalised by `request()`. */
+/** Text in double quotes stays as typed: a title may well hold Persian digits. */
+const digitsOutsideQuotes = (text: string) =>
+    text.replace(/"(?:[^"\\]|\\.)*"|[^"]+/g, part => (part.startsWith('"') ? part : latinDigits(part)));
+
+/**
+ * What goes on the wire: blank header names are dropped, the rest is normalised by `request()`. A
+ * Persian or Hindi keyboard writes ۳ or ३, which no address, header or JSON number knows: they become 0-9.
+ */
 export function requestFrom(draft: EditorDraft): HttpRequest {
     const headers: Record<string, string> = {};
-    for (const [name, value] of draft.headers) if (name.trim()) headers[name.trim()] = value;
-    return request(draft.method, draft.url, headers, draft.body);
+    for (const [name, value] of draft.headers) if (name.trim()) headers[name.trim()] = latinDigits(value);
+    return request(draft.method, latinDigits(draft.url), headers, digitsOutsideQuotes(draft.body));
 }
 
 /** The query of the typed URL as editable pairs. */
@@ -31,7 +40,8 @@ export function queryPairs(draft: EditorDraft): [string, string][] {
 }
 
 export function withPairs(draft: EditorDraft, pairs: readonly (readonly [string, string])[]): EditorDraft {
-    return { ...draft, url: withQuery(draft.url, pairs) };
+    const typed = pairs.map(([name, value]) => [name, latinDigits(value)] as const);
+    return { ...draft, url: withQuery(draft.url, typed) };
 }
 
 export function rawOf(draft: EditorDraft): string {

@@ -11,7 +11,7 @@ export function Brand({ compact = false, className = "" }: { compact?: boolean; 
             href="/"
             className={`group focus-visible:outline-gm-cyan flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 ${className}`}>
             <BrandMark />
-            <span className={`font-display text-gm-ink text-lg ${compact ? "sr-only md:not-sr-only" : ""}`}>
+            <span lang="en" className={`font-display text-gm-ink text-lg ${compact ? "sr-only md:not-sr-only" : ""}`}>
                 Frontend Mastery
             </span>
         </Link>

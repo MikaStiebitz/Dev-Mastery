@@ -1,3 +1,5 @@
+import { L, localize, m, type Localized } from "@mastery/i18n/text";
+
 import type { Relation } from "~/content/types";
 import { unitOf, type Failure } from "~/lib/grade";
 import { TAILWIND_INDEX_CSS } from "~/lib/tailwind/source.generated";
@@ -7,92 +9,165 @@ import { TAILWIND_INDEX_CSS } from "~/lib/tailwind/source.generated";
  * made at another width than the preview's says so first, or a responsive task could not be debugged.
  */
 export function describeFailure(failure: Failure, language: string): string {
-    const text = describe(failure, language);
-    if (failure.at === undefined) return text;
-    return language === "de" ? `Bei ${failure.at}px Breite: ${text}` : `At ${failure.at}px wide: ${text}`;
+    const text = describe(failure);
+    const { at } = failure;
+    return localize(at === undefined ? text : L(m`At ${at}px wide: ${text}`, m`Bei ${at}px Breite: ${text}`), language);
 }
 
-function describe(failure: Failure, language: string): string {
-    const de = language === "de";
+/** One whole sentence per case: no language has to fit its words around a piece of another one. */
+function describe(failure: Failure): Localized {
     /** A selector, with "(no. 2)" when the check looked at a later one of several matches. */
-    const name = (sel: string) => (failure.nth ? `\`${sel}\` (${de ? "Nr." : "no."} ${failure.nth})` : `\`${sel}\``);
+    const name = (sel: string): string | Localized =>
+        failure.nth ? L(m`\`${sel}\` (no. ${failure.nth})`, m`\`${sel}\` (Nr. ${failure.nth})`) : `\`${sel}\``;
     switch (failure.code) {
-        case "missing":
-            return de
-                ? `Das Element ${name(failure.sel)} gibt es in der Vorschau nicht.`
-                : `The preview has no element ${name(failure.sel)}.`;
+        case "missing": {
+            const el = name(failure.sel);
+            return L(m`The preview has no element ${el}.`, m`Das Element ${el} gibt es in der Vorschau nicht.`);
+        }
         case "selector":
-            return de
-                ? `Der Selektor \`${failure.sel}\` ist ungültig.`
-                : `The selector \`${failure.sel}\` is not valid.`;
+            return L(
+                m`The selector \`${failure.sel}\` is not valid.`,
+                m`Der Selektor \`${failure.sel}\` ist ungültig.`,
+            );
         case "count":
-            return de
-                ? `\`${failure.sel}\` kommt ${failure.got}-mal vor, erwartet ${failure.max === null ? `mindestens ${failure.min}` : `${failure.min}–${failure.max}`}.`
-                : `\`${failure.sel}\` appears ${failure.got} time(s), expected ${failure.max === null ? `at least ${failure.min}` : `${failure.min}–${failure.max}`}.`;
+            return describeCount(failure.sel, failure.got, failure.min, failure.max);
         case "style": {
+            const el = name(failure.sel);
             const got = paletteName(visibleShadows(failure.prop, failure.got));
             const want = failure.want.split(" | ").map(paletteName).join(" | ");
-            return de
-                ? `${name(failure.sel)}: \`${failure.prop}\` ist \`${got || "leer"}\`, gewünscht ist \`${want}\`.`
-                : `${name(failure.sel)}: \`${failure.prop}\` is \`${got || "empty"}\`, wanted \`${want}\`.`;
+            return got
+                ? L(
+                      m`${el}: \`${failure.prop}\` is \`${got}\`, wanted \`${want}\`.`,
+                      m`${el}: \`${failure.prop}\` ist \`${got}\`, gewünscht ist \`${want}\`.`,
+                  )
+                : L(
+                      m`${el}: \`${failure.prop}\` is empty, wanted \`${want}\`.`,
+                      m`${el}: \`${failure.prop}\` ist leer, gewünscht ist \`${want}\`.`,
+                  );
         }
         case "unwanted": {
+            const el = name(failure.sel);
             const got = paletteName(visibleShadows(failure.prop, failure.got));
-            return de
-                ? `${name(failure.sel)}: \`${failure.prop}\` ist noch \`${got || "leer"}\`.`
-                : `${name(failure.sel)}: \`${failure.prop}\` is still \`${got || "empty"}\`.`;
+            return got
+                ? L(
+                      m`${el}: \`${failure.prop}\` is still \`${got}\`.`,
+                      m`${el}: \`${failure.prop}\` ist noch \`${got}\`.`,
+                  )
+                : L(m`${el}: \`${failure.prop}\` is still empty.`, m`${el}: \`${failure.prop}\` ist noch leer.`);
         }
         case "num": {
+            const el = name(failure.sel);
             const unit = unitOf(failure.prop);
-            return de
-                ? `${name(failure.sel)}: \`${failure.prop}\` ist ${round(failure.got)}${unit}, gewünscht ${failure.want}${unit}.`
-                : `${name(failure.sel)}: \`${failure.prop}\` is ${round(failure.got)}${unit}, wanted ${failure.want}${unit}.`;
+            const got = `${round(failure.got)}${unit}`;
+            const want = `${failure.want}${unit}`;
+            return L(
+                m`${el}: \`${failure.prop}\` is \`${got}\`, wanted \`${want}\`.`,
+                m`${el}: \`${failure.prop}\` ist \`${got}\`, gewünscht \`${want}\`.`,
+            );
         }
-        case "box": {
-            const part =
-                {
-                    x: de ? "Abstand von links" : "left offset",
-                    y: de ? "Abstand von oben" : "top offset",
-                    w: de ? "Breite" : "width",
-                    h: de ? "Höhe" : "height",
-                }[failure.part] ?? failure.part;
-            return de
-                ? `${name(failure.sel)}: ${part} ist ${failure.got}px, gewünscht ${failure.want}px.`
-                : `${name(failure.sel)}: ${part} is ${failure.got}px, wanted ${failure.want}px.`;
-        }
+        case "box":
+            return describeBox(name(failure.sel), failure.part, `${failure.got}px`, `${failure.want}px`);
         case "rel": {
             // `nth` belongs to the first element; the second is always the first match of its selector.
             const a = name(failure.a);
             const b = `\`${failure.b}\``;
-            if (failure.want !== undefined) {
-                const gapX = failure.rel === "gap-x";
-                return de
-                    ? `${a} und ${b}: Der ${gapX ? "waagerechte" : "senkrechte"} Abstand ist ${failure.got}px, gewünscht ${failure.want}px.`
-                    : `${a} and ${b}: the ${gapX ? "horizontal" : "vertical"} gap is ${failure.got}px, wanted ${failure.want}px.`;
-            }
-            return (de ? RELATION_DE : RELATION_EN)[failure.rel](a, b);
+            if (failure.want === undefined) return RELATION[failure.rel](a, b);
+            const got = `${failure.got}px`;
+            const want = `${failure.want}px`;
+            return failure.rel === "gap-x"
+                ? L(
+                      m`${a} and ${b}: the horizontal gap is \`${got}\`, wanted \`${want}\`.`,
+                      m`${a} und ${b}: Der waagerechte Abstand ist \`${got}\`, gewünscht \`${want}\`.`,
+                  )
+                : L(
+                      m`${a} and ${b}: the vertical gap is \`${got}\`, wanted \`${want}\`.`,
+                      m`${a} und ${b}: Der senkrechte Abstand ist \`${got}\`, gewünscht \`${want}\`.`,
+                  );
         }
-        case "class":
+        case "class": {
+            const el = name(failure.sel);
             return failure.has
-                ? de
-                    ? `${name(failure.sel)} darf die Klasse \`${failure.class}\` nicht haben.`
-                    : `${name(failure.sel)} must not have the class \`${failure.class}\`.`
-                : de
-                  ? `${name(failure.sel)} braucht die Klasse \`${failure.class}\`.`
-                  : `${name(failure.sel)} needs the class \`${failure.class}\`.`;
+                ? L(
+                      m`${el} must not have the class \`${failure.class}\`.`,
+                      m`${el} darf die Klasse \`${failure.class}\` nicht haben.`,
+                  )
+                : L(m`${el} needs the class \`${failure.class}\`.`, m`${el} braucht die Klasse \`${failure.class}\`.`);
+        }
         case "attr":
-            return de
-                ? `${name(failure.sel)}: Das Attribut \`${failure.attr}\` ist ${failure.got === null ? "nicht gesetzt" : `\`${failure.got}\``}, gewünscht ${failure.want === "*" ? "ein Wert" : `\`${failure.want}\``}.`
-                : `${name(failure.sel)}: the attribute \`${failure.attr}\` is ${failure.got === null ? "not set" : `\`${failure.got}\``}, wanted ${failure.want === "*" ? "a value" : `\`${failure.want}\``}.`;
-        case "text":
-            return de
-                ? `${name(failure.sel)} soll den Text „${failure.contains}“ enthalten.`
-                : `${name(failure.sel)} should contain the text “${failure.contains}”.`;
+            return describeAttribute(name(failure.sel), failure.attr, failure.got, failure.want);
+        case "text": {
+            const el = name(failure.sel);
+            return L(
+                m`${el} should contain the text “${failure.contains}”.`,
+                m`${el} soll den Text „${failure.contains}“ enthalten.`,
+            );
+        }
         case "overflow":
-            return de
-                ? `Die Seite scrollt seitwärts: ${failure.got}px Inhalt in ${failure.max}px Breite.`
-                : `The page scrolls sideways: ${failure.got}px of content in ${failure.max}px.`;
+            return L(
+                m`The page scrolls sideways: ${failure.got}px of content in ${failure.max}px.`,
+                m`Die Seite scrollt seitwärts: ${failure.got}px Inhalt in ${failure.max}px Breite.`,
+            );
     }
+}
+
+function describeCount(sel: string, got: number, min: number, max: number | null): Localized {
+    if (max === null)
+        return L(
+            m`\`${sel}\`: found ${got}, expected at least ${min}.`,
+            m`\`${sel}\` kommt ${got}-mal vor, erwartet mindestens ${min}.`,
+        );
+    if (max === min)
+        return L(
+            m`\`${sel}\`: found ${got}, expected exactly ${min}.`,
+            m`\`${sel}\` kommt ${got}-mal vor, erwartet genau ${min}.`,
+        );
+    return L(
+        m`\`${sel}\`: found ${got}, expected ${min} to ${max}.`,
+        m`\`${sel}\` kommt ${got}-mal vor, erwartet ${min} bis ${max}.`,
+    );
+}
+
+function describeBox(el: string | Localized, part: string, got: string, want: string): Localized {
+    switch (part) {
+        case "x":
+            return L(
+                m`${el}: left offset is \`${got}\`, wanted \`${want}\`.`,
+                m`${el}: Abstand von links ist \`${got}\`, gewünscht \`${want}\`.`,
+            );
+        case "y":
+            return L(
+                m`${el}: top offset is \`${got}\`, wanted \`${want}\`.`,
+                m`${el}: Abstand von oben ist \`${got}\`, gewünscht \`${want}\`.`,
+            );
+        case "w":
+            return L(
+                m`${el}: width is \`${got}\`, wanted \`${want}\`.`,
+                m`${el}: Breite ist \`${got}\`, gewünscht \`${want}\`.`,
+            );
+        default:
+            return L(
+                m`${el}: height is \`${got}\`, wanted \`${want}\`.`,
+                m`${el}: Höhe ist \`${got}\`, gewünscht \`${want}\`.`,
+            );
+    }
+}
+
+/** `want` is "*" when any value will do. */
+function describeAttribute(el: string | Localized, attr: string, got: string | null, want: string): Localized {
+    if (want === "*")
+        return L(
+            m`${el}: the attribute \`${attr}\` is not set, it needs a value.`,
+            m`${el}: Das Attribut \`${attr}\` ist nicht gesetzt, es braucht einen Wert.`,
+        );
+    if (got === null)
+        return L(
+            m`${el}: the attribute \`${attr}\` is not set, wanted \`${want}\`.`,
+            m`${el}: Das Attribut \`${attr}\` ist nicht gesetzt, gewünscht \`${want}\`.`,
+        );
+    return L(
+        m`${el}: the attribute \`${attr}\` is \`${got}\`, wanted \`${want}\`.`,
+        m`${el}: Das Attribut \`${attr}\` ist \`${got}\`, gewünscht \`${want}\`.`,
+    );
 }
 
 /**
@@ -141,38 +216,48 @@ function round(value: number): number {
     return Math.round(value * 100) / 100;
 }
 
-type Sentence = (a: string, b: string) => string;
+type Sentence = (a: string | Localized, b: string) => Localized;
 
 /** One sentence per relation: where the first element should be, seen from the second. */
-const RELATION_EN: Record<Relation, Sentence> = {
-    "right-of": (a, b) => `${a} should sit to the right of ${b}, in the same row.`,
-    below: (a, b) => `${a} should sit below ${b}.`,
-    "same-row": (a, b) => `${a} and ${b} should sit in one row, their top edges level.`,
-    "same-column": (a, b) => `${a} and ${b} should sit in one column, their left edges level.`,
-    "same-width": (a, b) => `${a} and ${b} should be equally wide.`,
-    "same-height": (a, b) => `${a} and ${b} should be equally tall.`,
-    inside: (a, b) => `${a} should be completely inside ${b}.`,
-    centered: (a, b) => `${a} should be centred in ${b}, both ways.`,
-    "centered-x": (a, b) => `${a} should be centred horizontally in ${b}.`,
-    "centered-y": (a, b) => `${a} should be centred vertically in ${b}.`,
-    "gap-x": (a, b) => `The horizontal gap between ${a} and ${b} is not right yet.`,
-    "gap-y": (a, b) => `The vertical gap between ${a} and ${b} is not right yet.`,
-    apart: (a, b) => `${a} and ${b} should not overlap.`,
-    overlap: (a, b) => `${a} should overlap ${b}.`,
-};
-const RELATION_DE: Record<Relation, Sentence> = {
-    "right-of": (a, b) => `${a} soll rechts neben ${b} stehen, in derselben Reihe.`,
-    below: (a, b) => `${a} soll unter ${b} stehen.`,
-    "same-row": (a, b) => `${a} und ${b} sollen in einer Reihe stehen, die Oberkanten auf gleicher Höhe.`,
-    "same-column": (a, b) => `${a} und ${b} sollen in einer Spalte stehen, die linken Kanten bündig.`,
-    "same-width": (a, b) => `${a} und ${b} sollen gleich breit sein.`,
-    "same-height": (a, b) => `${a} und ${b} sollen gleich hoch sein.`,
-    inside: (a, b) => `${a} soll ganz innerhalb von ${b} liegen.`,
-    centered: (a, b) => `${a} soll in ${b} zentriert sein, waagerecht und senkrecht.`,
-    "centered-x": (a, b) => `${a} soll in ${b} waagerecht zentriert sein.`,
-    "centered-y": (a, b) => `${a} soll in ${b} senkrecht zentriert sein.`,
-    "gap-x": (a, b) => `Der waagerechte Abstand zwischen ${a} und ${b} stimmt noch nicht.`,
-    "gap-y": (a, b) => `Der senkrechte Abstand zwischen ${a} und ${b} stimmt noch nicht.`,
-    apart: (a, b) => `${a} und ${b} sollen sich nicht überlappen.`,
-    overlap: (a, b) => `${a} soll ${b} überlappen.`,
+const RELATION: Record<Relation, Sentence> = {
+    "right-of": (a, b) =>
+        L(
+            m`${a} should sit to the right of ${b}, in the same row.`,
+            m`${a} soll rechts neben ${b} stehen, in derselben Reihe.`,
+        ),
+    below: (a, b) => L(m`${a} should sit below ${b}.`, m`${a} soll unter ${b} stehen.`),
+    "same-row": (a, b) =>
+        L(
+            m`${a} and ${b} should sit in one row, their top edges level.`,
+            m`${a} und ${b} sollen in einer Reihe stehen, die Oberkanten auf gleicher Höhe.`,
+        ),
+    "same-column": (a, b) =>
+        L(
+            m`${a} and ${b} should sit in one column, their left edges level.`,
+            m`${a} und ${b} sollen in einer Spalte stehen, die linken Kanten bündig.`,
+        ),
+    "same-width": (a, b) => L(m`${a} and ${b} should be equally wide.`, m`${a} und ${b} sollen gleich breit sein.`),
+    "same-height": (a, b) => L(m`${a} and ${b} should be equally tall.`, m`${a} und ${b} sollen gleich hoch sein.`),
+    inside: (a, b) => L(m`${a} should be completely inside ${b}.`, m`${a} soll ganz innerhalb von ${b} liegen.`),
+    centered: (a, b) =>
+        L(
+            m`${a} should be centred in ${b}, both ways.`,
+            m`${a} soll in ${b} zentriert sein, waagerecht und senkrecht.`,
+        ),
+    "centered-x": (a, b) =>
+        L(m`${a} should be centred horizontally in ${b}.`, m`${a} soll in ${b} waagerecht zentriert sein.`),
+    "centered-y": (a, b) =>
+        L(m`${a} should be centred vertically in ${b}.`, m`${a} soll in ${b} senkrecht zentriert sein.`),
+    "gap-x": (a, b) =>
+        L(
+            m`The horizontal gap between ${a} and ${b} is not right yet.`,
+            m`Der waagerechte Abstand zwischen ${a} und ${b} stimmt noch nicht.`,
+        ),
+    "gap-y": (a, b) =>
+        L(
+            m`The vertical gap between ${a} and ${b} is not right yet.`,
+            m`Der senkrechte Abstand zwischen ${a} und ${b} stimmt noch nicht.`,
+        ),
+    apart: (a, b) => L(m`${a} and ${b} should not overlap.`, m`${a} und ${b} sollen sich nicht überlappen.`),
+    overlap: (a, b) => L(m`${a} should overlap ${b}.`, m`${a} soll ${b} überlappen.`),
 };

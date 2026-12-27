@@ -1442,7 +1442,9 @@ export function roundTrip(
         { src: there.seenDestination, dst: there.seenSource, protocol, port: there.seenSourcePort, sourcePort: port, reply: true },
         { ...options, staged: there.created },
     );
-    return { ok: back.ok && back.at === from, there, back, source: src };
+    // The sender only takes the reply when it comes from the address it wrote to: a router that translates
+    // one way but not the other (`ip nat inside` missing) breaks the connection.
+    return { ok: back.ok && back.at === from && back.seenSource === dst, there, back, source: src };
 }
 
 /** True when `from` can ping `dst` (an address or a device id). */

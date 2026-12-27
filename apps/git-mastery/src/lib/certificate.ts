@@ -181,8 +181,10 @@ const SCRIPT = '"GM Certificate Signature", "Snell Roundhand", "Segoe Script", c
  * The certificate's own fonts, served from /public so every device renders the same image instead of
  * whatever serif or script font the system happens to have.
  */
-const FONT_FILES: [family: string, weight: string, file: string][] = [
+const FONT_FILES: [family: string, weight: string, file: string, unicodeRange?: string][] = [
     ["GM Certificate Serif", "400", "instrument-serif-latin-400-normal.woff2"],
+    // ğ, ş, İ: only the large line with the name shows another font's letters
+    ["GM Certificate Serif", "400", "instrument-serif-latin-ext-400-normal.woff2", "U+0100-02BA, U+1E00-1EFF"],
     ["GM Certificate Sans", "400", "inter-latin-400-normal.woff2"],
     ["GM Certificate Sans", "600", "inter-latin-600-normal.woff2"],
     ["GM Certificate Sans", "700", "inter-latin-700-normal.woff2"],
@@ -194,8 +196,8 @@ let fontsReady: Promise<void> | null = null;
 /** Loads the certificate fonts once. A font that fails to load falls back to the next family in the stack. */
 export function loadCertificateFonts(): Promise<void> {
     fontsReady ??= Promise.allSettled(
-        FONT_FILES.map(async ([family, weight, file]) => {
-            const face = new FontFace(family, `url(/fonts/certificate/${file})`, { weight });
+        FONT_FILES.map(async ([family, weight, file, unicodeRange]) => {
+            const face = new FontFace(family, `url(/fonts/certificate/${file})`, { weight, unicodeRange });
             document.fonts.add(await face.load());
         }),
     ).then(() => undefined);

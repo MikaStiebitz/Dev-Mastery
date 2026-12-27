@@ -164,6 +164,25 @@ describe("quizBankProblems", () => {
         expect(problems.some(problem => problem.includes("unknown course"))).toBe(true);
     });
 
+    it("finds options that only read the same in a translation", () => {
+        const [first, ...rest] = demoQuiz;
+        const bank = [
+            {
+                ...first!,
+                options: [
+                    { en: "Straight", de: "Gerade", tr: "İleri" },
+                    { en: "Forward", de: "Vorwärts", tr: "ileri" },
+                ],
+                answer: 0,
+            },
+            ...rest,
+        ];
+        expect(quizBankProblems(bank)).toEqual([]);
+        expect(quizBankProblems(bank, undefined, ["en", "de", "es", "tr"])).toEqual([
+            `quiz question "${first!.id}": two options read the same (tr)`,
+        ]);
+    });
+
     it("makes defineApp throw on a broken bank", () => {
         expect(() =>
             defineApp({
@@ -252,6 +271,14 @@ describe("the quiz in the first-visit dialog", () => {
         fireEvent.keyDown(second, { key: "1", ctrlKey: true });
         expect(screen.getByText("Question 2 of 8", { selector: "span" })).toBeInTheDocument();
         fireEvent.keyDown(second, { key: "1" });
+        expect(screen.getByText("Question 3 of 8", { selector: "span" })).toBeInTheDocument();
+    });
+
+    it("takes the digits of a Persian and a Hindi keyboard for the options", () => {
+        const store = createProgressStore(demoApp);
+        render(<PlacementDialog store={store} language="en" levelHref={id => `/levels/${id}/`} />);
+        fireEvent.click(screen.getByRole("button", { name: /Quick test, one minute/ }));
+        for (const key of ["۱", "२", "۹"]) fireEvent.keyDown(document.activeElement!, { key });
         expect(screen.getByText("Question 3 of 8", { selector: "span" })).toBeInTheDocument();
     });
 

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { GIT_PLACEMENT_QUIZ } from "~/config/placementQuiz";
+import { QUIZ_TRANSLATIONS } from "~/config/placementQuizTexts";
 import { translations } from "~/translations";
 
 /** The one-minute quiz on the first-visit difficulty dialog: it preselects the difficulty it recommends. */
@@ -38,6 +39,16 @@ function answerRight(dialog: HTMLElement) {
 describe("the placement quiz in Git Mastery", () => {
     it("has a valid bank", () => {
         expect(quizBankProblems(GIT_PLACEMENT_QUIZ)).toEqual([]);
+    });
+
+    it("has every text that is not a command in all seven languages", () => {
+        const texts = GIT_PLACEMENT_QUIZ.flatMap(({ topic, prompt, options }) => [topic, prompt, ...options]);
+        const isCommand = /^(git [a-z-]+( .*)?|squash|fixup|drop|edit)$/;
+        const words = texts.filter(({ en, de }) => en !== de || !isCommand.test(en));
+        expect(words.filter(({ en }) => !QUIZ_TRANSLATIONS[en]).map(({ en }) => en)).toEqual([]);
+        // Nothing left over from a text that has changed since
+        const inUse = new Set(texts.map(({ en }) => en));
+        expect(Object.keys(QUIZ_TRANSLATIONS).filter(en => !inUse.has(en))).toEqual([]);
     });
 
     it("recommends pro after a perfect run and starts it on confirm", () => {

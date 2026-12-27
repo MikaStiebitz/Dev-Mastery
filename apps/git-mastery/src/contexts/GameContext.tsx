@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { CommandProcessor } from "~/models/CommandProcessor";
 import { FileSystem } from "~/models/FileSystem";
 import { LevelManager } from "~/models/LevelManager";
@@ -76,7 +77,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         () => new CommandProcessor(fileSystem, gitRepository, progressManager),
     );
     const [levelManager] = useState<LevelManager>(() => new LevelManager());
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
 
     // Initialize sound manager with purchased status
     const hasSoundPack = progressManager.getPurchasedItems().includes("victory-sound");
@@ -595,10 +596,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 season && bonus
                     ? [
                           "🪙 " +
-                              t("season.rewardLine")
-                                  .replace("{event}", t(`season.${season.event.id}.name`))
-                                  .replace("{coins}", String(bonus.coins))
-                                  .replace("{base}", String(bonus.base)),
+                              isolateRuns(
+                                  t("season.rewardLine")
+                                      .replace("{event}", t(`season.${season.event.id}.name`))
+                                      .replace("{coins}", String(bonus.coins))
+                                      .replace("{base}", String(bonus.base)),
+                                  language,
+                              ),
                       ]
                     : [];
             setTerminalOutput(prev => [

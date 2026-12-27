@@ -51,7 +51,7 @@ export const metadata: Metadata = {
         type: "website",
         url: "/",
         locale: "en_US",
-        alternateLocale: ["de_DE"],
+        alternateLocale: ["de_DE", "es_ES", "fa_IR", "hi_IN", "pt_BR", "tr_TR"],
         images: [OG_IMAGE],
     },
     twitter: {

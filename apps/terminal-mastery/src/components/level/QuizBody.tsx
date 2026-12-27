@@ -102,7 +102,7 @@ export function QuizBody({ level, onFinish, done }: { level: Level; onFinish: (m
                                         ? "border-gm-lime-edge bg-gm-lime/15 text-gm-ink"
                                         : isWrong
                                           ? "border-gm-coral-edge bg-gm-coral/15 text-gm-ink"
-                                          : "border-gm-line bg-gm-deep text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink"
+                                          : "border-gm-line bg-gm-deep text-gm-ink-soft [&_code]:bg-gm-void hover:border-gm-grape-hi hover:text-gm-ink"
                                 }`}>
                                 {isRight ? <Check className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" /> : isWrong ? <X className="text-gm-coral h-4 w-4 shrink-0" aria-hidden="true" /> : <span className="h-4 w-4 shrink-0" aria-hidden="true" />}
                                 <span>

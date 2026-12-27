@@ -26,7 +26,6 @@ export const de: Record<TranslationKey, string> = {
 
     "nav.main": "Hauptnavigation",
     "nav.home": "Start",
-    "nav.course": "Kurs",
     "nav.playground": "Spielwiese",
     "nav.language": "Sprache",
     "nav.starOnGithub": "Gib uns einen Stern auf GitHub",
@@ -39,8 +38,7 @@ export const de: Record<TranslationKey, string> = {
     "footer.engine": "SQLite {version} (WebAssembly)",
     "footer.nav": "Fußzeile",
 
-    "home.title": "Lerne SQL",
-    "home.title2": "spielend",
+    "home.title": "Lerne SQL *spielend*",
     "home.subtitle":
         "Kurze Level in einem kleinen Spieleladen. Du schreibst echtes SQL, eine echte Datenbank antwortet, und jede Antwort wird an ihrem Ergebnis geprüft.",
     "home.start": "Jetzt lernen",
@@ -57,7 +55,6 @@ export const de: Record<TranslationKey, string> = {
     "home.levelState.completed": "Geschafft, {stars} von 3 Sternen",
     "home.levelState.open": "Level starten",
     "home.levelState.locked": "Gesperrt",
-    "home.current": "NÄCHSTES",
     "home.features.title": "Was anders ist",
     "home.features.real.title": "Eine echte Datenbank",
     "home.features.real.body":
@@ -77,9 +74,7 @@ export const de: Record<TranslationKey, string> = {
     "home.cta.title": "Deine erste Abfrage dauert zehn Sekunden.",
     "home.cta.button": "Jetzt schreiben",
 
-    "level.level": "Level",
-    "level.notFound": "Dieses Level gibt es nicht.",
-    "level.backHome": "Zurück zum Kurs",
+    "level.number": "Level {number}",
     "level.tab.task": "Aufgabe",
     "level.tab.tables": "Tabellen",
     "level.tabs": "Level-Bereiche",
@@ -182,12 +177,11 @@ export const de: Record<TranslationKey, string> = {
     "tables.legend.removed": "gelöscht",
     "tables.legendLabel": "Änderungen seit Beginn des Levels",
     "tables.more": "{count} weitere Zeilen nicht angezeigt",
-    "tables.columns": "Spalten",
     "tables.primaryKey": "Primärschlüssel",
 
     "playground.title": "Spielwiese",
     "playground.subtitle":
-        "Die ganze Byte-Shop-Datenbank, ohne Aufgabe und ohne Bewertung. Probier alles aus; Zurücksetzen holt die Originaldaten zurück.",
+        "Die ganze Byte-Shop-Datenbank, ohne Aufgabe und ohne Bewertung. Probier alles aus; „Daten zurücksetzen“ holt die Originaldaten zurück.",
     "playground.reset": "Daten zurücksetzen",
     "playground.path": "spielwiese",
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { LevelView } from "~/components/LevelView";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, findLevel } from "~/content";
 
 interface LevelPageProps {
@@ -27,6 +28,12 @@ export async function generateMetadata({ params }: LevelPageProps): Promise<Meta
 
 export default async function LevelPage({ params }: LevelPageProps) {
     const { id } = await params;
-    if (!findLevel(id)) notFound();
-    return <LevelView levelId={id} />;
+    const entry = findLevel(id);
+    if (!entry) notFound();
+    return (
+        <>
+            <PageTitle texts={[entry.level.title, entry.course.title]} />
+            <LevelView levelId={id} />
+        </>
+    );
 }

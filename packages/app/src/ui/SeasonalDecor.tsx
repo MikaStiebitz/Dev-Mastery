@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@mastery/i18n/text";
 import { Flower2, Ghost, PartyPopper, Snowflake } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
@@ -31,10 +32,7 @@ function storage(kind: "local" | "session"): Storage | null {
 }
 
 function label(season: Season, enabled: boolean, language: string): string {
-    const de = language.startsWith("de");
-    const name = season.name[de ? "de" : "en"];
-    if (de) return enabled ? `${name} ausschalten` : `${name} einschalten`;
-    return enabled ? `Turn off ${name}` : `Turn on ${name}`;
+    return localize(enabled ? season.turnOff : season.turnOn, language);
 }
 
 /** The navbar the trim and the toggle hang off (every bar in the repo carries the marker). */

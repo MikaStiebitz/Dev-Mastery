@@ -8,11 +8,19 @@ export type Measure = (text: string) => number;
 
 const ELLIPSIS = "…";
 
+/**
+ * The characters as a reader counts them: an emoji stays whole, and so does a Hindi letter with its
+ * vowel sign, which would be drawn on a dotted circle when it is cut off.
+ */
+function characters(text: string): string[] {
+    if (typeof Intl === "undefined" || !("Segmenter" in Intl)) return Array.from(text);
+    return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), part => part.segment);
+}
+
 /** Cuts a single line down to `maxWidth`, ending it in an ellipsis if anything had to go. */
 export function truncateToWidth(text: string, maxWidth: number, measure: Measure): string {
     if (measure(text) <= maxWidth) return text;
-    // Grapheme-safe enough for card copy: Array.from keeps surrogate pairs (emoji, rare CJK) whole.
-    const chars = Array.from(text);
+    const chars = characters(text);
     let low = 0;
     let high = chars.length;
     while (low < high) {
@@ -48,7 +56,7 @@ export function wrapLines(text: string, maxWidth: number, measure: Measure, maxL
 
         if (!current) {
             // One word that is wider than the whole line: break it where it overflows.
-            const chars = Array.from(word);
+            const chars = characters(word);
             let take = chars.length;
             while (take > 1 && measure(chars.slice(0, take).join("")) > maxWidth) take--;
             lines.push(chars.slice(0, take).join(""));
@@ -105,6 +113,20 @@ export function fitText(
     }
     const measure = measureAt(minSize);
     return { size: minSize, lines: wrapLines(text, maxWidth, measure, maxLines) };
+}
+
+/**
+ * A single line that may shrink a little before it is cut: `size` where it fits, down to three
+ * quarters of it where a longer language needs the room.
+ */
+export function fitLine(
+    text: string,
+    maxWidth: number,
+    size: number,
+    measureAt: (size: number) => Measure,
+): { size: number; text: string } {
+    const fitted = fitText(text, maxWidth, 1, size, Math.ceil(size * 0.75), measureAt);
+    return { size: fitted.size, text: fitted.lines[0] ?? "" };
 }
 
 function normalise(text: string): string {

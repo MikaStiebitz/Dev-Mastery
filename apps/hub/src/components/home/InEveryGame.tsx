@@ -61,7 +61,7 @@ function PlacementPicture() {
 
 function CertificatePicture() {
     return (
-        <div className="certificate">
+        <div dir="ltr" className="certificate">
             <span className="bg-gm-void/70 h-2.5 w-3/5 rounded-full" />
             <span className="bg-gm-void/25 mt-3 h-1.5 w-4/5 rounded-full" />
             <span className="bg-gm-void/25 mt-1.5 h-1.5 w-2/3 rounded-full" />
@@ -86,7 +86,7 @@ function CertificatePicture() {
 
 function AccountPicture() {
     return (
-        <div className="text-gm-ink flex items-center gap-3 max-sm:flex-col max-sm:gap-4">
+        <div dir="ltr" className="text-gm-ink flex items-center gap-3 max-sm:flex-col max-sm:gap-4">
             <Laptop className="h-16 w-16 max-sm:h-12 max-sm:w-12" strokeWidth={1.3} />
             <span className="sync-line">
                 {[0, 1, 2].map(index => (
@@ -100,7 +100,7 @@ function AccountPicture() {
 
 function OfflinePicture() {
     return (
-        <div className="train">
+        <div dir="ltr" className="train">
             <WifiOff className="text-gm-coral absolute end-3 top-0 h-6 w-6" strokeWidth={2.4} />
             <TrainFront className="train-front text-gm-ink h-14 w-14" strokeWidth={1.5} />
             <span className="train-track" />

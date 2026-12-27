@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 
 import { CheatSheetPage } from "~/components/cheatsheet/CheatSheetPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = { title: "Cheat sheet · Python Mastery" };
 
 export default function CheatSheetRoute() {
-    return <CheatSheetPage />;
+    return (
+        <>
+            <PageTitle id="cheatsheet.title" />
+            <CheatSheetPage />
+        </>
+    );
 }

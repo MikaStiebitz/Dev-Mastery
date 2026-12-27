@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 
 import { LabPage } from "~/components/lab/LabPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = { title: "Lab · Network Mastery" };
 
 export default function LabRoute() {
-    return <LabPage />;
+    return (
+        <>
+            <PageTitle id="lab.title" />
+            <LabPage />
+        </>
+    );
 }

@@ -20,6 +20,8 @@ export interface ExamTask {
     /** Which table the table view opens on. */
     focusTable: string;
     task: SqlTask;
+    /** SQL that runs on the hidden variant before this task is graded, for a case the shop's rows do not have. */
+    hiddenExtra?: string;
 }
 
 /** A course's final exam: its rules and its pool of tasks. */

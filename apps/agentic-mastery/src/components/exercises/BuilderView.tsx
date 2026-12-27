@@ -84,7 +84,7 @@ export function BuilderView({
                                                     {option.label ? (
                                                         <RichText text={pick(option.label)} />
                                                     ) : (
-                                                        <code className="font-[family-name:var(--font-code)] text-[0.82rem] [overflow-wrap:anywhere]">
+                                                        <code className="block font-[family-name:var(--font-code)] text-[0.82rem] [overflow-wrap:anywhere]">
                                                             {option.text}
                                                         </code>
                                                     )}
@@ -110,13 +110,15 @@ export function BuilderView({
 
                 <div className="grid gap-3 lg:sticky lg:top-24">
                     <figure className="gm-inset overflow-hidden">
-                        <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between border-b-2 px-3 py-1.5">
-                            <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">
+                        <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 px-3 py-1.5">
+                            <span
+                                dir="ltr"
+                                className="text-gm-ink-dim min-w-0 font-[family-name:var(--font-code)] text-xs [overflow-wrap:anywhere]">
                                 {exercise.format === "skill-md"
                                     ? skillPath(live.text, exercise.filename)
                                     : exercise.filename}
                             </span>
-                            <span className="text-gm-ink-dim text-xs">{t("builder.preview")}</span>
+                            <span className="text-gm-ink-dim shrink-0 text-xs">{t("builder.preview")}</span>
                         </figcaption>
                         <pre className="gm-scroll max-h-[28rem] overflow-auto p-3.5 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed">
                             <code>{live.text}</code>

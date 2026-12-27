@@ -12,9 +12,12 @@ import { cn } from "./cn";
  * Disabled is a flat `gm-deep` surface with dim ink rather than a 50% fade: a faded accent
  * fill drops its own label to ~1.9:1, and "you can't afford this yet" is information the
  * player still has to be able to read.
+ *
+ * A label never spills out: where it is wider than its place (Turkish and Spanish run up to 40 %
+ * longer than English) it wraps and the button grows.
  */
 const buttonVariants = cva(
-    "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border-2 font-semibold whitespace-nowrap transition-[transform,box-shadow,filter,background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] select-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-gm-cyan disabled:pointer-events-none disabled:border-gm-line disabled:bg-gm-deep disabled:text-gm-ink-dim disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:brightness-100 motion-reduce:transition-[background-color,color,border-color] motion-reduce:hover:translate-y-0",
+    "relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 border-2 text-center font-semibold text-balance [&>svg]:shrink-0 transition-[transform,box-shadow,filter,background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] select-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-gm-cyan disabled:pointer-events-none disabled:border-gm-line disabled:bg-gm-deep disabled:text-gm-ink-dim disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:brightness-100 motion-reduce:transition-[background-color,color,border-color] motion-reduce:hover:translate-y-0",
     {
         variants: {
             variant: {
@@ -34,9 +37,9 @@ const buttonVariants = cva(
                 link: "border-transparent bg-transparent text-gm-lime underline-offset-4 hover:underline disabled:bg-transparent",
             },
             size: {
-                default: "h-11 rounded-[0.85rem] px-4 text-sm",
-                sm: "h-9 rounded-[0.7rem] px-3 text-sm",
-                lg: "h-13 rounded-2xl px-6 text-base",
+                default: "min-h-11 rounded-[0.85rem] px-4 py-1.5 text-sm",
+                sm: "min-h-9 rounded-[0.7rem] px-3 py-1 text-sm",
+                lg: "min-h-13 rounded-2xl px-6 py-2 text-base",
                 icon: "h-11 w-11 rounded-[0.85rem]",
             },
         },
@@ -47,6 +50,9 @@ const buttonVariants = cva(
     },
 );
 
+/** A height the caller sets stands: `min-h-0` then takes the place of the least height of the size. */
+const OWN_HEIGHT = /(?:^|\s)h-/;
+
 export interface ButtonProps
     extends React.ButtonHTMLAttributes<HTMLButtonElement>,
         VariantProps<typeof buttonVariants> {
@@ -54,9 +60,10 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-    ({ className, variant, size, asChild = false, ...props }, ref) => {
+    ({ className = "", variant, size, asChild = false, ...props }, ref) => {
         const Comp = asChild ? Slot : "button";
-        return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+        const classes = cn(buttonVariants({ variant, size }), OWN_HEIGHT.test(className) && "min-h-0", className);
+        return <Comp className={classes} ref={ref} {...props} />;
     },
 );
 Button.displayName = "Button";

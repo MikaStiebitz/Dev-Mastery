@@ -7,8 +7,10 @@ import { DatabaseZap, RotateCw, WifiOff } from "lucide-react";
 import { useI18n } from "~/contexts/LanguageContext";
 import {
     createUpdateApplier,
+    keepFilesInUse,
     serviceWorkerUrls,
     settleUpdate,
+    staticFilesInUse,
     watchForUpdates,
     type WorkerLike,
 } from "~/lib/pwa/serviceWorkerClient";
@@ -115,11 +117,6 @@ export function PwaRoot() {
         if (document.readyState === "complete") void register();
         else window.addEventListener("load", () => void register(), { once: true });
 
-        // `ready` resolves once a worker is active, which is after it finished precaching.
-        void container.ready.then(() => {
-            if (!disposed && offlineReadyNoticeDue()) setOfflineReady(true);
-        });
-
         const checkForUpdate = () => {
             const registration = registrationRef.current;
             if (!registration || document.visibilityState !== "visible" || !navigator.onLine) return;
@@ -135,6 +132,20 @@ export function PwaRoot() {
             document.removeEventListener("visibilitychange", checkForUpdate);
         };
     }, []);
+
+    // The worker precaches everything but the language catalogs, so the page names the files it runs on:
+    // once a worker is active (which is after it finished precaching), after an update took over, and
+    // when the language changes, because `language` changes only once its catalog has arrived.
+    useEffect(() => {
+        if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+        return keepFilesInUse(
+            navigator.serviceWorker,
+            () => staticFilesInUse(process.env.NEXT_PUBLIC_BASE_PATH ?? ""),
+            () => {
+                if (offlineReadyNoticeDue()) setOfflineReady(true);
+            },
+        );
+    }, [language]);
 
     const reload = useCallback(() => {
         const registration = registrationRef.current;

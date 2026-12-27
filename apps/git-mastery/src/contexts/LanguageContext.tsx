@@ -1,6 +1,7 @@
 "use client";
 
 import { createI18n, type LanguageContextType as SharedLanguageContextType } from "@mastery/i18n/createI18n";
+import { usePlainCopy } from "@mastery/i18n/usePlainCopy";
 import { useEffect, type ReactNode } from "react";
 import { translations } from "~/translations";
 import { languageSet, type Language } from "~/lib/languages";
@@ -42,6 +43,7 @@ function DocumentLanguage() {
     useEffect(() => {
         document.documentElement.lang = language;
     }, [language]);
+    usePlainCopy(language);
     return null;
 }
 

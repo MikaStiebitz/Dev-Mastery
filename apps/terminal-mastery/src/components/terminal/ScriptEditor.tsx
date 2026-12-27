@@ -1,10 +1,14 @@
 "use client";
 
+import { plainValue } from "@mastery/i18n/typing";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Save, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
+import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
+
+import { shortcutLetter } from "./TerminalView";
 
 /**
  * `nano` in the page: a plain text area in a dialog. Tab inserts four spaces, Ctrl+S (or ⌘S) saves.
@@ -31,7 +35,7 @@ export function ScriptEditor({
     }
 
     function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        if ((event.ctrlKey || event.metaKey) && shortcutLetter(event) === "s") {
             event.preventDefault();
             save();
         } else if (event.key === "Tab" && !event.shiftKey) {
@@ -52,17 +56,18 @@ export function ScriptEditor({
                     aria-describedby={undefined}
                     className="gm-panel fixed start-1/2 top-1/2 z-(--z-modal) flex max-h-[90vh] w-[min(52rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 p-4 rtl:translate-x-1/2">
                     <div className="flex items-center gap-3">
-                        <Dialog.Title className="text-gm-ink min-w-0 flex-1 truncate [font-family:var(--font-code)] text-sm font-semibold">
-                            {t("editor.title", { file: path.replace("/home/user/", "~/") })}
+                        <Dialog.Title className="text-gm-ink min-w-0 flex-1 truncate text-sm font-semibold">
+                            <RichText text={t("editor.title", { file: `\`${path.replace("/home/user/", "~/")}\`` })} />
                         </Dialog.Title>
                         <Dialog.Close className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan cursor-pointer rounded-lg p-1.5 focus-visible:outline-3" aria-label={t("editor.cancel")}>
                             <X className="h-5 w-5" aria-hidden="true" />
                         </Dialog.Close>
                     </div>
                     <textarea
+                        dir="ltr"
                         autoFocus
                         value={text}
-                        onChange={event => setText(event.target.value)}
+                        onChange={event => setText(plainValue(event.target))}
                         onKeyDown={onKeyDown}
                         spellCheck={false}
                         autoCapitalize="off"
@@ -71,7 +76,11 @@ export function ScriptEditor({
                         className="gm-field min-h-[18rem] flex-1 resize-none [font-family:var(--font-code)] text-sm leading-6"
                         style={{ fontVariantLigatures: "none" }}
                     />
-                    {error ? <p className="text-gm-coral text-sm">{error}</p> : null}
+                    {error ? (
+                        <p dir="ltr" className="text-gm-coral text-sm">
+                            {error}
+                        </p>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-3">
                         <p className="text-gm-ink-dim me-auto text-xs">{t("editor.hint")}</p>
                         <button type="button" onClick={onCancel} className="btn-arcade btn-arcade-night btn-arcade-sm">

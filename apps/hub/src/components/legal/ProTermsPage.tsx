@@ -2,7 +2,7 @@
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { LEGAL_UPDATED, LegalShell, Mail, OPERATOR } from "./LegalShell";
+import { LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR } from "./LegalShell";
 
 /**
  * devmastery.org/pro/bedingungen: what a Pro purchase is. Written for Stripe Managed Payments, where
@@ -17,7 +17,7 @@ export function ProTermsPage() {
 
 function TermsDe() {
     return (
-        <LegalShell title="Bedingungen für Dev Mastery Pro" updated={LEGAL_UPDATED.de}>
+        <LegalShell title="Bedingungen für Dev Mastery Pro" updated={LEGAL_UPDATED_DE}>
             <h2>1. Worum es geht</h2>
             <p>
                 Dev Mastery Pro ist ein einmaliger Kauf für dein Dev-Mastery-Konto. Angeboten wird Pro von{" "}
@@ -111,7 +111,7 @@ function TermsEn() {
     return (
         <LegalShell
             title="Dev Mastery Pro terms"
-            updated={LEGAL_UPDATED.en}
+            updated={LEGAL_UPDATED_EN}
             note="A translation of the German terms; the German text is the binding one.">
             <h2>1. What this is about</h2>
             <p>

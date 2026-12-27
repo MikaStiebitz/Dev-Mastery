@@ -22,6 +22,7 @@ export const MARKERS = /** @type {const} */ ({
     PRECACHE_URLS: "/* @inject PRECACHE_URLS */ []",
     BUILD_ID: '/* @inject BUILD_ID */ "development"',
     APP_ID: '/* @inject APP_ID */ "mastery"',
+    CATALOGS: "/* @inject CATALOGS */ {}",
 });
 
 /**
@@ -31,6 +32,8 @@ export const MARKERS = /** @type {const} */ ({
  * @property {string} version cache version for this build
  * @property {string} basePath normalised basePath
  * @property {readonly string[]} precacheUrls
+ * @property {Readonly<Record<string, readonly string[]>>} [catalogs] the language catalogs left out of
+ *     the precache, by language (buildPrecacheManifest)
  * @property {string} [appId] the app's id; part of every cache name
  * @property {string} [appName] shown in the generated file's header
  * @property {string} [buildId] the commit this build came from (src/config/buildId.js); the page
@@ -41,7 +44,7 @@ export const MARKERS = /** @type {const} */ ({
  * @param {AssembleInput} input
  * @returns {string} the worker script
  */
-export function assembleServiceWorker({ template, runtime, version, basePath, precacheUrls, buildId = "development", appId = "mastery", appName = "Mastery app" }) {
+export function assembleServiceWorker({ template, runtime, version, basePath, precacheUrls, catalogs = {}, buildId = "development", appId = "mastery", appName = "Mastery app" }) {
     if (/^\s*import\s/m.test(runtime)) {
         throw new Error("sw-runtime.js must not import anything: it is inlined into the worker as plain text.");
     }
@@ -68,6 +71,7 @@ export function assembleServiceWorker({ template, runtime, version, basePath, pr
     source = replaceOnce(source, MARKERS.PRECACHE_URLS, JSON.stringify(precacheUrls, null, 4));
     source = replaceOnce(source, MARKERS.BUILD_ID, JSON.stringify(buildId));
     source = replaceOnce(source, MARKERS.APP_ID, JSON.stringify(appId));
+    source = replaceOnce(source, MARKERS.CATALOGS, JSON.stringify(catalogs, null, 4));
 
     if (/^\s*(?:import|export)\s/m.test(source)) {
         throw new Error("The assembled worker still contains an import or export statement.");

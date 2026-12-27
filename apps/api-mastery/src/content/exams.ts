@@ -1,4 +1,4 @@
-import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, truth, unchanged, usedRefreshedToken } from "./dsl";
+import { asRecord, bearerOf, errorCode, eventsSeen, followed, got, header, L, listIds, loginAs, m, namesETag, nextLink, objective, patientAfter, responseHeader, rushedAfter, sameList, sameSet, seenIds, truth, unchanged, usedRefreshedToken } from "./dsl";
 import type { Ctx, ExamDef, ExamTask } from "./types";
 import { DEMO_API_KEY } from "~/sim/server";
 import type { Exchange } from "~/sim/session";
@@ -6,7 +6,7 @@ import type { Exchange } from "~/sim/session";
 /**
  * The final exams. Each has five slots with two variants; an attempt draws one task per slot, so a
  * retake is not the same paper. Tasks are solved like the lessons' tasks (and checked on the hidden
- * dataset), but without a lesson, hints or a checklist of the steps: only the goal.
+ * dataset), but without a lesson or hints: only the goal and the checklist of the objectives.
  */
 
 const JSON_TYPE = [["Content-Type", "application/json"]] as const;
@@ -43,7 +43,7 @@ const beginnerPool: ExamTask[] = [
     }),
     slot(1, 20, {
         id: "b1-author-books",
-        title: L("An author's books", "Die Bücher einer Autorin"),
+        title: L("An author's books", "Die Bücher eines Autors"),
         story: L("A reader wants everything by author 5.", "Eine Leserin will alles von Autor 5."),
         goal: L("List exactly the books of author 5.", "Liste genau die Bücher von Autor 5 auf."),
         docs: ["list-books", "authors"],
@@ -67,7 +67,7 @@ const beginnerPool: ExamTask[] = [
         objectives: [
             objective(
                 "sorted",
-                L("The mystery books arrive newest first", "Die Krimis kommen mit den neuesten zuerst"),
+                L("The mystery books arrive newest first", "Die Krimis kommen sortiert an, die neuesten zuerst"),
                 c =>
                     listing(c, /^\/books$/).some(entry =>
                         // With two books an order can be right by luck, so the server has to sort by year.
@@ -114,8 +114,8 @@ const beginnerPool: ExamTask[] = [
     slot(3, 20, {
         id: "b3-create-classic",
         title: L("Catalogue a classic", "Einen Klassiker aufnehmen"),
-        story: L("\"Bleak House\" has arrived.", "\"Bleak House\" ist angekommen."),
-        goal: L("Add \"Bleak House\": classic, 1853, author 4.", "Lege \"Bleak House\" an: classic, 1853, Autor 4."),
+        story: L(m`"${"Bleak House"}" has arrived.`, m`"${"Bleak House"}" ist angekommen.`),
+        goal: L(m`Add "${"Bleak House"}": ${"classic"}, 1853, author 4.`, m`Lege "${"Bleak House"}" an: ${"classic"}, 1853, Autor 4.`),
         docs: ["create-book"],
         starter: { method: "POST", url: "/books" },
         objectives: [
@@ -127,12 +127,12 @@ const beginnerPool: ExamTask[] = [
     slot(3, 20, {
         id: "b3-create-copies",
         title: L("A book with three copies", "Ein Buch mit drei Exemplaren"),
-        story: L("\"Mort\" came in three copies.", "\"Mort\" kam in drei Exemplaren."),
-        goal: L("Add \"Mort\": fantasy, 1987, author 5, 3 copies.", "Lege \"Mort\" an: fantasy, 1987, Autor 5, 3 Exemplare."),
+        story: L(m`"${"Mort"}" came in three copies.`, m`"${"Mort"}" kam in drei Exemplaren.`),
+        goal: L(m`Add "${"Mort"}": ${"fantasy"}, 1987, author 5, 3 copies.`, m`Lege "${"Mort"}" an: ${"fantasy"}, 1987, Autor 5, 3 Exemplare.`),
         docs: ["create-book"],
         starter: { method: "POST", url: "/books" },
         objectives: [
-            objective("data", L("\"Mort\" exists with 3 copies", "\"Mort\" existiert mit 3 Exemplaren"), c => c.world.books.some(book => book.title === "Mort" && book.genre === "fantasy" && book.year === 1987 && book.author_id === 5 && book.copies === 3)),
+            objective("data", L(m`"${"Mort"}" exists with 3 copies`, m`"${"Mort"}" existiert mit 3 Exemplaren`), c => c.world.books.some(book => book.title === "Mort" && book.genre === "fantasy" && book.year === 1987 && book.author_id === 5 && book.copies === 3)),
         ],
         solve: api => void api.send("POST", "/books", { json: { title: "Mort", author_id: 5, genre: "fantasy", year: 1987, copies: 3 } }),
     }),
@@ -140,7 +140,7 @@ const beginnerPool: ExamTask[] = [
         id: "b4-patch-rating",
         title: L("Correct a rating", "Eine Bewertung korrigieren"),
         story: L("Book 8 deserves a better rating.", "Buch 8 verdient eine bessere Bewertung."),
-        goal: L("Set the rating of book 8 to 4.9 and leave everything else as it is.", "Setze die Bewertung von Buch 8 auf 4,9 und lass alles andere, wie es ist."),
+        goal: L("Set the rating of book 8 to `4.9` and leave everything else as it is.", "Setze die Bewertung von Buch 8 auf `4.9` und lass alles andere, wie es ist."),
         docs: ["patch-book"],
         starter: { method: "GET", url: "/books/8" },
         objectives: [
@@ -174,11 +174,11 @@ const beginnerPool: ExamTask[] = [
         id: "b5-repair",
         title: L("Repair a request", "Einen Request reparieren"),
         story: L("This request was copied from a script. It fails.", "Dieser Request stammt aus einem Skript. Er scheitert."),
-        goal: L("Make it work so that \"Emma Woodhouse\" is created.", "Bring ihn zum Laufen, sodass \"Emma Woodhouse\" angelegt wird."),
+        goal: L(m`Make it work so that "${"Emma Woodhouse"}" is created.`, m`Bring ihn zum Laufen, sodass "${"Emma Woodhouse"}" angelegt wird.`),
         docs: ["create-book", "authors"],
         expected: [422, 415, 400],
         starter: { method: "POST", url: "/books", headers: [["Content-Type", "text/plain"]], body: '{ "title": "Emma Woodhouse", "author_id": "4", "genre": "classic", "year": 1815 }' },
-        objectives: [objective("created", L("\"Emma Woodhouse\" was created (201)", "\"Emma Woodhouse\" wurde angelegt (201)"), c => got(c, "POST", "/books", 201).length > 0 && c.world.books.some(book => book.title === "Emma Woodhouse"))],
+        objectives: [objective("created", L(m`"${"Emma Woodhouse"}" was created (201)`, m`"${"Emma Woodhouse"}" wurde angelegt (201)`), c => got(c, "POST", "/books", 201).length > 0 && c.world.books.some(book => book.title === "Emma Woodhouse"))],
         solve: api => {
             api.send("POST", "/books", { headers: { "Content-Type": "text/plain" }, body: '{ "title": "Emma Woodhouse", "author_id": "4", "genre": "classic", "year": 1815 }' });
             api.send("POST", "/books", { json: { title: "Emma Woodhouse", author_id: 4, genre: "classic", year: 1815 } });
@@ -293,7 +293,7 @@ const advancedPool: ExamTask[] = [
         id: "a3-safe-edit",
         title: L("A careful edit", "Eine vorsichtige Änderung"),
         story: L("The server demands If-Match for every change.", "Der Server verlangt für jede Änderung If-Match."),
-        goal: L("Set the rating of book 6 to 3.5 without overwriting anyone's change.", "Setze die Bewertung von Buch 6 auf 3,5, ohne die Änderung eines anderen zu überschreiben."),
+        goal: L("Set the rating of book 6 to `3.5` without overwriting anyone's change.", "Setze die Bewertung von Buch 6 auf `3.5`, ohne die Änderung eines anderen zu überschreiben."),
         docs: ["get-book", "patch-book"],
         hidden: false,
         server: { requireIfMatch: true },
@@ -360,7 +360,7 @@ const advancedPool: ExamTask[] = [
         id: "a5-borrow-once",
         title: L("Borrow exactly once", "Genau einmal ausleihen"),
         story: L("A flaky connection makes the app repeat requests.", "Eine wacklige Verbindung lässt die App Requests wiederholen."),
-        goal: L("As grace@example.com (pages-2), borrow book 8, sending the request twice with one Idempotency-Key. She must have exactly one loan of it.", "Leih als grace@example.com (pages-2) Buch 8 aus und sende den Request zweimal mit einem Idempotency-Key. Sie darf genau eine Ausleihe davon haben."),
+        goal: L("As grace@example.com (pages-2), borrow book 8, sending the request twice with one Idempotency-Key. She must have exactly one loan of it.", "Leih als grace@example.com (pages-2) Buch 8 aus und sende den Request zweimal mit demselben Idempotency-Key. Sie darf genau eine Ausleihe davon haben."),
         docs: ["login", "loans"],
         starter: { method: "POST", url: "/auth/login" },
         expected: [401, 422],
@@ -378,7 +378,7 @@ const advancedPool: ExamTask[] = [
         id: "a5-refresh",
         title: L("A token that expired", "Ein Token, das abgelaufen ist"),
         story: L("Tokens live only 60 seconds here.", "Tokens leben hier nur 60 Sekunden."),
-        goal: L("Get a token (password grant, ada@example.com / pages-1), let it expire, then use the refresh token so that /me works again.", "Hol ein Token (Password-Grant, ada@example.com / pages-1), lass es ablaufen und benutze dann das Refresh-Token, damit /me wieder funktioniert."),
+        goal: L("Get a token with grant_type=password (ada@example.com / pages-1), let it expire, then use the refresh token so that /me works again.", "Hol ein Token mit grant_type=password (ada@example.com / pages-1), lass es ablaufen und benutze dann das Refresh-Token, damit /me wieder funktioniert."),
         docs: ["oauth-token", "me"],
         server: { tokenTtlSec: 60 },
         clock: true,
@@ -419,7 +419,7 @@ const proPool: ExamTask[] = [
     slot(1, 20, {
         id: "p1-cors-no",
         title: L("The uninvited page", "Die ungeladene Seite"),
-        story: L("https://spy.example asks to GET the library.", "https://spy.example will die Bibliothek per GET lesen."),
+        story: L("https://spy.example wants to GET the library with a token in the Authorization header, so the browser asks first.", "https://spy.example will die Bibliothek per GET lesen, mit einem Token im Header Authorization. Darum fragt der Browser vorher."),
         goal: L("Send the preflight from https://spy.example for GET to /books/2 and see that no allow-origin comes back.", "Schick den Preflight von https://spy.example für GET an /books/2 und sieh, dass kein Allow-Origin zurückkommt."),
         docs: ["cors"],
         starter: { method: "OPTIONS", url: "/books/2" },
@@ -476,7 +476,7 @@ const proPool: ExamTask[] = [
         id: "p4-gql-add",
         title: L("Add a book with GraphQL", "Ein Buch mit GraphQL anlegen"),
         story: L("The admin tool talks GraphQL.", "Das Admin-Werkzeug spricht GraphQL."),
-        goal: L("With a mutation, add \"Neverwhere\" (author 5, FANTASY, 1996) and get back its id and title.", "Lege mit einer Mutation \"Neverwhere\" an (Autor 5, FANTASY, 1996) und hol die id und den Titel zurück."),
+        goal: L(m`With a mutation, add "${"Neverwhere"}" (author 5, FANTASY, 1996) and get back its id and title.`, m`Lege mit einer Mutation "${"Neverwhere"}" an (Autor 5, FANTASY, 1996) und hol die id und den Titel zurück.`),
         docs: ["graphql"],
         starter: { method: "POST", url: "/graphql", headers: JSON_TYPE },
         objectives: [objective("added", L("The mutation created the book and returned it", "Die Mutation legte das Buch an und gab es zurück"), c => gql(c).some(entry => asRecord(gqlData(entry)?.addBook)?.title === "Neverwhere") && c.world.books.some(book => book.title === "Neverwhere" && book.genre === "fantasy" && book.year === 1996 && book.author_id === 5))],
@@ -485,7 +485,7 @@ const proPool: ExamTask[] = [
     slot(4, 20, {
         id: "p4-gql-variable",
         title: L("A query with a variable", "Eine Query mit Variable"),
-        story: L("The genre comes from a drop-down, so it must be a variable.", "Das Genre kommt aus einer Auswahl, es muss also eine Variable sein."),
+        story: L("The genre comes from a drop-down, so it must be a variable.", "Das Genre kommt aus einer Auswahlliste, es muss also eine Variable sein."),
         goal: L("List the history titles using a $genre variable that is sent in `variables`.", "Liste die History-Titel mit einer Variable $genre auf, die in `variables` gesendet wird."),
         docs: ["graphql"],
         starter: { method: "POST", url: "/graphql", headers: JSON_TYPE },
@@ -524,7 +524,7 @@ const proPool: ExamTask[] = [
         starter: { method: "POST", url: "/auth/login", headers: JSON_TYPE },
         objectives: [
             objective("returned", L("Ada's loan of book 12 is returned", "Adas Ausleihe von Buch 12 ist zurückgegeben"), c => c.world.loans.some(loan => loan.user_id === 1 && loan.book_id === 12 && loan.status === "returned")),
-            objective("available", L("Book 12 has all its copies available", "Buch 12 hat alle Exemplare verfügbar"), c => c.world.loans.some(loan => loan.user_id === 1 && loan.book_id === 12 && loan.status === "returned") && c.world.books.find(book => book.id === 12)?.available === c.baseline.books.find(book => book.id === 12)?.available),
+            objective("available", L("Book 12 has all its copies available", "Alle Exemplare von Buch 12 sind verfügbar"), c => c.world.loans.some(loan => loan.user_id === 1 && loan.book_id === 12 && loan.status === "returned") && c.world.books.find(book => book.id === 12)?.available === c.baseline.books.find(book => book.id === 12)?.available),
         ],
         solve: api => {
             const auth = loginAs(api, "ada@example.com", "pages-1");
@@ -538,7 +538,7 @@ export const EXAMS: Record<"beginner" | "advanced" | "pro", ExamDef> = {
     beginner: {
         course: "beginner",
         title: L("Final exam: HTTP & REST basics", "Abschlussprüfung: HTTP- & REST-Grundlagen"),
-        intro: L("Five tasks, one from each topic. Read the goal, build the request, send it. No lessons, no step list.", "Fünf Aufgaben, je eine pro Thema. Lies das Ziel, bau den Request, schick ihn ab. Keine Lektionen, keine Schrittliste."),
+        intro: L("Five tasks, one from each topic. Read the goal, build the request, send it. There are no lessons here.", "Fünf Aufgaben, je eine pro Thema. Lies das Ziel, bau den Request, schick ihn ab. Lektionen gibt es hier nicht."),
         minutes: 30,
         passPercent: 70,
         pool: beginnerPool,

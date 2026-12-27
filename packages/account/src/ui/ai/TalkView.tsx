@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Lock, MessageSquareText, Settings2, Square } from "lucide-react";
 
@@ -191,7 +192,7 @@ export function TalkView({
                 <p className="text-gm-ink-dim text-center text-xs font-semibold">
                     {t(PURPOSES.find(({ id }) => id === (session?.kind ?? purpose))!.title)}
                     {session &&
-                        ` · ${t("sessionStep", {
+                        `${separator(language)}${t("sessionStep", {
                             count: Math.min(session.turn + 1, AI_SESSION_TURNS[session.kind]),
                             total: AI_SESSION_TURNS[session.kind],
                         })}`}

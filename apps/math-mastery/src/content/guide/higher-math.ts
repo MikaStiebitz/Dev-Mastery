@@ -1,5 +1,5 @@
 import type { FigureItem, Guide, Pt } from "../types";
-import { arrow, ask, br, circle, dot, ex, fn, L, no, plus, r, rect, seg, txt, yes } from "./kit";
+import { arrow, ask, br, circle, dot, ex, fn, L, m, no, plus, r, rect, seg, txt, yes } from "./kit";
 
 const O: Pt = [0, 0];
 
@@ -36,14 +36,17 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     "Negate: “Every student has passed some exam.”",
                     "Verneine: „Jeder Student hat irgendeine Prüfung bestanden.“",
                 ),
-                L("Formally: $\\forall s\\ \\exists p:\\ B(s, p)$.", "Formal: $\\forall s\\ \\exists p:\\ B(s, p)$."),
+                L(
+                    "$B(s, p)$ stands for “student $s$ has passed exam $p$”. Then the sentence is $\\forall s\\ \\exists p:\\ B(s, p)$.",
+                    "$B(s, p)$ steht für „Student $s$ hat Prüfung $p$ bestanden“. Dann lautet der Satz $\\forall s\\ \\exists p:\\ B(s, p)$.",
+                ),
                 L(
                     "Negating flips every quantifier and negates the statement at the end: $\\exists s\\ \\forall p:\\ \\neg B(s, p)$.",
                     "Verneinen dreht jeden Quantor um und verneint die Aussage am Ende: $\\exists s\\ \\forall p:\\ \\neg B(s, p)$.",
                 ),
                 L(
                     "In words: “There is a student who has failed every exam.”",
-                    "In Worten: „Es gibt einen Studenten, der jede Prüfung nicht bestanden hat.“",
+                    "In Worten: „Es gibt einen Studenten, der keine einzige Prüfung bestanden hat.“",
                 ),
                 L(
                     "Not: “No student has passed an exam.” That claims far too much.",
@@ -120,7 +123,7 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                             tex: `|A \\cup B| = ${inA.length} + ${inB.length} - ${both.length} = ${inA.length + inB.length - both.length}`,
                         },
                         {
-                            label: L("difference", "Differenz"),
+                            label: L("difference", "Differenz", "difference of two sets"),
                             tex: `A \\setminus B = \\{${onlyA.join(";\\ ")}\\}`,
                             tone: "cyan",
                         },
@@ -169,7 +172,7 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     ),
                 ),
                 no(
-                    L("false", "falsch"),
+                    L("false", "falsch", "truth value of a statement"),
                     L(
                         "It is only false when $A$ is true and $B$ is false.",
                         "Sie ist nur falsch, wenn $A$ wahr und $B$ falsch ist.",
@@ -269,8 +272,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                         },
                     ],
                     note: L(
-                        `From $n$ to $n + 1$: a new row with ${n + 1} yellow cells is added. That is the induction step.`,
-                        `Von $n$ zu $n + 1$: Eine neue Zeile mit ${n + 1} gelben Kästchen kommt dazu. Das ist der Induktionsschritt.`,
+                        m`From $n$ to $n + 1$: a new row with ${n + 1} yellow cells is added. That is the induction step.`,
+                        m`Von $n$ zu $n + 1$: Eine neue Zeile mit ${n + 1} gelben Kästchen kommt dazu. Das ist der Induktionsschritt.`,
                     ),
                 };
             },
@@ -673,14 +676,14 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                         dot([x, shown], "cyan"),
                     ],
                     readouts: [
-                        { label: L("degree", "Grad"), tex: String(2 * (m - 1)) },
+                        { label: L("degree", "Grad", "degree of a polynomial"), tex: String(2 * (m - 1)) },
                         {
                             label: L("polynomial at $x$", "Polynom bei $x$"),
                             tex: `T(${r(x)}) = ${r(value, 4)}`,
                             tone: "cyan",
                         },
                         { label: L("exact", "exakt"), tex: `\\cos(${r(x)}) = ${r(Math.cos(x), 4)}` },
-                        { label: L("error", "Fehler"), tex: r(error, 4), tone: "coral" },
+                        { label: L("error", "Fehler", "error of an approximation"), tex: r(error, 4), tone: "coral" },
                     ],
                     note:
                         error < 0.001
@@ -903,7 +906,7 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                     "Inneres Integral über $x$, $y$ als Konstante: $\\left[\\frac{x^2}{2} + 2yx\\right]_0^1$.",
                 ),
                 L(
-                    "$= \\frac{1}{2} + 2y$. This is the area of the slice at height $y$.",
+                    "$= \\frac{1}{2} + 2y$. This is the area of the slice at position $y$.",
                     "$= \\frac{1}{2} + 2y$. Das ist die Fläche der Scheibe an der Stelle $y$.",
                 ),
                 L(
@@ -1063,7 +1066,15 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
         lab: {
             view: [-4, 4, -4, 4],
             sliders: [{ name: "k", label: L("rate $k$", "Rate $k$"), min: -1, max: 1, step: 0.25, value: 0.5 }],
-            points: [{ name: "P", at: [0, 1], snap: 0.5, tone: "gold", label: "Start" }],
+            points: [
+                {
+                    name: "P",
+                    at: [0, 1],
+                    snap: 0.5,
+                    tone: "gold",
+                    label: L("Start", "Start", "where the curve begins"),
+                },
+            ],
             scene: (v, p) => {
                 const k = v.k!;
                 const P = p.P!;
@@ -1104,8 +1115,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                                 )
                               : k > 0
                                 ? L(
-                                      "Growth: the further from 0, the steeper the arrows.",
-                                      "Wachstum: Je weiter weg von 0, desto steiler die Pfeile.",
+                                      "Growth: the further $y$ is from 0, the steeper the lines.",
+                                      "Wachstum: Je weiter $y$ von 0 weg ist, desto steiler die Striche.",
                                   )
                                 : L(
                                       "Decay: every solution creeps towards 0.",
@@ -1349,8 +1360,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
 
     "newton-method": {
         idea: L(
-            "Most equations cannot be solved with a formula. $x^3 - 2x - 2 = 0$? $\\cos x = x$? No way of rearranging helps. But computers solve them in microseconds, by clever guessing. Newton's method starts with a guess, replaces the curve by its **tangent** there (a line is easy to solve), and takes the tangent's zero as the next, better guess. Repeat. Near the solution the number of correct digits roughly doubles with every step.",
-            "Die meisten Gleichungen lassen sich nicht mit einer Formel lösen. $x^3 - 2x - 2 = 0$? $\\cos x = x$? Kein Umstellen hilft. Aber Computer lösen sie in Mikrosekunden, durch geschicktes Raten. Das Newton-Verfahren beginnt mit einem Schätzwert, ersetzt die Kurve dort durch ihre **Tangente** (eine Gerade ist leicht zu lösen) und nimmt die Nullstelle der Tangente als nächsten, besseren Schätzwert. Wiederholen. Nahe der Lösung verdoppelt sich die Zahl der richtigen Stellen ungefähr mit jedem Schritt.",
+            "Most equations have no handy formula for their solution. $x^3 - 2x - 2 = 0$? $\\cos x = x$? Rearranging does not get you there. But computers solve them in microseconds, by clever guessing. Newton's method starts with a guess, replaces the curve by its **tangent** there (a line is easy to solve), and takes the tangent's zero as the next, better guess. Repeat. Near the solution the number of correct digits roughly doubles with every step.",
+            "Für die meisten Gleichungen gibt es keine handliche Lösungsformel. $x^3 - 2x - 2 = 0$? $\\cos x = x$? Mit Umstellen kommst du nicht weiter. Aber Computer lösen sie in Mikrosekunden, durch geschicktes Raten. Das Newton-Verfahren beginnt mit einem Schätzwert, ersetzt die Kurve dort durch ihre **Tangente** (eine Gerade ist leicht zu lösen) und nimmt die Nullstelle der Tangente als nächsten, besseren Schätzwert. Wiederholen. Nahe der Lösung verdoppelt sich die Zahl der richtigen Stellen ungefähr mit jedem Schritt.",
         ),
         examples: [
             ex(
@@ -1441,8 +1452,8 @@ export const HIGHER_MATH_GUIDE: Record<string, Guide> = {
                 };
             },
             caption: L(
-                "From each guess go up to the curve and follow the orange tangent down to the axis: that is the next guess. Add steps one at a time. Then move the start $x_0$ towards 1, where the curve is almost flat, and see what happens.",
-                "Geh von jedem Schätzwert hoch zur Kurve und folg der orangefarbenen Tangente hinunter zur Achse: Das ist der nächste Schätzwert. Nimm Schritt für Schritt dazu. Schieb dann den Start $x_0$ in Richtung 1, wo die Kurve fast flach ist, und sieh, was passiert.",
+                "From each guess go straight up or down to the curve and follow the orange tangent back to the axis: that is the next guess. Add steps one at a time. Then move the start $x_0$ towards 1, where the curve is almost flat, and see what happens.",
+                "Geh von jedem Schätzwert senkrecht nach oben oder unten bis zur Kurve und folg der orangefarbenen Tangente zurück zur Achse: Das ist der nächste Schätzwert. Nimm Schritt für Schritt dazu. Schieb dann den Start $x_0$ in Richtung 1, wo die Kurve fast flach ist, und sieh, was passiert.",
             ),
         },
         mistakes: [

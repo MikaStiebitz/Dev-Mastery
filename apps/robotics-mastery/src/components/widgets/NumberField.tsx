@@ -1,10 +1,11 @@
 "use client";
 
+import { isolate } from "@mastery/i18n/bidi";
 import { useId } from "react";
 
 import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import { evaluate, formatNumber } from "~/lib/calc";
+import { evaluate, formatNumber, plainInput } from "~/lib/calc";
 import { readNumber } from "~/lib/exercises";
 
 /**
@@ -43,7 +44,7 @@ export function NumberField({
             ? t(`calc.error.${result.error}`)
             : t("number.invalidExpr");
     };
-    const plainNumber = /^\s*[-+−]?\d*[.,]?\d*\s*$/.test(value);
+    const plainNumber = /^\s*[-+−–]?\d*[.,]?\d*\s*$/.test(plainInput(value));
     const border =
         state === "right"
             ? "border-gm-lime-edge!"
@@ -62,14 +63,14 @@ export function NumberField({
                     ? calcProblem(value)
                     : t("number.invalid")
               : !plainNumber
-                ? `= ${formatNumber(parsed.value, language, 6)}${unit ? ` ${unit}` : ""}`
+                ? isolate(`= ${formatNumber(parsed.value, language, 6)}${unit ? ` ${unit}` : ""}`, language)
                 : "";
     return (
         <div className="grid gap-1">
             <label htmlFor={id} className={`text-gm-ink ${compact ? "text-sm font-semibold" : "leading-snug"}`}>
                 <RichText text={label} />
             </label>
-            <div className="flex items-center gap-2">
+            <div dir="ltr" className="flex items-center gap-2 rtl:justify-end">
                 <input
                     id={id}
                     value={value}

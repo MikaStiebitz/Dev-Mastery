@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
     BookOpen,
@@ -110,7 +111,7 @@ export function ChatView({
                     <p className="text-gm-ink min-w-0 flex-1 text-xs leading-snug font-semibold">
                         {session.kind === "interview" ? t("interview") : t("teach")}
                         <span className="text-gm-ink-dim font-normal">
-                            {" · "}
+                            {separator(language)}
                             {t("sessionStep", {
                                 count: Math.min(session.turn + 1, AI_SESSION_TURNS[session.kind]),
                                 total: AI_SESSION_TURNS[session.kind],
@@ -146,7 +147,9 @@ export function ChatView({
                                         "gm-scroll max-h-40 overflow-y-auto font-mono text-xs leading-relaxed",
                                     entry.action && entry.action !== "review" && "italic",
                                 )}>
-                                <span className="sr-only" dir="auto">{t("you")}: </span>
+                                <span className="sr-only" dir="auto">
+                                    {t("you")}:{" "}
+                                </span>
                                 {entry.content}
                             </p>
                         </div>
@@ -158,7 +161,9 @@ export function ChatView({
                                     "gm-inset text-gm-ink-soft max-w-[92%] min-w-0 rounded-ss-md px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]",
                                     entry.error && "border-gm-coral-edge text-gm-coral",
                                 )}>
-                                <span className="sr-only" dir="auto">{t("tutor")}: </span>
+                                <span className="sr-only" dir="auto">
+                                    {t("tutor")}:{" "}
+                                </span>
                                 {entry.content ? (
                                     <AiMarkdown text={entry.content} />
                                 ) : (

@@ -1,5 +1,5 @@
 import { exists, inCwd, isDir, names, running, text } from "~/engine/checks";
-import { loc, type Level } from "../types";
+import { loc, same, type Level } from "../types";
 import type { ProcSpec } from "~/shell/shell";
 
 const SERVER_PROCS: readonly ProcSpec[] = [
@@ -94,7 +94,7 @@ export const PRO: readonly Level[] = [
         ),
         concept: loc(
             "`pkill -f TEXT` signals every process that matches TEXT. `killall NAME` matches the program name exactly.",
-            "`pkill -f TEXT` signalisiert jeden Prozess, der auf TEXT passt. `killall NAME` passt genau auf den Programmnamen.",
+            "`pkill -f TEXT` schickt jedem Prozess, der zu TEXT passt, ein Signal. `killall NAME` trifft nur Programme, die genau NAME heißen.",
         ),
         fs: {},
         procs: SERVER_PROCS,
@@ -105,7 +105,7 @@ export const PRO: readonly Level[] = [
             solution: ["pkill -f worker.py"],
         },
         mustUse: ["pkill"],
-        hints: [loc("Match on the command line with `-f`.", "Mit `-f` auf die Kommandozeile passen."), loc("`pkill -f worker.py`", "`pkill -f worker.py`")],
+        hints: [loc("Match on the command line with `-f`.", "Mit `-f` wird die ganze Kommandozeile durchsucht."), loc("`pkill -f worker.py`", "`pkill -f worker.py`")],
     },
     {
         id: "signals-quiz",
@@ -122,7 +122,7 @@ export const PRO: readonly Level[] = [
         quiz: [
             {
                 prompt: loc("Which signal can a program not ignore?", "Welches Signal kann ein Programm nicht ignorieren?"),
-                choices: [loc("SIGTERM (15)", "SIGTERM (15)"), loc("SIGKILL (9)", "SIGKILL (9)"), loc("SIGHUP (1)", "SIGHUP (1)")],
+                choices: [same("SIGTERM (15)"), same("SIGKILL (9)"), same("SIGHUP (1)")],
                 answer: 1,
                 explain: loc("KILL is handled by the kernel itself, so no cleanup is possible. Try TERM first.", "KILL erledigt der Kernel selbst, ein Aufräumen ist nicht möglich. Versuche zuerst TERM."),
             },
@@ -134,7 +134,7 @@ export const PRO: readonly Level[] = [
                     loc("Joins two commands", "Verbindet zwei Befehle"),
                 ],
                 answer: 0,
-                explain: loc("The prompt comes back at once; `jobs` lists what runs behind it.", "Die Eingabezeile ist sofort zurück; `jobs` listet, was dahinter läuft."),
+                explain: loc("The prompt comes back at once; `jobs` lists what runs behind it.", "Die Eingabezeile ist sofort zurück; `jobs` listet auf, was im Hintergrund läuft."),
             },
             {
                 prompt: loc("What does the exit status `0` mean?", "Was bedeutet der Exit-Status `0`?"),
@@ -162,7 +162,7 @@ export const PRO: readonly Level[] = [
         task: loc("Start `sleep 300` as a background job, so the prompt comes back at once.", "Starte `sleep 300` als Hintergrundjob, sodass die Eingabezeile sofort zurückkommt."),
         concept: loc(
             "A trailing `&` starts the command in the background. `jobs` lists your background jobs, `fg %1` brings job 1 to the front.",
-            "Ein `&` am Ende startet den Befehl im Hintergrund. `jobs` listet deine Hintergrundjobs, `fg %1` holt Job 1 nach vorn.",
+            "Ein `&` am Ende startet den Befehl im Hintergrund. `jobs` listet deine Hintergrundjobs auf, `fg %1` holt Job 1 nach vorn.",
         ),
         fs: {},
         goal: { kind: "state", check: s => s.world.jobs.some(job => /sleep 300/.test(job.cmd)), solution: ["sleep 300 &"] },
@@ -179,7 +179,7 @@ export const PRO: readonly Level[] = [
         ),
         concept: loc(
             "A job has a small number in the shell: `%1`, `%2`, … `kill %1` signals job 1 without looking up its PID.",
-            "Ein Job hat in der Shell eine kleine Nummer: `%1`, `%2`, … `kill %1` signalisiert Job 1, ohne die PID nachzuschlagen.",
+            "Ein Job hat in der Shell eine kleine Nummer: `%1`, `%2`, … `kill %1` schickt Job 1 ein Signal, ohne dass du die PID nachschlagen musst.",
         ),
         fs: {},
         goal: {
@@ -203,7 +203,7 @@ export const PRO: readonly Level[] = [
         task: loc("Set `GREETING` to `hello` so that programs you start can see it.", "Setze `GREETING` auf `hello`, sodass von dir gestartete Programme sie sehen können."),
         concept: loc(
             "`NAME=value` sets a variable in the shell only. `export NAME=value` also hands it to every program you start. `echo $NAME` prints it, `env` lists the exported ones.",
-            "`NAME=wert` setzt eine Variable nur in der Shell. `export NAME=wert` gibt sie auch an jedes gestartete Programm weiter. `echo $NAME` gibt sie aus, `env` listet die exportierten.",
+            "`NAME=wert` setzt eine Variable nur in der Shell. `export NAME=wert` gibt sie auch an jedes gestartete Programm weiter. `echo $NAME` gibt sie aus, `env` listet die exportierten auf.",
         ),
         fs: {},
         goal: {
@@ -275,7 +275,8 @@ export const PRO: readonly Level[] = [
             "`$(command)` is replaced by what the command prints. Inside double quotes you can mix it with text: `\"Today is $(date +%F)\"`.",
             "`$(befehl)` wird durch die Ausgabe des Befehls ersetzt. In doppelten Anführungszeichen lässt es sich mit Text mischen: `\"Heute ist $(date +%F)\"`.",
         ),
-        fs: { "a.txt": "", "b.txt": "", "c.txt": "", "d": { dir: true } },
+        // No folder in here: the sentence counts every entry as a file.
+        fs: { "a.txt": "", "b.txt": "", "c.txt": "" },
         goal: {
             kind: "output",
             solution: 'echo "There are $(ls | wc -l) files here"',
@@ -375,8 +376,8 @@ export const PRO: readonly Level[] = [
         title: loc("Loops", "Schleifen"),
         story: loc("Repeating work is what computers are for.", "Wiederholte Arbeit ist das, wofür Computer da sind."),
         task: loc(
-            "Write `list.sh` that prints every `.txt` file of the current folder as `- NAME`, one per line.",
-            "Schreibe `list.sh`, das jede `.txt`-Datei des aktuellen Ordners als `- NAME` ausgibt, eine pro Zeile.",
+            "Write `list.sh` that prints the name of every `.txt` file in the current folder as `- NAME`, one per line.",
+            "Schreibe `list.sh`, das den Namen jeder `.txt`-Datei im aktuellen Ordner als `- NAME` ausgibt, einen pro Zeile.",
         ),
         concept: loc(
             "`for x in LIST; do ...; done` runs the body once per item. The list can be a wildcard: `for f in *.txt`. Use `\"$f\"` in quotes so names with spaces survive.",
@@ -427,8 +428,8 @@ export const PRO: readonly Level[] = [
         title: loc("Functions", "Funktionen"),
         story: loc("Code you use twice deserves a name.", "Code, den du zweimal brauchst, verdient einen Namen."),
         task: loc(
-            "Write `squares.sh` that defines a function `square` and prints `N squared is M` for every argument N.",
-            "Schreibe `squares.sh`, das eine Funktion `square` definiert und für jedes Argument N `N squared is M` ausgibt.",
+            "Write `squares.sh` that defines a function `square` and prints a line `N squared is M` for every argument N, where M is N times N.",
+            "Schreibe `squares.sh`, das eine Funktion `square` definiert und für jedes Argument N eine Zeile `N squared is M` ausgibt. M ist dabei N mal N.",
         ),
         concept: loc(
             "`name() { ...; }` defines a function; inside it, `$1` is the function's own first argument. `$(( ... ))` does integer maths. `for x in \"$@\"` loops over all arguments.",
@@ -467,8 +468,8 @@ export const PRO: readonly Level[] = [
         title: loc("Exit codes and usage", "Exit-Codes und Hilfetext"),
         story: loc("Good scripts tell their caller whether they worked.", "Gute Skripte sagen ihrem Aufrufer, ob es geklappt hat."),
         task: loc(
-            "Write `need.sh`: without arguments print `usage: need.sh NAME` and exit with status 1; with an argument print `ok NAME` and exit with 0.",
-            "Schreibe `need.sh`: Ohne Argumente gib `usage: need.sh NAME` aus und beende mit Status 1; mit Argument gib `ok NAME` aus und beende mit 0.",
+            "Write `need.sh`: without arguments print exactly `usage: need.sh NAME` and exit with status 1; with an argument like `Ana` print `ok Ana` and exit with 0.",
+            "Schreibe `need.sh`: Ohne Argumente gibt es genau `usage: need.sh NAME` aus und endet mit Status 1; mit einem Argument wie `Ana` gibt es `ok Ana` aus und endet mit 0.",
         ),
         concept: loc(
             "`exit N` ends a script with status N (0 = success). `$#` counts the arguments: `if [ $# -eq 0 ]; then ...; fi`. The caller can read the status with `$?`.",
@@ -482,6 +483,7 @@ export const PRO: readonly Level[] = [
             cases: [
                 { stdout: "usage: need.sh NAME", status: 1 },
                 { args: ["Ana"], stdout: "ok Ana", status: 0 },
+                { args: ["Ben"], stdout: "ok Ben", status: 0 },
             ],
             solution: {
                 content: '#!/bin/bash\nif [ $# -eq 0 ]; then\n    echo "usage: need.sh NAME"\n    exit 1\nfi\necho "ok $1"\n',
@@ -529,12 +531,12 @@ export const PRO: readonly Level[] = [
         title: loc("A classic", "Ein Klassiker"),
         story: loc("Every programmer writes this once.", "Jeder Programmierer schreibt das einmal."),
         task: loc(
-            "Write `fizz.sh` that prints the numbers from 1 to the argument N, but `Fizz` for multiples of 3, `Buzz` for multiples of 5 and `FizzBuzz` for both.",
-            "Schreibe `fizz.sh`, das die Zahlen von 1 bis zum Argument N ausgibt, aber `Fizz` bei Vielfachen von 3, `Buzz` bei Vielfachen von 5 und `FizzBuzz` bei beiden.",
+            "Write `fizz.sh` that prints the numbers from 1 to the argument N, one per line, but `Fizz` for multiples of 3, `Buzz` for multiples of 5 and `FizzBuzz` for both.",
+            "Schreibe `fizz.sh`, das die Zahlen von 1 bis zum Argument N ausgibt, eine pro Zeile, aber `Fizz` bei Vielfachen von 3, `Buzz` bei Vielfachen von 5 und `FizzBuzz` bei beiden.",
         ),
         concept: loc(
-            "`$(( a % b ))` is the remainder of a divided by b. `seq 1 $1` prints a number sequence you can loop over. `(( i % 15 == 0 ))` and `[ $((i % 15)) -eq 0 ]` both test. `if ...; elif ...; else ...; fi` checks several cases in turn.",
-            "`$(( a % b ))` ist der Rest von a geteilt durch b. `seq 1 $1` gibt eine Zahlenfolge aus, über die du schleifen kannst. `(( i % 15 == 0 ))` und `[ $((i % 15)) -eq 0 ]` testen beide. `if ...; elif ...; else ...; fi` prüft mehrere Fälle nacheinander.",
+            "`$(( a % b ))` is the remainder of a divided by b. `seq 1 $1` prints a number sequence you can loop over. `(( i % 15 == 0 ))` and `[ $((i % 15)) -eq 0 ]` both test whether `i` is a multiple of 15. `if ...; elif ...; else ...; fi` checks several cases in turn.",
+            "`$(( a % b ))` ist der Rest von a geteilt durch b. `seq 1 $1` gibt eine Zahlenfolge aus, die du mit einer Schleife durchlaufen kannst. `(( i % 15 == 0 ))` und `[ $((i % 15)) -eq 0 ]` prüfen beide, ob `i` ein Vielfaches von 15 ist. `if ...; elif ...; else ...; fi` prüft mehrere Fälle nacheinander.",
         ),
         fs: {},
         goal: {
@@ -605,18 +607,18 @@ export const PRO: readonly Level[] = [
     {
         id: "pro-quiz",
         kind: "quiz",
-        title: loc("Scripting check", "Check: Skripte"),
+        title: loc("Scripting check", "Check: Skripte", "title of a short quiz"),
         story: loc("A last look at the traps scripts have.", "Ein letzter Blick auf die Fallen von Skripten."),
         task: loc("Answer all questions.", "Beantworte alle Fragen."),
         concept: loc(
-            "A script carries on after a failed command unless you tell it not to: `set -e` near the top makes it stop there, `set +e` switches that off again.",
-            "Ein Skript macht nach einem fehlgeschlagenen Befehl weiter, wenn du nichts anderes sagst: `set -e` am Anfang lässt es dort anhalten, `set +e` schaltet das wieder ab.",
+            "A script carries on after a failed command unless you tell it not to: `set -e` near the top makes it stop at the first command that fails, `set +e` switches that off again.",
+            "Ein Skript macht nach einem fehlgeschlagenen Befehl weiter, wenn du nichts anderes sagst: `set -e` am Anfang lässt es beim ersten fehlgeschlagenen Befehl anhalten, `set +e` schaltet das wieder ab.",
         ),
         fs: {},
         hints: [],
         quiz: [
             {
-                prompt: loc("Why quote variables: `\"$file\"` instead of `$file`?", "Warum Variablen quoten: `\"$file\"` statt `$file`?"),
+                prompt: loc("Why quote variables: `\"$file\"` instead of `$file`?", "Warum setzt man Variablen in Anführungszeichen, also `\"$file\"` statt `$file`?"),
                 choices: [
                     loc("Names with spaces would otherwise split into several words", "Namen mit Leerzeichen würden sonst in mehrere Wörter zerfallen"),
                     loc("It makes the script faster", "Das macht das Skript schneller"),
@@ -641,7 +643,7 @@ export const PRO: readonly Level[] = [
                 prompt: loc("Which line makes a script stop at the first failing command?", "Welche Zeile lässt ein Skript beim ersten fehlschlagenden Befehl anhalten?"),
                 choices: [loc("`set -e`", "`set -e`"), loc("`set +e`", "`set +e`"), loc("`exit 0`", "`exit 0`")],
                 answer: 0,
-                explain: loc("`set -e` exits on the first error; it is a common safety net.", "`set -e` beendet beim ersten Fehler; ein verbreitetes Sicherheitsnetz."),
+                explain: loc("`set -e` exits on the first error; it is a common safety net.", "`set -e` beendet das Skript beim ersten Fehler; ein verbreitetes Sicherheitsnetz."),
             },
         ],
     },

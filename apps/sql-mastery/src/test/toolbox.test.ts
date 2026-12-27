@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import { describe, expect, it } from "vitest";
 
 import { ALL_LEVELS, findLevel } from "~/content";
@@ -126,6 +127,19 @@ describe("getToolbox", () => {
     it("uses a level's own list when it has one", () => {
         const level = { ...findLevel("where")!.level, toolbox: ["where", "and", "unknown"] };
         expect(levelKeywords(level)).toEqual(["WHERE", "AND"]);
+    });
+
+    it("reads only the words of a text, whatever else it carries", () => {
+        const { level } = findLevel("where")!;
+        const goal = L("Use `ORDER BY`.", "Nimm `ORDER BY`.", "a remark for `LIMIT`");
+        expect(levelKeywords({ ...level, goal, lesson: same("`DISTINCT`") })).toEqual([
+            "SELECT",
+            "DISTINCT",
+            "FROM",
+            "WHERE",
+            "=",
+            "ORDER BY",
+        ]);
     });
 
     it("has keywords for every level of the course", () => {

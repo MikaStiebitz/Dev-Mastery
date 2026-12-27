@@ -2,6 +2,7 @@
 
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { Check, Copy, Download, ImageIcon, Link2, RotateCcw, Share2 } from "lucide-react";
 import {
     useCallback,
@@ -102,7 +103,7 @@ function ShareContent<Card>({
     const [format, setFormat] = useState<string>(formats[0]!);
     const [images, setImages] = useState<Partial<Record<string, Rendered>>>({});
     const [attempt, setAttempt] = useState(0);
-    const [caption, setCaption] = useState(() => adapter.text(card, t));
+    const [caption, setCaption] = useState(() => withoutMarks(adapter.text(card, t, language)));
     const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
     const [canCopy, setCanCopy] = useState(false);
     const [sharing, setSharing] = useState(false);
@@ -214,19 +215,19 @@ function ShareContent<Card>({
         }
         if (canCopy) {
             void copyImage(blob).then(ok => {
-                if (ok) say(fillTemplate(t("share.status.platformCopied"), { platform: name }));
+                if (ok) say(fillTemplate(t("share.status.platformCopied"), { platform: name }, language));
                 else {
                     downloadBlob(blob, filename);
-                    say(fillTemplate(t("share.status.platformDownload"), { platform: name }));
+                    say(fillTemplate(t("share.status.platformDownload"), { platform: name }, language));
                 }
             });
         } else {
             downloadBlob(blob, filename);
-            say(fillTemplate(t("share.status.platformDownload"), { platform: name }));
+            say(fillTemplate(t("share.status.platformDownload"), { platform: name }, language));
         }
     };
 
-    const previewText = adapter.text(card, t);
+    const previewText = adapter.text(card, t, language);
 
     return (
         <>
@@ -247,7 +248,7 @@ function ShareContent<Card>({
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                                 src={current.url}
-                                alt={fillTemplate(t("share.preview.alt"), { text: previewText })}
+                                alt={fillTemplate(t("share.preview.alt"), { text: previewText }, language)}
                                 className="border-gm-line block h-auto max-h-full w-auto max-w-full rounded-[0.6rem] border-2 object-contain"
                                 draggable={false}
                             />
@@ -297,12 +298,12 @@ function ShareContent<Card>({
                                             ? "bg-gm-grape text-gm-ink"
                                             : "text-gm-ink-soft hover:bg-gm-deep hover:text-gm-ink active:bg-gm-deep",
                                     )}>
-                                    <span className="w-full truncate text-sm font-semibold">
+                                    <span className="w-full text-sm leading-tight font-semibold break-words hyphens-auto">
                                         {t(`share.format.${option}`)}
                                     </span>
                                     <span
                                         className={cn(
-                                            "w-full truncate text-[11px]",
+                                            "w-full text-[11px] leading-tight break-words",
                                             active ? "text-gm-ink-soft" : "text-gm-ink-dim",
                                         )}>
                                         {t(`share.format.hint.${option}`)}
@@ -331,13 +332,13 @@ function ShareContent<Card>({
                                 {canShare && (
                                     <Button variant="outline" onClick={handleDownload} disabled={!blob}>
                                         <Download className="h-4 w-4" aria-hidden="true" />
-                                        <span className="truncate">{t("share.action.download")}</span>
+                                        <span className="min-w-0 break-words">{t("share.action.download")}</span>
                                     </Button>
                                 )}
                                 {canCopy && (
                                     <Button variant="outline" onClick={() => void handleCopyImage()} disabled={!blob}>
                                         <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                                        <span className="truncate">{t("share.action.copyImage")}</span>
+                                        <span className="min-w-0 break-words">{t("share.action.copyImage")}</span>
                                     </Button>
                                 )}
                             </div>
@@ -359,11 +360,11 @@ function ShareContent<Card>({
                         <div className="grid grid-cols-2 gap-2">
                             <Button variant="ghost" size="sm" onClick={() => void handleCopyText()}>
                                 <Copy className="h-4 w-4" aria-hidden="true" />
-                                <span className="truncate">{t("share.action.copyText")}</span>
+                                <span className="min-w-0 break-words">{t("share.action.copyText")}</span>
                             </Button>
                             <Button variant="ghost" size="sm" onClick={() => void handleCopyLink()}>
                                 <Link2 className="h-4 w-4" aria-hidden="true" />
-                                <span className="truncate">{t("share.action.copyLink")}</span>
+                                <span className="min-w-0 break-words">{t("share.action.copyLink")}</span>
                             </Button>
                         </div>
                     </div>
@@ -382,7 +383,11 @@ function ShareContent<Card>({
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={event => handlePlatform(event, platform)}
-                                            aria-label={fillTemplate(t("share.action.platform"), { platform: name })}
+                                            aria-label={fillTemplate(
+                                                t("share.action.platform"),
+                                                { platform: name },
+                                                language,
+                                            )}
                                             title={name}
                                             className="border-gm-line bg-gm-night text-gm-ink-soft hover:border-gm-grape-hi hover:text-gm-ink focus-visible:outline-gm-cyan flex aspect-square min-h-11 w-full items-center justify-center rounded-[0.85rem] border-2 shadow-[0_4px_0_var(--color-gm-line)] transition-[transform,box-shadow,color,border-color] duration-150 ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:shadow-[0_6px_0_var(--color-gm-line)] focus-visible:outline-3 focus-visible:outline-offset-4 active:translate-y-[3px] active:shadow-[0_1px_0_var(--color-gm-line)] motion-reduce:transition-colors motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-[0_4px_0_var(--color-gm-line)]">
                                             <PlatformIcon platform={platform} className="h-5 w-5" />

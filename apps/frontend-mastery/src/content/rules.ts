@@ -52,8 +52,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
                 id: "visible-focus",
                 title: { en: "Keep a visible focus ring", de: "Fokus-Ring sichtbar lassen" },
                 body: {
-                    en: "Never write `outline: none` without a replacement. Style `:focus-visible` with a clear ring (at least 2px, 3:1 against its surroundings) and an `outline-offset`, so keyboard users always see where they are. `:focus-visible` shows the ring for the keyboard but not for mouse clicks, so nobody has a reason to remove it.",
-                    de: "Schreib nie `outline: none` ohne Ersatz. Gestalte `:focus-visible` mit einem klaren Ring (mindestens 2px, 3:1 zur Umgebung) und `outline-offset`, damit Tastaturnutzer immer sehen, wo sie sind. `:focus-visible` zeigt den Ring für die Tastatur, aber nicht bei Mausklicks, also gibt es keinen Grund, ihn zu entfernen.",
+                    en: "Never write `outline: none` without a replacement. Style `:focus-visible` with a clear ring (at least 2px, 3:1 against its surroundings) and an `outline-offset`, so keyboard users always see where they are. On buttons and links, `:focus-visible` shows the ring for the keyboard but not for mouse clicks, so nobody has a reason to remove it.",
+                    de: "Schreib nie `outline: none` ohne Ersatz. Gestalte `:focus-visible` mit einem klaren Ring (mindestens 2px, 3:1 zur Umgebung) und `outline-offset`, damit Tastaturnutzer immer sehen, wo sie sind. Bei Buttons und Links zeigt `:focus-visible` den Ring für die Tastatur, aber nicht bei Mausklicks, also gibt es keinen Grund, ihn zu entfernen.",
                 },
                 demo: {
                     bad: {
@@ -385,8 +385,8 @@ input { box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit; b
                     de: "16px und line-height 1,4 bis 1,6 für Fließtext",
                 },
                 body: {
-                    en: "Body text should be at least 16px with a unitless `line-height` of 1.4 to 1.6, which is also what WCAG's text spacing criterion expects to survive. Tighter line height (1.1 to 1.25) is for large headings only. Unitless values scale with the font size, so they do not break when a child changes size.",
-                    de: "Fließtext sollte mindestens 16px haben, mit einem einheitenlosen `line-height` von 1,4 bis 1,6, was auch das WCAG-Kriterium für Textabstände erwartet. Engerer Zeilenabstand (1,1 bis 1,25) ist nur für große Überschriften gedacht. Einheitenlose Werte skalieren mit der Schriftgröße und brechen nicht, wenn ein Kind die Größe ändert.",
+                    en: "Body text should be at least 16px with a unitless `line-height` of 1.4 to 1.6. WCAG also asks that nothing breaks when a reader sets the line height to 1.5. Tighter line height (1.1 to 1.25) is for large headings only. Unitless values scale with the font size, so they do not break when a child changes size.",
+                    de: "Fließtext sollte mindestens 16px haben, mit einem einheitenlosen `line-height` von 1,4 bis 1,6. Laut WCAG darf außerdem nichts kaputtgehen, wenn jemand die Zeilenhöhe auf 1,5 stellt. Engerer Zeilenabstand (1,1 bis 1,25) ist nur für große Überschriften gedacht. Einheitenlose Werte skalieren mit der Schriftgröße und brechen nicht, wenn ein Kind die Größe ändert.",
                 },
                 demo: {
                     bad: {
@@ -414,7 +414,7 @@ p { margin: 0; font-size: 1rem; line-height: 1.5; color: #1f2937; }`,
                 id: "rem-for-type",
                 title: { en: "Size type in rem, not px", de: "Schrift in rem statt px angeben" },
                 body: {
-                    en: "`rem` follows the size the user chose in the browser, `px` ignores it. Use `rem` for `font-size` and often for spacing, and keep `px` for hairlines such as borders. Never set `html { font-size: 62.5% }` tricks that confuse the maths, as the browser default of 16px is a fine base.",
+                    en: "`rem` follows the size the user chose in the browser, `px` ignores it. Use `rem` for `font-size` and often for spacing, and keep `px` for hairlines such as borders. Avoid tricks like `html { font-size: 62.5% }` that confuse the maths, as the browser default of 16px is a fine base.",
                     de: "`rem` folgt der Größe, die der Nutzer im Browser eingestellt hat, `px` ignoriert sie. Nimm `rem` für `font-size` und oft auch für Abstände, und `px` nur für Haarlinien wie Rahmen. Verzichte auf Tricks wie `html { font-size: 62.5% }`, die die Rechnung verwirren, denn die Browser-Vorgabe von 16px ist eine gute Basis.",
                 },
             },
@@ -664,7 +664,7 @@ input { box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; 
         id: "motion",
         title: { en: "Motion", de: "Bewegung" },
         intro: {
-            en: "Motion should explain a change or give feedback, never decorate. Keep it short, cheap for the browser and optional for people who get sick from it.",
+            en: "Motion should explain a change or give feedback, not just decorate. Keep it short, cheap for the browser and optional for people who get sick from it.",
             de: "Bewegung soll eine Änderung erklären oder Feedback geben, nie nur dekorieren. Halte sie kurz, günstig für den Browser und optional für Menschen, denen davon schlecht wird.",
         },
         rules: [

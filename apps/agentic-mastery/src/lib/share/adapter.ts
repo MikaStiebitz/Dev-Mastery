@@ -7,7 +7,7 @@ import { AGENTIC_POSTER_THEME } from "./theme";
 /** What the shared share dialog needs to know about Agentic Mastery's two cards. */
 export const agenticShareAdapter: ShareAdapter<AgenticShareCard> = {
     formats: () => [...SOCIAL_FORMATS],
-    text: (card, t) => shareText(card, t),
+    text: (card, t, language) => shareText(card, t, language),
     url: () => shareUrl(),
     filename: (card, format) => `agenticmastery-${filenameSubject(card)}-${format}.png`,
     render: (card, format, context) =>

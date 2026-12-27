@@ -1914,8 +1914,9 @@ export function traceHops(trip: RoundTrip): TraceHop[] {
     const there = trip.there;
     const stations = there.hops.slice(1);
     // The way there works but the answer gets lost: no device the reply passed before it died can reach the sender.
+    // An answer that arrives from another address (NAT) counts for nothing, but the routers in between did answer.
     const silent = new Set<string>();
-    if (there.ok && !trip.ok) for (const hop of trip.back?.hops ?? []) silent.add(hop.device);
+    if (there.ok && !trip.ok) for (const hop of trip.back?.ok ? trip.back.hops.slice(0, 1) : (trip.back?.hops ?? [])) silent.add(hop.device);
     const hops: TraceHop[] = [];
     stations.forEach((station, index) => {
         const n = index + 1;

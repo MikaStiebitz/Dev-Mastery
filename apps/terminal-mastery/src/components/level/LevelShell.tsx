@@ -15,6 +15,7 @@ import type { Level } from "~/content";
 import { afterLevel } from "~/lib/levelPaths";
 import { progressStore, useHydrated } from "~/lib/progress";
 import { isLevelUnlocked } from "@mastery/app/progress";
+import { separator } from "@mastery/i18n/languages";
 import { useProgress } from "~/lib/progress";
 
 export interface Completion {
@@ -45,7 +46,7 @@ export function useCompletion(level: Level) {
 
 /** The frame of a level page: header, lock check, and the success banner. */
 export function LevelShell({ level, completion, children }: { level: Level; completion: Completion | null; children: ReactNode }) {
-    const { t, pick } = useI18n();
+    const { t, language, pick } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const entry = terminalApp.findLevel(level.id);
@@ -77,7 +78,7 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
     return (
         <PageLayout>
             <div className="container mx-auto px-4 py-6">
-                <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 pe-8 sm:pe-0">
                     <Link
                         href="/#courses"
                         className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2">
@@ -86,7 +87,9 @@ export function LevelShell({ level, completion, children }: { level: Level; comp
                     </Link>
                     {entry ? (
                         <span className="text-gm-ink-dim text-sm">
-                            {pick(entry.course.title)} · {t("level.number", { n: entry.index + 1, total })}
+                            {pick(entry.course.title)}
+                            {separator(language)}
+                            {t("level.number", { n: entry.index + 1, total })}
                         </span>
                     ) : null}
                 </header>

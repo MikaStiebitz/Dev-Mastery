@@ -174,7 +174,7 @@ describe("Keys chapter", () => {
 describe("CardinalityQuiz", () => {
     it("answers each pick at once and counts the score", () => {
         wrap(<CardinalityQuiz />);
-        const pair = (name: string) => screen.getByRole("group", { name: `Cardinality of ${name}` }).closest("li")!;
+        const pair = (name: string) => screen.getByRole("group", { name: `Cardinality: ${name}` }).closest("li")!;
 
         fireEvent.click(within(pair("customers and orders")).getByRole("radio", { name: "n:m" }));
         expect(within(pair("customers and orders")).getByText(en["learn.quiz.wrong"])).toBeInTheDocument();

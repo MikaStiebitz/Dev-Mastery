@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { RulesPage } from "~/components/pages/RulesPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Frontend rules · Frontend Mastery",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function Route() {
-    return <RulesPage />;
+    return (
+        <>
+            <PageTitle id="rules.title" />
+            <RulesPage />
+        </>
+    );
 }

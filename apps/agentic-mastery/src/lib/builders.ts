@@ -1,4 +1,6 @@
-import type { BuilderExercise, Localized } from "~/content/types";
+import { L, m, type Localized } from "@mastery/i18n/text";
+
+import type { BuilderExercise } from "~/content/types";
 
 /**
  * The builder exercises assemble a real file from the learner's choices and check it with a real
@@ -33,7 +35,7 @@ export function allPicked(exercise: Pick<BuilderExercise, "slots">, picks: Picks
     return exercise.slots.every(slot => slot.options.some(option => option.id === picks[slot.id]));
 }
 
-const issue = (id: string, en: string, de: string): Issue => ({ id, message: { en, de } });
+const issue = (id: string, message: Localized): Issue => ({ id, message });
 
 /* ── MCP server config ── */
 
@@ -91,27 +93,35 @@ export function jsonProblem(text: string): Issue {
         } else if (char === "/" && (text[index + 1] === "/" || text[index + 1] === "*")) {
             return issue(
                 "json-syntax",
-                `Line ${line} has a comment. JSON has no comments: remove it.`,
-                `Zeile ${line} enthält einen Kommentar. JSON kennt keine Kommentare: Entferne ihn.`,
+                L(
+                    m`Line ${line} has a comment. JSON has no comments: remove it.`,
+                    m`Zeile ${line} enthält einen Kommentar. JSON kennt keine Kommentare: Entferne ihn.`,
+                ),
             );
         } else if (char === "," && /^\s*[}\]]/.test(text.slice(index + 1))) {
             return issue(
                 "json-syntax",
-                `Line ${line} ends a list or object with a comma. JSON allows no comma after the last entry.`,
-                `Zeile ${line} beendet eine Liste oder ein Objekt mit einem Komma. JSON erlaubt kein Komma nach dem letzten Eintrag.`,
+                L(
+                    m`Line ${line} ends a list or object with a comma. JSON allows no comma after the last entry.`,
+                    m`Zeile ${line} beendet eine Liste oder ein Objekt mit einem Komma. JSON erlaubt kein Komma nach dem letzten Eintrag.`,
+                ),
             );
         } else if (char === "'") {
             return issue(
                 "json-syntax",
-                `Line ${line} uses single quotes. JSON strings and keys need double quotes.`,
-                `Zeile ${line} nutzt einfache Anführungszeichen. Strings und Schlüssel brauchen in JSON doppelte.`,
+                L(
+                    m`Line ${line} uses single quotes. JSON strings and keys need double quotes.`,
+                    m`Zeile ${line} nutzt einfache Anführungszeichen. Strings und Schlüssel brauchen in JSON doppelte.`,
+                ),
             );
         }
     }
     return issue(
         "json-syntax",
-        "This is not valid JSON (check commas, quotes and brackets).",
-        "Das ist kein gültiges JSON (prüfe Kommas, Anführungszeichen und Klammern).",
+        L(
+            "This is not valid JSON (check commas, quotes and brackets).",
+            "Das ist kein gültiges JSON (prüfe Kommas, Anführungszeichen und Klammern).",
+        ),
     );
 }
 
@@ -132,8 +142,10 @@ export function validateMcpJson(source: string): Validation {
             issues: [
                 issue(
                     "servers-key",
-                    "The file needs a top-level `mcpServers` object with at least one server.",
-                    "Die Datei braucht auf oberster Ebene ein `mcpServers`-Objekt mit mindestens einem Server.",
+                    L(
+                        "The file needs a top-level `mcpServers` object with at least one server.",
+                        "Die Datei braucht auf oberster Ebene ein `mcpServers`-Objekt mit mindestens einem Server.",
+                    ),
                 ),
             ],
         };
@@ -142,7 +154,10 @@ export function validateMcpJson(source: string): Validation {
     for (const [name, raw] of Object.entries(servers)) {
         if (!isRecord(raw)) {
             issues.push(
-                issue("server-shape", `Server "${name}" must be an object.`, `Server „${name}“ muss ein Objekt sein.`),
+                issue(
+                    "server-shape",
+                    L(m`Server "${name}" must be an object.`, m`Server „${name}“ muss ein Objekt sein.`),
+                ),
             );
             continue;
         }
@@ -152,8 +167,10 @@ export function validateMcpJson(source: string): Validation {
             issues.push(
                 issue(
                     "transport",
-                    `Server "${name}" needs exactly one of \`command\` (a local stdio server) or \`url\` (a remote server).`,
-                    `Server „${name}“ braucht genau eins von \`command\` (lokaler stdio-Server) oder \`url\` (Remote-Server).`,
+                    L(
+                        m`Server "${name}" needs exactly one of \`command\` (a local stdio server) or \`url\` (a remote server).`,
+                        m`Server „${name}“ braucht genau eins von \`command\` (lokaler stdio-Server) oder \`url\` (Remote-Server).`,
+                    ),
                 ),
             );
         }
@@ -163,8 +180,10 @@ export function validateMcpJson(source: string): Validation {
                 issues.push(
                     issue(
                         "command-args",
-                        `\`command\` in "${name}" is only the program; the arguments go into the \`args\` array.`,
-                        `\`command\` in „${name}“ ist nur das Programm; die Argumente gehören in das \`args\`-Array.`,
+                        L(
+                            m`\`command\` in "${name}" is only the program; the arguments go into the \`args\` array.`,
+                            m`\`command\` in „${name}“ ist nur das Programm; die Argumente gehören in das \`args\`-Array.`,
+                        ),
                     ),
                 );
             }
@@ -175,8 +194,10 @@ export function validateMcpJson(source: string): Validation {
                 issues.push(
                     issue(
                         "args-shape",
-                        `\`args\` in "${name}" must be an array of strings.`,
-                        `\`args\` in „${name}“ muss ein Array aus Strings sein.`,
+                        L(
+                            m`\`args\` in "${name}" must be an array of strings.`,
+                            m`\`args\` in „${name}“ muss ein Array aus Strings sein.`,
+                        ),
                     ),
                 );
             }
@@ -184,8 +205,10 @@ export function validateMcpJson(source: string): Validation {
                 issues.push(
                     issue(
                         "broad-path",
-                        `Server "${name}" gets your whole disk or home folder. Give it only the project folder (least privilege).`,
-                        `Server „${name}“ bekommt deine ganze Platte oder dein Home-Verzeichnis. Gib ihm nur den Projektordner (geringste Rechte).`,
+                        L(
+                            m`Server "${name}" gets your whole disk or home folder. Give it only the project folder (least privilege).`,
+                            m`Server „${name}“ bekommt deine ganze Platte oder dein Home-Verzeichnis. Gib ihm nur den Projektordner (geringste Rechte).`,
+                        ),
                     ),
                 );
             }
@@ -197,8 +220,10 @@ export function validateMcpJson(source: string): Validation {
                 issues.push(
                     issue(
                         "url-https",
-                        `The remote URL of "${name}" must use https (plain http only for localhost).`,
-                        `Die Remote-URL von „${name}“ muss https nutzen (http nur für localhost).`,
+                        L(
+                            m`The remote URL of "${name}" must use https (plain http only for localhost).`,
+                            m`Die Remote-URL von „${name}“ muss https nutzen (http nur für localhost).`,
+                        ),
                     ),
                 );
             }
@@ -206,8 +231,10 @@ export function validateMcpJson(source: string): Validation {
                 issues.push(
                     issue(
                         "url-secret",
-                        `The URL of "${name}" carries a credential in its query string. The MCP authorization spec forbids access tokens in the URI query; use the \`Authorization\` header with an environment reference.`,
-                        `Die URL von „${name}“ enthält Zugangsdaten in der Query. Die MCP-Autorisierungsspezifikation verbietet Access-Tokens in der URI-Query; nutze den \`Authorization\`-Header mit einer Umgebungsreferenz.`,
+                        L(
+                            m`The URL of "${name}" carries a credential in its query string. The MCP authorization spec forbids access tokens in the URI query; use the \`Authorization\` header with an environment reference.`,
+                            m`Die URL von „${name}“ enthält Zugangsdaten in der Query. Die MCP-Autorisierungsspezifikation verbietet Access-Tokens in der URI-Query; nutze den \`Authorization\`-Header mit einer Umgebungsreferenz.`,
+                        ),
                     ),
                 );
             }
@@ -216,8 +243,10 @@ export function validateMcpJson(source: string): Validation {
             issues.push(
                 issue(
                     "transport-sse",
-                    `Server "${name}" uses the HTTP+SSE transport (revision 2024-11-05), which the MCP spec now lists as Deprecated. Use Streamable HTTP (\`"type": "http"\` in most clients).`,
-                    `Server „${name}“ nutzt den HTTP+SSE-Transport (Revision 2024-11-05), den die MCP-Spezifikation inzwischen als Deprecated führt. Nutze Streamable HTTP (in den meisten Clients \`"type": "http"\`).`,
+                    L(
+                        m`Server "${name}" uses the HTTP+SSE transport (revision 2024-11-05), which the MCP spec now lists as Deprecated. Use Streamable HTTP (\`"type": "http"\` in most clients).`,
+                        m`Server „${name}“ nutzt den HTTP+SSE-Transport (Revision 2024-11-05), den die MCP-Spezifikation inzwischen als Deprecated führt. Nutze Streamable HTTP (in den meisten Clients \`"type": "http"\`).`,
+                    ),
                 ),
             );
         }
@@ -228,8 +257,10 @@ export function validateMcpJson(source: string): Validation {
                 issues.push(
                     issue(
                         "section-shape",
-                        `\`${section}\` in "${name}" must be an object.`,
-                        `\`${section}\` in „${name}“ muss ein Objekt sein.`,
+                        L(
+                            m`\`${section}\` in "${name}" must be an object.`,
+                            m`\`${section}\` in „${name}“ muss ein Objekt sein.`,
+                        ),
                     ),
                 );
                 continue;
@@ -239,8 +270,10 @@ export function validateMcpJson(source: string): Validation {
                     issues.push(
                         issue(
                             "section-shape",
-                            `\`${key}\` in \`${section}\` of "${name}" must be a string.`,
-                            `\`${key}\` in \`${section}\` von „${name}“ muss ein String sein.`,
+                            L(
+                                m`\`${key}\` in \`${section}\` of "${name}" must be a string.`,
+                                m`\`${key}\` in \`${section}\` von „${name}“ muss ein String sein.`,
+                            ),
                         ),
                     );
                     continue;
@@ -251,8 +284,10 @@ export function validateMcpJson(source: string): Validation {
                     issues.push(
                         issue(
                             "secret-literal",
-                            `\`${key}\` holds a literal value. Keep secrets out of the file: reference an environment variable such as \`\${NAME}\`.`,
-                            `\`${key}\` enthält einen Klartext-Wert. Halte Geheimnisse aus der Datei heraus: verweise auf eine Umgebungsvariable wie \`\${NAME}\`.`,
+                            L(
+                                m`\`${key}\` holds a literal value. Keep secrets out of the file: reference an environment variable such as \`\${NAME}\`.`,
+                                m`\`${key}\` enthält einen Klartext-Wert. Halte Geheimnisse aus der Datei heraus: verweise auf eine Umgebungsvariable wie \`\${NAME}\`.`,
+                            ),
                         ),
                     );
                 }
@@ -266,8 +301,10 @@ export function validateMcpJson(source: string): Validation {
         issues.push(
             issue(
                 "secret-literal",
-                "A value looks like a real token or key. Never put credentials in a config file that can be committed.",
-                "Ein Wert sieht wie ein echtes Token oder ein Schlüssel aus. Lege nie Zugangsdaten in eine Konfigurationsdatei, die eingecheckt werden kann.",
+                L(
+                    "A value looks like a real token or key. Never put credentials in a config file that can be committed.",
+                    "Ein Wert sieht wie ein echtes Token oder ein Schlüssel aus. Lege nie Zugangsdaten in eine Konfigurationsdatei, die eingecheckt werden kann.",
+                ),
             ),
         );
     }
@@ -328,8 +365,10 @@ export function validateSkillMd(text: string): Validation {
             issues: [
                 issue(
                     "frontmatter",
-                    "A SKILL.md starts with YAML frontmatter between two `---` lines.",
-                    "Eine SKILL.md beginnt mit YAML-Frontmatter zwischen zwei `---`-Zeilen.",
+                    L(
+                        "A SKILL.md starts with YAML frontmatter between two `---` lines.",
+                        "Eine SKILL.md beginnt mit YAML-Frontmatter zwischen zwei `---`-Zeilen.",
+                    ),
                 ),
             ],
         };
@@ -337,14 +376,16 @@ export function validateSkillMd(text: string): Validation {
     const issues: Issue[] = [];
     const { name, description } = parsed.fields;
     if (!name) {
-        issues.push(issue("name-missing", "`name` is required.", "`name` ist Pflicht."));
+        issues.push(issue("name-missing", L("`name` is required.", "`name` ist Pflicht.")));
     } else {
         if (name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
             issues.push(
                 issue(
                     "name-format",
-                    "`name` is lowercase letters, digits and single hyphens (none leading, trailing or doubled), at most 64 characters, and equals the folder name.",
-                    "`name` besteht aus Kleinbuchstaben, Ziffern und einzelnen Bindestrichen (keiner am Anfang, am Ende oder doppelt), höchstens 64 Zeichen, und entspricht dem Ordnernamen.",
+                    L(
+                        "`name` is lowercase letters, digits and single hyphens (none leading, trailing or doubled), at most 64 characters, and equals the folder name.",
+                        "`name` besteht aus Kleinbuchstaben, Ziffern und einzelnen Bindestrichen (keiner am Anfang, am Ende oder doppelt), höchstens 64 Zeichen, und entspricht dem Ordnernamen.",
+                    ),
                 ),
             );
         }
@@ -352,8 +393,10 @@ export function validateSkillMd(text: string): Validation {
             issues.push(
                 issue(
                     "name-reserved",
-                    "Claude's skill rules reserve `anthropic` and `claude` in names. Pick a name that says what the skill does.",
-                    "Claudes Skill-Regeln reservieren `anthropic` und `claude` in Namen. Wähle einen Namen, der sagt, was der Skill tut.",
+                    L(
+                        "Claude's skill rules reserve `anthropic` and `claude` in names. Pick a name that says what the skill does.",
+                        "Claudes Skill-Regeln reservieren `anthropic` und `claude` in Namen. Wähle einen Namen, der sagt, was der Skill tut.",
+                    ),
                 ),
             );
         }
@@ -362,8 +405,10 @@ export function validateSkillMd(text: string): Validation {
         issues.push(
             issue(
                 "description-missing",
-                "`description` is required: it is the only part the agent sees before deciding to load the skill.",
-                "`description` ist Pflicht: Sie ist das Einzige, was der Agent sieht, bevor er entscheidet, den Skill zu laden.",
+                L(
+                    "`description` is required: it is the only part the agent sees before deciding to load the skill.",
+                    "`description` ist Pflicht: Sie ist das Einzige, was der Agent sieht, bevor er entscheidet, den Skill zu laden.",
+                ),
             ),
         );
     } else {
@@ -371,8 +416,7 @@ export function validateSkillMd(text: string): Validation {
             issues.push(
                 issue(
                     "description-long",
-                    "`description` is at most 1024 characters.",
-                    "`description` hat höchstens 1024 Zeichen.",
+                    L("`description` is at most 1024 characters.", "`description` hat höchstens 1024 Zeichen."),
                 ),
             );
         }
@@ -380,8 +424,10 @@ export function validateSkillMd(text: string): Validation {
             issues.push(
                 issue(
                     "description-tags",
-                    "`description` must not contain XML or HTML tags.",
-                    "`description` darf keine XML- oder HTML-Tags enthalten.",
+                    L(
+                        "`description` must not contain XML or HTML tags.",
+                        "`description` darf keine XML- oder HTML-Tags enthalten.",
+                    ),
                 ),
             );
         }
@@ -389,8 +435,10 @@ export function validateSkillMd(text: string): Validation {
             issues.push(
                 issue(
                     "description-person",
-                    'Write the description in the third person ("Drafts commit messages ..."), not "I can ..." or "You can ...": it is injected into the agent\'s system prompt (Anthropic\'s authoring guide).',
-                    "Schreibe die Beschreibung in der dritten Person („Drafts commit messages ...“), nicht „I can ...“ oder „You can ...“: Sie wird in den System-Prompt des Agenten eingefügt (Anthropics Autoren-Leitfaden).",
+                    L(
+                        'Write the description in the third person ("Drafts commit messages ..."), not "I can ..." or "You can ...": it is injected into the agent\'s system prompt (Anthropic\'s authoring guide).',
+                        "Schreibe die Beschreibung in der dritten Person („Drafts commit messages ...“), nicht „I can ...“ oder „You can ...“: Sie wird in den System-Prompt des Agenten eingefügt (Anthropics Autoren-Leitfaden).",
+                    ),
                 ),
             );
         }
@@ -402,8 +450,10 @@ export function validateSkillMd(text: string): Validation {
             issues.push(
                 issue(
                     "description-when",
-                    'Say not only what the skill does but when to use it ("Use when …"), so the agent can pick it at the right moment.',
-                    "Sag nicht nur, was der Skill tut, sondern wann er genutzt wird („Use when …“ / „Nutze, wenn …“), damit der Agent ihn im richtigen Moment wählt.",
+                    L(
+                        'Say not only what the skill does but when to use it ("Use when …"), so the agent can pick it at the right moment.',
+                        "Sag nicht nur, was der Skill tut, sondern wann er genutzt wird („Use when …“ / „Nutze, wenn …“), damit der Agent ihn im richtigen Moment wählt.",
+                    ),
                 ),
             );
         }
@@ -412,8 +462,7 @@ export function validateSkillMd(text: string): Validation {
         issues.push(
             issue(
                 "compatibility-long",
-                "`compatibility` is at most 500 characters.",
-                "`compatibility` hat höchstens 500 Zeichen.",
+                L("`compatibility` is at most 500 characters.", "`compatibility` hat höchstens 500 Zeichen."),
             ),
         );
     }
@@ -422,8 +471,10 @@ export function validateSkillMd(text: string): Validation {
         issues.push(
             issue(
                 "tools-broad",
-                "`allowed-tools` pre-approves unrestricted shell access. List only the commands the skill needs, such as `Bash(git diff *)`.",
-                "`allowed-tools` gibt uneingeschränkten Shell-Zugriff vorab frei. Liste nur die Befehle, die der Skill braucht, etwa `Bash(git diff *)`.",
+                L(
+                    "`allowed-tools` pre-approves unrestricted shell access. List only the commands the skill needs, such as `Bash(git diff *)`.",
+                    "`allowed-tools` gibt uneingeschränkten Shell-Zugriff vorab frei. Liste nur die Befehle, die der Skill braucht, etwa `Bash(git diff *)`.",
+                ),
             ),
         );
     }
@@ -431,8 +482,10 @@ export function validateSkillMd(text: string): Validation {
         issues.push(
             issue(
                 "body-empty",
-                "The body needs the actual instructions after the frontmatter.",
-                "Nach dem Frontmatter braucht der Skill die eigentlichen Anweisungen.",
+                L(
+                    "The body needs the actual instructions after the frontmatter.",
+                    "Nach dem Frontmatter braucht der Skill die eigentlichen Anweisungen.",
+                ),
             ),
         );
     }

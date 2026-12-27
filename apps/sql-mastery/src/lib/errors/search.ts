@@ -1,3 +1,5 @@
+import { searchKey } from "@mastery/i18n/text";
+
 /**
  * Search for the error finder.
  *
@@ -54,24 +56,14 @@ export interface SearchIndex {
 
 /** Letters, combining marks (Devanagari and Persian need them) and digits make up a word. */
 const NON_WORD = /[^\p{L}\p{M}\p{N}]+/gu;
-/** Only the Latin combining accents are folded away; marks in other scripts are letters there. */
-const LATIN_ACCENTS = /[\u0300-\u036f]/g;
 /**
- * Lowercase and fold Latin accents ("committé" → "committe"; Turkish "İŞLEM" and "ışık" → "islem",
- * "isik", so typing without a Turkish keyboard still matches), unify the Arabic and Persian forms
- * of yeh and kaf, and drop the zero-width non-joiner so "می‌خواهم" and "میخواهم" are one word.
+ * `searchKey` (case, accents, Turkish i, Persian letter forms, digits of other scripts) plus what this
+ * search needs: the word-final Arabic yeh, and words split at everything that is not a letter.
  */
 export function normalize(text: string): string {
     return (
-        text
-            .normalize("NFD")
-            .replace(LATIN_ACCENTS, "")
-            .normalize("NFC")
-            .toLowerCase()
-            .replace(/\u0131/g, "i")
-            .replace(/[\u064a\u0649]/g, "\u06cc")
-            .replace(/\u0643/g, "\u06a9")
-            .replace(/\u200c/g, "")
+        searchKey(text)
+            .replace(/\u0649/g, "\u06cc")
             // SQLite names the token it stumbled on: near "%", near ";". Punctuation would vanish with
             // the rest of it, so these two become words of their own.
             .replace(/%/g, " percent ")

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 
 import { PageLayout } from "~/components/layout/PageLayout";
 import { useI18n } from "~/contexts/LanguageContext";
-import { COMMAND_DOCS, DOC_GROUPS } from "~/content/commandDocs";
+import { COMMAND_DOCS, DOC_GROUPS, matchesDoc } from "~/content/commandDocs";
 
 function CopyButton({ text }: { text: string }) {
     const { t } = useI18n();
@@ -14,10 +14,13 @@ function CopyButton({ text }: { text: string }) {
         <button
             type="button"
             onClick={() => {
-                void navigator.clipboard?.writeText(text).then(() => {
-                    setCopied(true);
-                    window.setTimeout(() => setCopied(false), 1500);
-                });
+                navigator.clipboard?.writeText(text).then(
+                    () => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1500);
+                    },
+                    () => undefined, // the browser refused the clipboard
+                );
             }}
             className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold focus-visible:outline-3 focus-visible:outline-offset-2"
             aria-label={`${t("cheat.copy")}: ${text}`}>
@@ -28,20 +31,15 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function CheatSheetPage() {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [query, setQuery] = useState("");
 
     const groups = useMemo(() => {
-        const needle = query.trim().toLowerCase();
         return DOC_GROUPS.map(group => ({
             group,
-            docs: COMMAND_DOCS.filter(doc => {
-                if (doc.group !== group.id) return false;
-                if (!needle) return true;
-                return `${doc.name} ${doc.synopsis} ${doc.summary.en} ${doc.summary.de}`.toLowerCase().includes(needle);
-            }),
+            docs: COMMAND_DOCS.filter(doc => doc.group === group.id && matchesDoc(doc, query, language)),
         })).filter(entry => entry.docs.length > 0);
-    }, [query]);
+    }, [query, language]);
 
     return (
         <PageLayout>
@@ -71,11 +69,13 @@ export function CheatSheetPage() {
                             {docs.map(doc => (
                                 <article key={doc.name} id={`cmd-${doc.name}`} className="gm-panel min-w-0 scroll-mt-24 p-4">
                                     <div className="flex items-start gap-2">
-                                        <h3 className="text-gm-lime me-auto [font-family:var(--font-code)] text-lg font-bold">{doc.name}</h3>
+                                        <h3 className="text-gm-lime me-auto text-lg font-bold">
+                                            <span className="[font-family:var(--font-code)]">{doc.name}</span>
+                                        </h3>
                                     </div>
                                     <p className="text-gm-ink-soft mt-1 text-sm">{pick(doc.summary)}</p>
                                     <div className="bg-gm-void border-gm-line mt-3 flex items-center gap-2 rounded-[0.75rem] border px-3 py-1.5">
-                                        <code className="text-gm-ink min-w-0 flex-1 overflow-x-auto [font-family:var(--font-code)] text-xs whitespace-nowrap">{doc.synopsis}</code>
+                                        <code className="text-gm-ink min-w-0 flex-1 [font-family:var(--font-code)] text-xs [overflow-wrap:anywhere]">{doc.synopsis}</code>
                                         <CopyButton text={doc.synopsis} />
                                     </div>
                                     {doc.options.length > 0 ? (
@@ -93,8 +93,8 @@ export function CheatSheetPage() {
                                             {doc.examples.map(([command, text]) => (
                                                 <li key={command} className="flex items-start gap-2">
                                                     <div className="min-w-0 flex-1">
-                                                        <code className="text-gm-ink block overflow-x-auto [font-family:var(--font-code)] text-xs whitespace-nowrap">$ {command}</code>
-                                                        <span className="text-gm-ink-dim text-xs">{pick(text)}</span>
+                                                        <code className="text-gm-ink block w-fit max-w-full [font-family:var(--font-code)] text-xs [overflow-wrap:anywhere]">$ {command}</code>
+                                                        <p className="text-gm-ink-dim mt-1 text-xs">{pick(text)}</p>
                                                     </div>
                                                     <CopyButton text={command} />
                                                 </li>

@@ -4,6 +4,7 @@ import { achievementStates } from "@mastery/app/achievements";
 import { certificates } from "@mastery/app/certificate";
 import { summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
+import { outOf } from "@mastery/i18n/numbers";
 import { Award, Lock, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -16,7 +17,7 @@ import { useI18n } from "~/contexts/LanguageContext";
 import { progressStore, useHydrated } from "~/lib/progress";
 
 export function AchievementsPage() {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     const [notice, setNotice] = useState("");
@@ -31,6 +32,9 @@ export function AchievementsPage() {
         progressStore.reset();
         setNotice(t("achievements.resetDone"));
     };
+
+    /** In the digits of the language, like the numbers inside sentences. */
+    const number = (value: number) => value.toLocaleString(language, { useGrouping: false });
 
     return (
         <PageLayout>
@@ -47,13 +51,10 @@ export function AchievementsPage() {
                         </h2>
                         <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                             {[
-                                [t("share.card.levels"), `${totals.done}/${totals.total}`],
-                                [t("share.card.stars"), `${totals.stars}/${totals.maxStars}`],
-                                [t("share.card.xp"), String(totals.xp)],
-                                [
-                                    t("achievements.title"),
-                                    hydrated ? t("achievements.earned", { count: earned, total: states.length }) : "…",
-                                ],
+                                [t("share.card.levels"), outOf(totals.done, totals.total, language)],
+                                [t("share.card.stars"), outOf(totals.stars, totals.maxStars, language)],
+                                [t("share.card.xp"), number(totals.xp)],
+                                [t("achievements.title"), hydrated ? outOf(earned, states.length, language) : "…"],
                             ].map(([label, value]) => (
                                 <div key={label}>
                                     <dt className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">

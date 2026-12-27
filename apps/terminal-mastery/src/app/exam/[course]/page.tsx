@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { terminalApp } from "~/app.config";
 import { ProFrame } from "~/components/account/ProFrame";
 import { ExamPage } from "~/components/exam/ExamPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { COURSES } from "~/content";
 
 interface ExamRouteProps {
@@ -22,16 +23,20 @@ export async function generateMetadata({ params }: ExamRouteProps): Promise<Meta
     if (!course) return {};
     return {
         title: `${course.title.en} final exam · Terminal Mastery`,
-        description: `The final exam of the ${course.title.en} course: shell tasks on a clock, without hints, checked on hidden folders.`,
+        description: `The final exam of the ${course.title.en} course: shell tasks on a clock, without hints, checked on folders you cannot see.`,
     };
 }
 
 export default async function ExamRoute({ params }: ExamRouteProps) {
     const { course } = await params;
-    if (!COURSES.some(entry => entry.id === course)) notFound();
+    const content = COURSES.find(entry => entry.id === course);
+    if (!content) notFound();
     return (
-        <ProFrame locked={terminalApp.isProExam(course)}>
-            <ExamPage courseId={course} />
-        </ProFrame>
+        <>
+            <PageTitle id="exam.title" course={content.title} />
+            <ProFrame exam locked={terminalApp.isProExam(course)}>
+                <ExamPage courseId={course} />
+            </ProFrame>
+        </>
     );
 }

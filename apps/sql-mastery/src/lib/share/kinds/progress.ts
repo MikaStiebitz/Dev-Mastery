@@ -1,3 +1,4 @@
+import { outOf } from "@mastery/i18n/numbers";
 import type { PosterHero, RailStation } from "@mastery/ui/share/poster";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 
@@ -24,18 +25,22 @@ export interface ProgressShareCard {
 
 export const progressKind: ShareKind<ProgressShareCard> = {
     titleKey: "share.dialog.title.progress",
-    text: (card, t) =>
-        fillTemplate(t("share.text.progress"), { levels: card.levelsDone, rank: card.rankName, stars: card.stars }),
+    text: (card, t, language) =>
+        fillTemplate(
+            t("share.text.progress"),
+            { levels: card.levelsDone, rank: card.rankName, stars: card.stars },
+            language,
+        ),
     url: () => `${SITE_URL}/`,
     filenameSubject: card => `progress-${card.rankId}`,
     hero: (card, { t, language }): PosterHero => {
         const number = (value: number) => value.toLocaleString(language);
         return {
-            kicker: fillTemplate(t("share.card.progressKicker"), { course: card.courseName }),
+            kicker: fillTemplate(t("share.card.progressKicker"), { course: card.courseName }, language),
             title: card.rankName,
             stats: [
                 {
-                    value: `${number(card.levelsDone)}/${number(card.levelsTotal)}`,
+                    value: outOf(card.levelsDone, card.levelsTotal, language),
                     label: t("share.card.levels"),
                     tone: C.lime,
                 },

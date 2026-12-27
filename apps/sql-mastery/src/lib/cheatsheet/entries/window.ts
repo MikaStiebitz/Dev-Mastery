@@ -13,8 +13,8 @@ export const WINDOW: CheatEntry[] = [
         },
         syntax: "{aggregate}({column}) OVER ()",
         explain: {
-            en: "`GROUP BY` collapses rows into one per group; `OVER` leaves them all and writes the result next to each one. That gives shares in one query: each product's price against the average.",
-            de: "`GROUP BY` fasst Zeilen zu einer pro Gruppe zusammen; `OVER` lässt alle stehen und schreibt das Ergebnis neben jede. So gibt es Anteile in einer Abfrage: der Preis jedes Produkts neben dem Durchschnitt.",
+            en: "`GROUP BY` collapses rows into one per group; `OVER` leaves them all and writes the result next to each one. So one query can compare every row with the whole: each product's price with the average.",
+            de: "`GROUP BY` fasst Zeilen zu einer pro Gruppe zusammen; `OVER` lässt alle stehen und schreibt das Ergebnis neben jede. So kann eine Abfrage jede Zeile mit dem Ganzen vergleichen: den Preis jedes Produkts mit dem Durchschnitt.",
         },
         example:
             "SELECT name, price,\n       ROUND(AVG(price) OVER (), 2) AS avg_price,\n       ROUND(price - AVG(price) OVER (), 2) AS difference\nFROM products;",

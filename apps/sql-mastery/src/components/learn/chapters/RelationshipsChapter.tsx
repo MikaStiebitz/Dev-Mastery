@@ -566,7 +566,7 @@ export function CardinalityQuiz() {
                                                             }
                                                             className="sr-only"
                                                         />
-                                                        {option}
+                                                        <span>{option}</span>
                                                     </label>
                                                 );
                                             })}

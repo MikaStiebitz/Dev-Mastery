@@ -1,4 +1,4 @@
-import { choices, gen, L, num, paren, round } from "./build";
+import { choices, gen, L, m, num, paren, round } from "./build";
 import type { Level } from "./types";
 
 /** Course 6, grade 8–10: Pythagoras, similarity, trigonometry, solids, coordinate geometry. */
@@ -71,13 +71,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A right triangle has legs $${a * k}$ cm and $${b * k}$ cm. How long is the hypotenuse?`,
-                        `Ein rechtwinkliges Dreieck hat die Katheten $${a * k}$ cm und $${b * k}$ cm. Wie lang ist die Hypotenuse?`,
+                        m`A right triangle has legs $${a * k}$ cm and $${b * k}$ cm. How long is the hypotenuse?`,
+                        m`Ein rechtwinkliges Dreieck hat die Katheten $${a * k}$ cm und $${b * k}$ cm. Wie lang ist die Hypotenuse?`,
                     ),
                     fields: [{ label: "$c =$", answer: c * k, unit: "cm" }],
                     explain: L(
-                        `$c = \\sqrt{${a * k}^2 + ${b * k}^2} = \\sqrt{${(c * k) ** 2}} = ${c * k}$ cm`,
-                        `$c = \\sqrt{${a * k}^2 + ${b * k}^2} = \\sqrt{${(c * k) ** 2}} = ${c * k}$ cm`,
+                        m`$c = \\sqrt{${a * k}^2 + ${b * k}^2} = \\sqrt{${(c * k) ** 2}} = ${c * k}$ cm`,
+                        m`$c = \\sqrt{${a * k}^2 + ${b * k}^2} = \\sqrt{${(c * k) ** 2}} = ${c * k}$ cm`,
                     ),
                 };
             }),
@@ -88,29 +88,31 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `The hypotenuse is $${c}$ m, one leg $${a}$ m. How long is the other leg? Round to two decimals.`,
-                        `Die Hypotenuse ist $${c}$ m lang, eine Kathete $${a}$ m. Wie lang ist die andere Kathete? Runde auf zwei Nachkommastellen.`,
+                        m`The hypotenuse is $${c}$ m, one leg $${a}$ m. How long is the other leg? Round to two decimals.`,
+                        m`Die Hypotenuse ist $${c}$ m lang, eine Kathete $${a}$ m. Wie lang ist die andere Kathete? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$b \\approx$", answer: round(b, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} \\approx ${num(round(b, 2))}$ m`,
-                        `$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} \\approx ${num(round(b, 2))}$ m`,
+                        m`$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} \\approx ${num(round(b, 2))}$ m`,
+                        m`$b = \\sqrt{${c}^2 - ${a}^2} = \\sqrt{${c * c - a * a}} \\approx ${num(round(b, 2))}$ m`,
                     ),
                 };
             }),
             gen("exact", rng => {
                 const a = rng.int(1, 6);
-                const b = rng.int(1, 6);
+                const drawn = rng.int(1, 6);
+                // Not 2 and 3: their answer is the example in the task, sqrt(13).
+                const b = a * a + drawn * drawn === 13 ? 5 : drawn;
                 return {
                     kind: "number",
                     prompt: L(
-                        `Legs $${a}$ and $${b}$: give the hypotenuse exactly (as a root, e.g. sqrt(13)).`,
-                        `Katheten $${a}$ und $${b}$: Gib die Hypotenuse exakt an (als Wurzel, etwa sqrt(13)).`,
+                        m`Legs $${a}$ and $${b}$: give the hypotenuse exactly (as a root, e.g. sqrt(13)).`,
+                        m`Katheten $${a}$ und $${b}$: Gib die Hypotenuse exakt an (als Wurzel, etwa sqrt(13)).`,
                     ),
                     fields: [{ label: "$c =$", answer: `sqrt(${a * a + b * b})`, form: "exact" }],
                     explain: L(
-                        `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}${Number.isInteger(Math.sqrt(a * a + b * b)) ? ` = ${Math.sqrt(a * a + b * b)}` : ""}$`,
-                        `$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}${Number.isInteger(Math.sqrt(a * a + b * b)) ? ` = ${Math.sqrt(a * a + b * b)}` : ""}$`,
+                        m`$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}${Number.isInteger(Math.sqrt(a * a + b * b)) ? ` = ${Math.sqrt(a * a + b * b)}` : ""}$`,
+                        m`$c = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a} + ${b * b}} = \\sqrt{${a * a + b * b}}${Number.isInteger(Math.sqrt(a * a + b * b)) ? ` = ${Math.sqrt(a * a + b * b)}` : ""}$`,
                     ),
                 };
             }),
@@ -121,17 +123,22 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Is a triangle with sides $${a}$, $${b}$ and $${last}$ right-angled?`,
-                        `Ist ein Dreieck mit den Seiten $${a}$, $${b}$ und $${last}$ rechtwinklig?`,
+                        m`Is a triangle with sides $${a}$, $${b}$ and $${last}$ right-angled?`,
+                        m`Ist ein Dreieck mit den Seiten $${a}$, $${b}$ und $${last}$ rechtwinklig?`,
                     ),
                     options: [
                         right ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         right ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
                     ],
-                    explain: L(
-                        `$${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${last}^2 = ${last * last}$: ${right ? "equal, so right-angled" : "not equal"}.`,
-                        `$${a}^2 + ${b}^2 = ${a * a + b * b}$ und $${last}^2 = ${last * last}$: ${right ? "gleich, also rechtwinklig" : "nicht gleich"}.`,
-                    ),
+                    explain: right
+                        ? L(
+                              m`$${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${last}^2 = ${last * last}$: equal, so right-angled.`,
+                              m`$${a}^2 + ${b}^2 = ${a * a + b * b}$ und $${last}^2 = ${last * last}$: gleich, also rechtwinklig.`,
+                          )
+                        : L(
+                              m`$${a}^2 + ${b}^2 = ${a * a + b * b}$ and $${last}^2 = ${last * last}$: not equal.`,
+                              m`$${a}^2 + ${b}^2 = ${a * a + b * b}$ und $${last}^2 = ${last * last}$: nicht gleich.`,
+                          ),
                 };
             }),
             gen("ladder", rng => {
@@ -141,13 +148,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A ${ladder} m ladder leans against a wall, its foot ${foot} m from the wall. How high up does it reach? Round to two decimals.`,
-                        `Eine ${ladder} m lange Leiter lehnt an einer Wand, ihr Fuß steht ${foot} m von der Wand entfernt. Wie hoch reicht sie? Runde auf zwei Nachkommastellen.`,
+                        m`A ${ladder} m ladder leans against a wall, its foot ${foot} m from the wall. How high up does it reach? Round to two decimals.`,
+                        m`Eine ${ladder} m lange Leiter lehnt an einer Wand, ihr Fuß steht ${foot} m von der Wand entfernt. Wie hoch reicht sie? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(height, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `$\\sqrt{${ladder}^2 - ${foot}^2} = \\sqrt{${ladder * ladder - foot * foot}} \\approx ${num(round(height, 2))}$ m`,
-                        `$\\sqrt{${ladder}^2 - ${foot}^2} = \\sqrt{${ladder * ladder - foot * foot}} \\approx ${num(round(height, 2))}$ m`,
+                        m`$\\sqrt{${ladder}^2 - ${foot}^2} = \\sqrt{${ladder * ladder - foot * foot}} \\approx ${num(round(height, 2))}$ m`,
+                        m`$\\sqrt{${ladder}^2 - ${foot}^2} = \\sqrt{${ladder * ladder - foot * foot}} \\approx ${num(round(height, 2))}$ m`,
                     ),
                 };
             }),
@@ -191,17 +198,19 @@ export const GEOMETRY: readonly Level[] = [
             gen("scale", rng => {
                 const k = rng.pick([1.5, 2, 2.5, 3, 0.5]);
                 const a = rng.int(2, 9) * 2;
-                const b = rng.int(2, 9) * 2;
+                const drawn = rng.int(2, 9) * 2;
+                // Two different sides, or "the side a" and "the other side" would be the same.
+                const b = drawn === a ? drawn + 2 : drawn;
                 return {
                     kind: "number",
                     prompt: L(
-                        `A rectangle with sides $${a}$ cm and $${b}$ cm is scaled so that the side $${a}$ cm becomes $${num(a * k)}$ cm. How long is the other side now?`,
-                        `Ein Rechteck mit den Seiten $${a}$ cm und $${b}$ cm wird so vergrößert oder verkleinert, dass aus $${a}$ cm nun $${num(a * k)}$ cm werden. Wie lang ist jetzt die andere Seite?`,
+                        m`A rectangle with sides $${a}$ cm and $${b}$ cm is scaled so that the side $${a}$ cm becomes $${num(a * k)}$ cm. How long is the other side now?`,
+                        m`Ein Rechteck mit den Seiten $${a}$ cm und $${b}$ cm wird so vergrößert oder verkleinert, dass aus $${a}$ cm nun $${num(a * k)}$ cm werden. Wie lang ist jetzt die andere Seite?`,
                     ),
                     fields: [{ answer: b * k, unit: "cm" }],
                     explain: L(
-                        `$k = \\frac{${num(a * k)}}{${a}} = ${num(k)}$, $${b} \\cdot ${num(k)} = ${num(b * k)}$ cm`,
-                        `$k = \\frac{${num(a * k)}}{${a}} = ${num(k)}$, $${b} \\cdot ${num(k)} = ${num(b * k)}$ cm`,
+                        m`$k = \\frac{${num(a * k)}}{${a}} = ${num(k)}$, $${b} \\cdot ${num(k)} = ${num(b * k)}$ cm`,
+                        m`$k = \\frac{${num(a * k)}}{${a}} = ${num(k)}$, $${b} \\cdot ${num(k)} = ${num(b * k)}$ cm`,
                     ),
                 };
             }),
@@ -211,13 +220,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A triangle has an area of $${area}$ cm². All its sides are multiplied by $${k}$. What is the new area?`,
-                        `Ein Dreieck hat $${area}$ cm² Flächeninhalt. Alle Seiten werden mit $${k}$ multipliziert. Wie groß ist der neue Flächeninhalt?`,
+                        m`A triangle has an area of $${area}$ cm². All its sides are multiplied by $${k}$. What is the new area?`,
+                        m`Ein Dreieck hat $${area}$ cm² Flächeninhalt. Alle Seiten werden mit $${k}$ multipliziert. Wie groß ist der neue Flächeninhalt?`,
                     ),
                     fields: [{ answer: area * k * k, unit: "cm²" }],
                     explain: L(
-                        `Areas scale by $k^2 = ${k * k}$: $${area * k * k}$ cm²`,
-                        `Flächen ändern sich mit $k^2 = ${k * k}$: $${area * k * k}$ cm²`,
+                        m`Areas scale by $k^2 = ${k * k}$: $${area * k * k}$ cm²`,
+                        m`Flächen ändern sich mit $k^2 = ${k * k}$: $${area * k * k}$ cm²`,
                     ),
                 };
             }),
@@ -228,8 +237,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Two parallel posts stand on a line from a point $Z$. The small post is $${a}$ m from $Z$ and $${h}$ m tall; the big one is $${b}$ m behind it. The tops lie on one line through $Z$. How tall is the big post? Round to two decimals.`,
-                        `Von einem Punkt $Z$ aus stehen zwei parallele Pfosten auf einer Linie. Der kleine steht $${a}$ m von $Z$ entfernt und ist $${h}$ m hoch; der große steht $${b}$ m dahinter. Die Spitzen liegen auf einer Geraden durch $Z$. Wie hoch ist der große Pfosten? Runde auf zwei Nachkommastellen.`,
+                        m`Two parallel posts stand on a line from a point $Z$. The small post is $${a}$ m from $Z$ and $${h}$ m tall; the big one is $${b}$ m behind it. The tops lie on one line through $Z$. How tall is the big post? Round to two decimals.`,
+                        m`Von einem Punkt $Z$ aus stehen zwei parallele Pfosten auf einer Linie. Der kleine steht $${a}$ m von $Z$ entfernt und ist $${h}$ m hoch; der große steht $${b}$ m dahinter. Die Spitzen liegen auf einer Geraden durch $Z$. Wie hoch ist der große Pfosten? Runde auf zwei Nachkommastellen.`,
                     ),
                     figure: {
                         view: [-1, a + b + 1, -1, Math.ceil(H) + 1],
@@ -243,8 +252,8 @@ export const GEOMETRY: readonly Level[] = [
                     },
                     fields: [{ answer: round(H, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `The big post is $${a} + ${b} = ${a + b}$ m from $Z$. Same ratios: $\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, so $H = ${h === 1 ? "" : `${h} \\cdot `}\\frac{${a + b}}{${a}} ${Number.isInteger(H * 100) ? "=" : "\\approx"} ${num(round(H, 2))}$ m`,
-                        `Der große Pfosten steht $${a} + ${b} = ${a + b}$ m von $Z$ entfernt. Gleiche Verhältnisse: $\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, also $H = ${h === 1 ? "" : `${h} \\cdot `}\\frac{${a + b}}{${a}} ${Number.isInteger(H * 100) ? "=" : "\\approx"} ${num(round(H, 2))}$ m`,
+                        m`The big post is $${a} + ${b} = ${a + b}$ m from $Z$. Same ratios: $\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, so $H = ${h === 1 ? "" : `${h} \\cdot `}\\frac{${a + b}}{${a}} ${Number.isInteger(H * 100) ? "=" : "\\approx"} ${num(round(H, 2))}$ m`,
+                        m`Der große Pfosten steht $${a} + ${b} = ${a + b}$ m von $Z$ entfernt. Gleiche Verhältnisse: $\\frac{H}{${h}} = \\frac{${a + b}}{${a}}$, also $H = ${h === 1 ? "" : `${h} \\cdot `}\\frac{${a + b}}{${a}} ${Number.isInteger(H * 100) ? "=" : "\\approx"} ${num(round(H, 2))}$ m`,
                     ),
                 };
             }),
@@ -253,13 +262,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `A cube's edges are multiplied by $${num(k)}$. By which factor does its volume change?`,
-                        `Die Kanten eines Würfels werden mit $${num(k)}$ multipliziert. Um welchen Faktor ändert sich sein Volumen?`,
+                        m`A cube's edges are multiplied by $${num(k)}$. By which factor does its volume change?`,
+                        m`Die Kanten eines Würfels werden mit $${num(k)}$ multipliziert. Um welchen Faktor ändert sich sein Volumen?`,
                     ),
                     options: choices(rng, `$${num(k ** 3)}$`, [`$${num(k)}$`, `$${num(k ** 2)}$`, `$${num(3 * k)}$`]),
                     explain: L(
-                        `Volumes scale by $k^3 = ${num(k ** 3)}$.`,
-                        `Volumen ändern sich mit $k^3 = ${num(k ** 3)}$.`,
+                        m`Volumes scale by $k^3 = ${num(k ** 3)}$.`,
+                        m`Volumen ändern sich mit $k^3 = ${num(k ** 3)}$.`,
                     ),
                 };
             }),
@@ -278,7 +287,7 @@ export const GEOMETRY: readonly Level[] = [
                 tex: "\\sin\\alpha = \\frac{\\text{opposite}}{\\text{hypotenuse}} \\qquad \\cos\\alpha = \\frac{\\text{adjacent}}{\\text{hypotenuse}} \\qquad \\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}",
                 caption: L(
                     "Opposite and adjacent are seen from the angle α.",
-                    "Gegenkathete (opposite) und Ankathete (adjacent) sieht man vom Winkel α aus.",
+                    "Gegenkathete und Ankathete sieht man vom Winkel α aus.",
                 ),
             },
             {
@@ -312,7 +321,7 @@ export const GEOMETRY: readonly Level[] = [
                 tone: "warn",
                 text: L(
                     "Set the calculator to **DEG** for angles in degrees. To get the angle back, use the inverse: $\\alpha = \\sin^{-1}(0.5) = 30°$ (`asin(0.5)`).",
-                    "Stelle den Rechner auf **DEG** für Winkel in Grad. Den Winkel zurück bekommst du mit der Umkehrfunktion: $\\alpha = \\sin^{-1}(0{,}5) = 30°$ (`asin(0.5)`).",
+                    "Stelle den Rechner auf **DEG** für Winkel in Grad. Den Winkel zurück bekommst du mit der Umkehrfunktion: $\\alpha = \\sin^{-1}(0.5) = 30°$ (`asin(0.5)`).",
                 ),
             },
         ],
@@ -324,13 +333,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In a right triangle, $\\alpha = ${alpha}°$ and the hypotenuse is $${h}$ cm. How long is the side opposite $\\alpha$? Round to two decimals.`,
-                        `In einem rechtwinkligen Dreieck ist $\\alpha = ${alpha}°$ und die Hypotenuse $${h}$ cm lang. Wie lang ist die Gegenkathete von $\\alpha$? Runde auf zwei Nachkommastellen.`,
+                        m`In a right triangle, $\\alpha = ${alpha}°$ and the hypotenuse is $${h}$ cm. How long is the side opposite $\\alpha$? Round to two decimals.`,
+                        m`In einem rechtwinkligen Dreieck ist $\\alpha = ${alpha}°$ und die Hypotenuse $${h}$ cm lang. Wie lang ist die Gegenkathete von $\\alpha$? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 2), tol: 0.0051, unit: "cm" }],
                     explain: L(
-                        `$${h} \\cdot \\sin ${alpha}° \\approx ${num(round(value, 2))}$ cm`,
-                        `$${h} \\cdot \\sin ${alpha}° \\approx ${num(round(value, 2))}$ cm`,
+                        m`$${h} \\cdot \\sin ${alpha}° \\approx ${num(round(value, 2))}$ cm`,
+                        m`$${h} \\cdot \\sin ${alpha}° \\approx ${num(round(value, 2))}$ cm`,
                     ),
                 };
             }),
@@ -341,13 +350,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$\\alpha = ${alpha}°$, the opposite side is $${g}$ m. How long is the adjacent side? Round to two decimals.`,
-                        `$\\alpha = ${alpha}°$, die Gegenkathete ist $${g}$ m lang. Wie lang ist die Ankathete? Runde auf zwei Nachkommastellen.`,
+                        m`In a right triangle, $\\alpha = ${alpha}°$ and the opposite side is $${g}$ m. How long is the adjacent side? Round to two decimals.`,
+                        m`In einem rechtwinkligen Dreieck ist $\\alpha = ${alpha}°$ und die Gegenkathete $${g}$ m lang. Wie lang ist die Ankathete? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(value, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `$\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}$, so the adjacent side is $\\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m`,
-                        `$\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}$, also ist die Ankathete $\\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m lang`,
+                        m`$\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}$, so the adjacent side is $\\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m`,
+                        m`$\\tan\\alpha = \\frac{\\text{opposite}}{\\text{adjacent}}$, also ist die Ankathete $\\frac{${g}}{\\tan ${alpha}°} \\approx ${num(round(value, 2))}$ m lang`,
                     ),
                 };
             }),
@@ -358,46 +367,49 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `The adjacent side of $\\alpha$ is $${a}$ cm, the hypotenuse $${c}$ cm. How big is $\\alpha$? Round to one decimal.`,
-                        `Die Ankathete von $\\alpha$ ist $${a}$ cm lang, die Hypotenuse $${c}$ cm. Wie groß ist $\\alpha$? Runde auf eine Nachkommastelle.`,
+                        m`The adjacent side of $\\alpha$ is $${a}$ cm, the hypotenuse $${c}$ cm. How big is $\\alpha$? Round to one decimal.`,
+                        m`Die Ankathete von $\\alpha$ ist $${a}$ cm lang, die Hypotenuse $${c}$ cm. Wie groß ist $\\alpha$? Runde auf eine Nachkommastelle.`,
                     ),
                     fields: [{ label: "$\\alpha \\approx$", answer: round(alpha, 1), tol: 0.051, unit: "°" }],
                     explain: L(
-                        `$\\alpha = \\cos^{-1}\\left(\\frac{${a}}{${c}}\\right) \\approx ${num(round(alpha, 1))}°$`,
-                        `$\\alpha = \\cos^{-1}\\left(\\frac{${a}}{${c}}\\right) \\approx ${num(round(alpha, 1))}°$`,
+                        m`$\\alpha = \\cos^{-1}\\left(\\frac{${a}}{${c}}\\right) \\approx ${num(round(alpha, 1))}°$`,
+                        m`$\\alpha = \\cos^{-1}\\left(\\frac{${a}}{${c}}\\right) \\approx ${num(round(alpha, 1))}°$`,
                     ),
                 };
             }),
             gen("which-ratio", rng => {
                 const known = rng.pick([
                     {
-                        k: L("the hypotenuse", "die Hypotenuse"),
-                        w: L("the opposite side", "die Gegenkathete"),
+                        question: L(
+                            "You know $\\alpha$ and the hypotenuse and want the opposite side. Which ratio do you use?",
+                            "Du kennst $\\alpha$ und die Hypotenuse und suchst die Gegenkathete. Welches Verhältnis nimmst du?",
+                        ),
                         r: "\\sin",
                     },
                     {
-                        k: L("the hypotenuse", "die Hypotenuse"),
-                        w: L("the adjacent side", "die Ankathete"),
+                        question: L(
+                            "You know $\\alpha$ and the hypotenuse and want the adjacent side. Which ratio do you use?",
+                            "Du kennst $\\alpha$ und die Hypotenuse und suchst die Ankathete. Welches Verhältnis nimmst du?",
+                        ),
                         r: "\\cos",
                     },
                     {
-                        k: L("the adjacent side", "die Ankathete"),
-                        w: L("the opposite side", "die Gegenkathete"),
+                        question: L(
+                            "You know $\\alpha$ and the adjacent side and want the opposite side. Which ratio do you use?",
+                            "Du kennst $\\alpha$ und die Ankathete und suchst die Gegenkathete. Welches Verhältnis nimmst du?",
+                        ),
                         r: "\\tan",
                     },
                 ]);
                 return {
                     kind: "choice",
-                    prompt: L(
-                        `You know $\\alpha$ and ${known.k.en} and want ${known.w.en}. Which ratio do you use?`,
-                        `Du kennst $\\alpha$ und ${known.k.de} und suchst ${known.w.de}. Welches Verhältnis nimmst du?`,
-                    ),
+                    prompt: known.question,
                     options: ["\\sin", "\\cos", "\\tan"].map(r =>
                         r === known.r ? { label: `$${r}$`, correct: true as const } : { label: `$${r}$` },
                     ),
                     explain: L(
-                        `$${known.r}$ links exactly these two sides.`,
-                        `$${known.r}$ verbindet genau diese beiden Seiten.`,
+                        m`$${known.r}$ links exactly these two sides.`,
+                        m`$${known.r}$ verbindet genau diese beiden Seiten.`,
                     ),
                 };
             }),
@@ -407,13 +419,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A road has a gradient of ${percent} %. What angle does it make with the horizontal? Round to one decimal.`,
-                        `Eine Straße hat ${percent} % Steigung. Welchen Winkel bildet sie mit der Waagrechten? Runde auf eine Nachkommastelle.`,
+                        m`A road has a gradient of ${percent} %. What angle does it make with the horizontal? Round to one decimal.`,
+                        m`Eine Straße hat ${percent} % Steigung. Welchen Winkel bildet sie mit der Waagrechten? Runde auf eine Nachkommastelle.`,
                     ),
                     fields: [{ answer: round(angle, 1), tol: 0.051, unit: "°" }],
                     explain: L(
-                        `${percent} % means $\\tan\\alpha = ${num(percent / 100)}$, $\\alpha \\approx ${num(round(angle, 1))}°$.`,
-                        `${percent} % heißt $\\tan\\alpha = ${num(percent / 100)}$, $\\alpha \\approx ${num(round(angle, 1))}°$.`,
+                        m`${percent} % means $\\tan\\alpha = ${num(percent / 100)}$, $\\alpha \\approx ${num(round(angle, 1))}°$.`,
+                        m`${percent} % heißt $\\tan\\alpha = ${num(percent / 100)}$, $\\alpha \\approx ${num(round(angle, 1))}°$.`,
                     ),
                 };
             }),
@@ -497,13 +509,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Give $\\${which}(${angle}°)$ exactly, e.g. sqrt(3)/2.`,
-                        `Gib $\\${which}(${angle}°)$ exakt an, etwa sqrt(3)/2.`,
+                        m`Give $\\${which}(${angle}°)$ exactly, e.g. sqrt(3)/2.`,
+                        m`Gib $\\${which}(${angle}°)$ exakt an, etwa sqrt(3)/2.`,
                     ),
                     fields: [{ answer: which === "sin" ? sin : cos, form: "exact" }],
                     explain: L(
-                        `Reference angle and quadrant: $\\${which}(${angle}°) = ${(which === "sin" ? sin : cos).replace(/sqrt\((\d)\)/, "\\sqrt{$1}")}$`,
-                        `Bezugswinkel und Quadrant: $\\${which}(${angle}°) = ${(which === "sin" ? sin : cos).replace(/sqrt\((\d)\)/, "\\sqrt{$1}")}$`,
+                        m`Reference angle and quadrant: $\\${which}(${angle}°) = ${(which === "sin" ? sin : cos).replace(/sqrt\((\d)\)/, "\\sqrt{$1}")}$`,
+                        m`Bezugswinkel und Quadrant: $\\${which}(${angle}°) = ${(which === "sin" ? sin : cos).replace(/sqrt\((\d)\)/, "\\sqrt{$1}")}$`,
                     ),
                 };
             }),
@@ -526,13 +538,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${degrees}°$ in radians, exactly with $\\pi$ (like pi/3).`,
-                        `Schreibe $${degrees}°$ im Bogenmaß, exakt mit $\\pi$ (etwa pi/3).`,
+                        m`Write $${degrees}°$ in radians, exactly with $\\pi$ (like pi/3).`,
+                        m`Schreibe $${degrees}°$ im Bogenmaß, exakt mit $\\pi$ (etwa pi/3).`,
                     ),
                     fields: [{ answer: `${n}*pi/${d}`, form: "exact" }],
                     explain: L(
-                        `$${degrees}° \\cdot \\frac{\\pi}{180°} = ${d === 1 ? `${n === 1 ? "" : n}\\pi` : `\\frac{${n === 1 ? "" : n}\\pi}{${d}}`}$`,
-                        `$${degrees}° \\cdot \\frac{\\pi}{180°} = ${d === 1 ? `${n === 1 ? "" : n}\\pi` : `\\frac{${n === 1 ? "" : n}\\pi}{${d}}`}$`,
+                        m`$${degrees}° \\cdot \\frac{\\pi}{180°} = ${d === 1 ? `${n === 1 ? "" : n}\\pi` : `\\frac{${n === 1 ? "" : n}\\pi}{${d}}`}$`,
+                        m`$${degrees}° \\cdot \\frac{\\pi}{180°} = ${d === 1 ? `${n === 1 ? "" : n}\\pi` : `\\frac{${n === 1 ? "" : n}\\pi}{${d}}`}$`,
                     ),
                 };
             }),
@@ -541,13 +553,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Convert $${num(x)}$ (radians) to degrees. Round to one decimal.`,
-                        `Rechne $${num(x)}$ (Bogenmaß) in Grad um. Runde auf eine Nachkommastelle.`,
+                        m`Convert $${num(x)}$ (radians) to degrees. Round to one decimal.`,
+                        m`Rechne $${num(x)}$ (Bogenmaß) in Grad um. Runde auf eine Nachkommastelle.`,
                     ),
                     fields: [{ answer: round(deg(x), 1), tol: 0.051, unit: "°" }],
                     explain: L(
-                        `$${num(x)} \\cdot \\frac{180°}{\\pi} \\approx ${num(round(deg(x), 1))}°$`,
-                        `$${num(x)} \\cdot \\frac{180°}{\\pi} \\approx ${num(round(deg(x), 1))}°$`,
+                        m`$${num(x)} \\cdot \\frac{180°}{\\pi} \\approx ${num(round(deg(x), 1))}°$`,
+                        m`$${num(x)} \\cdot \\frac{180°}{\\pi} \\approx ${num(round(deg(x), 1))}°$`,
                     ),
                 };
             }),
@@ -559,8 +571,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `What signs do $\\sin(${angle}°)$ and $\\cos(${angle}°)$ have?`,
-                        `Welche Vorzeichen haben $\\sin(${angle}°)$ und $\\cos(${angle}°)$?`,
+                        m`What signs do $\\sin(${angle}°)$ and $\\cos(${angle}°)$ have?`,
+                        m`Welche Vorzeichen haben $\\sin(${angle}°)$ und $\\cos(${angle}°)$?`,
                     ),
                     options: [
                         [true, true],
@@ -572,10 +584,25 @@ export const GEOMETRY: readonly Level[] = [
                             ? { label: label(s!, c!), correct: true as const }
                             : { label: label(s!, c!) },
                     ),
-                    explain: L(
-                        `$${angle}°$ lies in quadrant ${cos ? (sin ? "I" : "IV") : sin ? "II" : "III"}: the point is ${sin ? "above" : "below"} the x-axis and ${cos ? "right" : "left"} of the y-axis.`,
-                        `$${angle}°$ liegt im ${cos ? (sin ? "I." : "IV.") : sin ? "II." : "III."} Quadranten: Der Punkt liegt ${sin ? "über" : "unter"} der x-Achse und ${cos ? "rechts" : "links"} der y-Achse.`,
-                    ),
+                    explain: sin
+                        ? cos
+                            ? L(
+                                  m`$${angle}°$ lies in quadrant I: the point is above the x-axis and right of the y-axis.`,
+                                  m`$${angle}°$ liegt im I. Quadranten: Der Punkt liegt über der x-Achse und rechts der y-Achse.`,
+                              )
+                            : L(
+                                  m`$${angle}°$ lies in quadrant II: the point is above the x-axis and left of the y-axis.`,
+                                  m`$${angle}°$ liegt im II. Quadranten: Der Punkt liegt über der x-Achse und links der y-Achse.`,
+                              )
+                        : cos
+                          ? L(
+                                m`$${angle}°$ lies in quadrant IV: the point is below the x-axis and right of the y-axis.`,
+                                m`$${angle}°$ liegt im IV. Quadranten: Der Punkt liegt unter der x-Achse und rechts der y-Achse.`,
+                            )
+                          : L(
+                                m`$${angle}°$ lies in quadrant III: the point is below the x-axis and left of the y-axis.`,
+                                m`$${angle}°$ liegt im III. Quadranten: Der Punkt liegt unter der x-Achse und links der y-Achse.`,
+                            ),
                 };
             }),
         ],
@@ -598,7 +625,7 @@ export const GEOMETRY: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Use the **sine rule** when you know a side and its opposite angle. Use the **cosine rule** with two sides and the angle between them, or with all three sides. For $\\gamma = 90°$ it is Pythagoras.",
+                    "Use the **sine rule** (law of sines) when you know a side and its opposite angle. Use the **cosine rule** (law of cosines) with two sides and the angle between them, or with all three sides. For $\\gamma = 90°$ it is Pythagoras.",
                     "Den **Sinussatz** nimmst du, wenn du eine Seite und ihren gegenüberliegenden Winkel kennst. Den **Kosinussatz** mit zwei Seiten und dem Winkel dazwischen, oder mit allen drei Seiten. Für $\\gamma = 90°$ ist er der Pythagoras.",
                 ),
             },
@@ -620,13 +647,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\gamma = ${gamma}°$. How long is $c$? Round to two decimals.`,
-                        `In einem Dreieck ist $a = ${a}$ cm, $b = ${b}$ cm und $\\gamma = ${gamma}°$. Wie lang ist $c$? Runde auf zwei Nachkommastellen.`,
+                        m`In a triangle, $a = ${a}$ cm, $b = ${b}$ cm and $\\gamma = ${gamma}°$. How long is $c$? Round to two decimals.`,
+                        m`In einem Dreieck ist $a = ${a}$ cm, $b = ${b}$ cm und $\\gamma = ${gamma}°$. Wie lang ist $c$? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$c \\approx$", answer: round(c, 2), tol: 0.0051, unit: "cm" }],
                     explain: L(
-                        `$c = \\sqrt{${a}^2 + ${b}^2 - 2 \\cdot ${a} \\cdot ${b} \\cdot \\cos ${gamma}°} \\approx ${num(round(c, 2))}$ cm`,
-                        `$c = \\sqrt{${a}^2 + ${b}^2 - 2 \\cdot ${a} \\cdot ${b} \\cdot \\cos ${gamma}°} \\approx ${num(round(c, 2))}$ cm`,
+                        m`$c = \\sqrt{${a}^2 + ${b}^2 - 2 \\cdot ${a} \\cdot ${b} \\cdot \\cos ${gamma}°} \\approx ${num(round(c, 2))}$ cm`,
+                        m`$c = \\sqrt{${a}^2 + ${b}^2 - 2 \\cdot ${a} \\cdot ${b} \\cdot \\cos ${gamma}°} \\approx ${num(round(c, 2))}$ cm`,
                     ),
                 };
             }),
@@ -638,13 +665,13 @@ export const GEOMETRY: readonly Level[] = [
                     return {
                         kind: "number",
                         prompt: L(
-                            `A triangle has the sides $a = ${a}$, $b = ${b}$, $c = ${c}$. How big is $\\gamma$ (opposite $c$)? Round to one decimal.`,
-                            `Ein Dreieck hat die Seiten $a = ${a}$, $b = ${b}$, $c = ${c}$. Wie groß ist $\\gamma$ (gegenüber $c$)? Runde auf eine Nachkommastelle.`,
+                            m`A triangle has the sides $a = ${a}$, $b = ${b}$, $c = ${c}$. How big is $\\gamma$ (opposite $c$)? Round to one decimal.`,
+                            m`Ein Dreieck hat die Seiten $a = ${a}$, $b = ${b}$, $c = ${c}$. Wie groß ist $\\gamma$ (gegenüber $c$)? Runde auf eine Nachkommastelle.`,
                         ),
                         fields: [{ label: "$\\gamma \\approx$", answer: round(gamma, 1), tol: 0.051, unit: "°" }],
                         explain: L(
-                            `$\\cos\\gamma = \\frac{${a}^2 + ${b}^2 - ${c}^2}{2 \\cdot ${a} \\cdot ${b}} = \\frac{${a * a + b * b - c * c}}{${2 * a * b}}$, $\\gamma \\approx ${num(round(gamma, 1))}°$`,
-                            `$\\cos\\gamma = \\frac{${a}^2 + ${b}^2 - ${c}^2}{2 \\cdot ${a} \\cdot ${b}} = \\frac{${a * a + b * b - c * c}}{${2 * a * b}}$, $\\gamma \\approx ${num(round(gamma, 1))}°$`,
+                            m`$\\cos\\gamma = \\frac{${a}^2 + ${b}^2 - ${c}^2}{2 \\cdot ${a} \\cdot ${b}} = \\frac{${a * a + b * b - c * c}}{${2 * a * b}}$, $\\gamma \\approx ${num(round(gamma, 1))}°$`,
+                            m`$\\cos\\gamma = \\frac{${a}^2 + ${b}^2 - ${c}^2}{2 \\cdot ${a} \\cdot ${b}} = \\frac{${a * a + b * b - c * c}}{${2 * a * b}}$, $\\gamma \\approx ${num(round(gamma, 1))}°$`,
                         ),
                     };
                 }
@@ -657,13 +684,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$a = ${a}$ m, $\\alpha = ${alpha}°$, $\\beta = ${beta}°$. How long is $b$? Round to two decimals.`,
-                        `$a = ${a}$ m, $\\alpha = ${alpha}°$, $\\beta = ${beta}°$. Wie lang ist $b$? Runde auf zwei Nachkommastellen.`,
+                        m`In a triangle, $a = ${a}$ m, $\\alpha = ${alpha}°$ and $\\beta = ${beta}°$. How long is $b$? Round to two decimals.`,
+                        m`In einem Dreieck ist $a = ${a}$ m, $\\alpha = ${alpha}°$ und $\\beta = ${beta}°$. Wie lang ist $b$? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$b \\approx$", answer: round(b, 2), tol: 0.0051, unit: "m" }],
                     explain: L(
-                        `$b = \\frac{${a} \\cdot \\sin ${beta}°}{\\sin ${alpha}°} \\approx ${num(round(b, 2))}$ m`,
-                        `$b = \\frac{${a} \\cdot \\sin ${beta}°}{\\sin ${alpha}°} \\approx ${num(round(b, 2))}$ m`,
+                        m`$b = \\frac{${a} \\cdot \\sin ${beta}°}{\\sin ${alpha}°} \\approx ${num(round(b, 2))}$ m`,
+                        m`$b = \\frac{${a} \\cdot \\sin ${beta}°}{\\sin ${alpha}°} \\approx ${num(round(b, 2))}$ m`,
                     ),
                 };
             }),
@@ -675,13 +702,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Two sides of a triangle are $${a}$ cm and $${b}$ cm, the angle between them is $${gamma}°$. What is the area? Round to two decimals.`,
-                        `Zwei Seiten eines Dreiecks sind $${a}$ cm und $${b}$ cm lang, der Winkel dazwischen ist $${gamma}°$. Wie groß ist der Flächeninhalt? Runde auf zwei Nachkommastellen.`,
+                        m`Two sides of a triangle are $${a}$ cm and $${b}$ cm, the angle between them is $${gamma}°$. What is the area? Round to two decimals.`,
+                        m`Zwei Seiten eines Dreiecks sind $${a}$ cm und $${b}$ cm lang, der Winkel dazwischen ist $${gamma}°$. Wie groß ist der Flächeninhalt? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ answer: round(area, 2), tol: 0.0051, unit: "cm²" }],
                     explain: L(
-                        `$\\frac{1}{2} \\cdot ${a} \\cdot ${b} \\cdot \\sin ${gamma}° \\approx ${num(round(area, 2))}$ cm²`,
-                        `$\\frac{1}{2} \\cdot ${a} \\cdot ${b} \\cdot \\sin ${gamma}° \\approx ${num(round(area, 2))}$ cm²`,
+                        m`$\\frac{1}{2} \\cdot ${a} \\cdot ${b} \\cdot \\sin ${gamma}° \\approx ${num(round(area, 2))}$ cm²`,
+                        m`$\\frac{1}{2} \\cdot ${a} \\cdot ${b} \\cdot \\sin ${gamma}° \\approx ${num(round(area, 2))}$ cm²`,
                     ),
                 };
             }),
@@ -713,8 +740,8 @@ export const GEOMETRY: readonly Level[] = [
                 ],
                 view: [-7, 7, -5, 5],
                 caption: L(
-                    "a is the amplitude, b squeezes the wave (shorter period), d lifts its middle line.",
-                    "a ist die Amplitude, b staucht die Welle (kürzere Periode), d hebt die Mittellinie.",
+                    "a sets the amplitude, d moves the middle line up or down. The larger b is, the shorter the period: above 1 the wave is squeezed, below 1 it is stretched.",
+                    "a bestimmt die Amplitude, d verschiebt die Mittellinie nach oben oder unten. Je größer b ist, desto kürzer die Periode: Über 1 wird die Welle gestaucht, unter 1 gestreckt.",
                 ),
             },
         ],
@@ -725,24 +752,26 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the period of $f(x) = \\sin(${num(b)}x)$? Give it exactly with $\\pi$.`,
-                        `Welche Periode hat $f(x) = \\sin(${num(b)}x)$? Gib sie exakt mit $\\pi$ an.`,
+                        m`What is the period of $f(x) = \\sin(${num(b)}x)$? Give it exactly with $\\pi$.`,
+                        m`Welche Periode hat $f(x) = \\sin(${num(b)}x)$? Gib sie exakt mit $\\pi$ an.`,
                     ),
                     fields: [{ label: "$p =$", answer: `2*pi/${b}`, form: "exact" }],
                     explain: L(
-                        `$p = \\frac{2\\pi}{${num(b)}} \\approx ${num(round(p, 3))}$`,
-                        `$p = \\frac{2\\pi}{${num(b)}} \\approx ${num(round(p, 3))}$`,
+                        m`$p = \\frac{2\\pi}{${num(b)}} \\approx ${num(round(p, 3))}$`,
+                        m`$p = \\frac{2\\pi}{${num(b)}} \\approx ${num(round(p, 3))}$`,
                     ),
                 };
             }),
             gen("match", rng => {
                 const a = rng.pick([0.5, 2, 3, -1, -2]);
                 const b = rng.pick([1, 2, 0.5, 3]);
+                const period =
+                    b === 1 ? "2\\pi" : `\\frac{2\\pi}{${num(b)}} \\approx ${num(round((2 * Math.PI) / b, 2))}`;
                 return {
                     kind: "graph",
                     prompt: L(
-                        `Shape $f(x) = ${a === -1 ? "-" : num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
-                        `Forme $f(x) = ${a === -1 ? "-" : num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
+                        m`Shape $f(x) = ${a === -1 ? "-" : num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
+                        m`Forme $f(x) = ${a === -1 ? "-" : num(a)}\\sin(${b === 1 ? "" : num(b)}x)$.`,
                     ),
                     expr: "a*sin(b*x)",
                     sliders: [
@@ -752,10 +781,16 @@ export const GEOMETRY: readonly Level[] = [
                     target: { a, b },
                     view: [-7, 7, -4, 4],
                     showTarget: true,
-                    explain: L(
-                        `Amplitude $${num(Math.abs(a))}$${a < 0 ? " (mirrored)" : ""}, so $a = ${num(a)}$; period ${b === 1 ? "$2\\pi$" : `$\\frac{2\\pi}{${num(b)}} \\approx ${num(round((2 * Math.PI) / b, 2))}$`}, so $b = ${num(b)}$.`,
-                        `Amplitude $${num(Math.abs(a))}$${a < 0 ? " (gespiegelt)" : ""}, also $a = ${num(a)}$; Periode ${b === 1 ? "$2\\pi$" : `$\\frac{2\\pi}{${num(b)}} \\approx ${num(round((2 * Math.PI) / b, 2))}$`}, also $b = ${num(b)}$.`,
-                    ),
+                    explain:
+                        a < 0
+                            ? L(
+                                  m`Amplitude $${num(-a)}$ (mirrored), so $a = ${num(a)}$; period $${period}$, so $b = ${num(b)}$.`,
+                                  m`Amplitude $${num(-a)}$ (gespiegelt), also $a = ${num(a)}$; Periode $${period}$, also $b = ${num(b)}$.`,
+                              )
+                            : L(
+                                  m`Amplitude $${num(a)}$, so $a = ${num(a)}$; period $${period}$, so $b = ${num(b)}$.`,
+                                  m`Amplitude $${num(a)}$, also $a = ${num(a)}$; Periode $${period}$, also $b = ${num(b)}$.`,
+                              ),
                 };
             }),
             gen("range", rng => {
@@ -764,16 +799,25 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What are the largest and smallest values of $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
-                        `Welches sind der größte und der kleinste Wert von $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
+                        m`What are the largest and smallest values of $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
+                        m`Welches sind der größte und der kleinste Wert von $f(x) = ${a === 1 ? "" : a}\\cos(x)${d === 0 ? "" : d > 0 ? ` + ${d}` : ` - ${-d}`}$?`,
                     ),
                     fields: [
-                        { label: "max", answer: d + a, form: "integer" },
-                        { label: "min", answer: d - a, form: "integer" },
+                        // The same two texts as below the box plot
+                        {
+                            label: L("max", "max", "largest value, below a box plot"),
+                            answer: d + a,
+                            form: "integer",
+                        },
+                        {
+                            label: L("min", "min", "smallest value, below a box plot"),
+                            answer: d - a,
+                            form: "integer",
+                        },
                     ],
                     explain: L(
-                        `$\\cos$ runs between $-1$ and $1$, so $f$ runs between $${d} - ${a} = ${d - a}$ and $${d} + ${a} = ${d + a}$.`,
-                        `$\\cos$ läuft zwischen $-1$ und $1$, also läuft $f$ zwischen $${d} - ${a} = ${d - a}$ und $${d} + ${a} = ${d + a}$.`,
+                        m`$\\cos$ runs between $-1$ and $1$, so $f$ runs between $${d} - ${a} = ${d - a}$ and $${d} + ${a} = ${d + a}$.`,
+                        m`$\\cos$ läuft zwischen $-1$ und $1$, also läuft $f$ zwischen $${d} - ${a} = ${d - a}$ und $${d} + ${a} = ${d + a}$.`,
                     ),
                 };
             }),
@@ -782,14 +826,14 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Find all solutions of $\\sin(x) = 0$ with $0 \\le x \\le ${k * 2}\\pi$ (exactly, with pi).`,
-                        `Bestimme alle Lösungen von $\\sin(x) = 0$ mit $0 \\le x \\le ${k * 2}\\pi$ (exakt, mit pi).`,
+                        m`Find all solutions of $\\sin(x) = 0$ with $0 \\le x \\le ${k * 2}\\pi$ (exactly, with pi).`,
+                        m`Bestimme alle Lösungen von $\\sin(x) = 0$ mit $0 \\le x \\le ${k * 2}\\pi$ (exakt, mit pi).`,
                     ),
                     answer: Array.from({ length: 2 * k + 1 }, (_, i) => (i === 0 ? 0 : i === 1 ? "pi" : `${i}*pi`)),
                     variable: "x",
                     explain: L(
-                        `$\\sin$ is zero at every multiple of $\\pi$: $0, \\pi, 2\\pi, \\ldots, ${2 * k}\\pi$.`,
-                        `$\\sin$ ist bei jedem Vielfachen von $\\pi$ null: $0, \\pi, 2\\pi, \\ldots, ${2 * k}\\pi$.`,
+                        m`$\\sin$ is zero at every multiple of $\\pi$: $0, \\pi, 2\\pi, \\ldots, ${2 * k}\\pi$.`,
+                        m`$\\sin$ ist bei jedem Vielfachen von $\\pi$ null: $0, \\pi, 2\\pi, \\ldots, ${2 * k}\\pi$.`,
                     ),
                 };
             }),
@@ -820,8 +864,8 @@ export const GEOMETRY: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Pointed solids (cone, pyramid) have a third of the prism's volume with the same base and height. $G$ is the area of the base. $s$ is the cone's slant height: $s = \\sqrt{r^2 + h^2}$.",
-                    "Spitze Körper (Kegel, Pyramide) haben ein Drittel des Volumens des Prismas mit gleicher Grundfläche und Höhe. $G$ ist der Inhalt der Grundfläche. $s$ ist die Mantellinie des Kegels: $s = \\sqrt{r^2 + h^2}$.",
+                    "Pointed solids have only a third of the volume: the cone a third of the cylinder with the same base and height, the pyramid a third of the prism. $G$ is the area of the base. $s$ is the cone's slant height: $s = \\sqrt{r^2 + h^2}$.",
+                    "Spitze Körper haben nur ein Drittel des Volumens: der Kegel ein Drittel des Zylinders mit gleicher Grundfläche und Höhe, die Pyramide ein Drittel des Prismas. $G$ ist der Inhalt der Grundfläche. $s$ ist die Mantellinie des Kegels: $s = \\sqrt{r^2 + h^2}$.",
                 ),
             },
         ],
@@ -832,13 +876,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A cylinder has $r = ${r}$ cm and $h = ${h}$ cm. Give its volume exactly (with $\\pi$).`,
-                        `Ein Zylinder hat $r = ${r}$ cm und $h = ${h}$ cm. Gib sein Volumen exakt an (mit $\\pi$).`,
+                        m`A cylinder has $r = ${r}$ cm and $h = ${h}$ cm. Give its volume exactly (with $\\pi$).`,
+                        m`Ein Zylinder hat $r = ${r}$ cm und $h = ${h}$ cm. Gib sein Volumen exakt an (mit $\\pi$).`,
                     ),
                     fields: [{ label: "$V =$", answer: `${r * r * h}*pi`, form: "exact", unit: "cm³" }],
                     explain: L(
-                        `$\\pi \\cdot ${r}^2 \\cdot ${h} = ${r * r * h}\\pi$ cm³`,
-                        `$\\pi \\cdot ${r}^2 \\cdot ${h} = ${r * r * h}\\pi$ cm³`,
+                        m`$\\pi \\cdot ${r}^2 \\cdot ${h} = ${r * r * h}\\pi$ cm³`,
+                        m`$\\pi \\cdot ${r}^2 \\cdot ${h} = ${r * r * h}\\pi$ cm³`,
                     ),
                 };
             }),
@@ -848,13 +892,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A cone has radius $${r}$ cm and height $${h}$ cm. Volume exactly with $\\pi$?`,
-                        `Ein Kegel hat den Radius $${r}$ cm und die Höhe $${h}$ cm. Volumen exakt mit $\\pi$?`,
+                        m`A cone has radius $${r}$ cm and height $${h}$ cm. Volume exactly with $\\pi$?`,
+                        m`Ein Kegel hat den Radius $${r}$ cm und die Höhe $${h}$ cm. Volumen exakt mit $\\pi$?`,
                     ),
                     fields: [{ label: "$V =$", answer: `${(r * r * h) / 3}*pi`, form: "exact", unit: "cm³" }],
                     explain: L(
-                        `$V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3 === 1 ? "" : (r * r * h) / 3}\\pi$ cm³`,
-                        `$V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3 === 1 ? "" : (r * r * h) / 3}\\pi$ cm³`,
+                        m`$V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3 === 1 ? "" : (r * r * h) / 3}\\pi$ cm³`,
+                        m`$V = \\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi \\cdot ${r}^2 \\cdot ${h} = ${(r * r * h) / 3 === 1 ? "" : (r * r * h) / 3}\\pi$ cm³`,
                     ),
                 };
             }),
@@ -864,13 +908,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A ball has a radius of $${r}$ cm. What is its volume? Round to one decimal.`,
-                        `Eine Kugel hat $${r}$ cm Radius. Wie groß ist ihr Volumen? Runde auf eine Nachkommastelle.`,
+                        m`A ball has a radius of $${r}$ cm. What is its volume? Round to one decimal.`,
+                        m`Eine Kugel hat $${r}$ cm Radius. Wie groß ist ihr Volumen? Runde auf eine Nachkommastelle.`,
                     ),
                     fields: [{ label: "$V \\approx$", answer: round(volume, 1), tol: 0.051, unit: "cm³" }],
                     explain: L(
-                        `$\\frac{4}{3}\\pi \\cdot ${r}^3 \\approx ${num(round(volume, 1))}$ cm³`,
-                        `$\\frac{4}{3}\\pi \\cdot ${r}^3 \\approx ${num(round(volume, 1))}$ cm³`,
+                        m`$\\frac{4}{3}\\pi \\cdot ${r}^3 \\approx ${num(round(volume, 1))}$ cm³`,
+                        m`$\\frac{4}{3}\\pi \\cdot ${r}^3 \\approx ${num(round(volume, 1))}$ cm³`,
                     ),
                 };
             }),
@@ -880,13 +924,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A pyramid has a square base of side $${a}$ m and a height of $${h}$ m. What is its volume?`,
-                        `Eine Pyramide hat eine quadratische Grundfläche mit Seite $${a}$ m und eine Höhe von $${h}$ m. Wie groß ist ihr Volumen?`,
+                        m`A pyramid has a square base of side $${a}$ m and a height of $${h}$ m. What is its volume?`,
+                        m`Eine Pyramide hat eine quadratische Grundfläche mit Seite $${a}$ m und eine Höhe von $${h}$ m. Wie groß ist ihr Volumen?`,
                     ),
                     fields: [{ answer: (a * a * h) / 3, unit: "m³" }],
                     explain: L(
-                        `$\\frac{1}{3} \\cdot ${a}^2 \\cdot ${h} = ${(a * a * h) / 3}$ m³`,
-                        `$\\frac{1}{3} \\cdot ${a}^2 \\cdot ${h} = ${(a * a * h) / 3}$ m³`,
+                        m`$\\frac{1}{3} \\cdot ${a}^2 \\cdot ${h} = ${(a * a * h) / 3}$ m³`,
+                        m`$\\frac{1}{3} \\cdot ${a}^2 \\cdot ${h} = ${(a * a * h) / 3}$ m³`,
                     ),
                 };
             }),
@@ -895,11 +939,14 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the surface area of a sphere with $r = ${r}$? Exactly with $\\pi$.`,
-                        `Wie groß ist die Oberfläche einer Kugel mit $r = ${r}$? Exakt mit $\\pi$.`,
+                        m`What is the surface area of a sphere with $r = ${r}$? Exactly with $\\pi$.`,
+                        m`Wie groß ist die Oberfläche einer Kugel mit $r = ${r}$? Exakt mit $\\pi$.`,
                     ),
                     fields: [{ label: "$O =$", answer: `${4 * r * r}*pi`, form: "exact" }],
-                    explain: L(`$4\\pi \\cdot ${r}^2 = ${4 * r * r}\\pi$`, `$4\\pi \\cdot ${r}^2 = ${4 * r * r}\\pi$`),
+                    explain: L(
+                        m`$4\\pi \\cdot ${r}^2 = ${4 * r * r}\\pi$`,
+                        m`$4\\pi \\cdot ${r}^2 = ${4 * r * r}\\pi$`,
+                    ),
                 };
             }),
         ],
@@ -950,13 +997,13 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `How far apart are $A(${x1} \\mid ${y1})$ and $B(${x1 + sx * dx} \\mid ${y1 + sy * dy})$?`,
-                        `Wie weit sind $A(${x1} \\mid ${y1})$ und $B(${x1 + sx * dx} \\mid ${y1 + sy * dy})$ voneinander entfernt?`,
+                        m`How far apart are $A(${x1} \\mid ${y1})$ and $B(${x1 + sx * dx} \\mid ${y1 + sy * dy})$?`,
+                        m`Wie weit sind $A(${x1} \\mid ${y1})$ und $B(${x1 + sx * dx} \\mid ${y1 + sy * dy})$ voneinander entfernt?`,
                     ),
                     fields: [{ label: "$d =$", answer: c }],
                     explain: L(
-                        `$\\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${c * c}} = ${c}$`,
-                        `$\\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${c * c}} = ${c}$`,
+                        m`$\\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${c * c}} = ${c}$`,
+                        m`$\\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${c * c}} = ${c}$`,
                     ),
                 };
             }),
@@ -968,12 +1015,12 @@ export const GEOMETRY: readonly Level[] = [
                     x2 = x1 + 2 * rng.int(-4, 4);
                     y2 = y1 + 2 * rng.int(-4, 4);
                 }
-                const m: [number, number] = [(x1 + x2) / 2, (y1 + y2) / 2];
+                const middle: [number, number] = [(x1 + x2) / 2, (y1 + y2) / 2];
                 return {
                     kind: "points",
                     prompt: L(
-                        `Place the midpoint of $A(${x1} \\mid ${y1})$ and $B(${x2} \\mid ${y2})$.`,
-                        `Setze den Mittelpunkt von $A(${x1} \\mid ${y1})$ und $B(${x2} \\mid ${y2})$.`,
+                        m`Place the midpoint of $A(${x1} \\mid ${y1})$ and $B(${x2} \\mid ${y2})$.`,
+                        m`Setze den Mittelpunkt von $A(${x1} \\mid ${y1})$ und $B(${x2} \\mid ${y2})$.`,
                     ),
                     view: [-7, 7, -7, 7],
                     items: [
@@ -981,10 +1028,10 @@ export const GEOMETRY: readonly Level[] = [
                         { kind: "point", at: [x2, y2], label: "B" },
                         { kind: "segment", from: [x1, y1], to: [x2, y2], tone: "ink", dashed: true },
                     ],
-                    answer: [m],
+                    answer: [middle],
                     explain: L(
-                        `$M\\left(\\frac{${x1} + ${paren(x2)}}{2} \\mid \\frac{${y1} + ${paren(y2)}}{2}\\right) = M(${m[0]} \\mid ${m[1]})$`,
-                        `$M\\left(\\frac{${x1} + ${paren(x2)}}{2} \\mid \\frac{${y1} + ${paren(y2)}}{2}\\right) = M(${m[0]} \\mid ${m[1]})$`,
+                        m`$M\\left(\\frac{${x1} + ${paren(x2)}}{2} \\mid \\frac{${y1} + ${paren(y2)}}{2}\\right) = M(${middle[0]} \\mid ${middle[1]})$`,
+                        m`$M\\left(\\frac{${x1} + ${paren(x2)}}{2} \\mid \\frac{${y1} + ${paren(y2)}}{2}\\right) = M(${middle[0]} \\mid ${middle[1]})$`,
                     ),
                 };
             }),
@@ -997,8 +1044,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Read centre and radius from $${term("x", xm)} + ${term("y", ym)} = ${r * r}$.`,
-                        `Lies Mittelpunkt und Radius ab: $${term("x", xm)} + ${term("y", ym)} = ${r * r}$.`,
+                        m`Read centre and radius from $${term("x", xm)} + ${term("y", ym)} = ${r * r}$.`,
+                        m`Lies Mittelpunkt und Radius ab: $${term("x", xm)} + ${term("y", ym)} = ${r * r}$.`,
                     ),
                     fields: [
                         { label: "$x_M =$", answer: xm, form: "integer" },
@@ -1006,8 +1053,8 @@ export const GEOMETRY: readonly Level[] = [
                         { label: "$r =$", answer: r },
                     ],
                     explain: L(
-                        `$M(${xm} \\mid ${ym})$, $r = \\sqrt{${r * r}} = ${r}$`,
-                        `$M(${xm} \\mid ${ym})$, $r = \\sqrt{${r * r}} = ${r}$`,
+                        m`$M(${xm} \\mid ${ym})$, $r = \\sqrt{${r * r}} = ${r}$`,
+                        m`$M(${xm} \\mid ${ym})$, $r = \\sqrt{${r * r}} = ${r}$`,
                     ),
                 };
             }),
@@ -1039,8 +1086,8 @@ export const GEOMETRY: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Does $P(${qx} \\mid ${qy})$ lie on the circle $x^2 + y^2 = ${r * r}$?`,
-                        `Liegt $P(${qx} \\mid ${qy})$ auf dem Kreis $x^2 + y^2 = ${r * r}$?`,
+                        m`Does $P(${qx} \\mid ${qy})$ lie on the circle $x^2 + y^2 = ${r * r}$?`,
+                        m`Liegt $P(${qx} \\mid ${qy})$ auf dem Kreis $x^2 + y^2 = ${r * r}$?`,
                     ),
                     options: [
                         inside
@@ -1049,10 +1096,15 @@ export const GEOMETRY: readonly Level[] = [
                         inside ? { label: L("yes", "ja") } : { label: L("yes", "ja"), correct: true as const },
                         { label: L("no, outside", "nein, außen") },
                     ],
-                    explain: L(
-                        `Put the point in: $${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy}${inside ? ` < ${r * r}$, so it lies inside` : `$, exactly the right side: it lies on the circle`}.`,
-                        `Punkt einsetzen: $${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy}${inside ? ` < ${r * r}$, er liegt also innen` : `$, genau die rechte Seite: Er liegt auf dem Kreis`}.`,
-                    ),
+                    explain: inside
+                        ? L(
+                              m`Put the point in: $${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy} < ${r * r}$, so it lies inside.`,
+                              m`Punkt einsetzen: $${paren(qx)}^2 + ${paren(qy)}^2 = ${qx * qx + qy * qy} < ${r * r}$, er liegt also innen.`,
+                          )
+                        : L(
+                              m`Put the point in: $${paren(qx)}^2 + ${paren(qy)}^2 = ${r * r}$, exactly the right side: it lies on the circle.`,
+                              m`Punkt einsetzen: $${paren(qx)}^2 + ${paren(qy)}^2 = ${r * r}$, genau die rechte Seite: Er liegt auf dem Kreis.`,
+                          ),
                 };
             }),
         ],

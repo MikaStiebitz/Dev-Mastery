@@ -1,4 +1,4 @@
-import { code, L, r } from "./build";
+import { code, L, program, r } from "./build";
 import type { Level } from "./types";
 
 /** Pro, part two: shared state and channels, lifetimes in types, unsafe and macros, idioms. */
@@ -11,8 +11,8 @@ export const PRO_SECOND: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "Two ways to cooperate between threads. **Share memory**: `Arc<Mutex<T>>`: `Arc` gives every thread an owner, `Mutex` allows one thread at a time to `lock()` the data; the guard unlocks when it is dropped. **Pass messages**: `mpsc::channel()` returns a sender and a receiver; `send` **moves** the value into the channel, so the sender cannot touch it afterwards. Prefer messages when you can; they cannot deadlock on a lock.",
-                    "Zwei Arten der Zusammenarbeit zwischen Threads. **Speicher teilen**: `Arc<Mutex<T>>`: `Arc` gibt jedem Thread einen Eigentümer, `Mutex` lässt immer nur einen Thread die Daten per `lock()` sperren; der Wächter entsperrt beim Freigeben. **Nachrichten senden**: `mpsc::channel()` liefert einen Sender und einen Empfänger; `send` **verschiebt** den Wert in den Kanal, der Sender kann ihn danach nicht mehr anfassen. Nimm Nachrichten, wenn du kannst; sie können nicht an einem Lock verklemmen.",
+                    "Two ways to cooperate between threads. **Share memory** with `Arc<Mutex<T>>`: `Arc` makes every thread an owner of the data, `Mutex` allows one thread at a time to `lock()` it; the guard unlocks when it is dropped. **Pass messages**: `mpsc::channel()` returns a sender and a receiver; `send` **moves** the value into the channel, so the sender cannot touch it afterwards. Prefer messages when you can; they cannot deadlock on a lock.",
+                    "Zwei Arten der Zusammenarbeit zwischen Threads. **Speicher teilen** mit `Arc<Mutex<T>>`: `Arc` macht jeden Thread zu einem Eigentümer der Daten, `Mutex` lässt immer nur einen Thread die Daten per `lock()` sperren; der Wächter entsperrt beim Freigeben. **Nachrichten senden**: `mpsc::channel()` liefert einen Sender und einen Empfänger; `send` **verschiebt** den Wert in den Kanal, der Sender kann ihn danach nicht mehr anfassen. Nimm Nachrichten, wenn du kannst; sie können nicht an einem Lock verklemmen.",
                 ),
             },
             {
@@ -179,16 +179,16 @@ fn main() {
                     "Der Wächter `g` entsperrt den Mutex am Ende des inneren Blocks.",
                 ),
                 explain: L(
-                    "The guard unlocks the mutex when it is dropped, here at the end of the inner block. Then `lock()` succeeds again and prints the new value 2.",
-                    "Der Wächter entsperrt den Mutex beim Freigeben, hier am Ende des inneren Blocks. Dann gelingt `lock()` wieder und gibt den neuen Wert 2 aus.",
+                    "The guard unlocks the mutex when it is dropped, here at the end of the inner block. Then `lock()` succeeds again, and the program prints the new value 2.",
+                    "Der Wächter entsperrt den Mutex beim Freigeben, hier am Ende des inneren Blocks. Dann gelingt `lock()` wieder, und das Programm gibt den neuen Wert 2 aus.",
                 ),
             },
             {
                 id: "t4",
                 kind: "blank",
                 prompt: L(
-                    "Which type gives each thread an owner, in a thread-safe way?",
-                    "Welcher Typ gibt jedem Thread auf thread-sichere Weise einen Eigentümer?",
+                    "Which type makes each thread an owner of the value, in a thread-safe way?",
+                    "Welcher Typ macht jeden Thread auf thread-sichere Weise zu einem Eigentümer des Werts?",
                 ),
                 code: code(r`
 use std::sync::{Arc, Mutex};
@@ -214,7 +214,7 @@ fn main() {
                     ),
                     Box: L(
                         "A `Box` has one owner and no `clone` that shares the value.",
-                        "Ein `Box` hat einen Eigentümer und kein `clone`, das den Wert teilt.",
+                        "Eine `Box` hat einen Eigentümer und kein `clone`, das den Wert teilt.",
                     ),
                     Cell: L(
                         "`Cell` is for one thread and does not share ownership.",
@@ -350,8 +350,8 @@ help: consider introducing a named lifetime parameter
 2 ~     part: &'a str,`),
                 wrong: {
                     1: L(
-                        "The struct header is where the fix goes, but the compiler points at the reference without a lifetime.",
-                        "In den Kopf des Structs kommt zwar die Korrektur, der Compiler zeigt aber auf die Referenz ohne Lebensdauer.",
+                        "The fix adds `<'a>` here too, but the compiler points at the reference without a lifetime.",
+                        "Auch diese Zeile bekommt bei der Korrektur ein `<'a>`, der Compiler zeigt aber auf die Referenz ohne Lebensdauer.",
                     ),
                     6: L(
                         "A string literal is a perfectly good `&str`.",
@@ -519,7 +519,7 @@ fn main() {
                 ),
                 explain: L(
                     "The impl must declare the lifetime it uses: `impl<'a> Excerpt<'a>`. It is a parameter like a generic type, written once after `impl`.",
-                    "Das impl muss die verwendete Lifetime deklarieren: `impl<'a> Excerpt<'a>`. Sie ist ein Parameter wie ein generischer Typ und steht einmal hinter `impl`.",
+                    "Der `impl`-Block muss die verwendete Lifetime deklarieren: `impl<'a> Excerpt<'a>`. Sie ist ein Parameter wie ein generischer Typ und steht einmal hinter `impl`.",
                 ),
             },
             {
@@ -613,15 +613,15 @@ impl Parser {
             {
                 type: "code",
                 play: true,
-                code: code(r`
+                code: program`
 fn main() {
     let mut n = 1;
-    let p = &mut n as *mut i32; // creating a raw pointer is safe...
+    let p = &mut n as *mut i32; // ${L("creating a raw pointer is safe", "einen rohen Zeiger zu erzeugen ist sicher")}
     unsafe {
-        *p += 41; // ...dereferencing it is not
+        *p += 41; // ${L("dereferencing it is not: that needs unsafe", "ihn zu dereferenzieren nicht: das braucht unsafe")}
     }
     println!("{n}");
-}`),
+}`,
                 output: "42",
             },
         ],
@@ -701,8 +701,8 @@ error[E0133]: dereference of raw pointer is unsafe and requires unsafe function 
                     "Einen rohen Zeiger zu erzeugen ist sicher. Etwas anderes, das man damit tut, ist es nicht.",
                 ),
                 explain: L(
-                    "Creating a raw pointer (line 3) is safe; reading through it is not, because the compiler cannot know whether it still points to valid memory. Wrap just that line in `unsafe { … }`.",
-                    "Einen rohen Zeiger zu erzeugen (Zeile 3) ist sicher; durch ihn zu lesen nicht, weil der Compiler nicht wissen kann, ob er noch auf gültigen Speicher zeigt. Packe genau diese Zeile in `unsafe { … }`.",
+                    "Creating a raw pointer (line 3) is safe; reading through it is not, because the compiler cannot know whether it still points to valid memory. Put only the read into an `unsafe` block: `let y = unsafe { *p };`.",
+                    "Einen rohen Zeiger zu erzeugen (Zeile 3) ist sicher; durch ihn zu lesen nicht, weil der Compiler nicht wissen kann, ob er noch auf gültigen Speicher zeigt. Setze nur das Lesen in einen `unsafe`-Block: `let y = unsafe { *p };`.",
                 ),
             },
             {
@@ -838,8 +838,8 @@ fn main() {
         id: "idioms",
         title: L("Idioms and tooling", "Idiome und Werkzeuge"),
         summary: L(
-            "Slices over `Vec`, `Cow`, iterator style and `clippy`",
-            "Slices statt `Vec`, `Cow`, Iterator-Stil und `clippy`",
+            "`Cow`, slices instead of `Vec`, iterator style and `clippy`",
+            "`Cow`, Slices statt `Vec`, Iterator-Stil und `clippy`",
         ),
         lesson: [
             {
@@ -1006,8 +1006,8 @@ fn main() {
                     "`max_by_key` liefert ein `Option` mit einer Referenz auf das Element.",
                 ),
                 explain: L(
-                    "`map(|w| w.len())` collects the lengths; `max_by_key` finds the element with the greatest key, wrapped in `Some`.",
-                    "`map(|w| w.len())` sammelt die Längen; `max_by_key` findet das Element mit dem größten Schlüssel, in `Some` verpackt.",
+                    "`map` turns each word into its length and `collect` gathers the lengths in a `Vec`; `max_by_key` finds the element with the greatest key, wrapped in `Some`.",
+                    "`map` macht aus jedem Wort seine Länge, und `collect` sammelt die Längen in einem `Vec`; `max_by_key` findet das Element mit dem größten Schlüssel, in `Some` verpackt.",
                 ),
             },
             {

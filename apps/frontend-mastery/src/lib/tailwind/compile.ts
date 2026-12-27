@@ -1,3 +1,5 @@
+import { L, same, type Localized } from "@mastery/i18n/text";
+
 import { TAILWIND_INDEX_CSS } from "./source.generated";
 
 /**
@@ -30,26 +32,36 @@ export function extractCandidates(html: string): string[] {
 /** The imports Tailwind could make from a file system or the network. None are available here. */
 const FORBIDDEN = /@(import|plugin|config|source)\b/;
 
-export class TailwindError extends Error {}
+/** `text` is for the learner; what Tailwind's own compiler reports exists only in its English. */
+export class TailwindError extends Error {
+    constructor(readonly text: Localized) {
+        super(text.en);
+    }
+}
+
+const NO_FILES = L(
+    "`@import`, `@plugin`, `@config` and `@source` are not available in the sandbox.",
+    "`@import`, `@plugin`, `@config` und `@source` gibt es in der Sandbox nicht.",
+);
+const NO_IMPORTS = L("Imports are not available in the sandbox.", "Importe gibt es in der Sandbox nicht.");
+const NO_PLUGINS = L("Plugins are not available in the sandbox.", "Plugins gibt es in der Sandbox nicht.");
 
 /**
  * The CSS for a page: Tailwind's theme and preflight, the learner's own stylesheet (`@theme`,
  * `@apply`, `@utility`, ...) and the utilities the markup uses.
  */
 export async function compileTailwind(html: string, userCss: string): Promise<string> {
-    if (FORBIDDEN.test(userCss)) {
-        throw new TailwindError("@import, @plugin, @config and @source are not available in the sandbox.");
-    }
+    if (FORBIDDEN.test(userCss)) throw new TailwindError(NO_FILES);
     const compile = await loadCompile();
     try {
         const compiler = await compile(`${TAILWIND_INDEX_CSS}\n${userCss}`, {
-            loadStylesheet: () => Promise.reject(new TailwindError("Imports are not available in the sandbox.")),
-            loadModule: () => Promise.reject(new TailwindError("Plugins are not available in the sandbox.")),
+            loadStylesheet: () => Promise.reject(new TailwindError(NO_IMPORTS)),
+            loadModule: () => Promise.reject(new TailwindError(NO_PLUGINS)),
         });
         return compiler.build(extractCandidates(html));
     } catch (error) {
         throw error instanceof TailwindError
             ? error
-            : new TailwindError(error instanceof Error ? error.message : String(error));
+            : new TailwindError(same(error instanceof Error ? error.message : String(error)));
     }
 }

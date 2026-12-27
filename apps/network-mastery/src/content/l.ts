@@ -1,7 +1,5 @@
+import { L as l, same } from "@mastery/i18n/text";
 import type { Localized, Question } from "./types";
-
-/** `{ en, de }` in one short call, for the content files. */
-export const l = (en: string, de: string): Localized => ({ en, de });
 
 /** A single-answer question: the right choice first (the screen shuffles them), then the wrong ones. */
 export function q(id: string, prompt: Localized, right: Localized, wrong: readonly Localized[], explain: Localized, code?: string): Question {
@@ -20,5 +18,4 @@ export function qm(id: string, prompt: Localized, right: readonly Localized[], w
     };
 }
 
-/** The same text in both languages (commands, addresses, protocol names). */
-export const same = (text: string): Localized => ({ en: text, de: text });
+export { l, same };

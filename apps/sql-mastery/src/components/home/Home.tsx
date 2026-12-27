@@ -38,17 +38,19 @@ const TICKER = [
 
 function Ticker({ className = "" }: { className?: string }) {
     return (
-        <div className="animate-marquee flex w-max motion-reduce:animate-none">
-            {[0, 1].map(copy => (
-                <ul key={copy} className={`flex shrink-0 items-center ${className}`} aria-hidden={copy === 1}>
-                    {TICKER.map(word => (
-                        <li key={word} className="flex items-center whitespace-nowrap">
-                            {word}
-                            <Star className="mx-6 h-[0.7em] w-[0.7em] fill-current" aria-hidden="true" />
-                        </li>
-                    ))}
-                </ul>
-            ))}
+        <div dir="ltr">
+            <div className="animate-marquee flex w-max motion-reduce:animate-none">
+                {[0, 1].map(copy => (
+                    <ul key={copy} className={`flex shrink-0 items-center ${className}`} aria-hidden={copy === 1}>
+                        {TICKER.map(word => (
+                            <li key={word} className="flex items-center whitespace-nowrap">
+                                {word}
+                                <Star className="mx-6 h-[0.7em] w-[0.7em] fill-current" aria-hidden="true" />
+                            </li>
+                        ))}
+                    </ul>
+                ))}
+            </div>
         </div>
     );
 }
@@ -66,6 +68,11 @@ export function Home() {
 
     const continueHref = levelPath((next ?? first).level.id);
     const nextEntry = next ?? first;
+    const [titleStart = "", titleAccent = "", titleEnd = ""] = t("home.title").split("*");
+    // The sticker is set large; a longer word than "spielend" needs a smaller one to fit on a phone and
+    // beside the picture.
+    const longAccent = titleAccent.split(" ").some(word => word.length > 8);
+    const number = (value: number) => value.toLocaleString(language, { useGrouping: false });
 
     return (
         <PageLayout>
@@ -80,12 +87,14 @@ export function Home() {
                     <div className="container mx-auto grid min-h-[calc(100svh-4rem)] items-center gap-12 px-4 pt-14 pb-24 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pb-28">
                         <div className="max-w-[40rem] text-center lg:text-start">
                             <h1 className="font-display text-gm-ink text-[clamp(2.5rem,6vw,5.25rem)] leading-[0.98] tracking-[0.01em] [text-wrap:balance] break-words">
-                                {t("home.title")}
-                                <span className="mt-[0.18em] block">
-                                    <span className="bg-gm-cyan text-gm-void inline-block -rotate-3 rounded-[0.3em] px-[0.28em] pt-[0.14em] pb-[0.04em] text-[1.3em] shadow-[0_0.12em_0_var(--color-gm-cyan-edge)]">
-                                        {t("home.title2")}
+                                {titleStart}
+                                <span className={`mt-[0.18em] block ${titleEnd ? "mb-[0.5em]" : ""}`}>
+                                    <span
+                                        className={`bg-gm-cyan text-gm-void inline-block -rotate-3 rounded-[0.3em] px-[0.28em] pt-[0.14em] pb-[0.04em] [overflow-wrap:anywhere] shadow-[0_0.12em_0_var(--color-gm-cyan-edge)] ${longAccent ? "text-[1em] sm:max-lg:text-[1.3em]" : "text-[1.3em]"}`}>
+                                        {titleAccent}
                                     </span>
                                 </span>
+                                {titleEnd}
                             </h1>
 
                             <p className="text-gm-ink-soft mx-auto mt-8 max-w-[34rem] text-lg leading-relaxed text-pretty sm:text-xl lg:mx-0">
@@ -99,7 +108,7 @@ export function Home() {
                                     <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                                     {started ? t("home.continue") : t("home.start")}
                                     <ArrowRight
-                                        className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                        className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                         aria-hidden="true"
                                     />
                                 </Link>
@@ -134,18 +143,18 @@ export function Home() {
                             {[
                                 {
                                     label: t("home.stats.xp"),
-                                    value: hydrated ? String(stats.xp) : "0",
+                                    value: number(hydrated ? stats.xp : 0),
                                     icon: <Trophy className="text-gm-gold h-3.5 w-3.5" />,
                                 },
                                 {
                                     label: t("home.stats.completed"),
-                                    value: String(hydrated ? stats.completed : 0),
+                                    value: number(hydrated ? stats.completed : 0),
                                     of: stats.total,
                                     icon: <Check className="text-gm-lime h-3.5 w-3.5" strokeWidth={3} />,
                                 },
                                 {
                                     label: t("home.stats.stars"),
-                                    value: String(hydrated ? stats.stars : 0),
+                                    value: number(hydrated ? stats.stars : 0),
                                     of: stats.total * 3,
                                     icon: <Star className="text-gm-gold h-3.5 w-3.5 fill-current" />,
                                 },
@@ -166,7 +175,7 @@ export function Home() {
                             ].map(stat => (
                                 <div
                                     key={stat.label}
-                                    className="border-gm-rule lg:border-gm-line grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t px-4 py-3 first:border-t-0 lg:flex lg:flex-col lg:border-s lg:border-t-0 lg:p-0 lg:first:border-s-0">
+                                    className="border-gm-rule lg:border-gm-line grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-t px-4 py-3 first:border-t-0 lg:flex lg:flex-col lg:items-start lg:border-s lg:border-t-0 lg:p-0 lg:first:border-s-0">
                                     <dt className="text-gm-ink-dim lg:border-gm-line lg:bg-gm-deep flex items-center gap-1.5 text-sm font-semibold lg:border-b-2 lg:px-4 lg:py-2.5">
                                         <span aria-hidden="true">{stat.icon}</span>
                                         {stat.label}
@@ -178,12 +187,14 @@ export function Home() {
                                         title={stat.small ? stat.value : undefined}>
                                         {stat.value}
                                         {stat.of !== undefined && (
-                                            <span className="text-gm-ink-dim ms-0.5 font-sans text-sm">/{stat.of}</span>
+                                            <span className="text-gm-ink-dim ms-0.5 font-sans text-sm">
+                                                /{number(stat.of)}
+                                            </span>
                                         )}
                                     </dd>
                                     {stat.meta && (
-                                        <dd className="text-gm-ink-dim col-span-2 text-end [font-family:var(--font-code)] text-xs lg:px-4 lg:pt-1 lg:pb-3.5 lg:text-start">
-                                            {stat.meta}
+                                        <dd className="text-gm-ink-dim col-span-2 text-end text-xs lg:px-4 lg:pt-1 lg:pb-3.5 lg:text-start">
+                                            <span className="[font-family:var(--font-code)]">{stat.meta}</span>
                                         </dd>
                                     )}
                                 </div>
@@ -192,7 +203,7 @@ export function Home() {
                         <div className="border-gm-line flex items-center border-t-2 p-4 lg:border-s-2 lg:border-t-0 lg:px-6">
                             <Link
                                 href={continueHref}
-                                className="btn-arcade btn-arcade-lime group w-full whitespace-nowrap lg:w-auto">
+                                className="btn-arcade btn-arcade-lime group w-full lg:w-auto lg:whitespace-nowrap">
                                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                                 {started ? t("home.continue") : t("home.start")}
                             </Link>
@@ -235,7 +246,7 @@ export function Home() {
                         <Ticker className="font-display text-gm-deep text-[clamp(3rem,9vw,7rem)]" />
                     </div>
                     <div className="container mx-auto flex flex-col items-center px-4 text-center">
-                        <h2 className="font-display text-gm-ink max-w-4xl text-[clamp(1.8rem,6vw,4.25rem)] leading-[1] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                        <h2 className="font-display text-gm-ink max-w-4xl text-[clamp(1.8rem,6vw,4.25rem)] leading-[1.12] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                             {t("home.cta.title")}
                         </h2>
                         <Link
@@ -244,7 +255,7 @@ export function Home() {
                             <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                             {started ? t("home.continue") : t("home.cta.button")}
                             <ArrowRight
-                                className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180"
+                                className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-1"
                                 aria-hidden="true"
                             />
                         </Link>

@@ -1,5 +1,5 @@
 import type { FigureItem, Guide } from "../types";
-import { arrow, ask, dot, ex, gcd, L, no, numberLine, r, rect, seg, txt, yes } from "./kit";
+import { arrow, ask, dot, ex, gcd, L, m, no, numberLine, r, rect, seg, txt, yes } from "./kit";
 
 /** Dots laid out in rows of `width`: full rows in one tone, the leftover row in another. */
 function dotGrid(n: number, width: number): FigureItem[] {
@@ -270,12 +270,12 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                     ],
                     note: rest
                         ? L(
-                              `${rest} left over: ${n} is not divisible by ${d}.`,
-                              `${rest} bleiben übrig: ${n} ist nicht durch ${d} teilbar.`,
+                              m`${rest} left over: ${n} is not divisible by ${d}.`,
+                              m`${rest} bleiben übrig: ${n} ist nicht durch ${d} teilbar.`,
                           )
                         : L(
-                              `Every row is full: ${n} is divisible by ${d}.`,
-                              `Jede Reihe ist voll: ${n} ist durch ${d} teilbar.`,
+                              m`Every row is full: ${n} is divisible by ${d}.`,
+                              m`Jede Reihe ist voll: ${n} ist durch ${d} teilbar.`,
                           ),
                 };
             },
@@ -352,8 +352,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
 
     primes: {
         idea: L(
-            "Take 12 tiles: you can lay them as a $2 \\times 6$ or a $3 \\times 4$ rectangle. Take 13 tiles: only one long row works. Numbers like 13 that refuse every rectangle are **primes**. They are the building blocks of all whole numbers, the way atoms are for matter: every number is a product of primes, and in only one way.",
-            "Nimm 12 Fliesen: Du kannst sie als Rechteck $2 \\times 6$ oder $3 \\times 4$ legen. Nimm 13 Fliesen: Es geht nur eine lange Reihe. Zahlen wie 13, die jedes Rechteck verweigern, heißen **Primzahlen**. Sie sind die Bausteine aller ganzen Zahlen, wie Atome für Stoffe: Jede Zahl ist ein Produkt von Primzahlen, und zwar auf genau eine Art.",
+            "Take 12 tiles: you can lay them as a $2 \\times 6$ or a $3 \\times 4$ rectangle. Take 13 tiles: only one long row works. Numbers like 13 that refuse every other rectangle are **primes**. They are the building blocks of all whole numbers, the way atoms are for matter: every whole number above 1 is a product of primes, and in only one way.",
+            "Nimm 12 Fliesen: Du kannst sie als Rechteck $2 \\times 6$ oder $3 \\times 4$ legen. Nimm 13 Fliesen: Es geht nur eine lange Reihe. Zahlen wie 13, die jedes andere Rechteck verweigern, heißen **Primzahlen**. Sie sind die Bausteine aller ganzen Zahlen, wie Atome für Stoffe: Jede ganze Zahl über 1 ist ein Produkt von Primzahlen, und zwar auf genau eine Art.",
         ),
         examples: [
             ex(
@@ -406,12 +406,12 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                     ],
                     note: prime
                         ? L(
-                              `${n} only fits as one row or one column: it is prime.`,
-                              `${n} passt nur als eine Reihe oder eine Spalte: Sie ist prim.`,
+                              m`${n} only fits as one row or one column: it is prime.`,
+                              m`${n} passt nur als eine Reihe oder eine Spalte: Sie ist prim.`,
                           )
                         : L(
-                              `${n} has ${divisors.length} divisors, so it is not prime.`,
-                              `${n} hat ${divisors.length} Teiler, ist also keine Primzahl.`,
+                              m`${n} has ${divisors.length} divisors, so it is not prime.`,
+                              m`${n} hat ${divisors.length} Teiler, ist also keine Primzahl.`,
                           ),
                 };
             },
@@ -453,8 +453,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 yes(
                     "$2^2 \\cdot 3 \\cdot 5$",
                     L(
-                        "$4 \\cdot 3 \\cdot 5 = 60$, and all factors are prime.",
-                        "$4 \\cdot 3 \\cdot 5 = 60$, und alle Faktoren sind prim.",
+                        "$4 \\cdot 3 \\cdot 5 = 60$, and 2, 3 and 5 are prime.",
+                        "$4 \\cdot 3 \\cdot 5 = 60$, und 2, 3 und 5 sind prim.",
                     ),
                 ),
                 no(
@@ -527,7 +527,10 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                     readouts: [
                         { label: L("gcd", "ggT"), tex: String(gcd(a, b)) },
                         { label: L("lcm", "kgV"), tex: String(lcm), tone: "lime" },
-                        { label: L("check", "Probe"), tex: `${gcd(a, b)} \\cdot ${lcm} = ${a} \\cdot ${b}` },
+                        {
+                            label: L("check", "Probe", "test calculation"),
+                            tex: `${gcd(a, b)} \\cdot ${lcm} = ${a} \\cdot ${b}`,
+                        },
                     ],
                 };
             },
@@ -626,7 +629,7 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
             ),
         ],
         lab: {
-            view: [-12, 12, -5, 5],
+            view: [-13, 13, -5.5, 5.5],
             axes: false,
             grid: 0,
             points: [{ name: "A", at: [-5, 0], axis: "x", snap: 1, label: "" }],
@@ -640,7 +643,7 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                         ...numberLine(-12, 12, 1, 2),
                         ...(k === 0 ? [] : [arrow([start, 1.6], [end, 1.6], k > 0 ? "lime" : "coral")]),
                         dot([end, 0], "cyan"),
-                        txt([start, -2.6], "Start", "gold"),
+                        txt([start, -3.3], L("Start", "Start", "where the arrow begins"), "gold"),
                     ],
                     readouts: [
                         {
@@ -867,15 +870,15 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 ),
             ),
             ex(
-                L("$3{.}6 \\cdot 10^4$ as an ordinary number", "$3{,}6 \\cdot 10^4$ als gewöhnliche Zahl"),
+                L("$3.6 \\cdot 10^4$ as an ordinary number", "$3.6 \\cdot 10^4$ als gewöhnliche Zahl"),
                 L("$10^4 = 10\\,000$: a one with four zeros.", "$10^4 = 10\\,000$: eine Eins mit vier Nullen."),
                 L(
                     "Multiplying by $10^4$ moves the decimal point four places to the right.",
                     "Mal $10^4$ verschiebt das Komma um vier Stellen nach rechts.",
                 ),
                 L(
-                    "$3{.}6 \\to 36 \\to 360 \\to 3\\,600 \\to 36\\,000$.",
-                    "$3{,}6 \\to 36 \\to 360 \\to 3\\,600 \\to 36\\,000$.",
+                    "$3.6 \\to 36 \\to 360 \\to 3\\,600 \\to 36\\,000$.",
+                    "$3.6 \\to 36 \\to 360 \\to 3\\,600 \\to 36\\,000$.",
                 ),
             ),
         ],
@@ -887,8 +890,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 return {
                     items: [rect(0, 0, n, n, "cyan"), ...(n < 12 ? [rect(0, 0, n + 1, n + 1, "grape", false)] : [])],
                     readouts: [
-                        { label: L("square", "Quadrat"), tex: `${n}^2 = ${n * n}`, tone: "cyan" },
-                        { label: L("root", "Wurzel"), tex: `\\sqrt{${n * n}} = ${n}` },
+                        { label: L("square", "Quadrat", "square number"), tex: `${n}^2 = ${n * n}`, tone: "cyan" },
+                        { label: L("root", "Wurzel", "square root"), tex: `\\sqrt{${n * n}} = ${n}` },
                         {
                             label: L("to the next square", "bis zum nächsten Quadrat"),
                             tex: `+ ${2 * n + 1}`,
@@ -957,8 +960,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 "$\\sqrt{a}$ ist die nicht negative Zahl, deren Quadrat $a$ ist.",
             ),
             L(
-                "$10^n$ is a one with $n$ zeros. Multiplying by $10^n$ moves the decimal point $n$ places.",
-                "$10^n$ ist eine Eins mit $n$ Nullen. Mal $10^n$ verschiebt das Komma um $n$ Stellen.",
+                "$10^n$ is a one with $n$ zeros. Multiplying by $10^n$ moves the decimal point $n$ places to the right.",
+                "$10^n$ ist eine Eins mit $n$ Nullen. Mal $10^n$ verschiebt das Komma um $n$ Stellen nach rechts.",
             ),
         ],
     },

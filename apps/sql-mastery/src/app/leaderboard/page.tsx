@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LeaderboardPage } from "~/components/leaderboard/LeaderboardPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 export const metadata: Metadata = {
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function Leaderboard() {
-    return <LeaderboardPage />;
+    return (
+        <>
+            <PageTitle id="leaderboard.title" />
+            <LeaderboardPage />
+        </>
+    );
 }

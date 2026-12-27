@@ -52,6 +52,7 @@ describe("arcade page", () => {
         // Round two: one wrong tap, then right: 100 − 25 + 5 × 30.
         fireEvent.click(screen.getByTestId("arcade-next"));
         fireEvent.click(screen.getAllByTestId("word")[0]!);
+        expect(screen.getByText("This word is right. 2 tries left.")).toBeInTheDocument();
         fireEvent.click(screen.getByTestId("bug-word"));
         expect(shownScore()).toBe(235 + 225);
 

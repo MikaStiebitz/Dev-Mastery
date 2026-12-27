@@ -1,7 +1,6 @@
 /** The final exam, the certificate and the achievements page. */
 
 export const examEn = {
-    "exam.nav": "Exam",
     "exam.title": "Final exam: {course}",
     "exam.intro":
         "{count} questions drawn from a larger pool. You need {pass}% to pass. You can retake it as often as you like; the best result counts.",
@@ -21,8 +20,6 @@ export const examEn = {
     "exam.result.score": "{right} of {count} correct, {percent}%",
     "exam.result.need": "You need {pass}% to pass.",
     "exam.result.review": "Review",
-    "exam.result.yourAnswer": "Your answer",
-    "exam.result.rightAnswer": "Right answer",
     "exam.result.certificate": "Get your certificate",
     "exam.result.again": "Take it again",
     "exam.result.course": "Back to the course",
@@ -39,7 +36,6 @@ export const examEn = {
     "certificate.score": "Final exam {percent}% · {stars} of {max} stars",
     "certificate.date": "Earned on {date}",
     "certificate.print": "Print or save as PDF",
-    "certificate.share": "Share",
     "certificate.locked.title": "No certificate yet",
     "certificate.locked.body": "Finish every level of the course and pass its final exam.",
     "certificate.locked.go": "To the course",
@@ -111,7 +107,6 @@ export const examEn = {
 } as const;
 
 export const examDe: Record<keyof typeof examEn, string> = {
-    "exam.nav": "Prüfung",
     "exam.title": "Abschlussprüfung: {course}",
     "exam.intro":
         "{count} Fragen aus einem größeren Pool. Zum Bestehen brauchst du {pass} %. Du kannst die Prüfung beliebig oft wiederholen; das beste Ergebnis zählt.",
@@ -131,8 +126,6 @@ export const examDe: Record<keyof typeof examEn, string> = {
     "exam.result.score": "{right} von {count} richtig, {percent} %",
     "exam.result.need": "Zum Bestehen brauchst du {pass} %.",
     "exam.result.review": "Auswertung",
-    "exam.result.yourAnswer": "Deine Antwort",
-    "exam.result.rightAnswer": "Richtige Antwort",
     "exam.result.certificate": "Zertifikat abholen",
     "exam.result.again": "Nochmal versuchen",
     "exam.result.course": "Zurück zum Kurs",
@@ -149,7 +142,6 @@ export const examDe: Record<keyof typeof examEn, string> = {
     "certificate.score": "Abschlussprüfung {percent} % · {stars} von {max} Sternen",
     "certificate.date": "Erworben am {date}",
     "certificate.print": "Drucken oder als PDF speichern",
-    "certificate.share": "Teilen",
     "certificate.locked.title": "Noch kein Zertifikat",
     "certificate.locked.body": "Schließe alle Level des Kurses ab und bestehe die Abschlussprüfung.",
     "certificate.locked.go": "Zum Kurs",

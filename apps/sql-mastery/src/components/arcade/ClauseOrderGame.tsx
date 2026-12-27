@@ -36,7 +36,8 @@ function ClauseRoundView({ round, revealed, resolve }: RoundProps<ClauseRound>) 
             resolve(false);
             return;
         }
-        setNotice(t("arcade.clause.wrongTap", { left: MAX_MISTAKES + 1 - count }));
+        const left = MAX_MISTAKES + 1 - count;
+        setNotice(left === 1 ? t("arcade.clause.wrongTapOne") : t("arcade.clause.wrongTap", { left }));
     };
 
     // After the round the slots show the whole answer; the clauses the player had not placed yet are dimmed.
@@ -72,7 +73,14 @@ function ClauseRoundView({ round, revealed, resolve }: RoundProps<ClauseRound>) 
                                     className={`flex min-w-0 items-center px-3 py-2 [font-family:var(--font-code)] text-[0.8125rem] [overflow-wrap:anywhere] ${
                                         late ? "opacity-60" : ""
                                     }`}>
-                                    {clause ? <Sql code={clause} /> : <span className="text-gm-ink-dim">…</span>}
+                                    {clause ? (
+                                        // One item of the row: on its own, every token would be one, without the spaces.
+                                        <span dir="ltr" className="min-w-0">
+                                            <Sql code={clause} />
+                                        </span>
+                                    ) : (
+                                        <span className="text-gm-ink-dim">…</span>
+                                    )}
                                 </span>
                             </li>
                         );

@@ -1,4 +1,4 @@
-import { l } from "./l";
+import { l, same, value } from "./l";
 import type { CourseContent } from "./types";
 
 /**
@@ -30,11 +30,11 @@ export const ADVANCED: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Frame", "Frame"), l("Origin", "Ursprung"), l("Used for", "Wofür")],
+                    head: [l("Frame", "Frame", "coordinate frame, table heading"), l("Origin", "Ursprung", "origin of a coordinate frame, table heading"), l("Used for", "Wofür")],
                     rows: [
                         [l("World W", "Welt W"), l("A fixed point in the room", "Ein fester Punkt im Raum"), l("Maps, goals, other robots", "Karten, Ziele, andere Roboter")],
                         [l("Base B", "Basis B"), l("The robot's foot or centre", "Fuß oder Mitte des Roboters"), l("Where the arm reaches, where obstacles are relative to the robot", "Wohin der Arm reicht, wo Hindernisse relativ zum Roboter sind")],
-                        [l("Tool T", "Werkzeug T"), l("The gripper's tip", "Spitze des Greifers"), l("What it holds, how it is turned", "Was er hält, wie er gedreht ist")],
+                        [l("Tool T", "Werkzeug T"), l("A fixed point on the gripper", "Ein fester Punkt am Greifer"), l("What it holds, how it is turned", "Was er hält, wie er gedreht ist")],
                         [l("Sensor S", "Sensor S"), l("The camera or LiDAR", "Kamera oder LiDAR"), l("Everything the sensor reports", "Alles, was der Sensor meldet")],
                     ],
                 },
@@ -94,19 +94,20 @@ export const ADVANCED: CourseContent = {
                     type: "p",
                     text: l(
                         "atan(y / x) cannot tell (1, 1) from (−1, −1): both give 45°. **atan2(y, x)** looks at both signs and returns the right angle in all four quadrants, from −180° to 180°. In robotics you almost always want atan2.",
-                        "atan(y / x) kann (1, 1) und (−1, −1) nicht unterscheiden: Beide ergeben 45°. **atan2(y, x)** schaut auf beide Vorzeichen und liefert in allen vier Quadranten den richtigen Winkel, von −180° bis 180°. In der Robotik willst du fast immer atan2.",
+                        "atan(y / x) kann (1; 1) und (−1; −1) nicht unterscheiden: Beide ergeben 45°. **atan2(y, x)** schaut auf beide Vorzeichen und liefert in allen vier Quadranten den richtigen Winkel, von −180° bis 180°. In der Robotik willst du fast immer atan2.",
                     ),
                 },
                 {
                     type: "code",
                     label: "Python",
+                    comments: [l("wrong quadrant!", "falscher Quadrant!")],
                     code: "import math\nx, y = -3.0, 4.0\nr = math.hypot(x, y)                 # 5.0\ntheta = math.degrees(math.atan2(y, x)) # 126.87\nwrong = math.degrees(math.atan(y / x)) # -53.13  (wrong quadrant!)",
                 },
                 { type: "links", items: [{ label: "Wikipedia: atan2", href: "https://en.wikipedia.org/wiki/Atan2" }] },
             ],
             takeaways: [
                 l("(cos θ, sin θ) is the direction θ on the unit circle.", "(cos θ, sin θ) ist die Richtung θ auf dem Einheitskreis."),
-                l("Code wants radians: rad = deg · π / 180.", "Code will Bogenmaß: rad = Grad · π / 180."),
+                l("Code wants radians: rad = deg · π / 180.", "Code will Bogenmaß: rad = deg · π / 180."),
                 l("Use atan2(y, x) for angles: it knows the quadrant.", "Nutze atan2(y, x) für Winkel: Es kennt den Quadranten."),
             ],
         },
@@ -137,7 +138,7 @@ export const ADVANCED: CourseContent = {
                 ],
                 explain: l(
                     "2.5 · cos 40° = 1.915, 2.5 · sin 40° = 1.607. √(9 + 16) = 5. atan2(4, −3) = 126.87°, while atan(4 / −3) = −53.13° would point the arm into the opposite quadrant.",
-                    "2,5 · cos 40° = 1,915, 2,5 · sin 40° = 1,607. √(9 + 16) = 5. atan2(4, −3) = 126,87°, während atan(4 / −3) = −53,13° den Arm in den gegenüberliegenden Quadranten schicken würde.",
+                    "2,5 · cos 40° = 1,915, 2,5 · sin 40° = 1,607. √(9 + 16) = 5. atan2(4; −3) = 126,87°, während atan(4 / −3) = −53,13° den Arm in den gegenüberliegenden Quadranten schicken würde.",
                 ),
             },
         },
@@ -178,7 +179,7 @@ export const ADVANCED: CourseContent = {
                 { type: "links", items: [{ label: "3Blue1Brown: Linear transformations and matrices", href: "https://www.3blue1brown.com/lessons/linear-transformations" }] },
             ],
             takeaways: [
-                l("R(θ) = [[cos, −sin], [sin, cos]].", "R(θ) = [[cos, −sin], [sin, cos]]."),
+                same("R(θ) = [[cos, −sin], [sin, cos]]."),
                 l("Its columns are the rotated axes.", "Ihre Spalten sind die gedrehten Achsen."),
                 l("The inverse of a rotation is its transpose.", "Die Inverse einer Drehung ist ihre Transponierte."),
             ],
@@ -191,8 +192,8 @@ export const ADVANCED: CourseContent = {
             exercise: {
                 kind: "numeric",
                 scenario: l(
-                    "Your robot turned in place. Where do points from its old view end up? Rotate each point around the origin.",
-                    "Dein Roboter hat sich auf der Stelle gedreht. Wo landen Punkte aus seiner alten Sicht? Drehe jeden Punkt um den Ursprung.",
+                    "Your robot turns in place at the origin, and everything mounted on it turns with it. Where do these points on the robot end up? Rotate each one around the origin.",
+                    "Dein Roboter dreht sich im Ursprung auf der Stelle, und alles, was auf ihm montiert ist, dreht sich mit. Wo landen dabei diese Punkte des Roboters? Drehe jeden um den Ursprung.",
                 ),
                 calculator: true,
                 parts: [
@@ -225,10 +226,10 @@ export const ADVANCED: CourseContent = {
                     type: "p",
                     text: l(
                         "A frame sits somewhere and is turned somehow: a **pose** (x, y, θ). To take a point p given in that frame into the parent frame, rotate it, then shift it:",
-                        "Ein Frame liegt irgendwo und ist irgendwie gedreht: eine **Pose** (x, y, θ). Um einen Punkt p aus diesem Frame ins übergeordnete zu bringen, drehst du ihn und verschiebst ihn dann:",
+                        "Ein Frame liegt irgendwo und ist irgendwie gedreht: eine **Pose** (x, y, θ). Um einen Punkt p aus diesem Frame in den übergeordneten (den Eltern-Frame) zu bringen, drehst du ihn und verschiebst ihn dann:",
                     ),
                 },
-                { type: "formula", tex: "p_parent = R(θ) · p_local + t" },
+                { type: "formula", tex: l("p_parent = R(θ) · p_local + t", "p_Eltern = R(θ) · p_lokal + t") },
                 {
                     type: "p",
                     text: l(
@@ -323,6 +324,10 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "code",
                     label: "Python (numpy)",
+                    comments: [
+                        l("robot in the world", "Roboter in der Welt"),
+                        l("obstacle seen by the robot", "Hindernis, vom Roboter aus gesehen"),
+                    ],
                     code: "import numpy as np\n\ndef pose(x, y, deg):\n    t = np.radians(deg)\n    return np.array([[np.cos(t), -np.sin(t), x],\n                     [np.sin(t),  np.cos(t), y],\n                     [0,          0,         1]])\n\nT_WB = pose(2, 1, 90)        # robot in the world\np_B = np.array([1.5, 0, 1])  # obstacle seen by the robot\np_W = T_WB @ p_B             # -> [2. , 2.5, 1. ]",
                 },
                 {
@@ -352,10 +357,10 @@ export const ADVANCED: CourseContent = {
                     "Dein Roboter meldet Hindernisse in seinem eigenen Frame (x nach vorn, y nach links). Trag sie in die Weltkarte ein.",
                 ),
                 given: [
-                    { label: l("Case A: robot pose", "Fall A: Roboterpose"), value: "(2; 1), 90°" },
-                    { label: l("Case A: obstacle in robot frame", "Fall A: Hindernis im Roboter-Frame"), value: "(1.5; 0)" },
-                    { label: l("Case B: robot pose", "Fall B: Roboterpose"), value: "(4; −1), 30°" },
-                    { label: l("Case B: obstacle in robot frame", "Fall B: Hindernis im Roboter-Frame"), value: "(2; 0.5)" },
+                    { label: l("Case A: robot pose", "Fall A: Roboterpose"), value: value("(2, 1), 90°", "(2; 1), 90°") },
+                    { label: l("Case A: obstacle in robot frame", "Fall A: Hindernis im Roboter-Frame"), value: value("(1.5, 0)", "(1,5; 0)") },
+                    { label: l("Case B: robot pose", "Fall B: Roboterpose"), value: value("(4, −1), 30°", "(4; −1), 30°") },
+                    { label: l("Case B: obstacle in robot frame", "Fall B: Hindernis im Roboter-Frame"), value: value("(2, 0.5)", "(2; 0,5)") },
                 ],
                 calculator: true,
                 parts: [
@@ -367,7 +372,7 @@ export const ADVANCED: CourseContent = {
                         answer: 5.482,
                         tolerance: 0.01,
                         unit: "m",
-                        hint: l("x_W = 4 + 2·cos 30° − 0.5·sin 30°.", "x_W = 4 + 2·cos 30° − 0,5·sin 30°."),
+                        hint: value("x_W = 4 + 2·cos 30° − 0.5·sin 30°.", "x_W = 4 + 2·cos 30° − 0,5·sin 30°."),
                     },
                     { id: "b-y", prompt: l("Case B: world y", "Fall B: Welt-y"), answer: 0.433, tolerance: 0.01, unit: "m" },
                 ],
@@ -431,8 +436,8 @@ export const ADVANCED: CourseContent = {
                 input: "sliders",
                 tolerance: 0.1,
                 explain: l(
-                    "You probably moved θ1 to aim and θ2 to adjust the distance. That is exactly the split the IK formula uses: θ2 depends only on the distance to the target, θ1 then aims. For (1, 2.5) elbow up, θ1 ≈ 102° and θ2 ≈ −80°.",
-                    "Wahrscheinlich hast du θ1 zum Zielen und θ2 für den Abstand benutzt. Genau diese Aufteilung nutzt die IK-Formel: θ2 hängt nur vom Abstand zum Ziel ab, θ1 zielt danach. Für (1; 2,5) mit Ellbogen oben sind θ1 ≈ 102° und θ2 ≈ −80°.",
+                    "You probably moved θ1 to aim and θ2 to adjust the distance. Inverse kinematics, which you meet soon, splits the job the same way: θ2 depends only on the distance to the target, θ1 then aims. For (1, 2.5) elbow up, θ1 ≈ 102° and θ2 ≈ −80°.",
+                    "Wahrscheinlich hast du θ1 zum Zielen und θ2 für den Abstand benutzt. Die inverse Kinematik, die bald drankommt, teilt die Arbeit genauso auf: θ2 hängt nur vom Abstand zum Ziel ab, θ1 zielt danach. Für (1; 2,5) mit Ellbogen oben sind θ1 ≈ 102° und θ2 ≈ −80°.",
                 ),
             },
         },
@@ -494,11 +499,11 @@ export const ADVANCED: CourseContent = {
                 { type: "demo", demo: "arm-ik", caption: l("Drag the target. The bright arm is the chosen solution, the faint one the other. Leave the ring and there is none.", "Zieh das Ziel. Der helle Arm ist die gewählte Lösung, der blasse die andere. Verlass den Ring, und es gibt keine.") },
                 {
                     type: "table",
-                    head: [l("Case", "Fall"), l("Solutions", "Lösungen")],
+                    head: [l("Case", "Fall", "where the target lies, table heading"), l("Solutions", "Lösungen", "number of solutions, table heading")],
                     rows: [
                         [l("Inside the ring", "Im Ring"), l("Two: elbow up (θ2 < 0) and elbow down (θ2 > 0)", "Zwei: Ellbogen oben (θ2 < 0) und unten (θ2 > 0)")],
-                        [l("On the outer edge (arm stretched)", "Am äußeren Rand (Arm gestreckt)"), l("One: θ2 = 0", "Eine: θ2 = 0")],
-                        [l("Outside the ring", "Außerhalb des Rings"), l("None", "Keine")],
+                        [l("On the edge of the ring (arm stretched or folded)", "Am Rand des Rings (Arm gestreckt oder gefaltet)"), l("One: θ2 = 0° when stretched, 180° when folded", "Eine: gestreckt θ2 = 0°, gefaltet θ2 = 180°")],
+                        [l("Outside the ring", "Außerhalb des Rings"), l("None", "Keine", "no solutions")],
                     ],
                 },
                 {
@@ -511,14 +516,15 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "code",
                     label: "Python",
+                    comments: [l("out of reach", "nicht erreichbar", "the target is too far away for the arm")],
                     code: "import math\n\ndef ik(x, y, l1, l2, elbow_up=False):\n    c2 = (x*x + y*y - l1*l1 - l2*l2) / (2*l1*l2)\n    if abs(c2) > 1:\n        return None                    # out of reach\n    t2 = math.acos(c2)\n    if elbow_up:\n        t2 = -t2\n    t1 = math.atan2(y, x) - math.atan2(l2*math.sin(t2), l1 + l2*math.cos(t2))\n    return math.degrees(t1), math.degrees(t2)",
                 },
                 {
                     type: "callout",
                     tone: "tip",
                     text: l(
-                        "Which solution to pick depends on joint limits, obstacles and where the arm is now (the closest solution moves least). Real robots check all of them.",
-                        "Welche Lösung du nimmst, hängt von Gelenkgrenzen, Hindernissen und der aktuellen Stellung ab (die nächstgelegene Lösung bewegt am wenigsten). Echte Roboter prüfen alle.",
+                        "Which solution to pick depends on joint limits, obstacles and where the arm is now (the closest solution moves least). Real robots compute every solution and then choose.",
+                        "Welche Lösung du nimmst, hängt von Gelenkgrenzen, Hindernissen und der aktuellen Stellung ab (die nächstgelegene Lösung bewegt am wenigsten). Echte Roboter berechnen alle Lösungen und wählen dann aus.",
                     ),
                 },
             ],
@@ -587,8 +593,8 @@ export const ADVANCED: CourseContent = {
             exercise: {
                 kind: "arm",
                 scenario: l(
-                    "This arm has a wrist: L1 = 1.8, L2 = 1.4 and a tool of L3 = 0.6. The tool must touch (2.2, 1.0) while pointing down at −30°, elbow down. Hint: the wrist is at the target minus L3·(cos φ, sin φ). Solve the first two joints for the wrist, then θ3 = φ − θ1 − θ2.",
-                    "Dieser Arm hat ein Handgelenk: L1 = 1,8, L2 = 1,4 und ein Werkzeug mit L3 = 0,6. Das Werkzeug soll (2,2; 1,0) berühren und dabei mit −30° nach unten zeigen, Ellbogen unten. Tipp: Das Handgelenk liegt beim Ziel minus L3·(cos φ, sin φ). Löse die ersten zwei Gelenke für das Handgelenk, dann θ3 = φ − θ1 − θ2.",
+                    "This arm has a wrist: L1 = 1.8, L2 = 1.4 and a tool of L3 = 0.6. The tool must touch (2.2, 1.0) while pointing down at φ = −30°, elbow down. Hint: the wrist is at the target minus L3·(cos φ, sin φ). Solve the first two joints for the wrist, then θ3 = φ − θ1 − θ2.",
+                    "Dieser Arm hat ein Handgelenk: L1 = 1,8, L2 = 1,4 und ein Werkzeug mit L3 = 0,6. Das Werkzeug soll (2,2; 1,0) berühren und dabei mit φ = −30° nach unten zeigen, Ellbogen unten. Tipp: Das Handgelenk liegt beim Ziel minus L3·(cos φ, sin φ). Löse die ersten zwei Gelenke für das Handgelenk, dann θ3 = φ − θ1 − θ2.",
                 ),
                 links: [1.8, 1.4, 0.6],
                 targets: [{ point: [2.2, 1], heading: -30, elbow: "down" }],
@@ -610,8 +616,8 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "Most small robots, robot vacuums included, steer like a tank: two driven wheels on one axle, distance **b** apart (the wheel base). Same speed: straight. Different speeds: a curve. Opposite speeds: turning in place.",
-                        "Die meisten kleinen Roboter, Saugroboter inklusive, lenken wie ein Panzer: zwei angetriebene Räder auf einer Achse, im Abstand **b** (Radabstand). Gleiche Geschwindigkeit: geradeaus. Unterschiedliche: eine Kurve. Gegenläufige: Drehen auf der Stelle.",
+                        "Most small robots, robot vacuums included, steer like a tank: two driven wheels on one axle, distance **b** apart (the wheel base). Same speed: straight. Different speeds: a curve. Equal but opposite speeds: turning in place.",
+                        "Die meisten kleinen Roboter, Saugroboter inklusive, lenken wie ein Panzer: zwei angetriebene Räder auf einer Achse, im Abstand **b** (Radabstand). Gleiche Geschwindigkeit: geradeaus. Unterschiedliche: eine Kurve. Gleich große, aber entgegengesetzte: Drehen auf der Stelle.",
                     ),
                 },
                 { type: "formula", tex: "v = (vR + vL) / 2        ω = (vR − vL) / b\nR = v / ω", note: l("v: forward speed of the centre (m/s), ω: turn rate (rad/s), R: radius of the curve.", "v: Vorwärtsgeschwindigkeit der Mitte (m/s), ω: Drehrate (rad/s), R: Kurvenradius.") },
@@ -642,8 +648,8 @@ export const ADVANCED: CourseContent = {
                 },
             ],
             takeaways: [
-                l("v = (vR + vL) / 2, ω = (vR − vL) / b.", "v = (vR + vL) / 2, ω = (vR − vL) / b."),
-                l("Opposite wheel speeds turn in place.", "Gegenläufige Radgeschwindigkeiten drehen auf der Stelle."),
+                same("v = (vR + vL) / 2, ω = (vR − vL) / b."),
+                l("Equal but opposite wheel speeds turn the robot in place.", "Gleich große, aber entgegengesetzte Radgeschwindigkeiten drehen den Roboter auf der Stelle."),
                 l("Odometry integrates the wheels and drifts over time.", "Odometrie integriert die Räder und driftet mit der Zeit."),
             ],
         },
@@ -716,12 +722,12 @@ export const ADVANCED: CourseContent = {
                         l("**Order matters**: R = Rz · Ry · Rx is not Rx · Ry · Rz. Always check which convention a library uses.", "**Die Reihenfolge zählt**: R = Rz · Ry · Rx ist nicht Rx · Ry · Rz. Prüfe immer, welche Konvention eine Bibliothek nutzt."),
                         l("**Gimbal lock**: at a pitch of ±90° roll and yaw turn about the same axis and one degree of freedom is lost. Euler angles jump there.", "**Gimbal Lock**: Bei einem Pitch von ±90° drehen Roll und Yaw um dieselbe Achse, ein Freiheitsgrad geht verloren. Euler-Winkel springen dort."),
                         l("**Quaternions** (w, x, y, z) store a rotation without gimbal lock and interpolate smoothly. ROS, game engines and IMUs use them internally.", "**Quaternionen** (w, x, y, z) speichern eine Drehung ohne Gimbal Lock und lassen sich sauber interpolieren. ROS, Spiele-Engines und IMUs nutzen sie intern."),
-                        l("A 3D pose is a 4×4 homogeneous matrix: a 3×3 rotation plus a translation column.", "Eine 3D-Pose ist eine 4×4-Matrix: 3×3-Rotation plus Verschiebungsspalte."),
+                        l("A 3D pose is a 4×4 homogeneous matrix: a 3×3 rotation plus a translation column.", "Eine 3D-Pose ist eine homogene 4×4-Matrix: eine 3×3-Rotation plus eine Verschiebungsspalte."),
                     ],
                 },
                 {
                     type: "table",
-                    head: [l("Representation", "Darstellung"), l("Numbers", "Zahlen"), l("Good for", "Gut für")],
+                    head: [l("Representation", "Darstellung", "way to write down a rotation, table heading"), l("Numbers", "Zahlen", "how many numbers are stored, table heading"), l("Good for", "Gut für", "what this representation is suited for, table heading")],
                     rows: [
                         [l("Euler angles (roll, pitch, yaw)", "Euler-Winkel (Roll, Pitch, Yaw)"), l("3", "3"), l("Humans: easy to read", "Menschen: leicht zu lesen")],
                         [l("Rotation matrix", "Rotationsmatrix"), l("9", "9"), l("Computing: rotate points, chain frames", "Rechnen: Punkte drehen, Frames verketten")],
@@ -732,11 +738,11 @@ export const ADVANCED: CourseContent = {
                     type: "callout",
                     tone: "note",
                     text: l(
-                        "Everything you learnt in 2D carries over: frames, transforms, chaining, inverses. 3D only adds two more rotation axes.",
-                        "Alles, was du in 2D gelernt hast, gilt weiter: Frames, Transformationen, Verketten, Inverse. 3D bringt nur zwei weitere Drehachsen dazu.",
+                        "Everything you learnt in 2D carries over: frames, transforms, chaining, inverses. 3D only adds one more direction (z) and two more rotation axes.",
+                        "Alles, was du in 2D gelernt hast, gilt weiter: Frames, Transformationen, Verketten, Inverse. 3D bringt nur eine weitere Richtung (z) und zwei weitere Drehachsen dazu.",
                     ),
                 },
-                { type: "links", items: [{ label: "Modern Robotics, chapter 3 (rotations and quaternions)", href: "https://hades.mech.northwestern.edu/index.php/Modern_Robotics" }] },
+                { type: "links", items: [{ label: l("Modern Robotics, chapter 3 (rotations and quaternions)", "Modern Robotics, Kapitel 3 (Rotationen und Quaternionen)"), href: "https://hades.mech.northwestern.edu/index.php/Modern_Robotics" }] },
             ],
             takeaways: [
                 l("Roll, pitch, yaw rotate about x, y, z; the order matters.", "Roll, Pitch, Yaw drehen um x, y, z; die Reihenfolge zählt."),
@@ -785,7 +791,7 @@ export const ADVANCED: CourseContent = {
                 {
                     id: "rad",
                     prompt: l("What is 90° in radians?", "Was sind 90° im Bogenmaß?"),
-                    choices: [{ text: l("π/2 ≈ 1.571", "π/2 ≈ 1,571"), correct: true }, { text: l("π ≈ 3.142", "π ≈ 3,142") }, { text: l("90", "90") }, { text: l("0.25", "0,25") }],
+                    choices: [{ text: value("π/2 ≈ 1.571", "π/2 ≈ 1,571"), correct: true }, { text: value("π ≈ 3.142", "π ≈ 3,142") }, { text: l("90", "90") }, { text: value("0.25", "0,25") }],
                     explain: l("90 · π / 180 = π/2.", "90 · π / 180 = π/2."),
                 },
                 {
@@ -809,7 +815,7 @@ export const ADVANCED: CourseContent = {
                 {
                     id: "ik-count",
                     prompt: l("How many IK solutions does a two-link arm usually have for a point inside its workspace?", "Wie viele IK-Lösungen hat ein Zweigelenkarm meist für einen Punkt in seinem Arbeitsraum?"),
-                    choices: [{ text: l("Two: elbow up and elbow down", "Zwei: Ellbogen oben und unten"), correct: true }, { text: l("Exactly one", "Genau eine") }, { text: l("Infinitely many", "Unendlich viele") }],
+                    choices: [{ text: l("Two: elbow up and elbow down", "Zwei: Ellbogen oben und unten"), correct: true }, { text: l("Exactly one", "Genau eine", "solutions") }, { text: l("Infinitely many", "Unendlich viele", "solutions") }],
                     explain: l("±acos gives two mirror-image solutions; only on the edge do they merge.", "±acos liefert zwei spiegelbildliche Lösungen; nur am Rand fallen sie zusammen."),
                 },
                 {
@@ -825,7 +831,7 @@ export const ADVANCED: CourseContent = {
                 {
                     id: "chain",
                     prompt: l("You know T_WB (robot in world) and T_BC (camera on robot). Which product gives the camera in the world?", "Du kennst T_WB (Roboter in der Welt) und T_BC (Kamera am Roboter). Welches Produkt liefert die Kamera in der Welt?"),
-                    choices: [{ text: l("T_WB · T_BC", "T_WB · T_BC"), correct: true }, { text: l("T_BC · T_WB", "T_BC · T_WB") }, { text: l("T_WB + T_BC", "T_WB + T_BC") }],
+                    choices: [{ text: same("T_WB · T_BC"), correct: true }, { text: same("T_BC · T_WB") }, { text: same("T_WB + T_BC") }],
                     explain: l("Inner indices cancel: W B · B C = W C.", "Innere Indizes fallen weg: W B · B C = W C."),
                 },
             ],
@@ -835,8 +841,8 @@ export const ADVANCED: CourseContent = {
         {
             id: "ex-polar",
             prompt: l("A point at distance 2 and angle 60°. Its x coordinate?", "Ein Punkt mit Abstand 2 und Winkel 60°. Seine x-Koordinate?"),
-            choices: [{ text: l("1", "1"), correct: true }, { text: l("1.732", "1,732") }, { text: l("2", "2") }],
-            explain: l("2 · cos 60° = 2 · 0.5 = 1.", "2 · cos 60° = 2 · 0,5 = 1."),
+            choices: [{ text: l("1", "1"), correct: true }, { text: value("1.732", "1,732") }, { text: l("2", "2") }],
+            explain: value("2 · cos 60° = 2 · 0.5 = 1.", "2 · cos 60° = 2 · 0,5 = 1."),
         },
         {
             id: "ex-atan2",
@@ -857,7 +863,7 @@ export const ADVANCED: CourseContent = {
         {
             id: "ex-rot90",
             prompt: l("Rotate (3, 0) by 90° counter-clockwise.", "Drehe (3; 0) um 90° gegen den Uhrzeigersinn."),
-            choices: [{ text: l("(0, 3)", "(0; 3)"), correct: true }, { text: l("(0, −3)", "(0; −3)") }, { text: l("(−3, 0)", "(−3; 0)") }],
+            choices: [{ text: value("(0, 3)", "(0; 3)"), correct: true }, { text: value("(0, −3)", "(0; −3)") }, { text: value("(−3, 0)", "(−3; 0)") }],
             explain: l("90° maps (x, y) to (−y, x).", "90° macht aus (x, y) den Punkt (−y, x)."),
         },
         {
@@ -883,25 +889,25 @@ export const ADVANCED: CourseContent = {
         {
             id: "ex-pose-point",
             prompt: l("A robot at (1, 1) facing 0° sees an object 2 m straight ahead. World position?", "Ein Roboter bei (1; 1) mit Blick 0° sieht ein Objekt 2 m geradeaus. Weltposition?"),
-            choices: [{ text: l("(3, 1)", "(3; 1)"), correct: true }, { text: l("(1, 3)", "(1; 3)") }, { text: l("(2, 0)", "(2; 0)") }],
+            choices: [{ text: value("(3, 1)", "(3; 1)"), correct: true }, { text: value("(1, 3)", "(1; 3)") }, { text: value("(2, 0)", "(2; 0)") }],
             explain: l("No rotation, so just add: (1 + 2, 1 + 0).", "Keine Drehung, also nur addieren: (1 + 2; 1 + 0)."),
         },
         {
             id: "ex-inverse-pose",
             prompt: l("A world point is known. Which transform gives it in the robot's frame?", "Ein Weltpunkt ist bekannt. Welche Transformation liefert ihn im Roboter-Frame?"),
-            choices: [{ text: l("T_WB⁻¹", "T_WB⁻¹"), correct: true }, { text: l("T_WB", "T_WB") }, { text: l("T_WBᵀ (the plain transpose of the 3×3)", "T_WBᵀ (die einfache Transponierte der 3×3)") }],
+            choices: [{ text: same("T_WB⁻¹"), correct: true }, { text: same("T_WB") }, { text: l("T_WBᵀ (the plain transpose of the 3×3)", "T_WBᵀ (die einfache Transponierte der 3×3)") }],
             explain: l("Going from W to B needs the inverse. Only its rotation part is a transpose; the translation becomes −Rᵀ·t.", "Von W nach B braucht die Inverse. Nur ihr Rotationsteil ist eine Transponierte; die Verschiebung wird zu −Rᵀ·t."),
         },
         {
             id: "ex-fk-straight",
             prompt: l("L1 = 2, L2 = 1, θ1 = 90°, θ2 = 0°. Where is the gripper?", "L1 = 2, L2 = 1, θ1 = 90°, θ2 = 0°. Wo ist der Greifer?"),
-            choices: [{ text: l("(0, 3)", "(0; 3)"), correct: true }, { text: l("(3, 0)", "(3; 0)") }, { text: l("(1, 2)", "(1; 2)") }],
+            choices: [{ text: value("(0, 3)", "(0; 3)"), correct: true }, { text: value("(3, 0)", "(3; 0)") }, { text: value("(1, 2)", "(1; 2)") }],
             explain: l("Both links point straight up.", "Beide Glieder zeigen gerade nach oben."),
         },
         {
             id: "ex-fk-fold",
             prompt: l("L1 = 2, L2 = 1, θ1 = 0°, θ2 = 180°. Where is the gripper?", "L1 = 2, L2 = 1, θ1 = 0°, θ2 = 180°. Wo ist der Greifer?"),
-            choices: [{ text: l("(1, 0)", "(1; 0)"), correct: true }, { text: l("(3, 0)", "(3; 0)") }, { text: l("(−1, 0)", "(−1; 0)") }],
+            choices: [{ text: value("(1, 0)", "(1; 0)"), correct: true }, { text: value("(3, 0)", "(3; 0)") }, { text: value("(−1, 0)", "(−1; 0)") }],
             explain: l("The second link folds back: 2 − 1 = 1.", "Das zweite Glied klappt zurück: 2 − 1 = 1."),
         },
         {
@@ -913,7 +919,7 @@ export const ADVANCED: CourseContent = {
         {
             id: "ex-ik-unreach",
             prompt: l("The IK formula gives cos θ2 = 1.3. What does it mean?", "Die IK-Formel liefert cos θ2 = 1,3. Was bedeutet das?"),
-            choices: [{ text: l("The target is out of reach", "Das Ziel ist außer Reichweite"), correct: true }, { text: l("θ2 = 1.3 rad", "θ2 = 1,3 rad") }, { text: l("There are three solutions", "Es gibt drei Lösungen") }],
+            choices: [{ text: l("The target is out of reach", "Das Ziel ist außer Reichweite"), correct: true }, { text: value("θ2 = 1.3 rad", "θ2 = 1,3 rad") }, { text: l("There are three solutions", "Es gibt drei Lösungen") }],
             explain: l("A cosine is always between −1 and 1.", "Ein Kosinus liegt immer zwischen −1 und 1."),
         },
         {
@@ -939,14 +945,14 @@ export const ADVANCED: CourseContent = {
         {
             id: "ex-diff-v",
             prompt: l("vL = 0.2 m/s, vR = 0.4 m/s. Centre speed v?", "vL = 0,2 m/s, vR = 0,4 m/s. Mittengeschwindigkeit v?"),
-            choices: [{ text: l("0.3 m/s", "0,3 m/s"), correct: true }, { text: l("0.6 m/s", "0,6 m/s") }, { text: l("0.2 m/s", "0,2 m/s") }],
-            explain: l("(0.2 + 0.4) / 2.", "(0,2 + 0,4) / 2."),
+            choices: [{ text: value("0.3 m/s", "0,3 m/s"), correct: true }, { text: value("0.6 m/s", "0,6 m/s") }, { text: value("0.2 m/s", "0,2 m/s") }],
+            explain: value("(0.2 + 0.4) / 2.", "(0,2 + 0,4) / 2."),
         },
         {
             id: "ex-diff-omega",
-            prompt: l("vL = 0.2, vR = 0.4 m/s, wheel base 0.4 m. Turn rate ω?", "vL = 0,2, vR = 0,4 m/s, Radabstand 0,4 m. Drehrate ω?"),
-            choices: [{ text: l("0.5 rad/s", "0,5 rad/s"), correct: true }, { text: l("0.08 rad/s", "0,08 rad/s") }, { text: l("1.5 rad/s", "1,5 rad/s") }],
-            explain: l("(0.4 − 0.2) / 0.4 = 0.5 rad/s.", "(0,4 − 0,2) / 0,4 = 0,5 rad/s."),
+            prompt: l("vL = 0.2 m/s, vR = 0.4 m/s, wheel base 0.4 m. Turn rate ω?", "vL = 0,2 m/s, vR = 0,4 m/s, Radabstand 0,4 m. Drehrate ω?"),
+            choices: [{ text: value("0.5 rad/s", "0,5 rad/s"), correct: true }, { text: value("0.08 rad/s", "0,08 rad/s") }, { text: value("1.5 rad/s", "1,5 rad/s") }],
+            explain: value("(0.4 − 0.2) / 0.4 = 0.5 rad/s.", "(0,4 − 0,2) / 0,4 = 0,5 rad/s."),
         },
         {
             id: "ex-odometry",

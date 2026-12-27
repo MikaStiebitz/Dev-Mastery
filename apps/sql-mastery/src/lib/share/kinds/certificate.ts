@@ -1,7 +1,8 @@
+import { outOf } from "@mastery/i18n/numbers";
+import { localize } from "@mastery/i18n/text";
 import type { PosterHero } from "@mastery/ui/share/poster";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 
-import type { Localized } from "~/content";
 import { canvasToBlob, certificateText, renderCertificate, type CertificateFacts } from "~/lib/certificate";
 import { SITE_URL } from "~/lib/site";
 
@@ -15,32 +16,34 @@ export interface CertificateShareCard extends CertificateFacts {
     courseName: string;
 }
 
-const titleIn = (title: Localized, language: string) => title[language as keyof Localized] ?? title.en;
-
 export const certificateKind: ShareKind<CertificateShareCard> = {
     titleKey: "share.dialog.title.certificate",
     descriptionKey: "share.dialog.description.certificate",
     // The certificate sheet first: that is what someone sharing a certificate wants to show.
     formats: () => ["certificate", ...SOCIAL_FORMATS],
-    text: (card, t) =>
-        fillTemplate(t("share.text.certificate"), {
-            course: card.courseName,
-            levels: card.levelsTotal,
-            solved: card.examSolved,
-            total: card.examTotal,
-        }),
+    text: (card, t, language) =>
+        fillTemplate(
+            t("share.text.certificate"),
+            {
+                course: card.courseName,
+                levels: card.levelsTotal,
+                solved: card.examSolved,
+                total: card.examTotal,
+            },
+            language,
+        ),
     url: () => `${SITE_URL}/`,
     filenameSubject: card => `certificate-${card.courseId}`,
     hero: (card, { t, language }): PosterHero => {
         const number = (value: number) => value.toLocaleString(language);
         return {
             kicker: t("share.card.certificateKicker"),
-            title: titleIn(card.title, language),
+            title: localize(card.title, language),
             subtitle: card.name,
             stats: [
                 { value: number(card.levelsTotal), label: t("share.card.levels"), tone: C.lime },
                 {
-                    value: `${number(card.examSolved)}/${number(card.examTotal)}`,
+                    value: outOf(card.examSolved, card.examTotal, language),
                     label: t("share.card.examTasks"),
                     tone: C.gold,
                 },
@@ -50,7 +53,7 @@ export const certificateKind: ShareKind<CertificateShareCard> = {
                 kind: "score",
                 path: `~/certificates/${card.courseId}.db`,
                 scoreLabel: t("share.card.examScore"),
-                score: `${number(card.examSolved)}/${number(card.examTotal)}`,
+                score: outOf(card.examSolved, card.examTotal, language),
                 best: null,
             },
         };

@@ -1,41 +1,35 @@
 // @vitest-environment node
-import katex from "katex";
-import { describe, expect, it } from "vitest";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { textIn } from "@mastery/i18n/text";
+import { beforeAll, describe, expect, it } from "vitest";
 
-import { localizeTex } from "~/components/math/Tex";
 import { ALL_LEVELS } from "~/content/courses";
 import { GUIDES } from "~/content/guide";
 import { isLocalized, type FigureItem, type Lab, type Localized, type Pt, type Text } from "~/content/types";
 import { tryParse } from "~/lib/math/expr";
+import { catalogs } from "~/locales";
 
-const LANGUAGES = ["en", "de"] as const;
+import { CODES, expectFormulas, expectSharedTex, formulas, shown } from "./texts";
 
-function formulas(text: string): string[] {
-    return [...text.matchAll(/(?<!\\)\$([^$]+?)(?<!\\)\$/g)].map(match => match[1]!);
+beforeAll(() => loadCatalogs(catalogs));
+
+/** "%70" in Turkish, "۷۰٪" in Persian: a percentage outside a formula is written with `percent`, not as a string. */
+function checkPercent(text: Text, where: string) {
+    if (!isLocalized(text)) expect(text.replace(/\$[^$]*\$/g, ""), `${where}: use percent()`).not.toContain("%");
 }
 
-function renderTex(tex: string, where: string) {
-    for (const language of LANGUAGES) {
-        const variant = localizeTex(tex, language);
-        try {
-            katex.renderToString(variant, { throwOnError: true, strict: "ignore" });
-        } catch (error) {
-            throw new Error(`${where}: KaTeX cannot render "${variant}": ${(error as Error).message}`);
-        }
-    }
-}
-
-/** A text is there in both languages, has balanced $ and ** and only math KaTeX can set. */
+/** A text is there in every language, has balanced $ and ** and only math KaTeX can set. */
 function checkText(text: Text, where: string) {
-    const versions = isLocalized(text) ? [text.en, text.de] : [text];
-    for (const version of versions) {
+    for (const language of CODES) {
+        const version = textIn(text, language);
         expect(version.trim().length, `${where}: empty text`).toBeGreaterThan(0);
-        expect(version, where).not.toMatch(/undefined|NaN|\[object/);
+        expect(version, where).not.toMatch(/undefined|NaN|\[object|⟦/);
         const dollars = version.replace(/\\\$/g, "").split("$").length - 1;
         expect(dollars % 2, `${where}: unbalanced $ in "${version}"`).toBe(0);
         expect((version.split("**").length - 1) % 2, `${where}: unbalanced ** in "${version}"`).toBe(0);
-        for (const formula of formulas(version)) renderTex(formula, where);
     }
+    expectFormulas(text, where);
+    checkPercent(text, where);
     if (isLocalized(text)) {
         // The same formulas in both languages, give or take the decimal comma and German words.
         expect(formulas(text.de).length, `${where}: en and de differ in their number of formulas`).toBe(
@@ -60,6 +54,7 @@ function checkItem(item: FigureItem, where: string) {
         case "point":
         case "text":
             expect(finitePt(item.at), `${where}: ${item.kind} at ${item.at}`).toBe(true);
+            if (item.kind === "text") checkPercent(item.text, where);
             break;
         case "segment":
             expect(finitePt(item.from) && finitePt(item.to), `${where}: segment`).toBe(true);
@@ -121,7 +116,7 @@ function checkLab(lab: Lab, where: string) {
     for (const slider of lab.sliders ?? []) {
         expect(slider.min <= slider.value && slider.value <= slider.max, `${where}: slider ${slider.name}`).toBe(true);
         if (slider.label) checkText(slider.label, `${where} slider ${slider.name}`);
-        else renderTex(slider.name, `${where} slider ${slider.name}`);
+        else expectSharedTex(slider.name, `${where} slider ${slider.name}`);
     }
     for (const point of lab.points ?? []) {
         const [x, y] = point.at;
@@ -138,7 +133,7 @@ function checkLab(lab: Lab, where: string) {
         for (const readout of scene.readouts ?? []) {
             checkText(readout.label, `${state} readout`);
             expect(readout.tex, state).not.toMatch(/undefined|NaN|Infinity/);
-            renderTex(readout.tex, `${state} readout`);
+            expectSharedTex(readout.tex, `${state} readout`);
         }
         if (scene.note) checkText(scene.note, `${state} note`);
         seen.add(JSON.stringify([scene.readouts?.map(readout => readout.tex), scene.items.length, scene.note]));
@@ -171,7 +166,7 @@ describe("the guides", () => {
     });
 
     describe.each(Object.entries(GUIDES))("%s", (id, guide) => {
-        it("has text that renders in both languages", () => {
+        it("has text that renders in every language", () => {
             checkText(guide.idea, `${id} idea`);
             const idea = guide.idea as Localized;
             expect(idea.en.length, `${id}: the idea is a paragraph, not a slogan`).toBeGreaterThan(140);
@@ -191,8 +186,10 @@ describe("the guides", () => {
                 checkText(check.question, where);
                 expect(check.options.length, where).toBeGreaterThanOrEqual(2);
                 expect(check.options.filter(option => option.correct).length, `${where}: right answers`).toBe(1);
-                const labels = check.options.map(option => JSON.stringify(option.label));
-                expect(new Set(labels).size, `${where}: the same option twice`).toBe(labels.length);
+                for (const language of CODES) {
+                    const labels = check.options.map(option => shown(option.label, language));
+                    expect(new Set(labels).size, `${where}: the same option twice (${language})`).toBe(labels.length);
+                }
                 for (const option of check.options) {
                     checkText(option.label, where);
                     checkText(option.why, where);

@@ -1,5 +1,6 @@
 import { addressed, hostSettings, hostnameIs, pings, portUp, ran, reachesGateway, saved, secured } from "./goals";
 import { l, q, same } from "./l";
+import { ROLE } from "./roles";
 import type { CourseContent } from "./types";
 import { link, pc, router, server, switch2 } from "~/lib/net/scenario";
 
@@ -11,7 +12,7 @@ import { link, pc, router, server, switch2 } from "~/lib/net/scenario";
 
 const OFFICE = {
     topology: {
-        devices: [router("R1", 50, 6, { label: "Gateway" }), switch2("SW1", 50, 26), pc("PC1", 25, 46), pc("PC2", 75, 46)],
+        devices: [router("R1", 50, 6, { label: ROLE.gateway }), switch2("SW1", 50, 26), pc("PC1", 25, 46), pc("PC2", 75, 46)],
         links: [link("R1", "g0/0", "SW1", "g0/1"), link("SW1", "fa0/1", "PC1", "eth0"), link("SW1", "fa0/2", "PC2", "eth0")],
     },
     config: { R1: ["interface g0/0", "ip address 192.168.1.1 255.255.255.0", "no shutdown"] },
@@ -20,7 +21,7 @@ const OFFICE = {
 
 const TWO_LANS = {
     topology: {
-        devices: [pc("PC1", 10, 30), switch2("SW1", 32, 30), router("R1", 56, 30), server("SRV1", 86, 30, "Web")],
+        devices: [pc("PC1", 10, 30), switch2("SW1", 32, 30), router("R1", 56, 30), server("SRV1", 86, 30, ROLE.web)],
         links: [link("PC1", "eth0", "SW1", "fa0/1"), link("SW1", "g0/1", "R1", "g0/0"), link("R1", "g0/1", "SRV1", "eth0")],
     },
     config: {
@@ -126,10 +127,10 @@ export const BEGINNER: CourseContent = {
                     type: "table",
                     head: [l("OSI layer", "OSI-Schicht"), l("Data unit", "Dateneinheit"), l("Address", "Adresse"), l("Device", "Gerät")],
                     rows: [
-                        [l("4 Transport", "4 Transport"), l("Segment", "Segment"), l("Port (80, 443)", "Port (80, 443)"), l("Firewall", "Firewall")],
-                        [l("3 Network", "3 Vermittlung"), l("Packet", "Paket"), l("IP address", "IP-Adresse"), l("Router", "Router")],
-                        [l("2 Data link", "2 Sicherung"), l("Frame", "Frame"), l("MAC address", "MAC-Adresse"), l("Switch", "Switch")],
-                        [l("1 Physical", "1 Bitübertragung"), l("Bits", "Bits"), l("none", "keine"), l("Cable, hub", "Kabel, Hub")],
+                        [l("4 Transport", "4 Transport", "layer of the OSI model"), l("Segment", "Segment", "data unit of layer 4"), l("Port (80, 443)", "Port (80, 443)", "number of a TCP or UDP port"), l("Firewall", "Firewall")],
+                        [l("3 Network", "3 Vermittlung", "layer of the OSI model"), l("Packet", "Paket", "data unit of layer 3"), l("IP address", "IP-Adresse"), l("Router", "Router")],
+                        [l("2 Data link", "2 Sicherung", "layer of the OSI model"), l("Frame", "Frame", "data unit of layer 2"), l("MAC address", "MAC-Adresse"), l("Switch", "Switch")],
+                        [l("1 Physical", "1 Bitübertragung", "layer of the OSI model"), l("Bits", "Bits"), l("none", "keine", "this layer has no address"), l("Cable, hub", "Kabel, Hub")],
                     ],
                 },
                 {
@@ -164,11 +165,11 @@ export const BEGINNER: CourseContent = {
                 kind: "match",
                 prompt: l("Match each item with the OSI layer it works on.", "Ordne jedes Element der OSI-Schicht zu, auf der es arbeitet."),
                 pairs: [
-                    { id: "http", left: same("HTTP"), right: l("7 Application", "7 Anwendung") },
-                    { id: "tcp", left: l("TCP and UDP ports", "TCP- und UDP-Ports"), right: l("4 Transport", "4 Transport") },
-                    { id: "router", left: l("Router, IP address", "Router, IP-Adresse"), right: l("3 Network", "3 Vermittlung") },
-                    { id: "switch", left: l("Switch, MAC address", "Switch, MAC-Adresse"), right: l("2 Data link", "2 Sicherung") },
-                    { id: "cable", left: l("Cable, light in a fibre", "Kabel, Licht in der Faser"), right: l("1 Physical", "1 Bitübertragung") },
+                    { id: "http", left: same("HTTP"), right: l("7 Application", "7 Anwendung", "layer of the OSI model") },
+                    { id: "tcp", left: l("TCP and UDP ports", "TCP- und UDP-Ports"), right: l("4 Transport", "4 Transport", "layer of the OSI model") },
+                    { id: "router", left: l("Router, IP address", "Router, IP-Adresse"), right: l("3 Network", "3 Vermittlung", "layer of the OSI model") },
+                    { id: "switch", left: l("Switch, MAC address", "Switch, MAC-Adresse"), right: l("2 Data link", "2 Sicherung", "layer of the OSI model") },
+                    { id: "cable", left: l("Cable, light in a fibre", "Kabel, Licht in der Faser"), right: l("1 Physical", "1 Bitübertragung", "layer of the OSI model") },
                 ],
                 explain: l(
                     "Each layer has its own address type: ports on layer 4, IP addresses on layer 3, MAC addresses on layer 2. That is why switches are \"layer-2 devices\" and routers \"layer-3 devices\".",
@@ -179,7 +180,7 @@ export const BEGINNER: CourseContent = {
         {
             kind: "exercise",
             id: "encapsulation",
-            title: l("Wrap it up", "Einpacken"),
+            title: l("Wrap it up", "Einpacken", "title: data is packed layer by layer (encapsulation)"),
             summary: l("Put the steps of encapsulation in order.", "Bring die Schritte der Kapselung in die richtige Reihenfolge."),
             exercise: {
                 kind: "order",
@@ -282,9 +283,17 @@ export const BEGINNER: CourseContent = {
                     ),
                 },
                 {
-                    type: "code",
-                    label: "192.168.1.10 / 255.255.255.0",
-                    code: "Address  11000000.10101000.00000001.00001010   192.168.1.10\nMask     11111111.11111111.11111111.00000000   255.255.255.0  = /24\n         |------- network (24 bits) -------|-host-|",
+                    type: "table",
+                    head: [
+                        same("`192.168.1.10/24`"),
+                        l("Network part (24 bits)", "Netzanteil (24 Bits)"),
+                        l("Host part (8 bits)", "Hostanteil (8 Bits)"),
+                        l("Decimal", "Dezimal"),
+                    ],
+                    rows: [
+                        [l("Address", "Adresse"), same("`11000000.10101000.00000001`"), same("`00001010`"), same("`192.168.1.10`")],
+                        [l("Mask", "Maske"), same("`11111111.11111111.11111111`"), same("`00000000`"), same("`255.255.255.0`")],
+                    ],
                 },
                 {
                     type: "p",
@@ -417,23 +426,23 @@ export const BEGINNER: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Feature", "Merkmal"), same("TCP"), same("UDP")],
+                    head: [l("Feature", "Merkmal", "table heading: what TCP and UDP are compared by"), same("TCP"), same("UDP")],
                     rows: [
                         [l("Connection", "Verbindung"), l("Three-way handshake first (SYN, SYN-ACK, ACK)", "Erst Drei-Wege-Handshake (SYN, SYN-ACK, ACK)"), l("None, just send", "Keine, einfach senden")],
-                        [l("Reliability", "Zuverlässigkeit"), l("Acknowledges and resends lost data, keeps order", "Bestätigt und wiederholt Verlorenes, hält die Reihenfolge"), l("Lost is lost", "Verloren ist verloren")],
+                        [l("Reliability", "Zuverlässigkeit"), l("Acknowledges data, resends what is lost, keeps order", "Bestätigt Daten, wiederholt Verlorenes, hält die Reihenfolge"), l("Lost is lost", "Verloren ist verloren")],
                         [l("Used for", "Genutzt für"), l("Web, SSH, mail, file transfer", "Web, SSH, Mail, Dateiübertragung"), l("DNS, DHCP, voice, video, games", "DNS, DHCP, Sprache, Video, Spiele")],
                     ],
                 },
                 {
                     type: "table",
-                    head: [l("Port", "Port"), l("Protocol", "Protokoll"), l("What for", "Wofür")],
+                    head: [l("Port", "Port", "number of a TCP or UDP port"), l("Protocol", "Protokoll"), l("What for", "Wofür", "table heading: what a port is used for")],
                     rows: [
                         [same("20/21"), same("FTP (TCP)"), l("File transfer", "Dateiübertragung")],
                         [same("22"), same("SSH (TCP)"), l("Encrypted remote login", "Verschlüsselter Fernzugriff")],
                         [same("23"), same("Telnet (TCP)"), l("Remote login in plain text: avoid", "Fernzugriff im Klartext: vermeiden")],
                         [same("53"), same("DNS (UDP/TCP)"), l("Names to addresses", "Namen zu Adressen")],
                         [same("67/68"), same("DHCP (UDP)"), l("Automatic addresses", "Automatische Adressen")],
-                        [same("80 / 443"), same("HTTP / HTTPS (TCP)"), l("Web, with and without TLS", "Web, ohne und mit TLS")],
+                        [same("80 / 443"), same("HTTP / HTTPS (TCP)"), l("Web, without and with TLS", "Web, ohne und mit TLS")],
                     ],
                 },
                 {
@@ -488,9 +497,9 @@ export const BEGINNER: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Prompt", "Prompt"), l("Mode", "Modus"), l("Get there with", "Dorthin mit"), l("For", "Wofür")],
+                    head: [l("Prompt", "Prompt", "what a console shows before the input"), l("Mode", "Modus"), l("Get there with", "Dorthin mit", "table heading: the command that opens a console mode"), l("For", "Wofür", "table heading: what a console mode is for")],
                     rows: [
-                        [same("R1>"), l("User EXEC", "User EXEC"), l("logging in", "Anmelden"), l("A few harmless checks", "Ein paar harmlose Abfragen")],
+                        [same("R1>"), l("User EXEC", "User EXEC"), l("logging in", "Anmelden", "table cell: logging in opens this console mode"), l("A few harmless checks", "Ein paar harmlose Abfragen")],
                         [same("R1#"), l("Privileged EXEC", "Privileged EXEC"), same("enable"), l("All show commands, saving, reloading", "Alle show-Befehle, Speichern, Neustart")],
                         [same("R1(config)#"), l("Global configuration", "Globale Konfiguration"), same("configure terminal"), l("Settings for the whole device", "Einstellungen für das ganze Gerät")],
                         [same("R1(config-if)#"), l("Interface configuration", "Interface-Konfiguration"), same("interface g0/0"), l("Settings for one port", "Einstellungen für einen Port")],
@@ -894,7 +903,7 @@ export const BEGINNER: CourseContent = {
     exam: [
         q("e-host", l("Which of these is a host?", "Welches davon ist ein Host?"), l("A file server", "Ein Dateiserver"), [l("A switch", "Ein Switch"), l("A router", "Ein Router"), l("A patch cable", "Ein Patchkabel")], l("Hosts are the endpoints that send and receive data.", "Hosts sind die Endpunkte, die Daten senden und empfangen.")),
         q("e-wan", l("What connects two company sites in different cities?", "Was verbindet zwei Firmenstandorte in verschiedenen Städten?"), l("A WAN", "Ein WAN"), [l("A VLAN", "Ein VLAN"), l("A LAN", "Ein LAN"), l("A MAC table", "Eine MAC-Tabelle")], l("A WAN spans distance between LANs.", "Ein WAN überbrückt die Entfernung zwischen LANs.")),
-        q("e-pdu3", l("What is the data unit on layer 3 called?", "Wie heißt die Dateneinheit auf Schicht 3?"), l("Packet", "Paket"), [l("Frame", "Frame"), l("Segment", "Segment"), l("Bit", "Bit")], l("Layer 4 segment, layer 3 packet, layer 2 frame, layer 1 bits.", "Schicht 4 Segment, Schicht 3 Paket, Schicht 2 Frame, Schicht 1 Bits.")),
+        q("e-pdu3", l("What is the data unit on layer 3 called?", "Wie heißt die Dateneinheit auf Schicht 3?"), l("Packet", "Paket", "data unit of layer 3"), [l("Frame", "Frame", "data unit of layer 2"), l("Segment", "Segment", "data unit of layer 4"), l("Bit", "Bit")], l("Layer 4 segment, layer 3 packet, layer 2 frame, layer 1 bits.", "Schicht 4 Segment, Schicht 3 Paket, Schicht 2 Frame, Schicht 1 Bits.")),
         q("e-encap", l("What is encapsulation?", "Was ist Kapselung (Encapsulation)?"), l("Each layer adds its header around the data from above", "Jede Schicht legt ihren Header um die Daten von oben"), [l("Encrypting data before sending", "Daten vor dem Senden verschlüsseln"), l("Splitting a network into VLANs", "Ein Netz in VLANs aufteilen"), l("Compressing frames on a slow link", "Frames auf einer langsamen Leitung komprimieren")], l("On the way down every layer wraps; on the way up every layer unwraps.", "Auf dem Weg nach unten packt jede Schicht ein, auf dem Weg nach oben wieder aus.")),
         q("e-bin-dec", l("What is 172 in binary?", "Was ist 172 binär?"), same("10101100"), [same("10110100"), same("11001010"), same("10101010")], l("128 + 32 + 8 + 4 = 172.", "128 + 32 + 8 + 4 = 172.")),
         q("e-mask", l("Which mask belongs to /26?", "Welche Maske gehört zu /26?"), same("255.255.255.192"), [same("255.255.255.128"), same("255.255.255.224"), same("255.255.192.0")], l("26 ones: three full octets and 11000000 = 192.", "26 Einsen: drei volle Oktette und 11000000 = 192.")),
@@ -907,8 +916,8 @@ export const BEGINNER: CourseContent = {
         q("e-udp", l("Which protocol uses UDP?", "Welches Protokoll nutzt UDP?"), same("DHCP"), [same("SSH"), same("HTTPS"), same("Telnet")], l("DHCP (and usually DNS) run over UDP; SSH, HTTPS and Telnet need TCP's connections.", "DHCP (und meist DNS) laufen über UDP; SSH, HTTPS und Telnet brauchen die Verbindungen von TCP.")),
         q("e-icmp", l("Which protocol does ping use?", "Welches Protokoll nutzt ping?"), same("ICMP"), [same("TCP"), same("UDP"), same("ARP")], l("ICMP echo request and echo reply.", "ICMP Echo Request und Echo Reply.")),
         q("e-enable", l("Which command leads from `R1>` to `R1#`?", "Welcher Befehl führt von `R1>` zu `R1#`?"), same("enable"), [same("configure terminal"), same("login"), same("exit")], l("`enable` enters privileged EXEC mode.", "`enable` wechselt in den privilegierten EXEC-Modus.")),
-        q("e-noshut", l("A router port shows `administratively down`. What fixes it?", "Ein Router-Port zeigt `administratively down`. Was hilft?"), l("`no shutdown` on the interface", "`no shutdown` auf dem Interface"), [l("A new cable", "Ein neues Kabel"), same("write memory"), l("`enable secret`", "`enable secret`")], l("Administratively down means it was switched off in the config.", "Administratively down heißt, er wurde in der Konfiguration abgeschaltet.")),
-        q("e-secret", l("Why is `enable secret` better than `enable password`?", "Warum ist `enable secret` besser als `enable password`?"), l("It is stored as a hash, not as plain text", "Es wird als Hash gespeichert, nicht im Klartext"), [l("It is longer", "Es ist länger"), l("It also protects the console", "Es schützt auch die Konsole"), l("It works without `login`", "Es funktioniert ohne `login`")], l("A hash cannot simply be read back from the config.", "Ein Hash lässt sich nicht einfach aus der Konfiguration zurücklesen.")),
+        q("e-noshut", l("A router port shows `administratively down`. What fixes it?", "Ein Router-Port zeigt `administratively down`. Was hilft?"), l("`no shutdown` on the interface", "`no shutdown` auf dem Interface"), [l("A new cable", "Ein neues Kabel"), same("`write memory`"), l("`enable secret`", "`enable secret`")], l("Administratively down means it was switched off in the config.", "Administratively down heißt, er wurde in der Konfiguration abgeschaltet.")),
+        q("e-secret", l("Why is `enable secret` better than `enable password`?", "Warum ist `enable secret` besser als `enable password`?"), l("It is stored as a hash, not as plain text", "Es wird als Hash gespeichert, nicht im Klartext"), [l("It is longer", "Es ist länger"), l("It also protects the console", "Es schützt auch die Konsole"), l("It also hides the other passwords in the config", "Es verschleiert auch die übrigen Passwörter in der Konfiguration")], l("A hash cannot simply be read back from the config.", "Ein Hash lässt sich nicht einfach aus der Konfiguration zurücklesen.")),
         q("e-tracert", l("Which tool shows each router on the way to a destination?", "Welches Werkzeug zeigt jeden Router auf dem Weg zu einem Ziel?"), same("tracert"), [same("ipconfig"), same("arp -a"), same("nslookup")], l("Traceroute sends packets with rising TTL; each router that drops one reports back.", "Traceroute schickt Pakete mit steigender TTL; jeder Router, der eins verwirft, meldet sich.")),
     ],
 };

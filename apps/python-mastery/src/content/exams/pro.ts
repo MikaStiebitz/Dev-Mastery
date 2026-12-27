@@ -1,3 +1,5 @@
+import { L, m } from "@mastery/i18n/text";
+
 import type { ExamTask } from "../types";
 
 /** Raw template tag: Python code with backslashes stays exactly as written. */
@@ -12,11 +14,11 @@ export const PRO_EXAM: readonly ExamTask[] = [
             en: "Write the decorator factory `logged(log, label)`. After every call of the decorated function it appends the tuple `(label, function_name, args, result)` to the list `log` (`args` is the tuple of positional arguments). It returns the result unchanged, keeps the function's name with `functools.wraps`, and logs nothing if the function raises.",
             de: "Schreibe die Decorator-Fabrik `logged(log, label)`. Nach jedem Aufruf der dekorierten Funktion hängt sie das Tupel `(label, funktionsname, args, ergebnis)` an die Liste `log` an (`args` ist das Tupel der Positionsargumente). Sie gibt das Ergebnis unverändert zurück, erhält den Funktionsnamen mit `functools.wraps` und protokolliert nichts, wenn die Funktion eine Exception auslöst.",
         },
-        starter: py`from functools import wraps
+        starter: m`from functools import wraps
 
 
 def logged(log, label):
-    # a decorator factory: logged(log, label)(func) -> wrapper
+    # ${L("a decorator factory: `logged(log, label)(func) -> wrapper`", "eine Decorator-Fabrik: `logged(log, label)(func) -> wrapper`")}
     pass
 `,
         solution: py`from functools import wraps
@@ -69,11 +71,11 @@ def logged(log, label):
             en: "Write the generator `moving_average(values, window)`. It yields the average (a float) of every `window` consecutive values, starting as soon as `window` values have been seen. It must work lazily on endless iterables. `window < 1` raises `ValueError` when iteration starts.",
             de: "Schreibe den Generator `moving_average(values, window)`. Er liefert den Durchschnitt (als Float) von je `window` aufeinanderfolgenden Werten, sobald `window` Werte gesehen wurden. Er muss lazy auf endlosen Iterablen arbeiten. `window < 1` löst `ValueError` aus, wenn die Iteration beginnt.",
         },
-        starter: py`from collections import deque
+        starter: m`from collections import deque
 
 
 def moving_average(values, window):
-    # keep the last window values and yield their average
+    # ${L("keep the last `window` values and `yield` their average", "behalte die letzten `window` Werte und gib mit `yield` ihren Durchschnitt heraus")}
     pass
 `,
         solution: py`from collections import deque
@@ -91,7 +93,7 @@ def moving_average(values, window):
         rules: [
             {
                 pattern: String.raw`\byield\b`,
-                message: { en: "Write a generator with yield.", de: "Schreibe einen Generator mit yield." },
+                message: { en: "Write a generator with `yield`.", de: "Schreibe einen Generator mit `yield`." },
             },
         ],
         points: 15,
@@ -116,11 +118,11 @@ def moving_average(values, window):
             en: "Write the context manager class `Transaction(data)` for a dict. `with Transaction(d) as t:` gives you the same dict (`t is d`). If the block finishes normally the changes stay. If it raises, the dict is restored to its content from before the block (also removed or added keys) and the exception still propagates.",
             de: "Schreibe die Kontextmanager-Klasse `Transaction(data)` für ein Dict. `with Transaction(d) as t:` gibt dir dasselbe Dict (`t is d`). Endet der Block normal, bleiben die Änderungen. Löst er eine Exception aus, wird das Dict auf seinen Inhalt vor dem Block zurückgesetzt (auch entfernte oder hinzugefügte Schlüssel) und die Exception läuft trotzdem weiter.",
         },
-        starter: py`class Transaction:
+        starter: m`class Transaction:
     def __init__(self, data):
         self.data = data
 
-    # add __enter__ and __exit__
+    # ${L("add `__enter__` and `__exit__`", "ergänze `__enter__` und `__exit__`")}
 `,
         solution: py`class Transaction:
     def __init__(self, data):
@@ -140,7 +142,7 @@ def moving_average(values, window):
         rules: [
             {
                 pattern: String.raw`def __exit__`,
-                message: { en: "Implement __exit__.", de: "Implementiere __exit__." },
+                message: { en: "Implement `__exit__`.", de: "Implementiere `__exit__`." },
             },
         ],
         points: 15,
@@ -182,11 +184,11 @@ def moving_average(values, window):
             en: "Write `shortest_path(graph, start, goal)`. `graph` is a dict mapping each node to a list of its neighbours (a node may be missing as a key: it has no neighbours). Return the shortest path (fewest edges) as a list of nodes from `start` to `goal`, `[start]` if they are equal, or `None` if there is no path. Cycles must not cause endless loops.",
             de: "Schreibe `shortest_path(graph, start, goal)`. `graph` ist ein Dict, das jeden Knoten auf die Liste seiner Nachbarn abbildet (ein Knoten darf als Schlüssel fehlen: Er hat keine Nachbarn). Gib den kürzesten Weg (wenigste Kanten) als Liste von Knoten von `start` bis `goal` zurück, `[start]` wenn beide gleich sind, oder `None`, wenn es keinen Weg gibt. Zyklen dürfen keine Endlosschleife verursachen.",
         },
-        starter: py`from collections import deque
+        starter: m`from collections import deque
 
 
 def shortest_path(graph, start, goal):
-    # breadth-first search; remember where each node was reached from
+    # ${L("breadth-first search; remember where each node was reached from", "Breitensuche; merke dir, von wo aus jeder Knoten erreicht wurde")}
     return None
 `,
         solution: py`from collections import deque
@@ -254,14 +256,14 @@ def shortest_path(graph, start, goal):
             en: "Write the class `TaskQueue` with `add(priority, name)`, `pop()` (returns the name with the smallest priority; with equal priorities the one added first; `IndexError` if empty), `__len__` and the generator method `drain()` that yields names in pop order until the queue is empty. Use the `heapq` module: `heapq.heappush(heap, item)` adds an item to a list kept as a heap, `heapq.heappop(heap)` removes and returns the smallest one (tuples compare element by element). Names can be any objects, even dicts.",
             de: "Schreibe die Klasse `TaskQueue` mit `add(priority, name)`, `pop()` (gibt den Namen mit der kleinsten Priorität zurück; bei gleicher Priorität den zuerst hinzugefügten; `IndexError`, wenn leer), `__len__` und der Generator-Methode `drain()`, die Namen in `pop`-Reihenfolge liefert, bis die Schlange leer ist. Benutze das Modul `heapq`: `heapq.heappush(heap, item)` fügt ein Element in eine als Heap geführte Liste ein, `heapq.heappop(heap)` entfernt und liefert das kleinste (Tupel werden Element für Element verglichen). Namen können beliebige Objekte sein, auch Dicts.",
         },
-        starter: py`import heapq
+        starter: m`import heapq
 
 
 class TaskQueue:
     def __init__(self):
         self._heap = []
 
-    # add add, pop, __len__ and drain
+    # ${L("add `add`, `pop`, `__len__` and `drain`", "ergänze `add`, `pop`, `__len__` und `drain`")}
 `,
         solution: py`import heapq
 from itertools import count
@@ -290,7 +292,7 @@ class TaskQueue:
         rules: [
             {
                 pattern: String.raw`heappush|heappop|heapify`,
-                message: { en: "Use the heapq module.", de: "Benutze das Modul heapq." },
+                message: { en: "Use the `heapq` module.", de: "Benutze das Modul `heapq`." },
             },
         ],
         points: 20,
@@ -332,8 +334,8 @@ class TaskQueue:
             en: "Write `evaluate(expr)` with `match`. A number (`int` or `float`) is its own value. Tuples evaluate recursively: `(\"add\", a, b)`, `(\"sub\", a, b)`, `(\"mul\", a, b)`, `(\"neg\", a)` and `(\"sum\", ...)` with any number of operands (`0` if none). Anything else raises `ValueError(f\"unknown expression: {expr!r}\")`.",
             de: "Schreibe `evaluate(expr)` mit `match`. Eine Zahl (`int` oder `float`) ist ihr eigener Wert. Tupel werden rekursiv ausgewertet: `(\"add\", a, b)`, `(\"sub\", a, b)`, `(\"mul\", a, b)`, `(\"neg\", a)` und `(\"sum\", ...)` mit beliebig vielen Operanden (`0`, wenn keiner). Alles andere löst `ValueError(f\"unknown expression: {expr!r}\")` aus.",
         },
-        starter: py`def evaluate(expr):
-    # match on the shape of expr; recurse into the operands
+        starter: m`def evaluate(expr):
+    # ${L("`match` on the shape of `expr`; recurse into the operands", "vergleiche mit `match` die Form von `expr`; rechne die Operanden rekursiv aus")}
     return expr
 `,
         solution: py`def evaluate(expr):
@@ -356,7 +358,7 @@ class TaskQueue:
         rules: [
             {
                 pattern: String.raw`^\s*match\b`,
-                message: { en: "Use a match statement.", de: "Benutze eine match-Anweisung." },
+                message: { en: "Use a `match` statement.", de: "Benutze eine `match`-Anweisung." },
             },
         ],
         points: 20,

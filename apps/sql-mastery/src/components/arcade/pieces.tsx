@@ -29,7 +29,7 @@ export function MiniTableView({
             <figcaption className="text-gm-cyan mb-1 [font-family:var(--font-code)] text-xs font-semibold">
                 {name}
             </figcaption>
-            <div className="data-frame gm-scroll">
+            <div className="data-frame gm-scroll" dir="ltr">
                 <table className="data-grid">
                     <thead>
                         <tr>
@@ -98,7 +98,7 @@ export function ChoiceButton({
             className={`focus-visible:outline-gm-cyan flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[10px] border-2 px-4 py-2 text-base font-bold shadow-[0_3px_0_var(--color-gm-line)] transition-[transform,border-color,background-color] duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-default motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                 mono ? "[font-family:var(--font-code)]" : ""
             } ${tone}`}>
-            {children}
+            <span>{children}</span>
         </button>
     );
 }

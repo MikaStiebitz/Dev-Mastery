@@ -2,7 +2,7 @@
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { Address, LEGAL_UPDATED, LegalShell, Mail, OPERATOR } from "./LegalShell";
+import { Address, LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR } from "./LegalShell";
 
 /** devmastery.org/impressum: the legal notice for every Dev Mastery app (§ 5 DDG). */
 export function ImprintPage() {
@@ -11,7 +11,7 @@ export function ImprintPage() {
         return (
             <LegalShell
                 title="Legal notice"
-                updated={LEGAL_UPDATED.en}
+                updated={LEGAL_UPDATED_EN}
                 note="A translation of the German Impressum; the German text is the binding one.">
                 <h2>Information according to § 5 DDG</h2>
                 <Address language="en" />
@@ -66,7 +66,7 @@ export function ImprintPage() {
     }
 
     return (
-        <LegalShell title="Impressum" updated={LEGAL_UPDATED.de}>
+        <LegalShell title="Impressum" updated={LEGAL_UPDATED_DE}>
             <h2>Angaben gemäß § 5 DDG</h2>
             <Address language="de" />
             <h3>Kontakt</h3>

@@ -1,6 +1,8 @@
 import type { Localized } from "@mastery/app/registry";
 import type { Gradable } from "@mastery/python-engine";
 
+import type { Program } from "./program";
+
 export type { Localized };
 
 /**
@@ -22,9 +24,12 @@ export interface PythonLevel extends Gradable {
     lesson: Localized;
     /** What to write, one or two sentences, same markup. States what the program reads and prints, or what the function is called. */
     task: Localized;
-    /** The editor's first content: usually a comment with the goal and a skeleton. It must NOT pass the tests. */
-    starter: string;
-    /** One nudge that does not give the answer away, shown on request. */
+    /**
+     * The editor's first content: usually a comment with the goal and a skeleton. It must NOT pass the tests.
+     * The words of its comments are texts (./program.ts), the code is the same in every language.
+     */
+    starter: Program;
+    /** One nudge that does not give the answer away, shown on request. `Inline code` and **bold**, no blocks. */
     hint: Localized;
 }
 
@@ -33,7 +38,7 @@ export interface ExamTask extends Gradable {
     id: string;
     title: Localized;
     task: Localized;
-    starter: string;
+    starter: Program;
     points: number;
 }
 

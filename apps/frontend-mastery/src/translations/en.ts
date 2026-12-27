@@ -123,7 +123,7 @@ export const en = {
     "battle.stars": "Stars",
     "battle.submit": "Submit",
     "battle.unavailable":
-        "Your browser does not let this page read its own drawing, so this battle can not be scored here. Try another browser, for example Chrome.",
+        "Your browser does not let this page read its own drawing, so this battle cannot be scored here. Try another browser, for example Chrome.",
     "battle.notYet": "Not yet: {need}% match needed for the first star.",
     "battle.won": "Battle won!",
     "battle.threeStarTip": "Three stars need a {three}% match and at most {par} characters.",
@@ -134,7 +134,7 @@ export const en = {
     "exam.lead": "One exam per course. Build real pages without hints, pass it and earn the course certificate.",
     "exam.eyebrow": "Final exam",
     "exam.heading": "{course}",
-    "exam.rules": "A paper of builds from this course. Reach {needed}% to pass.",
+    "exam.rules": "An exam in which you build pages with what this course taught. Reach {needed}% to pass.",
     "exam.rule.items": "Several levels of the course plus two or three bigger builds, drawn at random.",
     "exam.rule.hints": "No hints and no solutions.",
     "exam.rule.retry":
@@ -255,11 +255,6 @@ export const en = {
     "footer.tagline": "Learn CSS and Tailwind by writing it and watching the page react.",
     "footer.privacy": "Your code runs in a sandbox on this page. Progress is stored on your device unless you sign in.",
     "footer.source": "Source code",
-
-    "update.title": "New version available",
-    "update.body": "Reload to get the latest lessons and fixes.",
-    "update.dismiss": "Later",
-    "update.reload": "Reload",
 
     "notFound.title": "Page not found",
     "notFound.body": "This page does not exist, or it moved.",

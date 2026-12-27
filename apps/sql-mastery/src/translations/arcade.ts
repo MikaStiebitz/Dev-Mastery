@@ -29,7 +29,6 @@ const en = {
     "arcade.time": "{seconds} s",
     "arcade.timeLabel": "Time left",
     "arcade.points": "{points} pts",
-    "arcade.pointsLabel": "Score",
     "arcade.correct": "Right! +{points} points",
     "arcade.wrong": "Not quite.",
     "arcade.timeout": "Time is up.",
@@ -55,10 +54,11 @@ const en = {
     "arcade.clause.slots": "Your order",
     "arcade.clause.pool": "Clauses",
     "arcade.clause.wrongTap": "Not next. {left} tries left.",
+    "arcade.clause.wrongTapOne": "Not next. 1 try left.",
     "arcade.clause.why.written":
         "Written order is fixed by the grammar: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
     "arcade.clause.why.logical":
-        "The database first gets the rows (FROM, JOIN), filters them (WHERE), groups (GROUP BY, HAVING), only then picks the columns (SELECT), and sorts and cuts last. That is why WHERE cannot use an alias from SELECT, but ORDER BY can.",
+        "The database first gets the rows (FROM, JOIN), filters them (WHERE), groups (GROUP BY, HAVING), only then picks the columns (SELECT), and sorts and cuts last. That is why ORDER BY can use an alias from SELECT, but in most databases WHERE cannot (SQLite allows it).",
 
     "arcade.game.bug-hunt.name": "Bug Hunt",
     "arcade.game.bug-hunt.description":
@@ -68,6 +68,8 @@ const en = {
     "arcade.bug.task": "Should",
     "arcade.bug.query": "Query",
     "arcade.bug.tap": "Tap the wrong word.",
+    "arcade.bug.wrongTap": "This word is right. {left} tries left.",
+    "arcade.bug.wrongTapOne": "This word is right. 1 try left.",
     "arcade.bug.kind.error": "SQLite stops with an error",
     "arcade.bug.kind.logic": "Runs, but returns the wrong rows",
     "arcade.bug.fix": "Correct: {fix}",
@@ -77,7 +79,7 @@ const en = {
     "arcade.game.result-guess.description":
         "A tiny table, a query, three answers. Know what NULL does to COUNT, AVG and comparisons? Prove it.",
     "arcade.game.result-guess.intro":
-        "Read the table and the query, then pick what SQLite returns. One guess per round. NULL is the empty value, not the text.",
+        "Read the table and the query, then pick what SQLite returns. One guess per round. NULL means no value at all; it is not a text.",
     "arcade.guess.question": "What does SQLite return?",
     "arcade.guess.noTable": "No table: this query only uses values.",
 
@@ -134,7 +136,6 @@ const de: Record<keyof typeof en, string> = {
     "arcade.time": "{seconds} s",
     "arcade.timeLabel": "Restzeit",
     "arcade.points": "{points} Pkt.",
-    "arcade.pointsLabel": "Punkte",
     "arcade.correct": "Richtig! +{points} Punkte",
     "arcade.wrong": "Leider nicht.",
     "arcade.timeout": "Die Zeit ist um.",
@@ -160,10 +161,11 @@ const de: Record<keyof typeof en, string> = {
     "arcade.clause.slots": "Deine Reihenfolge",
     "arcade.clause.pool": "Klauseln",
     "arcade.clause.wrongTap": "Die kommt noch nicht. Noch {left} Versuche.",
+    "arcade.clause.wrongTapOne": "Die kommt noch nicht. Noch 1 Versuch.",
     "arcade.clause.why.written":
         "Die Schreibreihenfolge legt die Grammatik fest: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.",
     "arcade.clause.why.logical":
-        "Die Datenbank holt zuerst die Zeilen (FROM, JOIN), filtert sie (WHERE), gruppiert (GROUP BY, HAVING), wählt erst dann die Spalten (SELECT) und sortiert und kürzt zuletzt. Deshalb kennt WHERE keinen Alias aus SELECT, ORDER BY aber schon.",
+        "Die Datenbank holt zuerst die Zeilen (FROM, JOIN), filtert sie (WHERE), gruppiert (GROUP BY, HAVING), wählt erst dann die Spalten (SELECT) und sortiert und kürzt zuletzt. Deshalb kennt ORDER BY einen Alias aus SELECT, WHERE in den meisten Datenbanken aber nicht (SQLite erlaubt ihn).",
 
     "arcade.game.bug-hunt.name": "Fehlerjagd",
     "arcade.game.bug-hunt.description":
@@ -173,6 +175,8 @@ const de: Record<keyof typeof en, string> = {
     "arcade.bug.task": "Soll",
     "arcade.bug.query": "Abfrage",
     "arcade.bug.tap": "Tippe das falsche Wort an.",
+    "arcade.bug.wrongTap": "Dieses Wort stimmt. Noch {left} Versuche.",
+    "arcade.bug.wrongTapOne": "Dieses Wort stimmt. Noch 1 Versuch.",
     "arcade.bug.kind.error": "SQLite bricht mit einem Fehler ab",
     "arcade.bug.kind.logic": "Läuft, liefert aber die falschen Zeilen",
     "arcade.bug.fix": "Richtig: {fix}",
@@ -182,7 +186,7 @@ const de: Record<keyof typeof en, string> = {
     "arcade.game.result-guess.description":
         "Eine Mini-Tabelle, eine Abfrage, drei Antworten. Weißt du, was NULL mit COUNT, AVG und Vergleichen macht? Zeig es.",
     "arcade.game.result-guess.intro":
-        "Lies Tabelle und Abfrage und wähle, was SQLite zurückgibt. Ein Versuch pro Runde. NULL ist der leere Wert, nicht der Text.",
+        "Lies Tabelle und Abfrage und wähle, was SQLite zurückgibt. Ein Versuch pro Runde. NULL heißt: gar kein Wert, und es ist kein Text.",
     "arcade.guess.question": "Was gibt SQLite zurück?",
     "arcade.guess.noTable": "Keine Tabelle: Diese Abfrage rechnet nur mit Werten.",
 

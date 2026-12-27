@@ -73,7 +73,7 @@ $ git commit -am "add cat gifs"
 - 🧱 **Query builder:** click your statement together and see the SQL it writes.
 - 🔎 **Tables view** shows what an `INSERT`, `UPDATE` or `DELETE` changed, row by row.
 - 🎓 **Basics pages** for people starting from zero: keys, relationships, ER diagrams and a join lab you can step through.
-- 🌍 English and German.
+- 🌍 The same seven languages as Git Mastery.
 
 <p align="center">
   <img src="./docs/screenshots/sql-mastery-joins.webp" alt="The SQL Mastery join lab: a LEFT JOIN drawn between two tables, with the real SQLite result below" width="80%" />
@@ -150,7 +150,7 @@ files from there, so a `.env.local` at the repository root is ignored.
 
 - [Commands](./apps/git-mastery/src/commands/COMMANDS.md): how Git commands are implemented and how to add one
 - [Levels](./apps/git-mastery/src/levels/LEVELS.md): how stages and levels work, and how to write a new one
-- [Translations](./apps/git-mastery/src/translations/TRANSLATIONS.md): how to add or fix a language
+- [Translations](./docs/translations.md): how the apps are translated and how to fix a text ([Git Mastery](./apps/git-mastery/src/translations/TRANSLATIONS.md) keeps its own files)
 - [Design system](./DESIGN.md): tokens, components and the rules they follow
 - [Deploying SQL Mastery](./apps/sql-mastery/DEPLOY.md)
 
@@ -166,8 +166,7 @@ Pull requests are welcome, new levels and translations especially.
 4. Commit and push, then open a pull request
 
 CI has to stay green: build, typecheck and the full test suite run on every pull request. The
-translation parity test fails if a language is missing a key, so add new Git Mastery strings to all
-seven.
+translation tests fail if a language is missing a text, so add new strings in all seven languages.
 
 <a id="support-this-project"></a>
 

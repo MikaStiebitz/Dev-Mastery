@@ -21,11 +21,9 @@ export function RecordRow({
         <section
             aria-labelledby={id}
             className={`border-gm-rule grid gap-x-5 gap-y-2 border-t px-4 py-4 first:border-t-0 sm:grid-cols-[7.25rem_minmax(0,1fr)] sm:px-5 ${className}`}>
-            <h2
-                id={id}
-                className="text-gm-ink-dim flex items-start gap-1.5 [font-family:var(--font-code)] text-xs leading-5 font-semibold sm:pt-0.5">
+            <h2 id={id} className="text-gm-ink-dim flex items-start gap-1.5 text-xs leading-5 font-semibold sm:pt-0.5">
                 {icon && <span className="text-gm-cyan mt-0.5 shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>}
-                {label}
+                <span className="[font-family:var(--font-code)]">{label}</span>
             </h2>
             <div className="min-w-0">{children}</div>
         </section>

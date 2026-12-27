@@ -6,7 +6,6 @@ export const coreEn = {
         "Learn robotics from Ohm's law to inverse kinematics and PID control: circuits, sensors, motors, coordinate frames, robot arms and mobile robots. Interactive, free in your browser.",
 
     "nav.main": "Main navigation",
-    "nav.home": "Home",
     "nav.courses": "Courses",
     "nav.achievements": "Achievements",
     "nav.cheatsheet": "Formulas",
@@ -33,9 +32,6 @@ export const coreEn = {
         "Everything runs in your browser. Your answers and progress stay on your device unless you sign in.",
     "footer.nav": "Footer navigation",
     "footer.source": "Source code",
-    "footer.imprint": "Imprint",
-    "footer.update": "A new version is available.",
-    "footer.reload": "Reload",
 
     "home.kicker": "Electronics · Kinematics · Control",
     "home.title": "Understand robots.",
@@ -81,10 +77,7 @@ export const coreEn = {
     "course.examLocked": "Finish every level to unlock the exam",
     "course.examPassed": "Passed with {percent}%",
     "course.certificate": "Certificate",
-    "course.levelCount": "{count} levels",
-    "course.status.done": "Done",
     "course.status.next": "Next",
-    "course.status.locked": "Locked",
 
     "kind.lesson": "Lesson",
     "kind.quiz": "Quiz",
@@ -104,7 +97,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Lerne Robotik vom ohmschen Gesetz bis zur inversen Kinematik und PID-Regelung: Schaltungen, Sensoren, Motoren, Koordinatensysteme, Roboterarme und mobile Roboter. Interaktiv, kostenlos im Browser.",
 
     "nav.main": "Hauptnavigation",
-    "nav.home": "Start",
     "nav.courses": "Kurse",
     "nav.achievements": "Erfolge",
     "nav.cheatsheet": "Formeln",
@@ -132,9 +124,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Alles läuft in deinem Browser. Antworten und Fortschritt bleiben auf deinem Gerät, solange du dich nicht anmeldest.",
     "footer.nav": "Navigation im Fußbereich",
     "footer.source": "Quellcode",
-    "footer.imprint": "Impressum",
-    "footer.update": "Es gibt eine neue Version.",
-    "footer.reload": "Neu laden",
 
     "home.kicker": "Elektronik · Kinematik · Regelung",
     "home.title": "Roboter verstehen.",
@@ -181,10 +170,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "course.examLocked": "Schließe alle Level ab, um die Prüfung freizuschalten",
     "course.examPassed": "Bestanden mit {percent} %",
     "course.certificate": "Zertifikat",
-    "course.levelCount": "{count} Level",
-    "course.status.done": "Fertig",
     "course.status.next": "Als Nächstes",
-    "course.status.locked": "Gesperrt",
 
     "kind.lesson": "Lektion",
     "kind.quiz": "Quiz",

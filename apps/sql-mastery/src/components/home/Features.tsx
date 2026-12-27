@@ -16,7 +16,7 @@ const code = "[font-family:var(--font-code)]";
 /** A bare console line: the prompt and what was typed. */
 function Prompt({ children }: { children: ReactNode }) {
     return (
-        <div className="flex gap-2">
+        <div dir="ltr" className="flex gap-2">
             <span className="text-gm-lime shrink-0 font-bold" aria-hidden="true">
                 sql&gt;
             </span>
@@ -42,7 +42,7 @@ function Verdict({ pass, children }: { pass: boolean; children: ReactNode }) {
 /** A one-column result grid in the sheet grammar. Rows marked wrong are struck through in coral. */
 function MiniGrid({ rows, wrong = [] }: { rows: string[]; wrong?: string[] }) {
     return (
-        <div className="data-frame">
+        <div className="data-frame" dir="ltr">
             <table className="data-grid">
                 <thead>
                     <tr>

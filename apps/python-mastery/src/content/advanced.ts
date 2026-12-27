@@ -1,3 +1,5 @@
+import { L, m, same } from "@mastery/i18n/text";
+
 import type { PythonLevel } from "./types";
 
 /**
@@ -10,13 +12,13 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         title: { en: "List comprehensions", de: "List Comprehensions" },
         lesson: {
             en: "A **list comprehension** builds a new list in a single line. It replaces the usual pattern of creating an empty list, looping and appending.\n\n```python\nsquares = [n * n for n in range(5)]   # [0, 1, 4, 9, 16]\n```\n\nAdd a condition at the end to keep only some items:\n\n```python\nevens = [n for n in range(10) if n % 2 == 0]\n```\n\nRead it as: \"give me `n` for every `n` in the range, if `n` is even\". The part before `for` is what goes into the new list, so it can be any expression, like `n * n` or `name.upper()`.",
-            de: "Eine **List Comprehension** baut eine neue Liste in einer einzigen Zeile. Sie ersetzt das übliche Muster: leere Liste anlegen, durchlaufen und anhängen.\n\n```python\nsquares = [n * n for n in range(5)]   # [0, 1, 4, 9, 16]\n```\n\nMit einer Bedingung am Ende behältst du nur einen Teil der Elemente:\n\n```python\nevens = [n for n in range(10) if n % 2 == 0]\n```\n\nLies es so: „gib mir `n` für jedes `n` im Bereich, wenn `n` gerade ist\". Der Teil vor `for` landet in der neuen Liste, es kann also ein beliebiger Ausdruck sein, etwa `n * n` oder `name.upper()`.",
+            de: "Eine **List Comprehension** baut eine neue Liste in einer einzigen Zeile. Sie ersetzt das übliche Muster: leere Liste anlegen, durchlaufen und anhängen.\n\n```python\nsquares = [n * n for n in range(5)]   # [0, 1, 4, 9, 16]\n```\n\nMit einer Bedingung am Ende behältst du nur einen Teil der Elemente:\n\n```python\nevens = [n for n in range(10) if n % 2 == 0]\n```\n\nLies es so: „gib mir `n` für jedes `n` im Bereich, wenn `n` gerade ist“. Der Teil vor `for` landet in der neuen Liste, es kann also ein beliebiger Ausdruck sein, etwa `n * n` oder `name.upper()`.",
         },
         task: {
             en: "Write a function `even_squares(numbers)` that returns a list with the square of every even number in `numbers`, in the original order. Use a list comprehension.",
             de: "Schreibe eine Funktion `even_squares(numbers)`, die eine Liste mit dem Quadrat jeder geraden Zahl aus `numbers` zurückgibt, in der ursprünglichen Reihenfolge. Verwende eine List Comprehension.",
         },
-        starter: "# even_squares(numbers): squares of the even numbers, as a list comprehension\ndef even_squares(numbers):\n    pass\n",
+        starter: m`# even_squares(numbers): ${L("squares of the even numbers, as a list comprehension", "Quadrate der geraden Zahlen, als List Comprehension")}\ndef even_squares(numbers):\n    pass\n`,
         solution: "def even_squares(numbers):\n    return [n * n for n in numbers if n % 2 == 0]\n",
         tests: [
             { call: "even_squares([1, 2, 3, 4, 5, 6])" },
@@ -26,11 +28,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "even_squares([10, 11, 12, 13, 14])", hidden: true },
         ],
         rules: [
-            { pattern: "\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\bfor\\b", message: { en: "Build the list with a list comprehension: [... for ... in ...].", de: "Baue die Liste mit einer List Comprehension: [... for ... in ...]." } },
+            { pattern: "\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\bfor\\b", message: { en: "Build the list with a list comprehension: `[... for ... in ...]`.", de: "Baue die Liste mit einer List Comprehension: `[... for ... in ...]`." } },
         ],
         hint: {
-            en: "Start from [n * n for n in numbers] and add an if at the end that checks n % 2 == 0.",
-            de: "Beginne mit [n * n for n in numbers] und hänge ein if an, das n % 2 == 0 prüft.",
+            en: "Start from `[n * n for n in numbers]` and add an `if` at the end that checks `n % 2 == 0`.",
+            de: "Beginne mit `[n * n for n in numbers]` und hänge ein `if` an, das `n % 2 == 0` prüft.",
         },
     },
     {
@@ -38,13 +40,13 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         title: { en: "Dict and set comprehensions", de: "Dict- und Set-Comprehensions" },
         lesson: {
             en: "Comprehensions also work for dictionaries and sets. Use curly braces. A **dict comprehension** has `key: value` before the `for`; a **set comprehension** has a single expression and drops duplicates automatically.\n\n```python\nwords = [\"tea\", \"coffee\", \"tea\"]\nlengths = {w: len(w) for w in words}    # {'tea': 3, 'coffee': 6}\nfirsts = {w[0] for w in words}          # {'t', 'c'}\n```\n\nA set has no order and no duplicates, which makes it ideal for \"which different values appear?\". An `if` at the end works here too:\n\n```python\nlong_words = {w: len(w) for w in words if len(w) > 3}\n```\n\nIf the same key appears twice in a dict comprehension, the later value wins.",
-            de: "Comprehensions gibt es auch für Dictionaries und Sets. Du nutzt geschweifte Klammern. Eine **Dict-Comprehension** hat `key: value` vor dem `for`; eine **Set-Comprehension** hat nur einen Ausdruck und entfernt Duplikate automatisch.\n\n```python\nwords = [\"tea\", \"coffee\", \"tea\"]\nlengths = {w: len(w) for w in words}    # {'tea': 3, 'coffee': 6}\nfirsts = {w[0] for w in words}          # {'t', 'c'}\n```\n\nEin Set hat keine Reihenfolge und keine Duplikate, ideal für die Frage „welche verschiedenen Werte kommen vor?\". Ein `if` am Ende funktioniert auch hier:\n\n```python\nlong_words = {w: len(w) for w in words if len(w) > 3}\n```\n\nTaucht derselbe Schlüssel mehrfach auf, gewinnt der spätere Wert.",
+            de: "Comprehensions gibt es auch für Dictionaries und Sets. Du nutzt geschweifte Klammern. Eine **Dict-Comprehension** hat `key: value` vor dem `for`; eine **Set-Comprehension** hat nur einen Ausdruck und entfernt Duplikate automatisch.\n\n```python\nwords = [\"tea\", \"coffee\", \"tea\"]\nlengths = {w: len(w) for w in words}    # {'tea': 3, 'coffee': 6}\nfirsts = {w[0] for w in words}          # {'t', 'c'}\n```\n\nEin Set hat keine Reihenfolge und keine Duplikate, ideal für die Frage „welche verschiedenen Werte kommen vor?“. Ein `if` am Ende funktioniert auch hier:\n\n```python\nlong_words = {w: len(w) for w in words if len(w) > 3}\n```\n\nTaucht derselbe Schlüssel mehrfach auf, gewinnt der spätere Wert.",
         },
         task: {
             en: "Write `length_map(words)`, which returns a dict mapping each word to its length, and `distinct_lengths(words)`, which returns the **set** of different word lengths. Use a dict comprehension and a set comprehension.",
             de: "Schreibe `length_map(words)`, das ein Dict von jedem Wort auf seine Länge zurückgibt, und `distinct_lengths(words)`, das die **Menge** der verschiedenen Wortlängen zurückgibt. Verwende eine Dict- und eine Set-Comprehension.",
         },
-        starter: "# length_map(words): dict word -> length\n# distinct_lengths(words): set of the different lengths\ndef length_map(words):\n    pass\n\ndef distinct_lengths(words):\n    pass\n",
+        starter: m`# length_map(words): ${L("dict word -> length", "Dict Wort -> Länge")}\n# distinct_lengths(words): ${L("set of the different lengths", "Set der verschiedenen Längen")}\ndef length_map(words):\n    pass\n\ndef distinct_lengths(words):\n    pass\n`,
         solution: "def length_map(words):\n    return {w: len(w) for w in words}\n\ndef distinct_lengths(words):\n    return {len(w) for w in words}\n",
         tests: [
             { call: "length_map([\"tea\", \"coffee\", \"tea\"])" },
@@ -55,12 +57,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "length_map([\"kiwi\", \"fig\", \"plum\"])", hidden: true },
         ],
         rules: [
-            { pattern: "\\{[^{}]*:[^{}]*\\bfor\\b", message: { en: "Build the dict with a dict comprehension: {key: value for ...}.", de: "Baue das Dict mit einer Dict-Comprehension: {key: value for ...}." } },
-            { pattern: "\\{\\s*[^{}:]+\\bfor\\b[^{}:]*\\}", message: { en: "Build the set with a set comprehension: {expression for ...}.", de: "Baue das Set mit einer Set-Comprehension: {ausdruck for ...}." } },
+            { pattern: "\\{[^{}]*:[^{}]*\\bfor\\b", message: { en: "Build the dict with a dict comprehension: `{key: value for ...}`.", de: "Baue das Dict mit einer Dict-Comprehension: `{key: value for ...}`." } },
+            { pattern: "\\{\\s*[^{}:]+\\bfor\\b[^{}:]*\\}", message: { en: "Build the set with a set comprehension: `{expression for ...}`.", de: "Baue das Set mit einer Set-Comprehension: `{ausdruck for ...}`." } },
         ],
         hint: {
-            en: "Dict: {w: len(w) for w in words}. Set: the same idea without the key and the colon.",
-            de: "Dict: {w: len(w) for w in words}. Set: dieselbe Idee ohne Schlüssel und Doppelpunkt.",
+            en: "Dict: `{w: len(w) for w in words}`. Set: the same idea without the key and the colon.",
+            de: "Dict: `{w: len(w) for w in words}`. Set: dieselbe Idee ohne Schlüssel und Doppelpunkt.",
         },
     },
     {
@@ -85,11 +87,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "split_ends([True, None, 0.5, 7])", hidden: true },
         ],
         rules: [
-            { pattern: "\\*\\s*\\w+\\s*,|,\\s*\\*\\s*\\w+", message: { en: "Use star unpacking, e.g. first, *middle, last = items.", de: "Verwende Star-Entpacken, z. B. first, *middle, last = items." } },
+            { pattern: "\\*\\s*\\w+\\s*,|,\\s*\\*\\s*\\w+", message: { en: "Use star unpacking, e.g. `first, *middle, last = items`.", de: "Verwende Star-Entpacken, z. B. `first, *middle, last = items`." } },
         ],
         hint: {
-            en: "first, *middle, last = items does the whole split in one line.",
-            de: "first, *middle, last = items erledigt die ganze Aufteilung in einer Zeile.",
+            en: "`first, *middle, last = items` does the whole split in one line.",
+            de: "`first, *middle, last = items` erledigt die ganze Aufteilung in einer Zeile.",
         },
     },
     {
@@ -103,7 +105,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "Write `compare(a, b)` for two lists. Return a tuple of three **sorted lists**: the items in both, the items only in `a`, and the items only in `b`. Each item appears at most once. Turn the lists into sets with `set()` first.",
             de: "Schreibe `compare(a, b)` für zwei Listen. Gib ein Tupel aus drei **sortierten Listen** zurück: die Elemente in beiden, die Elemente nur in `a` und die Elemente nur in `b`. Jedes Element kommt höchstens einmal vor. Wandle die Listen zuerst mit `set()` in Sets um.",
         },
-        starter: "# compare(a, b) -> (in both, only in a, only in b), each a sorted list\ndef compare(a, b):\n    pass\n",
+        starter: m`# compare(a, b) -> ${L("(in both, only in `a`, only in `b`), each a sorted list", "(in beiden, nur in `a`, nur in `b`), jeweils eine sortierte Liste")}\ndef compare(a, b):\n    pass\n`,
         solution: "def compare(a, b):\n    sa, sb = set(a), set(b)\n    return sorted(sa & sb), sorted(sa - sb), sorted(sb - sa)\n",
         tests: [
             { call: "compare([1, 2, 3], [2, 3, 4])" },
@@ -114,11 +116,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "compare([3, 1, 2], [2, 3, 1])", hidden: true },
         ],
         rules: [
-            { pattern: "\\bset\\s*\\(", message: { en: "Turn the lists into sets with set(...).", de: "Wandle die Listen mit set(...) in Sets um." } },
+            { pattern: "\\bset\\s*\\(", message: { en: "Turn the lists into sets with `set(...)`.", de: "Wandle die Listen mit `set(...)` in Sets um." } },
         ],
         hint: {
-            en: "Turn both lists into sets first, then use &, - and - in both directions, and sort each result.",
-            de: "Wandle zuerst beide Listen in Sets um, nutze dann &, - und - in beide Richtungen und sortiere jedes Ergebnis.",
+            en: "Turn both lists into sets first. `&` gives the items in both sets, `-` the items that are only in the left one, so use `-` once in each direction. Sort each result.",
+            de: "Wandle zuerst beide Listen in Sets um. `&` liefert die Elemente, die in beiden Sets sind, `-` die Elemente, die nur im linken sind. Nutze `-` also einmal in jede Richtung. Sortiere jedes Ergebnis.",
         },
     },
     {
@@ -143,12 +145,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "ranking([\"x\", \"y\", \"z\"], [3.5, -1, 20])", hidden: true },
         ],
         rules: [
-            { pattern: "\\benumerate\\s*\\(", message: { en: "Use enumerate() for the numbering.", de: "Verwende enumerate() für die Nummerierung." } },
-            { pattern: "\\bzip\\s*\\(", message: { en: "Use zip() to go through both lists together.", de: "Verwende zip(), um beide Listen gemeinsam zu durchlaufen." } },
+            { pattern: "\\benumerate\\s*\\(", message: { en: "Use `enumerate()` for the numbering.", de: "Verwende `enumerate()` für die Nummerierung." } },
+            { pattern: "\\bzip\\s*\\(", message: { en: "Use `zip()` to go through both lists together.", de: "Verwende `zip()`, um beide Listen gemeinsam zu durchlaufen." } },
         ],
         hint: {
-            en: "enumerate(zip(names, scores), start=1) gives (number, (name, score)) triples to unpack.",
-            de: "enumerate(zip(names, scores), start=1) liefert (Nummer, (Name, Punkte)) zum Entpacken.",
+            en: "`enumerate(zip(names, scores), start=1)` gives pairs like (number, (name, score)) to unpack.",
+            de: "`enumerate(zip(names, scores), start=1)` liefert Paare der Form (Nummer, (Name, Punkte)) zum Entpacken.",
         },
     },
     {
@@ -162,7 +164,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "Write `sort_players(players)`. `players` is a list of `(name, points)` tuples. Return a **new** list sorted by points, highest first; players with equal points are ordered by name from A to Z. The original list must stay unchanged. Sort with a `key`.",
             de: "Schreibe `sort_players(players)`. `players` ist eine Liste von `(name, points)`-Tupeln. Gib eine **neue** Liste zurück, sortiert nach Punkten, höchste zuerst; bei gleichen Punkten nach Namen von A bis Z. Die ursprüngliche Liste muss unverändert bleiben. Sortiere mit einem `key`.",
         },
-        starter: "# sort_players(players): by points descending, then name ascending\ndef sort_players(players):\n    pass\n",
+        starter: m`# sort_players(players): ${L("by points descending, then name ascending", "nach Punkten absteigend, dann nach Name aufsteigend")}\ndef sort_players(players):\n    pass\n`,
         solution: "def sort_players(players):\n    return sorted(players, key=lambda p: (-p[1], p[0]))\n",
         tests: [
             { call: "sort_players([(\"Ben\", 5), (\"Ana\", 9), (\"Cleo\", 5)])" },
@@ -173,7 +175,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "(lambda p: (sort_players(p), p))([(\"b\", 1), (\"a\", 2)])", hidden: true },
         ],
         rules: [
-            { pattern: "\\bkey\\s*=", message: { en: "Sort with the key= argument.", de: "Sortiere mit dem Argument key=." } },
+            { pattern: "\\bkey\\s*=", message: { en: "Sort with the `key=` argument.", de: "Sortiere mit dem Argument `key=`." } },
         ],
         hint: {
             en: "Make the key return a tuple: the negated points first, then the name.",
@@ -185,13 +187,13 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         title: { en: "map, filter, any and all", de: "map, filter, any und all" },
         lesson: {
             en: "`map(f, items)` applies a function to every item, `filter(f, items)` keeps the items for which the function returns true. Both are lazy (they produce items only when asked), so wrap them in `list()` to see the result. `any()` and `all()` ask a yes/no question about a whole collection:\n\n```python\nnums = [3, -1, 4, -5]\nlist(map(lambda n: n * 2, nums))      # [6, -2, 8, -10]\nlist(filter(lambda n: n > 0, nums))   # [3, 4]\nany(n < 0 for n in nums)              # True: at least one negative\nall(n > 0 for n in nums)              # False: not all positive\n```\n\n`any([])` is `False` and `all([])` is `True`: with nothing to check, \"at least one\" cannot hold, but \"every one\" holds trivially. Comprehensions often read better than `map` and `filter`, but you will meet both styles in other people's code.",
-            de: "`map(f, items)` wendet eine Funktion auf jedes Element an, `filter(f, items)` behält die Elemente, für die die Funktion wahr liefert. Beide arbeiten „lazy\" (sie liefern Elemente erst auf Anfrage), also packst du sie in `list()`, um das Ergebnis zu sehen. `any()` und `all()` stellen eine Ja/Nein-Frage über eine ganze Sammlung:\n\n```python\nnums = [3, -1, 4, -5]\nlist(map(lambda n: n * 2, nums))      # [6, -2, 8, -10]\nlist(filter(lambda n: n > 0, nums))   # [3, 4]\nany(n < 0 for n in nums)              # True: mindestens eine negative\nall(n > 0 for n in nums)              # False: nicht alle positiv\n```\n\n`any([])` ist `False` und `all([])` ist `True`: Gibt es nichts zu prüfen, kann „mindestens eines\" nicht zutreffen, „jedes\" trifft aber trivial zu. Comprehensions lesen sich oft besser als `map` und `filter`, aber du begegnest beiden Stilen in fremdem Code.",
+            de: "`map(f, items)` wendet eine Funktion auf jedes Element an, `filter(f, items)` behält die Elemente, für die die Funktion wahr liefert. Beide arbeiten „lazy“ (sie liefern Elemente erst auf Anfrage), also packst du sie in `list()`, um das Ergebnis zu sehen. `any()` und `all()` stellen eine Ja/Nein-Frage über eine ganze Sammlung:\n\n```python\nnums = [3, -1, 4, -5]\nlist(map(lambda n: n * 2, nums))      # [6, -2, 8, -10]\nlist(filter(lambda n: n > 0, nums))   # [3, 4]\nany(n < 0 for n in nums)              # True: mindestens eine negative\nall(n > 0 for n in nums)              # False: nicht alle positiv\n```\n\n`any([])` ist `False` und `all([])` ist `True`: Gibt es nichts zu prüfen, kann „mindestens eines“ nicht zutreffen, „jedes“ trifft aber trivial zu. Comprehensions lesen sich oft besser als `map` und `filter`, aber du begegnest beiden Stilen in fremdem Code.",
         },
         task: {
-            en: "Write `analyse(numbers)` returning a tuple of three values: whether **any** number is negative, whether **all** numbers are even, and a list of the positive numbers doubled, built with `map` and `filter`.",
-            de: "Schreibe `analyse(numbers)`, das ein Tupel aus drei Werten zurückgibt: ob **irgendeine** Zahl negativ ist, ob **alle** Zahlen gerade sind und eine Liste der verdoppelten positiven Zahlen, gebaut mit `map` und `filter`.",
+            en: "Write `analyse(numbers)` returning a tuple of three values: whether any number is negative (use `any()`), whether all numbers are even (use `all()`), and a list of the positive numbers doubled, built with `map` and `filter`.",
+            de: "Schreibe `analyse(numbers)`, das ein Tupel aus drei Werten zurückgibt: ob irgendeine Zahl negativ ist (mit `any()`), ob alle Zahlen gerade sind (mit `all()`) und eine Liste der verdoppelten positiven Zahlen, gebaut mit `map` und `filter`.",
         },
-        starter: "# analyse(numbers) -> (any negative, all even, positives doubled)\ndef analyse(numbers):\n    pass\n",
+        starter: m`# analyse(numbers) -> ${L("(any negative, all even, positives doubled)", "(irgendeine negativ, alle gerade, positive verdoppelt)")}\ndef analyse(numbers):\n    pass\n`,
         solution: "def analyse(numbers):\n    has_negative = any(n < 0 for n in numbers)\n    all_even = all(n % 2 == 0 for n in numbers)\n    doubled = list(map(lambda n: n * 2, filter(lambda n: n > 0, numbers)))\n    return has_negative, all_even, doubled\n",
         tests: [
             { call: "analyse([3, -1, 4, -5])" },
@@ -202,21 +204,21 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "analyse([1])", hidden: true },
         ],
         rules: [
-            { pattern: "\\bany\\s*\\(", message: { en: "Use any() for the negative check.", de: "Verwende any() für die Prüfung auf negative Zahlen." } },
-            { pattern: "\\ball\\s*\\(", message: { en: "Use all() for the even check.", de: "Verwende all() für die Prüfung auf gerade Zahlen." } },
-            { pattern: "^(?=[\\s\\S]*\\bmap\\s*\\()(?=[\\s\\S]*\\bfilter\\s*\\()", message: { en: "Build the doubled list with map() and filter().", de: "Baue die Liste der Verdoppelten mit map() und filter()." } },
+            { pattern: "\\bany\\s*\\(", message: { en: "Use `any()` for the negative check.", de: "Verwende `any()` für die Prüfung auf negative Zahlen." } },
+            { pattern: "\\ball\\s*\\(", message: { en: "Use `all()` for the even check.", de: "Verwende `all()` für die Prüfung auf gerade Zahlen." } },
+            { pattern: "^(?=[\\s\\S]*\\bmap\\s*\\()(?=[\\s\\S]*\\bfilter\\s*\\()", message: { en: "Build the doubled list with `map()` and `filter()`.", de: "Baue die Liste der Verdoppelten mit `map()` und `filter()`." } },
         ],
         hint: {
-            en: "any(n < 0 for n in numbers), all(n % 2 == 0 for n in numbers), and list(map(..., filter(..., numbers))).",
-            de: "any(n < 0 for n in numbers), all(n % 2 == 0 for n in numbers) und list(map(..., filter(..., numbers))).",
+            en: "`any(n < 0 for n in numbers)`, `all(n % 2 == 0 for n in numbers)`, and `list(map(..., filter(..., numbers)))`.",
+            de: "`any(n < 0 for n in numbers)`, `all(n % 2 == 0 for n in numbers)` und `list(map(..., filter(..., numbers)))`.",
         },
     },
     {
         id: "args-kwargs",
-        title: { en: "*args and **kwargs", de: "*args und **kwargs" },
+        title: L(m`${same("*args")} and ${same("**kwargs")}`, m`${same("*args")} und ${same("**kwargs")}`),
         lesson: {
-            en: "A parameter with one star, `*args`, collects extra positional arguments into a **tuple**. A parameter with two stars, `**kwargs`, collects extra keyword arguments into a **dict**.\n\n```python\ndef show(title, *items, **options):\n    print(title, items, options)\n\nshow(\"Menu\", \"tea\", \"cake\", sugar=2, milk=True)\n# Menu ('tea', 'cake') {'sugar': 2, 'milk': True}\n```\n\nThe names `args` and `kwargs` are only convention. Stars also work when **calling**: `show(*[\"a\", \"b\"])` spreads a list into separate arguments, and `show(**{\"x\": 1})` spreads a dict into keyword arguments. Use this for functions that accept \"any number of\" inputs, like `print` itself.\n\nTo loop over a dict's keys and values together, use `.items()`: `for key, value in options.items():`.",
-            de: "Ein Parameter mit einem Stern, `*args`, sammelt zusätzliche Positionsargumente in einem **Tupel**. Ein Parameter mit zwei Sternen, `**kwargs`, sammelt zusätzliche Schlüsselwortargumente in einem **Dict**.\n\n```python\ndef show(title, *items, **options):\n    print(title, items, options)\n\nshow(\"Menu\", \"tea\", \"cake\", sugar=2, milk=True)\n# Menu ('tea', 'cake') {'sugar': 2, 'milk': True}\n```\n\nDie Namen `args` und `kwargs` sind nur Konvention. Sterne funktionieren auch beim **Aufruf**: `show(*[\"a\", \"b\"])` verteilt eine Liste auf einzelne Argumente, und `show(**{\"x\": 1})` verteilt ein Dict auf Schlüsselwortargumente. Nutze das für Funktionen, die „beliebig viele\" Eingaben annehmen, wie `print` selbst.\n\nUm Schlüssel und Werte eines Dicts gemeinsam zu durchlaufen, nimmst du `.items()`: `for key, value in options.items():`.",
+            en: "A parameter with one star, `*args`, collects extra positional arguments into a **tuple**. A parameter with two stars, `**kwargs`, collects extra keyword arguments into a **dict**.\n\n```python\ndef show(title, *items, **options):\n    print(title, items, options)\n\nshow(\"Menu\", \"tea\", \"cake\", sugar=2, milk=True)\n# Menu ('tea', 'cake') {'sugar': 2, 'milk': True}\n```\n\nThe names `args` and `kwargs` are only convention. Stars also work when **calling**: `show(*[\"a\", \"b\"])` spreads a list into separate arguments, and `show(\"Menu\", **{\"x\": 1})` spreads a dict into keyword arguments. Use this for functions that accept \"any number of\" inputs, like `print` itself.\n\nTo loop over a dict's keys and values together, use `.items()`: `for key, value in options.items():`.",
+            de: "Ein Parameter mit einem Stern, `*args`, sammelt zusätzliche Positionsargumente in einem **Tupel**. Ein Parameter mit zwei Sternen, `**kwargs`, sammelt zusätzliche Schlüsselwortargumente in einem **Dict**.\n\n```python\ndef show(title, *items, **options):\n    print(title, items, options)\n\nshow(\"Menu\", \"tea\", \"cake\", sugar=2, milk=True)\n# Menu ('tea', 'cake') {'sugar': 2, 'milk': True}\n```\n\nDie Namen `args` und `kwargs` sind nur Konvention. Sterne funktionieren auch beim **Aufruf**: `show(*[\"a\", \"b\"])` verteilt eine Liste auf einzelne Argumente, und `show(\"Menu\", **{\"x\": 1})` verteilt ein Dict auf Schlüsselwortargumente. Nutze das für Funktionen, die „beliebig viele“ Eingaben annehmen, wie `print` selbst.\n\nUm Schlüssel und Werte eines Dicts gemeinsam zu durchlaufen, nimmst du `.items()`: `for key, value in options.items():`.",
         },
         task: {
             en: "Write `tag(name, *children, **attrs)` that returns an HTML string: `tag(\"a\", \"hi\", href=\"/x\")` gives `<a href=\"/x\">hi</a>`. Attributes appear as `key=\"value\"` with a space before each, in the order given; all children are joined without separators.",
@@ -233,12 +235,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "tag(\"div\", \"x\", id=\"main\", cls=\"box\")", hidden: true },
         ],
         rules: [
-            { pattern: "def\\s+tag\\s*\\([^)]*(?<!\\*)\\*\\w+", message: { en: "Collect the children with *children.", de: "Sammle die Kinder mit *children." } },
-            { pattern: "def\\s+tag\\s*\\([^)]*\\*\\*\\w+", message: { en: "Collect the attributes with **attrs.", de: "Sammle die Attribute mit **attrs." } },
+            { pattern: "def\\s+tag\\s*\\([^)]*(?<!\\*)\\*\\w+", message: { en: "Collect the children with `*children`.", de: "Sammle die Kinder mit `*children`." } },
+            { pattern: "def\\s+tag\\s*\\([^)]*\\*\\*\\w+", message: { en: "Collect the attributes with `**attrs`.", de: "Sammle die Attribute mit `**attrs`." } },
         ],
         hint: {
-            en: "Build the attribute text with a join over attrs.items(), and join the children tuple with an empty string.",
-            de: "Baue den Attribut-Text mit einem join über attrs.items() und füge das Kinder-Tupel mit einem leeren String zusammen.",
+            en: "Build the attribute text with a `join` over `attrs.items()`, and `join` the children tuple with an empty string.",
+            de: "Baue den Attribut-Text mit einem `join` über `attrs.items()` und füge das Kinder-Tupel mit einem leeren String zusammen.",
         },
     },
     {
@@ -246,7 +248,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         title: { en: "Recursion", de: "Rekursion" },
         lesson: {
             en: "A **recursive** function calls itself on a smaller version of the problem. Every recursive function needs a **base case** that stops the recursion, and a **recursive case** that moves closer to it.\n\n```python\ndef countdown(n):\n    if n == 0:                       # base case\n        return [\"liftoff\"]\n    return [n] + countdown(n - 1)    # smaller problem\n\ncountdown(3)    # [3, 2, 1, 'liftoff']\n```\n\nRecursion shines on nested data, where you do not know how deep it goes. To test whether an item is itself a list, use `isinstance(item, list)`. `result.extend(other)` appends every item of the list `other` to `result`. Without a base case Python gives up after about 1000 calls with a `RecursionError`, so always ask: \"what is the smallest input, and what does the function return for it?\"",
-            de: "Eine **rekursive** Funktion ruft sich selbst für eine kleinere Version des Problems auf. Jede rekursive Funktion braucht einen **Basisfall**, der die Rekursion beendet, und einen **rekursiven Fall**, der sich dem Basisfall nähert.\n\n```python\ndef countdown(n):\n    if n == 0:                       # Basisfall\n        return [\"liftoff\"]\n    return [n] + countdown(n - 1)    # kleineres Problem\n\ncountdown(3)    # [3, 2, 1, 'liftoff']\n```\n\nRekursion glänzt bei verschachtelten Daten, bei denen du nicht weißt, wie tief sie gehen. Ob ein Element selbst eine Liste ist, prüfst du mit `isinstance(item, list)`. `result.extend(other)` hängt jedes Element der Liste `other` an `result` an. Ohne Basisfall gibt Python nach etwa 1000 Aufrufen mit einem `RecursionError` auf. Frage dich also immer: „Was ist die kleinste Eingabe, und was liefert die Funktion dafür?\"",
+            de: "Eine **rekursive** Funktion ruft sich selbst für eine kleinere Version des Problems auf. Jede rekursive Funktion braucht einen **Basisfall**, der die Rekursion beendet, und einen **rekursiven Fall**, der sich dem Basisfall nähert.\n\n```python\ndef countdown(n):\n    if n == 0:                       # Basisfall\n        return [\"liftoff\"]\n    return [n] + countdown(n - 1)    # kleineres Problem\n\ncountdown(3)    # [3, 2, 1, 'liftoff']\n```\n\nRekursion glänzt bei verschachtelten Daten, bei denen du nicht weißt, wie tief sie gehen. Ob ein Element selbst eine Liste ist, prüfst du mit `isinstance(item, list)`. `result.extend(other)` hängt jedes Element der Liste `other` an `result` an. Ohne Basisfall gibt Python nach etwa 1000 Aufrufen mit einem `RecursionError` auf. Frage dich also immer: „Was ist die kleinste Eingabe, und was liefert die Funktion dafür?“",
         },
         task: {
             en: "Write `flatten(items)` that takes a list which may contain further lists, nested to any depth, and returns one flat list of all the non-list items in their original order. The function must call itself.",
@@ -264,11 +266,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "flatten([\"ab\", [\"cd\", [\"e\", [\"f\"]]], \"g\"])", hidden: true },
         ],
         rules: [
-            { pattern: "def\\s+flatten[\\s\\S]*\\bflatten\\s*\\(", message: { en: "flatten must call itself.", de: "flatten muss sich selbst aufrufen." } },
+            { pattern: "def\\s+flatten[\\s\\S]*\\bflatten\\s*\\(", message: { en: "`flatten` must call itself.", de: "`flatten` muss sich selbst aufrufen." } },
         ],
         hint: {
-            en: "Loop over the items: if an item is a list, extend your result with flatten(item); otherwise append it.",
-            de: "Gehe die Elemente durch: Ist ein Element eine Liste, erweitere dein Ergebnis um flatten(item); sonst hänge es an.",
+            en: "Loop over the items: if an item is a list, extend your result with `flatten(item)`; otherwise append it.",
+            de: "Gehe die Elemente durch: Ist ein Element eine Liste, erweitere dein Ergebnis um `flatten(item)`; sonst hänge es an.",
         },
     },
     {
@@ -280,9 +282,9 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         },
         task: {
             en: "Read lines with `input()` until a line is `done`. Convert every other line with `int()` and add it to a total; lines that cannot be converted are skipped with `try` and `except ValueError`. Print `Sum: <total>` and then `Ignored: <count>`, where the count is how many lines were skipped.",
-            de: "Lies mit `input()` Zeilen, bis eine Zeile `done` lautet. Wandle jede andere Zeile mit `int()` um und addiere sie zu einer Summe; Zeilen, die sich nicht umwandeln lassen, überspringst du mit `try` und `except ValueError`. Gib `Sum: <summe>` und dann `Ignored: <anzahl>` aus, wobei die Anzahl die übersprungenen Zeilen sind.",
+            de: "Lies mit `input()` Zeilen, bis eine Zeile `done` lautet. Wandle jede andere Zeile mit `int()` um und addiere sie zu einer Summe; Zeilen, die sich nicht umwandeln lassen, überspringst du mit `try` und `except ValueError`. Gib `Sum: <summe>` und dann `Ignored: <anzahl>` aus, wobei die Anzahl angibt, wie viele Zeilen übersprungen wurden.",
         },
-        starter: "# Read lines until \"done\"; add up what int() accepts, count the rest.\ntotal = 0\nignored = 0\n",
+        starter: m`# ${L('Read lines until `"done"`; add up what `int()` accepts, count the rest.', 'Lies Zeilen bis `"done"`; addiere, was `int()` annimmt, und zähle den Rest.')}\ntotal = 0\nignored = 0\n`,
         solution: "total = 0\nignored = 0\nwhile True:\n    line = input()\n    if line == \"done\":\n        break\n    try:\n        total += int(line)\n    except ValueError:\n        ignored += 1\nprint(\"Sum:\", total)\nprint(\"Ignored:\", ignored)\n",
         tests: [
             { stdin: ["4", "x", "6", "done"] },
@@ -293,12 +295,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { stdin: ["7", "done", "8"], hidden: true },
         ],
         rules: [
-            { pattern: "\\btry\\s*:[\\s\\S]*\\bexcept\\b", message: { en: "Use try and except around the conversion.", de: "Verwende try und except um die Umwandlung." } },
-            { pattern: "\\bexcept\\s*:", mode: "forbid", message: { en: "Name the error type, e.g. except ValueError:, instead of a bare except.", de: "Nenne den Fehlertyp, z. B. except ValueError:, statt eines nackten except." } },
+            { pattern: "\\btry\\s*:[\\s\\S]*\\bexcept\\b", message: { en: "Use `try` and `except` around the conversion.", de: "Verwende `try` und `except` um die Umwandlung." } },
+            { pattern: "\\bexcept\\s*:", mode: "forbid", message: { en: "Name the error type, e.g. `except ValueError:`, instead of a bare except.", de: "Nenne den Fehlertyp, z. B. `except ValueError:`, statt eines nackten except." } },
         ],
         hint: {
-            en: "Put only the line total += int(line) in the try block and count the skipped lines in the except ValueError branch.",
-            de: "Setze nur die Zeile total += int(line) in den try-Block und zähle die übersprungenen Zeilen im except-ValueError-Zweig.",
+            en: "Put only the line `total += int(line)` in the `try` block and count the skipped lines in the `except ValueError` branch.",
+            de: "Setze nur die Zeile `total += int(line)` in den `try`-Block und zähle die übersprungenen Zeilen im `except ValueError`-Zweig.",
         },
     },
     {
@@ -312,7 +314,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "Define `class InsufficientFunds(Exception)` and a function `withdraw(balance, amount)` that returns `balance - amount`. If `amount` is not positive, raise `ValueError(\"amount must be positive\")`. If `amount` is larger than `balance`, raise `InsufficientFunds(\"not enough money\")`.",
             de: "Definiere `class InsufficientFunds(Exception)` und eine Funktion `withdraw(balance, amount)`, die `balance - amount` zurückgibt. Ist `amount` nicht positiv, löse `ValueError(\"amount must be positive\")` aus. Ist `amount` größer als `balance`, löse `InsufficientFunds(\"not enough money\")` aus.",
         },
-        starter: "# class InsufficientFunds and withdraw(balance, amount)\nclass InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    pass\n",
+        starter: m`# ${L("`class InsufficientFunds` and `withdraw(balance, amount)`", "`class InsufficientFunds` und `withdraw(balance, amount)`")}\nclass InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    pass\n`,
         solution: "class InsufficientFunds(Exception):\n    pass\n\ndef withdraw(balance, amount):\n    if amount <= 0:\n        raise ValueError(\"amount must be positive\")\n    if amount > balance:\n        raise InsufficientFunds(\"not enough money\")\n    return balance - amount\n",
         tests: [
             { call: "attempt(withdraw, 100, 30)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))" },
@@ -323,11 +325,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "issubclass(InsufficientFunds, Exception)", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))", hidden: true },
         ],
         rules: [
-            { pattern: "class\\s+InsufficientFunds\\s*\\(\\s*Exception\\s*\\)", message: { en: "Define class InsufficientFunds(Exception).", de: "Definiere class InsufficientFunds(Exception)." } },
+            { pattern: "class\\s+InsufficientFunds\\s*\\(\\s*Exception\\s*\\)", message: { en: "Define `class InsufficientFunds(Exception)`.", de: "Definiere `class InsufficientFunds(Exception)`." } },
         ],
         hint: {
-            en: "Check the two bad cases first with if, each with its own raise, then return the difference.",
-            de: "Prüfe zuerst die beiden Fehlerfälle mit if, jeweils mit eigenem raise, und gib dann die Differenz zurück.",
+            en: "Check the two bad cases first with `if`, each with its own `raise`, then return the difference.",
+            de: "Prüfe zuerst die beiden Fehlerfälle mit `if`, jeweils mit eigenem `raise`, und gib dann die Differenz zurück.",
         },
     },
     {
@@ -335,11 +337,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         title: { en: "Reading text files", de: "Textdateien lesen" },
         lesson: {
             en: "Real programs read files with `open()`. Here there are no files, but Python has a stand-in that behaves the same way: `io.StringIO(text)` is a \"file\" whose content is a string. `import io` loads the module it lives in. Code written for it works unchanged with real files.\n\n```python\nimport io\n\ntext = \"alpha\\nbeta\\n\"\nwith io.StringIO(text) as f:\n    for line in f:\n        print(line.strip())\n```\n\n- `with` closes the file for you when the block ends, even if an error happens.\n- Looping over a file gives one line at a time, each ending in `\\n`. Use `.strip()` to remove it and surrounding spaces.\n- `f.read()` returns everything as one string, `f.readlines()` a list of lines.\n- `f.write(\"...\")` writes to a file opened for writing, or to a `StringIO()`, whose content you get back with `getvalue()`.\n\nHandy for each line: `line.startswith(\"#\")` checks how it begins, and `line.split(\":\")` cuts it at the colons.",
-            de: "Echte Programme lesen Dateien mit `open()`. Hier gibt es keine Dateien, aber Python hat einen Ersatz, der sich genauso verhält: `io.StringIO(text)` ist eine „Datei\", deren Inhalt ein String ist. `import io` lädt das Modul, in dem es steckt. Code dafür funktioniert unverändert mit echten Dateien.\n\n```python\nimport io\n\ntext = \"alpha\\nbeta\\n\"\nwith io.StringIO(text) as f:\n    for line in f:\n        print(line.strip())\n```\n\n- `with` schließt die Datei für dich, wenn der Block endet, auch bei einem Fehler.\n- Eine Schleife über eine Datei liefert eine Zeile nach der anderen, jeweils mit `\\n` am Ende. Mit `.strip()` entfernst du es samt umgebender Leerzeichen.\n- `f.read()` liefert alles als einen String, `f.readlines()` eine Liste von Zeilen.\n- `f.write(\"...\")` schreibt in eine zum Schreiben geöffnete Datei oder in ein `StringIO()`, dessen Inhalt du mit `getvalue()` zurückbekommst.\n\nPraktisch für jede Zeile: `line.startswith(\"#\")` prüft, womit sie beginnt, und `line.split(\":\")` trennt sie an den Doppelpunkten.",
+            de: "Echte Programme lesen Dateien mit `open()`. Hier gibt es keine Dateien, aber Python hat einen Ersatz, der sich genauso verhält: `io.StringIO(text)` ist eine „Datei“, deren Inhalt ein String ist. `import io` lädt das Modul, in dem es steckt. Code dafür funktioniert unverändert mit echten Dateien.\n\n```python\nimport io\n\ntext = \"alpha\\nbeta\\n\"\nwith io.StringIO(text) as f:\n    for line in f:\n        print(line.strip())\n```\n\n- `with` schließt die Datei für dich, wenn der Block endet, auch bei einem Fehler.\n- Eine Schleife über eine Datei liefert eine Zeile nach der anderen, jeweils mit `\\n` am Ende. Mit `.strip()` entfernst du es samt umgebender Leerzeichen.\n- `f.read()` liefert alles als einen String, `f.readlines()` eine Liste von Zeilen.\n- `f.write(\"...\")` schreibt in eine zum Schreiben geöffnete Datei oder in ein `StringIO()`, dessen Inhalt du mit `getvalue()` zurückbekommst.\n\nPraktisch für jede Zeile: `line.startswith(\"#\")` prüft, womit sie beginnt, und `line.split(\":\")` trennt sie an den Doppelpunkten.",
         },
         task: {
-            en: "Write `read_scores(text)`. Open `text` with `io.StringIO` in a `with` block and read it line by line. Each line looks like `name: score`. Skip blank lines and lines starting with `#`. Return a dict mapping each name to its score as an `int`.",
-            de: "Schreibe `read_scores(text)`. Öffne `text` mit `io.StringIO` in einem `with`-Block und lies zeilenweise. Jede Zeile sieht aus wie `name: score`. Überspringe leere Zeilen und Zeilen, die mit `#` beginnen. Gib ein Dict zurück, das jeden Namen auf seine Punktzahl als `int` abbildet.",
+            en: "Write `read_scores(text)`. Open `text` with `io.StringIO` in a `with` block and read it line by line. Each line looks like `name: score`; ignore spaces around the line and around the name. Skip blank lines and lines starting with `#`. Return a dict mapping each name to its score as an `int`.",
+            de: "Schreibe `read_scores(text)`. Öffne `text` mit `io.StringIO` in einem `with`-Block und lies zeilenweise. Jede Zeile sieht aus wie `name: score`; Leerzeichen am Rand der Zeile und um den Namen zählen nicht. Überspringe leere Zeilen und Zeilen, die mit `#` beginnen. Gib ein Dict zurück, das jeden Namen auf seine Punktzahl als `int` abbildet.",
         },
         starter: "import io\n\n# read_scores(text): \"ana: 5\\nben: 7\" -> {\"ana\": 5, \"ben\": 7}\ndef read_scores(text):\n    pass\n",
         solution: "import io\n\ndef read_scores(text):\n    scores = {}\n    with io.StringIO(text) as f:\n        for line in f:\n            line = line.strip()\n            if not line or line.startswith(\"#\"):\n                continue\n            name, score = line.split(\":\")\n            scores[name.strip()] = int(score)\n    return scores\n",
@@ -352,12 +354,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "read_scores(\"   \\n  # indented comment\\nzoe: 100\\n\")", hidden: true },
         ],
         rules: [
-            { pattern: "\\bStringIO\\s*\\(", message: { en: "Open the text with io.StringIO(...).", de: "Öffne den Text mit io.StringIO(...)." } },
-            { pattern: "\\bwith\\b", message: { en: "Use a with block.", de: "Verwende einen with-Block." } },
+            { pattern: "\\bStringIO\\s*\\(", message: { en: "Open the text with `io.StringIO(...)`.", de: "Öffne den Text mit `io.StringIO(...)`." } },
+            { pattern: "\\bwith\\b", message: { en: "Use a `with` block.", de: "Verwende einen `with`-Block." } },
         ],
         hint: {
-            en: "Strip each line first, continue past it if it is empty or starts with '#', then split on ':' and strip the name.",
-            de: "Entferne zuerst Leerraum der Zeile, überspringe sie mit continue, wenn sie leer ist oder mit '#' beginnt, und teile dann bei ':'.",
+            en: "Strip each line first, `continue` past it if it is empty or starts with `'#'`, then split on `':'` and strip the name.",
+            de: "Entferne zuerst den Leerraum am Rand der Zeile, überspringe sie mit `continue`, wenn sie leer ist oder mit `'#'` beginnt, teile sie dann bei `':'` und entferne auch den Leerraum um den Namen.",
         },
     },
     {
@@ -382,11 +384,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "top_words(\"b a\", 2)", hidden: true },
         ],
         rules: [
-            { pattern: "\\bCounter\\s*\\(", message: { en: "Use collections.Counter.", de: "Verwende collections.Counter." } },
+            { pattern: "\\bCounter\\s*\\(", message: { en: "Use `collections.Counter`.", de: "Verwende `collections.Counter`." } },
         ],
         hint: {
-            en: "Counter(words) counts them, and its most_common(n) method already returns the right list of tuples.",
-            de: "Counter(words) zählt sie, und die Methode most_common(n) liefert schon die richtige Liste von Tupeln.",
+            en: "`Counter(words)` counts them, and its `most_common(n)` method already returns the right list of tuples.",
+            de: "`Counter(words)` zählt sie, und die Methode `most_common(n)` liefert schon die richtige Liste von Tupeln.",
         },
     },
     {
@@ -394,13 +396,13 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
         title: { en: "JSON: dumps and loads", de: "JSON: dumps und loads" },
         lesson: {
             en: "JSON is the text format most programs and web services use to exchange data. The `json` module converts between Python data and JSON text:\n\n```python\nimport json\n\ndata = {\"name\": \"Ana\", \"tags\": [\"a\", \"b\"], \"ok\": True}\ntext = json.dumps(data)           # '{\"name\": \"Ana\", \"tags\": [\"a\", \"b\"], \"ok\": true}'\nback = json.loads(text)           # a dict again\njson.dumps(data, sort_keys=True)  # keys in alphabetical order\njson.dumps(data, indent=2)        # pretty-printed over several lines\n```\n\n`dumps` turns Python into a string, `loads` turns a string into Python (the `s` stands for string). JSON only knows objects (dicts), arrays (lists), strings, numbers, `true`, `false` and `null`: Python's `True`, `False` and `None` are converted to those words. JSON text always uses double quotes.",
-            de: "JSON ist das Textformat, mit dem die meisten Programme und Webdienste Daten austauschen. Das Modul `json` wandelt zwischen Python-Daten und JSON-Text um:\n\n```python\nimport json\n\ndata = {\"name\": \"Ana\", \"tags\": [\"a\", \"b\"], \"ok\": True}\ntext = json.dumps(data)           # '{\"name\": \"Ana\", \"tags\": [\"a\", \"b\"], \"ok\": true}'\nback = json.loads(text)           # wieder ein Dict\njson.dumps(data, sort_keys=True)  # Schlüssel in alphabetischer Reihenfolge\njson.dumps(data, indent=2)        # schön formatiert über mehrere Zeilen\n```\n\n`dumps` macht aus Python einen String, `loads` macht aus einem String Python (das `s` steht für „string\"). JSON kennt nur Objekte (Dicts), Arrays (Listen), Strings, Zahlen, `true`, `false` und `null`: Pythons `True`, `False` und `None` werden zu diesen Wörtern. JSON-Text verwendet immer doppelte Anführungszeichen.",
+            de: "JSON ist das Textformat, mit dem die meisten Programme und Webdienste Daten austauschen. Das Modul `json` wandelt zwischen Python-Daten und JSON-Text um:\n\n```python\nimport json\n\ndata = {\"name\": \"Ana\", \"tags\": [\"a\", \"b\"], \"ok\": True}\ntext = json.dumps(data)           # '{\"name\": \"Ana\", \"tags\": [\"a\", \"b\"], \"ok\": true}'\nback = json.loads(text)           # wieder ein Dict\njson.dumps(data, sort_keys=True)  # Schlüssel in alphabetischer Reihenfolge\njson.dumps(data, indent=2)        # schön formatiert über mehrere Zeilen\n```\n\n`dumps` macht aus Python einen String, `loads` macht aus einem String Python (das `s` steht für „string“). JSON kennt nur Objekte (Dicts), Arrays (Listen), Strings, Zahlen, `true`, `false` und `null`: Pythons `True`, `False` und `None` werden zu diesen Wörtern. JSON-Text verwendet immer doppelte Anführungszeichen.",
         },
         task: {
             en: "Write `summarize(text)`. `text` is JSON holding a list of objects like `{\"name\": \"Ana\", \"age\": 30}`. Return **JSON text** (with keys sorted) of a dict with `count` (number of people), `names` (the names sorted A to Z) and `average_age` (rounded to 1 decimal, or `0` for an empty list).",
-            de: "Schreibe `summarize(text)`. `text` ist JSON mit einer Liste von Objekten wie `{\"name\": \"Ana\", \"age\": 30}`. Gib **JSON-Text** (mit sortierten Schlüsseln) eines Dicts mit `count` (Anzahl der Personen), `names` (die Namen von A bis Z sortiert) und `average_age` (auf 1 Nachkommastelle gerundet, oder `0` bei leerer Liste) zurück.",
+            de: "Schreibe `summarize(text)`. `text` ist JSON mit einer Liste von Objekten wie `{\"name\": \"Ana\", \"age\": 30}`. Gib **JSON-Text** (mit sortierten Schlüsseln) eines Dicts mit `count` (Anzahl der Personen), `names` (die Namen von A bis Z sortiert) und `average_age` (das Durchschnittsalter, auf 1 Nachkommastelle gerundet, oder `0` bei leerer Liste) zurück.",
         },
-        starter: "import json\n\n# summarize(text): JSON in, JSON out\ndef summarize(text):\n    pass\n",
+        starter: m`import json\n\n# summarize(text): ${L("JSON in, JSON out", "JSON rein, JSON raus")}\ndef summarize(text):\n    pass\n`,
         solution: "import json\n\ndef summarize(text):\n    people = json.loads(text)\n    ages = [p[\"age\"] for p in people]\n    result = {\n        \"count\": len(people),\n        \"names\": sorted(p[\"name\"] for p in people),\n        \"average_age\": round(sum(ages) / len(ages), 1) if ages else 0,\n    }\n    return json.dumps(result, sort_keys=True)\n",
         tests: [
             { call: "summarize('[{\"name\": \"Ben\", \"age\": 30}, {\"name\": \"Ana\", \"age\": 25}]')" },
@@ -410,12 +412,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "summarize('[{\"age\": 10, \"name\": \"m\"}, {\"age\": 11, \"name\": \"k\"}, {\"age\": 11, \"name\": \"l\"}]')", hidden: true },
         ],
         rules: [
-            { pattern: "\\bloads\\s*\\(", message: { en: "Parse the input with json.loads.", de: "Parse die Eingabe mit json.loads." } },
-            { pattern: "\\bdumps\\s*\\(", message: { en: "Produce the output with json.dumps.", de: "Erzeuge die Ausgabe mit json.dumps." } },
+            { pattern: "\\bloads\\s*\\(", message: { en: "Parse the input with `json.loads`.", de: "Parse die Eingabe mit `json.loads`." } },
+            { pattern: "\\bdumps\\s*\\(", message: { en: "Produce the output with `json.dumps`.", de: "Erzeuge die Ausgabe mit `json.dumps`." } },
         ],
         hint: {
-            en: "Parse with json.loads, build the result dict, and finish with json.dumps(result, sort_keys=True).",
-            de: "Parse mit json.loads, baue das Ergebnis-Dict und beende mit json.dumps(result, sort_keys=True).",
+            en: "Parse with `json.loads`, build the result dict, and finish with `json.dumps(result, sort_keys=True)`.",
+            de: "Parse mit `json.loads`, baue das Ergebnis-Dict und beende mit `json.dumps(result, sort_keys=True)`.",
         },
     },
     {
@@ -426,8 +428,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             de: "Das Modul `re` findet Muster in Text. Ein **regulärer Ausdruck** beschreibt das Muster; schreibe ihn als Raw-String `r\"...\"`, damit Backslashes erhalten bleiben.\n\n```python\nimport re\n\nre.findall(r\"\\d+\", \"a1 b22 c333\")                # ['1', '22', '333']\nre.search(r\"(\\w+)@(\\w+)\\.com\", \"ana@mail.com\")   # ein Match-Objekt oder None\nre.sub(r\"\\s+\", \" \", \"too   many   spaces\")       # 'too many spaces'\n```\n\n- `\\d` eine Ziffer, `\\w` ein Buchstabe, eine Ziffer oder Unterstrich, `\\s` Leerraum\n- `+` eins oder mehr, `*` null oder mehr, `?` optional, `{4}` genau vier\n- `[abc]` eines dieser Zeichen, `[a-z]` ein beliebiger Buchstabe von a bis z; `( )` markiert eine **Gruppe** zum Herausholen\n- Mit einer Gruppe liefert `findall` diesen Teil, mit mehreren Tupel der Gruppen; `match.group(1)` ist die erste Gruppe\n- Ein echter Punkt muss maskiert werden: `\\.`",
         },
         task: {
-            en: "Write `find_dates(text)` that finds every date written as `DD.MM.YYYY` (two digits, two digits, four digits) and returns them in order as a list of `(year, month, day)` tuples of ints. Use the `re` module.",
-            de: "Schreibe `find_dates(text)`, das jedes als `TT.MM.JJJJ` geschriebene Datum (zwei Ziffern, zwei Ziffern, vier Ziffern) findet und der Reihe nach als Liste von `(Jahr, Monat, Tag)`-Tupeln aus ints zurückgibt. Verwende das Modul `re`.",
+            en: "Write `find_dates(text)` that finds every date written as `DD.MM.YYYY` (two digits, two digits, four digits) and returns them, in the order they appear in the text, as a list of `(year, month, day)` tuples of ints. Use the `re` module.",
+            de: "Schreibe `find_dates(text)`, das jedes als `TT.MM.JJJJ` geschriebene Datum (zwei Ziffern, zwei Ziffern, vier Ziffern) findet und in der Reihenfolge des Textes als Liste von `(Jahr, Monat, Tag)`-Tupeln aus ints zurückgibt. Verwende das Modul `re`.",
         },
         starter: "import re\n\n# find_dates(\"Born 07.03.2024\") -> [(2024, 3, 7)]\ndef find_dates(text):\n    pass\n",
         solution: "import re\n\ndef find_dates(text):\n    found = re.findall(r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\", text)\n    return [(int(year), int(month), int(day)) for day, month, year in found]\n",
@@ -440,11 +442,11 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "find_dates(\"01.01.2000 and 02.02.2002 and 03.03.2003\")", hidden: true },
         ],
         rules: [
-            { pattern: "\\bre\\.\\w+\\s*\\(|\\bfrom\\s+re\\s+import\\b", message: { en: "Use the re module, e.g. re.findall(...).", de: "Verwende das Modul re, z. B. re.findall(...)." } },
+            { pattern: "\\bre\\.\\w+\\s*\\(|\\bfrom\\s+re\\s+import\\b", message: { en: "Use the `re` module, e.g. `re.findall(...)`.", de: "Verwende das Modul `re`, z. B. `re.findall(...)`." } },
         ],
         hint: {
-            en: "The pattern r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\" with findall gives (day, month, year) strings; convert and reorder them.",
-            de: "Das Muster r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\" liefert mit findall (Tag, Monat, Jahr) als Strings; wandle sie um und ordne sie neu.",
+            en: "The pattern `r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\"` with `findall` gives (day, month, year) strings; convert and reorder them.",
+            de: "Das Muster `r\"(\\d{2})\\.(\\d{2})\\.(\\d{4})\"` liefert mit `findall` (Tag, Monat, Jahr) als Strings; wandle sie um und ordne sie neu.",
         },
     },
     {
@@ -458,7 +460,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "Write a class `Account` with `__init__(self, owner, balance=0)` that stores `owner` and `balance`, a method `deposit(amount)` that adds to the balance, and a method `withdraw(amount)` that subtracts it and returns `True`. If the balance is too low, `withdraw` changes nothing and returns `False`.",
             de: "Schreibe eine Klasse `Account` mit `__init__(self, owner, balance=0)`, die `owner` und `balance` speichert, einer Methode `deposit(amount)`, die zum Kontostand addiert, und einer Methode `withdraw(amount)`, die abzieht und `True` zurückgibt. Reicht der Kontostand nicht, ändert `withdraw` nichts und gibt `False` zurück.",
         },
-        starter: "# class Account with owner, balance, deposit() and withdraw()\nclass Account:\n    pass\n",
+        starter: m`# ${L("`class Account` with `owner`, `balance`, `deposit()` and `withdraw()`", "`class Account` mit `owner`, `balance`, `deposit()` und `withdraw()`")}\nclass Account:\n    pass\n`,
         solution: "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            return False\n        self.balance -= amount\n        return True\n",
         tests: [
             { call: "(lambda a: (a.deposit(50), a.withdraw(30), a.withdraw(500), a.balance, a.owner)[1:])(Account(\"Ana\", 100))" },
@@ -469,8 +471,8 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "(lambda a: (a.withdraw(11), a.balance))(Account(\"r\", 10))", hidden: true },
         ],
         hint: {
-            en: "Store everything on self (self.owner, self.balance); withdraw checks the balance first and only then subtracts.",
-            de: "Speichere alles auf self (self.owner, self.balance); withdraw prüft zuerst den Kontostand und zieht erst dann ab.",
+            en: "Store everything on `self` (`self.owner`, `self.balance`); `withdraw` checks the balance first and only then subtracts.",
+            de: "Speichere alles auf `self` (`self.owner`, `self.balance`); `withdraw` prüft zuerst den Kontostand und zieht erst dann ab.",
         },
     },
     {
@@ -484,7 +486,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "Write a class `Vector(x, y)` with attributes `x` and `y`. Make `repr(Vector(1, 2))` give `Vector(1, 2)`, `str(Vector(1, 2))` give `(1, 2)`, make `+` add two vectors (returning a new `Vector`) and make `==` compare two vectors by their coordinates.",
             de: "Schreibe eine Klasse `Vector(x, y)` mit den Attributen `x` und `y`. Sorge dafür, dass `repr(Vector(1, 2))` `Vector(1, 2)` ergibt, `str(Vector(1, 2))` `(1, 2)`, dass `+` zwei Vektoren addiert (und einen neuen `Vector` liefert) und dass `==` zwei Vektoren anhand ihrer Koordinaten vergleicht.",
         },
-        starter: "# class Vector with __repr__, __str__, __add__ and __eq__\nclass Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n",
+        starter: m`# ${L("`class Vector` with `__repr__`, `__str__`, `__add__` and `__eq__`", "`class Vector` mit `__repr__`, `__str__`, `__add__` und `__eq__`")}\nclass Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n`,
         solution: "class Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n    def __str__(self):\n        return f\"({self.x}, {self.y})\"\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __eq__(self, other):\n        return self.x == other.x and self.y == other.y\n",
         tests: [
             { call: "Vector(1, 2) + Vector(3, 4)" },
@@ -498,17 +500,17 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "(Vector(1, 2) + Vector(1, 1)) == Vector(2, 3)", hidden: true },
         ],
         rules: [
-            { pattern: "def\\s+__repr__", message: { en: "Define __repr__.", de: "Definiere __repr__." } },
-            { pattern: "def\\s+__add__", message: { en: "Define __add__.", de: "Definiere __add__." } },
+            { pattern: "def\\s+__repr__", message: { en: "Define `__repr__`.", de: "Definiere `__repr__`." } },
+            { pattern: "def\\s+__add__", message: { en: "Define `__add__`.", de: "Definiere `__add__`." } },
         ],
         hint: {
-            en: "You need four dunder methods: __repr__, __str__, __add__ and __eq__. __add__ must return a new Vector.",
-            de: "Du brauchst vier Dunder-Methoden: __repr__, __str__, __add__ und __eq__. __add__ muss einen neuen Vector zurückgeben.",
+            en: "You need four dunder methods: `__repr__`, `__str__`, `__add__` and `__eq__`. `__add__` must return a new `Vector`.",
+            de: "Du brauchst vier Dunder-Methoden: `__repr__`, `__str__`, `__add__` und `__eq__`. `__add__` muss einen neuen `Vector` zurückgeben.",
         },
     },
     {
         id: "inheritance-super",
-        title: { en: "Inheritance and super()", de: "Vererbung und super()" },
+        title: L(m`Inheritance and ${same("super()")}`, m`Vererbung und ${same("super()")}`),
         lesson: {
             en: "A **subclass** inherits everything from its parent class and can add or replace behaviour. Put the parent in parentheses. `super()` gives access to the parent's version of a method:\n\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return f\"{self.name} makes a sound\"\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)      # let Animal store the name\n        self.tricks = tricks\n\n    def speak(self):                # overrides Animal.speak\n        return f\"{self.name} barks\"\n```\n\nA `Dog` has `name`, `tricks` and `speak()`, and `isinstance(d, Animal)` is `True`. Overriding lets one piece of code treat many kinds of objects alike: it calls `.speak()` and each object answers in its own way.",
             de: "Eine **Unterklasse** erbt alles von ihrer Elternklasse und kann Verhalten ergänzen oder ersetzen. Die Elternklasse steht in Klammern. `super()` gibt Zugriff auf die Version der Elternklasse:\n\n```python\nclass Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return f\"{self.name} makes a sound\"\n\nclass Dog(Animal):\n    def __init__(self, name, tricks):\n        super().__init__(name)      # Animal speichert den Namen\n        self.tricks = tricks\n\n    def speak(self):                # überschreibt Animal.speak\n        return f\"{self.name} barks\"\n```\n\nEin `Dog` hat `name`, `tricks` und `speak()`, und `isinstance(d, Animal)` ist `True`. Durch Überschreiben kann derselbe Code viele Objektarten gleich behandeln: Er ruft `.speak()` auf, und jedes Objekt antwortet auf seine Weise.",
@@ -517,7 +519,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "The starter has the class `Shape`. Add `Rectangle(width, height)` and `Circle(radius)` as subclasses of `Shape` (each calls `super().__init__` with its own name and overrides `area()`, using `math.pi` for the circle), and `Square(side)` as a subclass of `Rectangle` whose name is `\"Square\"`.",
             de: "Der Starter enthält die Klasse `Shape`. Ergänze `Rectangle(width, height)` und `Circle(radius)` als Unterklassen von `Shape` (jede ruft `super().__init__` mit ihrem eigenen Namen auf und überschreibt `area()`, beim Kreis mit `math.pi`) sowie `Square(side)` als Unterklasse von `Rectangle` mit dem Namen `\"Square\"`.",
         },
-        starter: "import math\n\nclass Shape:\n    def __init__(self, name):\n        self.name = name\n\n    def area(self):\n        return 0\n\n    def describe(self):\n        return f\"{self.name} with area {self.area():.2f}\"\n\n# Add Rectangle, Circle and Square below\n",
+        starter: m`import math\n\nclass Shape:\n    def __init__(self, name):\n        self.name = name\n\n    def area(self):\n        return 0\n\n    def describe(self):\n        return f"{self.name} with area {self.area():.2f}"\n\n# ${L("Add `Rectangle`, `Circle` and `Square` below", "Ergänze darunter `Rectangle`, `Circle` und `Square`")}\n`,
         solution: "import math\n\nclass Shape:\n    def __init__(self, name):\n        self.name = name\n\n    def area(self):\n        return 0\n\n    def describe(self):\n        return f\"{self.name} with area {self.area():.2f}\"\n\nclass Rectangle(Shape):\n    def __init__(self, width, height):\n        super().__init__(\"Rectangle\")\n        self.width = width\n        self.height = height\n\n    def area(self):\n        return self.width * self.height\n\nclass Circle(Shape):\n    def __init__(self, radius):\n        super().__init__(\"Circle\")\n        self.radius = radius\n\n    def area(self):\n        return math.pi * self.radius ** 2\n\nclass Square(Rectangle):\n    def __init__(self, side):\n        super().__init__(side, side)\n        self.name = \"Square\"\n",
         tests: [
             { call: "Rectangle(3, 4).describe()" },
@@ -530,12 +532,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "(Square(3).width, Square(3).height, Square(3).area())", hidden: true },
         ],
         rules: [
-            { pattern: "\\bsuper\\s*\\(", message: { en: "Call the parent's __init__ with super().", de: "Rufe das __init__ der Elternklasse mit super() auf." } },
-            { pattern: "class\\s+Square\\s*\\(\\s*Rectangle\\s*\\)", message: { en: "Square must be a subclass of Rectangle.", de: "Square muss eine Unterklasse von Rectangle sein." } },
+            { pattern: "\\bsuper\\s*\\(", message: { en: "Call the parent's `__init__` with `super()`.", de: "Rufe das `__init__` der Elternklasse mit `super()` auf." } },
+            { pattern: "class\\s+Square\\s*\\(\\s*Rectangle\\s*\\)", message: { en: "`Square` must be a subclass of `Rectangle`.", de: "`Square` muss eine Unterklasse von `Rectangle` sein." } },
         ],
         hint: {
-            en: "Rectangle: super().__init__(\"Rectangle\"). Square: call super().__init__(side, side), then set self.name = \"Square\".",
-            de: "Rectangle: super().__init__(\"Rectangle\"). Square: rufe super().__init__(side, side) auf und setze dann self.name = \"Square\".",
+            en: "`Rectangle`: `super().__init__(\"Rectangle\")`. `Square`: call `super().__init__(side, side)`, then set `self.name = \"Square\"`.",
+            de: "`Rectangle`: `super().__init__(\"Rectangle\")`. `Square`: rufe `super().__init__(side, side)` auf und setze dann `self.name = \"Square\"`.",
         },
     },
     {
@@ -562,12 +564,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "type(type(\"Sub\", (Duration,), {}).from_text(\"1:00\")).__name__", hidden: true },
         ],
         rules: [
-            { pattern: "@classmethod", message: { en: "Mark from_text with @classmethod.", de: "Markiere from_text mit @classmethod." } },
-            { pattern: "@staticmethod", message: { en: "Mark pad with @staticmethod.", de: "Markiere pad mit @staticmethod." } },
+            { pattern: "@classmethod", message: { en: "Mark `from_text` with `@classmethod`.", de: "Markiere `from_text` mit `@classmethod`." } },
+            { pattern: "@staticmethod", message: { en: "Mark `pad` with `@staticmethod`.", de: "Markiere `pad` mit `@staticmethod`." } },
         ],
         hint: {
-            en: "For from_text, fold the parts: total = total * 60 + int(part) for each part, then return cls(total). divmod helps in __str__.",
-            de: "Für from_text faltest du die Teile: total = total * 60 + int(part) für jeden Teil, dann return cls(total). In __str__ hilft divmod.",
+            en: "For `from_text`, fold the parts: `total = total * 60 + int(part)` for each part, then `return cls(total)`. `divmod` helps in `__str__`.",
+            de: "Für `from_text` faltest du die Teile: `total = total * 60 + int(part)` für jeden Teil, dann `return cls(total)`. In `__str__` hilft `divmod`.",
         },
     },
     {
@@ -581,7 +583,7 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             en: "Write `class OutOfStock(Exception)` and `class Inventory` with `add(name, quantity, price)` (adds the quantity and sets the price), `remove(name, quantity)` (takes stock out; if there is too little or the item is unknown, raise `OutOfStock(f\"only {have} {name} left\")` where `have` is the current quantity, 0 if unknown; an item that reaches 0 disappears) and `total_value()` (sum of quantity times price, rounded to 2 decimals). Also support `len(inventory)` for the number of different items and `to_json()`, which returns JSON text of `{name: {\"quantity\": q, \"price\": p}}` with sorted keys.",
             de: "Schreibe `class OutOfStock(Exception)` und `class Inventory` mit `add(name, quantity, price)` (erhöht die Menge und setzt den Preis), `remove(name, quantity)` (nimmt Bestand heraus; ist zu wenig da oder der Artikel unbekannt, löse `OutOfStock(f\"only {have} {name} left\")` aus, wobei `have` die aktuelle Menge ist, 0 bei unbekannten Artikeln; ein Artikel mit Menge 0 verschwindet) und `total_value()` (Summe aus Menge mal Preis, auf 2 Nachkommastellen gerundet). Außerdem soll `len(inventory)` die Zahl der verschiedenen Artikel liefern und `to_json()` den JSON-Text von `{name: {\"quantity\": q, \"price\": p}}` mit sortierten Schlüsseln zurückgeben.",
         },
-        starter: "import json\n\n# Inventory with add, remove, total_value, __len__ and to_json\nclass OutOfStock(Exception):\n    pass\n\nclass Inventory:\n    pass\n",
+        starter: m`import json\n\n# ${L("`Inventory` with `add`, `remove`, `total_value`, `__len__` and `to_json`", "`Inventory` mit `add`, `remove`, `total_value`, `__len__` und `to_json`")}\nclass OutOfStock(Exception):\n    pass\n\nclass Inventory:\n    pass\n`,
         solution: "import json\n\nclass OutOfStock(Exception):\n    pass\n\nclass Inventory:\n    def __init__(self):\n        self.items = {}\n\n    def add(self, name, quantity, price):\n        have = self.items.get(name, {\"quantity\": 0})[\"quantity\"]\n        self.items[name] = {\"quantity\": have + quantity, \"price\": price}\n\n    def remove(self, name, quantity):\n        have = self.items.get(name, {\"quantity\": 0})[\"quantity\"]\n        if quantity > have:\n            raise OutOfStock(f\"only {have} {name} left\")\n        if name in self.items:\n            self.items[name][\"quantity\"] -= quantity\n            if self.items[name][\"quantity\"] == 0:\n                del self.items[name]\n\n    def total_value(self):\n        return round(sum(i[\"quantity\"] * i[\"price\"] for i in self.items.values()), 2)\n\n    def __len__(self):\n        return len(self.items)\n\n    def to_json(self):\n        return json.dumps(self.items, sort_keys=True)\n",
         tests: [
             { call: "(lambda i: (i.total_value(), len(i), i.to_json()))(build())", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))\n\ndef build():\n    inv = Inventory()\n    inv.add(\"pear\", 4, 0.5)\n    inv.add(\"apple\", 3, 1.25)\n    return inv" },
@@ -594,12 +596,12 @@ export const ADVANCED_LEVELS: readonly PythonLevel[] = [
             { call: "(lambda i: (i.remove(\"apple\", 1), i.to_json())[1:])(build())", setup: "def attempt(f, *args):\n    try:\n        return (\"ok\", f(*args))\n    except Exception as error:\n        return (\"error\", type(error).__name__, str(error))\n\ndef build():\n    inv = Inventory()\n    inv.add(\"pear\", 4, 0.5)\n    inv.add(\"apple\", 3, 1.25)\n    return inv", hidden: true },
         ],
         rules: [
-            { pattern: "def\\s+__len__", message: { en: "Define __len__ so len(inventory) works.", de: "Definiere __len__, damit len(inventory) funktioniert." } },
-            { pattern: "\\bdumps\\s*\\(", message: { en: "Build to_json with json.dumps.", de: "Baue to_json mit json.dumps." } },
+            { pattern: "def\\s+__len__", message: { en: "Define `__len__` so `len(inventory)` works.", de: "Definiere `__len__`, damit `len(inventory)` funktioniert." } },
+            { pattern: "\\bdumps\\s*\\(", message: { en: "Build `to_json` with `json.dumps`.", de: "Baue `to_json` mit `json.dumps`." } },
         ],
         hint: {
-            en: "Store items as {name: {\"quantity\": q, \"price\": p}}: then to_json is one json.dumps call and __len__ is len(self.items).",
-            de: "Speichere Artikel als {name: {\"quantity\": q, \"price\": p}}: Dann ist to_json ein einziger json.dumps-Aufruf und __len__ einfach len(self.items).",
+            en: "Store items as `{name: {\"quantity\": q, \"price\": p}}`: then `to_json` is one `json.dumps` call and `__len__` is `len(self.items)`.",
+            de: "Speichere Artikel als `{name: {\"quantity\": q, \"price\": p}}`: Dann ist `to_json` ein einziger `json.dumps`-Aufruf und `__len__` einfach `len(self.items)`.",
         },
     },
 ];

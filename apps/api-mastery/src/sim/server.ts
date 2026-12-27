@@ -1005,7 +1005,7 @@ export function createServer(seed: SeedName, config: ServerConfig = {}): Server 
                 statusText: "",
                 headers: {},
                 body: "",
-                networkError: `Could not resolve host: ${url.host}\nThis practice network only knows ${API_HOST}.`,
+                networkError: `Could not resolve host: ${url.host}`,
             };
         }
 

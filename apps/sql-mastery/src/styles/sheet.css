@@ -51,6 +51,12 @@
     font-size: 0.8125rem;
     line-height: 1;
     white-space: nowrap;
+    /* Without a title beside it, a name too long for a phone wraps instead of pushing the meta cells out. */
+    &:has(+ .sheet-title:empty) {
+        padding-block: 0.5rem;
+        line-height: 1.2;
+        white-space: normal;
+    }
 }
 
 @utility sheet-title {
@@ -260,7 +266,8 @@
         animation: scroll-frame-fade linear both;
         animation-timeline: scroll(self inline);
         mask-image: linear-gradient(to right, #000 calc(100% - var(--scroll-fade)), transparent);
-        &:dir(rtl) {
+        /* Not :dir(rtl): the build turns that into :lang(fa), which also hits the frames set to ltr. */
+        [dir="rtl"] &:not([dir="ltr"]) {
             mask-image: linear-gradient(to left, #000 calc(100% - var(--scroll-fade)), transparent);
         }
     }

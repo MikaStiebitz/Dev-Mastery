@@ -64,7 +64,7 @@ export function Playground() {
             <div className="container mx-auto p-3 sm:p-4">
                 <header className="mb-4 flex flex-col gap-4 sm:mb-6 lg:flex-row lg:items-end lg:justify-between">
                     <div className="min-w-0">
-                        <h1 className="font-display text-gm-ink text-2xl leading-[1.05] sm:text-3xl">
+                        <h1 className="font-display text-gm-ink text-2xl leading-[1.05] [overflow-wrap:anywhere] sm:text-3xl sm:[overflow-wrap:normal]">
                             {t("playground.title")}
                         </h1>
                         <p className="text-gm-ink-soft mt-2 max-w-[62ch] text-sm leading-relaxed sm:text-base">
@@ -96,9 +96,9 @@ export function DatasetPicker({ value, onChange }: { value: string; onChange: (i
     const { t, pick } = useI18n();
     return (
         <fieldset className="min-w-0 shrink-0">
-            <legend className="text-gm-ink-dim mb-1.5 flex items-center gap-1.5 [font-family:var(--font-code)] text-xs font-semibold">
+            <legend className="text-gm-ink-dim mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
                 <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("playground.dataset")}
+                <span className="[font-family:var(--font-code)]">{t("playground.dataset")}</span>
             </legend>
             {/* One ruled strip of cells, like a sheet's header: the picked database is pressed in. */}
             <div className="border-gm-line bg-gm-gutter flex w-full flex-wrap overflow-hidden rounded-[8px] border-2 sm:w-fit">

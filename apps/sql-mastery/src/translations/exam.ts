@@ -41,7 +41,6 @@ const en = {
     "exam.submitNo": "Keep going",
 
     "exam.task.label": "Task {n} of {total}",
-    "exam.task.goal": "Task",
     "exam.task.solved": "Solved. On to the next one.",
     "exam.task.solvedAll": "Solved. That was the last open task.",
     "exam.task.next": "Next task",
@@ -64,7 +63,6 @@ const en = {
 
     "cert.title": "Your certificate",
     "cert.lead": "Type your name as it should appear. The image is made on your device; nothing is uploaded.",
-    "cert.locked": "The certificate needs every level of the course and the passed exam.",
     "cert.name": "Your name",
     "cert.download": "Download PNG",
     "cert.linkedin": "Add to LinkedIn",
@@ -142,7 +140,6 @@ const de: Record<ExamKey, string> = {
     "exam.submitNo": "Weitermachen",
 
     "exam.task.label": "Aufgabe {n} von {total}",
-    "exam.task.goal": "Aufgabe",
     "exam.task.solved": "Gelöst. Weiter zur nächsten.",
     "exam.task.solvedAll": "Gelöst. Das war die letzte offene Aufgabe.",
     "exam.task.next": "Nächste Aufgabe",
@@ -166,7 +163,6 @@ const de: Record<ExamKey, string> = {
     "cert.title": "Dein Zertifikat",
     "cert.lead":
         "Gib deinen Namen so ein, wie er erscheinen soll. Das Bild entsteht auf deinem Gerät, es wird nichts hochgeladen.",
-    "cert.locked": "Für das Zertifikat brauchst du alle Level des Kurses und die bestandene Prüfung.",
     "cert.name": "Dein Name",
     "cert.download": "PNG herunterladen",
     "cert.linkedin": "Bei LinkedIn eintragen",

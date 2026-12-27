@@ -24,24 +24,23 @@ const MCP_PATHS: Record<PresetTool, string> = {
     "claude-code": ".mcp.json",
     codex: ".codex/config.toml",
     cursor: ".cursor/mcp.json",
-    copilot: ".vscode/mcp.json",
+    copilot: ".mcp.json",
 };
 
-const inputId = (env: string) => env.toLowerCase().replace(/_/g, "-");
-
 function mcpEntry(server: McpServer, tool: "claude-code" | "cursor" | "copilot") {
-    if ("command" in server) return { command: server.command, args: server.args };
+    // Copilot's own format names the kind of server and the tools it may use
+    const [type, tools] = tool === "copilot" ? [{ type: "stdio" }, { tools: ["*"] }] : [{}, {}];
+    if ("command" in server) return { ...type, command: server.command, args: server.args, ...tools };
     const reference = !server.tokenEnv
         ? null
-        : tool === "claude-code"
-          ? `\${${server.tokenEnv}}`
-          : tool === "cursor"
-            ? `\${env:${server.tokenEnv}}`
-            : `\${input:${inputId(server.tokenEnv)}}`;
+        : tool === "cursor"
+          ? `\${env:${server.tokenEnv}}`
+          : `\${${server.tokenEnv}}`;
     return {
         ...(tool === "cursor" ? {} : { type: "http" }),
         url: server.url,
         ...(reference ? { headers: { Authorization: `Bearer ${reference}` } } : {}),
+        ...tools,
     };
 }
 
@@ -63,26 +62,7 @@ function mcpFile(servers: readonly McpServer[], tool: PresetTool): PresetFile {
     const path = MCP_PATHS[tool];
     if (tool === "codex") return { path, content: servers.map(codexEntry).join("\n") };
     const entries = Object.fromEntries(servers.map(server => [server.name, mcpEntry(server, tool)]));
-    if (tool !== "copilot") return { path, content: json({ mcpServers: entries }) };
-    const inputs = unique(
-        servers.flatMap(server => ("tokenEnv" in server && server.tokenEnv ? [server.tokenEnv] : [])),
-    );
-    return {
-        path,
-        content: json({
-            ...(inputs.length
-                ? {
-                      inputs: inputs.map(env => ({
-                          type: "promptString",
-                          id: inputId(env),
-                          description: env,
-                          password: true,
-                      })),
-                  }
-                : {}),
-            servers: entries,
-        }),
-    };
+    return { path, content: json({ mcpServers: entries }) };
 }
 
 function settingsFile(presets: readonly Preset[]): PresetFile | null {

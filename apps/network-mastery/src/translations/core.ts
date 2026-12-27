@@ -6,7 +6,6 @@ export const coreEn = {
         "Learn networking from bits and subnets to VLANs, OSPF, NAT and ACLs. Configure simulated routers and switches in a real-feeling console, right in your browser. Free, no sign-up.",
 
     "nav.main": "Main navigation",
-    "nav.home": "Home",
     "nav.courses": "Courses",
     "nav.achievements": "Achievements",
     "nav.cheatsheet": "Commands",
@@ -32,9 +31,6 @@ export const coreEn = {
         "Everything runs in your browser. Your answers and progress stay on your device unless you sign in.",
     "footer.nav": "Footer navigation",
     "footer.source": "Source code",
-    "footer.imprint": "Imprint",
-    "footer.update": "A new version is available.",
-    "footer.reload": "Reload",
 
     "home.kicker": "Subnetting · Switching · Routing · Security",
     "home.title": "Build networks.",
@@ -77,10 +73,7 @@ export const coreEn = {
     "course.examLocked": "Finish every level to unlock the exam",
     "course.examPassed": "Passed with {percent}%",
     "course.certificate": "Certificate",
-    "course.levelCount": "{count} levels",
-    "course.status.done": "Done",
     "course.status.next": "Next",
-    "course.status.locked": "Locked",
 
     "kind.lesson": "Lesson",
     "kind.quiz": "Quiz",
@@ -100,7 +93,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Lerne Netzwerktechnik von Bits und Subnetzen bis zu VLANs, OSPF, NAT und ACLs. Konfiguriere simulierte Router und Switches in einer echt wirkenden Konsole, direkt im Browser. Kostenlos, ohne Anmeldung.",
 
     "nav.main": "Hauptnavigation",
-    "nav.home": "Start",
     "nav.courses": "Kurse",
     "nav.achievements": "Erfolge",
     "nav.cheatsheet": "Befehle",
@@ -126,9 +118,6 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
         "Alles läuft in deinem Browser. Antworten und Fortschritt bleiben auf deinem Gerät, solange du dich nicht anmeldest.",
     "footer.nav": "Navigation im Fußbereich",
     "footer.source": "Quellcode",
-    "footer.imprint": "Impressum",
-    "footer.update": "Es gibt eine neue Version.",
-    "footer.reload": "Neu laden",
 
     "home.kicker": "Subnetting · Switching · Routing · Sicherheit",
     "home.title": "Netze bauen.",
@@ -171,10 +160,7 @@ export const coreDe: Record<keyof typeof coreEn, string> = {
     "course.examLocked": "Schließe alle Level ab, um die Prüfung freizuschalten",
     "course.examPassed": "Bestanden mit {percent} %",
     "course.certificate": "Zertifikat",
-    "course.levelCount": "{count} Level",
-    "course.status.done": "Fertig",
     "course.status.next": "Als Nächstes",
-    "course.status.locked": "Gesperrt",
 
     "kind.lesson": "Lektion",
     "kind.quiz": "Quiz",

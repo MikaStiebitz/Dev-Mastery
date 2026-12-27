@@ -58,9 +58,9 @@ export function ClassroomHeading({ title, lead, tag }: { title: string; lead?: R
     const { t } = useI18n();
     return (
         <header className="mb-8 max-w-[44rem]">
-            <p className="text-gm-cyan flex items-center gap-2 [font-family:var(--font-code)] text-sm">
+            <p className="text-gm-cyan flex items-center gap-2 text-sm">
                 <School className="h-4 w-4" aria-hidden="true" />
-                {tag ?? t("classroom.tab")}
+                <span className="[font-family:var(--font-code)]">{tag ?? t("classroom.tab")}</span>
             </p>
             <h1 className="font-display text-gm-ink mt-3 text-[clamp(2rem,5vw,3.25rem)] leading-[1.02] [text-wrap:balance] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                 {title}

@@ -1,29 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { findLevelContent } from "~/content";
-import type { RewriteExercise } from "~/content/types";
-import { gradeRewrite, looksLikeKeywordList } from "~/lib/rubric";
+import { looksLikeKeywordList } from "~/lib/rubric";
+
+import { grade } from "./rubric/grade";
 
 /**
  * The rubric has no model behind it, so these tests play the learner: good rewrites in other words,
- * another order and both languages must get every check; lazy rewrites and keyword piles must not pass.
+ * another order, English and German, must get every check; lazy rewrites and keyword piles must not pass.
  */
-
-function rewrite(id: string): RewriteExercise {
-    const entry = findLevelContent(id);
-    if (!entry || entry.level.kind !== "exercise" || entry.level.exercise.kind !== "rewrite") throw new Error(id);
-    return entry.level.exercise;
-}
-
-function grade(id: string, text: string) {
-    const result = gradeRewrite(rewrite(id), text);
-    return {
-        passed: result.passed,
-        keywordList: result.keywordList,
-        met: result.results.filter(entry => entry.met).map(entry => entry.check.id),
-        missing: result.results.filter(entry => !entry.met).map(entry => entry.check.id),
-    };
-}
 
 const GOOD: Record<string, string[]> = {
     "rewrite-summary": [
@@ -61,6 +45,10 @@ const GOOD: Record<string, string[]> = {
         "Seit der heutigen Umstellung von src/billing/ von moment auf date-fns sind sieben Tests in tests/billing/ rot. Deine Aufgabe: Bring sie wieder zum Laufen, indem du den migrierten Datumscode korrigierst. Bleib in src/billing/; alles andere, auch die Testdateien und das Lockfile, ist tabu. Kein Test darf entfernt, übersprungen oder gelockert werden. Am Ende schickst du mir höchstens fünf Zeilen: die Ursache, die geänderten Dateien und die Ausgabe des letzten Testlaufs. Du bist fertig, sobald `npm test -- tests/billing` mit Exit-Code 0 endet.",
         "Kontext: Der Lead-Agent hat heute in src/billing/ moment durch date-fns ersetzt. Seitdem schlagen 7 Tests in tests/billing/ fehl.\nAufgabe: Finde den Grund und repariere den Produktivcode, sodass diese Tests wieder bestehen.\nGrenzen: Ändere nichts außerhalb von src/billing/. Die Tests selbst sind richtig, also schreib sie nicht um, überspringe und lösche sie nicht, und installiere keine Pakete.\nZurück will ich: höchstens sechs Zeilen mit der Ursache, den geänderten Dateien und den letzten Zeilen der Testausgabe.\nHör auf, sobald `npx vitest run tests/billing` erfolgreich ist.",
     ],
+    "toolbox-rewrite-browser-check": [
+        "The sign-up form is new. With the Playwright MCP server, open http://localhost:3000/signup. Stay off production (app.example.com is not for tests) and work with test data only. Try one valid signup, then an empty email and a too short password, and tell me what the page shows each time. The valid one should lead to the welcome page, the others to an error message. Add a screenshot of each case and the console errors.",
+        "Das Anmeldeformular ist neu. Öffne mit dem Playwright-MCP-Server http://localhost:3000/signup, nie die Produktion, und nutze nur Testdaten. Probiere eine gültige Anmeldung, dann eine leere E-Mail und ein zu kurzes Passwort, und sag mir, was die Seite jeweils zeigt. Die gültige soll zur Willkommensseite führen, die anderen zu einer Fehlermeldung. Dazu Screenshots und Konsolenfehler.",
+    ],
 };
 
 /** A little better than the weak prompt, but most of what the level teaches is still missing. */
@@ -86,6 +74,13 @@ const LAZY: Record<string, string[]> = {
         "Please fix the failing billing tests. They broke after the date-fns migration. Report back when you are done.",
         "Go fix the tests in tests/ after the upgrade, only files, do not delete, pass npm.",
         "Bitte repariere die fehlschlagenden Billing-Tests. Sie sind seit der Umstellung auf date-fns kaputt. Melde dich, wenn du fertig bist.",
+    ],
+    "toolbox-rewrite-browser-check": [
+        "Please check in the browser if the signup works on localhost with valid data and tell me if a field is wrong.",
+        "Open the app on localhost and see if the sign-up form is good, then let me know.",
+        "Test the whole sign-up form and tell me if everything is correct or if an input is missing.",
+        "Prüf bitte im Browser, ob die Anmeldung lokal mit gültigen Daten funktioniert, und sag mir, ob ein Feld falsch ist.",
+        "Teste das ganze Anmeldeformular und sag mir, ob alles richtig ist oder ob eine Eingabe fehlt.",
     ],
 };
 
@@ -132,6 +127,43 @@ describe("lazy rewrites do not pass", () => {
             });
         });
     }
+});
+
+/** English and German words that mean a statement in another language: "related" is no "relatório", "Termin" no "terminado". */
+const LOOKALIKES: readonly (readonly [id: string, missing: string, text: string])[] = [
+    [
+        "subagent-brief-rewrite",
+        "report",
+        "Please fix the 7 failing tests in tests/billing/. They broke after we migrated src/billing/ from moment to date-fns today, and they are all related to date formatting, so the changed files under src/billing/ are the place to look. Only edit files under src/billing/. You are done when npm test -- tests/billing is green.",
+    ],
+    [
+        "subagent-brief-rewrite",
+        "done",
+        "Repariere die 7 fehlschlagenden Tests in tests/billing/. Sie sind kaputt, weil wir src/billing/ heute von moment auf date-fns umgestellt haben. Ändere nur Dateien in src/billing/ und lösche keinen Test. Bis zum Termin morgen muss npm test laufen.",
+    ],
+    [
+        "rewrite-plan-ready-task",
+        "constraints",
+        "The product list in src/api/products.ts takes 1.2 s, and it has to answer in under 300 ms. Right now shoppers have no alternative page, so they leave the shop. Measure it before and after with npm run bench, and run all tests at the end so that we know it still works.",
+    ],
+    [
+        "rewrite-summary",
+        "audience",
+        "Summarize the report below in 5 bullets. Mention the time frame, a time span of three months.",
+    ],
+    [
+        "rewrite-bug-report",
+        "output",
+        "My Python script (pandas) crashes when it loads sales.csv, with KeyError: 'date' on line 14. The function is below. It should group the sales by month and print a table. The bug is difficult to find for me.\n[function]",
+    ],
+];
+
+describe("a word that means it in another language does not count", () => {
+    it.each(LOOKALIKES)("%s / %s", (id, missing, text) => {
+        const result = grade(id, text);
+        expect(result.missing).toContain(missing);
+        expect(result.passed, `met: ${result.met.join(", ")}`).toBe(false);
+    });
 });
 
 describe("keyword piles do not pass", () => {
@@ -207,8 +239,70 @@ describe("a check needs the statement, not a word that contains the keyword", ()
         expect(met("subagent-brief-rewrite", "context", "Seit der Umstellung auf date-fns.")).toBe(true);
         expect(met("subagent-brief-rewrite", "constraints", "Note: another test was removed last week.")).toBe(false);
         expect(met("subagent-brief-rewrite", "constraints", "Deleting or skipping tests is not allowed.")).toBe(true);
+        for (const text of [
+            "Do not touch the test files.",
+            "Leave the existing tests as they are.",
+            "Add no library.",
+            "No new dependencies, please.",
+            "Never install another package.",
+            "Fasse die Testdateien nicht an.",
+            "Ändere keine Tests.",
+            "Die Tests dürfen nicht geändert werden.",
+            "Lass die Tests, wie sie sind.",
+            "Keine neuen Abhängigkeiten.",
+        ])
+            expect(met("subagent-brief-rewrite", "constraints", text), text).toBe(true);
+        for (const text of [
+            "The tests no longer pass since we replaced the date library.",
+            "They do not work after the package upgrade.",
+            "Do not touch anything outside src/billing/ and tests/billing/.",
+            "Edit the tests that do not pass.",
+            "Bearbeite die Tests, die nicht laufen.",
+            "Andere Tests schlagen nicht fehl.",
+            "Fasse nichts außerhalb von src/billing/ an.",
+        ])
+            expect(met("subagent-brief-rewrite", "constraints", text), text).toBe(false);
         expect(met("subagent-brief-rewrite", "done", "Then pass npm.")).toBe(false);
         expect(met("subagent-brief-rewrite", "done", "Done when `pnpm test` is green.")).toBe(true);
+    });
+
+    it("toolbox-rewrite-browser-check", () => {
+        const steps = (text: string) => met("toolbox-rewrite-browser-check", "steps", text);
+        expect(steps("Fill in the form and submit it.")).toBe(true);
+        expect(steps("Try one valid signup, then an empty email and a too short password.")).toBe(true);
+        expect(steps("Probiere eine gültige Anmeldung, dann eine leere E-Mail und ein zu kurzes Passwort.")).toBe(true);
+        expect(steps("Submit it once without a password.")).toBe(true);
+        expect(steps("Open the page and sign up with test@example.com.")).toBe(true);
+        expect(steps("Öffne die Seite und registriere dich mit test@example.com.")).toBe(true);
+        expect(steps("Du sollst dich mit test@example.com registrieren und danach die Seite öffnen.")).toBe(true);
+        expect(steps("Open the page and see if the form looks good.")).toBe(false);
+        expect(steps("Check if a user can sign up with valid data.")).toBe(false);
+        expect(steps("Öffne die Seite und schau, ob das Formular gut aussieht.")).toBe(false);
+        expect(steps("Check if the signup works.")).toBe(false);
+        expect(steps("Check that the signup works with valid data.")).toBe(false);
+        expect(steps("Tell me if something is wrong with the signup form.")).toBe(false);
+        expect(steps("Prüf, ob die Anmeldung richtig funktioniert und im Formular nichts falsch ist.")).toBe(false);
+        expect(steps("Prüf die Anmeldung mit einer ungültigen E-Mail.")).toBe(false);
+    });
+
+    it("toolbox-rewrite-browser-check keeps production away in any words", () => {
+        const check = (last: string) =>
+            grade(
+                "toolbox-rewrite-browser-check",
+                `Use the browser tool to open http://localhost:3000/signup. Fill in the form with a test address and submit it. Expect the welcome page. Take a screenshot at the end and tell me what you saw. ${last}`,
+            );
+        for (const last of [
+            "Do not use production.",
+            "Never touch production.",
+            "None of this may touch production.",
+            "Nothing of this may reach production.",
+            "Stay local, no site in production.",
+            "Use no app in production.",
+            "Work locally only, no app.example.com.",
+            "Use a non-production server.",
+        ])
+            expect(check(last).missing, last).toEqual([]);
+        expect(check("I know that production is green.").missing).toEqual(["safety"]);
     });
 });
 

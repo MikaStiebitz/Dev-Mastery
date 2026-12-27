@@ -1,6 +1,6 @@
+import { L, m, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
 
-const L = (en: string, de: string) => ({ en, de });
 
 /** The Rust cheat sheet: syntax and the ideas the compiler checks, to look up while coding. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [
@@ -11,26 +11,26 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "let-mut",
                 name: "let / mut",
-                summary: L("Variables are immutable unless you say mut. Shadowing makes a new variable with the same name.", "Variablen sind unveränderlich, außer du schreibst mut. Shadowing legt eine neue Variable mit demselben Namen an."),
+                summary: L("Variables are immutable unless you say `mut`. Shadowing makes a new variable with the same name.", "Variablen sind unveränderlich, außer du schreibst `mut`. Shadowing legt eine neue Variable mit demselben Namen an."),
                 syntax: "let x = 5;\nlet mut y = 0;\ny += 1;",
                 parts: [
                     ["const MAX: u32 = 10;", L("A compile-time constant, always typed", "Eine Konstante zur Compile-Zeit, immer mit Typ")],
-                    ["let x = x + 1;", L("Shadowing: a new x hides the old one", "Shadowing: ein neues x verdeckt das alte")],
+                    ["let x = x + 1;", L("Shadowing: a new `x` hides the old one", "Shadowing: ein neues `x` verdeckt das alte")],
                 ],
-                examples: [["let n: u8 = 255;\nlet m = n.checked_add(1); // None", L("Overflow at run time: + panics (debug) or wraps (release)", "Überlauf zur Laufzeit: + panickt (Debug) oder läuft über (Release)")]],
+                examples: [["let n: u8 = 255;\nlet m = n.checked_add(1); // None", L("Overflow at run time: `+` panics (debug) or wraps (release)", "Überlauf zur Laufzeit: `+` panickt (Debug) oder läuft über (Release)")]],
             },
             {
                 id: "types",
                 name: L("Primitive types", "Grundtypen"),
-                summary: L("Integers have a size and a sign. The compiler never converts them silently.", "Ganzzahlen haben Größe und Vorzeichen. Der Compiler wandelt sie nie still um."),
+                summary: L("Integer types have a size and are signed or unsigned. The compiler never converts them silently.", "Ganzzahltypen haben eine Größe und sind mit oder ohne Vorzeichen. Der Compiler wandelt sie nie still um."),
                 parts: [
                     ["i32 u8 usize", L("Signed, unsigned, index-sized", "Mit Vorzeichen, ohne, indexgroß")],
                     ["f64", L("Float, the default", "Kommazahl, der Standard")],
-                    ["bool char", L("true/false, one Unicode character", "true/false, ein Unicode-Zeichen")],
+                    ["bool char", L("`true/false`, one Unicode character", "`true/false`, ein Unicode-Zeichen")],
                     ["(i32, f64) / [i32; 3]", L("A tuple, a fixed-size array", "Ein Tupel, ein Array fester Größe")],
                 ],
                 examples: [
-                    ["let a = 7_i32 as f64;", L("Convert on purpose with as", "Mit as bewusst umwandeln")],
+                    ["let a = 7_i32 as f64;", L("Convert on purpose with `as`", "Mit `as` bewusst umwandeln")],
                     ["let n: u32 = \"42\".parse().unwrap();", L("Parse text into a number", "Text in eine Zahl umwandeln")],
                 ],
             },
@@ -46,26 +46,26 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "if / loop / while / for / match",
                 summary: L("Most of them are expressions that give back a value.", "Die meisten sind Ausdrücke, die einen Wert liefern."),
                 parts: [
-                    ["loop { break value; }", L("Loop until break, and break can return a value", "Schleife bis break, und break kann einen Wert liefern")],
-                    ["for i in 0..n", L("Range: 0 up to n - 1", "Bereich: 0 bis n - 1")],
+                    ["loop { break value; }", L("Loop until `break`, and `break` can return a value", "Schleife bis `break`, und `break` kann einen Wert liefern")],
+                    ["for i in 0..n", L("Range: 0 up to `n - 1`", "Bereich: 0 bis `n - 1`")],
                     ["for i in 0..=n", L("Inclusive range", "Bereich einschließlich Ende")],
                 ],
                 examples: [
-                    ["let sign = if x < 0 { -1 } else { 1 };", L("if as an expression", "if als Ausdruck")],
+                    ["let sign = if x < 0 { -1 } else { 1 };", L("`if` as an expression", "`if` als Ausdruck")],
                     ["for (i, x) in xs.iter().enumerate() { }", L("Index and item", "Index und Element")],
                 ],
             },
             {
                 id: "strings",
                 name: "String / &str",
-                summary: L("String owns its text and can grow. &str borrows a piece of text.", "String besitzt seinen Text und kann wachsen. &str leiht sich ein Stück Text."),
+                summary: L("`String` owns its text and can grow. `&str` borrows a piece of text.", "`String` besitzt seinen Text und kann wachsen. `&str` leiht sich ein Stück Text."),
                 parts: [
-                    ["String::from(\"hi\") / \"hi\".to_string()", L("Make an owned String", "Einen eigenen String erzeugen")],
+                    ["String::from(\"hi\") / \"hi\".to_string()", L("Make an owned `String`", "Einen eigenen `String` erzeugen")],
                     ["&s[0..2]", L("A slice, by byte range", "Ein Ausschnitt, nach Byte-Bereich")],
                     ["s.chars()", L("Iterate characters, not bytes", "Zeichen durchlaufen, nicht Bytes")],
-                    ["format!(\"{a} {b:?}\")", L("Build a String from values", "Einen String aus Werten bauen")],
+                    ["format!(\"{a} {b:?}\")", L("Build a `String` from values", "Einen `String` aus Werten bauen")],
                 ],
-                examples: [["fn greet(name: &str) -> String {\n    format!(\"Hi {name}\")\n}", L("Take &str, return String: the usual shape", "&str annehmen, String zurückgeben: die übliche Form")]],
+                examples: [["fn greet(name: &str) -> String {\n    format!(\"Hi {name}\")\n}", L("Take `&str`, return `String`: the usual shape", "`&str` annehmen, `String` zurückgeben: die übliche Form")]],
             },
         ],
     },
@@ -78,11 +78,11 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: L("Ownership", "Ownership"),
                 summary: L("Each value has one owner. When the owner goes out of scope, the value is dropped.", "Jeder Wert hat einen Besitzer. Verlässt der Besitzer den Gültigkeitsbereich, wird der Wert freigegeben."),
                 parts: [
-                    ["let b = a;", L("Move: a can no longer be used (for types without Copy)", "Verschieben: a ist nicht mehr nutzbar (bei Typen ohne Copy)")],
+                    ["let b = a;", L("Move: `a` can no longer be used (for types without `Copy`)", "Verschieben: `a` ist nicht mehr nutzbar (bei Typen ohne `Copy`)")],
                     ["let b = a.clone();", L("A real copy; both stay valid", "Eine echte Kopie; beide bleiben gültig")],
-                    ["Copy", L("Small plain types (numbers, bool, char) copy instead of move", "Kleine einfache Typen (Zahlen, bool, char) werden kopiert statt verschoben")],
+                    ["Copy", L("Small plain types (numbers, `bool`, `char`) copy instead of move", "Kleine einfache Typen (Zahlen, `bool`, `char`) werden kopiert statt verschoben")],
                 ],
-                examples: [["let s = String::from(\"a\");\ntake(s);\n// s is gone here", L("Passing by value moves it", "Übergabe als Wert verschiebt")]],
+                examples: [["let s = String::from(\"a\");\ntake(s);", L("Passing by value moves it: `s` is gone afterwards", "Übergabe als Wert verschiebt: `s` ist danach weg")]],
             },
             {
                 id: "borrowing",
@@ -91,7 +91,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["&T", L("Shared reference: read only", "Geteilte Referenz: nur lesen")],
                     ["&mut T", L("Exclusive reference: read and write", "Exklusive Referenz: lesen und schreiben")],
-                    ["*r", L("Dereference: the value behind r", "Dereferenzieren: der Wert hinter r")],
+                    ["*r", L("Dereference: the value behind `r`", "Dereferenzieren: der Wert hinter `r`")],
                 ],
                 examples: [["fn push_one(v: &mut Vec<i32>) {\n    v.push(1);\n}", L("The caller keeps ownership", "Der Aufrufer behält den Besitz")]],
             },
@@ -102,7 +102,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 syntax: "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str",
                 parts: [
                     ["'static", L("Valid for the whole program (string literals)", "Gültig für das ganze Programm (Stringliterale)")],
-                    ["struct S<'a> { r: &'a str }", L("A struct holding a reference needs one", "Eine Struktur mit Referenz braucht eine")],
+                    ["struct S<'a> { r: &'a str }", L("A struct holding a reference needs one", "Ein Struct mit Referenz braucht eine")],
                 ],
                 examples: [["fn first(s: &str) -> &str { &s[..1] }", L("Elision: one input, so the output borrows from it", "Elision: eine Eingabe, also leiht sich die Ausgabe von ihr")]],
             },
@@ -116,16 +116,16 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["Arc<T>", L("Shared ownership across threads", "Geteilter Besitz über Threads hinweg")],
                     ["Rc::clone(&a)", L("Count one more owner, no deep copy", "Einen Besitzer mehr zählen, keine tiefe Kopie")],
                 ],
-                examples: [["enum List { Cons(i32, Box<List>), Nil }", L("A recursive type needs a Box", "Ein rekursiver Typ braucht eine Box")]],
+                examples: [["enum List { Cons(i32, Box<List>), Nil }", L("A recursive type needs a `Box`", "Ein rekursiver Typ braucht eine `Box`")]],
             },
             {
                 id: "interior-mutability",
                 name: "Cell / RefCell / Mutex",
                 summary: L("Change data behind a shared reference. The rules are checked at run time instead.", "Daten hinter einer geteilten Referenz ändern. Die Regeln werden stattdessen zur Laufzeit geprüft."),
                 parts: [
-                    ["Cell<T>", L("Get and set small Copy values", "Kleine Copy-Werte holen und setzen")],
-                    ["RefCell<T>", L("borrow() / borrow_mut(); panics on a violation", "borrow() / borrow_mut(); Panic bei Verstoß")],
-                    ["Mutex<T>", L("The thread-safe version: lock() gives access", "Die threadsichere Version: lock() gibt Zugriff")],
+                    ["Cell<T>", L("Get and set small `Copy` values", "Kleine `Copy`-Werte holen und setzen")],
+                    ["RefCell<T>", L("`borrow()` / `borrow_mut()`; panics on a violation", "`borrow()` / `borrow_mut()`; Panic bei Verstoß")],
+                    ["Mutex<T>", L("The thread-safe version: `lock()` gives access", "Die threadsichere Version: `lock()` gibt Zugriff")],
                 ],
                 examples: [["let shared = Rc::new(RefCell::new(vec![]));\nshared.borrow_mut().push(1);", L("Shared and changeable in one thread", "Geteilt und veränderbar in einem Thread")]],
             },
@@ -138,9 +138,9 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "struct-enum",
                 name: "struct / enum / impl",
-                summary: L("Group data in a struct. An enum is a value that is exactly one of several variants.", "Daten in einer struct bündeln. Ein enum ist genau eine von mehreren Varianten."),
+                summary: L("Group data in a `struct`. An `enum` is a value that is exactly one of several variants.", "Daten in einem `struct` bündeln. Ein `enum` ist genau eine von mehreren Varianten."),
                 syntax: "struct Point { x: f64, y: f64 }\nimpl Point {\n    fn new(x: f64, y: f64) -> Self { Self { x, y } }\n    fn len(&self) -> f64 { (self.x * self.x + self.y * self.y).sqrt() }\n}\n\nenum Shape { Circle(f64), Rect { w: f64, h: f64 } }",
-                examples: [["#[derive(Debug, Clone, PartialEq)]", L("Get printing, copying and == for free", "Ausgabe, Kopieren und == gratis erhalten")]],
+                examples: [["#[derive(Debug, Clone, PartialEq)]", L("Get printing, copying and `==` for free", "Ausgabe, Kopieren und `==` gratis erhalten")]],
             },
             {
                 id: "match",
@@ -157,27 +157,27 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "option",
                 name: "Option<T>",
-                summary: L("A value or nothing. There is no null.", "Ein Wert oder nichts. Es gibt kein null."),
+                summary: L("A value or nothing. There is no `null`.", "Ein Wert oder nichts. Es gibt kein `null`."),
                 parts: [
                     ["Some(x) / None", L("The two variants", "Die zwei Varianten")],
                     ["unwrap_or(d)", L("The value, or a default", "Der Wert, oder ein Standardwert")],
-                    ["map(f)", L("Change what is inside, keep None as None", "Den Inhalt ändern, None bleibt None")],
-                    ["ok_or(e)", L("Turn into a Result", "In ein Result umwandeln")],
-                    ["?", L("In a function returning Option: return None early", "In einer Funktion mit Option-Rückgabe: früh None zurückgeben")],
+                    ["map(f)", L("Change what is inside, keep `None` as `None`", "Den Inhalt ändern, `None` bleibt `None`")],
+                    ["ok_or(e)", L("Turn into a `Result`", "In ein `Result` umwandeln")],
+                    ["?", L("In a function returning `Option`: return `None` early", "In einer Funktion mit `Option`-Rückgabe: früh `None` zurückgeben")],
                 ],
                 examples: [["xs.first().map(|x| x * 2).unwrap_or(0)", L("Chain, then fall back", "Verketten, dann Rückfallwert")]],
             },
             {
                 id: "result",
-                name: "Result<T, E> and ?",
-                summary: L("A success or an error you must handle. ? passes the error up to the caller.", "Ein Erfolg oder ein Fehler, den du behandeln musst. ? reicht den Fehler an den Aufrufer weiter."),
+                name: L(m`${same("Result<T, E>")} and ${same("?")}`, m`${same("Result<T, E>")} und ${same("?")}`),
+                summary: L("A success or an error you must handle. `?` passes the error up to the caller.", "Ein Erfolg oder ein Fehler, den du behandeln musst. `?` reicht den Fehler an den Aufrufer weiter."),
                 syntax: "fn read_n(s: &str) -> Result<i32, std::num::ParseIntError> {\n    let n: i32 = s.trim().parse()?;\n    Ok(n * 2)\n}",
                 parts: [
-                    ["unwrap() / expect(\"msg\")", L("Panic on Err: for tests and prototypes", "Panic bei Err: für Tests und Prototypen")],
+                    ["unwrap() / expect(\"msg\")", L("Panic on `Err`: for tests and prototypes", "Panic bei `Err`: für Tests und Prototypen")],
                     ["map_err(f)", L("Change the error type", "Den Fehlertyp ändern")],
-                    ["Box<dyn Error>", L("Any error, handy in main", "Jeder Fehler, praktisch in main")],
+                    ["Box<dyn Error>", L("Any error, handy in `main`", "Jeder Fehler, praktisch in `main`")],
                 ],
-                examples: [["fn main() -> Result<(), Box<dyn std::error::Error>> { ... }", L("Let main use ?", "main darf ? benutzen")]],
+                examples: [["fn main() -> Result<(), Box<dyn std::error::Error>> { ... }", L("Let `main` use `?`", "`main` darf `?` benutzen")]],
             },
             {
                 id: "traits",
@@ -196,12 +196,12 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "Debug Clone Default From",
                 summary: L("Traits from the standard library you will meet everywhere.", "Traits aus der Standardbibliothek, denen du überall begegnest."),
                 parts: [
-                    ["Debug / Display", L("{:?} for developers / {} for users", "{:?} für Entwickler / {} für Nutzer")],
-                    ["Default", L("A sensible zero value: T::default()", "Ein sinnvoller Nullwert: T::default()")],
-                    ["From / Into", L("Convert between types: let s: String = \"a\".into();", "Zwischen Typen umwandeln: let s: String = \"a\".into();")],
-                    ["Ord / PartialOrd", L("Make sorting and < work", "Sortieren und < ermöglichen")],
+                    ["Debug / Display", L("`{:?}` for developers / `{}` for users", "`{:?}` für Entwickler / `{}` für Nutzer")],
+                    ["Default", L("A sensible default value: `T::default()`", "Ein sinnvoller Standardwert: `T::default()`")],
+                    ["From / Into", L("Convert between types: `let s: String = \"a\".into();`", "Zwischen Typen umwandeln: `let s: String = \"a\".into();`")],
+                    ["Ord / PartialOrd", L("Make sorting and `<` work", "Sortieren und `<` ermöglichen")],
                 ],
-                examples: [["impl From<io::Error> for MyError { ... }", L("Lets ? convert errors for you", "Lässt ? Fehler für dich umwandeln")]],
+                examples: [["impl From<io::Error> for MyError { ... }", L("Lets `?` convert errors for you", "Lässt `?` Fehler für dich umwandeln")]],
             },
         ],
     },
@@ -216,7 +216,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["vec![1, 2, 3]", L("Make one", "Eine erzeugen")],
                     ["push(x) / pop()", L("Add at the end / take from the end", "Hinten anfügen / hinten entnehmen")],
-                    ["v.get(i)", L("Option: no panic when out of range", "Option: kein Panic außerhalb des Bereichs")],
+                    ["v.get(i)", L("`Option`: no panic when out of range", "`Option`: kein Panic außerhalb des Bereichs")],
                     ["&v[1..3]", L("A slice of part of it", "Ein Ausschnitt davon")],
                 ],
                 examples: [["v.sort_by(|a, b| b.cmp(a));", L("Sort descending", "Absteigend sortieren")]],
@@ -227,8 +227,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("Keys to values.", "Schlüssel zu Werten."),
                 parts: [
                     ["insert(k, v)", L("Add or replace", "Hinzufügen oder ersetzen")],
-                    ["get(&k)", L("Option<&V>", "Option<&V>")],
-                    ["entry(k).or_insert(0)", L("A &mut V, creating it if missing", "Ein &mut V, bei Bedarf neu angelegt")],
+                    ["get(&k)", same("Option<&V>")],
+                    ["entry(k).or_insert(0)", L("A `&mut V`, creating it if missing", "Ein `&mut V`, bei Bedarf neu angelegt")],
                 ],
                 examples: [["*counts.entry(word).or_insert(0) += 1;", L("Count things", "Dinge zählen")]],
             },
@@ -242,7 +242,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["collect sum count fold any all", L("Consumers: they produce the result", "Verbraucher: sie liefern das Ergebnis")],
                 ],
                 examples: [
-                    ["let sq: Vec<i32> = (1..=5).map(|n| n * n).collect();", L("[1, 4, 9, 16, 25]", "[1, 4, 9, 16, 25]")],
+                    ["let sq: Vec<i32> = (1..=5).map(|n| n * n).collect();", same("[1, 4, 9, 16, 25]")],
                     ["let total: i32 = v.iter().filter(|&&n| n > 0).sum();", L("Sum of the positive numbers", "Summe der positiven Zahlen")],
                 ],
             },
@@ -276,14 +276,14 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["cargo add serde", L("Add a dependency", "Eine Abhängigkeit hinzufügen")],
                     ["cargo clippy / fmt", L("Lints and formatting", "Lints und Formatierung")],
                 ],
-                examples: [["#[test]\nfn adds() { assert_eq!(add(1, 2), 3); }", L("A unit test, run by cargo test", "Ein Unit-Test, von cargo test ausgeführt")]],
+                examples: [["#[test]\nfn adds() { assert_eq!(add(1, 2), 3); }", L("A unit test, run by `cargo test`", "Ein Unit-Test, von `cargo test` ausgeführt")]],
             },
             {
                 id: "modules",
                 name: "mod / use / pub",
-                summary: L("Organize code. Everything is private until you mark it pub.", "Code ordnen. Alles ist privat, bis du es als pub markierst."),
+                summary: L("Organize code. Everything is private until you mark it `pub`.", "Code ordnen. Alles ist privat, bis du es als `pub` markierst."),
                 parts: [
-                    ["mod util;", L("Load src/util.rs", "src/util.rs laden")],
+                    ["mod util;", L("Load `src/util.rs`", "`src/util.rs` laden")],
                     ["use std::collections::HashMap;", L("Bring a name into scope", "Einen Namen in den Gültigkeitsbereich holen")],
                     ["pub(crate)", L("Visible inside this crate only", "Nur in dieser Crate sichtbar")],
                 ],
@@ -292,10 +292,11 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "macros",
                 name: "println! / dbg! / panic!",
-                summary: L("Macros end in !. These three you will use daily.", "Makros enden auf !. Diese drei brauchst du täglich."),
+                summary: L("Macros end in `!`. These three you will use daily.", "Makros enden auf `!`. Diese drei brauchst du täglich."),
                 parts: [
-                    ["println!(\"{x} {y:?}\")", L("Print; {:?} uses Debug", "Ausgeben; {:?} nutzt Debug")],
+                    ["println!(\"{x} {y:?}\")", L("Print; `{:?}` uses `Debug`", "Ausgeben; `{:?}` nutzt `Debug`")],
                     ["dbg!(expr)", L("Print the expression and its value, and return it", "Ausdruck und Wert ausgeben und den Wert zurückgeben")],
+                    ["panic!(\"no config\")", L("Stop with an error message", "Mit einer Fehlermeldung abbrechen")],
                     ["assert!(cond) assert_eq!(a, b)", L("Panic when false / different", "Panic, wenn falsch / ungleich")],
                     ["todo!() unreachable!()", L("Placeholders that panic", "Platzhalter, die Panic auslösen")],
                 ],

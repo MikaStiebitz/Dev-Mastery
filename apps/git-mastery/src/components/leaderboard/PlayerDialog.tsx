@@ -1,6 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "~/components/ui/dialog";
 import { ACHIEVEMENT_ICONS, ACHIEVEMENT_ORDER } from "~/components/achievementIcons";
 import { MINIGAMES } from "~/components/minigames/registry";
@@ -52,9 +53,12 @@ export function PlayerDialog({ username, profile, onClose }: PlayerDialogProps) 
 
                         <section aria-labelledby="profile-achievements" className="mt-5">
                             <h3 id="profile-achievements" className="text-gm-ink mb-2 text-sm font-semibold">
-                                {t("leaderboard.profile.achievements")
-                                    .replace("{count}", String(unlocked.size))
-                                    .replace("{total}", String(ACHIEVEMENT_ORDER.length))}
+                                {isolateRuns(
+                                    t("leaderboard.profile.achievements")
+                                        .replace("{count}", String(unlocked.size))
+                                        .replace("{total}", String(ACHIEVEMENT_ORDER.length)),
+                                    language,
+                                )}
                             </h3>
                             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 {ACHIEVEMENT_ORDER.map(id => {

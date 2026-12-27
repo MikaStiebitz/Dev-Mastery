@@ -1,3 +1,5 @@
+import type { Localized } from "@mastery/i18n/text";
+
 /**
  * The Pro skins: five whole-app palettes that come with Dev Mastery Pro, the same in every app.
  *
@@ -8,7 +10,7 @@
 
 export interface ProSkin {
     id: string;
-    name: { en: string; de: string };
+    name: Localized;
     /** Background, the app's signature and the success colour, for the picker's swatch. */
     swatch: readonly [string, string, string];
 }

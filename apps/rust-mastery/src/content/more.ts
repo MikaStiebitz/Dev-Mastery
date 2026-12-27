@@ -299,7 +299,7 @@ fn main() {
             {
                 type: "text",
                 text: L(
-                    "When one case is enough, use `if let` (one pattern, optional `else`) or `while let` (loop as long as it matches). `let … else` binds on success and **must leave** (return, break, panic) when the pattern does not match: handy for early returns. `matches!(value, pattern)` gives a plain `bool`.",
+                    "When one case is enough, use `if let` (one pattern, optional `else`) or `while let` (loop as long as it matches). `let … else` binds on success; when the pattern does not match, its `else` block **must leave** the surrounding code (return, break, panic): handy for early returns. `matches!(value, pattern)` gives a plain `bool`.",
                     "Reicht ein Fall, nimm `if let` (ein Muster, optional `else`) oder `while let` (Schleife, solange es passt). `let … else` bindet bei Erfolg; passt das Muster nicht, **muss der `else`-Block abbrechen** (return, break, panic): praktisch für frühe Rückgaben. `matches!(wert, muster)` liefert einen einfachen `bool`.",
                 ),
             },
@@ -434,8 +434,8 @@ help: you might want to use §let...else§ to handle the variant that isn't matc
                     {
                         code: `    let Ok(n) = s.parse::<i32>() else { println!("bad") };`,
                         why: L(
-                            "The `else` block must leave the function (`return`, `break`, `panic!`). A bare `println!` would fall through with no `n`.",
-                            "Der `else`-Block muss die Funktion verlassen (`return`, `break`, `panic!`). Ein einfaches `println!` liefe ohne `n` weiter.",
+                            "The `else` block must leave the surrounding code (`return`, `panic!` or, in a loop, `break`). A bare `println!` would fall through with no `n`.",
+                            "Der `else`-Block muss den umgebenden Code verlassen (`return`, `panic!` oder in einer Schleife `break`). Ein einfaches `println!` liefe ohne `n` weiter.",
                         ),
                     },
                     { code: `    let Ok(n) = s.parse::<i32>() else { return 0 };`, ok: true },
@@ -565,7 +565,7 @@ export const PRO_THIRD: readonly Level[] = [
                 type: "text",
                 text: L(
                     "The `Iterator` trait needs two things from you: an **associated type** `Item` (what the iterator yields) and a method `next(&mut self) -> Option<Self::Item>` that returns the next item, or `None` when it is done. Everything else (`map`, `filter`, `take`, `sum`, `collect`, …) is a **provided method** built on `next`, so a type that implements `next` gets all of them. The iterator keeps its state in itself, which is why `next` takes `&mut self`.",
-                    "Das Trait `Iterator` verlangt von dir zwei Dinge: einen **zugehörigen Typ** `Item` (was der Iterator liefert) und eine Methode `next(&mut self) -> Option<Self::Item>`, die das nächste Element liefert oder `None`, wenn Schluss ist. Alles andere (`map`, `filter`, `take`, `sum`, `collect`, …) sind **mitgelieferte Methoden** auf Basis von `next`; ein Typ mit `next` bekommt sie alle. Der Iterator hält seinen Zustand in sich selbst, deshalb nimmt `next` `&mut self`.",
+                    "Der Trait `Iterator` verlangt von dir zwei Dinge: einen **zugehörigen Typ** `Item` (was der Iterator liefert) und eine Methode `next(&mut self) -> Option<Self::Item>`, die das nächste Element liefert oder `None`, wenn Schluss ist. Alles andere (`map`, `filter`, `take`, `sum`, `collect`, …) sind **mitgelieferte Methoden** auf Basis von `next`; ein Typ mit `next` bekommt sie alle. Der Iterator hält seinen Zustand in sich selbst, deshalb nimmt `next` `&mut self`.",
                 ),
             },
             {
@@ -736,7 +736,7 @@ error[E0046]: not all trait items implemented, missing: §Item§
                         code: `impl Iterator<Item = u32> for Evens {`,
                         why: L(
                             "In an `impl` header the trait takes no `Item = …`. The associated type is defined inside the block with `type Item = …;`.",
-                            "Im Kopf eines `impl` bekommt das Trait kein `Item = …`. Der zugehörige Typ wird im Block mit `type Item = …;` definiert.",
+                            "Im Kopf eines `impl` bekommt der Trait kein `Item = …`. Der zugehörige Typ wird im Block mit `type Item = …;` definiert.",
                         ),
                     },
                     {
@@ -848,11 +848,11 @@ impl Iterator for Squares {
                     {
                         label: L(
                             "Every struct in Rust has them automatically",
-                            "Jede Struct in Rust hat sie automatisch",
+                            "Jedes Struct in Rust hat sie automatisch",
                         ),
                         why: L(
                             "Only types that implement `Iterator` have them; a plain struct does not.",
-                            "Nur Typen mit `Iterator`-Implementierung haben sie; eine einfache Struct nicht.",
+                            "Nur Typen mit `Iterator`-Implementierung haben sie; ein einfaches Struct nicht.",
                         ),
                     },
                     {

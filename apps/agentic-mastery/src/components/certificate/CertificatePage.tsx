@@ -98,6 +98,8 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                     value={name}
                                     maxLength={60}
                                     autoComplete="name"
+                                    // Empty, it follows the page, so the placeholder does too
+                                    dir={name ? "auto" : undefined}
                                     placeholder={t("certificate.namePlaceholder")}
                                     onChange={event => change(event.target.value)}
                                     className="bg-gm-void border-gm-line text-gm-ink placeholder:text-gm-ink-dim focus-visible:outline-gm-cyan min-h-11 rounded-xl border-2 px-4 text-base focus-visible:outline-3 focus-visible:outline-offset-2"
@@ -109,7 +111,9 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                 className="print-area mt-6 rounded-[1.25rem] border-4 border-[#FF87D0] bg-[#001C1E] p-3 text-[#EEF7F8]"
                                 aria-label={t("certificate.heading")}>
                                 <div className="rounded-[0.9rem] border-2 border-[#007578] px-5 py-10 text-center sm:px-12 sm:py-14">
-                                    <p className="text-sm font-bold tracking-[0.2em] text-[#FF87D0] uppercase">
+                                    <p
+                                        lang="en"
+                                        className="text-sm font-bold tracking-[0.2em] text-[#FF87D0] uppercase">
                                         Agentic Mastery
                                     </p>
                                     <h2 className="font-display mt-3 text-[clamp(1.4rem,4.5vw,2.6rem)] leading-tight [text-wrap:balance] [overflow-wrap:break-word] hyphens-auto">
@@ -117,7 +121,7 @@ export function CertificatePage({ courseId }: { courseId: string }) {
                                     </h2>
                                     <p className="mt-8 text-sm text-[#BBD7D9]">{t("certificate.awardedTo")}</p>
                                     <p className="font-display mt-2 min-h-[1.2em] text-[clamp(1.5rem,4vw,2.4rem)] break-words text-[#75F97F]">
-                                        {trimmed || "—"}
+                                        <bdi>{trimmed || "—"}</bdi>
                                     </p>
                                     <p className="mt-6 text-sm text-[#BBD7D9]">{t("certificate.completed")}</p>
                                     <p className="font-display mt-1 text-xl">

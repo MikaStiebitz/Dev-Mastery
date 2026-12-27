@@ -1,5 +1,7 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
+import { latinDigits } from "@mastery/i18n/numbers";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@mastery/ui/dialog";
 import { ArrowRight, Check, Gauge, Timer, X } from "lucide-react";
 import {
@@ -27,9 +29,10 @@ import {
     type QuizQuestion,
     type QuizResult,
 } from "../quiz";
-import { localize } from "../registry";
+import { localize, type Localized } from "../registry";
 import type { ProgressStore } from "../store";
 import { createAppTranslator, type AppStringKey, type AppTranslate } from "../strings";
+import { InlineText } from "./InlineText";
 
 type LinkLike = ComponentType<{ href: string; className?: string; onClick?: () => void; children: ReactNode }>;
 
@@ -133,7 +136,8 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         // A held key repeats, and Ctrl+1 or Alt+1 belong to the browser.
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-        const position = Number(event.key) - 1;
+        // A Persian or Hindi keyboard types its own digits.
+        const position = Number(latinDigits(event.key)) - 1;
         if (!Number.isInteger(position) || position < 0 || position >= order.length) return;
         if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) return;
         event.preventDefault();
@@ -166,15 +170,15 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
                 />
             </div>
 
-            <fieldset className="mt-4" key={question.id}>
+            <fieldset className="mt-4 min-w-0" key={question.id}>
                 <legend className="sr-only">{t("quiz.progress", { index: index + 1, count: items.length })}</legend>
                 <p ref={promptRef} tabIndex={-1} className="text-gm-ink font-semibold outline-none">
-                    {localize(question.prompt, language)}
+                    <InlineText text={question.prompt} language={language} />
                 </p>
                 {question.code && (
                     <pre
                         dir="ltr"
-                        className="bg-gm-void border-gm-line text-gm-ink mt-2 overflow-x-auto rounded-[0.75rem] border px-3 py-2 font-mono text-sm whitespace-pre-wrap">
+                        className="bg-gm-void border-gm-line text-gm-ink mt-2 overflow-x-auto rounded-[0.75rem] border px-3 py-2 font-mono text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">
                         <code>{question.code}</code>
                     </pre>
                 )}
@@ -191,7 +195,7 @@ export function QuizRunner({ bank, language, t, onDone, onCancel, random, second
                                 {LETTERS[position]}
                             </span>
                             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                                {localize(question.options[optionIndex]!, language)}
+                                <InlineText text={question.options[optionIndex]!} language={language} />
                             </span>
                         </button>
                     ))}
@@ -236,7 +240,7 @@ function TopicList({
     tone,
     language,
 }: {
-    items: readonly { en: string; de: string }[];
+    items: readonly Localized[];
     tone: "known" | "missed";
     language: string;
 }) {
@@ -253,7 +257,7 @@ function TopicList({
                     ) : (
                         <ArrowRight className="h-3 w-3 rtl:rotate-180" aria-hidden="true" />
                     )}
-                    {localize(topic, language)}
+                    <InlineText text={topic} language={language} />
                 </li>
             ))}
         </ul>
@@ -327,25 +331,30 @@ export function QuizSummary({ result, language, t, timedOut = false, action }: Q
                                 ) : (
                                     <X className="text-gm-coral mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                                 )}
-                                <span>{localize(question.prompt, language)}</span>
+                                <span className="min-w-0 [overflow-wrap:anywhere]">
+                                    <InlineText text={question.prompt} language={language} />
+                                </span>
                             </p>
                             {question.code && (
                                 <code
                                     dir="ltr"
-                                    className="text-gm-ink-soft mt-1 block font-mono text-xs whitespace-pre-wrap">
+                                    className="text-gm-ink-soft mt-1 block font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
                                     {question.code}
                                 </code>
                             )}
                             {!correct && (
                                 <p className="text-gm-ink-dim mt-1">
                                     {t("quiz.yourAnswer")}:{" "}
-                                    {picked === null
-                                        ? t("quiz.noAnswer")
-                                        : localize(question.options[picked]!, language)}
+                                    {picked === null ? (
+                                        t("quiz.noAnswer")
+                                    ) : (
+                                        <InlineText text={question.options[picked]!} language={language} />
+                                    )}
                                 </p>
                             )}
                             <p className="text-gm-ink-soft mt-0.5">
-                                {t("quiz.rightAnswer")}: {localize(question.options[question.answer]!, language)}
+                                {t("quiz.rightAnswer")}:{" "}
+                                <InlineText text={question.options[question.answer]!} language={language} />
                             </p>
                         </li>
                     ))}
@@ -368,7 +377,7 @@ export function QuizStartButton({ count, t, onClick }: { count: number; t: AppTr
                 <span className="text-gm-ink-soft block text-sm">{t("quiz.startHint", { count })}</span>
             </span>
             <ArrowRight
-                className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
                 aria-hidden="true"
             />
         </button>
@@ -445,12 +454,13 @@ export function QuizFlow({
                             {t("quiz.startCourse", { course: localize(start.title, language) })}
                         </span>
                         <span className="text-gm-ink-soft block text-sm">
-                            {t(`tier.${start.tier}`)} ·{" "}
+                            {t(`tier.${start.tier}`)}
+                            {separator(language)}
                             {t("placement.levels", { count: app.courseLevels(start).length })}
                         </span>
                     </span>
                     <ArrowRight
-                        className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+                        className="text-gm-cyan h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
                         aria-hidden="true"
                     />
                 </Link>

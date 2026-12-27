@@ -57,7 +57,8 @@ export interface CheatEntry {
     summary: Localized;
     /**
      * The general form. `{hole}` marks a part to fill in; the hole's word comes from
-     * `cheat.hole.<hole>` in the translations. Several forms go on lines of their own.
+     * `cheat.hole.<hole>` in the translations. `{note.x}` is a word inside a comment, `cheat.note.x`.
+     * Several forms go on lines of their own.
      */
     syntax: string;
     /** Two to four plain sentences: what it does and when to use it. Backticks for code. */

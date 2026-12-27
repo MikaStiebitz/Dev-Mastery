@@ -4,6 +4,7 @@ import {
     fracTex,
     gen,
     L,
+    m,
     num,
     paren,
     poly,
@@ -11,6 +12,7 @@ import {
     polyDiff,
     polyMul,
     round,
+    same,
     signed,
 } from "./build";
 import type { Level } from "./types";
@@ -60,8 +62,12 @@ function exactOrRounded(answer: string) {
     const rounds = 1000 % q !== 0;
     return {
         field: { answer, ...(rounds && { tol: 0.00051 }) },
-        en: rounds ? " Give a fraction or round to three decimals." : "",
-        de: rounds ? " Gib einen Bruch an oder runde auf drei Nachkommastellen." : "",
+        note: rounds
+            ? L(
+                  " Give a fraction or round to three decimals.",
+                  " Gib einen Bruch an oder runde auf drei Nachkommastellen.",
+              )
+            : same(""),
     };
 }
 
@@ -147,13 +153,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `An arithmetic sequence starts $${a1}, ${a1 + d}, ${a1 + 2 * d}, \\ldots$ What is $a_{${n}}$?`,
-                        `Eine arithmetische Folge beginnt mit $${a1}, ${a1 + d}, ${a1 + 2 * d}, \\ldots$ Wie lautet $a_{${n}}$?`,
+                        m`An arithmetic sequence starts $${a1}, ${a1 + d}, ${a1 + 2 * d}, \\ldots$ What is $a_{${n}}$?`,
+                        m`Eine arithmetische Folge beginnt mit $${a1}, ${a1 + d}, ${a1 + 2 * d}, \\ldots$ Wie lautet $a_{${n}}$?`,
                     ),
                     fields: [{ label: `$a_{${n}} =$`, answer: a1 + (n - 1) * d, form: "integer" }],
                     explain: L(
-                        `$d = ${d}$, $a_{${n}} = ${a1} + ${n - 1} \\cdot ${paren(d)} = ${a1 + (n - 1) * d}$`,
-                        `$d = ${d}$, $a_{${n}} = ${a1} + ${n - 1} \\cdot ${paren(d)} = ${a1 + (n - 1) * d}$`,
+                        m`$d = ${d}$, $a_{${n}} = ${a1} + ${n - 1} \\cdot ${paren(d)} = ${a1 + (n - 1) * d}$`,
+                        m`$d = ${d}$, $a_{${n}} = ${a1} + ${n - 1} \\cdot ${paren(d)} = ${a1 + (n - 1) * d}$`,
                     ),
                 };
             }),
@@ -165,13 +171,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A geometric sequence starts $${num(a1)}, ${num(a1 * q)}, ${num(a1 * q * q)}, \\ldots$ What is $a_{${n}}$?`,
-                        `Eine geometrische Folge beginnt mit $${num(a1)}, ${num(a1 * q)}, ${num(a1 * q * q)}, \\ldots$ Wie lautet $a_{${n}}$?`,
+                        m`A geometric sequence starts $${num(a1)}, ${num(a1 * q)}, ${num(a1 * q * q)}, \\ldots$ What is $a_{${n}}$?`,
+                        m`Eine geometrische Folge beginnt mit $${num(a1)}, ${num(a1 * q)}, ${num(a1 * q * q)}, \\ldots$ Wie lautet $a_{${n}}$?`,
                     ),
                     fields: [{ label: `$a_{${n}} =$`, answer: a1 * q ** (n - 1) }],
                     explain: L(
-                        `Each term is the one before times $q = ${num(q)}$. From $a_1$ to $a_{${n}}$ that happens ${n - 1} times: $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
-                        `Jedes Glied ist das vorige mal $q = ${num(q)}$. Von $a_1$ bis $a_{${n}}$ passiert das ${n - 1}-mal: $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
+                        m`Each term is the one before times $q = ${num(q)}$. From $a_1$ to $a_{${n}}$ that happens ${n - 1} times: $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
+                        m`Jedes Glied ist das vorige mal $q = ${num(q)}$. Von $a_1$ bis $a_{${n}}$ passiert das ${n - 1}-mal: $a_{${n}} = ${num(a1)} \\cdot ${paren(q)}^{${n - 1}} = ${num(a1 * q ** (n - 1))}$`,
                     ),
                 };
             }),
@@ -184,13 +190,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.${value.en}`,
-                        `Berechne $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.${value.de}`,
+                        m`Calculate $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.${value.note}`,
+                        m`Berechne $\\lim_{n \\to \\infty} \\frac{${poly([a, c, 1], "n")}}{${poly([b, 0, d], "n")}}$.${value.note}`,
                     ),
                     fields: [value.field],
                     explain: L(
-                        `Same degree: the ratio of the leading coefficients, $${fracTex(a, b)}$.`,
-                        `Gleicher Grad: das Verhältnis der Leitkoeffizienten, $${fracTex(a, b)}$.`,
+                        m`Same degree: the ratio of the leading coefficients, $${fracTex(a, b)}$.`,
+                        m`Gleicher Grad: das Verhältnis der Leitkoeffizienten, $${fracTex(a, b)}$.`,
                     ),
                 };
             }),
@@ -256,7 +262,7 @@ export const CALCULUS: readonly Level[] = [
                 const c = rng.pick(cases);
                 return {
                     kind: "choice",
-                    prompt: L(`Does $a_n = ${c.tex}$ converge?`, `Konvergiert $a_n = ${c.tex}$?`),
+                    prompt: L(m`Does $a_n = ${c.tex}$ converge?`, m`Konvergiert $a_n = ${c.tex}$?`),
                     options: [
                         c.ok ? { label: L("yes", "ja"), correct: true as const } : { label: L("yes", "ja") },
                         c.ok ? { label: L("no", "nein") } : { label: L("no", "nein"), correct: true as const },
@@ -271,13 +277,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.${value.en}`,
-                        `Berechne $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.${value.de}`,
+                        m`Calculate $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.${value.note}`,
+                        m`Berechne $\\sum_{k=0}^{\\infty} ${a} \\cdot ${paren(q)}^k$.${value.note}`,
                     ),
                     fields: [value.field],
                     explain: L(
-                        `$|q| < 1$, so the series has the sum $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
-                        `$|q| < 1$, also hat die Reihe die Summe $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
+                        m`$|q| < 1$, so the series has the sum $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
+                        m`$|q| < 1$, also hat die Reihe die Summe $\\frac{a}{1 - q} = \\frac{${a}}{1 - ${paren(q)}} = \\frac{${a}}{${num(round(1 - q, 2))}} = ${fractionTex(a / (1 - q))}$`,
                     ),
                 };
             }),
@@ -294,7 +300,7 @@ export const CALCULUS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "$\\lim_{x \\to a} f(x) = L$ means: $f(x)$ gets close to $L$ when $x$ gets close to $a$, no matter whether $f(a)$ exists. $f$ is **continuous** at $a$ when $\\lim_{x \\to a} f(x) = f(a)$: you can draw the graph without lifting the pen.",
+                    "$\\lim_{x \\to a} f(x) = L$ means: $f(x)$ gets as close to $L$ as you like when $x$ gets close enough to $a$, no matter whether $f(a)$ exists. $f$ is **continuous** at $a$ when $\\lim_{x \\to a} f(x) = f(a)$: you can draw the graph without lifting the pen.",
                     "$\\lim_{x \\to a} f(x) = L$ heißt: $f(x)$ kommt $L$ beliebig nahe, wenn $x$ gegen $a$ geht, egal ob $f(a)$ existiert. $f$ ist **stetig** bei $a$, wenn $\\lim_{x \\to a} f(x) = f(a)$: Man kann den Graphen ohne Absetzen zeichnen.",
                 ),
             },
@@ -322,14 +328,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\lim_{x \\to ${a}} \\frac{${poly(polyMul([1, -a], [1, b]))}}{${poly([1, -a])}}$.`,
-                        `Berechne $\\lim_{x \\to ${a}} \\frac{${poly(polyMul([1, -a], [1, b]))}}{${poly([1, -a])}}$.`,
+                        m`Calculate $\\lim_{x \\to ${a}} \\frac{${poly(polyMul([1, -a], [1, b]))}}{${poly([1, -a])}}$.`,
+                        m`Berechne $\\lim_{x \\to ${a}} \\frac{${poly(polyMul([1, -a], [1, b]))}}{${poly([1, -a])}}$.`,
                     ),
                     fields: [{ answer: a + b, form: "integer" }],
                     hint: L("Factor the numerator.", "Faktorisiere den Zähler."),
                     explain: L(
-                        `Putting in $${a}$ gives $\\frac{0}{0}$, so factor and cancel: $\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])}$ for $x \\ne ${a}$. For $x \\to ${a}$ that goes to $${a} ${signed(b)} = ${a + b}$.`,
-                        `Einsetzen von $${a}$ ergibt $\\frac{0}{0}$, also faktorisieren und kürzen: $\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])}$ für $x \\ne ${a}$. Für $x \\to ${a}$ geht das gegen $${a} ${signed(b)} = ${a + b}$.`,
+                        m`Putting in $${a}$ gives $\\frac{0}{0}$, so factor and cancel: $\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])}$ for $x \\ne ${a}$. For $x \\to ${a}$ that goes to $${a} ${signed(b)} = ${a + b}$.`,
+                        m`Einsetzen von $${a}$ ergibt $\\frac{0}{0}$, also faktorisieren und kürzen: $\\frac{(${poly([1, -a])})(${poly([1, b])})}{${poly([1, -a])}} = ${poly([1, b])}$ für $x \\ne ${a}$. Für $x \\to ${a}$ geht das gegen $${a} ${signed(b)} = ${a + b}$.`,
                     ),
                 };
             }),
@@ -348,8 +354,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `What is $\\lim_{x \\to \\infty} \\frac{${lead(a)}${power(top)} + 1}{${lead(b)}${power(bottom)} - 2}$?`,
-                        `Was ist $\\lim_{x \\to \\infty} \\frac{${lead(a)}${power(top)} + 1}{${lead(b)}${power(bottom)} - 2}$?`,
+                        m`What is $\\lim_{x \\to \\infty} \\frac{${lead(a)}${power(top)} + 1}{${lead(b)}${power(bottom)} - 2}$?`,
+                        m`Was ist $\\lim_{x \\to \\infty} \\frac{${lead(a)}${power(top)} + 1}{${lead(b)}${power(bottom)} - 2}$?`,
                     ),
                     options: options.map(o =>
                         o.k === (result ?? "inf") ? { label: o.label, correct: true as const } : { label: o.label },
@@ -358,12 +364,12 @@ export const CALCULUS: readonly Level[] = [
                         top < bottom
                             ? "The denominator has the higher power of $x$ and grows faster, so the fraction goes to $0$."
                             : top === bottom
-                              ? `Top and bottom have the same highest power, so only the numbers in front of it count: $${fracTex(a, b)}$.`
+                              ? m`Top and bottom have the same highest power, so only the numbers in front of it count: $${fracTex(a, b)}$.`
                               : "The numerator has the higher power of $x$ and grows faster: the fraction passes every bound, there is no finite limit.",
                         top < bottom
                             ? "Der Nenner hat die höhere Potenz von $x$ und wächst schneller, also geht der Bruch gegen $0$."
                             : top === bottom
-                              ? `Zähler und Nenner haben dieselbe höchste Potenz, also zählen nur die Zahlen davor: $${fracTex(a, b)}$.`
+                              ? m`Zähler und Nenner haben dieselbe höchste Potenz, also zählen nur die Zahlen davor: $${fracTex(a, b)}$.`
                               : "Der Zähler hat die höhere Potenz von $x$ und wächst schneller: Der Bruch übersteigt jede Grenze, es gibt keinen endlichen Grenzwert.",
                     ),
                 };
@@ -374,15 +380,15 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `Where does $f(x) = \\frac{${c}}{${poly([1, -p])}}$ have its pole? Place a point on the x-axis there.`,
-                        `Wo hat $f(x) = \\frac{${c}}{${poly([1, -p])}}$ ihre Polstelle? Setze dort einen Punkt auf die x-Achse.`,
+                        m`Where does $f(x) = \\frac{${c}}{${poly([1, -p])}}$ have its pole? Place a point on the x-axis there.`,
+                        m`Wo hat $f(x) = \\frac{${c}}{${poly([1, -p])}}$ ihre Polstelle? Setze dort einen Punkt auf die x-Achse.`,
                     ),
                     view: [-6, 6, -6, 6],
                     items: [{ kind: "fn", expr: `${c}/(x - ${p})`, tone: "cyan" }],
                     answer: [[p, 0]],
                     explain: L(
-                        `The denominator is 0 at $x = ${p}$, the numerator is not.`,
-                        `Der Nenner ist bei $x = ${p}$ null, der Zähler nicht.`,
+                        m`The denominator is 0 at $x = ${p}$, the numerator is not.`,
+                        m`Der Nenner ist bei $x = ${p}$ null, der Zähler nicht.`,
                     ),
                 };
             }),
@@ -392,13 +398,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$f(x) = x^2$ for $x \\le ${a}$ and $f(x) = x + c$ for $x > ${a}$. Which $c$ makes $f$ continuous?`,
-                        `$f(x) = x^2$ für $x \\le ${a}$ und $f(x) = x + c$ für $x > ${a}$. Welches $c$ macht $f$ stetig?`,
+                        m`$f(x) = x^2$ for $x \\le ${a}$ and $f(x) = x + c$ for $x > ${a}$. Which $c$ makes $f$ continuous?`,
+                        m`$f(x) = x^2$ für $x \\le ${a}$ und $f(x) = x + c$ für $x > ${a}$. Welches $c$ macht $f$ stetig?`,
                     ),
                     fields: [{ label: "$c =$", answer: right - a, form: "integer" }],
                     explain: L(
-                        `Both pieces must meet at $x = ${a}$: $${paren(a)}^2 = ${a} + c$, so $c = ${right - a}$.`,
-                        `Beide Teile müssen sich bei $x = ${a}$ treffen: $${paren(a)}^2 = ${a} + c$, also $c = ${right - a}$.`,
+                        m`Both pieces must meet at $x = ${a}$: $${paren(a)}^2 = ${a} + c$, so $c = ${right - a}$.`,
+                        m`Beide Teile müssen sich bei $x = ${a}$ treffen: $${paren(a)}^2 = ${a} + c$, also $c = ${right - a}$.`,
                     ),
                 };
             }),
@@ -444,40 +450,46 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$f(x) = ${poly(coefficients)}$. Calculate the average rate of change between $x = ${x0}$ and $x = ${x1}$.`,
-                        `$f(x) = ${poly(coefficients)}$. Berechne die mittlere Änderungsrate zwischen $x = ${x0}$ und $x = ${x1}$.`,
+                        m`$f(x) = ${poly(coefficients)}$. Calculate the average rate of change between $x = ${x0}$ and $x = ${x1}$.`,
+                        m`$f(x) = ${poly(coefficients)}$. Berechne die mittlere Änderungsrate zwischen $x = ${x0}$ und $x = ${x1}$.`,
                     ),
                     fields: [{ answer: fracInput(f(x1) - f(x0), x1 - x0) }],
                     explain: L(
-                        `$\\frac{f(${x1}) - f(${x0})}{${x1} - ${paren(x0)}} = \\frac{${f(x1)} - ${paren(f(x0))}}{${x1 - x0}} = ${fracTex(f(x1) - f(x0), x1 - x0)}$`,
-                        `$\\frac{f(${x1}) - f(${x0})}{${x1} - ${paren(x0)}} = \\frac{${f(x1)} - ${paren(f(x0))}}{${x1 - x0}} = ${fracTex(f(x1) - f(x0), x1 - x0)}$`,
+                        m`$\\frac{f(${x1}) - f(${x0})}{${x1} - ${paren(x0)}} = \\frac{${f(x1)} - ${paren(f(x0))}}{${x1 - x0}} = ${fracTex(f(x1) - f(x0), x1 - x0)}$`,
+                        m`$\\frac{f(${x1}) - f(${x0})}{${x1} - ${paren(x0)}} = \\frac{${f(x1)} - ${paren(f(x0))}}{${x1 - x0}} = ${fracTex(f(x1) - f(x0), x1 - x0)}$`,
                     ),
                 };
             }),
             gen("read-tangent", rng => {
-                const m = rng.nonzero(-3, 3);
+                const slope = rng.nonzero(-3, 3);
                 const x0 = rng.int(-2, 2);
                 const y0 = rng.int(-2, 2);
-                const curve = `${y0} + ${m}*(x - ${x0}) + 0.5*(x - ${x0})^2`;
+                const curve = `${y0} + ${slope}*(x - ${x0}) + 0.5*(x - ${x0})^2`;
                 return {
                     kind: "number",
                     prompt: L(
-                        `The dashed line is the tangent to $f$ at $x_0 = ${x0}$. Read $f'(${x0})$ off it.`,
-                        `Die gestrichelte Gerade ist die Tangente an $f$ bei $x_0 = ${x0}$. Lies $f'(${x0})$ daran ab.`,
+                        m`The dashed line is the tangent to $f$ at $x_0 = ${x0}$. Read $f'(${x0})$ off it.`,
+                        m`Die gestrichelte Gerade ist die Tangente an $f$ bei $x_0 = ${x0}$. Lies $f'(${x0})$ daran ab.`,
                     ),
                     figure: {
                         view: [-5, 5, -5, 6],
                         items: [
                             { kind: "fn", expr: curve, tone: "cyan", label: "f" },
-                            { kind: "fn", expr: `${y0} + ${m}*(x - ${x0})`, tone: "coral", dashed: true },
+                            { kind: "fn", expr: `${y0} + ${slope}*(x - ${x0})`, tone: "coral", dashed: true },
                             { kind: "point", at: [x0, y0], tone: "coral" },
                         ],
                     },
-                    fields: [{ label: `$f'(${x0}) =$`, answer: m, form: "integer" }],
-                    explain: L(
-                        `The tangent ${m > 0 ? "rises" : "falls"} by $${Math.abs(m)}$ per step to the right, and its slope is the derivative: $f'(${x0}) = ${m}$.`,
-                        `Die Tangente ${m > 0 ? "steigt" : "fällt"} pro Schritt nach rechts um $${Math.abs(m)}$, und ihre Steigung ist die Ableitung: $f'(${x0}) = ${m}$.`,
-                    ),
+                    fields: [{ label: `$f'(${x0}) =$`, answer: slope, form: "integer" }],
+                    explain:
+                        slope > 0
+                            ? L(
+                                  m`The tangent rises by $${slope}$ per step to the right, and its slope is the derivative: $f'(${x0}) = ${slope}$.`,
+                                  m`Die Tangente steigt pro Schritt nach rechts um $${slope}$, und ihre Steigung ist die Ableitung: $f'(${x0}) = ${slope}$.`,
+                              )
+                            : L(
+                                  m`The tangent falls by $${-slope}$ per step to the right, and its slope is the derivative: $f'(${x0}) = ${slope}$.`,
+                                  m`Die Tangente fällt pro Schritt nach rechts um $${-slope}$, und ihre Steigung ist die Ableitung: $f'(${x0}) = ${slope}$.`,
+                              ),
                 };
             }),
             gen("limit", rng => {
@@ -486,17 +498,17 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Use the difference quotient: $f(x) = ${lead(a)}x^2$. Calculate $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
-                        `Mit dem Differenzenquotienten: $f(x) = ${lead(a)}x^2$. Berechne $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
+                        m`Use the difference quotient: $f(x) = ${lead(a)}x^2$. Calculate $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
+                        m`Mit dem Differenzenquotienten: $f(x) = ${lead(a)}x^2$. Berechne $f'(${x0}) = \\lim_{h \\to 0} \\frac{f(${x0} + h) - f(${x0})}{h}$.`,
                     ),
                     fields: [{ answer: 2 * a * x0, form: "integer" }],
                     explain: L(
                         x0 === 0
-                            ? `$\\frac{${lead(a)}h^2 - 0}{h} = ${lead(a)}h$, and that goes to $0$ for $h \\to 0$.`
-                            : `$\\frac{${lead(a)}(${x0} + h)^2 ${signed(-a * x0 * x0)}}{h} = \\frac{${2 * a * x0}h ${more(a)}h^2}{h} = ${2 * a * x0} ${more(a)}h$, and that goes to $${2 * a * x0}$ for $h \\to 0$.`,
+                            ? m`$\\frac{${lead(a)}h^2 - 0}{h} = ${lead(a)}h$, and that goes to $0$ for $h \\to 0$.`
+                            : m`$\\frac{${lead(a)}(${x0} + h)^2 ${signed(-a * x0 * x0)}}{h} = \\frac{${2 * a * x0}h ${more(a)}h^2}{h} = ${2 * a * x0} ${more(a)}h$, and that goes to $${2 * a * x0}$ for $h \\to 0$.`,
                         x0 === 0
-                            ? `$\\frac{${lead(a)}h^2 - 0}{h} = ${lead(a)}h$, und das geht für $h \\to 0$ gegen $0$.`
-                            : `$\\frac{${lead(a)}(${x0} + h)^2 ${signed(-a * x0 * x0)}}{h} = \\frac{${2 * a * x0}h ${more(a)}h^2}{h} = ${2 * a * x0} ${more(a)}h$, und das geht für $h \\to 0$ gegen $${2 * a * x0}$.`,
+                            ? m`$\\frac{${lead(a)}h^2 - 0}{h} = ${lead(a)}h$, und das geht für $h \\to 0$ gegen $0$.`
+                            : m`$\\frac{${lead(a)}(${x0} + h)^2 ${signed(-a * x0 * x0)}}{h} = \\frac{${2 * a * x0}h ${more(a)}h^2}{h} = ${2 * a * x0} ${more(a)}h$, und das geht für $h \\to 0$ gegen $${2 * a * x0}$.`,
                     ),
                 };
             }),
@@ -506,27 +518,27 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `$s(t)$ is the distance in metres after $t$ seconds, and $s'(${t}) = ${v}$. What does that mean?`,
-                        `$s(t)$ ist die Strecke in Metern nach $t$ Sekunden, und $s'(${t}) = ${v}$. Was bedeutet das?`,
+                        m`$s(t)$ is the distance in metres after $t$ seconds, and $s'(${t}) = ${v}$. What does that mean?`,
+                        m`$s(t)$ ist die Strecke in Metern nach $t$ Sekunden, und $s'(${t}) = ${v}$. Was bedeutet das?`,
                     ),
                     options: choices(
                         rng,
                         L(
-                            `At second ${t} the speed is ${v} m/s.`,
-                            `In Sekunde ${t} beträgt die Geschwindigkeit ${v} m/s.`,
+                            m`At second ${t} the speed is ${v} m/s.`,
+                            m`In Sekunde ${t} beträgt die Geschwindigkeit ${v} m/s.`,
                         ),
                         [
                             L(
-                                `After ${t} seconds, ${v} m were covered.`,
-                                `Nach ${t} Sekunden wurden ${v} m zurückgelegt.`,
+                                m`After ${t} seconds, ${v} m were covered.`,
+                                m`Nach ${t} Sekunden wurden ${v} m zurückgelegt.`,
                             ),
                             L(
-                                `The average speed up to second ${t} is ${v} m/s.`,
-                                `Die Durchschnittsgeschwindigkeit bis Sekunde ${t} beträgt ${v} m/s.`,
+                                m`The average speed up to second ${t} is ${v} m/s.`,
+                                m`Die Durchschnittsgeschwindigkeit bis Sekunde ${t} beträgt ${v} m/s.`,
                             ),
                             L(
-                                `After ${v} seconds, ${t} m were covered.`,
-                                `Nach ${v} Sekunden wurden ${t} m zurückgelegt.`,
+                                m`After ${v} seconds, ${t} m were covered.`,
+                                m`Nach ${v} Sekunden wurden ${t} m zurückgelegt.`,
                             ),
                         ],
                     ),
@@ -574,10 +586,10 @@ export const CALCULUS: readonly Level[] = [
                 const f = randomPoly(rng, rng.int(2, 4), 6);
                 return {
                     kind: "expr",
-                    prompt: L(`Differentiate $f(x) = ${poly(f)}$.`, `Leite ab: $f(x) = ${poly(f)}$.`),
+                    prompt: L(m`Differentiate $f(x) = ${poly(f)}$.`, m`Leite ab: $f(x) = ${poly(f)}$.`),
                     answer: poly(polyDiff(f), "x", true),
                     label: "f'(x) =",
-                    explain: L(`$f'(x) = ${poly(polyDiff(f))}$`, `$f'(x) = ${poly(polyDiff(f))}$`),
+                    explain: L(m`$f'(x) = ${poly(polyDiff(f))}$`, m`$f'(x) = ${poly(polyDiff(f))}$`),
                 };
             }),
             gen("powers", rng => {
@@ -589,15 +601,15 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = ${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{x^{${n}}} ${more(b)}\\sqrt{x}$.`,
-                        `Leite ab: $f(x) = ${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{x^{${n}}} ${more(b)}\\sqrt{x}$.`,
+                        m`Differentiate $f(x) = ${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{x^{${n}}} ${more(b)}\\sqrt{x}$.`,
+                        m`Leite ab: $f(x) = ${a < 0 ? "-" : ""}\\frac{${Math.abs(a)}}{x^{${n}}} ${more(b)}\\sqrt{x}$.`,
                     ),
                     answer: `${-a * n}*x^(${-n - 1}) + ${b}/(2*sqrt(x))`,
                     domain: { x: [0.5, 4] },
                     label: "f'(x) =",
                     explain: L(
-                        `Write both as powers: $${lead(a)}x^{-${n}}$ gives $${-a * n}x^{${-n - 1}}$, and $${lead(b)}\\sqrt{x} = ${lead(b)}x^{1/2}$ gives $${rootPart}$.`,
-                        `Schreibe beides als Potenz: $${lead(a)}x^{-${n}}$ ergibt $${-a * n}x^{${-n - 1}}$, und $${lead(b)}\\sqrt{x} = ${lead(b)}x^{1/2}$ ergibt $${rootPart}$.`,
+                        m`Write both as powers: $${lead(a)}x^{-${n}}$ gives $${-a * n}x^{${-n - 1}}$, and $${lead(b)}\\sqrt{x} = ${lead(b)}x^{1/2}$ gives $${rootPart}$.`,
+                        m`Schreibe beides als Potenz: $${lead(a)}x^{-${n}}$ ergibt $${-a * n}x^{${-n - 1}}$, und $${lead(b)}\\sqrt{x} = ${lead(b)}x^{1/2}$ ergibt $${rootPart}$.`,
                     ),
                 };
             }),
@@ -606,15 +618,15 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x$.`,
-                        `Leite ab: $f(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x$.`,
+                        m`Differentiate $f(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x$.`,
+                        m`Leite ab: $f(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x$.`,
                     ),
                     answer: `${a}*cos(x) + ${b}*e^x + ${c}/x`,
                     domain: { x: [0.3, 4] },
                     label: "f'(x) =",
                     explain: L(
-                        `$\\sin x$ becomes $\\cos x$, $e^x$ stays $e^x$, and $\\ln x$ becomes $\\frac{1}{x}$: $f'(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$`,
-                        `Aus $\\sin x$ wird $\\cos x$, $e^x$ bleibt $e^x$, und aus $\\ln x$ wird $\\frac{1}{x}$: $f'(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$`,
+                        m`$\\sin x$ becomes $\\cos x$, $e^x$ stays $e^x$, and $\\ln x$ becomes $\\frac{1}{x}$: $f'(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$`,
+                        m`Aus $\\sin x$ wird $\\cos x$, $e^x$ bleibt $e^x$, und aus $\\ln x$ wird $\\frac{1}{x}$: $f'(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$`,
                     ),
                 };
             }),
@@ -625,13 +637,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$f(x) = ${poly(f)}$. Calculate $f'(${x0})$.`,
-                        `$f(x) = ${poly(f)}$. Berechne $f'(${x0})$.`,
+                        m`$f(x) = ${poly(f)}$. Calculate $f'(${x0})$.`,
+                        m`$f(x) = ${poly(f)}$. Berechne $f'(${x0})$.`,
                     ),
                     fields: [{ label: `$f'(${x0}) =$`, answer: slope, form: "integer" }],
                     explain: L(
-                        `$f'(x) = ${poly(polyDiff(f))}$, $f'(${x0}) = ${slope}$`,
-                        `$f'(x) = ${poly(polyDiff(f))}$, $f'(${x0}) = ${slope}$`,
+                        m`$f'(x) = ${poly(polyDiff(f))}$, $f'(${x0}) = ${slope}$`,
+                        m`$f'(x) = ${poly(polyDiff(f))}$, $f'(${x0}) = ${slope}$`,
                     ),
                 };
             }),
@@ -641,14 +653,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find the second derivative of $f(x) = ${poly(f)}$.`,
-                        `Bestimme die zweite Ableitung von $f(x) = ${poly(f)}$.`,
+                        m`Find the second derivative of $f(x) = ${poly(f)}$.`,
+                        m`Bestimme die zweite Ableitung von $f(x) = ${poly(f)}$.`,
                     ),
                     answer: poly(second, "x", true),
                     label: "f''(x) =",
                     explain: L(
-                        `$f'(x) = ${poly(polyDiff(f))}$, $f''(x) = ${poly(second)}$`,
-                        `$f'(x) = ${poly(polyDiff(f))}$, $f''(x) = ${poly(second)}$`,
+                        m`$f'(x) = ${poly(polyDiff(f))}$, $f''(x) = ${poly(second)}$`,
+                        m`$f'(x) = ${poly(polyDiff(f))}$, $f''(x) = ${poly(second)}$`,
                     ),
                 };
             }),
@@ -723,13 +735,13 @@ export const CALCULUS: readonly Level[] = [
                 };
                 return {
                     kind: "expr",
-                    prompt: L(`Differentiate $f(x) = ${answers[kind].f}$.`, `Leite ab: $f(x) = ${answers[kind].f}$.`),
+                    prompt: L(m`Differentiate $f(x) = ${answers[kind].f}$.`, m`Leite ab: $f(x) = ${answers[kind].f}$.`),
                     answer: answers[kind].d,
                     domain: { x: [0.3, 3] },
                     label: "f'(x) =",
                     explain: L(
-                        `Product rule $u'v + uv'$ with $u = ${uTex}$, $u' = ${duTex || "1"}$, $v = ${answers[kind].v}$, $v' = ${answers[kind].dv}$: $f'(x) = ${answers[kind].result}$`,
-                        `Produktregel $u'v + uv'$ mit $u = ${uTex}$, $u' = ${duTex || "1"}$, $v = ${answers[kind].v}$, $v' = ${answers[kind].dv}$: $f'(x) = ${answers[kind].result}$`,
+                        m`Product rule $u'v + uv'$ with $u = ${uTex}$, $u' = ${duTex || "1"}$, $v = ${answers[kind].v}$, $v' = ${answers[kind].dv}$: $f'(x) = ${answers[kind].result}$`,
+                        m`Produktregel $u'v + uv'$ mit $u = ${uTex}$, $u' = ${duTex || "1"}$, $v = ${answers[kind].v}$, $v' = ${answers[kind].dv}$: $f'(x) = ${answers[kind].result}$`,
                     ),
                 };
             }),
@@ -740,14 +752,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = (${poly([a, b])})^{${n}}$.`,
-                        `Leite ab: $f(x) = (${poly([a, b])})^{${n}}$.`,
+                        m`Differentiate $f(x) = (${poly([a, b])})^{${n}}$.`,
+                        m`Leite ab: $f(x) = (${poly([a, b])})^{${n}}$.`,
                     ),
                     answer: `${n * a}*(${poly([a, b], "x", true)})${n === 2 ? "" : `^${n - 1}`}`,
                     label: "f'(x) =",
                     explain: L(
-                        `Outer derivative times inner derivative: $${n}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`}$`,
-                        `Äußere Ableitung mal innere Ableitung: $${n}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`}$`,
+                        m`Outer derivative times inner derivative: $${n}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`}$`,
+                        m`Äußere Ableitung mal innere Ableitung: $${n}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`} \\cdot ${paren(a)} = ${n * a}(${poly([a, b])})${n === 2 ? "" : `^{${n - 1}}`}$`,
                     ),
                 };
             }),
@@ -759,37 +771,45 @@ export const CALCULUS: readonly Level[] = [
                     exp: {
                         f: `e^{${k}x^2}`,
                         d: `${2 * k}*x*e^(${k}*x^2)`,
-                        en: `The outer $e^u$ stays $e^u$; the inner $u = ${k}x^2$ has $u' = ${2 * k}x$. $f'(x) = ${2 * k}x \\cdot e^{${k}x^2}$`,
-                        de: `Das äußere $e^u$ bleibt $e^u$; das innere $u = ${k}x^2$ hat $u' = ${2 * k}x$. $f'(x) = ${2 * k}x \\cdot e^{${k}x^2}$`,
+                        steps: L(
+                            m`The outer $e^u$ stays $e^u$; the inner $u = ${k}x^2$ has $u' = ${2 * k}x$. $f'(x) = ${2 * k}x \\cdot e^{${k}x^2}$`,
+                            m`Das äußere $e^u$ bleibt $e^u$; das innere $u = ${k}x^2$ hat $u' = ${2 * k}x$. $f'(x) = ${2 * k}x \\cdot e^{${k}x^2}$`,
+                        ),
                     },
                     sin: {
                         f: `\\sin(${k}x)`,
                         d: `${k}*cos(${k}*x)`,
-                        en: `The outer $\\sin u$ becomes $\\cos u$; the inner $u = ${k}x$ has $u' = ${k}$. $f'(x) = ${k}\\cos(${k}x)$`,
-                        de: `Aus dem äußeren $\\sin u$ wird $\\cos u$; das innere $u = ${k}x$ hat $u' = ${k}$. $f'(x) = ${k}\\cos(${k}x)$`,
+                        steps: L(
+                            m`The outer $\\sin u$ becomes $\\cos u$; the inner $u = ${k}x$ has $u' = ${k}$. $f'(x) = ${k}\\cos(${k}x)$`,
+                            m`Aus dem äußeren $\\sin u$ wird $\\cos u$; das innere $u = ${k}x$ hat $u' = ${k}$. $f'(x) = ${k}\\cos(${k}x)$`,
+                        ),
                     },
                     cos: {
                         f: `\\cos(x^2 ${signed(k)})`,
                         d: `-2*x*sin(x^2 + ${k})`,
-                        en: `The outer $\\cos u$ becomes $-\\sin u$; the inner $u = x^2 ${signed(k)}$ has $u' = 2x$. $f'(x) = -2x\\sin(x^2 ${signed(k)})$`,
-                        de: `Aus dem äußeren $\\cos u$ wird $-\\sin u$; das innere $u = x^2 ${signed(k)}$ hat $u' = 2x$. $f'(x) = -2x\\sin(x^2 ${signed(k)})$`,
+                        steps: L(
+                            m`The outer $\\cos u$ becomes $-\\sin u$; the inner $u = x^2 ${signed(k)}$ has $u' = 2x$. $f'(x) = -2x\\sin(x^2 ${signed(k)})$`,
+                            m`Aus dem äußeren $\\cos u$ wird $-\\sin u$; das innere $u = x^2 ${signed(k)}$ hat $u' = 2x$. $f'(x) = -2x\\sin(x^2 ${signed(k)})$`,
+                        ),
                     },
                     ln: {
                         f: `\\ln(x^2 + ${Math.abs(k)})`,
                         d: `2*x/(x^2 + ${Math.abs(k)})`,
-                        en: `The outer $\\ln u$ becomes $\\frac{1}{u}$; the inner $u = x^2 + ${Math.abs(k)}$ has $u' = 2x$. $f'(x) = \\frac{2x}{x^2 + ${Math.abs(k)}}$`,
-                        de: `Aus dem äußeren $\\ln u$ wird $\\frac{1}{u}$; das innere $u = x^2 + ${Math.abs(k)}$ hat $u' = 2x$. $f'(x) = \\frac{2x}{x^2 + ${Math.abs(k)}}$`,
+                        steps: L(
+                            m`The outer $\\ln u$ becomes $\\frac{1}{u}$; the inner $u = x^2 + ${Math.abs(k)}$ has $u' = 2x$. $f'(x) = \\frac{2x}{x^2 + ${Math.abs(k)}}$`,
+                            m`Aus dem äußeren $\\ln u$ wird $\\frac{1}{u}$; das innere $u = x^2 + ${Math.abs(k)}$ hat $u' = 2x$. $f'(x) = \\frac{2x}{x^2 + ${Math.abs(k)}}$`,
+                        ),
                     },
                 };
                 return {
                     kind: "expr",
-                    prompt: L(`Differentiate $f(x) = ${map[kind].f}$.`, `Leite ab: $f(x) = ${map[kind].f}$.`),
+                    prompt: L(m`Differentiate $f(x) = ${map[kind].f}$.`, m`Leite ab: $f(x) = ${map[kind].f}$.`),
                     answer: map[kind].d,
                     domain: { x: [-2, 2] },
                     label: "f'(x) =",
                     explain: L(
-                        `Outer derivative times inner derivative. ${map[kind].en}`,
-                        `Äußere Ableitung mal innere Ableitung. ${map[kind].de}`,
+                        m`Outer derivative times inner derivative. ${map[kind].steps}`,
+                        m`Äußere Ableitung mal innere Ableitung. ${map[kind].steps}`,
                     ),
                 };
             }),
@@ -799,14 +819,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Differentiate $f(x) = \\frac{${lead(a)}x}{x^2 + ${b}}$.`,
-                        `Leite ab: $f(x) = \\frac{${lead(a)}x}{x^2 + ${b}}$.`,
+                        m`Differentiate $f(x) = \\frac{${lead(a)}x}{x^2 + ${b}}$.`,
+                        m`Leite ab: $f(x) = \\frac{${lead(a)}x}{x^2 + ${b}}$.`,
                     ),
                     answer: `${a === 1 ? "" : a === -1 ? "-" : `${a}*`}(${b} - x^2)/(x^2 + ${b})^2`,
                     label: "f'(x) =",
                     explain: L(
-                        `Quotient rule $\\frac{u'v - uv'}{v^2}$ with $u = ${lead(a)}x$, $v = x^2 + ${b}$: $\\frac{${lead(a)}(x^2 + ${b}) - ${a < 0 ? `(${lead(a)}x)` : `${lead(a)}x`} \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${a === 1 ? `${b} - x^2` : `${lead(a)}(${b} - x^2)`}}{(x^2 + ${b})^2}$`,
-                        `Quotientenregel $\\frac{u'v - uv'}{v^2}$ mit $u = ${lead(a)}x$, $v = x^2 + ${b}$: $\\frac{${lead(a)}(x^2 + ${b}) - ${a < 0 ? `(${lead(a)}x)` : `${lead(a)}x`} \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${a === 1 ? `${b} - x^2` : `${lead(a)}(${b} - x^2)`}}{(x^2 + ${b})^2}$`,
+                        m`Quotient rule $\\frac{u'v - uv'}{v^2}$ with $u = ${lead(a)}x$, $v = x^2 + ${b}$: $\\frac{${lead(a)}(x^2 + ${b}) - ${a < 0 ? `(${lead(a)}x)` : `${lead(a)}x`} \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${a === 1 ? `${b} - x^2` : `${lead(a)}(${b} - x^2)`}}{(x^2 + ${b})^2}$`,
+                        m`Quotientenregel $\\frac{u'v - uv'}{v^2}$ mit $u = ${lead(a)}x$, $v = x^2 + ${b}$: $\\frac{${lead(a)}(x^2 + ${b}) - ${a < 0 ? `(${lead(a)}x)` : `${lead(a)}x`} \\cdot 2x}{(x^2 + ${b})^2} = \\frac{${a === 1 ? `${b} - x^2` : `${lead(a)}(${b} - x^2)`}}{(x^2 + ${b})^2}$`,
                     ),
                 };
             }),
@@ -826,7 +846,7 @@ export const CALCULUS: readonly Level[] = [
                 ];
                 return {
                     kind: "choice",
-                    prompt: L(`Which rule do you need for $${c.tex}$?`, `Welche Regel brauchst du für $${c.tex}$?`),
+                    prompt: L(m`Which rule do you need for $${c.tex}$?`, m`Welche Regel brauchst du für $${c.tex}$?`),
                     options: labels.map(l =>
                         l.r === c.r ? { label: l.label, correct: true as const } : { label: l.label },
                     ),
@@ -865,12 +885,12 @@ export const CALCULUS: readonly Level[] = [
             gen("tangent", rng => {
                 const f = randomPoly(rng, 2, 3);
                 const x0 = rng.int(-2, 2);
-                const m = polyAt(polyDiff(f), x0);
+                const slope = polyAt(polyDiff(f), x0);
                 const y0 = polyAt(f, x0);
-                const b = y0 - m * x0;
+                const b = y0 - slope * x0;
                 // f'(x0)(x - x0) + f(x0) with the numbers in, without "1(x + 0) + 0".
                 const through = [
-                    m === 0 ? "0" : `${lead(m)}${x0 === 0 ? "x" : `(x ${signed(-x0)})`}`,
+                    slope === 0 ? "0" : `${lead(slope)}${x0 === 0 ? "x" : `(x ${signed(-x0)})`}`,
                     y0 === 0 ? "" : signed(y0),
                 ]
                     .filter(Boolean)
@@ -878,14 +898,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find the tangent to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$.`,
-                        `Bestimme die Tangente an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$.`,
+                        m`Find the tangent to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$.`,
+                        m`Bestimme die Tangente an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$.`,
                     ),
-                    answer: `${m}*x + ${b}`,
+                    answer: `${slope}*x + ${b}`,
                     label: "t(x) =",
                     explain: L(
-                        `$f(${x0}) = ${y0}$ and $f'(${x0}) = ${m}$. The tangent has slope $${m}$ and passes through $(${x0} \\mid ${y0})$: $t(x) = ${through} = ${poly([m, b])}$`,
-                        `$f(${x0}) = ${y0}$ und $f'(${x0}) = ${m}$. Die Tangente hat die Steigung $${m}$ und geht durch $(${x0} \\mid ${y0})$: $t(x) = ${through} = ${poly([m, b])}$`,
+                        m`$f(${x0}) = ${y0}$ and $f'(${x0}) = ${slope}$. The tangent has slope $${slope}$ and passes through $(${x0} \\mid ${y0})$: $t(x) = ${through} = ${poly([slope, b])}$`,
+                        m`$f(${x0}) = ${y0}$ und $f'(${x0}) = ${slope}$. Die Tangente hat die Steigung $${slope}$ und geht durch $(${x0} \\mid ${y0})$: $t(x) = ${through} = ${poly([slope, b])}$`,
                     ),
                 };
             }),
@@ -893,18 +913,18 @@ export const CALCULUS: readonly Level[] = [
                 const f = randomPoly(rng, 2, 4);
                 let x0 = rng.int(-2, 2);
                 while (polyAt(polyDiff(f), x0) === 0) x0 += 1;
-                const m = polyAt(polyDiff(f), x0);
-                const value = exactOrRounded(fracInput(-1, m));
+                const slope = polyAt(polyDiff(f), x0);
+                const value = exactOrRounded(fracInput(-1, slope));
                 return {
                     kind: "number",
                     prompt: L(
-                        `What slope has the normal to $f(x) = ${poly(f)}$ at $x_0 = ${x0}$?${value.en}`,
-                        `Welche Steigung hat die Normale an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$?${value.de}`,
+                        m`What slope does the normal to $f(x) = ${poly(f)}$ have at $x_0 = ${x0}$?${value.note}`,
+                        m`Welche Steigung hat die Normale an $f(x) = ${poly(f)}$ bei $x_0 = ${x0}$?${value.note}`,
                     ),
                     fields: [{ label: "$m_n =$", ...value.field }],
                     explain: L(
-                        `The tangent has slope $f'(${x0}) = ${m}$. The normal is perpendicular to it: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, m)}$`,
-                        `Die Tangente hat die Steigung $f'(${x0}) = ${m}$. Die Normale steht senkrecht dazu: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, m)}$`,
+                        m`The tangent has slope $f'(${x0}) = ${slope}$. The normal is perpendicular to it: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, slope)}$`,
+                        m`Die Tangente hat die Steigung $f'(${x0}) = ${slope}$. Die Normale steht senkrecht dazu: $m_n = -\\frac{1}{f'(${x0})} = ${fracTex(-1, slope)}$`,
                     ),
                 };
             }),
@@ -915,33 +935,33 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Where does $f(x) = ${poly(f)}$ have a horizontal tangent?`,
-                        `Wo hat $f(x) = ${poly(f)}$ eine waagrechte Tangente?`,
+                        m`Where does $f(x) = ${poly(f)}$ have a horizontal tangent?`,
+                        m`Wo hat $f(x) = ${poly(f)}$ eine waagrechte Tangente?`,
                     ),
                     answer: [h],
                     variable: "x",
                     explain: L(
-                        `$f'(x) = ${poly(polyDiff(f))} = 0$ at $x = ${h}$.`,
-                        `$f'(x) = ${poly(polyDiff(f))} = 0$ bei $x = ${h}$.`,
+                        m`$f'(x) = ${poly(polyDiff(f))} = 0$ at $x = ${h}$.`,
+                        m`$f'(x) = ${poly(polyDiff(f))} = 0$ bei $x = ${h}$.`,
                     ),
                 };
             }),
             gen("given-slope", rng => {
                 const a = rng.int(1, 3);
                 const x0 = rng.int(-3, 3);
-                const m = 2 * a * x0 + rng.int(-2, 2);
-                const b = m - 2 * a * x0;
+                const slope = 2 * a * x0 + rng.int(-2, 2);
+                const b = slope - 2 * a * x0;
                 return {
                     kind: "set",
                     prompt: L(
-                        `At which point does $f(x) = ${poly([a, b, 1])}$ have the slope $${m}$? Enter the x-value.`,
-                        `An welcher Stelle hat $f(x) = ${poly([a, b, 1])}$ die Steigung $${m}$? Gib den x-Wert an.`,
+                        m`At which point does $f(x) = ${poly([a, b, 1])}$ have the slope $${slope}$? Enter the x-value.`,
+                        m`An welcher Stelle hat $f(x) = ${poly([a, b, 1])}$ die Steigung $${slope}$? Gib den x-Wert an.`,
                     ),
                     answer: [x0],
                     variable: "x",
                     explain: L(
-                        `$f'(x) = ${poly([2 * a, b])} = ${m}$ gives $x = ${x0}$.`,
-                        `$f'(x) = ${poly([2 * a, b])} = ${m}$ ergibt $x = ${x0}$.`,
+                        m`$f'(x) = ${poly([2 * a, b])} = ${slope}$ gives $x = ${x0}$.`,
+                        m`$f'(x) = ${poly([2 * a, b])} = ${slope}$ ergibt $x = ${x0}$.`,
                     ),
                 };
             }),
@@ -963,7 +983,7 @@ export const CALCULUS: readonly Level[] = [
                     ["$f'(x_0) = 0,\\ f''(x_0) > 0$", L("local minimum", "Tiefpunkt")],
                     ["$f''(x_0) = 0,\\ f'''(x_0) \\ne 0$", L("inflection point", "Wendepunkt")],
                     ["$f' > 0$", L("increasing", "steigend")],
-                    ["$f'' > 0$", L("curving left (convex)", "linksgekrümmt")],
+                    ["$f'' > 0$", L("bending upwards (convex)", "linksgekrümmt")],
                 ],
             },
             {
@@ -973,9 +993,20 @@ export const CALCULUS: readonly Level[] = [
                     items: [
                         { kind: "fn", expr: "x^3 - 3x", tone: "cyan", label: "f" },
                         { kind: "fn", expr: "3x^2 - 3", tone: "lime", dashed: true, label: "f'" },
-                        { kind: "point", at: [-1, 2], tone: "coral", label: "H" },
-                        { kind: "point", at: [1, -2], tone: "coral", label: "T" },
-                        { kind: "point", at: [0, 0], tone: "gold", label: "W" },
+                        {
+                            kind: "point",
+                            at: [-1, 2],
+                            tone: "coral",
+                            label: L("max", "max", "local maximum, a label in a graph"),
+                        },
+                        { kind: "point", at: [1, -2], tone: "coral" },
+                        {
+                            kind: "text",
+                            at: [1, -2.6],
+                            text: L("min", "min", "local minimum, a label in a graph"),
+                            tone: "coral",
+                        },
+                        { kind: "point", at: [0, 0], tone: "gold", label: "f'' = 0" },
                     ],
                 },
                 caption: L(
@@ -995,8 +1026,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `Place both extreme points of $f(x) = ${polyTex(f)}$.`,
-                        `Setze beide Extrempunkte von $f(x) = ${polyTex(f)}$.`,
+                        m`Place both extreme points of $f(x) = ${polyTex(f)}$.`,
+                        m`Setze beide Extrempunkte von $f(x) = ${polyTex(f)}$.`,
                     ),
                     view: [-6, 6, -reach, reach],
                     snap: 0.5,
@@ -1006,8 +1037,8 @@ export const CALCULUS: readonly Level[] = [
                         [q, polyAt(f, q)],
                     ],
                     explain: L(
-                        `$f'(x) = ${poly(derivative)} = 0$ at $x = ${p}$ and $x = ${q}$; $f(${p}) = ${num(polyAt(f, p))}$, $f(${q}) = ${num(polyAt(f, q))}$.`,
-                        `$f'(x) = ${poly(derivative)} = 0$ bei $x = ${p}$ und $x = ${q}$; $f(${p}) = ${num(polyAt(f, p))}$, $f(${q}) = ${num(polyAt(f, q))}$.`,
+                        m`$f'(x) = ${poly(derivative)} = 0$ at $x = ${p}$ and $x = ${q}$; $f(${p}) = ${num(polyAt(f, p))}$, $f(${q}) = ${num(polyAt(f, q))}$.`,
+                        m`$f'(x) = ${poly(derivative)} = 0$ bei $x = ${p}$ und $x = ${q}$; $f(${p}) = ${num(polyAt(f, p))}$, $f(${q}) = ${num(polyAt(f, q))}$.`,
                     ),
                 };
             }),
@@ -1018,8 +1049,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `$f(x) = ${poly(f)}$ has $f'(${h}) = 0$. What is there?`,
-                        `$f(x) = ${poly(f)}$ hat $f'(${h}) = 0$. Was liegt dort vor?`,
+                        m`$f(x) = ${poly(f)}$ has $f'(${h}) = 0$. What is there?`,
+                        m`$f(x) = ${poly(f)}$ hat $f'(${h}) = 0$. Was liegt dort vor?`,
                     ),
                     options: [
                         a < 0
@@ -1030,10 +1061,10 @@ export const CALCULUS: readonly Level[] = [
                             : { label: L("a minimum", "ein Tiefpunkt") },
                         { label: L("a saddle point", "ein Sattelpunkt") },
                     ],
-                    explain: L(
-                        `$f''(x) = ${2 * a} ${a < 0 ? "< 0$: maximum" : "> 0$: minimum"}.`,
-                        `$f''(x) = ${2 * a} ${a < 0 ? "< 0$: Hochpunkt" : "> 0$: Tiefpunkt"}.`,
-                    ),
+                    explain:
+                        a < 0
+                            ? L(m`$f''(x) = ${2 * a} < 0$: maximum.`, m`$f''(x) = ${2 * a} < 0$: Hochpunkt.`)
+                            : L(m`$f''(x) = ${2 * a} > 0$: minimum.`, m`$f''(x) = ${2 * a} > 0$: Tiefpunkt.`),
                 };
             }),
             gen("inflection", rng => {
@@ -1043,14 +1074,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "set",
                     prompt: L(
-                        `Find the inflection point of $f(x) = ${poly(f)}$ (its x-value).`,
-                        `Bestimme die Wendestelle von $f(x) = ${poly(f)}$.`,
+                        m`Find the inflection point of $f(x) = ${poly(f)}$ (its x-value).`,
+                        m`Bestimme die Wendestelle von $f(x) = ${poly(f)}$.`,
                     ),
                     answer: [w],
                     variable: "x",
                     explain: L(
-                        `$f''(x) = ${poly(polyDiff(polyDiff(f)))} = 0$ at $x = ${w}$, and $f''' = ${6 * a} \\ne 0$.`,
-                        `$f''(x) = ${poly(polyDiff(polyDiff(f)))} = 0$ bei $x = ${w}$, und $f''' = ${6 * a} \\ne 0$.`,
+                        m`$f''(x) = ${poly(polyDiff(polyDiff(f)))} = 0$ at $x = ${w}$, and $f''' = ${6 * a} \\ne 0$.`,
+                        m`$f''(x) = ${poly(polyDiff(polyDiff(f)))} = 0$ bei $x = ${w}$, und $f''' = ${6 * a} \\ne 0$.`,
                     ),
                 };
             }),
@@ -1061,8 +1092,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `The graph shows $f'$. What does $f$ have at $x = ${r}$?`,
-                        `Der Graph zeigt $f'$. Was hat $f$ bei $x = ${r}$?`,
+                        m`The graph shows $f'$. What does $f$ have at $x = ${r}$?`,
+                        m`Der Graph zeigt $f'$. Was hat $f$ bei $x = ${r}$?`,
                     ),
                     figure: {
                         view: [-5, 5, -4, 4],
@@ -1127,7 +1158,12 @@ export const CALCULUS: readonly Level[] = [
                     view: [-2, 22, -10, 110],
                     items: [
                         { kind: "fn", expr: "x*(20 - x)", tone: "cyan" },
-                        { kind: "point", at: [10, 100], tone: "coral", label: "max" },
+                        {
+                            kind: "point",
+                            at: [10, 100],
+                            tone: "coral",
+                            label: L("max", "max", "local maximum, a label in a graph"),
+                        },
                     ],
                 },
                 caption: L("The area as a function of one side.", "Die Fläche als Funktion einer Seite."),
@@ -1140,13 +1176,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${length} m of fence enclose a rectangle. What is the largest possible area?`,
-                        `${length} m Zaun umschließen ein Rechteck. Wie groß ist die größtmögliche Fläche?`,
+                        m`${length} m of fence enclose a rectangle. What is the largest possible area?`,
+                        m`${length} m Zaun umschließen ein Rechteck. Wie groß ist die größtmögliche Fläche?`,
                     ),
                     fields: [{ answer: side * side, unit: "m²" }],
                     explain: L(
-                        `A square with side $${num(side)}$: $${num(side * side)}$ m²`,
-                        `Ein Quadrat mit Seite $${num(side)}$: $${num(side * side)}$ m²`,
+                        m`A square with side $${num(side)}$ m: $${num(side * side)}$ m²`,
+                        m`Ein Quadrat mit der Seite $${num(side)}$ m: $${num(side * side)}$ m²`,
                     ),
                 };
             }),
@@ -1156,13 +1192,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A rectangular field lies along a wall; ${length} m of fence cover the other three sides. What is the largest area?`,
-                        `Ein rechteckiges Feld liegt an einer Mauer; ${length} m Zaun bilden die anderen drei Seiten. Wie groß ist die größte Fläche?`,
+                        m`A rectangular field lies along a wall; ${length} m of fence cover the other three sides. What is the largest area?`,
+                        m`Ein rechteckiges Feld liegt an einer Mauer; ${length} m Zaun bilden die anderen drei Seiten. Wie groß ist die größte Fläche?`,
                     ),
                     fields: [{ answer: x * (length - 2 * x), unit: "m²" }],
                     explain: L(
-                        `$A(x) = x(${length} - 2x)$, $A'(x) = ${length} - 4x = 0$, $x = ${x}$: $A = ${x * (length - 2 * x)}$ m²`,
-                        `$A(x) = x(${length} - 2x)$, $A'(x) = ${length} - 4x = 0$, $x = ${x}$: $A = ${x * (length - 2 * x)}$ m²`,
+                        m`$A(x) = x(${length} - 2x)$, $A'(x) = ${length} - 4x = 0$, $x = ${x}$: $A = ${x * (length - 2 * x)}$ m²`,
+                        m`$A(x) = x(${length} - 2x)$, $A'(x) = ${length} - 4x = 0$, $x = ${x}$: $A = ${x * (length - 2 * x)}$ m²`,
                     ),
                 };
             }),
@@ -1173,13 +1209,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `From a square sheet of side $${a}$ cm, equal squares are cut from the corners and the sides folded up into an open box. What cut length $x$ gives the largest volume? Round to two decimals.`,
-                        `Aus einem quadratischen Blech mit Seite $${a}$ cm werden an den Ecken gleiche Quadrate ausgeschnitten und die Seiten zu einer offenen Schachtel hochgebogen. Bei welcher Schnittlänge $x$ wird das Volumen am größten? Runde auf zwei Nachkommastellen.`,
+                        m`From a square sheet of side $${a}$ cm, equal squares are cut from the corners and the sides folded up into an open box. What cut length $x$ gives the largest volume? Round to two decimals.`,
+                        m`Aus einem quadratischen Blech mit Seite $${a}$ cm werden an den Ecken gleiche Quadrate ausgeschnitten und die Seiten zu einer offenen Schachtel hochgebogen. Bei welcher Schnittlänge $x$ wird das Volumen am größten? Runde auf zwei Nachkommastellen.`,
                     ),
                     fields: [{ label: "$x \\approx$", answer: round(x, 2), tol: 0.0051, unit: "cm" }],
                     explain: L(
-                        `$V(x) = x(${a} - 2x)^2$, $V'(x) = 0$ gives $x = \\frac{${a}}{6} \\approx ${num(round(x, 2))}$ cm ($V \\approx ${num(round(volume, 1))}$ cm³).`,
-                        `$V(x) = x(${a} - 2x)^2$, $V'(x) = 0$ ergibt $x = \\frac{${a}}{6} \\approx ${num(round(x, 2))}$ cm ($V \\approx ${num(round(volume, 1))}$ cm³).`,
+                        m`$V(x) = x(${a} - 2x)^2$, $V'(x) = 0$ gives $x = \\frac{${a}}{6} \\approx ${num(round(x, 2))}$ cm ($V \\approx ${num(round(volume, 1))}$ cm³).`,
+                        m`$V(x) = x(${a} - 2x)^2$, $V'(x) = 0$ ergibt $x = \\frac{${a}}{6} \\approx ${num(round(x, 2))}$ cm ($V \\approx ${num(round(volume, 1))}$ cm³).`,
                     ),
                 };
             }),
@@ -1188,13 +1224,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Two numbers add up to $${sum}$. How large can their product be at most?`,
-                        `Zwei Zahlen ergeben zusammen $${sum}$. Wie groß kann ihr Produkt höchstens sein?`,
+                        m`Two numbers add up to $${sum}$. How large can their product be at most?`,
+                        m`Zwei Zahlen ergeben zusammen $${sum}$. Wie groß kann ihr Produkt höchstens sein?`,
                     ),
                     fields: [{ answer: (sum / 2) ** 2, form: "integer" }],
                     explain: L(
-                        `$P(x) = x(${sum} - x)$, maximal at $x = ${sum / 2}$: $${(sum / 2) ** 2}$`,
-                        `$P(x) = x(${sum} - x)$, maximal bei $x = ${sum / 2}$: $${(sum / 2) ** 2}$`,
+                        m`$P(x) = x(${sum} - x)$, maximal at $x = ${sum / 2}$: $${(sum / 2) ** 2}$`,
+                        m`$P(x) = x(${sum} - x)$, maximal bei $x = ${sum / 2}$: $${(sum / 2) ** 2}$`,
                     ),
                 };
             }),
@@ -1236,13 +1272,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find an antiderivative of $f(x) = ${poly(f)}$.`,
-                        `Bestimme eine Stammfunktion von $f(x) = ${poly(f)}$.`,
+                        m`Find an antiderivative of $f(x) = ${poly(f)}$.`,
+                        m`Bestimme eine Stammfunktion von $f(x) = ${poly(f)}$.`,
                     ),
                     answer: polyInput(F),
                     upToConstant: true,
                     label: "F(x) =",
-                    explain: L(`$F(x) = ${polyTex(F)} + C$`, `$F(x) = ${polyTex(F)} + C$`),
+                    explain: L(m`$F(x) = ${polyTex(F)} + C$`, m`$F(x) = ${polyTex(F)} + C$`),
                 };
             }),
             gen("mixed", rng => {
@@ -1250,16 +1286,16 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find an antiderivative of $f(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$ (for $x > 0$).`,
-                        `Bestimme eine Stammfunktion von $f(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$ (für $x > 0$).`,
+                        m`Find an antiderivative of $f(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$ (for $x > 0$).`,
+                        m`Bestimme eine Stammfunktion von $f(x) = ${lead(a)}\\cos x ${more(b)}e^x ${c < 0 ? "-" : "+"} \\frac{${Math.abs(c)}}{x}$ (für $x > 0$).`,
                     ),
                     answer: `${a}*sin(x) + ${b}*e^x + ${c}*ln(x)`,
                     domain: { x: [0.3, 4] },
                     upToConstant: true,
                     label: "F(x) =",
                     explain: L(
-                        `Backwards: $\\cos x$ comes from $\\sin x$, $e^x$ from $e^x$, and $\\frac{1}{x}$ from $\\ln x$. $F(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x + C$`,
-                        `Rückwärts: $\\cos x$ kommt von $\\sin x$, $e^x$ von $e^x$ und $\\frac{1}{x}$ von $\\ln x$. $F(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x + C$`,
+                        m`Backwards: $\\cos x$ comes from $\\sin x$, $e^x$ from $e^x$, and $\\frac{1}{x}$ from $\\ln x$. $F(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x + C$`,
+                        m`Rückwärts: $\\cos x$ kommt von $\\sin x$, $e^x$ von $e^x$ und $\\frac{1}{x}$ von $\\ln x$. $F(x) = ${lead(a)}\\sin x ${more(b)}e^x ${more(c)}\\ln x + C$`,
                     ),
                 };
             }),
@@ -1272,14 +1308,14 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find the antiderivative $F$ of $f(x) = ${poly([2 * a, b])}$ whose graph passes through $P(${x0} \\mid ${y0})$.`,
-                        `Bestimme die Stammfunktion $F$ von $f(x) = ${poly([2 * a, b])}$, deren Graph durch $P(${x0} \\mid ${y0})$ geht.`,
+                        m`Find the antiderivative $F$ of $f(x) = ${poly([2 * a, b])}$ whose graph passes through $P(${x0} \\mid ${y0})$.`,
+                        m`Bestimme die Stammfunktion $F$ von $f(x) = ${poly([2 * a, b])}$, deren Graph durch $P(${x0} \\mid ${y0})$ geht.`,
                     ),
                     answer: poly([a, b, c], "x", true),
                     label: "F(x) =",
                     explain: L(
-                        `$F(x) = ${poly([a, b, 0])} + C$; $F(${x0}) = ${y0}$ gives $C = ${c}$.`,
-                        `$F(x) = ${poly([a, b, 0])} + C$; $F(${x0}) = ${y0}$ ergibt $C = ${c}$.`,
+                        m`$F(x) = ${poly([a, b, 0])} + C$; $F(${x0}) = ${y0}$ gives $C = ${c}$.`,
+                        m`$F(x) = ${poly([a, b, 0])} + C$; $F(${x0}) = ${y0}$ ergibt $C = ${c}$.`,
                     ),
                 };
             }),
@@ -1288,8 +1324,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Which is an antiderivative of $f(x) = x^{${n}}$?`,
-                        `Welche ist eine Stammfunktion von $f(x) = x^{${n}}$?`,
+                        m`Which is an antiderivative of $f(x) = x^{${n}}$?`,
+                        m`Welche ist eine Stammfunktion von $f(x) = x^{${n}}$?`,
                     ),
                     options: choices(rng, `$\\frac{x^{${n + 1}}}{${n + 1}} + 7$`, [
                         {
@@ -1303,8 +1339,8 @@ export const CALCULUS: readonly Level[] = [
                         `$x^{${n + 1}}$`,
                     ]),
                     explain: L(
-                        `Differentiate it: $\\left(\\frac{x^{${n + 1}}}{${n + 1}} + 7\\right)' = x^{${n}}$. The constant does not matter.`,
-                        `Ableiten zur Probe: $\\left(\\frac{x^{${n + 1}}}{${n + 1}} + 7\\right)' = x^{${n}}$. Die Konstante spielt keine Rolle.`,
+                        m`Differentiate it: $\\left(\\frac{x^{${n + 1}}}{${n + 1}} + 7\\right)' = x^{${n}}$. The constant does not matter.`,
+                        m`Ableiten zur Probe: $\\left(\\frac{x^{${n + 1}}}{${n + 1}} + 7\\right)' = x^{${n}}$. Die Konstante spielt keine Rolle.`,
                     ),
                 };
             }),
@@ -1356,13 +1392,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.${answer.en}`,
-                        `Berechne $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.${answer.de}`,
+                        m`Calculate $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.${answer.note}`,
+                        m`Berechne $\\int_{${a}}^{${b}} (${poly(f)})\\,dx$.${answer.note}`,
                     ),
                     fields: [answer.field],
                     explain: L(
-                        `$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
-                        `$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
+                        m`$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
+                        m`$F(x) = ${polyTex(F)}$, $F(${b}) - F(${a}) = ${fracTex(Math.round(value * 6), 6)}$`,
                     ),
                 };
             }),
@@ -1373,8 +1409,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is the area between $f(x) = x^2 - ${r * r}$ and the x-axis, between its two zeros?${answer.en}`,
-                        `Wie groß ist die Fläche zwischen $f(x) = x^2 - ${r * r}$ und der x-Achse zwischen den beiden Nullstellen?${answer.de}`,
+                        m`What is the area between $f(x) = x^2 - ${r * r}$ and the x-axis, between its two zeros?${answer.note}`,
+                        m`Wie groß ist die Fläche zwischen $f(x) = x^2 - ${r * r}$ und der x-Achse zwischen den beiden Nullstellen?${answer.note}`,
                     ),
                     figure: {
                         view: [-r - 2, r + 2, -r * r - 1, 4],
@@ -1385,8 +1421,8 @@ export const CALCULUS: readonly Level[] = [
                     },
                     fields: [answer.field],
                     explain: L(
-                        `Zeros $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
-                        `Nullstellen $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
+                        m`Zeros $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
+                        m`Nullstellen $\\pm ${r}$; $\\left|\\int_{-${r}}^{${r}} (x^2 - ${r * r})\\,dx\\right| = ${fracTex(4 * r ** 3, 3)}$`,
                     ),
                 };
             }),
@@ -1396,8 +1432,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate the area enclosed by $f(x) = ${lead(a)}x$ and $g(x) = x^2$.${answer.en}`,
-                        `Berechne die Fläche, die $f(x) = ${lead(a)}x$ und $g(x) = x^2$ einschließen.${answer.de}`,
+                        m`Calculate the area enclosed by $f(x) = ${lead(a)}x$ and $g(x) = x^2$.${answer.note}`,
+                        m`Berechne die Fläche, die $f(x) = ${lead(a)}x$ und $g(x) = x^2$ einschließen.${answer.note}`,
                     ),
                     figure: {
                         view: [-1, a + 1, -1, a * a + 1],
@@ -1409,8 +1445,8 @@ export const CALCULUS: readonly Level[] = [
                     },
                     fields: [answer.field],
                     explain: L(
-                        `They meet where $${lead(a)}x = x^2$, at $0$ and $${a}$. In between the line is on top: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
-                        `Sie schneiden sich, wo $${lead(a)}x = x^2$ gilt, bei $0$ und $${a}$. Dazwischen liegt die Gerade oben: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
+                        m`They meet where $${lead(a)}x = x^2$, at $0$ and $${a}$. In between the line is on top: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
+                        m`Sie schneiden sich, wo $${lead(a)}x = x^2$ gilt, bei $0$ und $${a}$. Dazwischen liegt die Gerade oben: $\\int_0^{${a}} (${lead(a)}x - x^2)\\,dx = \\left[${polyTex([-1 / 3, a / 2, 0, 0])}\\right]_0^{${a}} = ${fracTex(a ** 3, 6)}$`,
                     ),
                 };
             }),
@@ -1419,18 +1455,18 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_0^{${b}} e^x\\,dx$ exactly (with e).`,
-                        `Berechne $\\int_0^{${b}} e^x\\,dx$ exakt (mit e).`,
+                        m`Calculate $\\int_0^{${b}} e^x\\,dx$ exactly (with e).`,
+                        m`Berechne $\\int_0^{${b}} e^x\\,dx$ exakt (mit e).`,
                     ),
                     fields: [{ answer: `e^${b} - 1`, form: "exact" }],
-                    explain: L(`$e^{${b}} - e^0 = e^{${b}} - 1$`, `$e^{${b}} - e^0 = e^{${b}} - 1$`),
+                    explain: L(m`$e^{${b}} - e^0 = e^{${b}} - 1$`, m`$e^{${b}} - e^0 = e^{${b}} - 1$`),
                 };
             }),
             gen("sign", rng => {
                 const a = rng.int(1, 3);
                 return {
                     kind: "choice",
-                    prompt: L(`What is $\\int_{-${a}}^{${a}} x^3\\,dx$?`, `Was ist $\\int_{-${a}}^{${a}} x^3\\,dx$?`),
+                    prompt: L(m`What is $\\int_{-${a}}^{${a}} x^3\\,dx$?`, m`Was ist $\\int_{-${a}}^{${a}} x^3\\,dx$?`),
                     options: choices(rng, "$0$", [
                         `$${fracTex(a ** 4, 2)}$`,
                         `$${fracTex(a ** 4, 4)}$`,
@@ -1504,16 +1540,16 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find an antiderivative of $${map[kind].f}$.`,
-                        `Bestimme eine Stammfunktion von $${map[kind].f}$.`,
+                        m`Find an antiderivative of $${map[kind].f}$.`,
+                        m`Bestimme eine Stammfunktion von $${map[kind].f}$.`,
                     ),
                     answer: map[kind].F,
                     upToConstant: true,
                     domain: { x: [-1, 1] },
                     label: "F(x) =",
                     explain: L(
-                        `Linear inside: integrate the outside and divide by the inner slope $${a}$. $F(x) = ${map[kind].tex}$. Differentiate it to check.`,
-                        `Lineare innere Funktion: außen integrieren und durch die innere Steigung $${a}$ teilen. $F(x) = ${map[kind].tex}$. Leite zur Probe ab.`,
+                        m`Linear inside: integrate the outside and divide by the inner slope $${a}$. $F(x) = ${map[kind].tex}$. Differentiate it to check.`,
+                        m`Lineare innere Funktion: außen integrieren und durch die innere Steigung $${a}$ teilen. $F(x) = ${map[kind].tex}$. Leite zur Probe ab.`,
                     ),
                 };
             }),
@@ -1541,20 +1577,20 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Find an antiderivative of $${map[kind].f}$.`,
-                        `Bestimme eine Stammfunktion von $${map[kind].f}$.`,
+                        m`Find an antiderivative of $${map[kind].f}$.`,
+                        m`Bestimme eine Stammfunktion von $${map[kind].f}$.`,
                     ),
                     answer: map[kind].F,
                     upToConstant: true,
                     domain: { x: [-1.5, 1.5] },
                     label: "F(x) =",
                     hint: L(
-                        `Substitute $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
-                        `Substituiere $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
+                        m`Substitute $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
+                        m`Substituiere $u = x^2${kind === "log" ? ` + ${k}` : ""}$.`,
                     ),
                     explain: L(
-                        `The inner derivative $2x$ is (almost) a factor, so substitute the inside. $${map[kind].work}$`,
-                        `Die innere Ableitung $2x$ steht (fast) als Faktor da, also das Innere substituieren. $${map[kind].work}$`,
+                        m`The inner derivative $2x$ is (almost) a factor, so substitute the inside. $${map[kind].work}$`,
+                        m`Die innere Ableitung $2x$ steht (fast) als Faktor da, also das Innere substituieren. $${map[kind].work}$`,
                     ),
                 };
             }),
@@ -1585,8 +1621,8 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "expr",
                     prompt: L(
-                        `Integrate by parts: find an antiderivative of $${map[kind].f}$.`,
-                        `Partiell integrieren: Bestimme eine Stammfunktion von $${map[kind].f}$.`,
+                        m`Integrate by parts: find an antiderivative of $${map[kind].f}$.`,
+                        m`Partiell integrieren: Bestimme eine Stammfunktion von $${map[kind].f}$.`,
                     ),
                     answer: map[kind].F,
                     upToConstant: true,
@@ -1603,8 +1639,8 @@ export const CALCULUS: readonly Level[] = [
                                   "Wähle $u = x$: Es wird beim Ableiten einfacher.",
                               ),
                     explain: L(
-                        `$\\int u v'\\,dx = u v - \\int u' v\\,dx$ with $${map[kind].work}$. Differentiate your answer to check.`,
-                        `$\\int u v'\\,dx = u v - \\int u' v\\,dx$ mit $${map[kind].work}$. Leite deine Antwort zur Probe ab.`,
+                        m`$\\int u v'\\,dx = u v - \\int u' v\\,dx$ with $${map[kind].work}$. Differentiate your answer to check.`,
+                        m`$\\int u v'\\,dx = u v - \\int u' v\\,dx$ mit $${map[kind].work}$. Leite deine Antwort zur Probe ab.`,
                     ),
                 };
             }),
@@ -1614,13 +1650,13 @@ export const CALCULUS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.${answer.en}`,
-                        `Berechne $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.${answer.de}`,
+                        m`Calculate $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.${answer.note}`,
+                        m`Berechne $\\int_0^{1} ${2 * k}x(x^2 + 1)^{${k}}\\,dx$.${answer.note}`,
                     ),
                     fields: [answer.field],
                     explain: L(
-                        `$u = x^2 + 1$, $du = 2x\\,dx$. The limits change with it: $x = 0$ gives $u = 1$, $x = 1$ gives $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
-                        `$u = x^2 + 1$, $du = 2x\\,dx$. Die Grenzen ändern sich mit: $x = 0$ ergibt $u = 1$, $x = 1$ ergibt $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
+                        m`$u = x^2 + 1$, $du = 2x\\,dx$. The limits change with it: $x = 0$ gives $u = 1$, $x = 1$ gives $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
+                        m`$u = x^2 + 1$, $du = 2x\\,dx$. Die Grenzen ändern sich mit: $x = 0$ ergibt $u = 1$, $x = 1$ ergibt $u = 2$. $\\int_1^2 ${k}u^{${k}}\\,du = \\frac{${k}}{${k + 1}}(2^{${k + 1}} - 1) = ${fracTex(k * (2 ** (k + 1) - 1), k + 1)}$`,
                     ),
                 };
             }),

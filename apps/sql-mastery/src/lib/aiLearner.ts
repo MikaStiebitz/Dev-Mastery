@@ -1,11 +1,12 @@
 import { levelIdFromPath, type AiLearnerSource } from "@mastery/account/aiLearner";
+import { localize, type Localized } from "@mastery/i18n/text";
 
 import { COURSES, findLevel } from "~/content";
 import { readProgress } from "~/lib/progress";
 
 /** SQL Mastery as the AI tutor sees it: every course with its levels, and the results on this device. */
 export function sqlLearnerSource(language: string, basePath: string): AiLearnerSource {
-    const pick = (text: { en: string; de: string }) => (language === "de" ? text.de : text.en);
+    const pick = (text: Localized) => localize(text, language);
     const base = basePath.replace(/\/+$/, "");
     return {
         outline: () =>

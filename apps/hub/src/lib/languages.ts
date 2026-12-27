@@ -1,7 +1,7 @@
-import { createLanguageSet } from "@mastery/i18n/languages";
+import { ALL_LANGUAGES, createLanguageSet, type KnownLanguage } from "@mastery/i18n/languages";
 
-/** The hub speaks the languages every game speaks: English and German. */
-export type Language = "en" | "de";
+/** The hub speaks every language of its games. English and German ship with the page, the others load on demand. */
+export type Language = KnownLanguage;
 
-export const languageSet = createLanguageSet<Language>(["en", "de"], "en");
+export const languageSet = createLanguageSet<Language>(ALL_LANGUAGES, "en");
 export const { LANGUAGES, DEFAULT_LANGUAGE, isLanguage } = languageSet;

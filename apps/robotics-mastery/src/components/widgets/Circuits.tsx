@@ -38,7 +38,7 @@ function Resistor({ x, y, vertical, label }: { x: number; y: number; vertical?: 
             />
             <text
                 x={vertical ? x + 18 : x}
-                y={vertical ? y + 4 : y - 18}
+                y={vertical ? y + 4 : y - 16}
                 textAnchor={vertical ? "start" : "middle"}
                 className="fill-gm-ink text-[13px] font-bold">
                 {label}
@@ -124,7 +124,7 @@ export function DividerSchematic({
             <text x={290} y={123} textAnchor="middle" className="fill-gm-ink-soft text-[12px] font-bold">
                 ADC
             </text>
-            <text x={262} y={96} textAnchor="start" className="fill-gm-cyan text-[13px] font-bold">
+            <text x={289} y={96} textAnchor="middle" className="fill-gm-cyan text-[13px] font-bold">
                 {vout === null ? "Vout = ?" : `Vout = ${volts(vout)}`}
             </text>
             <Ground x={115} y={210} />
@@ -185,10 +185,10 @@ export function LedSchematic({
 }
 
 const SWITCHES = [
-    { key: "hl", x: 80, y1: 40, y2: 92 },
-    { key: "ll", x: 80, y1: 148, y2: 200 },
-    { key: "hr", x: 260, y1: 40, y2: 92 },
-    { key: "lr", x: 260, y1: 148, y2: 200 },
+    { key: "hl", symbol: "S1", x: 80, y1: 40, y2: 92 },
+    { key: "ll", symbol: "S2", x: 80, y1: 148, y2: 200 },
+    { key: "hr", symbol: "S3", x: 260, y1: 40, y2: 92 },
+    { key: "lr", symbol: "S4", x: 260, y1: 148, y2: 200 },
 ] as const;
 
 /** Which wire pieces carry current for a bridge state (for highlighting). */
@@ -210,13 +210,11 @@ export function BridgeSchematic({
     state,
     onToggle,
     label,
-    names,
 }: {
     bridge: Bridge;
     state: BridgeState;
     onToggle?: (key: keyof Bridge) => void;
     label: string;
-    names: Record<keyof Bridge, string>;
 }) {
     const live = liveParts(state, bridge);
     const flow = state === "forward" ? "forward" : state === "reverse" ? "reverse" : null;
@@ -309,12 +307,12 @@ export function BridgeSchematic({
                             strokeLinecap="round"
                         />
                         <text
-                            x={sw.x < 170 ? sw.x - 14 : sw.x + 14}
+                            x={sw.x < 170 ? sw.x - 14 : sw.x + 26}
                             y={mid + 4}
                             textAnchor={sw.x < 170 ? "end" : "start"}
                             className={`text-[12px] font-bold ${closed ? "fill-gm-cyan" : "fill-gm-ink-dim"}`}>
                             {/* Only "S1" in the drawing: the full name ("S1 high left") does not fit beside the switch; the buttons carry it. */}
-                            {names[sw.key].split(" ")[0]}
+                            {sw.symbol}
                         </text>
                     </g>
                 );

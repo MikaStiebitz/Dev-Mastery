@@ -269,7 +269,12 @@ export function FrameAxes({
             <Arrow from={[ox, oy]} to={ay} className="stroke-gm-lime fill-gm-lime" />
             <circle cx={ox} cy={oy} r={4} className="fill-gm-ink" />
             {label && (
-                <text x={ox - 8} y={oy + 16} textAnchor="end" className="fill-gm-ink-soft text-[12px] font-semibold">
+                // The world frame's label above its x-axis: both frames start in the same place.
+                <text
+                    x={ox - 8}
+                    y={muted ? oy - 7 : oy + 16}
+                    textAnchor="end"
+                    className="fill-gm-ink-soft text-[12px] font-semibold">
                     {label}
                 </text>
             )}

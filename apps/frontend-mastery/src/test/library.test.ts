@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { localize } from "@mastery/i18n/text";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -6,6 +8,8 @@ import { COMPONENTS } from "~/content/components";
 import { LINKS } from "~/content/inspiration";
 import { RULE_SECTIONS } from "~/content/rules";
 import type { Localized } from "~/content/types";
+import { LANGUAGES } from "~/lib/languages";
+import { catalogs } from "~/locales";
 
 import { launchBrowser, openHarness, type Harness } from "./browser";
 
@@ -15,6 +19,7 @@ let browser: Browser;
 let page: Page;
 let harness: Harness;
 beforeAll(async () => {
+    await loadCatalogs(catalogs);
     browser = await launchBrowser();
     ({ page, harness } = await openHarness(browser));
 });
@@ -25,8 +30,8 @@ afterAll(async () => {
 
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 function text(value: Localized, where: string) {
-    expect(value.en.trim().length, `${where} en`).toBeGreaterThan(0);
-    expect(value.de.trim().length, `${where} de`).toBeGreaterThan(0);
+    for (const { code } of LANGUAGES)
+        expect(localize(value, code).trim().length, `${where} ${code}`).toBeGreaterThan(0);
 }
 
 /** Something visible: the page has at least one element with a real box inside the body. */

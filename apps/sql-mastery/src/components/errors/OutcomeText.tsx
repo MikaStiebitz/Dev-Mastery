@@ -18,6 +18,8 @@ export function OutcomeText({ outcome }: { outcome: ErrorOutcome }) {
         );
     }
     if (outcome.rows === 0) return <>{text("finder.outcome.noRows")}</>;
+    // One row of one column is a value (`outcomeOf`), so this row always has several columns
     if (outcome.rows === 1) return <>{text("finder.outcome.oneRow", { cols: outcome.cols })}</>;
+    if (outcome.cols === 1) return <>{text("finder.outcome.rowsOneCol", { rows: outcome.rows })}</>;
     return <>{text("finder.outcome.rows", { rows: outcome.rows, cols: outcome.cols })}</>;
 }

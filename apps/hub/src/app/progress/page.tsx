@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
 import { ProgressPage } from "~/components/progress/ProgressPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 // A personal page, built from this browser's saves: nothing for a search engine to index.
-// The title is the English one; the page translates it in the browser (lib/pageTitle.ts).
+// The title is the English one; <PageTitle> translates it in the browser.
 export const metadata: Metadata = {
     title: en["progress.page.meta"],
     robots: { index: false, follow: true },
@@ -12,5 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-    return <ProgressPage />;
+    return (
+        <>
+            <PageTitle id="progress.page.meta" />
+            <ProgressPage />
+        </>
+    );
 }

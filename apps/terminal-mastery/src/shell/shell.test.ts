@@ -1,4 +1,7 @@
+import { registerCatalog, textId } from "@mastery/i18n/text";
 import { describe, expect, it } from "vitest";
+
+import { findDoc } from "~/content/commandDocs";
 import { Session } from "./session";
 import { EXTERNAL_COMMANDS } from "./vfs";
 import { NATIVE_COMMANDS } from "./commands";
@@ -226,6 +229,29 @@ describe("misc", () => {
     it("man and --help", () => {
         expect(out("man grep")).toContain("print lines that match a pattern");
         expect(out("grep --help")).toContain("Usage: grep");
+    });
+    it("man, --help and the simulator's own notes speak the learner's language, the rest is a real Linux", () => {
+        const inLanguage = (language: string, line: string) => {
+            const session = new Session({ files: FILES });
+            session.world.language = language;
+            return session.exec(line);
+        };
+        expect(inLanguage("de", "man grep").stdout).toContain("       grep - gibt Zeilen aus, die auf ein Muster passen\n\nSYNOPSIS\n");
+        expect(inLanguage("de", "grep --help").stdout).toMatch(/^Usage: grep .*\ngibt Zeilen aus/);
+        expect(inLanguage("de", "ls -Q").stderr).toBe("ls: Das echte ls kennt -Q, diese Übungs-Shell aber nicht. 'ls --help' zeigt, was hier geht.\n");
+        expect(inLanguage("de", "cat nothing.txt").stderr).toBe("cat: nothing.txt: No such file or directory\n");
+        expect(inLanguage("de", "date").stdout).toMatch(/^\w{3} Dec /);
+
+        // A Persian sentence is marked as one piece that runs from right to left, code in it as left to right
+        const summary = findDoc("grep")!.summary;
+        const flag = "the real ⟦0⟧ has ⟦1⟧, but this practice shell does not. '⟦2⟧ --help' lists what works here.";
+        registerCatalog("fa", { ui: {}, text: { [textId(summary.en)]: "سطرها را چاپ می‌کند", [textId(flag)]: "⟦1⟧ در ⟦0⟧ هست" } });
+        expect(inLanguage("fa", "grep --help").stdout).toContain("\n\u2067سطرها را چاپ می‌کند\u2069\n");
+        expect(inLanguage("fa", "ls -Q").stderr).toBe("ls: \u2067\u2066-Q\u2069 در ls هست\u2069\n");
+        // Without a translation the English words stay unmarked
+        expect(inLanguage("fa", "cut --help").stdout).toContain("\ncut out columns\n");
+        expect(inLanguage("fa", "arr=(a b)").stderr).toMatch(/^bash: arr=\(\.\.\.\): arrays are not part/);
+        expect(inLanguage("fa", "while true; do :; done").stderr).toContain("stopped: ");
     });
     it("every native command has a program in /usr/bin", () => {
         const missing = Object.keys(NATIVE_COMMANDS).filter(name => !EXTERNAL_COMMANDS.includes(name));

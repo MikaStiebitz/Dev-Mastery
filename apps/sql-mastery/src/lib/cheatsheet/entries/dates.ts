@@ -36,8 +36,8 @@ export const DATES: CheatEntry[] = [
         },
         syntax: "DATE({date}, '+{n} days')\nDATE({date}, 'start of month', '+1 month', '-1 day')\nDATE({date}, 'weekday 1')",
         explain: {
-            en: "Several modifiers apply from left to right. `'start of month', '+1 month', '-1 day'` is the last day of the month. `'weekday 1'` jumps forward to the next Monday (0 is Sunday). Units: `days`, `months`, `years`, `hours`, `minutes`, `seconds`.",
-            de: "Mehrere Modifikatoren wirken von links nach rechts. `'start of month', '+1 month', '-1 day'` ist der Monatsletzte. `'weekday 1'` springt vor zum nächsten Montag (0 ist Sonntag). Einheiten: `days`, `months`, `years`, `hours`, `minutes`, `seconds`.",
+            en: "Several modifiers apply from left to right. `'start of month', '+1 month', '-1 day'` is the last day of the month. `'weekday 1'` moves forward to the next Monday, or stays put if the date is one already (0 is Sunday). Units: `days`, `months`, `years`, `hours`, `minutes`, `seconds`.",
+            de: "Mehrere Modifikatoren wirken von links nach rechts. `'start of month', '+1 month', '-1 day'` ist der Monatsletzte. `'weekday 1'` springt vor zum nächsten Montag oder bleibt stehen, wenn das Datum schon einer ist (0 ist Sonntag). Einheiten: `days`, `months`, `years`, `hours`, `minutes`, `seconds`.",
         },
         example:
             "SELECT id, ordered_at,\n       DATE(ordered_at, '+14 days') AS pay_by,\n       DATE(ordered_at, 'start of month') AS month_start,\n       DATE(ordered_at, 'start of month', '+1 month', '-1 day') AS month_end\nFROM orders\nLIMIT 5;",

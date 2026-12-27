@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plane, TargetMark } from "~/components/widgets/Plane";
 import { ArmDrawing, Workspace } from "~/components/widgets/Robots";
 import { useI18n } from "~/contexts/LanguageContext";
-import { formatNumber } from "~/lib/calc";
+import { formatPair } from "~/lib/calc";
 import { inverseKinematics2, type Vec2 } from "~/lib/robotics";
 
 const LINKS = [2, 1.6] as const;
@@ -38,7 +38,6 @@ export function HeroArm() {
     const solution = result.solutions.find(s => s.elbow === "down") ?? result.solutions[0];
     if (solution) last.current = solution.angles;
     const angles = last.current;
-    const fmt = (value: number) => formatNumber(value, language, 3);
 
     return (
         <div className="gm-panel overflow-hidden">
@@ -65,23 +64,27 @@ export function HeroArm() {
                         </>
                     )}
                 </Plane>
-                <p className="mt-3 grid gap-0.5 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm" aria-live="off">
+                <p dir="ltr" className="mt-3 grid gap-0.5 font-[family-name:var(--font-code)] text-[0.8rem] leading-relaxed sm:text-sm" aria-live="off">
                     <span>
                         <span className="text-gm-grape-hi">target</span>
                         <span className="text-gm-ink-dim"> = </span>
                         <span className="text-gm-ink tabular-nums">
-                            ({fmt(target[0])}, {fmt(target[1])})
+                            ({formatPair(target[0], target[1], language, 3)})
                         </span>
                     </span>
                     <span>
                         <span className="text-gm-cyan">θ1, θ2</span>
                         <span className="text-gm-ink-dim"> = </span>
                         <span className="text-gm-ink tabular-nums">
-                            {result.reachable ? `${fmt(angles[0]!)}°, ${fmt(angles[1]!)}°` : t("home.heroOut")}
+                            {result.reachable ? (
+                                formatPair(angles[0]!, angles[1]!, language, 3, "°")
+                            ) : (
+                                <bdi>{t("home.heroOut")}</bdi>
+                            )}
                         </span>
                     </span>
                     <span className="text-gm-ink-dim">
-                        <span className="text-gm-cyan">▌</span> {t("home.heroHint")}
+                        <span className="text-gm-cyan">▌</span> <bdi>{t("home.heroHint")}</bdi>
                     </span>
                 </p>
             </div>

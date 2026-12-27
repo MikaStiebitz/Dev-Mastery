@@ -1,9 +1,8 @@
+import { L as l, same, searchKey, searchText, type Localized } from "@mastery/i18n/text";
+
 /** One reference entry per program: feeds `man`, `--help`, the cheat sheet and the playground hints. */
 
-export interface Localized {
-    en: string;
-    de: string;
-}
+export type { Localized };
 
 export interface CommandDoc {
     name: string;
@@ -30,10 +29,6 @@ export const DOC_GROUPS: { id: DocGroup; title: Localized }[] = [
     { id: "system", title: { en: "System", de: "System" } },
 ];
 
-function l(en: string, de: string): Localized {
-    return { en, de };
-}
-
 export const COMMAND_DOCS: CommandDoc[] = [
     {
         name: "pwd",
@@ -50,7 +45,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         summary: l("change the current directory", "wechselt das Verzeichnis"),
         options: [
             ["-", l("go back to the previous directory", "zurück ins vorherige Verzeichnis")],
-            ["~", l("your home directory (also plain `cd`)", "dein Home-Verzeichnis (auch ohne Argument)")],
+            ["~", l("your home directory (also without an argument)", "dein Home-Verzeichnis (auch ohne Argument)")],
             ["..", l("the parent directory", "das übergeordnete Verzeichnis")],
         ],
         examples: [
@@ -97,7 +92,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "cat [OPTION]... [FILE]...",
         summary: l("print files, joined one after another", "gibt Dateien hintereinander aus"),
         options: [
-            ["-n", l("number all lines", "alle Zeilen nummerieren")],
+            ["-n", l("number all lines", "alle Zeilen nummerieren", "put a number in front of each line")],
             ["-A", l("show tabs and line ends", "Tabs und Zeilenenden sichtbar machen")],
         ],
         examples: [["cat a.txt b.txt", l("both files, one after the other", "beide Dateien nacheinander")]],
@@ -116,7 +111,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "mkdir [-p] DIR...",
         summary: l("create directories", "legt Verzeichnisse an"),
         options: [
-            ["-p", l("create parents as needed, no error if it exists", "legt Eltern mit an, kein Fehler wenn vorhanden")],
+            ["-p", l("create parents as needed, no error if it exists", "legt übergeordnete Verzeichnisse mit an, kein Fehler, wenn vorhanden")],
             ["-v", l("print each created directory", "jedes angelegte Verzeichnis ausgeben")],
         ],
         examples: [["mkdir -p a/b/c", l("a whole path at once", "ganzer Pfad auf einmal")]],
@@ -159,7 +154,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         name: "mv",
         group: "files",
         synopsis: "mv [OPTION]... SOURCE... DEST",
-        summary: l("move or rename files", "verschiebt oder benennt Dateien um"),
+        summary: l("move or rename files", "verschiebt Dateien oder benennt sie um"),
         options: [
             ["-i", l("ask before overwriting", "vor dem Überschreiben nachfragen")],
             ["-n", l("never overwrite", "nie überschreiben")],
@@ -243,9 +238,9 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "wc [-lwc] [FILE]...",
         summary: l("count lines, words and bytes", "zählt Zeilen, Wörter und Bytes"),
         options: [
-            ["-l", l("lines", "Zeilen")],
-            ["-w", l("words", "Wörter")],
-            ["-c", l("bytes", "Bytes")],
+            ["-l", l("lines", "Zeilen", "what the option counts")],
+            ["-w", l("words", "Wörter", "what the option counts")],
+            ["-c", l("bytes", "Bytes", "what the option counts")],
         ],
         examples: [["ls | wc -l", l("how many entries?", "wie viele Einträge?")]],
     },
@@ -256,7 +251,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         summary: l("sort lines", "sortiert Zeilen"),
         options: [
             ["-n", l("numeric order (10 after 9)", "numerisch (10 nach 9)")],
-            ["-r", l("reverse", "umgekehrt")],
+            ["-r", l("reverse", "umgekehrt", "sort order")],
             ["-u", l("drop duplicate lines", "doppelte Zeilen entfernen")],
             ["-k N", l("sort by field N", "nach Feld N sortieren")],
             ["-t C", l("field separator C", "Feldtrenner C")],
@@ -481,7 +476,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         name: "pkill",
         group: "processes",
         synopsis: "pkill [-SIGNAL] PATTERN",
-        summary: l("signal processes by name", "signalisiert Prozesse nach Namen"),
+        summary: l("signal processes by name", "schickt Prozessen anhand ihres Namens ein Signal"),
         options: [],
         examples: [["pkill -f sleep", l("stop every sleep", "alle sleep beenden")]],
     },
@@ -526,7 +521,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "read [-r] [-p PROMPT] NAME...",
         summary: l("read a line into variables", "liest eine Zeile in Variablen"),
         options: [],
-        examples: [["while read -r line; do echo \"> $line\"; done < in.txt", l("loop over a file", "über eine Datei schleifen")]],
+        examples: [["while read -r line; do echo \"> $line\"; done < in.txt", l("loop over a file", "eine Datei Zeile für Zeile durchlaufen")]],
     },
     {
         name: "export",
@@ -534,7 +529,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "export NAME[=VALUE]...",
         summary: l("hand a variable to the programs you start", "gibt eine Variable an gestartete Programme weiter"),
         options: [],
-        examples: [["export GREETING=hello", l("visible to child scripts", "für Kindskripte sichtbar")]],
+        examples: [["export GREETING=hello", l("visible to child scripts", "für gestartete Skripte sichtbar")]],
     },
     {
         name: "alias",
@@ -542,7 +537,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "alias [NAME='COMMAND']",
         summary: l("give a command another name", "gibt einem Befehl einen zweiten Namen"),
         options: [],
-        examples: [["alias ll='ls -alF'", l("a shortcut", "eine Abkürzung")]],
+        examples: [["alias ll='ls -alF'", l("a shortcut", "eine Abkürzung", "a short name for a longer command")]],
     },
     {
         name: "source",
@@ -580,7 +575,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         name: "env",
         group: "system",
         synopsis: "env [NAME=VALUE]... [COMMAND]",
-        summary: l("print the environment, or run with changes", "gibt die Umgebung aus oder startet mit Änderungen"),
+        summary: l("print the environment variables, or run a command with changed values", "gibt die Umgebungsvariablen aus oder startet einen Befehl mit geänderten Werten"),
         options: [],
         examples: [["env | grep PATH", l("find one variable", "eine Variable finden")]],
     },
@@ -590,7 +585,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         synopsis: "which COMMAND...",
         summary: l("show where a command lives", "zeigt, wo ein Befehl liegt"),
         options: [],
-        examples: [["which grep", l("/usr/bin/grep", "/usr/bin/grep")]],
+        examples: [["which grep", same("/usr/bin/grep")]],
     },
     {
         name: "man",
@@ -605,7 +600,7 @@ export const COMMAND_DOCS: CommandDoc[] = [
         group: "system",
         synopsis: "uname [-a]",
         summary: l("print system information", "gibt Systeminformationen aus"),
-        options: [["-a", l("everything", "alles")]],
+        options: [["-a", l("everything", "alles", "all system information")]],
         examples: [["uname -a", l("kernel and machine", "Kernel und Rechner")]],
     },
     {
@@ -617,6 +612,12 @@ export const COMMAND_DOCS: CommandDoc[] = [
         examples: [["df -h", l("how full is the disk?", "wie voll ist die Platte?")]],
     },
 ];
+
+/** Whether an entry of the cheat sheet belongs to a search, in the learner's language and in English. "permissions" finds the whole group. */
+export function matchesDoc(doc: CommandDoc, query: string, language: string): boolean {
+    const group = DOC_GROUPS.find(({ id }) => id === doc.group)!;
+    return searchKey(`${doc.name} ${doc.synopsis} ${searchText(doc.summary, language)} ${searchText(group.title, language)}`).includes(searchKey(query.trim()));
+}
 
 /** The entry for a command name, or null. */
 export function findDoc(name: string): CommandDoc | null {

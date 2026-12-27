@@ -1,4 +1,4 @@
-import { followed, got, L, listIds, objective, responseHeader, sameList, sameSet, sent, truth, unchanged } from "./dsl";
+import { followed, got, L, listIds, m, objective, responseHeader, same, sameList, sameSet, sent, truth, unchanged } from "./dsl";
 import type { CourseDef } from "./types";
 
 /**
@@ -47,7 +47,7 @@ export const beginner: CourseDef = {
             docs: ["list-books"],
             starter: { method: "GET", url: "/books" },
             objectives: [
-                objective("got-list", L("A GET /books request was answered with 200", "Ein GET-/books-Request wurde mit 200 beantwortet"), c => got(c, "GET", "/books", 200).length > 0),
+                objective("got-list", L("A GET /books request was answered with 200", "Ein GET-Request an /books wurde mit 200 beantwortet"), c => got(c, "GET", "/books", 200).length > 0),
             ],
             solve: api => void api.send("GET", "/books"),
         },
@@ -153,10 +153,10 @@ export const beginner: CourseDef = {
                     id: "success-family",
                     prompt: L("Which family of status codes means \"it worked\"?", "Welche Familie von Statuscodes heißt \"hat geklappt\"?"),
                     options: [
-                        { text: L("1xx", "1xx") },
-                        { text: L("2xx", "2xx"), correct: true },
-                        { text: L("4xx", "4xx") },
-                        { text: L("5xx", "5xx") },
+                        { text: same("1xx") },
+                        { text: same("2xx"), correct: true },
+                        { text: same("4xx") },
+                        { text: same("5xx") },
                     ],
                     explain: L("200 OK, 201 Created and 204 No Content are all 2xx.", "200 OK, 201 Created und 204 No Content sind alle 2xx."),
                 },
@@ -177,10 +177,10 @@ export const beginner: CourseDef = {
                     id: "created",
                     prompt: L("Which status does a server send after it created something for you?", "Welchen Status schickt ein Server, nachdem er etwas für dich angelegt hat?"),
                     options: [
-                        { text: L("200 OK", "200 OK") },
-                        { text: L("201 Created", "201 Created"), correct: true },
-                        { text: L("302 Found", "302 Found") },
-                        { text: L("404 Not Found", "404 Not Found") },
+                        { text: same("200 OK") },
+                        { text: same("201 Created"), correct: true },
+                        { text: same("302 Found") },
+                        { text: same("404 Not Found") },
                     ],
                     explain: L(
                         "201 says: yes, it worked, and there is a new resource now (its address is in the Location header).",
@@ -255,12 +255,12 @@ export const beginner: CourseDef = {
                 ),
                 L(
                     "Values with special characters must be **encoded** (a space becomes `%20`). The editor's **Params** tab does that for you.",
-                    "Werte mit Sonderzeichen müssen **kodiert** werden (aus einem Leerzeichen wird `%20`). Der Reiter **Params** im Editor macht das für dich.",
+                    "Werte mit Sonderzeichen müssen **kodiert** werden (aus einem Leerzeichen wird `%20`). Der Reiter **Parameter** im Editor macht das für dich.",
                 ),
             ],
             goal: L(
-                "Find the fantasy books published in 1980 or later with a rating of at least 4.4.",
-                "Finde die Fantasy-Bücher, die 1980 oder später erschienen sind und mindestens 4,4 bewertet wurden.",
+                "Find the fantasy books published in 1980 or later with a rating of at least `4.4`.",
+                "Finde die Fantasy-Bücher, die 1980 oder später erschienen sind und eine Bewertung von mindestens `4.4` haben.",
             ),
             hints: [
                 L("The docs list `min_year` and `min_rating`.", "Die Doku nennt `min_year` und `min_rating`."),
@@ -346,11 +346,11 @@ export const beginner: CourseDef = {
                     "The `Accept` request header says which format you can read. A server that can speak several formats picks the one you ask for, and says what it chose in the `Content-Type` **response** header.",
                     "Der Request-Header `Accept` sagt, welches Format du lesen kannst. Ein Server, der mehrere Formate beherrscht, wählt das gewünschte und sagt in der **Response** im Header `Content-Type`, was er genommen hat.",
                 ),
-                L("Open the **Headers** tab in the editor to add one.", "Öffne im Editor den Reiter **Headers**, um einen hinzuzufügen."),
+                L("Open the **Headers** tab in the editor to add one.", "Öffne im Editor den Reiter **Header**, um einen hinzuzufügen."),
             ],
             goal: L("Get the book list as CSV: send `Accept: text/csv`.", "Hol die Bücherliste als CSV: Sende `Accept: text/csv`."),
             hints: [
-                L("Headers tab, add the name `Accept` and the value `text/csv`.", "Reiter Headers, Name `Accept`, Wert `text/csv` hinzufügen."),
+                L("Headers tab, add the name `Accept` and the value `text/csv`.", "Reiter Header, Name `Accept`, Wert `text/csv` hinzufügen."),
                 L("In raw view, add the line `Accept: text/csv` under the request line.", "In der Rohansicht die Zeile `Accept: text/csv` unter die Request-Zeile setzen."),
             ],
             docs: ["list-books"],
@@ -390,8 +390,8 @@ export const beginner: CourseDef = {
                 ),
             ],
             goal: L(
-                "Add the book \"Hyperion\": genre scifi, published 1989, by the author with id 2.",
-                "Lege das Buch \"Hyperion\" an: Genre scifi, erschienen 1989, vom Autor mit der ID 2.",
+                m`Add the book "${"Hyperion"}": genre ${"scifi"}, published 1989, by the author with id 2.`,
+                m`Lege das Buch "${"Hyperion"}" an: Genre ${"scifi"}, erschienen 1989, vom Autor mit der ID 2.`,
             ),
             hints: [
                 L("Method `POST`, path `/books`, header `Content-Type: application/json`.", "Methode `POST`, Pfad `/books`, Header `Content-Type: application/json`."),
@@ -407,7 +407,7 @@ export const beginner: CourseDef = {
                 objective("created", L("A POST to /books answered 201", "Ein POST an /books antwortete mit 201"), c => got(c, "POST", "/books", 201).length > 0),
                 objective(
                     "exists",
-                    L("\"Hyperion\" (scifi, 1989, author 2) is in the catalogue", "\"Hyperion\" (scifi, 1989, Autor 2) steht im Katalog"),
+                    L(m`"${"Hyperion"}" (${"scifi"}, 1989, author 2) is in the catalogue`, m`"${"Hyperion"}" (${"scifi"}, 1989, Autor 2) steht im Katalog`),
                     c => c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2),
                 ),
             ],
@@ -431,7 +431,7 @@ export const beginner: CourseDef = {
                     "Lies den Response-Body. Die Liste `details` nennt jedes Feld, das durchgefallen ist, und was daran falsch ist. Behebe alle und schick noch einmal.",
                 ),
             ],
-            goal: L("Make the request succeed so that the book \"Wolf's Daughter\" is created.", "Bring den Request zum Erfolg, sodass das Buch \"Wolf's Daughter\" angelegt wird."),
+            goal: L(m`Make the request succeed so that the book "${"Wolf's Daughter"}" is created.`, m`Bring den Request zum Erfolg, sodass das Buch "${"Wolf's Daughter"}" angelegt wird.`),
             hints: [
                 L("Send it once as it is and read `details`.", "Schick ihn einmal unverändert ab und lies `details`."),
                 L("`year` must be a number (no quotes), `genre` must be one of the listed values, `author_id` must be an existing author.", "`year` muss eine Zahl sein (ohne Anführungszeichen), `genre` einer der genannten Werte, `author_id` ein vorhandener Autor."),
@@ -447,7 +447,7 @@ export const beginner: CourseDef = {
             objectives: [
                 objective(
                     "created",
-                    L("\"Wolf's Daughter\" was created (201)", "\"Wolf's Daughter\" wurde angelegt (201)"),
+                    L(m`"${"Wolf's Daughter"}" was created (201)`, m`"${"Wolf's Daughter"}" wurde angelegt (201)`),
                     c => got(c, "POST", "/books", 201).length > 0 && c.world.books.some(book => book.title === "Wolf's Daughter"),
                 ),
             ],
@@ -592,9 +592,9 @@ export const beginner: CourseDef = {
                     id: "read-method",
                     prompt: L("Which method reads data without changing anything?", "Welche Methode liest Daten, ohne etwas zu ändern?"),
                     options: [
-                        { text: L("GET", "GET"), correct: true },
-                        { text: L("POST", "POST") },
-                        { text: L("DELETE", "DELETE") },
+                        { text: same("GET"), correct: true },
+                        { text: same("POST") },
+                        { text: same("DELETE") },
                     ],
                     explain: L("GET is \"safe\": calling it again and again changes nothing.", "GET ist \"sicher\": Es immer wieder aufzurufen ändert nichts."),
                 },
@@ -602,9 +602,9 @@ export const beginner: CourseDef = {
                     id: "json-header",
                     prompt: L("Which header tells the server that the body you send is JSON?", "Welcher Header sagt dem Server, dass der Body, den du sendest, JSON ist?"),
                     options: [
-                        { text: L("Accept: application/json", "Accept: application/json") },
-                        { text: L("Content-Type: application/json", "Content-Type: application/json"), correct: true },
-                        { text: L("Location: application/json", "Location: application/json") },
+                        { text: same("Accept: application/json") },
+                        { text: same("Content-Type: application/json"), correct: true },
+                        { text: same("Location: application/json") },
                     ],
                     explain: L(
                         "`Content-Type` describes the body of the message it is on. `Accept` is about the answer you want back.",

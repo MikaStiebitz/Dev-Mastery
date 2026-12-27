@@ -6,6 +6,11 @@
    nothing on this page has to be animated into view to be readable.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* The way a movement goes: with the line of reading. */
+[dir="rtl"] {
+    --forward: -1;
+}
+
 /* The carpet of an arcade: loops, zigzags and triangles, woven dark into the floor. Strongest at
    the edges, gone behind the words. */
 .hall-carpet {
@@ -647,7 +652,7 @@
 @keyframes placement {
     0%,
     12% {
-        transform: translate(calc(-100% - 5rem), 1.7rem);
+        transform: translate(calc((-100% - 5rem) * var(--forward, 1)), 1.7rem);
     }
     26%,
     100% {
@@ -880,7 +885,7 @@
 }
 @keyframes board-in {
     from {
-        transform: translateX(1.6rem);
+        transform: translateX(calc(1.6rem * var(--forward, 1)));
     }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useI18n } from "~/contexts/LanguageContext";
 
 /** One line of a rustc message in the colour rustc itself would use. */
@@ -16,11 +18,11 @@ function lineClass(line: string): string {
  * What the compiler says, as it prints it. The messages are curated and abridged (see
  * content/types.ts); the panel says so, so nobody mistakes it for a live run.
  */
-export function Diagnostic({ message, title }: { message: string; title?: string }) {
+export function Diagnostic({ message, title, caption }: { message: string; title?: string; caption?: ReactNode }) {
     const { t } = useI18n();
     return (
         <figure className="border-gm-coral-edge bg-gm-void overflow-hidden rounded-[0.85rem] border-2">
-            <figcaption className="border-gm-coral-edge text-gm-coral flex items-center justify-between gap-2 border-b-2 px-4 py-1.5 text-[0.7rem] font-bold tracking-wide uppercase">
+            <figcaption className="border-gm-coral-edge text-gm-coral flex flex-wrap items-center justify-between gap-x-2 border-b-2 px-4 py-1.5 text-[0.7rem] font-bold tracking-wide uppercase">
                 <span>{title ?? t("code.compiler")}</span>
                 <span className="text-gm-ink-dim font-normal normal-case">{t("code.abridged")}</span>
             </figcaption>
@@ -31,6 +33,7 @@ export function Diagnostic({ message, title }: { message: string; title?: string
                     </span>
                 ))}
             </pre>
+            {caption && <p className="border-gm-coral-edge text-gm-ink-dim border-t-2 px-4 py-2 text-xs">{caption}</p>}
         </figure>
     );
 }

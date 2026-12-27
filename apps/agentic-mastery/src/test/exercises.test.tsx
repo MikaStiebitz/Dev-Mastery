@@ -1,3 +1,5 @@
+import { SHARED_LANGUAGE_EXPLICIT_KEY, SHARED_LANGUAGE_KEY } from "@mastery/i18n/createI18n";
+import { localize, registerCatalog, textId } from "@mastery/i18n/text";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -171,6 +173,41 @@ describe("a wrong attempt is not a solution", () => {
             exercise.slots.map(slot => [slot.id, slot.options.find(option => option.ok)!.id]),
         );
         expect(assemble(exercise, picks)).not.toContain("{{");
+    });
+});
+
+describe("in Persian", () => {
+    /** With these course texts, whatever the app's catalog has by now; the interface falls back to English. */
+    const speakPersian = (text: Record<string, string> = {}) => {
+        registerCatalog("fa", { ui: {}, text });
+        localStorage.setItem(SHARED_LANGUAGE_KEY, "fa");
+        localStorage.setItem(SHARED_LANGUAGE_EXPLICIT_KEY, "1");
+    };
+    const first = <K extends Exercise["kind"]>(kind: K) =>
+        exerciseLevels.find(entry => entry.exercise.kind === kind)!.exercise as Extract<Exercise, { kind: K }>;
+
+    afterEach(() => localStorage.clear());
+
+    it("a match counts and points in Persian digits", () => {
+        speakPersian();
+        render(wrap(<MatchView exercise={first("match")} seed="test" onSolved={vi.fn()} />));
+        fireEvent.click(document.querySelectorAll("button[aria-pressed]")[1]!);
+        expect(screen.getByRole("status").textContent).toMatch(/: ۲$/);
+        // Pair it: its number stands beside it as well
+        fireEvent.click(document.querySelector("button[data-right]:not(:disabled)")!);
+        const pairs = document.querySelectorAll("button[aria-pressed]");
+        expect([...pairs].some(pair => pair.textContent?.includes("۲"))).toBe(true);
+    });
+
+    it("the weak prompt goes into the field without the invisible marks", () => {
+        const exercise = first("rewrite");
+        const weak = "کاری کن که x = 3 باشد";
+        speakPersian({ [textId(exercise.weak.en)]: weak });
+        expect(localize(exercise.weak, "fa")).toMatch(/[\u2066-\u2069]/);
+        render(wrap(<RewriteView exercise={exercise} draftId="test" onSolved={vi.fn()} />));
+        fireEvent.click(screen.getByRole("button", { name: /weak prompt/i }));
+        expect(screen.getByRole("textbox")).toHaveValue(weak);
+        expect(Object.values(localStorage).join()).toContain(weak);
     });
 });
 

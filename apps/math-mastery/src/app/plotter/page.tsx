@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PlotterPage } from "~/components/plotter/PlotterPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Function plotter · Math Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function PlotterRoute() {
-    return <PlotterPage />;
+    return (
+        <>
+            <PageTitle id="plotter.title" />
+            <PlotterPage />
+        </>
+    );
 }

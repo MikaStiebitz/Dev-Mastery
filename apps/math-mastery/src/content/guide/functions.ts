@@ -37,9 +37,13 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                         dot([0, y], "lime", "f(x)"),
                     ],
                     readouts: [
-                        { label: L("in", "hinein"), tex: `x = ${r(x)}` },
+                        { label: L("in", "hinein", "into the function machine"), tex: `x = ${r(x)}` },
                         { label: L("rule", "Regel"), tex: `f(${r(x)}) = 0.5 \\cdot ${br(x)}^2 - 2` },
-                        { label: L("out", "heraus"), tex: `f(x) = ${r(y)}`, tone: "lime" },
+                        {
+                            label: L("out", "heraus", "out of the function machine"),
+                            tex: `f(x) = ${r(y)}`,
+                            tone: "lime",
+                        },
                     ],
                 };
             },
@@ -171,7 +175,7 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                             tone: "coral",
                         },
                         {
-                            label: L("zero", "Nullstelle"),
+                            label: L("zero", "Nullstelle", "zero of a function"),
                             tex: m === 0 ? "\\text{—}" : `x = ${r(-b / m)}`,
                             tone: "grape",
                         },
@@ -307,7 +311,7 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                             label: L("y-intercept", "y-Achsenabschnitt"),
                             tex: `b = ${r(py)} - ${br(m)} \\cdot ${br(px)} = ${r(b)}`,
                         },
-                        { label: L("line", "Gerade"), tex: `y = ${r(m)}x ${plus(b)}`, tone: "lime" },
+                        { label: L("line", "Gerade", "straight line"), tex: `y = ${r(m)}x ${plus(b)}`, tone: "lime" },
                     ],
                 };
             },
@@ -420,7 +424,7 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                             tex: `f(x) = ${r(a)}x^2 ${plus(-2 * a * d)}x ${plus(a * d * d + e)}`,
                             tone: "lime",
                         },
-                        { label: L("zeros", "Nullstellen"), tex: zeros, tone: "grape" },
+                        { label: L("number of zeros", "Anzahl der Nullstellen"), tex: zeros, tone: "grape" },
                     ],
                     note:
                         a === 0
@@ -450,8 +454,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 "Den Scheitel mit falschem Vorzeichen ablesen: $(x + 4)^2 - 1$ hat den Scheitel bei $x = -4$, denn dort wird die Klammer null.",
             ),
             L(
-                "Thinking a larger $a$ makes the parabola wider. It is the opposite: $3x^2$ climbs faster and looks **narrower**, $0{.}2x^2$ is wide.",
-                "Glauben, ein größeres $a$ mache die Parabel breiter. Es ist umgekehrt: $3x^2$ steigt schneller und sieht **schmaler** aus, $0{,}2x^2$ ist breit.",
+                "Thinking a larger $a$ makes the parabola wider. It is the opposite: $3x^2$ climbs faster and looks **narrower**, $0.2x^2$ is wide.",
+                "Glauben, ein größeres $a$ mache die Parabel breiter. Es ist umgekehrt: $3x^2$ steigt schneller und sieht **schmaler** aus, $0.2x^2$ ist breit.",
             ),
         ],
         checks: [
@@ -486,8 +490,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 no(
                     L("no zeros", "keine Nullstellen"),
                     L(
-                        "It starts above the axis and opens downwards: it must cross twice.",
-                        "Sie beginnt über der Achse und öffnet sich nach unten: Sie muss zweimal schneiden.",
+                        "Its vertex lies above the axis and it opens downwards: it must cross the axis twice.",
+                        "Ihr Scheitel liegt über der Achse, und sie öffnet sich nach unten: Sie muss die Achse zweimal schneiden.",
                     ),
                 ),
             ),
@@ -752,8 +756,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 no(
                     "$0$",
                     L(
-                        "Polynomials never level off, they run away.",
-                        "Polynome pendeln sich nie ein, sie laufen davon.",
+                        "Only a constant polynomial levels off, all others run away.",
+                        "Nur ein konstantes Polynom pendelt sich ein, alle anderen laufen davon.",
                     ),
                 ),
             ),
@@ -980,8 +984,8 @@ export const FUNCTIONS_GUIDE: Record<string, Guide> = {
                 "Logarithmieren, bevor die Potenz allein steht: In $5 \\cdot 2^x = 40$ erst durch 5 teilen.",
             ),
             L(
-                "Thinking $\\log_2(\\frac{1}{4})$ does not exist. It is $-2$: a logarithm can be negative, only its input cannot.",
-                "Glauben, $\\log_2(\\frac{1}{4})$ gebe es nicht. Es ist $-2$: Ein Logarithmus darf negativ sein, nur sein Argument nicht.",
+                "Thinking $\\log_2(\\frac{1}{4})$ does not exist. It is $-2$: a logarithm can be negative, but its input must be positive.",
+                "Glauben, $\\log_2(\\frac{1}{4})$ gebe es nicht. Es ist $-2$: Ein Logarithmus darf negativ sein, aber sein Argument muss positiv sein.",
             ),
         ],
         checks: [

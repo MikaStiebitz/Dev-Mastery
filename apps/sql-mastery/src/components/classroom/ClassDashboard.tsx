@@ -100,7 +100,7 @@ export function ClassDashboard({ detail, loadedAt, onChange, onReload }: Dashboa
                     {detail.name}
                 </h1>
                 {detail.note && (
-                    <p className="text-gm-ink-soft mt-3 max-w-[65ch] leading-relaxed whitespace-pre-line">
+                    <p className="text-gm-ink-soft mt-3 max-w-[65ch] leading-relaxed whitespace-pre-line" dir="auto">
                         {detail.note}
                     </p>
                 )}
@@ -376,6 +376,7 @@ function ClassSettings({
                     </label>
                     <input
                         id={`${id}-name`}
+                        dir="auto"
                         value={name}
                         onChange={event => {
                             setName(event.target.value);
@@ -392,6 +393,7 @@ function ClassSettings({
                     </label>
                     <textarea
                         id={`${id}-note`}
+                        dir="auto"
                         value={note}
                         onChange={event => {
                             setNote(event.target.value);

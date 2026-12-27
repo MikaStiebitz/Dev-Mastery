@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { quizBankProblems } from "@mastery/app/quiz";
+import { withoutMarks } from "@mastery/i18n/bidi";
+import { localize, same, type Localized } from "@mastery/i18n/text";
+import { loadCatalogs } from "@mastery/i18n/testing";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { networkApp } from "~/app.config";
 import { ALL_LEVELS, COURSES, EXAM_QUESTIONS, type Exercise, type LabExercise, type Question } from "~/content";
 import { CHEAT_GROUPS } from "~/content/cheatsheet";
 import { NETWORK_PLACEMENT_QUIZ } from "~/content/placementQuiz";
@@ -24,19 +29,26 @@ import { newSession, runTerminal } from "~/lib/net/cli";
 import { inNetwork, parseCidr, parseIp, prefixToMask } from "~/lib/net/ip";
 import type { Network } from "~/lib/net/network";
 import { applyHost, buildNetwork, type HostSetup } from "~/lib/net/scenario";
+import { catalogs } from "~/locales";
 import { de } from "~/translations/de";
-import { en } from "~/translations/en";
+import { en, type TranslationKey } from "~/translations/en";
+
+import { CODES, plain, ui } from "./speak";
+
+beforeAll(() => loadCatalogs(catalogs));
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
-/** Every `{ en, de }` pair found anywhere in a value, with where it was found. */
-function localizedTexts(value: unknown, path = "content", seen = new Set<unknown>()): { path: string; en: unknown; de: unknown }[] {
+/** Every text (`l`, `same`, `{ en, de }`) found anywhere in a value, with where it was found. */
+function localizedTexts(
+    value: unknown,
+    path = "content",
+    seen = new Set<unknown>(),
+): { path: string; en: unknown; de: unknown; text: Localized }[] {
     if (typeof value !== "object" || value === null || seen.has(value)) return [];
     seen.add(value);
     const record = value as Record<string, unknown>;
-    if (("en" in record || "de" in record) && Object.keys(record).every(key => key === "en" || key === "de")) {
-        return [{ path, en: record.en, de: record.de }];
-    }
+    if ("en" in record || "de" in record) return [{ path, en: record.en, de: record.de, text: value as Localized }];
     return Object.entries(record).flatMap(([key, inner]) => localizedTexts(inner, `${path}.${key}`, seen));
 }
 
@@ -180,7 +192,7 @@ describe.each(COURSES.map(course => [course.id, course] as const))("course %s", 
         for (const text of texts) {
             expect(typeof text.en === "string" && text.en.trim().length > 0, `${text.path}.en`).toBe(true);
             expect(typeof text.de === "string" && text.de.trim().length > 0, `${text.path}.de`).toBe(true);
-            if (typeof text.en === "string" && text.en.length > 60) {
+            if (typeof text.en === "string" && text.en.length > 60 && !text.text.same) {
                 expect(text.de, `${text.path}: German is a copy of the English`).not.toBe(text.en);
             }
         }
@@ -316,16 +328,105 @@ describe("lab goals", () => {
     });
 });
 
-describe("vendor neutrality", () => {
-    const BRANDS = /\b(cisco|catalyst|juniper|junos|packet tracer|ccna|ccnp|comptia|ios|windows|microsoft|arista|huawei|mikrotik|netgear|aruba|fortinet)\b/i;
+/** The texts of one choice must differ in every language: two equal options cannot be told apart. */
+function choiceSets(): { where: string; texts: readonly Localized[] }[] {
+    const questions = [
+        ...ALL_LEVELS.flatMap(({ level }) =>
+            level.kind === "quiz" ? level.questions.map(question => [level.id, question] as const) : [],
+        ),
+        ...COURSES.flatMap(course => course.exam.map(question => [`exam ${course.id}`, question] as const)),
+    ];
+    const exercises = ALL_LEVELS.flatMap(({ level }) =>
+        level.kind === "exercise" ? [[level.id, level.exercise] as const] : [],
+    );
+    return [
+        ...questions.map(([where, question]) => ({
+            where: `${where}.${question.id}`,
+            texts: question.choices.map(choice => choice.text),
+        })),
+        ...exercises.flatMap(([where, exercise]) => {
+            if (exercise.kind === "match")
+                return [
+                    { where: `${where} left`, texts: exercise.pairs.map(pair => pair.left) },
+                    { where: `${where} right`, texts: exercise.pairs.map(pair => pair.right) },
+                ];
+            if (exercise.kind === "order") return [{ where, texts: exercise.items.map(item => item.text) }];
+            if (exercise.kind === "vlsm") return [{ where, texts: exercise.needs.map(need => need.name) }];
+            if (exercise.kind === "fill") return [{ where, texts: exercise.parts.map(part => part.prompt) }];
+            if (exercise.kind === "lab") return [{ where, texts: exercise.goals.map(goal => goal.text) }];
+            return [];
+        }),
+        ...NETWORK_PLACEMENT_QUIZ.map(question => ({
+            where: `placement ${question.id}`,
+            texts: question.options.map(option => (typeof option === "string" ? same(option) : option)),
+        })),
+        ...(networkApp.placement?.questions ?? []).map(question => ({
+            where: `first question ${question.id}`,
+            texts: question.answers.map(answer => answer.label),
+        })),
+        { where: "courses", texts: COURSES.map(course => course.title) },
+        { where: "achievements", texts: (networkApp.achievements ?? []).map(achievement => achievement.title) },
+    ];
+}
 
-    it("names no vendor, product or vendor exam in any course text", () => {
-        for (const course of COURSES) {
-            for (const text of localizedTexts(course)) {
-                expect(String(text.en), text.path).not.toMatch(BRANDS);
-                expect(String(text.de), text.path).not.toMatch(BRANDS);
-            }
+describe.each(CODES)("in %s", language => {
+    it("has words for every text, with its markup closed", () => {
+        const texts = localizedTexts([COURSES, SANDBOXES, CLI_DEMO, NETWORK_PLACEMENT_QUIZ, CHEAT_GROUPS, networkApp.achievements, networkApp.placement]);
+        expect(texts.length).toBeGreaterThan(1000);
+        for (const { path, text } of texts) {
+            const words = localize(text, language);
+            expect(words.trim().length, path).toBeGreaterThan(0);
+            expect((words.match(/`/g) ?? []).length % 2, `${path}: ${words}`).toBe(0);
+            expect((words.replace(/`[^`]*`/g, "").match(/\*\*/g) ?? []).length % 2, `${path}: ${words}`).toBe(0);
         }
+    });
+
+    it("tells every option of a question, a pair and a list apart", () => {
+        for (const { where, texts } of choiceSets()) {
+            const words = texts.map(text => plain(localize(text, language)).toLocaleLowerCase(language));
+            expect(new Set(words).size, `${where}: ${words.join(" | ")}`).toBe(words.length);
+        }
+    });
+
+    it("names buttons and keys in a hint the way the page does", () => {
+        const level = ALL_LEVELS.find(entry => entry.level.id === "host-config")!.level;
+        if (level.kind !== "exercise" || level.exercise.kind !== "lab") throw new Error("host-config is not a lab");
+        const shown = (text: Localized) => withoutMarks(localize(text, language));
+        const label = (key: TranslationKey) => withoutMarks(ui(key, language));
+        const hints = level.exercise.hints.map(shown).join("\n");
+        for (const key of ["host.static", "host.apply"] as const) expect(hints, key).toContain(label(key));
+        const control = label("term.key.endKey");
+        for (const key of ["term.helpRouter", "term.key.end"] as const) expect(label(key), key).toContain(control);
+        const about = localizedTexts([COURSES, CHEAT_GROUPS]).filter(({ text }) => text.en.includes("Ctrl+Z"));
+        expect(about.length).toBeGreaterThan(0);
+        for (const { path, text } of about) expect(shown(text), path).toContain(control);
+    });
+
+    it("tells the states and choices of the page apart", () => {
+        const sets: readonly (readonly TranslationKey[])[] = [
+            ["topo.state.up", "topo.state.down", "topo.state.blocked"],
+            ["host.dhcp", "host.static"],
+            ["binary.toBinary", "binary.toDecimal"],
+            ["subnet.network", "subnet.broadcast", "subnet.first", "subnet.last", "subnet.hosts", "subnet.mask", "subnet.prefix", "subnet.wildcard"],
+            ["calc.private", "calc.public"],
+            ["lab.goalDone", "lab.goalOpen"],
+        ];
+        for (const keys of sets) expect(new Set(keys.map(key => ui(key, language))).size, keys.join(", ")).toBe(keys.length);
+    });
+});
+
+describe("vendor neutrality", () => {
+    // Whole words, also beside letters with accents.
+    const BRANDS =
+        /(?<!\p{L})(cisco|catalyst|juniper|junos|packet tracer|ccna|ccnp|comptia|ios|windows|microsoft|arista|huawei|mikrotik|netgear|aruba|fortinet)(?!\p{L})/iu;
+
+    it.each(CODES)("names no vendor, product or vendor exam in any course text (%s)", language => {
+        for (const { text, path } of localizedTexts([COURSES, CHEAT_GROUPS, NETWORK_PLACEMENT_QUIZ]))
+            expect(localize(text, language), path).not.toMatch(BRANDS);
+        for (const key of Object.keys(en) as TranslationKey[]) expect(ui(key, language), key).not.toMatch(BRANDS);
+    });
+
+    it("names none in the exam", () => {
         for (const text of localizedTexts(EXAM_QUESTIONS)) expect(`${String(text.en)} ${String(text.de)}`, text.path).not.toMatch(BRANDS);
     });
     it("names none in the command sheet, the placement quiz or the interface texts", () => {
@@ -351,6 +452,10 @@ describe("across the app", () => {
     it("never repeats a level id between courses", () => {
         const ids = ALL_LEVELS.map(entry => entry.level.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("has a placement quiz without problems in any language", () => {
+        expect(quizBankProblems(NETWORK_PLACEMENT_QUIZ, undefined, CODES)).toEqual([]);
     });
 
     it("has the three courses in teaching order", () => {

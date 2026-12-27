@@ -99,7 +99,7 @@ describe("share cards", () => {
             hero.kicker,
             hero.title,
             ...(hero.stats ?? []).map(stat => stat.label),
-            shareText(card, t),
+            shareText(card, t, "en"),
         ]) {
             expect(text).not.toMatch(/\{\w+\}|^share\./);
         }
@@ -115,8 +115,9 @@ describe("share cards", () => {
         expect(card.levelsTotal).toBe(beginner.levels.length);
         const hero = heroOf(card, { t, language: "en" });
         expect(hero.subtitle).toBe("Ada");
-        expect(shareText(card, t)).toContain("90");
-        expect(shareText(card, t)).not.toMatch(/\{\w+\}/);
+        expect(shareText(card, t, "en")).toContain("90");
+        expect(shareText(card, t, "en")).not.toMatch(/\{\w+\}/);
+        expect(shareText(card, t, "fa")).toContain("۹۰");
     });
 });
 
@@ -170,6 +171,13 @@ describe("the drills", () => {
             const answer = binaryAnswer(round);
             expect(binaryCorrect(round, answer)).toBe(true);
             expect(binaryCorrect(round, answer.replace(/\s/g, ""))).toBe(true);
+        }
+    });
+
+    it("a binary drill never asks for the same octet twice", () => {
+        for (let seed = 0; seed < 200; seed += 1) {
+            const values = binaryRounds(String(seed), "mixed", 12).map(round => round.value);
+            expect(new Set(values).size).toBe(12);
         }
     });
 

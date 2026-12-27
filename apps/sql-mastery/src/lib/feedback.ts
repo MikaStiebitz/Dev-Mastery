@@ -15,6 +15,7 @@ export type FeedbackTone = "success" | "hint";
 export interface Feedback {
     tone: FeedbackTone;
     title: string;
+    /** One thing per line. */
     detail?: string;
 }
 
@@ -86,7 +87,7 @@ function describeMismatch(mismatch: Mismatch, task: SqlTask, t: Translate, error
             if (mismatch.missing && !state)
                 lines.push(t("feedback.missingExample", { row: formatRow(mismatch.missing) }));
             if (mismatch.extra) lines.push(t("feedback.extraExample", { row: formatRow(mismatch.extra) }));
-            return lines.join(" ");
+            return lines.join("\n");
         }
     }
 }
@@ -111,8 +112,8 @@ export function feedbackFor(
     // changed; a state task also counts an earlier mistake (an UPDATE without WHERE). Either way the
     // way out is a reset, so say so.
     let stale = "";
-    if (task.kind === "query" && changesData(scripts)) stale = ` ${t("feedback.dataChanged")}`;
-    if (task.kind === "state" && changesData(scripts.slice(0, -1))) stale = ` ${t("feedback.dataChangedState")}`;
+    if (task.kind === "query" && changesData(scripts)) stale = `\n${t("feedback.dataChanged")}`;
+    if (task.kind === "state" && changesData(scripts.slice(0, -1))) stale = `\n${t("feedback.dataChangedState")}`;
     if (!result.visible.comparison.equal) {
         const detail = describeMismatch(result.visible.comparison.mismatch, task, t, result.visible.error);
         return { tone: "hint", title: notYet, detail: detail + stale };

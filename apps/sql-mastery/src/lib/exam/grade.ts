@@ -16,7 +16,7 @@ export function gradeExamTask(
 ): Promise<GradeResult> {
     return gradeAttempt({
         factory,
-        datasets: { visible: visibleSeed(course), hidden: hiddenSeed(course) },
+        datasets: { visible: visibleSeed(course), hidden: `${hiddenSeed(course)}\n${task.hiddenExtra ?? ""}` },
         task: { ...task.task, requireKeywords: undefined },
         history,
     });

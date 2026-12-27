@@ -6,6 +6,9 @@ from `sw-template.js` and `sw-runtime.js` (a port of Git Mastery's worker, own c
 includes the SQLite WebAssembly file (about 0.9 MB, `_next/static/media/sqlite3.*.wasm`), so queries
 run offline. Other origins (account Worker, analytics) are never touched.
 
+The language catalogs are left out and saved once a language is used, the same way as in `@mastery/pwa`
+(packages/pwa/README.md, "Language catalogs").
+
 - Manifest: `src/app/manifest.ts` + `src/lib/pwa/webManifest.ts`; icons in `public/` (`icon-192.png`,
   `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, drawn from `icon.svg`).
 - Page side: `src/components/pwa/PwaRoot.tsx` registers the worker (production only), shows "ready for

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainValue } from "@mastery/i18n/typing";
 import { Button } from "@mastery/ui/button";
 import { Blocks, CodeXml, CornerDownLeft, Loader2, RotateCcw, TriangleAlert } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -113,9 +114,10 @@ function Preview({ segments }: { segments: Segment[] }) {
                 return (
                     <Fragment key={index}>
                         {space}
-                        <span className={className}>
+                        {/* <bdi>: two Persian words with only "=" between them would swap places */}
+                        <bdi className={className}>
                             {segment.kind === "hole" ? word(segment.hole ?? "value") : segment.text}
-                        </span>
+                        </bdi>
                     </Fragment>
                 );
             })}
@@ -363,6 +365,7 @@ export function QueryBuilder({
     let clauses: React.ReactNode;
     switch (model.kind) {
         case "select": {
+            const [beforeLimit = "", afterLimit = ""] = t("builder.limit").split("{count}");
             const toggleColumn = (column: string) =>
                 onChange({
                     ...model,
@@ -493,16 +496,16 @@ export function QueryBuilder({
                     <ClauseRow keyword="LIMIT">
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="text-gm-ink-soft flex items-center gap-2 text-sm">
-                                <span aria-hidden="true">{t("builder.limit")}</span>
+                                {beforeLimit.trim() && <span aria-hidden="true">{beforeLimit.trim()}</span>}
                                 <input
                                     type="text"
                                     inputMode="numeric"
-                                    aria-label={`LIMIT, ${t("builder.limit")} ${t("builder.rows")}`}
+                                    aria-label={t("builder.limitLabel")}
                                     value={model.limit}
-                                    onChange={event => onChange({ ...model, limit: event.target.value })}
+                                    onChange={event => onChange({ ...model, limit: plainValue(event.target) })}
                                     className={`${SLOT_FIELD} w-20`}
                                 />
-                                <span aria-hidden="true">{t("builder.rows")}</span>
+                                {afterLimit.trim() && <span aria-hidden="true">{afterLimit.trim()}</span>}
                             </span>
                             <span className="text-gm-ink-soft flex items-center gap-2 text-sm">
                                 <span
@@ -513,9 +516,9 @@ export function QueryBuilder({
                                 <input
                                     type="text"
                                     inputMode="numeric"
-                                    aria-label={`OFFSET, ${t("builder.offset")} ${t("builder.rows")}`}
+                                    aria-label={t("builder.offsetLabel")}
                                     value={model.offset}
-                                    onChange={event => onChange({ ...model, offset: event.target.value })}
+                                    onChange={event => onChange({ ...model, offset: plainValue(event.target) })}
                                     className={`${SLOT_FIELD} w-20`}
                                 />
                             </span>
@@ -558,7 +561,14 @@ export function QueryBuilder({
                                             inputMode={isNumericType(column.type) ? "decimal" : "text"}
                                             spellCheck={false}
                                             autoComplete="off"
-                                            onChange={event => setValue(column.name, event.target.value)}
+                                            onChange={event =>
+                                                setValue(
+                                                    column.name,
+                                                    isNumericType(column.type)
+                                                        ? plainValue(event.target)
+                                                        : event.target.value,
+                                                )
+                                            }
                                             className={`${SLOT_FIELD} w-full`}
                                         />
                                     </label>
@@ -591,12 +601,12 @@ export function QueryBuilder({
                                                 value={entry.column}
                                                 names={columns}
                                                 placeholder={t("builder.chooseColumn")}
-                                                label={`${t("builder.column")} ${index + 1}`}
+                                                label={t("builder.columnNumber", { number: index + 1 })}
                                                 onChange={column => update({ column })}
                                             />
                                             <PickButton
                                                 armed={isArmed(slot)}
-                                                label={`${t("builder.pick")}: ${t("builder.column")} ${index + 1}`}
+                                                label={`${t("builder.pick")}: ${t("builder.columnNumber", { number: index + 1 })}`}
                                                 onClick={() => toggleArm(slot)}
                                             />
                                         </Armable>

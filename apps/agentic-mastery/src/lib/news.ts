@@ -37,6 +37,9 @@ export function parseNews(body: unknown): NewsItem[] {
     return Array.isArray(items) ? items.filter(isItem) : [];
 }
 
+/** The feed's summaries are written in English and German; every other language reads the English ones. */
+export const feedLanguage = (language: string): "en" | "de" => (language === "de" ? "de" : "en");
+
 /** The items, or null when there is no account API or it cannot be reached. */
 export async function fetchNews(apiUrl: string): Promise<NewsItem[] | null> {
     if (!apiUrl) return null;

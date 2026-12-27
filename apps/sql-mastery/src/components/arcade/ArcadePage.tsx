@@ -155,7 +155,7 @@ export function ArcadePage() {
                 <div className="mx-auto max-w-4xl space-y-8">
                     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <h1 className="font-display text-gm-ink flex items-center gap-3 text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em]">
+                            <h1 className="font-display text-gm-ink flex items-center gap-3 text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                                 <Gamepad2 className="text-gm-cyan h-9 w-9 shrink-0" aria-hidden="true" />
                                 {t("arcade.title")}
                             </h1>
@@ -194,11 +194,11 @@ export function ArcadePage() {
                                                 {t(`arcade.game.${game.id}.description` as const)}
                                             </p>
                                         </div>
-                                        <div className="text-gm-ink-dim mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 [font-family:var(--font-code)] text-xs">
-                                            <span>
+                                        <div className="text-gm-ink-dim mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                                            <span className="[font-family:var(--font-code)]">
                                                 {t("arcade.rules", { rounds: ROUNDS_PER_GAME, seconds: game.seconds })}
                                             </span>
-                                            <span>
+                                            <span className="[font-family:var(--font-code)]">
                                                 {record && record.plays > 0
                                                     ? t("arcade.best", { score: record.best.toLocaleString(language) })
                                                     : t("arcade.noBest")}

@@ -1,3 +1,5 @@
+import { percentText } from "@mastery/i18n/numbers";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -20,11 +22,14 @@ export function formatAgo(at: number, now: number, language: string): string {
 }
 
 /**
- * The number in front of the percent sign. The share is rounded down (so that 100 means everything),
- * which makes a first level out of hundreds "0": that reads as "nothing counted", so it says "<1".
+ * "34%", or "%34" and "۳۴٪". The share is rounded down (so that 100 means everything), which makes a
+ * first level out of hundreds "0%": that reads as "nothing counted", so it says "<1%". Persian says it in
+ * words, because the sign turns round in a line from right to left.
  */
-export function percentLabel(done: number, percent: number): string | number {
-    return done > 0 && percent === 0 ? "<1" : percent;
+export function percentLabel(done: number, percent: number, language: string): string {
+    if (done === 0 || percent > 0) return percentText(percent, language);
+    const one = percentText(1, language);
+    return language === "fa" ? `کمتر از ${one}` : `<${one}`;
 }
 
 /** "Dec 8" / "8. Dez.", for a day key like "2026-12-08". */

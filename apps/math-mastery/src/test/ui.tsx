@@ -17,7 +17,9 @@ export function solveInUi(task: Task) {
             break;
         }
         case "expr":
-            fireEvent.change(screen.getByRole("textbox", { name: "Your term" }), { target: { value: solution.value } });
+            fireEvent.change(screen.getByRole("textbox", { name: "Your expression" }), {
+                target: { value: solution.value },
+            });
             break;
         case "set":
             if (solution.none) fireEvent.click(screen.getByRole("checkbox", { name: "No solution" }));

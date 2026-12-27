@@ -50,7 +50,8 @@ function WrongDetail({ task, grade }: { task: Task; grade: Grade }) {
     if (!detail) return null;
     let text: string;
     if (detail.kind === "lines") {
-        if (detail.fine.length > 0) text = plural("task.lines.fine", detail.fine.length, { lines: list(detail.fine) });
+        if (detail.fine.length > 0)
+            text = plural("task.lines.fine", detail.fine.length, { lines: list(detail.fine.map(String)) });
         else if (detail.missing > 0) text = t("task.lines.missing");
         else return null;
     } else if (detail.kind === "blank") {
@@ -229,7 +230,7 @@ export function TaskCard({
                         className="btn-arcade btn-arcade-lime"
                         onClick={() => (review ? onForward?.() : onDone({ mistakes, hinted: hint }))}>
                         {last && !review ? t("task.finish") : t("task.next")}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                     </button>
                 ) : (
                     <button type="button" className="btn-arcade btn-arcade-lime" disabled={!ready} onClick={check}>
@@ -257,7 +258,7 @@ export function TaskCard({
                 )}
                 {onBack && (
                     <button type="button" className="btn-arcade btn-arcade-night btn-arcade-sm" onClick={onBack}>
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         {t("task.back")}
                     </button>
                 )}

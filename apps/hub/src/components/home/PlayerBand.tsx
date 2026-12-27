@@ -20,7 +20,7 @@ const RECENT = 3;
  * else (every app, activity, exams) is on /progress.
  */
 export function PlayerBand({ overview }: { overview: Overview }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const account = useAccount();
     if (overview.done === 0) return null;
     const recent = overview.apps
@@ -41,7 +41,7 @@ export function PlayerBand({ overview }: { overview: Overview }) {
                 </h2>
                 <p className="mt-4 flex items-end gap-3">
                     <span className="font-display text-gm-lime text-[clamp(2.8rem,9vw,4rem)] leading-[0.85] tabular-nums">
-                        {overview.done}
+                        {overview.done.toLocaleString(language)}
                     </span>
                     <span className="text-gm-ink-soft text-sm leading-tight font-semibold">
                         {t("progress.of", { total: overview.total })}
@@ -49,7 +49,7 @@ export function PlayerBand({ overview }: { overview: Overview }) {
                         {t("progress.cleared")}
                     </span>
                     <span className="font-display text-gm-ink ms-auto text-xl leading-none tabular-nums">
-                        {t("progress.percent", { percent: percentLabel(overview.done, overview.percent) })}
+                        {percentLabel(overview.done, overview.percent, language)}
                     </span>
                 </p>
                 <Meter
@@ -89,7 +89,9 @@ export function PlayerBand({ overview }: { overview: Overview }) {
                                     </span>
                                     <span className="flex min-w-0 flex-1 flex-col gap-2">
                                         <span className="flex items-baseline justify-between gap-3">
-                                            <span className="font-display text-gm-ink truncate text-base leading-tight">
+                                            <span
+                                                lang="en"
+                                                className="font-display text-gm-ink truncate text-base leading-tight">
                                                 {game.name}
                                             </span>
                                             <span className="text-gm-ink-soft shrink-0 text-xs font-semibold tabular-nums">

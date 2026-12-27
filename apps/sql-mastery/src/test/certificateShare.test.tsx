@@ -1,11 +1,14 @@
 import "@testing-library/jest-dom/vitest";
+import { withoutMarks } from "@mastery/i18n/bidi";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CertificatePanel } from "~/components/exam/CertificatePanel";
 import { courseLevels, findCourse } from "~/content";
 import { LanguageProvider } from "~/contexts/LanguageContext";
-import { certificateFacts, getCertificate, getIssued } from "~/lib/certificate";
+import { certificateFacts, certificateText, getCertificate, getIssued, renderCertificate } from "~/lib/certificate";
 import { sqlShareAdapter } from "~/lib/share/adapter";
 import { kindOf, type CertificateShareCard } from "~/lib/share/kinds";
 import { de } from "~/translations/de";
@@ -76,10 +79,11 @@ describe("the certificate share card", () => {
     it("names the file after the course and links to the site", () => {
         expect(sqlShareAdapter.filename(card(), "certificate")).toBe("sqlmastery-certificate-beginner.png");
         expect(kindOf(card()).url(card())).toBe("https://sqlmastery.app/");
-        const caption = sqlShareAdapter.text(card(), t);
+        const caption = sqlShareAdapter.text(card(), t, "en");
         expect(caption).toContain("SQL Fundamentals");
         expect(caption).toContain("4 of 4");
         expect(caption).not.toMatch(/\{\w+\}/);
+        expect(withoutMarks(sqlShareAdapter.text(card(), t, "fa"))).toContain("۴ of ۴");
     });
 
     it("has every string in both languages", () => {
@@ -105,6 +109,84 @@ describe("the certificate share card", () => {
             });
         }
     }
+
+    it("mirrors the certificate for Persian, and never sets Persian or Hindi words letter by letter", async () => {
+        const placed: { text: string; x: number; direction: unknown }[] = [];
+        vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(() => {
+            const context = recordingContext(texts) as unknown as CanvasRenderingContext2D;
+            const fillText = (text: string, x: number) => placed.push({ text, x, direction: context.direction });
+            return Object.assign(context, { fillText });
+        });
+        const words = (language: string, seal: string, badge: string) =>
+            certificateText(card(), key => ({ "cert.img.seal": seal, "cert.img.badge1": badge })[key] ?? key, language);
+        const nameAt = () => placed.find(({ text }) => text === "Ada Lovelace")!;
+
+        await renderCertificate(words("en", "SEAL", "BADGE"));
+        expect(nameAt()).toMatchObject({ x: 150, direction: "ltr" });
+        expect(placed.map(({ text }) => text)).not.toContain("BADGE");
+
+        placed.length = 0;
+        await renderCertificate(words("fa", "گواهی پایان دوره", "گواهی"));
+        expect(nameAt()).toMatchObject({ x: 2000 - 150, direction: "rtl" });
+        expect(placed.map(({ text }) => text)).toEqual(expect.arrayContaining(["گواهی", "پایان", "دوره"]));
+
+        placed.length = 0;
+        await renderCertificate(words("hi", "पाठ्यक्रम पूरा", "प्रमाणपत्र"));
+        expect(nameAt()).toMatchObject({ x: 150, direction: "ltr" });
+        expect(placed.map(({ text }) => text)).toEqual(expect.arrayContaining(["प्रमाणपत्र", "पाठ्यक्रम", "पूरा"]));
+    });
+
+    it("has the letters of Turkish names in the font of the name", async () => {
+        const faces: { family: string; source: string; unicodeRange?: string }[] = [];
+        vi.stubGlobal(
+            "FontFace",
+            class {
+                constructor(family: string, source: string, descriptors: FontFaceDescriptors) {
+                    faces.push({ family, source, unicodeRange: descriptors.unicodeRange });
+                }
+                load = async () => this;
+            },
+        );
+        Object.defineProperty(document, "fonts", { configurable: true, value: { add() {} } });
+        try {
+            // The fonts load once per page, so this test takes a fresh copy of the module.
+            vi.resetModules();
+            const fresh = await import("~/lib/certificate");
+            await fresh.renderCertificate(certificateText(card(), key => key, "tr"));
+        } finally {
+            vi.unstubAllGlobals();
+            Reflect.deleteProperty(document, "fonts");
+        }
+        for (const { source } of faces) {
+            expect(existsSync(path.join("public", /url\((.+)\)/.exec(source)![1]!)), source).toBe(true);
+        }
+        const covers = (range: string, letter: string) =>
+            range.split(", ").some(part => {
+                const [from, to] = part.slice(2).split("-");
+                return letter.codePointAt(0)! >= parseInt(from!, 16) && letter.codePointAt(0)! <= parseInt(to!, 16);
+            });
+        const serif = faces.filter(({ family }) => family === "SM Certificate Serif");
+        // The basic letters stay with the file they always came from
+        expect(serif.filter(face => face.unicodeRange === undefined)).toHaveLength(1);
+        for (const letter of "ğşİı") {
+            expect(
+                serif.some(({ unicodeRange }) => unicodeRange && covers(unicodeRange, letter)),
+                letter,
+            ).toBe(true);
+        }
+        for (const letter of "Aäöüé") {
+            expect(
+                serif.some(({ unicodeRange }) => unicodeRange && covers(unicodeRange, letter)),
+                letter,
+            ).toBe(false);
+        }
+    });
+
+    it("dates the certificate in the calendar of the language", () => {
+        const dated = (language: string) => certificateText(card(), key => key, language).date;
+        expect(dated("en")).toBe("December 7, 2026");
+        expect(dated("fa")).toBe("۱۶ آذر ۱۴۰۵");
+    });
 
     it("puts the certificate's ID on the certificate image", async () => {
         await sqlShareAdapter.render(card(), "certificate", { t, language: "en" });

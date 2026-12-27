@@ -2,6 +2,7 @@
 
 import { AppIcon } from "@mastery/app/AppIcon";
 import { GithubStarChip, RepoStarCount } from "@mastery/app/GithubStarChip";
+import { LanguageMenu } from "@mastery/app/LanguageMenu";
 import { useProAccess } from "@mastery/account/Pro";
 import { NavTip } from "@mastery/app/NavTip";
 import { groupAppsByCategory, localize } from "@mastery/app/registry";
@@ -16,10 +17,10 @@ import { useAccount } from "~/components/account/HubAccountProvider";
 import { useSponsor } from "~/components/support/SupportRoot";
 import { useI18n } from "~/contexts/LanguageContext";
 import { GAMES, UPCOMING } from "~/lib/games";
+import { isLanguage, LANGUAGES } from "~/lib/languages";
 import { combineProgress, useSavedProgress } from "~/lib/progress";
 import { useSupporter } from "~/lib/support";
 
-import { LanguageSwitch } from "./LanguageSwitch";
 import { Mark } from "./Mark";
 
 const CHIP =
@@ -36,7 +37,8 @@ function AppsMenu() {
     const account = useAccount();
     const device = useSavedProgress();
     const progress = useMemo(() => combineProgress(device, account.progress), [device, account.progress]);
-    const lang = language === "de" ? "de" : "en";
+    // The bar has no room for a long word ("Uygulamalar") on most phones, for a short one only on the narrowest
+    const hideLabel = t("nav.apps").length > 10 ? "max-[389px]:sr-only" : "max-[359px]:sr-only";
 
     return (
         <Menu
@@ -47,7 +49,7 @@ function AppsMenu() {
             trigger={
                 <>
                     <LayoutGrid className="text-gm-lime h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="max-[359px]:sr-only">{t("nav.apps")}</span>
+                    <span className={hideLabel}>{t("nav.apps")}</span>
                     <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                 </>
             }>
@@ -56,9 +58,9 @@ function AppsMenu() {
                 <div
                     key={category.id}
                     role="group"
-                    aria-label={localize(category.label, lang)}
+                    aria-label={localize(category.label, language)}
                     className="flex flex-col gap-1">
-                    <MenuLabel>{localize(category.label, lang)}</MenuLabel>
+                    <MenuLabel>{localize(category.label, language)}</MenuLabel>
                     {apps.map(game => {
                         const played = progress[game.id]?.levels ?? 0;
                         return (
@@ -72,7 +74,7 @@ function AppsMenu() {
                                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                         <span className="text-gm-ink">{game.name}</span>
                                         <span className="text-gm-ink-dim line-clamp-2 text-xs leading-snug font-medium">
-                                            {game.tagline[lang]}
+                                            {localize(game.tagline, language)}
                                         </span>
                                         {played > 0 && (
                                             <span className="text-gm-lime text-[0.7rem] font-bold tabular-nums">
@@ -213,7 +215,7 @@ function AccountChip({ tip }: { tip: string }) {
  * is room, and a tooltip until then.
  */
 export function Navbar() {
-    const { t, language } = useI18n();
+    const { t, language, setLanguage } = useI18n();
     const account = useAccount();
     const accountTip = account.session ? t("nav.account", { name: account.session.username }) : t("nav.signIn");
 
@@ -253,7 +255,12 @@ export function Navbar() {
 
                     <GithubStarChip language={language} className="hidden md:inline-flex" />
 
-                    <LanguageSwitch />
+                    <LanguageMenu
+                        languages={LANGUAGES}
+                        language={language}
+                        label={t("nav.language")}
+                        onLanguageChange={code => isLanguage(code) && setLanguage(code)}
+                    />
                 </nav>
             </div>
         </header>

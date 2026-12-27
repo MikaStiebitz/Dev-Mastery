@@ -4,8 +4,17 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { CodeBlock, type LineMark } from "~/components/code/CodeBlock";
+import { RichText } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
-import type { ArrangeTask, BlankTask, ChoiceTask, FixTask, LinesTask, Task } from "~/content/types";
+import {
+    isLocalized,
+    type ArrangeTask,
+    type BlankTask,
+    type ChoiceTask,
+    type FixTask,
+    type LinesTask,
+    type Task,
+} from "~/content/types";
 import { wrongBlanks, type Answer, type Grade } from "~/lib/check";
 import { tokenize, TOKEN_CLASS } from "~/lib/highlight";
 
@@ -23,6 +32,11 @@ export interface WidgetProps<T extends Task, A extends Answer> {
 
 const OPTION =
     "focus-visible:outline-gm-cyan w-full cursor-pointer rounded-[0.85rem] border-2 px-4 py-3 text-start transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-default";
+
+/** A sentence among lines of code: the code type has no letters made for Persian and Hindi. */
+const PROSE_IN_CODE = "[&:is(:lang(fa),:lang(hi))]:[font-family:var(--font-sans)]";
+
+const WRAPPED_CODE = "whitespace-pre-wrap [overflow-wrap:anywhere]";
 
 function optionTone(picked: boolean, grade: Grade | null, locked: boolean): string {
     if (picked && grade)
@@ -117,7 +131,18 @@ function ChoiceWidget({
             grade={grade}
             labelledBy={labelledBy}
             optionClass={task.mono ? "rs-code whitespace-pre-wrap" : "text-sm font-medium"}>
-            {index => pick(task.options[index]!.label)}
+            {index => {
+                const { label } = task.options[index]!;
+                return isLocalized(label) ? (
+                    <span className={task.mono ? PROSE_IN_CODE : undefined}>
+                        <RichText text={pick(label)} />
+                    </span>
+                ) : (
+                    <span dir="ltr" className="block">
+                        {label}
+                    </span>
+                );
+            }}
         </RadioOptions>
     );
 }
@@ -166,8 +191,8 @@ function FixWidget({ task, answer, onChange, locked, grade }: WidgetProps<FixTas
                 marks={marks}
                 caption={
                     task.target[0] === task.target[1]
-                        ? t("task.fix.targetLine", { line: task.target[0] })
-                        : t("task.fix.target", { from: task.target[0], to: task.target[1] })
+                        ? t("task.fix.targetLine", { line: String(task.target[0]) })
+                        : t("task.fix.target", { from: String(task.target[0]), to: String(task.target[1]) })
                 }
             />
             <RadioOptions
@@ -190,12 +215,15 @@ function FixWidget({ task, answer, onChange, locked, grade }: WidgetProps<FixTas
     );
 }
 
-/** A few lines of code without the panel around them, for options. */
+/**
+ * A few lines of code without the panel around them, for options. They wrap: on a phone options often
+ * differ only in what a scrolling line would hide.
+ */
 function SnippetLines({ code }: { code: string }) {
     return (
-        <span className="rs-code block overflow-x-auto">
+        <span dir="ltr" className="rs-code block">
             {code.split("\n").map((line, index) => (
-                <span key={index} className="block whitespace-pre">
+                <span key={index} className={`block ${WRAPPED_CODE}`}>
                     {tokenize(line).map((token, tokenIndex) => (
                         <span key={tokenIndex} className={TOKEN_CLASS[token.kind]}>
                             {token.text}
@@ -229,7 +257,7 @@ function ArrangeWidget({
             {answer.order.map((lineIndex, position) => {
                 const text = task.lines[lineIndex] ?? "";
                 return (
-                    <li key={lineIndex} className="flex items-center gap-2 rounded-lg px-1 py-0.5">
+                    <li key={lineIndex} dir="ltr" className="flex items-center gap-2 rounded-lg px-1 py-0.5">
                         <span className="flex shrink-0 flex-col">
                             <ArrowButton
                                 direction="up"
@@ -246,7 +274,7 @@ function ArrangeWidget({
                                 onClick={() => move(position, 1)}
                             />
                         </span>
-                        <code className="rs-code min-w-0 overflow-x-auto whitespace-pre">
+                        <code className={`rs-code min-w-0 ${WRAPPED_CODE}`}>
                             {tokenize(text).map((token, index) => (
                                 <span key={index} className={TOKEN_CLASS[token.kind]}>
                                     {token.text}
@@ -345,6 +373,7 @@ function BlankWidget({
                 autoCapitalize="off"
                 autoComplete="off"
                 autoCorrect="off"
+                dir="ltr"
                 size={Math.max(6, (spec.accept[0]?.length ?? 6) + 2)}
                 className={className}
             />
@@ -352,7 +381,7 @@ function BlankWidget({
     };
     return (
         <div className="gm-inset overflow-x-auto rounded-[0.85rem] py-2">
-            <div className="rs-code min-w-max">
+            <div dir="ltr" className="rs-code min-w-max">
                 {task.code.split("\n").map((line, lineIndex) => (
                     <div key={lineIndex} className="flex items-baseline px-4">
                         <span

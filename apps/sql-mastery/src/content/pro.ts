@@ -124,8 +124,8 @@ export const proCourse: Course = {
                         de: "Nummerier die Bestellungen jeder Kundin und jedes Kunden nach Datum: Zeig `customer_id`, die `id` der Bestellung, `ordered_at` und `order_no`, die bei der ersten Bestellung einer Person 1 ist, bei der zweiten 2 und so weiter.",
                     },
                     lesson: {
-                        en: "`ROW_NUMBER()` counts the rows of a window 1, 2, 3 … in the order given by `ORDER BY` inside `OVER`. With `PARTITION BY` the count starts again in every group: `SELECT name, hired_on, ROW_NUMBER() OVER (ORDER BY hired_on) AS seniority FROM staff;`",
-                        de: "`ROW_NUMBER()` zählt die Zeilen eines Fensters 1, 2, 3 … in der Reihenfolge, die das `ORDER BY` in `OVER` vorgibt. Mit `PARTITION BY` fängt die Zählung in jeder Gruppe neu an: `SELECT name, hired_on, ROW_NUMBER() OVER (ORDER BY hired_on) AS seniority FROM staff;`",
+                        en: "`ROW_NUMBER()` counts the rows of a window 1, 2, 3 … in the order given by `ORDER BY` inside `OVER`: `SELECT name, hired_on, ROW_NUMBER() OVER (ORDER BY hired_on) AS seniority FROM staff;` With `PARTITION BY` the count starts again in every group.",
+                        de: "`ROW_NUMBER()` zählt die Zeilen eines Fensters 1, 2, 3 … in der Reihenfolge, die das `ORDER BY` in `OVER` vorgibt: `SELECT name, hired_on, ROW_NUMBER() OVER (ORDER BY hired_on) AS seniority FROM staff;` Mit `PARTITION BY` fängt die Zählung in jeder Gruppe neu an.",
                     },
                     story: {
                         en: "Marketing wants to thank people on their third order. First we need to know which order is whose third.",
@@ -161,8 +161,8 @@ export const proCourse: Course = {
                     id: "rank",
                     title: { en: "The Regulars' Podium", de: "Das Stammkunden-Podest" },
                     goal: {
-                        en: "Rank the customers by how many orders they placed: show `customer_id`, the number of orders as `orders` and their `place`. Customers with the same number share a place, and the next place is skipped (1, 2, 2, 4).",
-                        de: "Mach eine Rangliste der Kundschaft nach Anzahl der Bestellungen: Zeig `customer_id`, die Anzahl der Bestellungen als `orders` und ihren Platz als `place`. Gleich viele Bestellungen teilen sich einen Platz, und der nächste Platz wird übersprungen (1, 2, 2, 4).",
+                        en: "Rank the customers by how many orders they placed: show `customer_id`, the number of orders as `orders` and their `place` (1 = the most orders). Customers with the same number share a place, and the next place is skipped (1, 2, 2, 4).",
+                        de: "Mach eine Rangliste der Kundschaft nach Anzahl der Bestellungen: Zeig `customer_id`, die Anzahl der Bestellungen als `orders` und ihren Platz als `place` (1 = die meisten Bestellungen). Wer gleich viele Bestellungen hat, teilt sich einen Platz, und der nächste Platz wird übersprungen (1, 2, 2, 4).",
                     },
                     lesson: {
                         en: "Three ways to number: `ROW_NUMBER()` gives every row its own number, `RANK()` gives ties the same number and then skips (1, 2, 2, 4), `DENSE_RANK()` does not skip (1, 2, 2, 3): `SELECT name, price, RANK() OVER (ORDER BY price DESC) AS place FROM products;` A window can also run over the groups of a `GROUP BY`; its `ORDER BY` may then use something like `COUNT(*)`.",
@@ -250,8 +250,8 @@ export const proCourse: Course = {
                         de: "Zeig für jede Bestellung `customer_id`, `id`, `ordered_at` und `days_since`: die Anzahl der Tage seit der vorigen Bestellung derselben Person (NULL bei ihrer ersten).",
                     },
                     lesson: {
-                        en: "`LAG(column)` reads a value from the previous row of the window, `LEAD(column)` from the next one. The first row has no previous row and gets NULL. `julianday(a) - julianday(b)` gives the days between two dates: `SELECT name, price, LAG(price) OVER (ORDER BY price) AS cheaper_neighbour FROM products;`",
-                        de: "`LAG(spalte)` liest einen Wert aus der vorigen Zeile des Fensters, `LEAD(spalte)` aus der nächsten. Die erste Zeile hat keine vorige und bekommt NULL. `julianday(a) - julianday(b)` ergibt die Tage zwischen zwei Daten: `SELECT name, price, LAG(price) OVER (ORDER BY price) AS cheaper_neighbour FROM products;`",
+                        en: "`LAG(column)` reads a value from the previous row of the window, `LEAD(column)` from the next one: `SELECT name, price, LAG(price) OVER (ORDER BY price) AS cheaper_neighbour FROM products;` The first row has no previous row and gets NULL. `julianday(a) - julianday(b)` gives the days between two dates.",
+                        de: "`LAG(spalte)` liest einen Wert aus der vorigen Zeile des Fensters, `LEAD(spalte)` aus der nächsten: `SELECT name, price, LAG(price) OVER (ORDER BY price) AS cheaper_neighbour FROM products;` Die erste Zeile hat keine vorige und bekommt NULL. `julianday(a) - julianday(b)` ergibt die Tage zwischen zwei Daten.",
                     },
                     story: {
                         en: "Who hasn't been back for a while? First let's see how much time usually passes between two orders.",
@@ -343,8 +343,8 @@ export const proCourse: Course = {
                     id: "cte",
                     title: { en: "Big Baskets", de: "Volle Warenkörbe" },
                     goal: {
-                        en: "Use `WITH` to define `order_totals` (each `order_id` with its `total`, the sum of `quantity * unit_price`), then show the orders whose total is above 100.",
-                        de: "Definier mit `WITH` die Abfrage `order_totals` (jede `order_id` mit ihrem `total`, der Summe von `quantity * unit_price`) und zeig dann die Bestellungen, deren Summe über 100 liegt.",
+                        en: "Use `WITH` to define `order_totals` (each `order_id` with its `total`, the sum of `quantity * unit_price`), then show `order_id` and `total` of the orders whose total is above 100.",
+                        de: "Definier mit `WITH` die Abfrage `order_totals` (jede `order_id` mit ihrem `total`, der Summe von `quantity * unit_price`) und zeig dann `order_id` und `total` der Bestellungen, deren Summe über 100 liegt.",
                     },
                     lesson: {
                         en: "`WITH name AS (query)` gives a query a name for the statement that follows. You then read it like a table. It does what a subquery does, but reads top to bottom: `WITH cheap AS (SELECT name, price FROM products WHERE price < 15) SELECT name FROM cheap;`",
@@ -584,8 +584,8 @@ export const proCourse: Course = {
                     objectives: [
                         { en: "Use `EXPLAIN QUERY PLAN`", de: "Benutze `EXPLAIN QUERY PLAN`" },
                         {
-                            en: "Explain the query from the goal and read its `detail`",
-                            de: "Lass dir die Abfrage aus dem Ziel erklären und lies ihr `detail`",
+                            en: "Explain the query from the task and read its `detail`",
+                            de: "Lass dir die Abfrage aus der Aufgabe erklären und lies ihr `detail`",
                         },
                     ],
                     hints: [
@@ -657,8 +657,8 @@ export const proCourse: Course = {
                         de: "Das Packteam fragt immer nach `WHERE status = 'pending' ORDER BY ordered_at`. Leg einen Index auf `orders` an, der beides abdeckt: zuerst `status`, dann `ordered_at`.",
                     },
                     lesson: {
-                        en: "An index can hold several columns. It is sorted by the first, then by the second within it, like a phone book by last name, then first name. So the order matters: an index on `(a, b)` helps `WHERE a = ...` and `WHERE a = ... ORDER BY b`, but not `WHERE b = ...` alone: `CREATE INDEX idx_reviews_product_date ON reviews (product_id, reviewed_at);`",
-                        de: "Ein Index kann mehrere Spalten enthalten. Er ist nach der ersten sortiert und innerhalb davon nach der zweiten, wie ein Telefonbuch nach Nachname und dann Vorname. Darum zählt die Reihenfolge: Ein Index auf `(a, b)` hilft bei `WHERE a = ...` und `WHERE a = ... ORDER BY b`, aber nicht bei `WHERE b = ...` allein: `CREATE INDEX idx_reviews_product_date ON reviews (product_id, reviewed_at);`",
+                        en: "An index can hold several columns. It is sorted by the first, then by the second within it, like a phone book by last name, then first name. So the order matters: an index on `(a, b)` helps `WHERE a = ...` and `WHERE a = ... ORDER BY b`, but not `WHERE b = ...` alone. Example: `CREATE INDEX idx_reviews_product_date ON reviews (product_id, reviewed_at);`",
+                        de: "Ein Index kann mehrere Spalten enthalten. Er ist nach der ersten sortiert und innerhalb davon nach der zweiten, wie ein Telefonbuch nach Nachname und dann Vorname. Darum zählt die Reihenfolge: Ein Index auf `(a, b)` hilft bei `WHERE a = ...` und `WHERE a = ... ORDER BY b`, aber nicht bei `WHERE b = ...` allein. Beispiel: `CREATE INDEX idx_reviews_product_date ON reviews (product_id, reviewed_at);`",
                     },
                     story: {
                         en: "Every morning: all pending orders, oldest first. That query should be instant.",
@@ -751,8 +751,8 @@ export const proCourse: Course = {
                         de: "In einer Transaktion: Leg Bestellung 31 für Kunde 4 am `2026-03-02` mit Status `pending` an, füg ihre Position (1 × Produkt 4 zu 20.00) in `order_items` ein und senk den `stock` von Produkt 4 um 1. Schließ mit `COMMIT` ab.",
                     },
                     lesson: {
-                        en: "`BEGIN` starts a transaction. Everything after it counts as one change: `COMMIT` saves it all at once, and if the program crashes before that, nothing of it is saved. A statement that fails does not undo the earlier ones by itself: the transaction stays open, so run `ROLLBACK;` to throw it away before you try again. Nobody else ever sees an order without its item, or an item without the lower stock: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
-                        de: "`BEGIN` startet eine Transaktion. Alles danach zählt als eine Änderung: `COMMIT` speichert alles auf einmal, und stürzt das Programm vorher ab, wird nichts davon gespeichert. Eine gescheiterte Anweisung macht die früheren nicht von selbst rückgängig: Die Transaktion bleibt offen, also verwirf sie mit `ROLLBACK;`, bevor du es neu versuchst. Niemand sonst sieht je eine Bestellung ohne ihre Position oder eine Position ohne den gesenkten Bestand: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
+                        en: "`BEGIN` starts a transaction. Everything after it counts as one change: `COMMIT` saves it all at once, and if the program crashes before that, nothing of it is saved. A statement that fails does not undo the earlier ones by itself: the transaction stays open, so run `ROLLBACK;` to throw it away before you try again. Nobody else ever sees an order without its item, or an item without the lower stock. Example: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
+                        de: "`BEGIN` startet eine Transaktion. Alles danach zählt als eine Änderung: `COMMIT` speichert alles auf einmal, und stürzt das Programm vorher ab, wird nichts davon gespeichert. Eine gescheiterte Anweisung macht die früheren nicht von selbst rückgängig: Die Transaktion bleibt offen, also verwirf sie mit `ROLLBACK;`, bevor du es neu versuchst. Niemand sonst sieht je eine Bestellung ohne ihre Position oder eine Position ohne den gesenkten Bestand. Beispiel: `BEGIN; UPDATE products SET stock = stock - 1 WHERE id = 1; UPDATE products SET stock = stock + 1 WHERE id = 2; COMMIT;`",
                     },
                     story: {
                         en: "Last week the till crashed between two steps: an order without items. That must never happen again.",
@@ -986,8 +986,8 @@ export const proCourse: Course = {
                         de: "Leg eine Tabelle `wishlist` an, mit `customer_id` (verweist auf `customers`) und `product_id` (verweist auf `products`). Ihr Primärschlüssel ist das Paar aus beiden Spalten, damit sich eine Person ein Produkt nur einmal wünschen kann.",
                     },
                     lesson: {
-                        en: "`REFERENCES table (column)` makes a column a foreign key: it points at a row of another table. A many-to-many link (customers wish for many products, products are wished for by many customers) gets its own table of pairs, and `PRIMARY KEY (a, b)` at the end makes the pair unique: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));` Note that SQLite only enforces foreign keys after `PRAGMA foreign_keys = ON`, which this console does not allow, so here the link is declared but not checked.",
-                        de: "`REFERENCES tabelle (spalte)` macht eine Spalte zum Fremdschlüssel: Sie zeigt auf eine Zeile einer anderen Tabelle. Eine Viele-zu-viele-Beziehung (Kunden wünschen sich viele Produkte, Produkte werden von vielen gewünscht) bekommt eine eigene Tabelle aus Paaren, und `PRIMARY KEY (a, b)` am Ende macht das Paar eindeutig: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));` Übrigens prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON`, und das erlaubt diese Konsole nicht: Hier wird die Verknüpfung festgehalten, aber nicht kontrolliert.",
+                        en: "`REFERENCES table (column)` makes a column a foreign key: it points at a row of another table. A many-to-many link (customers wish for many products, products are wished for by many customers) gets its own table of pairs, and `PRIMARY KEY (a, b)` at the end makes the pair unique: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));` Note that SQLite only enforces foreign keys after `PRAGMA foreign_keys = ON`, which this editor does not allow, so here the link is declared but not checked.",
+                        de: "`REFERENCES tabelle (spalte)` macht eine Spalte zum Fremdschlüssel: Sie zeigt auf eine Zeile einer anderen Tabelle. Eine Viele-zu-viele-Beziehung (Kunden wünschen sich viele Produkte, Produkte werden von vielen gewünscht) bekommt eine eigene Tabelle aus Paaren, und `PRIMARY KEY (a, b)` am Ende macht das Paar eindeutig: `CREATE TABLE follows (fan_id INTEGER REFERENCES customers (id), star_id INTEGER REFERENCES customers (id), PRIMARY KEY (fan_id, star_id));` Übrigens prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON`, und das erlaubt dieser Editor nicht: Hier wird die Verknüpfung festgehalten, aber nicht kontrolliert.",
                     },
                     story: {
                         en: "Customers keep asking us to remember what they want for their birthday. Let's build wish lists.",

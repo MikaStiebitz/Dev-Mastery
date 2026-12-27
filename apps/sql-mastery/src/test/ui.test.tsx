@@ -8,6 +8,7 @@ import { Footer } from "~/components/layout/Footer";
 import { Navbar } from "~/components/layout/Navbar";
 import { changedColumnNames, isNumericType, revealOffset, TablesPanel } from "~/components/TablesPanel";
 import { LanguageProvider } from "~/contexts/LanguageContext";
+import { LANGUAGES } from "~/lib/languages";
 import { diffTable } from "~/lib/tableDiff";
 import { en } from "~/translations/en";
 
@@ -331,6 +332,24 @@ describe("Home", () => {
 });
 
 describe("Navbar", () => {
+    it("lists every language under its own name", () => {
+        render(
+            <LanguageProvider>
+                <Navbar />
+            </LanguageProvider>,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Language: English" }));
+        const names = screen.getAllByRole("menuitem").map(item => item.textContent);
+        expect(names).toEqual(LANGUAGES.map(language => language.nativeName));
+        expect(screen.getByRole("menuitem", { name: "English" })).toHaveAttribute("aria-current", "true");
+        fireEvent.click(screen.getByRole("menuitem", { name: "Deutsch" }));
+        expect(screen.getByRole("button", { name: "Sprache: Deutsch" })).toHaveTextContent("de");
+        // Back to English, the language the other tests read
+        fireEvent.click(screen.getByRole("button", { name: "Sprache: Deutsch" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "English" }));
+        expect(screen.getByRole("button", { name: "Language: English" })).toHaveTextContent("en");
+    });
+
     it("keeps the XP and coin readout on a phone, as one link to the shop", () => {
         localStorage.setItem(
             "sql-mastery-progress",

@@ -31,7 +31,7 @@ function Thumb({ battle }: { battle: (typeof BATTLES)[number] }) {
 
 /** Every battle with a picture of its target, its best stars and whether it is open. */
 export function BattleIndex() {
-    const { t, pick } = useI18n();
+    const { t, pick, num } = useI18n();
     const progress = useAppProgress(progressStore);
     const hydrated = useHydrated();
     return (
@@ -56,10 +56,10 @@ export function BattleIndex() {
                                     <Thumb battle={battle} />
                                     <span className="flex items-center gap-2">
                                         <span className="text-gm-ink-dim text-xs font-bold tabular-nums">
-                                            {index + 1}
+                                            {num(index + 1)}
                                         </span>
                                         <span className="text-gm-ink font-semibold">{pick(battle.title)}</span>
-                                        <StarRow stars={record?.stars ?? 0} className="ms-auto" />
+                                        <StarRow stars={record?.stars ?? 0} className="ms-auto shrink-0" />
                                     </span>
                                 </Link>
                             </li>

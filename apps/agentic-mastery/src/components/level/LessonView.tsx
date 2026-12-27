@@ -1,5 +1,7 @@
 "use client";
 
+import { hasRightToLeft } from "@mastery/i18n/bidi";
+import { textIn } from "@mastery/i18n/text";
 import { AlertTriangle, Check, Copy, ExternalLink, Info, Lightbulb } from "lucide-react";
 import { useState } from "react";
 
@@ -22,7 +24,9 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
     return (
         <figure className="gm-inset overflow-hidden">
             <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 px-3 py-1.5">
-                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label ?? "code"}</span>
+                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">
+                    {label ?? t("lesson.code")}
+                </span>
                 <button
                     type="button"
                     onClick={copy}
@@ -71,7 +75,7 @@ const CALLOUT = {
 } as const;
 
 function BlockView({ block }: { block: Block }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     switch (block.type) {
         case "h":
             return (
@@ -99,7 +103,12 @@ function BlockView({ block }: { block: Block }) {
             );
         }
         case "code":
-            return <CodeBlock code={block.code} label={block.label} />;
+            return (
+                <CodeBlock
+                    code={block.code}
+                    label={block.label === undefined ? undefined : textIn(block.label, language)}
+                />
+            );
         case "prompt":
             return (
                 <PromptBox
@@ -181,7 +190,9 @@ function BlockView({ block }: { block: Block }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-start gap-2 rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    {item.label}
+                                    <bdi dir={hasRightToLeft(textIn(item.label, language)) ? "rtl" : "ltr"}>
+                                        {textIn(item.label, language)}
+                                    </bdi>
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
                                 {item.note && <span className="text-gm-ink-dim block text-sm">{pick(item.note)}</span>}

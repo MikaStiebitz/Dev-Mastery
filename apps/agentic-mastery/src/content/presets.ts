@@ -1,3 +1,4 @@
+import { L } from "@mastery/i18n/text";
 import type { Localized } from "./types";
 
 /**
@@ -61,7 +62,6 @@ export type Preset = Base &
         | { kind: "mcp"; server: McpServer }
     );
 
-const L = (en: string, de: string): Localized => ({ en, de });
 const lines = (...rows: string[]) => `${rows.join("\n")}\n`;
 
 const rules = (title: string, commands: string[], conventions: string[]) =>
@@ -397,7 +397,7 @@ export const PRESETS: readonly Preset[] = [
         kind: "permissions",
         title: L("Permissions: Node scripts", "Berechtigungen: Node-Skripte"),
         why: L(
-            "Lets the agent check its own work without a prompt each time. Publishing stays a question.",
+            "Lets the agent check its own work without asking each time. Publishing stays a question.",
             "Der Agent kann seine Arbeit prüfen, ohne jedes Mal zu fragen. Veröffentlichen bleibt eine Rückfrage.",
         ),
         allow: ["Bash(npm test *)", "Bash(npm run lint)", "Bash(npm run typecheck)", "Bash(npm run build)"],

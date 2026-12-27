@@ -14,7 +14,7 @@ import { Bullets, Figure, P, Section, SqlBlock, SubHeading, TryHint } from "../p
 
 function CustomerGrid({ rows, added, clash }: { rows: (string | number | null)[][]; added?: number; clash?: number }) {
     return (
-        <div className="scroll-frame gm-scroll">
+        <div className="scroll-frame gm-scroll" dir="ltr">
             <table className="sql-grid w-full min-w-max">
                 <thead>
                     <tr>
@@ -101,9 +101,9 @@ function KeyExperimentSheet() {
     } else if (!run.outcome.ok) {
         outcome = (
             <>
-                <p className="mark-coral text-gm-coral flex items-start gap-2 px-4 py-3 [font-family:var(--font-code)] text-[0.8125rem]">
+                <p className="mark-coral text-gm-coral flex items-start gap-2 px-4 py-3 text-[0.8125rem]">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
+                    <span className="[font-family:var(--font-code)]">
                         <span className="font-bold">{t("learn.error")}:</span> {run.outcome.error}
                     </span>
                 </p>
@@ -117,9 +117,9 @@ function KeyExperimentSheet() {
         const rows = run.outcome.results[0]?.rows ?? [];
         outcome = (
             <>
-                <p className="mark-mint text-gm-lime flex items-center gap-2 px-4 py-3 [font-family:var(--font-code)] text-[0.8125rem]">
+                <p className="mark-mint text-gm-lime flex items-center gap-2 px-4 py-3 text-[0.8125rem]">
                     <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden="true" />
-                    {t("learn.ok")}
+                    <span className="[font-family:var(--font-code)]">{t("learn.ok")}</span>
                 </p>
                 <CustomerGrid rows={rows as (string | number | null)[][]} added={rows.length - 1} />
                 <p className="text-gm-ink px-4 py-3 text-sm leading-relaxed">

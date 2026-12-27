@@ -13,6 +13,7 @@ import {
     translated,
 } from "./goals";
 import { l, q, qm, same } from "./l";
+import { ROLE } from "./roles";
 import type { CourseContent } from "./types";
 import { resolveName } from "~/lib/net/host";
 import { parseIp } from "~/lib/net/ip";
@@ -26,7 +27,7 @@ import { cloud, link, pc, router, server, switch2 } from "~/lib/net/scenario";
 
 const THREE_LANS = {
     topology: {
-        devices: [pc("PC1", 10, 12, "Office"), pc("PC2", 10, 44, "Guests"), router("R1", 46, 28), server("SRV1", 86, 28, "File server")],
+        devices: [pc("PC1", 10, 12, ROLE.office), pc("PC2", 10, 44, ROLE.guests), router("R1", 46, 28), server("SRV1", 86, 28, ROLE.fileServer)],
         links: [link("PC1", "eth0", "R1", "g0/0"), link("PC2", "eth0", "R1", "g0/1"), link("R1", "g0/2", "SRV1", "eth0")],
     },
     config: {
@@ -57,8 +58,8 @@ const EDGE_NET = {
             pc("PC2", 8, 46),
             switch2("SW1", 26, 30),
             router("EDGE", 48, 30),
-            server("WEB", 48, 6, "DMZ web"),
-            router("ISP", 72, 30, { label: "Provider" }),
+            server("WEB", 48, 6, ROLE.dmzWeb),
+            router("ISP", 72, 30, { label: ROLE.provider }),
             cloud("NET", 94, 30, "198.51.100.10"),
         ],
         links: [
@@ -117,7 +118,7 @@ export const PRO: CourseContent = {
         {
             kind: "lesson",
             id: "dhcp",
-            title: l("DHCP", "DHCP"),
+            title: same("DHCP"),
             summary: l("Addresses handed out automatically, and relayed across routers.", "Automatisch verteilte Adressen, auch über Router hinweg."),
             blocks: [
                 {
@@ -136,7 +137,7 @@ export const PRO: CourseContent = {
                     type: "list",
                     items: [
                         l("**Excluded addresses** stay free for routers, printers and servers with fixed addresses.", "**Ausgeschlossene Adressen** bleiben frei für Router, Drucker und Server mit festen Adressen."),
-                        l("The pool's `network` decides which clients it serves: those whose request arrives on an interface in that subnet.", "Das `network` des Pools entscheidet, welche Clients er bedient: die, deren Anfrage an einem Interface in diesem Subnetz ankommt."),
+                        l("The pool's `network` decides which clients it serves: those whose request comes from that subnet.", "Das `network` des Pools entscheidet, welche Clients er bedient: die, deren Anfrage aus diesem Subnetz kommt."),
                         l("`show ip dhcp binding` lists who got what.", "`show ip dhcp binding` zeigt, wer was bekommen hat."),
                     ],
                 },
@@ -150,7 +151,7 @@ export const PRO: CourseContent = {
                 { type: "links", items: [{ label: "RFC 2131: Dynamic Host Configuration Protocol", href: "https://www.rfc-editor.org/rfc/rfc2131" }] },
             ],
             takeaways: [
-                l("DORA: Discover, Offer, Request, Acknowledge.", "DORA: Discover, Offer, Request, Acknowledge."),
+                same("DORA: Discover, Offer, Request, Acknowledge."),
                 l("Exclude fixed addresses, then define the pool with network, gateway and DNS.", "Feste Adressen ausschließen, dann den Pool mit Netz, Gateway und DNS anlegen."),
                 l("Server in another subnet: `ip helper-address` on the client-side interface.", "Server in einem anderen Subnetz: `ip helper-address` auf dem Interface zur Client-Seite."),
             ],
@@ -197,7 +198,7 @@ export const PRO: CourseContent = {
                 },
                 goals: [
                     dhcpAddress("pc1", l("PC1 got an address in `192.168.10.0/24` from DHCP.", "PC1 hat per DHCP eine Adresse in `192.168.10.0/24`."), "PC1", "192.168.10.0/24"),
-                    dhcpAddress("pc2", l("PC2 too.", "PC2 auch."), "PC2", "192.168.10.0/24"),
+                    dhcpAddress("pc2", l("PC2 got one too.", "PC2 hat auch eine."), "PC2", "192.168.10.0/24"),
                     custom("excluded", l("No lease uses `.1` to `.20`.", "Keine Leihe nutzt `.1` bis `.20`."), network =>
                         ["PC1", "PC2"].every(id => {
                             const address = analyze(network).hostAddresses.get(id);
@@ -250,7 +251,7 @@ export const PRO: CourseContent = {
                 ),
                 network: {
                     topology: {
-                        devices: [server("SRV1", 92, 30, "HQ server"), router("HQ", 66, 30), router("BR", 38, 30), switch2("SW1", 16, 30), pc("PC1", 4, 8), pc("PC2", 4, 52)],
+                        devices: [server("SRV1", 92, 30, ROLE.hqServer), router("HQ", 66, 30), router("BR", 38, 30), switch2("SW1", 16, 30), pc("PC1", 4, 8), pc("PC2", 4, 52)],
                         links: [link("HQ", "g0/0", "SRV1", "eth0"), link("HQ", "g0/1", "BR", "g0/1"), link("BR", "g0/0", "SW1", "g0/1"), link("SW1", "fa0/1", "PC1", "eth0"), link("SW1", "fa0/2", "PC2", "eth0")],
                     },
                     config: {
@@ -274,7 +275,7 @@ export const PRO: CourseContent = {
                 },
                 goals: [
                     dhcpAddress("pc1", l("PC1 has a DHCP address in `192.168.20.0/24` from HQ.", "PC1 hat eine DHCP-Adresse in `192.168.20.0/24` von der Zentrale."), "PC1", "192.168.20.0/24", "HQ"),
-                    dhcpAddress("pc2", l("PC2 too.", "PC2 auch."), "PC2", "192.168.20.0/24", "HQ"),
+                    dhcpAddress("pc2", l("PC2 has one too.", "PC2 hat auch eine."), "PC2", "192.168.20.0/24", "HQ"),
                     pings("server", l("PC1 reaches the HQ server.", "PC1 erreicht den Server der Zentrale."), "PC1", "SRV1"),
                 ],
                 hints: [
@@ -306,9 +307,9 @@ export const PRO: CourseContent = {
                     type: "table",
                     head: [l("Aspect", "Aspekt"), l("Standard (1–99)", "Standard (1–99)"), l("Extended (100–199)", "Extended (100–199)")],
                     rows: [
-                        [l("Matches", "Prüft"), l("Source address only", "Nur die Quelladresse"), l("Protocol, source, destination, ports", "Protokoll, Quelle, Ziel, Ports")],
-                        [l("Place it", "Platzieren"), l("Close to the destination", "Nahe am Ziel"), l("Close to the source", "Nahe an der Quelle")],
-                        [l("With a name", "Mit Namen"), same("`ip access-list standard NAME`"), same("`ip access-list extended NAME`")],
+                        [l("Matches", "Prüft", "table row: what an ACL compares in a packet"), l("Source address only", "Nur die Quelladresse"), l("Protocol, source, destination, ports", "Protokoll, Quelle, Ziel, Ports")],
+                        [l("Place it", "Platzieren", "table row: where in the network an ACL belongs"), l("Close to the destination", "Nahe am Ziel"), l("Close to the source", "Nahe an der Quelle")],
+                        [l("With a name", "Mit Namen", "table row: an ACL with a name instead of a number"), same("`ip access-list standard NAME`"), same("`ip access-list extended NAME`")],
                     ],
                 },
                 {
@@ -351,7 +352,7 @@ export const PRO: CourseContent = {
                 parts: [
                     { id: "w26", prompt: l("Wildcard for a /26 network", "Wildcard für ein /26-Netz"), answer: "0.0.0.63", format: "ip", hint: l("255.255.255.255 minus 255.255.255.192.", "255.255.255.255 minus 255.255.255.192.") },
                     { id: "w20", prompt: l("Wildcard for 172.16.0.0/20", "Wildcard für 172.16.0.0/20"), answer: "0.0.15.255", format: "ip" },
-                    { id: "last", prompt: l("Highest address matched by `192.168.8.0 0.0.3.255`", "Höchste Adresse, die `192.168.8.0 0.0.3.255` trifft"), answer: "192.168.11.255", format: "ip", hint: l("Three in the third octet: 8, 9, 10, 11.", "Drei im dritten Oktett: 8, 9, 10, 11.") },
+                    { id: "last", prompt: l("Highest address matched by `192.168.8.0 0.0.3.255`", "Höchste Adresse, die `192.168.8.0 0.0.3.255` trifft"), answer: "192.168.11.255", format: "ip", hint: l("The wildcard has a 3 in the third octet, so 8, 9, 10 and 11 match there.", "Die Wildcard hat im dritten Oktett eine 3, also passen dort 8, 9, 10 und 11.") },
                     { id: "count", prompt: l("How many addresses does `10.0.0.0 0.0.0.7` match?", "Wie viele Adressen trifft `10.0.0.0 0.0.0.7`?"), answer: "8", format: "number" },
                     { id: "host", prompt: l("The keyword that stands for the wildcard `0.0.0.0`", "Das Schlüsselwort, das für die Wildcard `0.0.0.0` steht"), answer: "host", format: "text" },
                 ],
@@ -369,8 +370,8 @@ export const PRO: CourseContent = {
             exercise: {
                 kind: "lab",
                 scenario: l(
-                    "The guest LAN (`192.168.2.0/24`) must not reach the server LAN. The office LAN must, and guests must still reach the office printer network. Use a standard ACL on R1, placed close to the servers.",
-                    "Das Gäste-LAN (`192.168.2.0/24`) darf das Servernetz nicht erreichen. Das Büro-LAN schon, und Gäste sollen das Büronetz mit dem Drucker weiter erreichen. Nutze eine Standard-ACL auf R1, platziert nah an den Servern.",
+                    "The guest LAN (`192.168.2.0/24`) must not reach the server LAN. The office LAN must, and guests must still reach the office LAN. Use a standard ACL on R1, placed close to the servers.",
+                    "Das Gäste-LAN (`192.168.2.0/24`) darf das Servernetz nicht erreichen. Das Büro-LAN schon, und Gäste sollen weiterhin ins Büro-LAN kommen. Nutze eine Standard-ACL auf R1, platziert nah an den Servern.",
                 ),
                 network: THREE_LANS,
                 goals: [
@@ -411,12 +412,12 @@ export const PRO: CourseContent = {
             exercise: {
                 kind: "lab",
                 scenario: l(
-                    "The office (`192.168.1.0/24`) may use the web server `10.0.0.80` only over HTTP and HTTPS: no ping, no anything else to it. The second server `10.0.0.81` stays fully reachable. Write a named extended ACL and apply it close to the source.",
+                    "The office (`192.168.1.0/24`) may use the web server `10.0.0.80` only over HTTP and HTTPS: no ping and nothing else. The second server `10.0.0.81` stays fully reachable. Write a named extended ACL and apply it close to the source.",
                     "Das Büro (`192.168.1.0/24`) darf den Webserver `10.0.0.80` nur über HTTP und HTTPS nutzen: kein Ping, nichts anderes. Der zweite Server `10.0.0.81` bleibt voll erreichbar. Schreib eine benannte Extended-ACL und setz sie nah an der Quelle ein.",
                 ),
                 network: {
                     topology: {
-                        devices: [pc("PC1", 8, 30, "Office"), router("R1", 40, 30), switch2("SW1", 66, 30), server("WEB", 92, 12, "10.0.0.80"), server("FILES", 92, 48, "10.0.0.81")],
+                        devices: [pc("PC1", 8, 30, ROLE.office), router("R1", 40, 30), switch2("SW1", 66, 30), server("WEB", 92, 12, "10.0.0.80"), server("FILES", 92, 48, "10.0.0.81")],
                         links: [link("PC1", "eth0", "R1", "g0/0"), link("R1", "g0/1", "SW1", "g0/1"), link("SW1", "fa0/1", "WEB", "eth0"), link("SW1", "fa0/2", "FILES", "eth0")],
                     },
                     config: { R1: ["interface g0/0", "ip address 192.168.1.1 255.255.255.0", "no shutdown", "interface g0/1", "ip address 10.0.0.1 255.255.255.0", "no shutdown"] },
@@ -499,10 +500,10 @@ export const PRO: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Term", "Begriff"), l("Means", "Bedeutet"), l("Example", "Beispiel")],
+                    head: [l("Term", "Begriff"), l("Means", "Bedeutet", "table heading: meaning of a NAT term"), l("Example", "Beispiel")],
                     rows: [
                         [same("Inside local"), l("The inside host's real (private) address", "Die echte (private) Adresse des inneren Hosts"), same("192.168.1.10")],
-                        [same("Inside global"), l("The public address it appears as", "Die öffentliche Adresse, als die er erscheint"), same("203.0.113.2")],
+                        [same("Inside global"), l("The inside host's public address, as seen from outside", "Die öffentliche Adresse des inneren Hosts, von außen gesehen"), same("203.0.113.2")],
                         [same("Outside global"), l("The outside host's real address", "Die echte Adresse des äußeren Hosts"), same("198.51.100.10")],
                     ],
                 },
@@ -522,7 +523,7 @@ export const PRO: CourseContent = {
             ],
             takeaways: [
                 l("Mark interfaces inside and outside.", "Interfaces als inside und outside markieren."),
-                l("PAT: `ip nat inside source list 1 interface g0/1 overload`.", "PAT: `ip nat inside source list 1 interface g0/1 overload`."),
+                same("PAT: `ip nat inside source list 1 interface g0/1 overload`."),
                 l("Static NAT for servers: `ip nat inside source static <private> <public>`.", "Statisches NAT für Server: `ip nat inside source static <privat> <öffentlich>`."),
             ],
         },
@@ -597,7 +598,7 @@ export const PRO: CourseContent = {
                 network: EDGE_NET,
                 goals: [
                     connects("web", l("The internet host opens `http://203.0.113.10`.", "Der Internet-Host öffnet `http://203.0.113.10`."), "NET", "203.0.113.10", 80),
-                    connects("tls", l("… and `https://203.0.113.10`.", "… und `https://203.0.113.10`."), "NET", "203.0.113.10", 443),
+                    connects("tls", l("It opens `https://203.0.113.10` too.", "Er öffnet auch `https://203.0.113.10`."), "NET", "203.0.113.10", 443),
                     custom("mapping", l("EDGE maps `192.168.2.10` to `203.0.113.10`.", "EDGE ordnet `192.168.2.10` der `203.0.113.10` zu."), network =>
                         network.config("EDGE").nat.statics.some(entry => entry.local === parseIp("192.168.2.10") && entry.global === parseIp("203.0.113.10")),
                     ),
@@ -671,11 +672,11 @@ export const PRO: CourseContent = {
             exercise: {
                 kind: "lab",
                 scenario: l(
-                    "Admins should manage R1 from PC1 over SSH with the user `admin`, and Telnet must stop working. R1's enable secret is `Adm1n!`. Set it up, then log in from PC1.",
-                    "Admins sollen R1 von PC1 aus per SSH mit dem Benutzer `admin` verwalten, und Telnet soll nicht mehr gehen. Das Enable-Secret von R1 ist `Adm1n!`. Richte es ein und melde dich dann von PC1 an.",
+                    "Admins should manage R1 from PC1 over SSH with the user `admin`, and Telnet must be refused. R1's enable secret is `Adm1n!`. Set up SSH, then log in from PC1.",
+                    "Admins sollen R1 von PC1 aus per SSH mit dem Benutzer `admin` verwalten, und Telnet soll abgelehnt werden. Das Enable-Secret von R1 ist `Adm1n!`. Richte SSH ein und melde dich dann von PC1 an.",
                 ),
                 network: {
-                    topology: { devices: [pc("PC1", 20, 20, "Admin PC"), router("R1", 70, 20)], links: [link("PC1", "eth0", "R1", "g0/0")] },
+                    topology: { devices: [pc("PC1", 20, 20, ROLE.admin), router("R1", 70, 20)], links: [link("PC1", "eth0", "R1", "g0/0")] },
                     config: { R1: ["interface g0/0", "ip address 192.168.1.1 255.255.255.0", "no shutdown", "exit", "enable secret Adm1n!"] },
                     hosts: { PC1: { ip: "192.168.1.10/24", gateway: "192.168.1.1" } },
                 },
@@ -785,7 +786,7 @@ export const PRO: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Record", "Eintrag"), l("Holds", "Enthält")],
+                    head: [l("Record", "Eintrag", "table heading: type of a DNS record"), l("Holds", "Enthält", "table heading: what a DNS record contains")],
                     rows: [
                         [same("A / AAAA"), l("IPv4 / IPv6 address of a name", "IPv4- / IPv6-Adresse eines Namens")],
                         [same("CNAME"), l("An alias pointing to another name", "Ein Alias, der auf einen anderen Namen zeigt")],
@@ -874,11 +875,11 @@ export const PRO: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Band", "Band"), l("Range", "Reichweite"), l("Channels", "Kanäle")],
+                    head: [l("Band", "Band", "table heading: radio frequency band"), l("Range", "Reichweite", "table heading: how far a wireless signal gets"), l("Channels", "Kanäle")],
                     rows: [
-                        [same("2.4 GHz"), l("Longest, through walls", "Am weitesten, durch Wände"), l("Only 1, 6, 11 do not overlap", "Nur 1, 6, 11 überlappen nicht")],
-                        [same("5 GHz"), l("Shorter", "Kürzer"), l("Many non-overlapping channels", "Viele überlappungsfreie Kanäle")],
-                        [same("6 GHz (Wi-Fi 6E/7)"), l("Shortest", "Am kürzesten"), l("Lots of clean spectrum", "Viel freies Spektrum")],
+                        [l("2.4 GHz", "2,4 GHz"), l("Longest, through walls", "Am weitesten, durch Wände", "range of a wireless signal"), l("Only 1, 6, 11 do not overlap", "Nur 1, 6, 11 überlappen nicht")],
+                        [same("5 GHz"), l("Shorter", "Kürzer", "range of a wireless signal"), l("Many non-overlapping channels", "Viele überlappungsfreie Kanäle")],
+                        [same("6 GHz (Wi-Fi 6E/7)"), l("Shortest", "Am kürzesten", "range of a wireless signal"), l("Lots of clean spectrum", "Viel freies Spektrum")],
                     ],
                 },
                 {
@@ -893,8 +894,8 @@ export const PRO: CourseContent = {
                     type: "callout",
                     tone: "tip",
                     text: l(
-                        "Guest Wi-Fi belongs in its own VLAN with an ACL that only allows the internet, exactly like the guest LAN you filtered earlier.",
-                        "Gäste-WLAN gehört in ein eigenes VLAN mit einer ACL, die nur das Internet erlaubt, genau wie das Gäste-LAN, das du vorhin gefiltert hast.",
+                        "Guest Wi-Fi belongs in its own VLAN with an ACL that only allows the internet. That is stricter than your earlier ACL for the guest LAN, which still let guests into the office LAN.",
+                        "Gäste-WLAN gehört in ein eigenes VLAN mit einer ACL, die nur das Internet erlaubt. Das ist strenger als deine ACL für das Gäste-LAN von vorhin: Sie ließ Gäste noch ins Büro-LAN.",
                     ),
                 },
             ],
@@ -1007,7 +1008,7 @@ export const PRO: CourseContent = {
                 ),
                 network: {
                     topology: {
-                        devices: [pc("PC1", 6, 10, "Sales"), pc("PC2", 6, 50, "Sales"), switch2("SW1", 26, 30), router("R1", 50, 30), router("R2", 74, 30), server("SRV1", 96, 30, "10.0.0.80")],
+                        devices: [pc("PC1", 6, 10, ROLE.sales), pc("PC2", 6, 50, ROLE.sales), switch2("SW1", 26, 30), router("R1", 50, 30), router("R2", 74, 30), server("SRV1", 96, 30, "10.0.0.80")],
                         links: [
                             link("PC1", "eth0", "SW1", "fa0/1"),
                             link("PC2", "eth0", "SW1", "fa0/2"),
@@ -1114,7 +1115,7 @@ export const PRO: CourseContent = {
                 q("pat", l("What lets 50 PCs share one public address?", "Was lässt 50 PCs sich eine öffentliche Adresse teilen?"), l("PAT (NAT overload)", "PAT (NAT Overload)"), [l("Static NAT", "Statisches NAT"), same("DHCP"), l("A standard ACL", "Eine Standard-ACL")], l("PAT tells the sessions apart by port numbers.", "PAT unterscheidet die Sitzungen an den Portnummern.")),
                 q("inside-global", l("In NAT terms, what is the public address an inside host appears as?", "Wie heißt bei NAT die öffentliche Adresse, als die ein innerer Host erscheint?"), same("Inside global"), [same("Inside local"), same("Outside global"), same("Outside local")], l("Inside = the host is ours; global = as seen from outside.", "Inside = der Host gehört zu uns; global = von außen gesehen.")),
                 qm("ssh-needs", l("Which are required for SSH logins with a local user? Tick all.", "Was ist für SSH-Anmeldungen mit lokalem Benutzer nötig? Kreuze alle an."), [l("A domain name", "Ein Domainname"), l("An RSA key", "Ein RSA-Schlüssel"), l("`login local` on the vty lines", "`login local` auf den vty-Lines")], [l("`service password-encryption`", "`service password-encryption`"), l("A DHCP pool", "Ein DHCP-Pool")], l("Password encryption is good practice but not needed for SSH.", "Passwortverschlüsselung ist gute Praxis, aber für SSH nicht nötig.")),
-                q("violation", l("Port security with default settings sees a second MAC. What happens to the port?", "Port Security mit Standardeinstellungen sieht eine zweite MAC. Was passiert mit dem Port?"), l("It goes err-disabled", "Er geht in err-disabled"), [l("It drops only the new MAC silently", "Er verwirft nur die neue MAC still"), l("It becomes a trunk", "Er wird zum Trunk"), l("Nothing", "Nichts")], l("The default violation mode is `shutdown`.", "Der Standard-Verletzungsmodus ist `shutdown`.")),
+                q("violation", l("Port security with default settings sees a second MAC. What happens to the port?", "Port Security mit Standardeinstellungen sieht eine zweite MAC. Was passiert mit dem Port?"), l("It goes err-disabled", "Er geht in err-disabled"), [l("It drops only the new MAC silently", "Er verwirft nur die neue MAC still"), l("It becomes a trunk", "Er wird zum Trunk", "a switch port"), l("Nothing", "Nichts")], l("The default violation mode is `shutdown`.", "Der Standard-Verletzungsmodus ist `shutdown`.")),
                 q("dns-symptom", l("`ping 10.0.0.80` works, `ping intranet.example` says it cannot find the host. Where is the problem?", "`ping 10.0.0.80` klappt, `ping intranet.example` findet den Host nicht. Wo liegt das Problem?"), same("DNS"), [l("Routing", "Routing"), l("The gateway", "Das Gateway"), l("A VLAN", "Ein VLAN")], l("The path works; only name resolution fails.", "Der Weg funktioniert; nur die Namensauflösung scheitert.")),
             ],
         },
@@ -1123,10 +1124,10 @@ export const PRO: CourseContent = {
         q("e-dora", l("Which DHCP message does the server send first?", "Welche DHCP-Nachricht schickt der Server zuerst?"), same("Offer"), [same("Discover"), same("Request"), same("Acknowledge")], l("Discover (client), Offer (server), Request (client), Acknowledge (server).", "Discover (Client), Offer (Server), Request (Client), Acknowledge (Server).")),
         q("e-excluded", l("Why exclude addresses from a DHCP pool?", "Warum schließt man Adressen aus einem DHCP-Pool aus?"), l("They are used by devices with fixed addresses", "Sie werden von Geräten mit festen Adressen genutzt"), [l("They are broadcast addresses", "Es sind Broadcast-Adressen"), l("DHCP cannot use them", "DHCP kann sie nicht nutzen"), l("To make the lease shorter", "Um die Leihe zu verkürzen")], l("Gateways, servers and printers keep their static addresses without conflicts.", "Gateways, Server und Drucker behalten so ihre festen Adressen ohne Konflikte.")),
         q("e-binding", l("Which command lists the leases on a router acting as DHCP server?", "Welcher Befehl zeigt die Leihen auf einem Router, der DHCP-Server ist?"), same("show ip dhcp binding"), [same("show dhcp lease"), same("show ip dhcp pool"), same("show arp")], l("`binding` maps each address to the client's MAC.", "`binding` ordnet jeder Adresse die MAC des Clients zu.")),
-        q("e-wild-host", l("Which ACL line matches exactly the host 10.1.1.5?", "Welche ACL-Zeile trifft genau den Host 10.1.1.5?"), same("permit host 10.1.1.5"), [same("permit 10.1.1.5 255.255.255.255"), same("permit 10.1.1.0 0.0.0.255"), same("permit any 10.1.1.5")], l("`host` equals the wildcard 0.0.0.0.", "`host` entspricht der Wildcard 0.0.0.0.")),
+        q("e-wild-host", l("Which ACL line matches only the host 10.1.1.5?", "Welche ACL-Zeile trifft nur den Host 10.1.1.5?"), same("permit host 10.1.1.5"), [same("permit 10.1.1.5 255.255.255.255"), same("permit 10.1.1.0 0.0.0.255"), same("permit any 10.1.1.5")], l("`host` equals the wildcard 0.0.0.0.", "`host` entspricht der Wildcard 0.0.0.0.")),
         q("e-order", l("An ACL starts with `permit ip any any`, then `deny tcp any any eq 23`. Is Telnet blocked?", "Eine ACL beginnt mit `permit ip any any`, dann `deny tcp any any eq 23`. Ist Telnet gesperrt?"), l("No, the first line already permits it", "Nein, die erste Zeile erlaubt es schon"), [l("Yes, deny lines are checked first", "Ja, Deny-Zeilen werden zuerst geprüft"), l("Yes, the more specific line wins", "Ja, die spezifischere Zeile gewinnt"), l("Only for inbound traffic", "Nur für eingehenden Verkehr")], l("First match wins, top to bottom. Specific lines go first.", "Der erste Treffer gewinnt, von oben nach unten. Spezifische Zeilen gehören nach oben.")),
         q("e-ext-place", l("Where do you place an extended ACL?", "Wo platziert man eine Extended-ACL?"), l("Close to the source", "Nah an der Quelle"), [l("Close to the destination", "Nah am Ziel"), l("On the switch", "Auf dem Switch"), l("Anywhere, it does not matter", "Irgendwo, es ist egal")], l("It can match precisely, so it drops unwanted traffic early.", "Sie kann genau filtern, also verwirft sie unerwünschten Verkehr früh.")),
-        q("e-per-if", l("How many ACLs can be applied to one interface?", "Wie viele ACLs kann man auf ein Interface anwenden?"), l("One per direction (in and out) and protocol", "Eine pro Richtung (in und out) und Protokoll"), [l("As many as you like", "Beliebig viele"), l("Exactly one in total", "Insgesamt genau eine"), l("One per VLAN", "Eine pro VLAN")], l("A second `ip access-group … in` replaces the first.", "Ein zweites `ip access-group … in` ersetzt das erste.")),
+        q("e-per-if", l("How many IPv4 ACLs can be applied to one interface?", "Wie viele IPv4-ACLs kann man auf ein Interface anwenden?"), l("One per direction (in and out)", "Eine pro Richtung (in und out)"), [l("As many as you like", "Beliebig viele"), l("Exactly one in total", "Insgesamt genau eine"), l("One per VLAN", "Eine pro VLAN")], l("A second `ip access-group … in` replaces the first.", "Ein zweites `ip access-group … in` ersetzt das erste.")),
         q("e-nat-inside", l("NAT does not translate. Which check comes first?", "NAT übersetzt nicht. Was prüfst du zuerst?"), l("`ip nat inside` and `ip nat outside` on the right interfaces", "`ip nat inside` und `ip nat outside` auf den richtigen Interfaces"), [l("The DHCP pool", "Den DHCP-Pool"), l("The STP root", "Die STP-Root"), l("The enable secret", "Das Enable-Secret")], l("Swapped or missing inside/outside marks are the most common NAT fault.", "Vertauschte oder fehlende Inside/Outside-Markierungen sind der häufigste NAT-Fehler.")),
         q("e-static-nat", l("Which NAT type makes an inside web server reachable from the internet?", "Welche NAT-Art macht einen inneren Webserver aus dem Internet erreichbar?"), l("Static NAT", "Statisches NAT"), [same("PAT"), l("Dynamic NAT with a pool", "Dynamisches NAT mit Pool"), l("None, NAT cannot do that", "Keine, NAT kann das nicht")], l("A permanent one-to-one mapping lets connections start from outside.", "Eine dauerhafte Eins-zu-eins-Zuordnung lässt Verbindungen von außen beginnen.")),
         q("e-rsa", l("`crypto key generate rsa` fails. What is usually missing?", "`crypto key generate rsa` schlägt fehl. Was fehlt meistens?"), l("A domain name (`ip domain-name`)", "Ein Domainname (`ip domain-name`)"), [l("A local user", "Ein lokaler Benutzer"), same("transport input ssh"), l("An IP address on the vty", "Eine IP-Adresse auf der vty")], l("The key is named after hostname and domain name.", "Der Schlüssel wird nach Hostname und Domainname benannt.")),
@@ -1134,7 +1135,7 @@ export const PRO: CourseContent = {
         q("e-sticky", l("What does `switchport port-security mac-address sticky` do?", "Was macht `switchport port-security mac-address sticky`?"), l("Learns the connected MAC and writes it into the running config", "Lernt die angeschlossene MAC und schreibt sie in die laufende Konfiguration"), [l("Blocks all MAC addresses", "Sperrt alle MAC-Adressen"), l("Makes the port a trunk", "Macht den Port zum Trunk"), l("Deletes the MAC table", "Löscht die MAC-Tabelle")], l("Saved with the config, the learned address survives reboots.", "Mit der Konfiguration gespeichert, überlebt die gelernte Adresse Neustarts.")),
         q("e-errdisable", l("A port is err-disabled after a security violation. How do you bring it back (after removing the cause)?", "Ein Port ist nach einer Sicherheitsverletzung err-disabled. Wie holst du ihn zurück (nachdem die Ursache weg ist)?"), l("`shutdown`, then `no shutdown` on the interface", "`shutdown`, dann `no shutdown` auf dem Interface"), [same("reload"), same("clear mac address-table"), same("no switchport port-security")], l("Bouncing the interface resets the err-disabled state.", "Das Interface aus- und wieder einzuschalten setzt den err-disabled-Zustand zurück.")),
         q("e-mx", l("Which DNS record names a domain's mail servers?", "Welcher DNS-Eintrag nennt die Mailserver einer Domain?"), same("MX"), [same("A"), same("CNAME"), same("PTR")], l("MX = mail exchanger.", "MX = Mail Exchanger.")),
-        q("e-dns-port", l("Which port do DNS queries normally use?", "Welchen Port nutzen DNS-Anfragen normalerweise?"), l("UDP 53", "UDP 53"), [l("TCP 80", "TCP 80"), l("UDP 67", "UDP 67"), l("TCP 22", "TCP 22")], l("UDP 53, with TCP 53 for large answers and zone transfers.", "UDP 53, mit TCP 53 für große Antworten und Zonentransfers.")),
+        q("e-dns-port", l("Which port do DNS queries normally use?", "Welchen Port nutzen DNS-Anfragen normalerweise?"), same("UDP 53"), [same("TCP 80"), same("UDP 67"), same("TCP 22")], l("UDP 53, with TCP 53 for large answers and zone transfers.", "UDP 53, mit TCP 53 für große Antworten und Zonentransfers.")),
         q("e-24ghz", l("Which 2.4 GHz channels do not overlap?", "Welche 2,4-GHz-Kanäle überlappen nicht?"), same("1, 6, 11"), [same("1, 2, 3"), same("1, 4, 8"), same("36, 40, 44")], l("Channels are 5 MHz apart but 20 MHz wide; 36+ are 5 GHz.", "Kanäle liegen 5 MHz auseinander, sind aber 20 MHz breit; 36+ sind 5 GHz.")),
         q("e-wpa", l("Which Wi-Fi security should a new network use?", "Welche WLAN-Sicherheit sollte ein neues Netz nutzen?"), same("WPA3"), [same("WEP"), l("WPA with TKIP", "WPA mit TKIP"), l("Open with a hidden SSID", "Offen mit versteckter SSID")], l("WEP and TKIP are broken; a hidden SSID is no protection.", "WEP und TKIP sind gebrochen; eine versteckte SSID ist kein Schutz.")),
         q("e-rest", l("Which HTTP method reads data from a REST API?", "Welche HTTP-Methode liest Daten aus einer REST-API?"), same("GET"), [same("POST"), same("PUT"), same("DELETE")], l("GET reads; POST creates; PUT replaces; DELETE removes.", "GET liest; POST legt an; PUT ersetzt; DELETE löscht.")),

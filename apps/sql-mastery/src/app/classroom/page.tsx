@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ClassroomHub } from "~/components/classroom/ClassroomHub";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 export const metadata: Metadata = {
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function ClassroomPage() {
-    return <ClassroomHub />;
+    return (
+        <>
+            <PageTitle id="classroom.title" />
+            <ClassroomHub />
+        </>
+    );
 }

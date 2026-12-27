@@ -1,3 +1,4 @@
+import { L, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -6,14 +7,11 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * The right option comes first here; the quiz shuffles. The CSS answers were checked in Chromium.
  */
 
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
-
 export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "border-box",
         tier: "beginner",
-        topic: L("box-sizing", "box-sizing"),
+        topic: same("box-sizing"),
         prompt: L(
             "How wide is this box on screen (no border, no margin)?",
             "Wie breit ist diese Box auf dem Bildschirm (ohne Rahmen und Außenabstand)?",
@@ -35,7 +33,7 @@ export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             L("#nav a (red)", "#nav a (rot)"),
             L(".menu a.active (blue)", ".menu a.active (blau)"),
             L("Whichever comes last", "Die, die weiter unten steht"),
-            L("Neither, they cancel out", "Keine, sie heben sich auf"),
+            L("Neither, they cancel out", "Keine, sie heben sich auf", "neither of two CSS rules"),
         ],
         answer: 0,
     },
@@ -81,7 +79,7 @@ export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         id: "justify",
         tier: "advanced",
         course: "css-layout",
-        topic: L("Flexbox", "Flexbox"),
+        topic: same("Flexbox"),
         prompt: L(
             "In a flex container with flex-direction: row, what centres the items horizontally?",
             "Was zentriert die Elemente in einem Flex-Container mit flex-direction: row waagerecht?",
@@ -194,7 +192,7 @@ export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "clamp",
         tier: "pro",
-        topic: L("clamp()", "clamp()"),
+        topic: same("clamp()"),
         prompt: L(
             "How big is the text in a 1000px wide viewport?",
             "Wie groß ist die Schrift in einem 1000px breiten Viewport?",
@@ -206,7 +204,7 @@ export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "has",
         tier: "pro",
-        topic: L(":has()", ":has()"),
+        topic: same(":has()"),
         prompt: L("What does .card:has(img) select?", "Was wählt .card:has(img) aus?"),
         options: [
             L("Cards that contain an image", "Karten, die ein Bild enthalten"),
@@ -223,7 +221,7 @@ export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         prompt: L("How specific is this selector?", "Wie spezifisch ist dieser Selektor?"),
         code: ":where(#main .nav) a",
         options: [
-            L("Like a plain a", "Wie ein einfaches a"),
+            L("Like a plain a", "Wie ein einfaches a", "a is the CSS selector for a link"),
             L("Like #main .nav a", "Wie #main .nav a"),
             L("More than any ID", "Mehr als jede ID"),
             L("It never matches", "Er trifft nie"),
@@ -245,7 +243,7 @@ export const FRONTEND_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             ),
             L("the viewport", "des Viewports"),
             L("the element itself", "des Elements selbst"),
-            L("the body", "des body"),
+            L("the body", "des body", "the <body> element of the page"),
         ],
         answer: 0,
     },

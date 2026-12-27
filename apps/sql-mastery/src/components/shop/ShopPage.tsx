@@ -1,5 +1,6 @@
 "use client";
 
+import { separator, textDirection } from "@mastery/i18n/languages";
 import { Check, Coins, Crown, Eye, Palette, Ruler, Rows3, Trophy, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -86,7 +87,7 @@ export function ShopPage() {
             <section className="container mx-auto px-4 pt-10 pb-24 sm:pt-14">
                 <div className="mx-auto max-w-4xl space-y-8">
                     <header>
-                        <h1 className="font-display text-gm-ink text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em]">
+                        <h1 className="font-display text-gm-ink text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                             {t("shop.title")}
                         </h1>
                         <p className="text-gm-ink-soft mt-4 max-w-[42rem] text-lg leading-relaxed text-pretty">
@@ -141,7 +142,8 @@ export function ShopPage() {
                                     />
                                 </div>
                                 <p className="text-gm-ink-dim mt-2 text-xs">
-                                    {number(xp)} XP ·{" "}
+                                    <bdi dir={textDirection(language)}>{number(xp)} XP</bdi>
+                                    {separator(language)}
                                     {hydrated && status.next
                                         ? t("shop.rank.next", {
                                               xp: status.xpToNext,
@@ -258,7 +260,7 @@ export function ShopPage() {
                                                         <>
                                                             <span className="text-gm-gold flex items-center gap-1.5 font-bold tabular-nums">
                                                                 <Coins className="h-4 w-4" aria-hidden="true" />
-                                                                {item.price}
+                                                                {item.price.toLocaleString(language)}
                                                             </span>
                                                             <button
                                                                 type="button"

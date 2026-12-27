@@ -22,6 +22,12 @@
  * - Everything else on this origin: stale-while-revalidate.
  * - Other origins and non-GET requests are not touched at all (see classifyRequest for why).
  *
+ * Language catalogs: the texts of the languages besides English and German are files of their own under
+ * `/_next/static/`, left out of the install, so nobody downloads languages they do not read. The one in
+ * use is saved three ways: by the cache-first rule when this worker controls the page that asks for it,
+ * by KEEP_FILES when the page had loaded it before (the first visit), and by the install of an update,
+ * which brings the new catalogs of every language the previous version had saved.
+ *
  * Updates: a new deploy produces a new CACHE_VERSION, so the browser sees a changed sw.js, installs
  * it next to the running one and lets it wait. The page asks it for its BUILD_ID first: a page that is
  * already that build (pages load network first, so a fresh visit usually is) lets it take over quietly
@@ -36,6 +42,7 @@ import {
     classifyRequest,
     isCacheableResponse,
     isOwnCache,
+    keepableFiles,
     notFoundResponse,
     pageKeyFor,
     partialResponse,
@@ -54,11 +61,16 @@ const BASE_PATH = /* @inject BASE_PATH */ "";
 /** Every URL fetched on install. Generated from out/ by scripts/pwa/precache.js. */
 /** @type {readonly string[]} */
 const PRECACHE_URLS = /* @inject PRECACHE_URLS */ [];
+/** The language catalogs of this build, which are not among them: `{ es: ["/_next/static/…"] }`. */
+/** @type {Readonly<Record<string, readonly string[]>>} */
+const CATALOGS = /* @inject CATALOGS */ {};
 
 const CACHE_NAME = cacheName(APP_ID, BASE_PATH, CACHE_VERSION);
 const PRECACHED = new Set(PRECACHE_URLS);
 const STATIC_PREFIX = `${BASE_PATH}/_next/static/`;
 const NOT_FOUND_PAGE = `${BASE_PATH}/404.html`;
+/** Where a version leaves its CATALOGS in its cache, for the install of the next one to read. No such file is deployed. */
+const CATALOG_LIST = `${BASE_PATH}/sw-catalogs.json`;
 
 /**
  * The slice of ServiceWorkerGlobalScope this worker uses.
@@ -107,7 +119,33 @@ sw.addEventListener("install", event => {
 async function precache() {
     const cache = await caches.open(CACHE_NAME);
     const previous = await previousCaches();
-    await Promise.all(PRECACHE_URLS.map(url => precacheOne(cache, previous, url)));
+    const urls = [...PRECACHE_URLS, ...(await catalogsInUse(previous))];
+    await Promise.all(urls.map(url => precacheOne(cache, previous, url)));
+    if (Object.keys(CATALOGS).length > 0) {
+        await cache.put(absolute(CATALOG_LIST), new Response(JSON.stringify(CATALOGS)));
+    }
+}
+
+/**
+ * This build's catalogs of the languages an earlier version had saved. An update often takes over with
+ * no page open to say which language is in use (the player closed the tab), and it deletes the old
+ * cache, so the next start without a connection would be in English.
+ *
+ * @param {readonly Cache[]} previous
+ */
+async function catalogsInUse(previous) {
+    /** @type {Set<string>} */
+    const urls = new Set();
+    for (const old of previous) {
+        const list = await old.match(absolute(CATALOG_LIST));
+        /** @type {typeof CATALOGS} */
+        const catalogs = list ? await list.json() : {};
+        for (const [language, files] of Object.entries(catalogs)) {
+            const saved = await Promise.all(files.map(file => old.match(absolute(file), { ignoreVary: true })));
+            if (saved.some(Boolean)) CATALOGS[language]?.forEach(url => urls.add(url));
+        }
+    }
+    return urls;
 }
 
 /** Caches left by earlier versions of this deployment; still intact until the new one activates. */
@@ -182,6 +220,8 @@ sw.addEventListener("message", event => {
         // Answered while still waiting: the page compares it with its own build before it decides
         // whether "update available" is news (@mastery/pwa/serviceWorkerClient).
         event.ports[0]?.postMessage({ type: "BUILD_ID", buildId: BUILD_ID });
+    } else if (data.type === "KEEP_FILES" && "urls" in data) {
+        event.waitUntil(keepFiles(data.urls).then(saved => event.ports[0]?.postMessage({ type: "FILES_KEPT", saved })));
     }
 });
 
@@ -312,6 +352,34 @@ async function cacheFirst(event) {
         event.waitUntil(cache.put(request.url, response.clone()));
     }
     return response;
+}
+
+/**
+ * Saves the static files a page already runs on and the install left out: the catalogs of its language.
+ * On a first visit they load before this worker controls the page, so they never pass through
+ * cacheFirst. The browser has them in its HTTP cache, which makes this a cheap revalidation and not a
+ * second download. A file that cannot be fetched is skipped: the next visit with a connection saves it.
+ *
+ * @param {unknown} urls
+ * @returns {Promise<boolean>} whether all of them are in the cache now
+ */
+async function keepFiles(urls) {
+    const cache = await caches.open(CACHE_NAME);
+    const files = keepableFiles(urls, { origin: sw.location.origin, basePath: BASE_PATH });
+    const saved = await Promise.all(
+        files.map(async file => {
+            if (await cache.match(file, { ignoreVary: true })) return true;
+            try {
+                const response = await fetch(new Request(file, { credentials: "same-origin" }));
+                if (!isCacheableResponse(response)) return false;
+                await cache.put(file, response);
+                return true;
+            } catch {
+                return false;
+            }
+        }),
+    );
+    return saved.every(Boolean);
 }
 
 /** @param {Request} request */

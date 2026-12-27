@@ -1,4 +1,5 @@
 import type { CourseCertificate } from "@mastery/app";
+import { textDirection } from "@mastery/i18n/languages";
 
 /**
  * A course certificate is an honest completion certificate issued by Rust Mastery itself (every level
@@ -32,11 +33,25 @@ export interface CertificateText {
     date: string;
     id: string;
     footer: string;
+    /** The language of the texts: it decides from which side they read. */
+    language: string;
+}
+
+/** The space between the frame's sides. */
+const LINE_WIDTH = 1800;
+/** About how wide a letter is, as a part of the font size: an SVG string cannot measure its text. */
+const LETTER_WIDTH = 0.52;
+
+/** The font size, smaller for a line that would run into the frame. Marks above and below a letter take no space. */
+function fittingSize(value: string, size: number): number {
+    const letters = value.replace(/\p{M}/gu, "").length;
+    return Math.min(size, Math.floor(LINE_WIDTH / (LETTER_WIDTH * Math.max(1, letters))));
 }
 
 /** The certificate as an SVG document. Colours are fixed (it is an image, not a themed panel). */
 export function certificateSvg(text: CertificateText): string {
     const { width, height } = CERTIFICATE_SIZE;
+    const direction = textDirection(text.language);
     const line = (
         y: number,
         size: number,
@@ -45,9 +60,9 @@ export function certificateSvg(text: CertificateText): string {
         value: string,
         family = "Georgia, 'Times New Roman', serif",
     ) =>
-        `<text x="${width / 2}" y="${y}" text-anchor="middle" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
+        `<text x="${width / 2}" y="${y}" text-anchor="middle" direction="${direction}" font-family="${family}" font-size="${fittingSize(value, size)}" font-weight="${weight}" fill="${fill}">${escapeXml(value)}</text>`;
     return [
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(text.title)}">`,
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" lang="${text.language}" role="img" aria-label="${escapeXml(text.title)}">`,
         `<rect width="${width}" height="${height}" fill="#fbf6ef"/>`,
         `<rect x="48" y="48" width="${width - 96}" height="${height - 96}" fill="none" stroke="#b7410e" stroke-width="10"/>`,
         `<rect x="76" y="76" width="${width - 152}" height="${height - 152}" fill="none" stroke="#b7410e" stroke-width="3"/>`,

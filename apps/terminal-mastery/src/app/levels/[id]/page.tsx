@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { terminalApp } from "~/app.config";
 import { ProFrame } from "~/components/account/ProFrame";
 import { LevelView } from "~/components/level/LevelView";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { ALL_LEVELS, COURSES, findLevel } from "~/content";
 
 interface LevelPageProps {
@@ -29,10 +30,15 @@ export async function generateMetadata({ params }: LevelPageProps): Promise<Meta
 
 export default async function LevelPage({ params }: LevelPageProps) {
     const { id } = await params;
-    if (!findLevel(id)) notFound();
+    const level = findLevel(id);
+    const course = COURSES.find(entry => entry.levels.some(candidate => candidate.id === id));
+    if (!level || !course) notFound();
     return (
-        <ProFrame locked={terminalApp.isProLevel(id)}>
-            <LevelView levelId={id} />
-        </ProFrame>
+        <>
+            <PageTitle texts={[level.title, course.title]} />
+            <ProFrame locked={terminalApp.isProLevel(id)}>
+                <LevelView levelId={id} />
+            </ProFrame>
+        </>
     );
 }

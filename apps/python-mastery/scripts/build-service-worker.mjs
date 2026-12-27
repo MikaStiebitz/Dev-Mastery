@@ -19,7 +19,7 @@ import { Script } from "node:vm";
 import { resolveBasePath } from "../src/config/basePath.js";
 import { resolveBuildId } from "../src/config/buildId.js";
 import { assembleServiceWorker } from "./pwa/assemble.js";
-import { buildPrecacheManifest, computeCacheVersion } from "./pwa/precache.js";
+import { buildPrecacheManifest, catalogIn, computeCacheVersion } from "./pwa/precache.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = join(root, "out");
@@ -32,7 +32,7 @@ async function main() {
 
     const basePath = resolveBasePath(process.env);
     const files = await exportedFiles(outDir);
-    const { entries, skipped } = buildPrecacheManifest(files, basePath);
+    const { entries, skipped, catalogs } = buildPrecacheManifest(files, basePath);
     const version = computeCacheVersion(entries);
 
     const [template, runtime] = await Promise.all([
@@ -45,6 +45,7 @@ async function main() {
         version,
         basePath,
         precacheUrls: entries.map(entry => entry.url),
+        catalogs,
         // The same id next.config.js gave the pages, so a page can recognise a worker of its own build.
         buildId: resolveBuildId(process.env),
         // Names the cache that keeps Pyodide across deploys (sw-template.js, PYODIDE_CACHE).
@@ -64,6 +65,13 @@ async function main() {
     for (const { path, reason } of skipped) {
         console.log(`  not precached: ${path} (${reason})`);
     }
+    for (const { path, catalog } of files) {
+        if (!catalog || catalog.alone) continue;
+        console.warn(
+            `⚠ ${path} holds the ${catalog.language} catalog together with other code, so every visitor downloads it. ` +
+                `A catalog belongs in a chunk of its own: check who imports the file apart from src/locales/index.ts.`,
+        );
+    }
 }
 
 /** The Pyodide version copied into public/pyodide (scripts/copy-pyodide.mjs writes VERSION). */
@@ -73,10 +81,11 @@ async function pyodideVersion() {
 }
 
 /**
- * Every file under `dir`, with its path relative to out/, its size and a hash of its content.
+ * Every file under `dir`, with its path relative to out/, its size, a hash of its content and, for a
+ * script, the language catalog in it.
  *
  * @param {string} dir
- * @returns {Promise<{ path: string; size: number; hash: string }[]>}
+ * @returns {Promise<import("./pwa/precache.js").ExportedFile[]>}
  */
 async function exportedFiles(dir) {
     const dirents = await readdir(dir, { recursive: true, withFileTypes: true });
@@ -91,6 +100,7 @@ async function exportedFiles(dir) {
                 path: relative(dir, absolute).split(sep).join("/"),
                 size: content.byteLength,
                 hash: createHash("sha256").update(content).digest("hex"),
+                catalog: absolute.endsWith(".js") ? catalogIn(content.toString("utf8")) : undefined,
             };
         }),
     );

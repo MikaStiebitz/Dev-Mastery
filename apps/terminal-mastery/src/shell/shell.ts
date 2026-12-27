@@ -4,6 +4,8 @@
  * `export`, `read`, ...) are in builtins.ts, the programs (`ls`, `grep`, ...) in commands/.
  */
 
+import { L } from "@mastery/i18n/text";
+
 import { ArithError, evalArith } from "./arith";
 import { BUILTINS } from "./builtins";
 import { NATIVE_COMMANDS } from "./commands";
@@ -27,10 +29,20 @@ import type { IO, Job, Proc, World } from "./types";
 import { FsError, basename, buildVfs, compareNames, normalizePath, type FsSpec, type Vfs } from "./vfs";
 
 import { ExitSignal, LoopSignal, ReturnSignal, ShellFault } from "./signals";
+import { say } from "./words";
 
 /** Commands one line may run before it is stopped (a `while true` would never end). */
 const MAX_STEPS = 20_000;
 const MAX_DEPTH = 60;
+
+const TOO_MANY_STEPS = L(
+    "stopped: this command has run too many steps (an endless loop?)",
+    "gestoppt: Dieser Befehl hat zu viele Schritte ausgeführt (eine Endlosschleife?)",
+);
+const ENDLESS_LOOP = L(
+    "stopped: this loop ran too many times (an endless loop?)",
+    "gestoppt: Diese Schleife lief zu oft (eine Endlosschleife?)",
+);
 
 /** Commands that keep running when put in the background: they become entries in the process table. */
 const LONG_RUNNING = new Set(["sleep", "ping", "watch", "nc", "python3", "node", "tail", "top", "yes", "nano"]);
@@ -90,6 +102,7 @@ export function createWorld(spec: SessionSpec = {}): World {
         editorRequest: null,
         clearRequested: false,
         notSimulated: false,
+        language: "en",
     };
 }
 
@@ -253,7 +266,7 @@ export class Shell {
             list = parseScript(source);
         } catch (error) {
             if (error instanceof ParseError) {
-                io.err(`bash: ${error.message}\n`);
+                io.err(`bash: ${error.at}${say(this.world, error.text)}\n`);
                 this.lastStatus = 2;
                 return 2;
             }
@@ -265,7 +278,7 @@ export class Shell {
             if (error instanceof ExitSignal || error instanceof ReturnSignal) return error.status;
             if (error instanceof LoopSignal) return 0;
             if (error instanceof ShellFault) {
-                io.err(`bash: ${error.message}\n`);
+                io.err(`bash: ${say(this.world, error.message)}\n`);
                 this.lastStatus = error.status;
                 return error.status;
             }
@@ -670,7 +683,7 @@ export class Shell {
 
     execCmd(cmd: Cmd, io: IO): number {
         this.world.steps += 1;
-        if (this.world.steps > MAX_STEPS) throw new ShellFault("stopped: this command has run too many steps (an endless loop?)", 130);
+        if (this.world.steps > MAX_STEPS) throw new ShellFault(TOO_MANY_STEPS, 130);
         this.currentErr = io.err;
         const streams = cmd.redirs.length > 0 ? this.openRedirs(cmd.redirs, io) : io;
         if (!streams) {
@@ -726,7 +739,7 @@ export class Shell {
                         if (signal.kind === "break") break;
                     }
                     this.world.steps += 1;
-                    if (this.world.steps > MAX_STEPS) throw new ShellFault("stopped: this loop ran too many times (an endless loop?)", 130);
+                    if (this.world.steps > MAX_STEPS) throw new ShellFault(ENDLESS_LOOP, 130);
                 }
                 return status;
             }
@@ -747,7 +760,7 @@ export class Shell {
                     }
                     if (cmd.step.trim() !== "") this.arith(cmd.step);
                     this.world.steps += 1;
-                    if (this.world.steps > MAX_STEPS) throw new ShellFault("stopped: this loop ran too many times (an endless loop?)", 130);
+                    if (this.world.steps > MAX_STEPS) throw new ShellFault(ENDLESS_LOOP, 130);
                 }
                 return status;
             }
@@ -883,7 +896,7 @@ export class Shell {
             const native = NATIVE_COMMANDS[name];
             if (native && node.content.startsWith("\u007fELF")) {
                 if (args[0] === "--help") {
-                    const help = helpFor(name);
+                    const help = helpFor(name, this.world);
                     if (help) {
                         io.out(help);
                         return 0;

@@ -1,4 +1,4 @@
-import { asRecord, got, header, L, loginAs, objective, responseHeader } from "./dsl";
+import { asRecord, got, header, L, loginAs, m, objective, responseHeader, same } from "./dsl";
 import type { CourseDef, Ctx } from "./types";
 import type { Exchange } from "~/sim/session";
 
@@ -102,7 +102,7 @@ export const pro: CourseDef = {
                 "Schick einen Preflight für POST von https://evil.example und einen für DELETE von https://app.shelf.test. Vergleiche, was zurückkommt.",
             ),
             hints: [
-                L("Same request shape as before, only `Origin` and the method change.", "Dieselbe Form wie vorher, nur `Origin` und die Methode ändern sich."),
+                L("Same request as before, only the values of `Origin` and `Access-Control-Request-Method` change.", "Derselbe Request wie vorher, nur die Werte von `Origin` und `Access-Control-Request-Method` ändern sich."),
                 L("evil.example gets no allow-origin at all. app.shelf.test gets one, but its allowed methods do not list DELETE.", "evil.example bekommt gar kein Allow-Origin. app.shelf.test bekommt eins, aber seine erlaubten Methoden nennen DELETE nicht."),
             ],
             docs: ["cors"],
@@ -244,8 +244,8 @@ export const pro: CourseDef = {
                 ),
             ],
             goal: L(
-                "Register a webhook for book.created at https://hooks.example.com/broken (it always answers 500). Create a book to trigger it, see the failed delivery, change the webhook's url to /ok, and redeliver.",
-                "Registriere einen Webhook für book.created bei https://hooks.example.com/broken (er antwortet immer mit 500). Leg ein Buch an, um ihn auszulösen, sieh die gescheiterte Zustellung, ändere die URL des Webhooks auf /ok und stell erneut zu.",
+                "Register a webhook for book.created at https://hooks.example.com/broken (this address always answers 500). Create a book to trigger it, see the failed delivery, change the webhook's url to https://hooks.example.com/ok and redeliver.",
+                "Registriere einen Webhook für book.created bei https://hooks.example.com/broken (diese Adresse antwortet immer mit 500). Leg ein Buch an, um ihn auszulösen, sieh dir die gescheiterte Zustellung an, ändere die URL des Webhooks auf https://hooks.example.com/ok und stell erneut zu.",
             ),
             hints: [
                 L("`POST /webhooks`, then `POST /books` (any valid book).", "`POST /webhooks`, dann `POST /books` (irgendein gültiges Buch)."),
@@ -471,8 +471,8 @@ export const pro: CourseDef = {
             ),
             lesson: [
                 L(
-                    "You can ask for several things in one query. When you ask for the same field twice with different arguments, give each a name of your own with an **alias**: `name: field(args)`. Without the alias the second answer would overwrite the first.",
-                    "Du kannst in einer Query mehrere Dinge erfragen. Fragst du dasselbe Feld zweimal mit verschiedenen Argumenten ab, gib jedem mit einem **Alias** einen eigenen Namen: `name: feld(args)`. Ohne Alias würde die zweite Antwort die erste überschreiben.",
+                    "You can ask for several things in one query. When you ask for the same field twice with different arguments, give each a name of your own with an **alias**: `name: field(args)`. Without the alias both answers would have the same name, so the server refuses the query.",
+                    "Du kannst in einer Query mehrere Dinge erfragen. Fragst du dasselbe Feld zweimal mit verschiedenen Argumenten ab, gib jedem mit einem **Alias** einen eigenen Namen: `name: feld(args)`. Ohne Alias hätten beide Antworten denselben Namen, darum lehnt der Server die Query ab.",
                 ),
             ],
             goal: L("In ONE request, get the sci-fi titles as `scifi` and the fantasy titles as `fantasy`.", "Hol in EINEM Request die Science-Fiction-Titel als `scifi` und die Fantasy-Titel als `fantasy`."),
@@ -512,7 +512,7 @@ export const pro: CourseDef = {
                     "Hier die Überraschung: Die meisten GraphQL-Server, auch dieser, antworten **mit HTTP 200, auch wenn die Query falsch ist**. Probleme stehen in einer Liste `errors` im Body, mit einer Meldung, die oft den Fix vorschlägt. Bei GraphQL kannst du dich also nicht allein auf den Statuscode verlassen: Prüfe immer den Body.",
                 ),
             ],
-            goal: L("Add the book \"Hyperion\" (author 2, SCIFI, 1989) with a mutation. Send the draft first and read the error.", "Leg das Buch \"Hyperion\" (Autor 2, SCIFI, 1989) mit einer Mutation an. Schick erst den Entwurf ab und lies den Fehler."),
+            goal: L(m`Add the book "${"Hyperion"}" (author 2, SCIFI, 1989) with a mutation. Send the draft first and read the error.`, m`Leg das Buch "${"Hyperion"}" (Autor 2, SCIFI, 1989) mit einer Mutation an. Schick erst den Entwurf ab und lies den Fehler.`),
             hints: [
                 L("The error names the problem and what it expected.", "Der Fehler nennt das Problem und was erwartet wurde."),
                 L("Enum values are written in capitals: `SCIFI`.", "Enum-Werte werden in Großbuchstaben geschrieben: `SCIFI`."),
@@ -527,7 +527,7 @@ export const pro: CourseDef = {
             objectives: [
                 objective(
                     "created",
-                    L("The mutation created \"Hyperion\" and returned it", "Die Mutation legte \"Hyperion\" an und gab es zurück"),
+                    L(m`The mutation created "${"Hyperion"}" and returned it`, m`Die Mutation legte "${"Hyperion"}" an und gab es zurück`),
                     c => graphqlCalls(c).some(entry => asRecord(gqlData(entry)?.addBook)?.title === "Hyperion") && c.world.books.some(book => book.title === "Hyperion" && book.genre === "scifi" && book.year === 1989 && book.author_id === 2),
                 ),
             ],
@@ -554,7 +554,7 @@ export const pro: CourseDef = {
                     options: [
                         { text: L("404: the field was not found", "404: das Feld wurde nicht gefunden") },
                         { text: L("200: look into the body for `errors`", "200: schau im Body nach `errors`"), correct: true },
-                        { text: L("500", "500") },
+                        { text: same("500") },
                     ],
                     explain: L("Most GraphQL servers report query errors in the body, with status 200. Some answer 400, so always read the body.", "Die meisten GraphQL-Server melden Query-Fehler im Body, mit Status 200. Manche antworten mit 400, lies also immer den Body."),
                 },
@@ -574,7 +574,7 @@ export const pro: CourseDef = {
                     options: [
                         { text: L("GET for queries, DELETE for removing", "GET für Queries, DELETE zum Löschen") },
                         { text: L("POST for everything, to one URL", "POST für alles, an eine URL"), correct: true },
-                        { text: L("PUT", "PUT") },
+                        { text: same("PUT") },
                     ],
                     explain: L("The operation is in the body, so the verb is normally POST.", "Die Operation steht im Body, das Verb ist also normalerweise POST."),
                 },
@@ -596,7 +596,7 @@ export const pro: CourseDef = {
                         { text: L("GraphQL forbids caching", "GraphQL verbietet Caching") },
                         { text: L("Responses are too small", "Antworten sind zu klein") },
                     ],
-                    explain: L("REST's one-URL-per-resource lets caches key on the URL.", "RESTs eine URL pro Ressource lässt Caches nach der URL unterscheiden."),
+                    explain: L("REST's one-URL-per-resource lets caches key on the URL.", "Bei REST hat jede Ressource ihre eigene URL, und daran erkennt ein Cache, was gefragt wurde."),
                 },
             ],
         },
@@ -671,9 +671,9 @@ export const pro: CourseDef = {
                     id: "noun",
                     prompt: L("Which URL fits REST best for \"delete book 7\"?", "Welche URL passt am besten zu REST für \"Buch 7 löschen\"?"),
                     options: [
-                        { text: L("POST /deleteBook?id=7", "POST /deleteBook?id=7") },
-                        { text: L("DELETE /books/7", "DELETE /books/7"), correct: true },
-                        { text: L("GET /books/7/delete", "GET /books/7/delete") },
+                        { text: same("POST /deleteBook?id=7") },
+                        { text: same("DELETE /books/7"), correct: true },
+                        { text: same("GET /books/7/delete") },
                     ],
                     explain: L("The URL names the thing; the method says what to do with it. A GET must never change data.", "Die URL nennt die Sache, die Methode sagt, was damit zu tun ist. Ein GET darf nie Daten ändern."),
                 },
@@ -683,7 +683,7 @@ export const pro: CourseDef = {
                     options: [
                         { text: L("400: the request cannot be parsed", "400: der Request lässt sich nicht lesen") },
                         { text: L("422: the request is understood but a value is invalid", "422: der Request ist verstanden, aber ein Wert ist ungültig"), correct: true },
-                        { text: L("500", "500") },
+                        { text: same("500") },
                     ],
                     explain: L("400 is for a broken request, 422 for a request whose content does not pass validation.", "400 ist für einen kaputten Request, 422 für einen, dessen Inhalt die Prüfung nicht besteht."),
                 },
@@ -691,8 +691,8 @@ export const pro: CourseDef = {
                     id: "409",
                     prompt: L("You POST a book whose ISBN already exists. What fits best?", "Du schickst per POST ein Buch, dessen ISBN es schon gibt. Was passt am besten?"),
                     options: [
-                        { text: L("409 Conflict", "409 Conflict"), correct: true },
-                        { text: L("404 Not Found", "404 Not Found") },
+                        { text: same("409 Conflict"), correct: true },
+                        { text: same("404 Not Found") },
                         { text: L("200 OK, quietly ignoring it", "200 OK, es still ignorieren") },
                     ],
                     explain: L("409 says: the request clashes with the current state of the data.", "409 sagt: Der Request kollidiert mit dem aktuellen Zustand der Daten."),
@@ -711,11 +711,11 @@ export const pro: CourseDef = {
                     id: "versioning",
                     prompt: L("Why do APIs have versions (like /v1)?", "Warum haben APIs Versionen (wie /v1)?"),
                     options: [
-                        { text: L("So breaking changes do not break existing clients", "Damit Änderungen, die Altes brechen, bestehende Clients nicht kaputt machen"), correct: true },
+                        { text: L("So breaking changes do not break existing clients", "Damit inkompatible Änderungen bestehende Clients nicht kaputt machen"), correct: true },
                         { text: L("To make the URLs longer", "Um die URLs länger zu machen") },
                         { text: L("Because browsers require it", "Weil Browser es verlangen") },
                     ],
-                    explain: L("Others depend on your API. Changes that break them need a new version, and the old one stays for a while.", "Andere hängen von deiner API ab. Brechende Änderungen brauchen eine neue Version, und die alte bleibt eine Weile."),
+                    explain: L("Others depend on your API. Changes that break them need a new version, and the old one stays for a while.", "Andere hängen von deiner API ab. Inkompatible Änderungen brauchen eine neue Version, und die alte bleibt eine Weile."),
                 },
                 {
                     id: "delete-twice",

@@ -1,5 +1,6 @@
 "use client";
 
+import { outOf } from "@mastery/i18n/numbers";
 import { Lock, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -33,7 +34,7 @@ export function AchievementsPage() {
             <section className="container mx-auto px-4 pt-10 pb-24 sm:pt-14">
                 <div className="mx-auto max-w-4xl space-y-8">
                     <header>
-                        <h1 className="font-display text-gm-ink text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em]">
+                        <h1 className="font-display text-gm-ink text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-[0.01em] [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                             {t("achievements.title")}
                         </h1>
                         <p className="text-gm-ink-soft mt-4 max-w-[42rem] text-lg leading-relaxed text-pretty">
@@ -127,7 +128,7 @@ export function AchievementsPage() {
                                                         />
                                                     </span>
                                                     <span className="text-gm-ink-dim text-xs tabular-nums">
-                                                        {achievement.current}/{achievement.target}
+                                                        {outOf(achievement.current, achievement.target, language)}
                                                     </span>
                                                 </div>
                                             )}

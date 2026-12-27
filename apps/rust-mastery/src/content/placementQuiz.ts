@@ -1,13 +1,12 @@
+import { L, m, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
+
 
 /**
  * The one-minute placement quiz (`@mastery/app/quiz`): spot checks across the three courses. The
  * right option comes first here; the quiz shuffles. The code answers were checked with rustc
  * (edition 2021).
  */
-
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
 
 export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
@@ -60,8 +59,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "beginner",
         topic: L("Borrowing", "Borrowing"),
         prompt: L(
-            "How many &mut references to one value may exist at the same time?",
-            "Wie viele &mut-Referenzen auf einen Wert darf es gleichzeitig geben?",
+            m`How many ${same("&mut")} references to one value may exist at the same time?`,
+            m`Wie viele ${same("&mut")}-Referenzen auf einen Wert darf es gleichzeitig geben?`,
         ),
         options: [
             L("One", "Eine"),
@@ -74,7 +73,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "exhaustive",
         tier: "beginner",
-        topic: L("match", "match"),
+        topic: same("match"),
         prompt: L(
             "A match on an enum leaves out one variant and has no _ arm. What happens?",
             "Ein match über ein Enum lässt eine Variante aus und hat keinen _-Zweig. Was passiert?",
@@ -90,8 +89,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "question-mark",
         tier: "advanced",
-        topic: L("The ? operator", "Der ?-Operator"),
-        prompt: L("What does ? do with an Err?", "Was macht ? mit einem Err?"),
+        topic: L(m`The ${same("?")} operator`, m`Der ${same("?")}-Operator`),
+        prompt: L(m`What does ${same("?")} do with an Err?`, m`Was macht ${same("?")} mit einem Err?`),
         options: [
             L("Returns it from the function right away", "Gibt ihn sofort aus der Funktion zurück"),
             L("Panics", "Löst einen panic aus"),
@@ -103,14 +102,14 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "unwrap-or",
         tier: "advanced",
-        topic: L("Option", "Option"),
+        topic: same("Option"),
         prompt: L("What are the two results?", "Was sind die beiden Ergebnisse?"),
         code: "Some(3).unwrap_or(0)\nNone::<i32>.unwrap_or(0)",
         options: [
             L("3 and 0", "3 und 0"),
             L("3 and a panic", "3 und ein panic"),
             L("0 and 0", "0 und 0"),
-            L("Some(3) and 0", "Some(3) und 0"),
+            L(m`${same("Some(3)")} and 0`, m`${same("Some(3)")} und 0`),
         ],
         answer: 0,
     },
@@ -127,7 +126,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         id: "trait-bound",
         tier: "advanced",
         topic: L("Generics and traits", "Generics und Traits"),
-        prompt: L("What does T: Display say here?", "Was sagt T: Display hier?"),
+        prompt: L(m`What does ${same("T: Display")} say here?`, m`Was sagt ${same("T: Display")} hier?`),
         code: "fn show<T: Display>(t: T) { … }",
         options: [
             L("T must implement the Display trait", "T muss den Trait Display implementieren"),
@@ -149,7 +148,7 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         options: [
             L("As long as both x and y are still valid", "Solange x und y beide noch gültig sind"),
             L("Forever", "Für immer"),
-            L("As long as x alone is valid", "Solange nur x gültig ist"),
+            L("As long as x alone is valid", "Solange x gültig ist, auch wenn y es nicht mehr ist"),
             L("Only inside longest", "Nur innerhalb von longest"),
         ],
         answer: 0,
@@ -157,8 +156,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "rc",
         tier: "pro",
-        topic: L("Rc", "Rc"),
-        prompt: L("When do you reach for Rc<T>?", "Wann greifst du zu Rc<T>?"),
+        topic: same("Rc"),
+        prompt: L(m`When do you reach for ${same("Rc<T>")}?`, m`Wann greifst du zu ${same("Rc<T>")}?`),
         options: [
             L("Several owners of one value, in one thread", "Mehrere Besitzer eines Werts, in einem Thread"),
             L("Sharing a value between threads", "Einen Wert zwischen Threads teilen"),
@@ -172,8 +171,8 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Interior mutability", "Innere Veränderbarkeit"),
         prompt: L(
-            "Two borrow_mut() on the same RefCell at the same time:",
-            "Zwei borrow_mut() auf dieselbe RefCell gleichzeitig:",
+            m`Two ${same("borrow_mut()")} on the same RefCell at the same time:`,
+            m`Zwei ${same("borrow_mut()")} auf dieselbe RefCell gleichzeitig:`,
         ),
         options: [
             L("Panic at runtime", "Panic zur Laufzeit"),
@@ -187,7 +186,10 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         id: "dyn",
         tier: "pro",
         topic: L("Trait objects", "Trait-Objekte"),
-        prompt: L("What does a Vec<Box<dyn Shape>> let you do?", "Was erlaubt ein Vec<Box<dyn Shape>>?"),
+        prompt: L(
+            m`What does a ${same("Vec<Box<dyn Shape>>")} let you do?`,
+            m`Was erlaubt ein ${same("Vec<Box<dyn Shape>>")}?`,
+        ),
         options: [
             L(
                 "Keep different types that implement Shape in one list",
@@ -207,7 +209,12 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
             "Several threads should change one counter. Which type?",
             "Mehrere Threads sollen einen Zähler ändern. Welcher Typ?",
         ),
-        options: [same("Arc<Mutex<i32>>"), same("Rc<RefCell<i32>>"), same("Box<i32>"), same("&mut i32")],
+        options: [
+            same("Arc<Mutex<i32>>"),
+            same("Rc<RefCell<i32>>"),
+            same("Box<i32>"),
+            same("&mut i32"),
+        ],
         answer: 0,
     },
     {
@@ -215,14 +222,17 @@ export const RUST_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Threads", "Threads"),
         prompt: L(
-            'thread::spawn(|| println!("{v:?}")) fails because it borrows the local v. The usual fix?',
-            'thread::spawn(|| println!("{v:?}")) scheitert, weil es das lokale v ausleiht. Die übliche Lösung?',
+            m`${same('thread::spawn(|| println!("{v:?}"))')} fails because it borrows the local v. The usual fix?`,
+            m`${same('thread::spawn(|| println!("{v:?}"))')} scheitert, weil es das lokale v ausleiht. Die übliche Lösung?`,
         ),
         options: [
-            L("A move closure: move || …", "Eine move-Closure: move || …"),
+            L(m`A move closure: ${same("move || …")}`, m`Eine move-Closure: ${same("move || …")}`),
             L("Mark v as mut", "v als mut markieren"),
             L("Wrap the closure in unsafe", "Die Closure in unsafe packen"),
-            L("Call join() before spawn()", "join() vor spawn() aufrufen"),
+            L(
+                m`Call ${same("join()")} before ${same("spawn()")}`,
+                m`${same("join()")} vor ${same("spawn()")} aufrufen`,
+            ),
         ],
         answer: 0,
     },

@@ -16,7 +16,7 @@ export function TaskList({
     tasks: readonly Task[];
     results: Readonly<Record<string, TaskResult>>;
 }) {
-    const { t, pick, language } = useI18n();
+    const { t, pick, language, num } = useI18n();
     return (
         <ol className="grid gap-2" aria-label={t("level.tasks")}>
             {tasks.map((task, index) => {
@@ -52,7 +52,7 @@ export function TaskList({
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className="text-gm-ink text-sm leading-relaxed">
-                                <span className="text-gm-ink-dim me-1.5 font-bold">{index + 1}.</span>
+                                <span className="text-gm-ink-dim me-1.5 font-bold">{num(index + 1)}.</span>
                                 <RichText text={pick(task.prompt)} />
                             </p>
                             {state === "open" && result?.failure && (

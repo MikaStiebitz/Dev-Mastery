@@ -51,7 +51,7 @@ export function ShareTrigger<Card>({
                 aria-haspopup="dialog"
                 onClick={() => setCard(build())}>
                 <Share2 className="h-4 w-4" aria-hidden="true" />
-                {!iconOnly && <span className="truncate">{label}</span>}
+                {!iconOnly && <span>{label}</span>}
             </Button>
             <ShareDialog
                 adapter={adapter}

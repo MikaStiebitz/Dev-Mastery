@@ -1,11 +1,11 @@
+import { pairTexts, type Localized } from "@mastery/i18n/text";
+
 /**
  * Interface strings of the SQL cheat sheet (/cheatsheet/ and the playground's "Cheat sheet" tab).
  * Kept in their own file like the error finder's, read through `useCheatText`
  * (components/cheatsheet/useCheatText.ts), so en.ts and de.ts stay untouched. The entries' own prose
- * is inline in lib/cheatsheet/entries/. test/cheatsheet.test.ts keeps both languages in step.
+ * is inline in lib/cheatsheet/entries/. test/cheatsheet.test.ts keeps all languages in step.
  */
-
-export type CheatLanguage = "en" | "de";
 
 const en = {
     "cheat.nav": "Cheat sheet",
@@ -13,9 +13,6 @@ const en = {
     "cheat.title": "SQL cheat sheet",
     "cheat.lead":
         "Everything you need in SQLite, explained in plain words. Every example runs for real on the shop's data: press Run, change it, take it to the playground.",
-    "cheat.meta.title": "SQL cheat sheet: every command with runnable examples · SQL Mastery",
-    "cheat.meta.description":
-        "SELECT, JOIN, GROUP BY, window functions, CTEs, dates and more: a SQLite reference with short explanations, diagrams and examples you can run and edit in the browser.",
     "cheat.count": "{count} entries",
     "cheat.search.label": "Search the cheat sheet",
     "cheat.search.placeholder": "Search: join, count, date, NULL …",
@@ -65,6 +62,7 @@ const en = {
     "cheat.toEditor": "Into the editor",
     "cheat.runInEditor": "Run in the editor",
     "cheat.result": "Result",
+    "cheat.result.changedOne": "Done. 1 row changed.",
     "cheat.result.changes": "Done. {count} rows changed.",
     "cheat.result.done": "Done. No result to show.",
     "cheat.result.failed": "SQLite could not start. Reload the page to try again.",
@@ -115,6 +113,10 @@ const en = {
     "cheat.hole.digits": "digits",
     "cheat.hole.characters": "characters",
 
+    "cheat.note.keep": "keep",
+    "cheat.note.undo": "undo",
+    "cheat.note.bytes": "raw bytes",
+
     "cheat.visual.written": "How you write it",
     "cheat.visual.runs": "How SQLite runs it",
     "cheat.visual.step.from": "take the table(s)",
@@ -137,9 +139,6 @@ const en = {
     "cheat.visual.true": "true",
     "cheat.visual.false": "false",
     "cheat.visual.rows": "{count} rows",
-    "cheat.visual.before": "products",
-    "cheat.visual.groupBy": "GROUP BY category",
-    "cheat.visual.window": "COUNT(*) OVER (PARTITION BY category)",
     "cheat.visual.groupNote": "rows become groups",
     "cheat.visual.windowNote": "every row stays",
     "cheat.visual.likeLabel": "Try a pattern",
@@ -161,9 +160,6 @@ const de: Record<CheatKey, string> = {
     "cheat.title": "SQL-Spickzettel",
     "cheat.lead":
         "Alles, was du in SQLite brauchst, einfach erklärt. Jedes Beispiel läuft echt auf den Daten des Shops: Ausführen drücken, ändern, in die Spielwiese mitnehmen.",
-    "cheat.meta.title": "SQL-Spickzettel: jeder Befehl mit ausführbaren Beispielen · SQL Mastery",
-    "cheat.meta.description":
-        "SELECT, JOIN, GROUP BY, Fensterfunktionen, CTEs, Datum und mehr: eine SQLite-Referenz mit kurzen Erklärungen, Diagrammen und Beispielen, die du im Browser ausführen und ändern kannst.",
     "cheat.count": "{count} Einträge",
     "cheat.search.label": "Spickzettel durchsuchen",
     "cheat.search.placeholder": "Suchen: join, zählen, datum, NULL …",
@@ -213,6 +209,7 @@ const de: Record<CheatKey, string> = {
     "cheat.toEditor": "In den Editor",
     "cheat.runInEditor": "Im Editor ausführen",
     "cheat.result": "Ergebnis",
+    "cheat.result.changedOne": "Fertig. 1 Zeile geändert.",
     "cheat.result.changes": "Fertig. {count} Zeilen geändert.",
     "cheat.result.done": "Fertig. Kein Ergebnis zum Anzeigen.",
     "cheat.result.failed": "SQLite konnte nicht starten. Lade die Seite neu, um es nochmal zu versuchen.",
@@ -263,6 +260,10 @@ const de: Record<CheatKey, string> = {
     "cheat.hole.digits": "Stellen",
     "cheat.hole.characters": "Zeichen",
 
+    "cheat.note.keep": "behalten",
+    "cheat.note.undo": "zurücknehmen",
+    "cheat.note.bytes": "rohe Bytes",
+
     "cheat.visual.written": "So schreibst du es",
     "cheat.visual.runs": "So führt SQLite es aus",
     "cheat.visual.step.from": "Tabelle(n) holen",
@@ -285,9 +286,6 @@ const de: Record<CheatKey, string> = {
     "cheat.visual.true": "wahr",
     "cheat.visual.false": "falsch",
     "cheat.visual.rows": "{count} Zeilen",
-    "cheat.visual.before": "products",
-    "cheat.visual.groupBy": "GROUP BY category",
-    "cheat.visual.window": "COUNT(*) OVER (PARTITION BY category)",
     "cheat.visual.groupNote": "Zeilen werden zu Gruppen",
     "cheat.visual.windowNote": "jede Zeile bleibt",
     "cheat.visual.likeLabel": "Probier ein Muster",
@@ -301,4 +299,43 @@ const de: Record<CheatKey, string> = {
     "cheat.visual.frameRows": "Zeilen im Fenster für die markierte Zeile",
 };
 
-export const CHEAT_UI: Record<CheatLanguage, Record<CheatKey, string>> = { en, de };
+/** What the short words mean, for translators: most of them stand alone in a slot of a syntax line. */
+const MEANINGS: Partial<Record<CheatKey, string>> = {
+    "cheat.hole.low": "lower end of a range, in BETWEEN low AND high",
+    "cheat.hole.high": "upper end of a range, in BETWEEN low AND high",
+    "cheat.hole.from": "first day of a period, in date >= from",
+    "cheat.hole.to": "day after a period, in date < to",
+    "cheat.hole.start": "where to start: a position in a text, or the first value of a series",
+    "cheat.hole.search": "the text to look for, in REPLACE(text, search, replacement)",
+    "cheat.hole.fallback": "value used instead of NULL",
+    "cheat.hole.characters": "the characters to cut off, in TRIM(text, characters)",
+    "cheat.hole.digits": "decimal places, in ROUND(value, digits)",
+    "cheat.hole.percent": "a number from 0 to 100, in PERCENTILE(column, percent)",
+    "cheat.hole.type": "data type of a column",
+    "cheat.hole.result": "what a CASE returns",
+    "cheat.note.keep": "comment behind COMMIT: the changes stay",
+    "cheat.note.undo": "comment behind ROLLBACK: the changes are taken back",
+    "cheat.visual.true": "logic value in a truth table",
+    "cheat.visual.false": "logic value in a truth table",
+    "cheat.visual.kept": "legend: the rows that are part of the result",
+    "cheat.visual.frameLabel": "window frame: the rows around the current one",
+};
+const meaningOf = (key: CheatKey) =>
+    MEANINGS[key] ??
+    (key.startsWith("cheat.hole.") ? "word in a slot of a syntax line, says what goes there" : undefined);
+
+const paired: Readonly<Record<CheatKey, Localized>> = pairTexts(en, de);
+
+export const CHEAT_UI = Object.fromEntries(
+    (Object.keys(paired) as CheatKey[]).map(key => {
+        const context = meaningOf(key);
+        return [key, context ? { ...paired[key], context } : paired[key]];
+    }),
+) as Readonly<Record<CheatKey, Localized>>;
+
+/** The page's title and description for search engines, which read the static English export. */
+export const CHEAT_META = {
+    title: "SQL cheat sheet: every command with runnable examples · SQL Mastery",
+    description:
+        "SELECT, JOIN, GROUP BY, window functions, CTEs, dates and more: a SQLite reference with short explanations, diagrams and examples you can run and edit in the browser.",
+};

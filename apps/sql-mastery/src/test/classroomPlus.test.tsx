@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { searchKey } from "@mastery/i18n/text";
 import { createNodeSandboxFactory } from "@mastery/sql-engine/node";
 import type { SqlSandbox } from "@mastery/sql-engine";
 import { EditorView } from "@codemirror/view";
@@ -13,6 +14,7 @@ import { LanguageProvider } from "~/contexts/LanguageContext";
 import { CLASSES_KEY } from "~/lib/classroom";
 import { PROGRESS_KEY } from "~/lib/progress";
 import { ALL_LEVELS } from "~/content";
+import { de } from "~/translations/de";
 import { en } from "~/translations/en";
 
 /*
@@ -199,6 +201,21 @@ describe("the teacher's level plan", () => {
         for (const button of within(plan).getAllByRole("button", { name: /from the class$/ })) fireEvent.click(button);
         expect(within(panel).getByText(en["classTeach.save.empty"])).toBeVisible();
         expect(within(panel).getByRole("button", { name: en["classTeach.save.save"] })).toBeDisabled();
+    });
+
+    it("finds a level by its title in the page's language and in English", async () => {
+        signIn("Frau_Lehmann", "teacher");
+        stubWorker({ "GET /v1/classes/5?app=sql": () => json({ view: "teacher", class: detail() }) });
+        renderPage(<ClassPage />, "de");
+        const panel = await openTab(de["classTeach.tab.levels"]);
+        const { level } = ALL_LEVELS.find(entry => /[äöü]/.test(entry.level.title.de))!;
+        const search = within(panel).getByRole("searchbox", { name: de["classTeach.library.search"] });
+        const library = within(panel).getByRole("region", { name: de["classTeach.library.title"] });
+        for (const query of [level.title.de, searchKey(level.title.de), level.title.en]) {
+            fireEvent.change(search, { target: { value: query } });
+            expect(library, query).toHaveTextContent(level.title.de);
+            expect(within(library).queryAllByRole("listitem").length, query).toBeLessThan(5);
+        }
     });
 });
 

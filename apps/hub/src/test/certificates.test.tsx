@@ -80,6 +80,10 @@ async function show(page: React.ReactNode) {
     });
 }
 
+/** The app's name stands in an element of its own, so the text runs over two nodes. */
+const courseName = (name: string) => (_: string, element: Element | null) =>
+    element?.textContent === name && element.querySelector("bdi")?.parentElement === element;
+
 describe("adding a certificate to LinkedIn", () => {
     it("fills LinkedIn's form with the course, the issuer, the month and the page", () => {
         const url = new URL(
@@ -120,7 +124,7 @@ describe("the certificates page", () => {
         fakeWorker(false);
         signIn();
         await show(<CertificatesPage />);
-        expect(await screen.findByText("Git Mastery: Beginner")).toBeInTheDocument();
+        expect(await screen.findByText(courseName("Git Mastery: Beginner"))).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Get Pro" })).toHaveAttribute("href", "/pro/");
         expect(screen.queryByRole("button", { name: "Create public page" })).toBeNull();
     });
@@ -152,7 +156,7 @@ describe("the public certificate page", () => {
         window.history.replaceState(null, "", "/certificate/?id=abcdefabcdefabcdefab");
         await show(<CertificateView />);
         expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
-        expect(screen.getByText("Git Mastery: Beginner")).toBeInTheDocument();
+        expect(screen.getByText(courseName("Git Mastery: Beginner"))).toBeInTheDocument();
         expect(screen.getByText(/not independently checked/)).toBeInTheDocument();
         expect(document.body.textContent).not.toMatch(/verified/i);
     });

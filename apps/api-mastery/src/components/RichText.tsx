@@ -24,7 +24,7 @@ export function renderInline(text: string): ReactNode[] {
         } else {
             parts.push(
                 <strong key={key++} className="text-gm-ink font-semibold">
-                    {token.slice(2, -2)}
+                    {renderInline(token.slice(2, -2))}
                 </strong>,
             );
         }

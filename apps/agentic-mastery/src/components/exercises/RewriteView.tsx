@@ -1,5 +1,7 @@
 "use client";
 
+import { withoutMarks } from "@mastery/i18n/bidi";
+import { separator } from "@mastery/i18n/languages";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
@@ -94,7 +96,7 @@ export function RewriteView({
                     </label>
                     <button
                         type="button"
-                        onClick={() => edit(exercise.weak[language])}
+                        onClick={() => edit(withoutMarks(pick(exercise.weak)))}
                         disabled={solved}
                         className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan min-h-9 cursor-pointer rounded-md px-1 text-sm underline underline-offset-4 focus-visible:outline-2">
                         {t("rewrite.useWeak")}
@@ -106,6 +108,8 @@ export function RewriteView({
                     onChange={event => edit(event.target.value)}
                     rows={9}
                     disabled={solved}
+                    // Empty, it follows the page, so the placeholder does too
+                    dir={text ? "auto" : undefined}
                     placeholder={t("rewrite.placeholder")}
                     className="gm-field min-h-44 resize-y leading-relaxed"
                     aria-describedby={empty ? `${id}-empty` : undefined}
@@ -149,13 +153,12 @@ export function RewriteView({
 
             {showModel && !solved && (
                 <figure className="bg-gm-deep border-gm-grape-hi rounded-[0.9rem] border-2 px-4 py-3">
-                    <figcaption className="text-gm-grape-hi mb-1 text-xs font-bold tracking-wide uppercase">
-                        {t("rewrite.model")}
+                    <figcaption className="text-gm-grape-hi mb-2 text-sm font-semibold">
+                        {t("rewrite.modelNote")}
                     </figcaption>
                     <blockquote className="text-gm-ink leading-relaxed whitespace-pre-line">
                         <RichText text={pick(exercise.model)} />
                     </blockquote>
-                    <p className="text-gm-ink-dim mt-2 text-sm">{t("rewrite.modelNote")}</p>
                 </figure>
             )}
 
@@ -164,7 +167,7 @@ export function RewriteView({
                     <h3 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">{t("rewrite.checks")}</h3>
                     <p className={`mt-1 font-bold ${grade.passed ? "text-gm-lime" : "text-gm-coral"}`}>
                         {t("rewrite.met", { met: grade.met, total: exercise.checks.length, needed: grade.needed })}
-                        {" · "}
+                        {separator(language)}
                         {grade.passed
                             ? t("rewrite.passed")
                             : grade.keywordList

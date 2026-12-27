@@ -1,8 +1,10 @@
 "use client";
 
+import { hasRightToLeft } from "@mastery/i18n/bidi";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useId } from "react";
 
+import { GluedUnits } from "~/components/RichText";
 import { useI18n } from "~/contexts/LanguageContext";
 import { formatNumber } from "~/lib/calc";
 
@@ -46,7 +48,8 @@ export function Slider({
                     {shown}
                 </output>
             </div>
-            <div className="flex items-center gap-2">
+            {/* Smaller to the left, larger to the right, like the axes the values belong to. */}
+            <div dir="ltr" className="flex items-center gap-2">
                 <button
                     type="button"
                     disabled={disabled || value <= min}
@@ -108,7 +111,9 @@ export function Requirements({
                             {item.ok === false && <X className="h-3 w-3" strokeWidth={3.5} />}
                         </span>
                         <span className="min-w-0">
-                            <span className="text-gm-ink">{item.label}</span>
+                            <span className="text-gm-ink">
+                                <GluedUnits text={item.label} />
+                            </span>
                             {item.detail && (
                                 <span className="text-gm-ink-dim block text-xs tabular-nums">{item.detail}</span>
                             )}
@@ -132,9 +137,14 @@ export function Readout({ items }: { items: readonly { label: string; value: str
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
             {items.map(item => (
                 <div key={item.label} className="bg-gm-deep border-gm-line rounded-[0.8rem] border-2 px-3 py-2">
-                    <dt className="text-gm-ink-dim text-xs font-semibold">{item.label}</dt>
+                    {/* Not "auto": "p در T" begins with a Latin letter and is a Persian label all the same. */}
+                    <dt
+                        dir={hasRightToLeft(item.label) ? "rtl" : "ltr"}
+                        className="text-gm-ink-dim text-xs font-semibold break-words rtl:text-right">
+                        {item.label}
+                    </dt>
                     <dd
-                        className={`font-[family-name:var(--font-code)] text-base font-bold tabular-nums ${item.tone ?? "text-gm-ink"}`}>
+                        className={`font-[family-name:var(--font-code)] text-base font-bold tabular-nums rtl:text-right ${item.tone ?? "text-gm-ink"}`}>
                         {item.value}
                     </dd>
                 </div>

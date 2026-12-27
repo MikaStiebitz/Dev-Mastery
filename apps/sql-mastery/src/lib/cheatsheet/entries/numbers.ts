@@ -36,7 +36,7 @@ export const NUMBERS: CheatEntry[] = [
         id: "round",
         category: "numbers",
         name: "ROUND()",
-        title: { en: "Round", de: "Runden" },
+        title: { en: "Round", de: "Runden", context: "to round a number" },
         summary: {
             en: "Rounds to a number of decimals; without one, to a whole number.",
             de: "Rundet auf eine Zahl von Nachkommastellen; ohne Angabe auf eine ganze Zahl.",
@@ -80,13 +80,13 @@ export const NUMBERS: CheatEntry[] = [
         name: "ABS() · POWER() · SQRT() …",
         title: { en: "Maths functions", de: "Mathe-Funktionen" },
         summary: {
-            en: "Absolute value, powers, roots, logarithms, and the larger or smaller of several values.",
-            de: "Betrag, Potenzen, Wurzeln, Logarithmen, und der größere oder kleinere von mehreren Werten.",
+            en: "Absolute value, powers, roots, logarithms, and the largest or smallest of several values.",
+            de: "Betrag, Potenzen, Wurzeln, Logarithmen und der größte oder kleinste von mehreren Werten.",
         },
         syntax: "ABS({value})  SIGN({value})\nPOWER({value}, {n})  SQRT({value})\nLN({value})  LOG10({value})  PI()\nMAX({value}, {value2})  MIN({value}, {value2})",
         explain: {
-            en: "`ABS` drops the minus sign, `SIGN` gives -1, 0 or 1. `MAX(a, b)` with several arguments picks the larger value within the row, for example `MAX(stock - 5, 0)` never goes below zero.",
-            de: "`ABS` entfernt das Minus, `SIGN` liefert -1, 0 oder 1. `MAX(a, b)` mit mehreren Argumenten nimmt den größeren Wert innerhalb der Zeile, `MAX(stock - 5, 0)` fällt also nie unter null.",
+            en: "`ABS` drops the minus sign, `SIGN` gives -1, 0 or 1. `MAX(a, b)` with several arguments picks the largest value within the row: `MAX(stock - 5, 0)`, for example, never goes below zero.",
+            de: "`ABS` entfernt das Minus, `SIGN` liefert -1, 0 oder 1. `MAX(a, b)` mit mehreren Argumenten nimmt den größten Wert innerhalb der Zeile, `MAX(stock - 5, 0)` fällt also nie unter null.",
         },
         example:
             "SELECT name, stock,\n       ABS(stock - 10) AS distance_to_10,\n       MAX(stock - 5, 0) AS after_selling_5,\n       ROUND(SQRT(price), 2) AS root_of_price\nFROM products;",
@@ -163,6 +163,6 @@ export const NUMBERS: CheatEntry[] = [
         },
         example: "SELECT name, ABS(RANDOM()) % 6 + 1 AS dice\nFROM products\nORDER BY RANDOM()\nLIMIT 3;",
         related: ["limit", "arithmetic"],
-        terms: ["zufall", "random", "würfeln", "dice", "shuffle", "mischen", "rand"],
+        terms: ["zufall", "random", "würfeln", "dice", "shuffle", "mischen", "rand", "aleatorio"],
     },
 ];

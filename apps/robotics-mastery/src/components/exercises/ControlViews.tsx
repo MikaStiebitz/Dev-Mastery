@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 
+import { GluedUnits } from "~/components/RichText";
 import { Chart } from "~/components/widgets/Chart";
 import { Readout, Requirements, Slider } from "~/components/widgets/Controls";
 import type { FilterExercise, PidCriteria, PidExercise } from "~/content/types";
 import { useI18n, type Translate } from "~/contexts/LanguageContext";
-import { formatNumber } from "~/lib/calc";
+import { formatNumber, formatPercent } from "~/lib/calc";
 import { allOk, filterResult, pidResult, type Check } from "~/lib/exercises";
 import { imuSignals, type Gains, type ImuSpec, type PidMetrics, type PidRun } from "~/lib/robotics";
 
@@ -59,9 +60,13 @@ export function pidReadout(metrics: PidMetrics, t: Translate, language: string) 
         Number.isFinite(value) ? `${formatNumber(value, language, 3)} ${unit}` : "–";
     return [
         { label: t("pid.rise"), value: fmt(metrics.rise, "s") },
-        { label: t("pid.overshoot"), value: fmt(metrics.overshoot, "%") },
+        {
+            label: t("pid.overshoot"),
+            value: Number.isFinite(metrics.overshoot) ? formatPercent(metrics.overshoot, language, 3) : "–",
+        },
         { label: t("pid.settling"), value: fmt(metrics.settling, "s") },
-        { label: t("pid.steadyError"), value: fmt(metrics.steadyError, "m") },
+        // To a tenth of a millimetre, or a good controller reads "1.27e-7 m".
+        { label: t("pid.steadyError"), value: fmt(Number(metrics.steadyError.toFixed(4)), "m") },
     ];
 }
 
@@ -116,12 +121,14 @@ export function PidView({ exercise, onSolved }: { exercise: PidExercise; onSolve
                 ))}
             </div>
             <p className="text-gm-ink-dim text-xs">
-                {t("pid.plant", {
-                    m: formatNumber(exercise.plant.mass, language, 3),
-                    c: formatNumber(exercise.plant.friction, language, 3),
-                    load: formatNumber(exercise.plant.load, language, 3),
-                    max: formatNumber(exercise.plant.maxForce, language, 3),
-                })}
+                <GluedUnits
+                    text={t("pid.plant", {
+                        m: formatNumber(exercise.plant.mass, language, 3),
+                        c: formatNumber(exercise.plant.friction, language, 3),
+                        load: formatNumber(exercise.plant.load, language, 3),
+                        max: formatNumber(exercise.plant.maxForce, language, 3),
+                    })}
+                />
             </p>
             <Readout items={pidReadout(result.metrics, t, language)} />
             <Requirements

@@ -1,5 +1,6 @@
 "use client";
 
+import { separator } from "@mastery/i18n/languages";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
@@ -22,7 +23,7 @@ export function LevelCrumbs({
     previousId?: string;
     nextId?: string;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const link =
         "text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm font-semibold focus-visible:outline-2";
     return (
@@ -32,7 +33,9 @@ export function LevelCrumbs({
                 {t("level.allCourses")}
             </Link>
             <p className="text-gm-ink-dim text-sm">
-                {course} · {t("level.position", { number, total })}
+                {course}
+                {separator(language)}
+                {t("level.position", { number, total })}
             </p>
             <div className="ms-auto flex items-center gap-3">
                 {previousId && (

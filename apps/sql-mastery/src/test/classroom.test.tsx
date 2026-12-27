@@ -267,6 +267,10 @@ describe("the classroom hub", () => {
         fireEvent.change(code, { target: { value: "abcd-efgh" } });
         fireEvent.click(screen.getByRole("button", { name: "Find class" }));
         expect(navigation.push).toHaveBeenCalledWith("/classroom/join/?code=ABCDEFGH");
+        // Digits from a Persian and a Hindi keyboard are the same digits
+        fireEvent.change(code, { target: { value: "abcd-۲۳४५" } });
+        fireEvent.click(screen.getByRole("button", { name: "Find class" }));
+        expect(navigation.push).toHaveBeenLastCalledWith("/classroom/join/?code=ABCD2345");
     });
 
     it("switches a learner to a teacher account and shows the teacher's hub", async () => {

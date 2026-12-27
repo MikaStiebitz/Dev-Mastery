@@ -337,8 +337,8 @@ export const CSS_BASICS: readonly LevelContent[] = [
             {
                 kind: "tip",
                 text: {
-                    en: "Vertical margins of neighbours **collapse**: a `30px` margin above meeting a `20px` margin below gives `30px` of space, not `50px`. The larger one wins.",
-                    de: "Vertikale Margins von Nachbarn **fallen zusammen**: `30px` Margin darüber und `20px` darunter ergeben `30px` Abstand, nicht `50px`. Der größere gewinnt.",
+                    en: "Vertical margins of neighbours **collapse**: if the upper box has a `30px` margin at its bottom and the lower box a `20px` margin at its top, the space between them is `30px`, not `50px`. The larger one wins.",
+                    de: "Vertikale Margins von Nachbarn **fallen zusammen**: Hat die obere Box unten `30px` Margin und die untere Box oben `20px`, dann ist der Abstand `30px`, nicht `50px`. Der größere gewinnt.",
                 },
             },
         ],
@@ -642,6 +642,13 @@ body { margin: 0; padding: 24px; background: #fffbeb; }
                 kind: "code",
                 lang: "css",
                 code: "color: tomato;                 /* a name */\ncolor: #3b82f6;                /* hex: red, green, blue */\ncolor: rgb(255 193 7);         /* red, green, blue 0-255 */\ncolor: hsl(140 60% 40%);       /* hue, saturation, lightness */\ncolor: rgb(0 0 0 / 0.5);       /* 50% transparent black */",
+                words: [
+                    { en: "a name", de: "ein Name", context: "a colour written as a name, like tomato" },
+                    { en: "hex: red, green, blue", de: "Hex: Rot, Grün, Blau" },
+                    { en: "red, green, blue 0-255", de: "Rot, Grün, Blau 0-255" },
+                    { en: "hue, saturation, lightness", de: "Farbton, Sättigung, Helligkeit" },
+                    { en: "50% transparent black", de: "50% durchsichtiges Schwarz" },
+                ],
             },
             {
                 kind: "tip",
@@ -827,6 +834,13 @@ body { margin: 0; padding: 24px; background: #fffbeb; }
                 kind: "code",
                 lang: "css",
                 code: 'p { }              /* type: every <p> */\n.note { }          /* class: class="note" */\n#title { }         /* id: id="title" (once per page) */\nfooter p { }       /* descendant: a <p> anywhere inside <footer> */\nh2, .note { }      /* group: h2 and .note, same rules */',
+                words: [
+                    { en: "type: every <p>", de: "Typ: jedes <p>" },
+                    { en: 'class: class="note"', de: 'Klasse: class="note"' },
+                    { en: 'id: id="title" (once per page)', de: 'id: id="title" (einmal pro Seite)' },
+                    { en: "descendant: a <p> anywhere inside <footer>", de: "Nachfahre: ein <p> irgendwo in <footer>" },
+                    { en: "group: h2 and .note, same rules", de: "Gruppe: h2 und .note, gleiche Regeln" },
+                ],
             },
             {
                 kind: "p",
@@ -1000,6 +1014,13 @@ footer p { color: #6b7280; }
                 kind: "code",
                 lang: "css",
                 code: "p.lead { color: gray; }     /* type + class: stronger */\n.lead  { color: pink; }     /* class only: loses, although it is later */",
+                words: [
+                    { en: "type + class: stronger", de: "Typ + Klasse: stärker" },
+                    {
+                        en: "class only: loses, although it is later",
+                        de: "nur Klasse: verliert, obwohl sie später kommt",
+                    },
+                ],
             },
             {
                 kind: "p",
@@ -1336,6 +1357,25 @@ p.lead { color: #db2777; }
                 kind: "code",
                 lang: "css",
                 code: "px   fixed pixels\nrem  × the root font size (16px by default): 2rem = 32px\nem   × this element's own font size: 1.5em at 20px = 30px\n%    share of the parent (for width: its content width)\nvw   1% of the viewport width: 50vw = half the window",
+                words: [
+                    { en: "fixed pixels", de: "feste Pixel" },
+                    {
+                        en: "the root font size (16px by default): 2rem = 32px",
+                        de: "Schriftgröße des Wurzelelements (Standard 16px): 2rem = 32px",
+                    },
+                    {
+                        en: "this element's own font size: 1.5em at 20px = 30px",
+                        de: "eigene Schriftgröße des Elements: 1.5em bei 20px = 30px",
+                    },
+                    {
+                        en: "share of the parent (for width: its content width)",
+                        de: "Anteil am Elternelement (bei width: dessen Inhaltsbreite)",
+                    },
+                    {
+                        en: "1% of the viewport width: 50vw = half the window",
+                        de: "1% der Viewport-Breite: 50vw = halbes Fenster",
+                    },
+                ],
             },
             {
                 kind: "p",
@@ -2361,8 +2401,8 @@ p.lead { color: #db2777; }
             {
                 id: "hover",
                 prompt: {
-                    en: "On hover `.btn` turns `#4338ca`. Without hover it stays `#6366f1`.",
-                    de: "Beim Hovern wird `.btn` `#4338ca`. Ohne Hover bleibt er `#6366f1`.",
+                    en: "On hover the background of `.btn` turns `#4338ca`. Without hover it stays `#6366f1`.",
+                    de: "Beim Hovern wird der Hintergrund von `.btn` zu `#4338ca`. Ohne Hover bleibt er `#6366f1`.",
                 },
                 checks: [
                     { kind: "state", state: "hover", sel: ".btn", prop: "background-color", is: "#4338ca" },
@@ -2549,8 +2589,8 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
             {
                 id: "shell",
                 prompt: {
-                    en: "The card shell: `.profile` is exactly `320px` wide **including** its padding, has `24px` padding, a `1px` border, `16px` rounded corners, a soft shadow (`0 8px 24px` in a translucent black) and sits in the horizontal centre of the page.",
-                    de: "Der Kartenrahmen: `.profile` ist genau `320px` breit **inklusive** Padding, hat `24px` Padding, `1px` Rand, `16px` Rundung, einen weichen Schatten (`0 8px 24px` in durchsichtigem Schwarz) und steht horizontal mittig auf der Seite.",
+                    en: "The card shell: `.profile` is exactly `320px` wide **including** its padding and border, has `24px` padding, a `1px` border, `16px` rounded corners, a soft shadow (`0 8px 24px` in a translucent black) and sits in the horizontal centre of the page.",
+                    de: "Der Kartenrahmen: `.profile` ist genau `320px` breit **inklusive** Padding und Rand, hat `24px` Padding, `1px` Rand, `16px` Rundung, einen weichen Schatten (`0 8px 24px` in durchsichtigem Schwarz) und steht horizontal mittig auf der Seite.",
                 },
                 checks: [
                     { kind: "box", sel: ".profile", w: 320 },
@@ -2625,8 +2665,8 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
             {
                 id: "button",
                 prompt: {
-                    en: "The button: `.follow` is an `inline-block` pill: `10px` / `24px` padding, `#6366f1` background, white text, no underline, `999px` radius. On hover it turns `#4f46e5`.",
-                    de: "Der Button: `.follow` ist eine `inline-block`-Pille: `10px` / `24px` Padding, Hintergrund `#6366f1`, weißer Text, ohne Unterstreichung, `999px` Radius. Beim Hovern wird er `#4f46e5`.",
+                    en: "The button: `.follow` is an `inline-block` pill: `10px` / `24px` padding, `#6366f1` background, white text, no underline, `999px` radius. On hover the background turns `#4f46e5`.",
+                    de: "Der Button: `.follow` ist eine `inline-block`-Pille: `10px` / `24px` Padding, Hintergrund `#6366f1`, weißer Text, ohne Unterstreichung, `999px` Radius. Beim Hovern wird der Hintergrund zu `#4f46e5`.",
                 },
                 checks: [
                     { kind: "num", sel: ".follow", prop: "padding-top", value: 10 },
@@ -2854,8 +2894,8 @@ export const CSS_BASICS_CAPSTONES: readonly LevelContent[] = [
             {
                 id: "cta",
                 prompt: {
-                    en: "Style the prices and buttons: `.amount` is `2.5rem` bold. `.cta` is a block with centred, undecorated text, `#e0e7ff` background and `#c7d2fe` on hover. The button of the featured plan is `#6366f1`.",
-                    de: "Gestalte Preise und Buttons: `.amount` ist `2.5rem` groß und fett. `.cta` ist ein Block mit zentriertem Text ohne Dekoration, Hintergrund `#e0e7ff` und beim Hovern `#c7d2fe`. Der Button des hervorgehobenen Tarifs ist `#6366f1`.",
+                    en: "Style the prices and buttons: `.amount` is `2.5rem` bold. `.cta` is a block with centred, undecorated text, `#e0e7ff` background and `#c7d2fe` on hover.",
+                    de: "Gestalte Preise und Buttons: `.amount` ist `2.5rem` groß und fett. `.cta` ist ein Block mit zentriertem Text ohne Dekoration, Hintergrund `#e0e7ff` und beim Hovern `#c7d2fe`.",
                 },
                 checks: [
                     { kind: "num", sel: ".amount", prop: "font-size", value: 40 },

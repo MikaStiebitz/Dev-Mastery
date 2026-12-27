@@ -1,5 +1,6 @@
 "use client";
 
+import { textIn } from "@mastery/i18n/text";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
@@ -51,7 +52,7 @@ export function TopologyDiagram({
     bridgeInfo?: Readonly<Record<string, string>>;
     className?: string;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const titleId = useId();
     void version;
     const analysis = analyze(network);
@@ -61,7 +62,7 @@ export function TopologyDiagram({
     // A name beside its device needs room there: the drawing grows by the width of the text.
     const reach = (device: DeviceSpec, side: "left" | "right") => {
         if (sides.get(device.id) !== side) return 0;
-        const info = bridgeInfo?.[device.id] ?? device.label ?? "";
+        const info = bridgeInfo?.[device.id] ?? textIn(device.label ?? "", language);
         return Math.max(0, 50 + Math.max(network.name(device.id).length * 10.5, info.length * 7.5) - 82);
     };
     const ys = devices.map(device => device.y * SCALE);
@@ -117,6 +118,7 @@ export function TopologyDiagram({
             {/* contain-inline-size: the frame takes the width it is given, however wide the drawing inside wants to be. */}
             <div
                 ref={frame}
+                dir="ltr"
                 role={wide ? "group" : undefined}
                 aria-label={wide ? t("topo.pan") : undefined}
                 tabIndex={wide ? 0 : undefined}
@@ -357,11 +359,11 @@ function DeviceNode({
     selected: boolean;
     onSelect?: () => void;
 }) {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const x = spec.x * SCALE;
     const y = spec.y * SCALE;
     const beside = side !== "below";
-    const second = info ?? spec.label;
+    const second = info ?? textIn(spec.label ?? "", language);
     const textX = side === "right" ? x + 50 : side === "left" ? x - 50 : x;
     const anchor = side === "right" ? "start" : side === "left" ? "end" : "middle";
     const body = (

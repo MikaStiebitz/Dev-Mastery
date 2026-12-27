@@ -95,6 +95,10 @@ describe("the command line", () => {
         type(network, "R1", ["en", "conf t", "line con 0", "password cisco", "login", "exit", "service password-encryption"]);
         expect(runningConfig(network, "R1").join("\n")).toContain(`password 7 ${type7Encode("cisco")}`);
     });
+    it("shows every secret as a whole hash", () => {
+        for (const secret of ["class", "Adm1n!", "S3cure!pass", "S3cret!", "cisco", "admin", "a", "b", "c", "d", "1234"])
+            expect(type5Display(secret), secret).toMatch(/^\$1\$[./0-9A-Za-z]{4}\$[./0-9A-Za-z]{22}$/);
+    });
     it("refuses overlapping and bad addresses", () => {
         const network = lan();
         const { out } = type(network, "R1", ["en", "conf t", "int g0/0", "ip address 192.168.1.0 255.255.255.0", "ip address 10.0.0.1 255.255.255.0", "int g0/1", "ip address 10.0.0.2 255.255.0.0"]);
@@ -288,7 +292,12 @@ describe("services", () => {
         expect(canPing(network, "PC1", "198.51.100.10")).toBe(true);
         expect(canConnect(network, "PC1", "198.51.100.10", 80)).toBe(true);
         expect(canConnect(network, "NET", "203.0.113.10", 80)).toBe(false);
-        type(network, "R1", ["en", "conf t", "ip nat inside source static 192.168.2.10 203.0.113.10", "int g0/2", "ip nat inside"]);
+        type(network, "R1", ["en", "conf t", "ip nat inside source static 192.168.2.10 203.0.113.10"]);
+        // Without `ip nat inside` on g0/2 the answer comes from 192.168.2.10, not from the address NET wrote to.
+        expect(canConnect(network, "NET", "203.0.113.10", 80)).toBe(false);
+        const trace = type(network, "NET", ["tracert 203.0.113.10"]).out.filter(line => /^\s+\d/.test(line));
+        expect(trace.map(line => line.includes("*"))).toEqual([false, false, true, true, true]);
+        type(network, "R1", ["en", "conf t", "int g0/2", "ip nat inside"]);
         expect(canConnect(network, "NET", "203.0.113.10", 80)).toBe(true);
         const { out } = type(network, "PC1", ["ping 198.51.100.10"]);
         expect(out.join("\n")).toContain("Received = 4");

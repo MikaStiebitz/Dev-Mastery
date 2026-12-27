@@ -1,6 +1,9 @@
 "use client";
 
+import { textDirection } from "@mastery/i18n/languages";
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+
+import { useI18n } from "~/contexts/LanguageContext";
 
 export interface TabItem<T extends string> {
     id: T;
@@ -21,14 +24,18 @@ export function TabBar<T extends string>({
     label: string;
     className?: string;
 }) {
+    const { language } = useI18n();
     const base = useId();
     const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+    // In a right-to-left page the next tab is on the left.
+    const [forward, back] =
+        textDirection(language) === "rtl" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         const index = tabs.findIndex(tab => tab.id === value);
         let next = index;
-        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-        else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        if (event.key === forward) next = (index + 1) % tabs.length;
+        else if (event.key === back) next = (index - 1 + tabs.length) % tabs.length;
         else if (event.key === "Home") next = 0;
         else if (event.key === "End") next = tabs.length - 1;
         else return;

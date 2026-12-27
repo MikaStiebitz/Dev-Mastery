@@ -23,7 +23,7 @@ export const JOINS: CheatEntry[] = [
         example: "SELECT o.id, o.ordered_at, c.name\nFROM orders AS o\nJOIN customers AS c ON c.id = o.customer_id;",
         visual: { kind: "join", join: "inner" },
         related: ["left-join", "multi-join", "alias"],
-        terms: ["verbinden", "join", "verknüpfen", "inner", "on", "using", "tabellen verbinden"],
+        terms: ["verbinden", "join", "verknüpfen", "inner", "on", "using", "tabellen verbinden", "junção", "پیوند"],
     },
     {
         id: "left-join",

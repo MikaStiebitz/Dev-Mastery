@@ -1,5 +1,6 @@
 "use client";
 
+import { usesDecimalComma } from "@mastery/i18n/numbers";
 import { Calculator as CalculatorIcon, Check, ChevronDown, Copy, Delete } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -55,6 +56,8 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
     const [history, setHistory] = useState<{ expression: string; value: number }[]>([]);
     const [copied, setCopied] = useState(false);
 
+    /** The sign the language writes; the calculator reads both. */
+    const decimal = usesDecimalComma(language) ? "," : ".";
     const preview: CalcResult = evaluate(expression, mode, { ans });
 
     const insert = (text: string) => {
@@ -102,7 +105,7 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                 />
             </button>
             {open && (
-                <div id={`${id}-panel`} className="border-gm-line grid gap-3 border-t-2 p-3.5">
+                <div id={`${id}-panel`} dir="ltr" className="border-gm-line grid gap-3 border-t-2 p-3.5">
                     <div className="grid gap-1">
                         <label htmlFor={`${id}-expr`} className="sr-only">
                             {t("calc.expression")}
@@ -126,7 +129,9 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                         />
                         <p className="flex min-h-10 items-center justify-end gap-2 text-sm" aria-live="polite">
                             {expression.trim() === "" ? (
-                                <span className="text-gm-ink-dim">{t("calc.help")}</span>
+                                <span dir="auto" className="text-gm-ink-dim">
+                                    {t("calc.help")}
+                                </span>
                             ) : preview.ok ? (
                                 <>
                                     <span className="text-gm-ink-dim">=</span>
@@ -146,7 +151,9 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                                     </button>
                                 </>
                             ) : (
-                                <span className="text-gm-coral">{t(`calc.error.${preview.error}`)}</span>
+                                <span dir="auto" className="text-gm-coral">
+                                    {t(`calc.error.${preview.error}`)}
+                                </span>
                             )}
                         </p>
                     </div>
@@ -192,7 +199,7 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                             <button
                                 key={key.label}
                                 type="button"
-                                onClick={() => insert(key.insert)}
+                                onClick={() => insert(key.label === "." ? decimal : key.insert)}
                                 className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-[0.7rem] border-2 font-[family-name:var(--font-code)] text-sm font-bold focus-visible:outline-3 ${
                                     key.tone === "fn"
                                         ? "border-gm-grape-edge bg-gm-deep text-gm-grape-hi hover:border-gm-grape-hi"
@@ -200,7 +207,7 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
                                           ? "border-gm-line bg-gm-deep text-gm-cyan hover:border-gm-cyan-edge"
                                           : "border-gm-line bg-gm-night text-gm-ink hover:border-gm-grape-hi"
                                 }`}>
-                                {key.label}
+                                {key.label === "." ? decimal : key.label}
                             </button>
                         ))}
                     </div>
@@ -214,7 +221,7 @@ export function Calculator({ defaultOpen = false }: { defaultOpen?: boolean }) {
 
                     {history.length > 0 && (
                         <div>
-                            <h4 className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">
+                            <h4 dir="auto" className="text-gm-ink-dim text-xs font-bold tracking-wide uppercase">
                                 {t("calc.history")}
                             </h4>
                             <ul className="mt-1 grid gap-0.5">

@@ -1,3 +1,4 @@
+import { L, m, same } from "@mastery/i18n/text";
 import type { QuizQuestion } from "@mastery/app/quiz";
 
 /**
@@ -5,14 +6,11 @@ import type { QuizQuestion } from "@mastery/app/quiz";
  * right option comes first here; the quiz shuffles. Every snippet was run in CPython 3.13.
  */
 
-const L = (en: string, de: string) => ({ en, de });
-const same = (text: string) => ({ en: text, de: text });
-
 export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "range",
         tier: "beginner",
-        topic: L("range", "range"),
+        topic: same("range"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "list(range(1, 5))",
         options: [same("[1, 2, 3, 4]"), same("[1, 2, 3, 4, 5]"), same("[0, 1, 2, 3, 4]"), same("[1, 5]")],
@@ -39,10 +37,10 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "input-type",
         tier: "beginner",
-        topic: L("input()", "input()"),
+        topic: same("input()"),
         prompt: L(
-            "The user types 42. What type does input() return?",
-            "Jemand tippt 42 ein. Welchen Typ liefert input()?",
+            m`The user types 42. What type does ${same("input()")} return?`,
+            m`Jemand tippt 42 ein. Welchen Typ liefert ${same("input()")}?`,
         ),
         options: [same("str"), same("int"), same("float"), L("Whatever fits the text", "Je nachdem, was passt")],
         answer: 0,
@@ -91,7 +89,7 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
     {
         id: "enumerate",
         tier: "advanced",
-        topic: L("enumerate", "enumerate"),
+        topic: same("enumerate"),
         prompt: L("What does this give?", "Was ergibt das?"),
         code: "list(enumerate('ab'))",
         options: [
@@ -118,9 +116,9 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         prompt: L("What do the two prints show?", "Was zeigen die beiden prints?"),
         code: "g = (n * 2 for n in range(3))\nprint(list(g))\nprint(list(g))",
         options: [
-            L("[0, 2, 4] and then []", "[0, 2, 4] und dann []"),
-            L("[0, 2, 4] twice", "Zweimal [0, 2, 4]"),
-            L("[] and then [0, 2, 4]", "[] und dann [0, 2, 4]"),
+            L(m`${same("[0, 2, 4]")} and then ${same("[]")}`, m`${same("[0, 2, 4]")} und dann ${same("[]")}`),
+            L(m`${same("[0, 2, 4]")} twice`, m`Zweimal ${same("[0, 2, 4]")}`),
+            L(m`${same("[]")} and then ${same("[0, 2, 4]")}`, m`${same("[]")} und dann ${same("[0, 2, 4]")}`),
             L("An error on the second print", "Einen Fehler beim zweiten print"),
         ],
         answer: 0,
@@ -139,8 +137,8 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         tier: "pro",
         topic: L("Decorators", "Decorators"),
         prompt: L(
-            "Writing @timer above def f(): … is the same as…",
-            "@timer über def f(): … zu schreiben ist dasselbe wie …",
+            m`Writing ${same("@timer")} above ${same("def f(): …")} is the same as…`,
+            m`${same("@timer")} über ${same("def f(): …")} zu schreiben ist dasselbe wie …`,
         ),
         options: [same("f = timer(f)"), same("timer = f(timer)"), same("f = timer"), same("f(timer)")],
         answer: 0,
@@ -149,12 +147,15 @@ export const PYTHON_PLACEMENT_QUIZ: readonly QuizQuestion[] = [
         id: "dataclass",
         tier: "pro",
         topic: L("Dataclasses", "Dataclasses"),
-        prompt: L("What does a plain @dataclass write for you?", "Was schreibt ein einfaches @dataclass für dich?"),
+        prompt: L(
+            m`What does a plain ${same("@dataclass")} write for you?`,
+            m`Was schreibt ein einfaches ${same("@dataclass")} für dich?`,
+        ),
         options: [
             same("__init__, __repr__, __eq__"),
             L("A database table", "Eine Datenbanktabelle"),
             L("Getters and setters", "Getter und Setter"),
-            L("Only __hash__", "Nur __hash__"),
+            L(m`Only ${same("__hash__")}`, m`Nur ${same("__hash__")}`),
         ],
         answer: 0,
     },

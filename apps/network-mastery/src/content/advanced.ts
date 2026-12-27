@@ -1,5 +1,6 @@
 import { accessIn, addressed, configIs, custom, hasRoute, noPing, ospfFull, ospfPassive, pings, portUp, ran, stpRoot, trunking, vlanExists } from "./goals";
 import { l, q, qm, same } from "./l";
+import { ROLE } from "./roles";
 import type { CourseContent } from "./types";
 import { parseIp } from "~/lib/net/ip";
 import { analyze } from "~/lib/net/sim";
@@ -131,7 +132,7 @@ export const ADVANCED: CourseContent = {
                 ),
                 network: {
                     topology: {
-                        devices: [switch2("SW1", 50, 6), pc("PC1", 14, 34, "Sales"), pc("PC2", 38, 34, "Sales"), pc("PC3", 62, 34, "Tech"), pc("PC4", 86, 34, "Tech")],
+                        devices: [switch2("SW1", 50, 6), pc("PC1", 14, 34, ROLE.sales), pc("PC2", 38, 34, ROLE.sales), pc("PC3", 62, 34, ROLE.tech), pc("PC4", 86, 34, ROLE.tech)],
                         links: [link("SW1", "fa0/1", "PC1", "eth0"), link("SW1", "fa0/2", "PC2", "eth0"), link("SW1", "fa0/3", "PC3", "eth0"), link("SW1", "fa0/4", "PC4", "eth0")],
                     },
                     hosts: {
@@ -440,8 +441,8 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "Leaving the election to chance (the oldest switch has the lowest MAC) is bad design. Make your core switch the root on purpose: `spanning-tree vlan 1 root primary` or `spanning-tree vlan 1 priority 4096`.",
-                        "Die Wahl dem Zufall zu überlassen (der älteste Switch hat die niedrigste MAC) ist schlechtes Design. Mach deinen Core-Switch bewusst zur Root: `spanning-tree vlan 1 root primary` oder `spanning-tree vlan 1 priority 4096`.",
+                        "Leaving the election to chance is bad design: often the oldest switch wins, because old MAC addresses tend to be lower. Make your core switch the root on purpose: `spanning-tree vlan 1 root primary` or `spanning-tree vlan 1 priority 4096`.",
+                        "Die Wahl dem Zufall zu überlassen ist schlechtes Design: Oft gewinnt der älteste Switch, weil alte MAC-Adressen meist niedriger sind. Mach deinen Core-Switch bewusst zur Root: `spanning-tree vlan 1 root primary` oder `spanning-tree vlan 1 priority 4096`.",
                     ),
                 },
                 {
@@ -463,7 +464,7 @@ export const ADVANCED: CourseContent = {
         {
             kind: "exercise",
             id: "stp-read",
-            title: l("Read the tree", "Lies den Baum"),
+            title: l("Read the tree", "Lies den Baum", "title: the spanning tree of a switched network"),
             summary: l("Find the root, the root ports and the blocked port.", "Finde Root, Root Ports und den blockierten Port."),
             exercise: {
                 kind: "stp",
@@ -498,7 +499,7 @@ export const ADVANCED: CourseContent = {
                 network: {
                     topology: {
                         devices: [
-                            switch2("SW1", 50, 4, { mac: "0001.0000.0009", label: "Core" }),
+                            switch2("SW1", 50, 4, { mac: "0001.0000.0009", label: ROLE.core }),
                             switch2("SW2", 22, 30, { mac: "0001.0000.0001" }),
                             switch2("SW3", 78, 30, { mac: "0001.0000.0005" }),
                             pc("PC1", 50, -18),
@@ -558,8 +559,8 @@ export const ADVANCED: CourseContent = {
                 {
                     type: "p",
                     text: l(
-                        "The quick way: the **block size** is 256 minus the mask value in the interesting octet. Networks start at multiples of the block size. For 172.16.45.200/27: block 32, multiples 192 and 224, so the network is 172.16.45.192, the broadcast 172.16.45.223.",
-                        "Der schnelle Weg: Die **Blockgröße** ist 256 minus dem Maskenwert im interessanten Oktett. Netze beginnen bei Vielfachen der Blockgröße. Für 172.16.45.200/27: Block 32, Vielfache 192 und 224, also ist das Netz 172.16.45.192, der Broadcast 172.16.45.223.",
+                        "The quick way: find the **interesting octet**, the first one in the mask that is not 255. The **block size** is 256 minus the mask value there. Networks start at multiples of the block size. For 172.16.45.200/27: block 32, multiples 192 and 224, so the network is 172.16.45.192, the broadcast 172.16.45.223.",
+                        "Der schnelle Weg: Such das **interessante Oktett**, das erste in der Maske, das nicht 255 ist. Die **Blockgröße** ist 256 minus dem Maskenwert dort. Netze beginnen bei Vielfachen der Blockgröße. Für 172.16.45.200/27: Block 32, Vielfache 192 und 224, also ist das Netz 172.16.45.192, der Broadcast 172.16.45.223.",
                     ),
                 },
                 {
@@ -615,14 +616,26 @@ export const ADVANCED: CourseContent = {
                     ordered: true,
                     items: [
                         l("Sort the needs from largest to smallest.", "Sortiere den Bedarf von groß nach klein."),
-                        l("For each: the smallest prefix whose usable hosts fit (100 hosts → /25 with 126).", "Für jeden: das kleinste Präfix, dessen nutzbare Hosts reichen (100 Hosts → /25 mit 126)."),
+                        l("For each: the smallest subnet with enough usable hosts (100 hosts → /25 with 126).", "Für jeden: das kleinste Subnetz mit genug nutzbaren Hosts (100 Hosts → /25 mit 126)."),
                         l("Place it at the next free address that is a multiple of its block size.", "Setz es an die nächste freie Adresse, die ein Vielfaches seiner Blockgröße ist."),
                     ],
                 },
                 {
-                    type: "code",
-                    label: "192.168.50.0/24",
-                    code: "Sales    100 hosts  → /25  192.168.50.0   – 192.168.50.127\nTech      50 hosts  → /26  192.168.50.128 – 192.168.50.191\nOffice    20 hosts  → /27  192.168.50.192 – 192.168.50.223\nLink R1-R2 2 hosts  → /30  192.168.50.224 – 192.168.50.227\nfree                       192.168.50.228 – 192.168.50.255",
+                    type: "table",
+                    head: [
+                        same("`192.168.50.0/24`"),
+                        l("Hosts", "Hosts", "table heading: number of hosts"),
+                        l("Prefix", "Präfix"),
+                        l("First address", "Erste Adresse"),
+                        l("Last address", "Letzte Adresse"),
+                    ],
+                    rows: [
+                        [ROLE.sales, same("100"), same("/25"), same("192.168.50.0"), same("192.168.50.127")],
+                        [ROLE.tech, same("50"), same("/26"), same("192.168.50.128"), same("192.168.50.191")],
+                        [ROLE.office, same("20"), same("/27"), same("192.168.50.192"), same("192.168.50.223")],
+                        [l("Link R1-R2", "Leitung R1-R2", "the cable between two routers"), same("2"), same("/30"), same("192.168.50.224"), same("192.168.50.227")],
+                        [l("free", "frei", "addresses nobody uses yet"), same("–"), same("–"), same("192.168.50.228"), same("192.168.50.255")],
+                    ],
                 },
                 {
                     type: "callout",
@@ -634,7 +647,7 @@ export const ADVANCED: CourseContent = {
                 },
             ],
             takeaways: [
-                l("Smallest prefix that fits each need.", "Kleinstes Präfix, das zum jeweiligen Bedarf passt."),
+                l("The smallest subnet that fits each need.", "Für jeden Bedarf das kleinste Subnetz, das reicht."),
                 l("Largest first, each on a multiple of its block size.", "Die Größte zuerst, jedes auf einem Vielfachen seiner Blockgröße."),
                 l("Point-to-point links get a /30 (or /31).", "Punkt-zu-Punkt-Leitungen bekommen ein /30 (oder /31)."),
             ],
@@ -643,7 +656,7 @@ export const ADVANCED: CourseContent = {
             kind: "exercise",
             id: "vlsm-plan",
             title: l("Plan the addresses", "Plane die Adressen"),
-            summary: l("Four needs, one /24, no overlaps.", "Vier Bedarfe, ein /24, keine Überschneidungen."),
+            summary: l("Five needs, one /24, no overlaps.", "Fünf Bedarfe, ein /24, keine Überschneidungen."),
             exercise: {
                 kind: "vlsm",
                 scenario: l(
@@ -652,7 +665,7 @@ export const ADVANCED: CourseContent = {
                 ),
                 block: "172.16.8.0/24",
                 needs: [
-                    { id: "staff", name: l("Staff", "Belegschaft"), hosts: 90 },
+                    { id: "staff", name: l("Staff", "Belegschaft", "the employees, who get their own subnet"), hosts: 90 },
                     { id: "voice", name: l("IP phones", "IP-Telefone"), hosts: 40 },
                     { id: "guests", name: l("Guest Wi-Fi", "Gäste-WLAN"), hosts: 25 },
                     { id: "mgmt", name: l("Management", "Management"), hosts: 10 },
@@ -796,7 +809,7 @@ export const ADVANCED: CourseContent = {
                 ),
                 network: {
                     topology: {
-                        devices: [pc("PC1", 6, 30, "Branch"), router("BR", 30, 30), router("HQ", 62, 30), server("SRV1", 62, 6, "HQ server"), server("WEB", 94, 30, "Internet")],
+                        devices: [pc("PC1", 6, 30, ROLE.branch), router("BR", 30, 30), router("HQ", 62, 30), server("SRV1", 62, 6, ROLE.hqServer), server("WEB", 94, 30, ROLE.internet)],
                         links: [link("PC1", "eth0", "BR", "g0/0"), link("BR", "g0/1", "HQ", "g0/1"), link("HQ", "g0/0", "SRV1", "eth0"), link("HQ", "g0/2", "WEB", "eth0")],
                     },
                     config: {
@@ -840,7 +853,7 @@ export const ADVANCED: CourseContent = {
         {
             kind: "lesson",
             id: "ospf",
-            title: l("OSPF", "OSPF"),
+            title: same("OSPF"),
             summary: l("Routers that learn the network on their own.", "Router, die das Netz selbst lernen."),
             blocks: [
                 {
@@ -859,8 +872,8 @@ export const ADVANCED: CourseContent = {
                     type: "list",
                     items: [
                         l("`network` uses a **wildcard mask** (inverse of the subnet mask): every interface whose address matches joins OSPF in that area.", "`network` nutzt eine **Wildcard-Maske** (die Umkehrung der Subnetzmaske): Jedes Interface, dessen Adresse passt, nimmt in dieser Area an OSPF teil."),
-                        l("The **router ID** names the router in OSPF. Set it by hand; otherwise the highest loopback or interface address is used.", "Die **Router-ID** benennt den Router in OSPF. Setz sie von Hand; sonst wird die höchste Loopback- oder Interface-Adresse genommen."),
-                        l("**Passive** interfaces are announced but send no hellos: use it on LAN ports where no router should ever appear.", "**Passive** Interfaces werden bekannt gemacht, senden aber keine Hellos: Nutze es auf LAN-Ports, an denen nie ein Router auftauchen soll."),
+                        l("The **router ID** names the router in OSPF. Set it by hand; otherwise the highest loopback address is used, and without a loopback the highest active interface address.", "Die **Router-ID** benennt den Router in OSPF. Setz sie von Hand; sonst wird die höchste Loopback-Adresse genommen und ohne Loopback die höchste aktive Interface-Adresse."),
+                        l("**Passive** interfaces are announced but send no hellos. Make LAN ports passive where no router should ever appear.", "**Passive** Interfaces werden bekannt gemacht, senden aber keine Hellos. Mach LAN-Ports passiv, an denen nie ein Router auftauchen soll."),
                         l("**Cost** = reference bandwidth (100 Mbit/s) / interface bandwidth. Gigabit and FastEthernet both count 1 by default.", "**Kosten** = Referenzbandbreite (100 Mbit/s) / Interface-Bandbreite. Gigabit und FastEthernet zählen standardmäßig beide 1."),
                     ],
                 },
@@ -948,13 +961,13 @@ export const ADVANCED: CourseContent = {
                 },
                 {
                     type: "table",
-                    head: [l("Kind", "Art"), l("Prefix", "Präfix"), l("Like in IPv4", "Wie bei IPv4")],
+                    head: [l("Kind", "Art", "table heading: kind of IPv6 address"), l("Prefix", "Präfix"), l("Like in IPv4", "Wie bei IPv4")],
                     rows: [
                         [l("Global unicast", "Global Unicast"), same("2000::/3"), l("Public addresses", "Öffentliche Adressen")],
-                        [same("Link-local"), same("fe80::/10"), l("169.254, but always present and used by routers", "169.254, aber immer vorhanden und von Routern genutzt")],
+                        [l("Link-local", "Link-local"), same("fe80::/10"), l("169.254, but always present and used by routers", "169.254, aber immer vorhanden und von Routern genutzt")],
                         [l("Unique local", "Unique Local"), same("fc00::/7"), l("10/8, 172.16/12, 192.168/16", "10/8, 172.16/12, 192.168/16")],
-                        [same("Multicast"), same("ff00::/8"), l("Replaces broadcast", "Ersetzt Broadcast")],
-                        [same("Loopback"), same("::1/128"), same("127.0.0.1")],
+                        [l("Multicast", "Multicast"), same("ff00::/8"), l("Replaces broadcast", "Ersetzt Broadcast")],
+                        [l("Loopback", "Loopback"), same("::1/128"), same("127.0.0.1")],
                     ],
                 },
                 {
@@ -965,9 +978,15 @@ export const ADVANCED: CourseContent = {
                     ),
                 },
                 {
-                    type: "code",
-                    label: "EUI-64",
-                    code: "MAC        00:50:79:66:68:00\nsplit      0050:79 | 66:6800\ninsert     0050:79ff:fe66:6800\nflip bit 7 0250:79ff:fe66:6800\nlink-local fe80::250:79ff:fe66:6800",
+                    type: "table",
+                    head: [l("Step", "Schritt"), same("EUI-64")],
+                    rows: [
+                        [l("The MAC address", "Die MAC-Adresse"), same("`00:50:79:66:68:00`")],
+                        [l("Split it in the middle", "In der Mitte teilen"), same("`0050:79 | 66:6800`")],
+                        [l("Insert `ff:fe`", "`ff:fe` einfügen"), same("`0050:79ff:fe66:6800`")],
+                        [l("Flip the 7th bit", "Das 7. Bit umdrehen"), same("`0250:79ff:fe66:6800`")],
+                        [l("Put `fe80::` in front", "`fe80::` davorsetzen"), same("`fe80::250:79ff:fe66:6800`")],
+                    ],
                 },
             ],
             takeaways: [
@@ -1013,7 +1032,7 @@ export const ADVANCED: CourseContent = {
             summary: l("Eight questions across the course.", "Acht Fragen quer durch den Kurs."),
             questions: [
                 q("vlan-broadcast", l("What does a VLAN separate?", "Was trennt ein VLAN?"), l("Broadcast domains", "Broadcast-Domänen"), [l("Collision domains on a hub", "Kollisionsdomänen an einem Hub"), l("Routing tables", "Routing-Tabellen"), l("OSPF areas", "OSPF-Areas")], l("Each VLAN is its own broadcast domain, usually its own subnet.", "Jedes VLAN ist eine eigene Broadcast-Domäne, meist ein eigenes Subnetz.")),
-                q("dtp", l("Both ends of a switch link are `dynamic auto`. What happens?", "Beide Enden einer Switch-Verbindung stehen auf `dynamic auto`. Was passiert?"), l("The link stays an access port", "Die Leitung bleibt ein Access-Port"), [l("It becomes a trunk", "Sie wird ein Trunk"), l("The ports go err-disabled", "Die Ports gehen in err-disabled"), l("Spanning tree blocks both", "Spanning Tree blockiert beide")], l("Auto only answers; somebody has to ask (`trunk` or `desirable`).", "Auto antwortet nur; jemand muss fragen (`trunk` oder `desirable`).")),
+                q("dtp", l("Both ends of a switch link are `dynamic auto`. What happens?", "Beide Enden einer Switch-Verbindung stehen auf `dynamic auto`. Was passiert?"), l("The link stays an access port", "Die Leitung bleibt ein Access-Port"), [l("It becomes a trunk", "Sie wird ein Trunk", "the link between two switches"), l("The ports go err-disabled", "Die Ports gehen in err-disabled"), l("Spanning tree blocks both", "Spanning Tree blockiert beide")], l("Auto only answers; somebody has to ask (`trunk` or `desirable`).", "Auto antwortet nur; jemand muss fragen (`trunk` oder `desirable`).")),
                 q("svi-routing", l("SVIs on a layer-3 switch have addresses, but VLANs cannot reach each other. What is missing most likely?", "SVIs auf einem Layer-3-Switch haben Adressen, aber VLANs erreichen einander nicht. Was fehlt am wahrscheinlichsten?"), same("ip routing"), [same("switchport mode trunk"), same("spanning-tree portfast"), same("no switchport")], l("Without `ip routing` the switch does not forward between its SVIs.", "Ohne `ip routing` leitet der Switch nicht zwischen seinen SVIs weiter.")),
                 q("stp-root", l("All switches have priority 32769. Which becomes root?", "Alle Switches haben Priorität 32769. Welcher wird Root?"), l("The one with the lowest MAC address", "Der mit der niedrigsten MAC-Adresse"), [l("The one with the most ports", "Der mit den meisten Ports"), l("The one with the highest MAC address", "Der mit der höchsten MAC-Adresse"), l("The one switched on first", "Der zuerst eingeschaltete")], l("Equal priority: the MAC address breaks the tie, lower wins.", "Gleiche Priorität: Die MAC-Adresse entscheidet, die niedrigere gewinnt.")),
                 q("block-size", l("What is the broadcast address of 10.20.30.40/28?", "Wie lautet die Broadcast-Adresse von 10.20.30.40/28?"), same("10.20.30.47"), [same("10.20.30.63"), same("10.20.30.255"), same("10.20.30.48")], l("Block 16: networks at 32 and 48; 40 is in 32–47.", "Block 16: Netze bei 32 und 48; 40 liegt in 32–47.")),
@@ -1026,11 +1045,11 @@ export const ADVANCED: CourseContent = {
     exam: [
         q("e-access", l("Which command puts a switch port into VLAN 30?", "Welcher Befehl steckt einen Switch-Port in VLAN 30?"), same("switchport access vlan 30"), [same("vlan 30"), same("switchport trunk native vlan 30"), same("encapsulation dot1Q 30")], l("`vlan 30` only creates the VLAN; the port needs `switchport access vlan 30`.", "`vlan 30` legt das VLAN nur an; der Port braucht `switchport access vlan 30`.")),
         q("e-tag", l("What does an 802.1Q tag carry?", "Was trägt ein 802.1Q-Tag?"), l("The VLAN number of the frame", "Die VLAN-Nummer des Frames"), [l("The destination IP address", "Die Ziel-IP-Adresse"), l("The STP priority", "Die STP-Priorität"), l("The TCP port", "Den TCP-Port")], l("The tag adds 12 bits of VLAN ID (and priority bits) to the Ethernet frame.", "Das Tag fügt dem Ethernet-Frame 12 Bits VLAN-ID (und Prioritätsbits) hinzu.")),
-        q("e-native", l("Which VLAN crosses a trunk untagged?", "Welches VLAN läuft ungetaggt über einen Trunk?"), l("The native VLAN", "Das Native VLAN"), [l("VLAN 1002", "VLAN 1002"), l("The voice VLAN", "Das Voice-VLAN"), l("The highest VLAN", "Das höchste VLAN")], l("Native VLAN, 1 by default. It must match on both ends.", "Das Native VLAN, standardmäßig 1. Es muss auf beiden Seiten gleich sein.")),
+        q("e-native", l("Which VLAN crosses a trunk untagged?", "Welches VLAN läuft ungetaggt über einen Trunk?"), l("The native VLAN", "Das Native VLAN"), [same("VLAN 1002"), l("The voice VLAN", "Das Voice-VLAN"), l("The highest VLAN", "Das höchste VLAN")], l("Native VLAN, 1 by default. It must match on both ends.", "Das Native VLAN, standardmäßig 1. Es muss auf beiden Seiten gleich sein.")),
         q("e-allowed", l("VLAN 30 works on each switch but not across the trunk. The usual suspect?", "VLAN 30 funktioniert auf jedem Switch, aber nicht über den Trunk. Der übliche Verdächtige?"), l("VLAN 30 is missing from the trunk's allowed list", "VLAN 30 fehlt in der Allowed-Liste des Trunks"), [l("The PCs have no gateway", "Die PCs haben kein Gateway"), l("PortFast is off", "PortFast ist aus"), l("The router has no default route", "Der Router hat keine Default-Route")], l("`show interfaces trunk` lists what is allowed and active.", "`show interfaces trunk` zeigt, was erlaubt und aktiv ist.")),
         q("e-roas", l("Router on a stick: what does each subinterface need?", "Router on a Stick: Was braucht jedes Subinterface?"), l("`encapsulation dot1Q <vlan>` and the VLAN's gateway address", "`encapsulation dot1Q <vlan>` und die Gateway-Adresse des VLANs"), [l("`switchport mode trunk`", "`switchport mode trunk`"), l("Its own physical cable", "Ein eigenes physisches Kabel"), l("`ip routing`", "`ip routing`")], l("Tags in, routes, tags out; the switch side is the trunk.", "Tag rein, routen, Tag raus; die Switch-Seite ist der Trunk.")),
         q("e-svi-up", l("An SVI's line protocol stays down. Why could that be?", "Das Line-Protokoll eines SVI bleibt down. Woran kann das liegen?"), l("No active port in its VLAN", "Kein aktiver Port in seinem VLAN"), [l("`ip routing` is off", "`ip routing` ist aus"), l("The mask is /24", "Die Maske ist /24"), l("The VLAN has a name", "Das VLAN hat einen Namen")], l("An SVI needs its VLAN to exist and at least one up port in it (and `no shutdown`).", "Ein SVI braucht ein existierendes VLAN mit mindestens einem aktiven Port darin (und `no shutdown`).")),
-        q("e-stp-cost", l("What is the STP cost of a GigabitEthernet link?", "Welche STP-Kosten hat eine GigabitEthernet-Leitung?"), same("4"), [same("19"), same("1"), same("100")], l("Short costs: 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.", "Kurze Kosten: 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.")),
+        q("e-stp-cost", l("What is the STP cost of a GigabitEthernet link?", "Welche STP-Kosten hat eine GigabitEthernet-Leitung?"), same("4"), [same("19"), same("1"), same("100")], l("The classic STP costs (short method): 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.", "Die klassischen STP-Kosten (Short-Methode): 10 Mbit/s 100, FastEthernet 19, Gigabit 4, 10 Gigabit 2.")),
         q("e-bpdu", l("What does BPDU guard do when a BPDU arrives on its port?", "Was macht BPDU Guard, wenn auf seinem Port eine BPDU ankommt?"), l("Puts the port into err-disabled", "Setzt den Port auf err-disabled"), [l("Makes the port root", "Macht den Port zur Root"), l("Ignores the BPDU", "Ignoriert die BPDU"), l("Turns the port into a trunk", "Macht den Port zum Trunk")], l("A BPDU on a PC port means someone plugged in a switch: shut it.", "Eine BPDU an einem PC-Port heißt, jemand hat einen Switch angesteckt: abschalten.")),
         q("e-hosts-27", l("How many usable hosts does a /27 have?", "Wie viele nutzbare Hosts hat ein /27?"), same("30"), [same("32"), same("62"), same("14")], l("5 host bits: 32 − 2 = 30.", "5 Host-Bits: 32 − 2 = 30.")),
         q("e-mask-20", l("What is the mask of a /20?", "Wie lautet die Maske eines /20?"), same("255.255.240.0"), [same("255.255.255.240"), same("255.240.0.0"), same("255.255.224.0")], l("16 + 4 ones: the third octet is 11110000 = 240.", "16 + 4 Einsen: Das dritte Oktett ist 11110000 = 240.")),

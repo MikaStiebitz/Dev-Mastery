@@ -6,8 +6,10 @@ import type { Gains, ImuSpec, Plant, Pose2 } from "~/lib/robotics";
 export type { Localized, Tier };
 
 /**
- * Every visible string is `{ en, de }`. Inline markup in a string: `code` in backticks and **bold**.
- * Nothing else is interpreted (no HTML), see `components/RichText.tsx`.
+ * Every visible string is a text made with `l("English", "Deutsch")`; the other languages come from the
+ * catalogs. Inline markup in a string: `code` in backticks and **bold**. Nothing else is interpreted
+ * (no HTML), see `components/RichText.tsx`. A plain `string` is for what reads the same everywhere:
+ * code, formulas without words, titles of English pages.
  */
 
 /* ── Lesson blocks ─────────────────────────────────────────────────────────────────────────── */
@@ -33,15 +35,20 @@ export type Block =
     | { type: "p"; text: Localized }
     | { type: "h"; text: Localized }
     | { type: "list"; items: readonly Localized[]; ordered?: boolean }
-    /** Language-neutral code (Arduino C++, Python, pseudo code). */
-    | { type: "code"; code: string; label?: string }
+    /**
+     * Code (Arduino C++, Python), the same in every language. The `comments` are the English comments
+     * that stand in it, in their order; they are shown in the learner's language (`lib/code.ts`).
+     */
+    | { type: "code"; code: string; label: string; comments?: readonly Localized[] }
     /** A formula in plain Unicode ("U = R · I"), shown large and centred; `note` explains the symbols. */
     | { type: "formula"; tex: string | Localized; note?: Localized }
+    /** A control loop: the first part goes into a comparison "(−)", the last one leads back to it. */
+    | { type: "loop"; chain: readonly Localized[]; note?: Localized }
     | { type: "callout"; tone: "tip" | "warn" | "note"; text: Localized; title?: Localized }
     | { type: "table"; head: readonly Localized[]; rows: readonly (readonly Localized[])[] }
     | { type: "demo"; demo: DemoId; caption?: Localized }
     /** Official sources to read next. `href` must be https. */
-    | { type: "links"; items: readonly { label: string; href: string; note?: Localized }[] };
+    | { type: "links"; items: readonly { label: string | Localized; href: string; note?: Localized }[] };
 
 /* ── Quiz ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -85,7 +92,7 @@ export interface NumericExercise {
     kind: "numeric";
     scenario: Localized;
     /** The given values, as label/value rows ("Supply" / "5 V"). */
-    given?: readonly { label: Localized; value: string }[];
+    given?: readonly { label: Localized; value: string | Localized }[];
     parts: readonly NumericPart[];
     calculator?: boolean;
     explain: Localized;

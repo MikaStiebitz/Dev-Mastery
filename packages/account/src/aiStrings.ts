@@ -53,7 +53,7 @@ export function createAiTranslator(language: string): AiTranslate {
     const own = strings.get(base(language)) ?? aiStringsEn;
     return (key, values) => {
         const template = own[key] ?? aiStringsEn[key];
-        return values ? fillTemplate(template, values, language) : template;
+        return fillTemplate(template, values ?? {}, language);
     };
 }
 

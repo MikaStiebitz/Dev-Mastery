@@ -1,3 +1,5 @@
+import type { Localized } from "@mastery/i18n/text";
+
 import type { Ip } from "./ip";
 
 /**
@@ -17,8 +19,8 @@ export interface DeviceSpec {
     y: number;
     /** Physical ports, full names ("GigabitEthernet0/0"). PCs and servers have "Ethernet0". */
     ports: readonly string[];
-    /** Shown under the device in the diagram (a role such as "Internet" or "Web server"). */
-    label?: string;
+    /** Shown under the device in the diagram: a role ("File server") as a text, an address or a VLAN as it is. */
+    label?: string | Localized;
     /** Base MAC (switches: the bridge address that breaks STP ties). Made up from the id when absent. */
     mac?: string;
 }

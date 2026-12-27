@@ -3,6 +3,8 @@
  * `cd`, `export`, `read`, `test`, `kill`, `jobs`, `source` and friends.
  */
 
+import { L } from "@mastery/i18n/text";
+
 import { evalArith } from "./arith";
 import { formatPrintf, unescapeEcho } from "./format";
 import { globToRegExp, unescape } from "./glob";
@@ -10,6 +12,7 @@ import type { Shell } from "./shell";
 import { ExitSignal, LoopSignal, ReturnSignal } from "./signals";
 import type { IO } from "./types";
 import { FsError } from "./vfs";
+import { say } from "./words";
 
 export interface BuiltinCtx {
     shell: Shell;
@@ -471,7 +474,7 @@ export const BUILTINS: Record<string, Builtin> = {
 
     set({ shell, args, io }) {
         if (args.length === 0) {
-            for (const [name, value] of [...shell.vars].sort(([a], [b]) => a.localeCompare(b))) io.out(`${name}=${value}\n`);
+            for (const [name, value] of [...shell.vars].sort(([a], [b]) => a.localeCompare(b, "en"))) io.out(`${name}=${value}\n`);
             return 0;
         }
         const names: Record<string, keyof Shell["options"]> = { e: "errexit", u: "nounset", x: "xtrace", errexit: "errexit", nounset: "nounset", xtrace: "xtrace", pipefail: "pipefail" };
@@ -579,7 +582,7 @@ export const BUILTINS: Record<string, Builtin> = {
 
     alias({ shell, args, io }) {
         if (args.length === 0) {
-            for (const [name, value] of [...shell.aliases].sort(([a], [b]) => a.localeCompare(b))) {
+            for (const [name, value] of [...shell.aliases].sort(([a], [b]) => a.localeCompare(b, "en"))) {
                 io.out(`alias ${name}='${value}'\n`);
             }
             return 0;
@@ -739,8 +742,12 @@ export const BUILTINS: Record<string, Builtin> = {
         shell.world.clearRequested = true;
         return 0;
     },
-    sudo({ io }) {
-        io.err("sudo: not available in this practice shell. You are the normal user, which is what the lessons are about.\n");
+    sudo({ shell, io }) {
+        const note = L(
+            "not available in this practice shell. You are the normal user, which is what the lessons are about.",
+            "gibt es in dieser Übungs-Shell nicht. Du bist der normale Benutzer, und genau darum geht es in den Lektionen.",
+        );
+        io.err(`sudo: ${say(shell.world, note)}\n`);
         return 1;
     },
     umask({ shell, args, io }) {
@@ -762,18 +769,28 @@ export const BUILTINS: Record<string, Builtin> = {
         io.err("\nreal\t0m0.003s\nuser\t0m0.001s\nsys\t0m0.001s\n");
         return status;
     },
-    shopt({ args, io }) {
-        if (args.length > 0) io.err("shopt: the optional shell behaviours (globstar, nullglob, ...) are not simulated here\n");
-        return args.length > 0 ? 1 : 0;
+    shopt({ shell, args, io }) {
+        if (args.length === 0) return 0;
+        const note = L(
+            "the optional shell behaviours (globstar, nullglob, ...) are not simulated here",
+            "die wählbaren Eigenheiten der Shell (globstar, nullglob, ...) sind hier nicht nachgebaut",
+        );
+        io.err(`shopt: ${say(shell.world, note)}\n`);
+        return 1;
     },
     trap: () => 0,
     hash: () => 0,
     exec({ shell, args, io }) {
         return args.length === 0 ? 0 : shell.dispatch(args, io);
     },
-    help({ io }) {
+    help({ shell, io }) {
+        const builtins = L("Shell builtins:", "Eingebaute Befehle der Shell:");
+        const programs = L(
+            "Program help: run `man <command>` or `<command> --help`.",
+            "Hilfe zu Programmen: `man <befehl>` oder `<befehl> --help`.",
+        );
         io.out(
-            "Shell builtins: alias bg cd command declare echo eval exit export fg help history jobs kill let local printf pwd read return set shift source test type unalias unset\nProgram help: run `man <command>` or `<command> --help`.\n",
+            `${say(shell.world, builtins)} alias bg cd command declare echo eval exit export fg help history jobs kill let local printf pwd read return set shift source test type unalias unset\n${say(shell.world, programs)}\n`,
         );
         return 0;
     },

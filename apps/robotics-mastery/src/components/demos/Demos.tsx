@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { RichText } from "~/components/RichText";
 import { FilterChart, GAIN_RANGES, PidCharts, pidReadout } from "~/components/exercises/ControlViews";
-import { BridgeToggles, PwmChart, ResistorSlider, useBridgeNames } from "~/components/exercises/ElectronicsViews";
+import { BridgeToggles, PwmChart, ResistorSlider } from "~/components/exercises/ElectronicsViews";
 import { armView, MatrixView } from "~/components/exercises/KinematicsViews";
 import { BridgeSchematic, DividerSchematic, LedSchematic } from "~/components/widgets/Circuits";
 import { Readout, Slider } from "~/components/widgets/Controls";
@@ -12,7 +12,7 @@ import { Arrow, FrameAxes, Plane, TargetMark } from "~/components/widgets/Plane"
 import { ArmDrawing, DriveRobot, PathLine, Workspace } from "~/components/widgets/Robots";
 import type { DemoId, Localized } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
-import { formatNumber } from "~/lib/calc";
+import { formatNumber, formatPair, formatPercent } from "~/lib/calc";
 import {
     adcReading,
     bridgeState,
@@ -119,7 +119,7 @@ function PwmDemo() {
         <div className="grid gap-4">
             <PwmChart supply={12} duty={duty} showAverage />
             <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-                <Slider label={t("pwm.duty")} value={duty} min={0} max={100} step={1} onChange={setDuty} format={v => `${v} %`} language={language} />
+                <Slider label={t("pwm.duty")} value={duty} min={0} max={100} step={1} onChange={setDuty} format={v => formatPercent(v, language)} language={language} />
                 <Readout items={[{ label: t("pwm.average"), value: `${fmt(pwmAverage(12, duty / 100))} V`, tone: "text-gm-lime" }]} />
             </div>
         </div>
@@ -128,13 +128,12 @@ function PwmDemo() {
 
 function BridgeDemo() {
     const { t } = useI18n();
-    const names = useBridgeNames();
     const [bridge, setBridge] = useState<Bridge>({ hl: false, ll: false, hr: false, lr: false });
     const state = bridgeState(bridge);
     const toggle = (key: keyof Bridge) => setBridge(current => ({ ...current, [key]: !current[key] }));
     return (
         <div className="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
-            <BridgeSchematic bridge={bridge} state={state} onToggle={toggle} label={t("bridge.label")} names={names} />
+            <BridgeSchematic bridge={bridge} state={state} onToggle={toggle} label={t("bridge.label")} />
             <div className="grid gap-3">
                 <BridgeToggles bridge={bridge} onToggle={toggle} />
                 <p className={`rounded-[0.8rem] border-2 px-3 py-2 text-sm font-bold ${state === "short" ? "border-gm-coral-edge text-gm-coral" : "border-gm-line text-gm-ink"}`} aria-live="polite">
@@ -156,7 +155,7 @@ function AdcDemo() {
         <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
             <div className="grid gap-4">
                 <Slider label={t("demo.inputVoltage")} value={volts} min={0} max={3.3} step={0.01} onChange={setVolts} format={v => `${fmt(v)} V`} language={language} />
-                <Slider label={t("demo.bits")} value={bits} min={4} max={16} step={1} onChange={setBits} format={v => `${v} bit`} language={language} />
+                <Slider label={t("demo.bits")} value={bits} min={4} max={16} step={1} onChange={setBits} format={v => t("demo.bitValue", { bits: String(v) })} language={language} />
             </div>
             <Readout
                 items={[
@@ -235,8 +234,8 @@ function FrameDemo() {
                 <MatrixView rows={poseMatrix(pose)} label="T" />
                 <Readout
                     items={[
-                        { label: t("frame.local"), value: `(${fmt(point[0])}; ${fmt(point[1])})` },
-                        { label: t("frame.world"), value: `(${fmt(world[0])}; ${fmt(world[1])})`, tone: "text-gm-cyan" },
+                        { label: t("frame.local"), value: `(${formatPair(point[0], point[1], language, 3)})` },
+                        { label: t("frame.world"), value: `(${formatPair(world[0], world[1], language, 3)})`, tone: "text-gm-cyan" },
                     ]}
                 />
             </div>
@@ -309,14 +308,14 @@ export function ArmIkDemo({ three = false }: { three?: boolean }) {
                 )}
             </Plane>
             <div className="grid gap-4">
-                <div role="group" aria-label={t("arm.elbow")} className="border-gm-line inline-flex w-fit rounded-full border-2 p-0.5">
+                <div role="group" aria-label={t("arm.elbow")} className="border-gm-line inline-flex w-fit max-w-full rounded-[1.5rem] border-2 p-0.5">
                     {(["up", "down"] as const).map(option => (
                         <button
                             key={option}
                             type="button"
                             aria-pressed={elbow === option}
                             onClick={() => setElbow(option)}
-                            className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-full px-3.5 text-sm font-bold focus-visible:outline-2 ${elbow === option ? "bg-gm-cyan text-gm-void" : "text-gm-ink-soft hover:text-gm-ink"}`}>
+                            className={`focus-visible:outline-gm-cyan min-h-10 cursor-pointer rounded-[1.25rem] px-3.5 py-1 text-sm leading-tight font-bold focus-visible:outline-2 ${elbow === option ? "bg-gm-cyan text-gm-void" : "text-gm-ink-soft hover:text-gm-ink"}`}>
                             {t(option === "up" ? "arm.elbowUp" : "arm.elbowDown")}
                         </button>
                     ))}
@@ -365,7 +364,7 @@ function DriveDemo() {
                     items={[
                         { label: "v", value: `${fmt((left + right) / 2)} m/s` },
                         { label: "ω", value: `${fmt(omega)} °/s` },
-                        { label: t("drive.end"), value: `(${fmt(end.x)}; ${fmt(end.y)})`, tone: "text-gm-cyan" },
+                        { label: t("drive.end"), value: `(${formatPair(end.x, end.y, language, 3)})`, tone: "text-gm-cyan" },
                         { label: t("drive.endHeading"), value: `${fmt(end.theta)}°` },
                     ]}
                 />
@@ -390,7 +389,7 @@ function PidDemo() {
                 ))}
             </div>
             <label className="text-gm-ink-soft flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" checked={load} onChange={event => setLoad(event.target.checked)} className="accent-gm-cyan h-5 w-5" />
+                <input type="checkbox" checked={load} onChange={event => setLoad(event.target.checked)} className="accent-gm-cyan h-5 w-5 shrink-0" />
                 {t("pid.loadToggle")}
             </label>
             <Readout items={pidReadout(metrics, t, language)} />

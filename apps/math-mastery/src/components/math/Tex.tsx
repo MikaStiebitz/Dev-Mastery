@@ -4,40 +4,28 @@ import katex from "katex";
 import { useMemo } from "react";
 
 import { useI18n } from "~/contexts/LanguageContext";
-
-/**
- * Words and operator names that formulas shared by both languages spell in English. German lessons
- * show the German ones (ggT and kgV, Gegenkathete), so a formula needs no second copy.
- */
-const GERMAN_TEX: readonly (readonly [string, string])[] = [
-    ["\\gcd", "\\operatorname{ggT}"],
-    ["\\operatorname{lcm}", "\\operatorname{kgV}"],
-    ["\\text{opposite}", "\\text{Gegenkathete}"],
-    ["\\text{adjacent}", "\\text{Ankathete}"],
-    ["\\text{hypotenuse}", "\\text{Hypotenuse}"],
-    ["\\text{distance}", "\\text{Abstand}"],
-    ["\\text{favourable outcomes}", "\\text{günstige Ergebnisse}"],
-    ["\\text{possible outcomes}", "\\text{mögliche Ergebnisse}"],
-    ["\\text{ of }", "\\text{ von }"],
-];
-
-/** German writes 2,5 where English writes 2.5: inside math, a decimal point between digits becomes {,}. */
-export function localizeTex(tex: string, language: string): string {
-    if (language !== "de") return tex;
-    let out = tex.replace(/(\d)\.(\d)/g, "$1{,}$2");
-    for (const [en, de] of GERMAN_TEX) out = out.split(en).join(de);
-    return out;
-}
+import { localizeTex } from "~/lib/math/formula";
 
 const cache = new Map<string, string>();
+
+/** Persian and Hindi words in a formula. */
+const FOREIGN_WORD = /\\text\{([^{}]*[\u0600-\u06ff\u0900-\u097f][^{}]*)\}/g;
+
+/**
+ * KaTeX knows no height for these letters and would lay a fraction bar through them. An invisible strut,
+ * as high as they get and in the size they are set in, makes the room.
+ */
+const withRoom = (tex: string): string => tex.replace(FOREIGN_WORD, "\\text{$1\\rule[-6mu]{0pt}{24mu}}");
 
 export function renderTex(tex: string, display = false): string {
     const key = `${display ? "D" : "I"}${tex}`;
     let html = cache.get(key);
     if (html === undefined) {
-        html = katex.renderToString(tex, {
+        html = katex.renderToString(withRoom(tex), {
             displayMode: display,
             throwOnError: false,
+            // The words in a formula may be Persian or Hindi. KaTeX sets them in the page's font and would
+            // write a warning for every letter it has no measurements for.
             strict: "ignore",
             output: "htmlAndMathml",
         });
@@ -47,10 +35,40 @@ export function renderTex(tex: string, display = false): string {
     return html;
 }
 
+/** Up to so many signs a formula stays on one line: "r = 5 cm" is not to be torn at its equals sign. */
+const SHORT = 24;
+
+const isShort = (tex: string): boolean => tex.replace(/\\[a-zA-Z]+/g, "x").replace(/\\.|[\s{}]/g, "").length <= SHORT;
+
+/** The formulas of a line that \quad or \qquad sets apart. In the rows of an environment it is only a gap. */
+export function formulasOf(tex: string): string[] {
+    const parts = tex.split(/\\q?quad(?![a-zA-Z])/).map(part => part.trim());
+    const whole = (part: string) => part.split("\\begin").length === part.split("\\end").length;
+    return parts.every(part => part && whole(part)) ? parts : [tex];
+}
+
 /** A formula, typeset by KaTeX (with MathML for screen readers). */
 export function Tex({ tex, display = false, className }: { tex: string; display?: boolean; className?: string }) {
     const { language } = useI18n();
-    const html = useMemo(() => renderTex(localizeTex(tex, language), display), [tex, display, language]);
-    const Tag = display ? "div" : "span";
-    return <Tag className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+    const parts = useMemo(() => {
+        const local = localizeTex(tex, language);
+        return (display ? formulasOf(local) : [local]).map(part => renderTex(part, display));
+    }, [tex, display, language]);
+    if (display) {
+        // Side by side where there is room, one below the other on a phone.
+        return (
+            <div dir="ltr" className={`flex flex-wrap items-baseline justify-center gap-x-8 ${className ?? ""}`}>
+                {parts.map((html, index) => (
+                    <div key={index} className="max-w-full min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
+                ))}
+            </div>
+        );
+    }
+    const whole = isShort(tex) ? "whitespace-nowrap" : "";
+    return (
+        <span
+            className={`${whole} ${className ?? ""}`.trim() || undefined}
+            dangerouslySetInnerHTML={{ __html: parts[0]! }}
+        />
+    );
 }

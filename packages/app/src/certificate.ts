@@ -43,3 +43,15 @@ export function certificates(app: MasteryApp, progress: AppProgress): readonly C
         .map(course => courseCertificate(app, progress, course))
         .filter((certificate): certificate is CourseCertificate => certificate !== null);
 }
+
+/**
+ * The day a certificate was issued (`YYYY-MM-DD`) as its owner reads it. Persian readers get it in the
+ * Persian calendar, which is what `Intl` writes for every other date of the apps; only the windows of the
+ * seasonal events stay Gregorian, because they are named after Gregorian months.
+ */
+export function issuedDay(day: string, language: string): string {
+    const date = new Date(`${day}T12:00:00Z`);
+    const format = new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
+    if (Number.isNaN(date.getTime()) || format.resolvedOptions().calendar === "gregory") return day;
+    return format.format(date);
+}

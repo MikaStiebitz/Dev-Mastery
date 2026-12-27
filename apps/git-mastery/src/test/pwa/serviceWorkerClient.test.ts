@@ -6,12 +6,16 @@ import {
     UPDATE_FALLBACK_MS,
     askBuildId,
     createUpdateApplier,
+    keepFiles,
+    keepFilesInUse,
     serviceWorkerUrls,
     settleUpdate,
+    staticFilesInUse,
     watchForUpdates,
     type ChannelLike,
     type ContainerLike,
     type PortLike,
+    type ReadyContainerLike,
     type RegistrationLike,
     type WorkerLike,
 } from "~/lib/pwa/serviceWorkerClient";
@@ -47,6 +51,25 @@ class FakeContainer extends EventTarget implements ContainerLike {
         this.controller = worker;
         this.dispatchEvent(new Event("controllerchange"));
     }
+}
+
+/** A channel whose far end is the worker: `answer` plays the worker replying on the port. */
+function fakeChannel() {
+    const port1: PortLike & { closed: boolean } = {
+        onmessage: null,
+        closed: false,
+        close() {
+            this.closed = true;
+        },
+    };
+    const port2 = {} as Transferable;
+    const channel: ChannelLike = { port1, port2 };
+    return {
+        channel,
+        port1,
+        port2,
+        answer: (data: unknown) => port1.onmessage?.(new MessageEvent("message", { data })),
+    };
 }
 
 describe("serviceWorkerUrls", () => {
@@ -196,20 +219,6 @@ describe("settling an update", () => {
         vi.useRealTimers();
     });
 
-    /** A channel whose far end is the worker: `answer` plays the worker replying on the port. */
-    function fakeChannel() {
-        const port1: PortLike & { closed: boolean } = {
-            onmessage: null,
-            closed: false,
-            close() {
-                this.closed = true;
-            },
-        };
-        const port2 = {} as Transferable;
-        const channel: ChannelLike = { port1, port2 };
-        return { channel, port1, port2, answer: (data: unknown) => port1.onmessage?.(new MessageEvent("message", { data })) };
-    }
-
     it("asks the worker for its build on a port and reads the answer", async () => {
         const { channel, port1, port2, answer } = fakeChannel();
         const worker = new FakeWorker("installed");
@@ -259,5 +268,126 @@ describe("settling an update", () => {
         await expect(settleUpdate(worker, "", ask)).resolves.toBe("notify");
         expect(ask).not.toHaveBeenCalled();
         expect(worker.messages).toEqual([]);
+    });
+});
+
+describe("keeping the files in use", () => {
+    const ORIGIN = "https://devmastery.org";
+    const names = (...urls: string[]) => urls.map(name => ({ name }));
+
+    it("lists the static files of this deployment the page has loaded, each once", () => {
+        const catalog = `${ORIGIN}/preview/_next/static/chunks/es.js`;
+        const entries = names(
+            catalog,
+            `${ORIGIN}/preview/levels/one/index.txt?_rsc=18axo`,
+            `${ORIGIN}/_next/static/chunks/neighbour.js`,
+            "https://static.cloudflareinsights.com/beacon.min.js",
+            catalog,
+        );
+        expect(staticFilesInUse("preview/", ORIGIN, entries)).toEqual([catalog]);
+        expect(staticFilesInUse("", ORIGIN, entries)).toEqual([`${ORIGIN}/_next/static/chunks/neighbour.js`]);
+    });
+
+    it("sends them to the worker and reports whether it has them all", async () => {
+        for (const saved of [true, false]) {
+            const { channel, port1, port2, answer } = fakeChannel();
+            const worker = new FakeWorker("activated");
+            const sent: unknown[][] = [];
+            worker.postMessage = (message: unknown, transfer?: unknown[]) => void sent.push([message, transfer]);
+
+            const kept = keepFiles(worker, ["a.js"], () => channel);
+            expect(sent).toEqual([[{ type: "KEEP_FILES", urls: ["a.js"] }, [port2]]]);
+            answer({ type: "FILES_KEPT", saved });
+            await expect(kept).resolves.toBe(saved);
+            expect(port1.closed).toBe(true);
+        }
+    });
+
+    it("counts a worker that cannot be reached as not having them", async () => {
+        const worker = new FakeWorker("redundant");
+        worker.postMessage = () => {
+            throw new Error("InvalidStateError");
+        };
+        await expect(keepFiles(worker, [], () => fakeChannel().channel)).resolves.toBe(false);
+    });
+
+    class FakeReadyContainer extends FakeContainer implements ReadyContainerLike {
+        active: FakeWorker | null = null;
+        private resolveReady: (registration: { active: FakeWorker | null }) => void = () => undefined;
+        readonly ready = new Promise<{ active: FakeWorker | null }>(resolve => {
+            this.resolveReady = resolve;
+        });
+        activate(worker: FakeWorker) {
+            this.active = worker;
+            const container = this;
+            this.resolveReady({
+                get active() {
+                    return container.active;
+                },
+            });
+        }
+    }
+    const settled = () => new Promise(resolve => setTimeout(resolve, 0));
+
+    it("asks the first worker once, although it becomes ready and then takes control", async () => {
+        const container = new FakeReadyContainer(null);
+        const keep = vi.fn(async () => true);
+        const onKept = vi.fn();
+        keepFilesInUse(container, () => ["es.js"], onKept, keep);
+        await settled();
+        expect(keep).not.toHaveBeenCalled();
+
+        const worker = new FakeWorker("activated");
+        container.activate(worker);
+        await settled();
+        container.takeOver(worker);
+        await settled();
+        expect(keep).toHaveBeenCalledOnce();
+        expect(keep).toHaveBeenCalledWith(worker, ["es.js"]);
+        expect(onKept).toHaveBeenCalledOnce();
+    });
+
+    it("asks again after an update took over, with the files in use by then", async () => {
+        const container = new FakeReadyContainer(null);
+        const files = ["es.js"];
+        const keep = vi.fn(async (_worker: WorkerLike, _urls: readonly string[]) => true);
+        keepFilesInUse(container, () => [...files], vi.fn(), keep);
+        container.activate(new FakeWorker("activated"));
+        await settled();
+
+        files.push("tr.js");
+        const update = new FakeWorker("activated");
+        container.active = update;
+        container.takeOver(update);
+        await settled();
+        expect(keep).toHaveBeenCalledTimes(2);
+        expect(keep).toHaveBeenLastCalledWith(update, ["es.js", "tr.js"]);
+    });
+
+    it("does not call the site ready for offline while a file is missing", async () => {
+        const container = new FakeReadyContainer(null);
+        const onKept = vi.fn();
+        keepFilesInUse(
+            container,
+            () => ["es.js"],
+            onKept,
+            async () => false,
+        );
+        container.activate(new FakeWorker("activated"));
+        await settled();
+        expect(onKept).not.toHaveBeenCalled();
+    });
+
+    it("stays quiet once stopped", async () => {
+        const container = new FakeReadyContainer(null);
+        const keep = vi.fn(async () => true);
+        const onKept = vi.fn();
+        const stop = keepFilesInUse(container, () => [], onKept, keep);
+        stop();
+        container.activate(new FakeWorker("activated"));
+        container.takeOver(new FakeWorker("activated"));
+        await settled();
+        expect(keep).not.toHaveBeenCalled();
+        expect(onKept).not.toHaveBeenCalled();
     });
 });

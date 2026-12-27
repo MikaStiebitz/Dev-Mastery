@@ -1,6 +1,8 @@
 "use client";
 
 import type { TeacherClassDetail } from "@mastery/account";
+import { separator } from "@mastery/i18n/languages";
+import { outOf } from "@mastery/i18n/numbers";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -43,13 +45,13 @@ export function ClassStats({ detail, loadedAt }: { detail: TeacherClassDetail; l
                 />
                 <Kpi
                     label={t("classTeach.stats.finished")}
-                    value={`${overview.finished}/${overview.members}`}
+                    value={outOf(overview.finished, overview.members, language)}
                     tone={overview.finished > 0 ? "lime" : undefined}
                 />
-                <Kpi label={t("classTeach.stats.working")} value={String(overview.workingNow)} />
+                <Kpi label={t("classTeach.stats.working")} value={overview.workingNow.toLocaleString(language)} />
                 <Kpi
                     label={t("classTeach.stats.stuck")}
-                    value={String(overview.stuckNow)}
+                    value={overview.stuckNow.toLocaleString(language)}
                     tone={overview.stuckNow > 0 ? "coral" : undefined}
                 />
             </dl>
@@ -238,7 +240,9 @@ function StatsRow({
                 {due ? (
                     <span className={late && stats.overdue > 0 ? "text-gm-coral" : "text-gm-ink-soft"}>
                         {new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" }).format(due)}
-                        {late && stats.overdue > 0 && ` · ${t("classTeach.stats.overdue", { count: stats.overdue })}`}
+                        {late &&
+                            stats.overdue > 0 &&
+                            `${separator(language)}${t("classTeach.stats.overdue", { count: stats.overdue })}`}
                     </span>
                 ) : (
                     dash

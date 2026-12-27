@@ -10,7 +10,7 @@ import type { Block, LessonLevel } from "~/content/types";
 import { useI18n } from "~/contexts/LanguageContext";
 import { buildNetwork } from "~/lib/net/scenario";
 
-function CodeBlock({ code, label }: { code: string; label?: string }) {
+function CodeBlock({ code, label }: { code: string; label: string }) {
     const { t } = useI18n();
     const [copied, setCopied] = useState(false);
     const copy = async () => {
@@ -25,11 +25,11 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
     return (
         <figure className="gm-inset overflow-hidden">
             <figcaption className="border-gm-line bg-gm-deep flex items-center justify-between gap-3 border-b-2 px-3 py-1.5">
-                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label ?? "code"}</span>
+                <span className="text-gm-ink-dim font-[family-name:var(--font-code)] text-xs">{label}</span>
                 <button
                     type="button"
                     onClick={copy}
-                    className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold focus-visible:outline-2">
+                    className="text-gm-ink-soft hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold whitespace-nowrap focus-visible:outline-2">
                     {copied ? (
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
@@ -134,12 +134,14 @@ function BlockView({ block }: { block: Block }) {
         case "table":
             return (
                 <div className="gm-inset gm-scroll overflow-x-auto">
-                    <table className="w-full min-w-[28rem] border-collapse text-start text-sm">
+                    <table
+                        className={`w-full border-collapse text-start text-sm ${block.head.length > 3 ? "min-w-[28rem]" : ""}`}>
                         <thead>
                             <tr className="border-gm-line bg-gm-deep border-b-2">
                                 {block.head.map((cell, index) => (
-                                    <th key={index} scope="col" className="text-gm-ink px-3 py-2 text-start font-bold">
-                                        <RichText text={pick(cell)} />
+                                    <th key={index} scope="col" className="text-gm-ink px-2 py-2 text-start font-bold sm:px-3">
+                                        {/* A range like "1–99" stays on one line. */}
+                                        <RichText text={pick(cell).replaceAll("–", "\u2060–\u2060")} />
                                     </th>
                                 ))}
                             </tr>
@@ -148,7 +150,7 @@ function BlockView({ block }: { block: Block }) {
                             {block.rows.map((row, rowIndex) => (
                                 <tr key={rowIndex} className="border-gm-line border-b last:border-b-0">
                                     {row.map((cell, index) => (
-                                        <td key={index} className="text-gm-ink-soft px-3 py-2 align-top leading-snug">
+                                        <td key={index} className="text-gm-ink-soft px-2 py-2 align-top leading-snug sm:px-3">
                                             <RichText text={pick(cell)} />
                                         </td>
                                     ))}
@@ -172,10 +174,14 @@ function BlockView({ block }: { block: Block }) {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-gm-cyan hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-start gap-2 rounded-md font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    {item.label}
+                                    <bdi dir="ltr">{item.label}</bdi>
                                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 </a>
-                                {item.note && <span className="text-gm-ink-dim block text-sm">{pick(item.note)}</span>}
+                                {item.note && (
+                                    <span className="text-gm-ink-dim block text-sm">
+                                        <RichText text={pick(item.note)} />
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ul>

@@ -1,6 +1,7 @@
 "use client";
 
 import { newlyEarned } from "@mastery/app/achievements";
+import { Names } from "@mastery/app/Names";
 import { starsFor } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { ArrowRight, CheckCircle2, Eye, Lightbulb, Play, RotateCcw, Trophy } from "lucide-react";
@@ -37,7 +38,7 @@ export function withSolution(level: LevelContent) {
 }
 
 export function LessonView({ course, level, number }: { course: CourseContent; level: LevelContent; number: number }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const progress = useAppProgress(progressStore);
     const engine = level.engine ?? course.engine;
     const editable: readonly Tab[] = level.editable ?? (engine === "tailwind" ? ["html"] : ["css"]);
@@ -130,7 +131,9 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
                         <div className="grid min-w-0 gap-5">
                             <header>
-                                <h1 className="font-display text-gm-ink text-3xl leading-tight sm:text-4xl">{title}</h1>
+                                <h1 className="font-display text-gm-ink text-3xl leading-tight sm:text-4xl">
+                                    <Names text={title} language={language} />
+                                </h1>
                                 <p className="text-gm-cyan mt-2 text-sm font-semibold">
                                     <RichText text={pick(level.goal)} />
                                 </p>
@@ -142,7 +145,7 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                                 )}
                             </header>
 
-                            <LessonBlocks blocks={level.lesson} pick={pick} />
+                            <LessonBlocks blocks={level.lesson} language={language} />
 
                             <section aria-labelledby="tasks-title" className="grid gap-3">
                                 <h2 id="tasks-title" className="font-display text-gm-ink text-xl">
@@ -242,12 +245,12 @@ export function LessonView({ course, level, number }: { course: CourseContent; l
                                         {nextId ? (
                                             <Link href={levelPath(nextId)} className="btn-arcade btn-arcade-lime">
                                                 {t("level.nextLevel")}
-                                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                             </Link>
                                         ) : (
                                             <Link href={`/exam/${course.id}/`} className="btn-arcade btn-arcade-lime">
                                                 {t("level.toExam")}
-                                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                             </Link>
                                         )}
                                         <Link href="/#courses" className="btn-arcade btn-arcade-night">

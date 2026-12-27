@@ -8,6 +8,7 @@ import { computeFit } from "../navFit";
 import { createAppTranslator } from "../strings";
 import { AppSwitcher, type AppSwitcherProps } from "./AppSwitcher";
 import { HubButton } from "./HubButton";
+import { LanguageMenu, type NavLanguage } from "./LanguageMenu";
 
 export interface NavDestination {
     href: string;
@@ -19,11 +20,6 @@ export interface NavDestination {
     hint?: string;
     /** A heading above this entry and the ones after it in the phone menu. */
     group?: string;
-}
-
-export interface NavLanguage {
-    code: string;
-    nativeName: string;
 }
 
 type LinkLike = ComponentType<{
@@ -166,28 +162,12 @@ export function MasteryNavbar({
                 <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
                     {xp && <XpChip {...xp} link={Link} />}
 
-                    <div
-                        role="group"
-                        aria-label={languageLabel}
-                        className="gm-inset flex items-center gap-0.5 rounded-full p-0.5">
-                        {languages.map(option => (
-                            <button
-                                key={option.code}
-                                type="button"
-                                lang={option.code}
-                                aria-pressed={language === option.code}
-                                title={option.nativeName}
-                                onClick={() => onLanguageChange(option.code)}
-                                // The pseudo-element gives the 32px key the bar's full 40px to tap.
-                                className={`focus-visible:outline-gm-cyan relative h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-bold uppercase transition-colors duration-150 after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 sm:min-w-9 ${
-                                    language === option.code
-                                        ? "bg-gm-grape text-gm-ink"
-                                        : "text-gm-ink-dim hover:text-gm-ink"
-                                }`}>
-                                {option.code}
-                            </button>
-                        ))}
-                    </div>
+                    <LanguageMenu
+                        languages={languages}
+                        language={language}
+                        label={languageLabel}
+                        onLanguageChange={onLanguageChange}
+                    />
 
                     {account}
                     {trailing}

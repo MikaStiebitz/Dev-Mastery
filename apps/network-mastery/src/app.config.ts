@@ -18,19 +18,19 @@ const levelConfig = (level: LevelContent): LevelConfig => ({ id: level.id, title
 const achievements: readonly AchievementConfig[] = [
     {
         id: "first-ping",
-        title: { en: "First ping", de: "Erster Ping" },
+        title: { en: "First ping", de: "Erster Ping", context: "achievement title" },
         description: { en: "Finish your first level.", de: "Schließe dein erstes Level ab." },
         rule: { kind: "levels", count: 1 },
     },
     {
         id: "link-up",
-        title: { en: "Link up", de: "Link aktiv" },
+        title: { en: "Link up", de: "Link aktiv", context: "achievement title: a network link has come up" },
         description: { en: "Finish 8 levels.", de: "Schließe 8 Level ab." },
         rule: { kind: "levels", count: 8 },
     },
     {
         id: "converged",
-        title: { en: "Converged", de: "Konvergiert" },
+        title: { en: "Converged", de: "Konvergiert", context: "achievement title: all routers agree on the routes" },
         description: { en: "Finish 25 levels.", de: "Schließe 25 Level ab." },
         rule: { kind: "levels", count: 25 },
     },
@@ -42,19 +42,19 @@ const achievements: readonly AchievementConfig[] = [
     },
     {
         id: "patch-cable",
-        title: { en: "Patched in", de: "Eingepatcht" },
+        title: { en: "Patched in", de: "Eingepatcht", context: "achievement title: connected with a patch cable" },
         description: { en: "Finish the Beginner course.", de: "Schließe den Einsteiger-Kurs ab." },
         rule: { kind: "course", course: "beginner" },
     },
     {
         id: "trunk-line",
-        title: { en: "Trunk line", de: "Trunk-Leitung" },
+        title: { en: "Trunk line", de: "Trunk-Leitung", context: "achievement title: a VLAN trunk between switches" },
         description: { en: "Finish the Advanced course.", de: "Schließe den Kurs Fortgeschritten ab." },
         rule: { kind: "course", course: "advanced" },
     },
     {
         id: "edge-guardian",
-        title: { en: "Edge guardian", de: "Hüter am Rand" },
+        title: { en: "Edge guardian", de: "Hüter am Rand", context: "achievement title: guards the edge of the network" },
         description: { en: "Finish the Pro course.", de: "Schließe den Profi-Kurs ab." },
         rule: { kind: "course", course: "pro" },
     },
@@ -84,7 +84,7 @@ const achievements: readonly AchievementConfig[] = [
     },
     {
         id: "full-stack-network",
-        title: { en: "Every layer", de: "Alle Schichten" },
+        title: { en: "Every layer", de: "Alle Schichten", context: "achievement title: the layers of the OSI model" },
         description: { en: "Finish all three courses.", de: "Schließe alle drei Kurse ab." },
         rule: { kind: "all-courses" },
     },

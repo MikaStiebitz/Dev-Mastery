@@ -160,18 +160,15 @@ export function timeLeftParts(ms: number): { value: number; unit: "day" | "hour"
     return { value: Math.ceil(ms / MINUTE_MS), unit: "minute" };
 }
 
-/** Every number this module formats uses Latin digits, whatever the language, like the coin amounts next to them. */
-const LATIN_DIGITS = { numberingSystem: "latn" } as const;
-
 /** "28 days", "28 Tage" — the number and its unit, in the player's language. */
 export function formatTimeLeft(ms: number, locale: string): string {
     const { value, unit } = timeLeftParts(ms);
-    return new Intl.NumberFormat(locale, { ...LATIN_DIGITS, style: "unit", unit, unitDisplay: "long" }).format(value);
+    return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(value);
 }
 
-/** A plain count ("21"), in Latin digits like every other number in the game. */
+/** A plain count ("21"), in the digits of the language like every other number in the game. */
 export function formatCount(value: number, locale: string): string {
-    return new Intl.NumberFormat(locale, LATIN_DIGITS).format(value);
+    return new Intl.NumberFormat(locale).format(value);
 }
 
 /**
@@ -184,7 +181,6 @@ export function formatCount(value: number, locale: string): string {
  */
 export function formatEventDate(ms: number, locale: string, withYear = false): string {
     return new Intl.DateTimeFormat(locale, {
-        ...LATIN_DIGITS,
         day: "numeric",
         month: "long",
         ...(withYear ? { year: "numeric" } : {}),

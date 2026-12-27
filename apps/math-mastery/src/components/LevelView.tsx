@@ -61,7 +61,7 @@ function writeRun(levelId: string, run: SavedRun | null) {
 
 /** One level: its lesson, then its tasks one by one (fresh numbers each run), then the result. */
 export function LevelView({ levelId }: { levelId: string }) {
-    const { t, pick } = useI18n();
+    const { t, pick, count } = useI18n();
     const progress = useProgress();
     const hydrated = useHydrated();
     const entry = findLevelContent(levelId);
@@ -138,15 +138,13 @@ export function LevelView({ levelId }: { levelId: string }) {
     const calculator = calculatorAllowed(course, level);
 
     if (locked) {
+        // The first level of a course waits for the course before it.
+        const before = resolved.previous ?? mathApp.requiredCourse(resolved.course) ?? resolved.course;
         return (
             <div className="gm-panel mx-auto flex max-w-xl flex-col items-center gap-4 rounded-[1rem] p-8 text-center">
                 <Lock className="text-gm-gold h-8 w-8" aria-hidden="true" />
                 <h1 className="font-display text-gm-ink text-xl">{t("level.locked.title")}</h1>
-                <p className="text-gm-ink-soft text-sm">
-                    {t("level.locked.body", {
-                        previous: resolved.previous ? pick(resolved.previous.title) : pick(course.title),
-                    })}
-                </p>
+                <p className="text-gm-ink-soft text-sm">{t("level.locked.body", { previous: pick(before.title) })}</p>
                 <div className="flex flex-wrap justify-center gap-3">
                     {resolved.previous && (
                         <Link href={levelPath(resolved.previous.id)} className="btn-arcade btn-arcade-lime">
@@ -248,8 +246,8 @@ export function LevelView({ levelId }: { levelId: string }) {
                                       ? "border-gm-lime-edge text-gm-lime"
                                       : "border-gm-line text-gm-ink-dim"
                             }`}>
-                            <span className="tabular-nums">{index + 1}</span>
-                            <span className="truncate">
+                            <span className="tabular-nums">{count(index + 1)}.</span>
+                            <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">
                                 {step === "tasks"
                                     ? t("level.step.tasks", { n: level.tasks.length })
                                     : t(`level.step.${step}`)}
@@ -268,7 +266,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                             {tasks.length > 0
                                 ? t("level.backToTasks")
                                 : t("level.startTasks", { n: level.tasks.length })}
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                         </button>
                     </div>
                     <nav className="flex flex-wrap justify-between gap-3 text-sm" aria-label={t("level.neighbours")}>
@@ -276,7 +274,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                             <Link
                                 href={levelPath(resolved.previous.id)}
                                 className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
-                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                                 {pick(resolved.previous.title)}
                             </Link>
                         ) : (
@@ -287,7 +285,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                 href={levelPath(next.level.id)}
                                 className="text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan inline-flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
                                 {pick(next.level.title)}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         )}
                     </nav>
@@ -330,7 +328,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                     {index < taskIndex && !current ? (
                                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                                     ) : null}
-                                    {index + 1}
+                                    {count(index + 1)}
                                 </button>
                             );
                         })}
@@ -416,7 +414,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                                     <li
                                         key={id}
                                         className="border-gm-gold-edge bg-gm-gold/10 text-gm-gold flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-sm font-bold">
-                                        <Trophy className="h-4 w-4" aria-hidden="true" />
+                                        <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
                                         {t("level.done.achievement", { title: pick(achievement.title) })}
                                     </li>
                                 );
@@ -425,9 +423,9 @@ export function LevelView({ levelId }: { levelId: string }) {
                     )}
                     <div className="mt-2 flex flex-wrap justify-center gap-3">
                         {next ? (
-                            <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime">
+                            <Link href={levelPath(next.level.id)} className="btn-arcade btn-arcade-lime py-2">
                                 {t("level.done.next", { title: pick(next.level.title) })}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                             </Link>
                         ) : (
                             <Link href="/achievements/" className="btn-arcade btn-arcade-lime">

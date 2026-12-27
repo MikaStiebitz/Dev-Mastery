@@ -47,7 +47,8 @@ export const PasswordInput = forwardRef<
         "text-gm-ink-dim hover:text-gm-ink focus-visible:outline-gm-cyan flex h-11 w-10 cursor-pointer items-center justify-center rounded-[0.7rem] transition-colors duration-150 focus-visible:outline-3 focus-visible:-outline-offset-4 disabled:cursor-not-allowed disabled:opacity-40";
 
     return (
-        <div className="relative w-full">
+        // A password reads from left to right on every page, so the buttons stand at its right end.
+        <div dir="ltr" className="relative w-full">
             <Input
                 ref={ref}
                 type={visible ? "text" : "password"}

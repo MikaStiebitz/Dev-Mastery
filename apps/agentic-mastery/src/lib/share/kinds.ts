@@ -1,3 +1,4 @@
+import { outOf, percentText } from "@mastery/i18n/numbers";
 import { fillTemplate } from "@mastery/ui/share/platforms";
 import type { PosterHero, RailStation, ShareFormatId } from "@mastery/ui/share/poster";
 
@@ -42,10 +43,10 @@ export type AgenticShareCard = ProgressShareCard | CertificateShareCard;
 
 const number = (value: number, language: string) => value.toLocaleString(language);
 
-export function shareText(card: AgenticShareCard, t: ShareTranslate): string {
+export function shareText(card: AgenticShareCard, t: ShareTranslate, language: string): string {
     return card.kind === "progress"
-        ? fillTemplate(t("share.text.progress"), { levels: card.levelsDone, stars: card.stars })
-        : fillTemplate(t("share.text.certificate"), { course: card.courseName, percent: card.examPercent });
+        ? fillTemplate(t("share.text.progress"), { levels: card.levelsDone, stars: card.stars }, language)
+        : fillTemplate(t("share.text.certificate"), { course: card.courseName, percent: card.examPercent }, language);
 }
 
 export const shareUrl = (): string => `${SITE_URL}/`;
@@ -64,7 +65,7 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
             title: t("share.card.progressTitle"),
             stats: [
                 {
-                    value: `${number(card.levelsDone, language)}/${number(card.levelsTotal, language)}`,
+                    value: outOf(card.levelsDone, card.levelsTotal, language),
                     label: t("share.card.levels"),
                     tone: C.lime,
                 },
@@ -82,13 +83,13 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
         };
     }
     return {
-        kicker: fillTemplate(t("share.card.certificateKicker"), { course: card.courseName }),
-        title: fillTemplate(t("share.card.certificateTitle"), { course: card.courseName }),
+        kicker: fillTemplate(t("share.card.certificateKicker"), { course: card.courseName }, language),
+        title: fillTemplate(t("share.card.certificateTitle"), { course: card.courseName }, language),
         subtitle: card.name || undefined,
         stats: [
             { value: number(card.levelsTotal, language), label: t("share.card.levels"), tone: C.lime },
             {
-                value: `${number(card.stars, language)}/${number(card.maxStars, language)}`,
+                value: outOf(card.stars, card.maxStars, language),
                 label: t("share.card.stars"),
                 tone: C.gold,
             },
@@ -98,7 +99,7 @@ export function heroOf(card: AgenticShareCard, { t, language }: ShareContext): P
             kind: "score",
             path: `~/certificates/${card.courseId}.md`,
             scoreLabel: t("share.card.exam"),
-            score: `${number(card.examPercent, language)}%`,
+            score: percentText(card.examPercent, language),
             best: null,
         },
     };

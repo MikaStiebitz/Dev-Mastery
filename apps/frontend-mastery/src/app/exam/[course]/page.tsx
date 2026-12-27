@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { frontendApp } from "~/app.config";
 import { ProFrame } from "~/components/account/ProFrame";
 import { ExamPage } from "~/components/exam/ExamPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { COURSES, findCourseContent } from "~/content";
 
 interface Props {
@@ -27,10 +28,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
     const { course } = await params;
-    if (!findCourseContent(course)) notFound();
+    const content = findCourseContent(course);
+    if (!content) notFound();
     return (
-        <ProFrame locked={frontendApp.isProExam(course)}>
-            <ExamPage courseId={course} />
-        </ProFrame>
+        <>
+            <PageTitle id="exam.eyebrow" texts={[content.title]} />
+            <ProFrame exam locked={frontendApp.isProExam(course)}>
+                <ExamPage courseId={course} />
+            </ProFrame>
+        </>
     );
 }

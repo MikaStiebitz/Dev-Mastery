@@ -1,3 +1,5 @@
+import { searchKey, searchText } from "@mastery/i18n/text";
+
 import {
     DIRECTORY,
     DIRECTORY_KINDS,
@@ -18,41 +20,38 @@ export interface DirectoryFilter {
 
 export const EMPTY_FILTER: DirectoryFilter = { kind: null, topic: null, query: "", topOnly: false };
 
-/** Lowercased, accents folded: "Übersicht" finds "ubersicht" and the other way round. */
-export function fold(text: string): string {
-    return text.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
-}
-
-function haystack(entry: DirectoryEntry): string {
-    return fold(
+/** What the search reads of an entry: its names, and its texts in the learner's language and in English. */
+const haystack = (entry: DirectoryEntry, language: string): string =>
+    searchKey(
         [
             entry.name,
             entry.id,
             entry.publisher,
-            entry.what.en,
-            entry.what.de,
-            entry.useFor.en,
-            entry.useFor.de,
+            searchText(entry.what, language),
+            searchText(entry.useFor, language),
             entry.install ?? "",
         ].join(" "),
     );
-}
 
 /** The entries a filter shows, in directory order (popularity within a kind). Every word must match. */
-export function filterDirectory(filter: DirectoryFilter, entries: readonly DirectoryEntry[] = DIRECTORY) {
-    const words = fold(filter.query).split(/\s+/).filter(Boolean);
+export function filterDirectory(
+    filter: DirectoryFilter,
+    language: string,
+    entries: readonly DirectoryEntry[] = DIRECTORY,
+) {
+    const words = searchKey(filter.query).split(/\s+/).filter(Boolean);
     return entries.filter(
         entry =>
             (filter.kind === null || entry.kind === filter.kind) &&
             (filter.topic === null || entry.topics.includes(filter.topic)) &&
             (!filter.topOnly || entry.top === true) &&
-            words.every(word => haystack(entry).includes(word)),
+            words.every(word => haystack(entry, language).includes(word)),
     );
 }
 
 /** How many entries each kind has under the other parts of the filter: the numbers on the tabs. */
-export function kindCounts(filter: DirectoryFilter): Record<DirectoryKind | "all", number> {
-    const shown = filterDirectory({ ...filter, kind: null });
+export function kindCounts(filter: DirectoryFilter, language: string): Record<DirectoryKind | "all", number> {
+    const shown = filterDirectory({ ...filter, kind: null }, language);
     const counts = { all: shown.length } as Record<DirectoryKind | "all", number>;
     for (const kind of DIRECTORY_KINDS) counts[kind] = shown.filter(entry => entry.kind === kind).length;
     return counts;

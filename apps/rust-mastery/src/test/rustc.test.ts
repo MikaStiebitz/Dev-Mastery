@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
 import { ALL_LEVELS } from "~/content/courses";
+import { programText } from "~/content/program";
 import { isLocalized, type Task } from "~/content/types";
 import { applyFix, fillBlanks } from "~/lib/check";
 
@@ -114,9 +115,11 @@ describe.skipIf(!enabled)("every program of the course, against rustc", () => {
     describe.concurrent("lessons", { timeout: TIMEOUT }, () => {
         for (const { level } of ALL_LEVELS) {
             level.lesson.forEach((block, index) => {
-                if (block.type !== "code" || classify(block.code) === "skip") return;
+                if (block.type !== "code") return;
+                const program = programText(block.code, "en");
+                if (classify(program) === "skip") return;
                 it(`${level.id} lesson code ${index}`, async () => {
-                    await withBuild(block.code, async built => {
+                    await withBuild(program, async built => {
                         expect(built.ok, built.stderr).toBe(true);
                         if (built.binary && block.output !== undefined) {
                             const result = await run(built.binary);

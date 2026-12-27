@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ArcadePage } from "~/components/arcade/ArcadePage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 export const metadata: Metadata = {
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function Arcade() {
-    return <ArcadePage />;
+    return (
+        <>
+            <PageTitle id="arcade.title" />
+            <ArcadePage />
+        </>
+    );
 }

@@ -1,16 +1,15 @@
+import type { Localized } from "@mastery/i18n/text";
 import type { SqlTask } from "@mastery/sql-engine";
-
-import type { Language } from "~/lib/languages";
 
 /**
  * The shape of SQL Mastery's courses.
  *
- * Level text is written inline in every language the app ships, instead of behind translation
- * keys: a level is one self-contained thing an author writes and reviews at once, and the type
- * system then refuses a level that is missing a language. UI strings (buttons, labels) stay in
- * src/translations like in Git Mastery.
+ * Level text is written inline in English and German, instead of behind translation keys: a level is
+ * one self-contained thing an author writes and reviews at once. The other languages come from the
+ * catalogs in src/locales, looked up by the English text (docs/translations.md). UI strings (buttons,
+ * labels) stay in src/translations like in Git Mastery.
  */
-export type Localized = Readonly<Record<Language, string>>;
+export type { Localized };
 
 export interface Level {
     /** Stable id, part of the URL and of saved progress. Never rename one that shipped. */

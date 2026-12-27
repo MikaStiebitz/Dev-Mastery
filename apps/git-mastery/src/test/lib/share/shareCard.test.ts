@@ -95,6 +95,11 @@ describe("captions", () => {
         expect(getShareText({ ...level, stars: 3 }, t)).toContain("Perfect run");
     });
 
+    it("writes the numbers in the digits of the language", () => {
+        expect(getShareText(progress, t, "fa")).toContain("۳۱");
+        expect(getShareText(minigame, t, "fa")).toContain("۴۸۰");
+    });
+
     it("puts the link on its own line after the caption", () => {
         const message = getShareMessage(minigame, t, "  My caption  ");
         expect(message).toBe(`My caption\n${getShareUrl(minigame)}`);

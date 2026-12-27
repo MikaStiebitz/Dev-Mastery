@@ -106,6 +106,7 @@ function startWorker(options: {
     version?: string;
     buildId?: string;
     urls: string[];
+    catalogs?: Record<string, string[]>;
     caches?: FakeCacheStorage;
     network: ReturnType<typeof createNetwork>;
 }) {
@@ -116,6 +117,7 @@ function startWorker(options: {
         version: options.version ?? "v1",
         basePath,
         precacheUrls: options.urls,
+        catalogs: options.catalogs,
         buildId: options.buildId,
     });
     const caches = options.caches ?? new FakeCacheStorage();
@@ -523,6 +525,123 @@ describe("static files and assets", () => {
         expect(response.status).toBe(206);
         expect(response.headers.get("Content-Range")).toBe("bytes 2-5/10");
         expect(await response.text()).toBe("2345");
+    });
+});
+
+describe("language catalogs", () => {
+    const CHUNKS = "/_next/static/chunks";
+    const FILES: Record<string, string> = {
+        ...SITE,
+        [`${CHUNKS}/es-1.js`]: "español",
+        [`${CHUNKS}/es-shared-1.js`]: "español, compartido",
+        [`${CHUNKS}/tr-1.js`]: "türkçe",
+    };
+    const CATALOGS = { es: [`${CHUNKS}/es-1.js`, `${CHUNKS}/es-shared-1.js`], tr: [`${CHUNKS}/tr-1.js`] };
+    const loaded = [`${CHUNKS}/app.js`, ...CATALOGS.es].map(path => `${ORIGIN}${path}`);
+
+    async function firstVisit() {
+        const caches = new FakeCacheStorage();
+        const network = createNetwork(FILES);
+        const worker = startWorker({ urls: URLS, catalogs: CATALOGS, network, caches });
+        await worker.lifecycle("install");
+        await worker.lifecycle("activate");
+        const installed = network.requests.map(request => new URL(request.url).pathname);
+        network.requests.length = 0;
+        return { caches, network, worker, installed };
+    }
+
+    it("are not downloaded on install", async () => {
+        const { installed } = await firstVisit();
+        expect(installed.sort()).toEqual([...URLS].sort());
+    });
+
+    it("are kept when the page says it runs on them, and then work offline", async () => {
+        const { network, worker } = await firstVisit();
+        const port = { postMessage: vi.fn() };
+        await worker.message({ type: "KEEP_FILES", urls: loaded }, [port]);
+        expect(port.postMessage).toHaveBeenCalledWith({ type: "FILES_KEPT", saved: true });
+        // Only what the install left out is fetched.
+        expect(network.requests.map(request => new URL(request.url).pathname).sort()).toEqual([...CATALOGS.es].sort());
+
+        network.mode = "offline";
+        const response = await answer(worker.fetchEvent(`${CHUNKS}/es-1.js`));
+        expect(await response.text()).toBe("español");
+        await expect(answer(worker.fetchEvent(`${CHUNKS}/tr-1.js`))).rejects.toThrow(/fetch/);
+    });
+
+    it("are kept when the language is switched later, by the request itself", async () => {
+        const { network, worker } = await firstVisit();
+        await answer(worker.fetchEvent(`${CHUNKS}/tr-1.js`));
+        network.mode = "offline";
+        const response = await answer(worker.fetchEvent(`${CHUNKS}/tr-1.js`));
+        expect(await response.text()).toBe("türkçe");
+    });
+
+    it("tells the page when one could not be kept, and keeps the others", async () => {
+        const { caches, worker } = await firstVisit();
+        const port = { postMessage: vi.fn() };
+        // A page from before the last deploy names a file that is gone.
+        await worker.message({ type: "KEEP_FILES", urls: [...loaded, `${ORIGIN}${CHUNKS}/es-0.js`] }, [port]);
+        expect(port.postMessage).toHaveBeenCalledWith({ type: "FILES_KEPT", saved: false });
+        const urls = caches.stores.get("gitmastery-precache:/:v1")?.urls();
+        expect(urls).toEqual(expect.arrayContaining(CATALOGS.es));
+        expect(urls).not.toContain(`${CHUNKS}/es-0.js`);
+    });
+
+    it("keeps nothing but static files, and survives a message without files or without a connection", async () => {
+        const { caches, network, worker } = await firstVisit();
+        const before = caches.stores.get("gitmastery-precache:/:v1")?.urls();
+        await worker.message({ type: "KEEP_FILES", urls: [`${ORIGIN}/intro/?x=1`, "https://example.com/a.js", 7] });
+        await worker.message({ type: "KEEP_FILES", urls: null });
+        await worker.message({ type: "KEEP_FILES" });
+        expect(network.requests).toEqual([]);
+
+        network.mode = "offline";
+        await worker.message({ type: "KEEP_FILES", urls: loaded });
+        expect(caches.stores.get("gitmastery-precache:/:v1")?.urls()).toEqual(before);
+    });
+
+    it("come along with an update, for the languages in use, even when no page is open to ask", async () => {
+        const { caches, worker } = await firstVisit();
+        await worker.message({ type: "KEEP_FILES", urls: loaded });
+
+        const deploy = createNetwork({
+            ...SITE,
+            [`${CHUNKS}/es-2.js`]: "español, nuevo",
+            // Unchanged: copied from the old cache, not downloaded.
+            [`${CHUNKS}/es-shared-1.js`]: "español, compartido",
+            [`${CHUNKS}/tr-2.js`]: "türkçe, yeni",
+        });
+        const update = startWorker({
+            urls: URLS,
+            catalogs: { es: [`${CHUNKS}/es-2.js`, `${CHUNKS}/es-shared-1.js`], tr: [`${CHUNKS}/tr-2.js`] },
+            network: deploy,
+            caches,
+            version: "v2",
+        });
+        await update.lifecycle("install");
+        const fetched = deploy.requests.map(request => new URL(request.url).pathname);
+        expect(fetched).toContain(`${CHUNKS}/es-2.js`);
+        expect(fetched).not.toContain(`${CHUNKS}/es-shared-1.js`);
+        expect(fetched).not.toContain(`${CHUNKS}/tr-2.js`);
+
+        await update.lifecycle("activate");
+        expect(await caches.keys()).toEqual(["gitmastery-precache:/:v2"]);
+        deploy.mode = "offline";
+        for (const [path, text] of [
+            ["es-2.js", "español, nuevo"],
+            ["es-shared-1.js", "español, compartido"],
+        ]) {
+            const response = await answer(update.fetchEvent(`${CHUNKS}/${path}`));
+            expect(await response.text()).toBe(text);
+        }
+    });
+
+    it("answers with the host's 404 for a catalog the last deploy removed, and does not store it", async () => {
+        const { caches, worker } = await firstVisit();
+        const response = await answer(worker.fetchEvent(`${CHUNKS}/es-0.js`));
+        expect(response.status).toBe(404);
+        expect(caches.stores.get("gitmastery-precache:/:v1")?.urls()).not.toContain(`${CHUNKS}/es-0.js`);
     });
 });
 

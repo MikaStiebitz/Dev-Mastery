@@ -1,6 +1,5 @@
+import { L, same } from "@mastery/i18n/text";
 import type { CheatGroup } from "@mastery/app/cheatsheet";
-
-const L = (en: string, de: string) => ({ en, de });
 
 /** The Python cheat sheet: what the three courses teach, to look up while coding. */
 export const CHEAT_GROUPS: readonly CheatGroup[] = [
@@ -11,34 +10,34 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "print-input",
                 name: "print() / input()",
-                summary: L("Show something, ask something. input() always returns text.", "Etwas ausgeben, etwas fragen. input() liefert immer Text."),
+                summary: L("Show something, ask something. `input()` always returns text.", "Etwas ausgeben, etwas fragen. `input()` liefert immer Text."),
                 syntax: 'print(*values, sep=" ", end="\\n")',
                 parts: [
                     ["sep", L("Put this between the values", "Steht zwischen den Werten")],
                     ["end", L("Put this after the last value", "Steht hinter dem letzten Wert")],
                 ],
                 examples: [
-                    ['print("a", "b", sep="-")', L("Prints a-b", "Gibt a-b aus")],
+                    ['print("a", "b", sep="-")', L("Prints `a-b`", "Gibt `a-b` aus")],
                     ['age = int(input("Age? "))', L("Turn the answer into a number", "Die Antwort in eine Zahl verwandeln")],
                 ],
             },
             {
                 id: "numbers",
                 name: "+ - * / // % **",
-                summary: L("Arithmetic. / always gives a float, // rounds down.", "Rechnen. / liefert immer eine Kommazahl, // rundet ab."),
+                summary: L("Arithmetic. `/` always gives a float, `//` rounds down.", "Rechnen. `/` liefert immer eine Kommazahl, `//` rundet ab."),
                 parts: [
-                    ["//", L("Floor division: 7 // 2 is 3", "Ganzzahldivision: 7 // 2 ist 3")],
-                    ["%", L("Remainder: 7 % 2 is 1", "Rest: 7 % 2 ist 1")],
-                    ["**", L("Power: 2 ** 3 is 8", "Potenz: 2 ** 3 ist 8")],
+                    ["//", L("Floor division: `7 // 2` is 3", "Ganzzahldivision: `7 // 2` ist 3")],
+                    ["%", L("Remainder: `7 % 2` is 1", "Rest: `7 % 2` ist 1")],
+                    ["**", L("Power: `2 ** 3` is 8", "Potenz: `2 ** 3` ist 8")],
                 ],
                 examples: [
-                    ["round(3.14159, 2)", L("3.14", "3.14")],
-                    ["divmod(17, 5)", L("(3, 2): quotient and remainder", "(3, 2): Quotient und Rest")],
+                    ["round(3.14159, 2)", same("3.14")],
+                    ["divmod(17, 5)", L("`(3, 2)`: quotient and remainder", "`(3, 2)`: Quotient und Rest")],
                 ],
             },
             {
                 id: "f-strings",
-                name: "f-strings",
+                name: L("f-strings", "f-Strings"),
                 summary: L("Put values into text. Anything in braces is evaluated.", "Werte in Text einsetzen. Alles in geschweiften Klammern wird ausgewertet."),
                 syntax: 'f"text {expression:format}"',
                 parts: [
@@ -47,8 +46,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     [":,", L("Thousands separator", "Tausendertrennzeichen")],
                 ],
                 examples: [
-                    ['f"{price:.2f} EUR"', L("12.50 EUR", "12.50 EUR")],
-                    ['f"{name=}"', L("Prints name='Ada' (handy for debugging)", "Gibt name='Ada' aus (praktisch zum Debuggen)")],
+                    ['f"{price:.2f} EUR"', same("12.50 EUR")],
+                    ['f"{name=}"', L("Prints `name='Ada'` (handy for debugging)", "Gibt `name='Ada'` aus (praktisch zum Debuggen)")],
                 ],
             },
             {
@@ -58,16 +57,16 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 syntax: "if a:\n    ...\nelif b:\n    ...\nelse:\n    ...",
                 parts: [
                     ["and or not", L("Combine conditions", "Bedingungen verknüpfen")],
-                    ["in", L("Is it inside? 'a' in 'cat'", "Ist es enthalten? 'a' in 'cat'")],
+                    ["in", L("Is it inside? `'a' in 'cat'`", "Ist es enthalten? `'a' in 'cat'`")],
                 ],
                 examples: [["label = 'adult' if age >= 18 else 'minor'", L("A one-line choice", "Eine Auswahl in einer Zeile")]],
             },
             {
                 id: "loops",
                 name: "for / while",
-                summary: L("Repeat. for walks over things, while repeats until a condition fails.", "Wiederholen. for läuft über Dinge, while wiederholt, bis eine Bedingung nicht mehr stimmt."),
+                summary: L("Repeat. `for` walks over things, `while` repeats until a condition fails.", "Wiederholen. `for` läuft über Dinge, `while` wiederholt, bis eine Bedingung nicht mehr stimmt."),
                 parts: [
-                    ["range(n)", L("0 up to n - 1", "0 bis n - 1")],
+                    ["range(n)", L("0 up to `n - 1`", "0 bis `n - 1`")],
                     ["break", L("Leave the loop now", "Die Schleife sofort verlassen")],
                     ["continue", L("Skip to the next round", "Zur nächsten Runde springen")],
                 ],
@@ -78,18 +77,18 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             },
             {
                 id: "string-methods",
-                name: "str methods",
+                name: L("str methods", "str-Methoden"),
                 summary: L("Strings are immutable: every method returns a new string.", "Strings sind unveränderlich: jede Methode liefert einen neuen String."),
                 parts: [
                     ["upper() lower()", L("Change case", "Groß-/Kleinschreibung ändern")],
                     ["strip()", L("Cut whitespace at both ends", "Leerraum an beiden Enden entfernen")],
                     ["split(sep) / sep.join(list)", L("Text to list and back", "Text zu Liste und zurück")],
-                    ["replace(a, b)", L("Replace every a with b", "Jedes a durch b ersetzen")],
+                    ["replace(a, b)", L("Replace every `a` with `b`", "Jedes `a` durch `b` ersetzen")],
                     ["startswith() endswith()", L("Check the edges", "Anfang und Ende prüfen")],
                 ],
                 examples: [
-                    ['" a b ".strip().split()', L("['a', 'b']", "['a', 'b']")],
-                    ['"-".join(["a", "b"])', L("'a-b'", "'a-b'")],
+                    ['" a b ".strip().split()', same("['a', 'b']")],
+                    ['"-".join(["a", "b"])', same("'a-b'")],
                 ],
             },
         ],
@@ -106,7 +105,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["append(x)", L("Add at the end", "Hinten anfügen")],
                     ["pop(i=-1)", L("Remove and return an item", "Element entfernen und zurückgeben")],
                     ["sort(key=...)", L("Sort in place", "An Ort und Stelle sortieren")],
-                    ["xs[a:b:step]", L("Slice: from a up to, not including, b", "Ausschnitt: ab a bis ausschließlich b")],
+                    ["xs[a:b:step]", L("Slice: from `a` up to, not including, `b`", "Ausschnitt: ab `a` bis ausschließlich `b`")],
                 ],
                 examples: [
                     ["xs[::-1]", L("A reversed copy", "Eine umgekehrte Kopie")],
@@ -118,10 +117,10 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "dict",
                 summary: L("Keys to values. Look up in constant time.", "Schlüssel zu Werten. Nachschlagen geht in konstanter Zeit."),
                 parts: [
-                    ["d[key]", L("Value, or KeyError if missing", "Wert, oder KeyError wenn er fehlt")],
+                    ["d[key]", L("Value, or `KeyError` if missing", "Wert, oder `KeyError` wenn er fehlt")],
                     ["d.get(key, default)", L("Value, or the default", "Wert, oder der Standardwert")],
                     ["d.items()", L("Pairs of (key, value)", "Paare aus (Schlüssel, Wert)")],
-                    ["d.setdefault(key, v)", L("Insert v only if key is missing", "v nur einsetzen, wenn der Schlüssel fehlt")],
+                    ["d.setdefault(key, v)", L("Insert `v` only if key is missing", "`v` nur einsetzen, wenn der Schlüssel fehlt")],
                 ],
                 examples: [
                     ["for name, score in scores.items():\n    print(name, score)", L("Walk over keys and values", "Über Schlüssel und Werte laufen")],
@@ -136,20 +135,20 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                     ["a, b = pair", L("Unpack a tuple", "Ein Tupel auspacken")],
                     ["a | b", L("Union of two sets", "Vereinigung zweier Sets")],
                     ["a & b", L("Items in both", "Elemente in beiden")],
-                    ["a - b", L("Items in a but not in b", "Elemente in a, aber nicht in b")],
+                    ["a - b", L("Items in `a` but not in `b`", "Elemente in `a`, aber nicht in `b`")],
                 ],
                 examples: [
-                    ["x, *rest = [1, 2, 3]", L("x is 1, rest is [2, 3]", "x ist 1, rest ist [2, 3]")],
+                    ["x, *rest = [1, 2, 3]", L("`x` is 1, `rest` is `[2, 3]`", "`x` ist 1, `rest` ist `[2, 3]`")],
                     ["len(set(words))", L("How many different words", "Wie viele verschiedene Wörter")],
                 ],
             },
             {
                 id: "comprehensions",
-                name: "comprehensions",
+                name: L("comprehensions", "Comprehensions"),
                 summary: L("Build a list, dict or set from a loop in one line.", "Eine Liste, ein Dict oder ein Set in einer Zeile aus einer Schleife bauen."),
                 syntax: "[expr for x in items if condition]",
                 examples: [
-                    ["[n * n for n in range(5) if n % 2 == 0]", L("[0, 4, 16]", "[0, 4, 16]")],
+                    ["[n * n for n in range(5) if n % 2 == 0]", same("[0, 4, 16]")],
                     ["{w: len(w) for w in words}", L("A dict of word to length", "Ein Dict von Wort zu Länge")],
                     ["{c for c in text}", L("A set of the characters", "Ein Set der Zeichen")],
                 ],
@@ -157,7 +156,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "enumerate-zip",
                 name: "enumerate / zip / map / filter",
-                summary: L("Iterate smarter. These are lazy: wrap in list() to see all.", "Schlauer iterieren. Sie sind faul: mit list() siehst du alles."),
+                summary: L("Iterate smarter. These are lazy: wrap in `list()` to see all.", "Schlauer iterieren. Sie sind faul: mit `list()` siehst du alles."),
                 parts: [
                     ["enumerate(xs, 1)", L("Pairs of (position, item), counting from 1", "Paare aus (Position, Element), ab 1 gezählt")],
                     ["zip(a, b)", L("Walk two lists together", "Zwei Listen gemeinsam durchlaufen")],
@@ -177,7 +176,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "functions",
                 name: "def",
-                summary: L("A named, reusable block. return hands a value back (otherwise None).", "Ein benannter, wiederverwendbarer Block. return gibt einen Wert zurück (sonst None)."),
+                summary: L("A named, reusable block. `return` hands a value back (otherwise `None`).", "Ein benannter, wiederverwendbarer Block. `return` gibt einen Wert zurück (sonst `None`)."),
                 syntax: "def name(a, b=0, *args, **kwargs):\n    return a + b",
                 parts: [
                     ["b=0", L("A default for when the caller leaves it out", "Ein Standardwert, wenn der Aufruf ihn weglässt")],
@@ -197,7 +196,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["else", L("Runs only when nothing was raised", "Läuft nur, wenn nichts ausgelöst wurde")],
                     ["finally", L("Always runs, for cleanup", "Läuft immer, zum Aufräumen")],
-                    ["raise", L("Raise an error yourself (or re-raise inside except)", "Selbst einen Fehler auslösen (oder in except erneut auslösen)")],
+                    ["raise", L("Raise an error yourself (or re-raise inside `except`)", "Selbst einen Fehler auslösen (oder in `except` erneut auslösen)")],
                 ],
                 examples: [
                     ['try:\n    n = int(text)\nexcept ValueError:\n    n = 0', L("Fall back when the text is not a number", "Rückfall, wenn der Text keine Zahl ist")],
@@ -206,7 +205,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             },
             {
                 id: "files-json",
-                name: "files and JSON",
+                name: L("files and JSON", "Dateien und JSON"),
                 summary: L("Read and write text; turn data into text and back.", "Text lesen und schreiben; Daten in Text verwandeln und zurück."),
                 parts: [
                     ["open(path, 'r' | 'w' | 'a')", L("Read, write (replaces), append", "Lesen, Schreiben (ersetzt), Anhängen")],
@@ -222,13 +221,13 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "re",
                 summary: L("Find patterns in text.", "Muster in Text finden."),
                 parts: [
-                    ["re.search(p, s)", L("First match or None", "Erster Treffer oder None")],
+                    ["re.search(p, s)", L("First match or `None`", "Erster Treffer oder `None`")],
                     ["re.findall(p, s)", L("All matches as a list", "Alle Treffer als Liste")],
                     ["re.sub(p, new, s)", L("Replace matches", "Treffer ersetzen")],
                     ["\\d \\w \\s", L("A digit, a word character, whitespace", "Eine Ziffer, ein Wortzeichen, Leerraum")],
                 ],
                 examples: [
-                    ["re.findall(r'\\d+', 'a1 b22')", L("['1', '22']", "['1', '22']")],
+                    ["re.findall(r'\\d+', 'a1 b22')", same("['1', '22']")],
                     ["re.sub(r'\\s+', ' ', text)", L("Collapse whitespace", "Leerraum zusammenfassen")],
                 ],
             },
@@ -246,7 +245,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 parts: [
                     ["__init__", L("Runs when you create an object", "Läuft, wenn du ein Objekt erzeugst")],
                     ["__repr__ / __str__", L("How it prints for developers / users", "Wie es für Entwickler / Nutzer ausgegeben wird")],
-                    ["__eq__ __lt__ __len__", L("Make ==, < and len() work", "Damit funktionieren ==, < und len()")],
+                    ["__eq__ __lt__ __len__", L("Make `==`, `<` and `len()` work", "Damit funktionieren `==`, `<` und `len()`")],
                 ],
                 examples: [
                     ["class Dog(Animal):\n    def speak(self):\n        return super().speak() + '!'", L("Inherit and extend", "Erben und erweitern")],
@@ -256,13 +255,13 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             {
                 id: "dataclass",
                 name: "@dataclass",
-                summary: L("A class that is mostly data: __init__, __repr__ and == come for free.", "Eine Klasse, die vor allem Daten ist: __init__, __repr__ und == gibt es gratis."),
+                summary: L("A class that is mostly data: `__init__`, `__repr__` and `==` come for free.", "Eine Klasse, die vor allem Daten ist: `__init__`, `__repr__` und `==` gibt es gratis."),
                 syntax: "@dataclass\nclass Point:\n    x: float\n    y: float = 0.0",
                 parts: [
                     ["frozen=True", L("Make instances immutable", "Instanzen unveränderlich machen")],
                     ["field(default_factory=list)", L("A fresh mutable default per object", "Ein frischer veränderlicher Standardwert pro Objekt")],
                 ],
-                examples: [["Point(1, 2) == Point(1, 2)", L("True: compared by value", "True: nach Wert verglichen")]],
+                examples: [["Point(1, 2) == Point(1, 2)", L("`True`: compared by value", "`True`: nach Wert verglichen")]],
             },
             {
                 id: "property",
@@ -279,8 +278,8 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
         entries: [
             {
                 id: "decorators",
-                name: "decorators",
-                summary: L("A function that wraps a function. @d above def f means f = d(f).", "Eine Funktion, die eine Funktion umhüllt. @d über def f heißt f = d(f)."),
+                name: L("decorators", "Decorators"),
+                summary: L("A function that wraps a function. `@d` above `def f` means `f = d(f)`.", "Eine Funktion, die eine Funktion umhüllt. `@d` über `def f` heißt `f = d(f)`."),
                 syntax: "def logged(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs)\n    return wrapper",
                 parts: [["functools.wraps", L("Keep the wrapped function's name and docstring", "Name und Docstring der umhüllten Funktion behalten")]],
                 examples: [["@lru_cache(maxsize=None)\ndef fib(n): ...", L("Memoize: remember results by arguments", "Memoization: Ergebnisse je Argumenten merken")]],
@@ -291,7 +290,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 summary: L("A function that hands out values one at a time, lazily.", "Eine Funktion, die Werte einzeln und faul herausgibt."),
                 syntax: "def count_up(n):\n    for i in range(n):\n        yield i",
                 parts: [
-                    ["next(gen)", L("Get the next value (StopIteration at the end)", "Den nächsten Wert holen (am Ende StopIteration)")],
+                    ["next(gen)", L("Get the next value (`StopIteration` at the end)", "Den nächsten Wert holen (am Ende `StopIteration`)")],
                     ["(x for x in xs)", L("A generator expression", "Ein Generatorausdruck")],
                 ],
                 examples: [["sum(x * x for x in range(10))", L("No list is built", "Es wird keine Liste gebaut")]],
@@ -301,7 +300,7 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
                 name: "with",
                 summary: L("Set something up and always tear it down.", "Etwas einrichten und immer wieder abbauen."),
                 syntax: "@contextmanager\ndef opened():\n    setup()\n    try:\n        yield\n    finally:\n        teardown()",
-                examples: [["with opened():\n    ...", L("teardown() runs even after an error", "teardown() läuft auch nach einem Fehler")]],
+                examples: [["with opened():\n    ...", L("`teardown()` runs even after an error", "`teardown()` läuft auch nach einem Fehler")]],
             },
             {
                 id: "match",
@@ -316,11 +315,11 @@ export const CHEAT_GROUPS: readonly CheatGroup[] = [
             },
             {
                 id: "typing",
-                name: "type hints",
+                name: L("type hints", "Type Hints"),
                 summary: L("Annotations for readers and tools. Python does not enforce them.", "Annotationen für Leser und Werkzeuge. Python erzwingt sie nicht."),
                 syntax: "def total(xs: list[int], tax: float = 0.0) -> float: ...",
                 parts: [
-                    ["int | None", L("An int or nothing", "Ein int oder nichts")],
+                    ["int | None", L("An `int` or nothing", "Ein `int` oder nichts")],
                     ["Protocol", L("Describe what an object can do, not what it is", "Beschreiben, was ein Objekt kann, nicht was es ist")],
                 ],
                 examples: [["names: dict[str, list[int]] = {}", L("A dict of lists", "Ein Dict aus Listen")]],

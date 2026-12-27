@@ -7,6 +7,11 @@
 @source "../../../../packages/account/src";
 @source "../../../../packages/app/src";
 
+/* "Git" stands in most headlines here, and "GİT" is another word in Turkish ("go"). */
+:root {
+    --gm-turkish-capitals: none;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Purchased terminal skins — the material layer.
 

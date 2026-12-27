@@ -1,5 +1,6 @@
 "use client";
 
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { useMemo, useState } from "react";
 
 import { TopologyDiagram, type PortMark } from "~/components/net/TopologyDiagram";
@@ -17,7 +18,7 @@ import { CheckRow, ExerciseFrame } from "./ExerciseFrame";
 /* ── VLSM ────────────────────────────────────────────────────────────────────────────────────── */
 
 export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSolved: (mistakes: number) => void }) {
-    const { t, pick } = useI18n();
+    const { t, pick, language } = useI18n();
     const [values, setValues] = useState<Record<string, string>>({});
     const [verdicts, setVerdicts] = useState<Record<string, VlsmVerdict>>({});
     const [mistakes, setMistakes] = useState(0);
@@ -49,7 +50,7 @@ export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSol
                     return (
                         <div key={need.id} className="grid gap-x-4 sm:grid-cols-[1fr_16rem] sm:items-start">
                             <AnswerField
-                                label={`${pick(need.name)}: ${t("vlsm.hosts", { count: need.hosts })}`}
+                                label={isolateRuns(`${pick(need.name)}: ${t("vlsm.hosts", { count: need.hosts })}`, language)}
                                 value={values[need.id] ?? ""}
                                 onChange={value => {
                                     setValues(current => ({ ...current, [need.id]: value }));
@@ -62,10 +63,11 @@ export function VlsmView({ exercise, onSolved }: { exercise: VlsmExercise; onSol
                                 state={verdict ? (verdict.ok ? "right" : "wrong") : null}
                                 disabled={solved}
                                 placeholder="10.0.0.0/26"
-                                inputMode="decimal"
                             />
                             {verdict && !verdict.ok && verdict.problem && (
-                                <p className="text-gm-gold mt-1 text-sm leading-snug sm:mt-7">{t(`vlsm.problem.${verdict.problem}`)}</p>
+                                <p className="text-gm-gold mt-1 text-sm leading-snug sm:mt-7">
+                                    <RichText text={t(`vlsm.problem.${verdict.problem}`)} />
+                                </p>
                             )}
                         </div>
                     );
@@ -105,13 +107,13 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
 
     return (
         <ExerciseFrame heading={t("kind.lpm")} lead={exercise.scenario} solved={solved} explain={exercise.explain}>
-            <div className="gm-inset overflow-x-auto p-1">
-                <table className="w-full text-start font-[family-name:var(--font-code)] text-sm">
-                    <caption className="text-gm-ink-dim px-3 pt-2 text-start text-xs font-bold tracking-wide uppercase">{t("lpm.table")}</caption>
+            <div dir="ltr" className="gm-inset overflow-x-auto p-1">
+                <table className="w-full text-left font-[family-name:var(--font-code)] text-sm">
+                    <caption className="text-gm-ink-dim px-3 pt-2 text-left text-xs font-bold tracking-wide uppercase">{t("lpm.table")}</caption>
                     <thead>
-                        <tr className="text-gm-ink-dim text-start">
-                            <th className="px-3 py-2 text-start font-semibold">{t("lpm.prefix")}</th>
-                            <th className="px-3 py-2 text-start font-semibold">{t("lpm.via")}</th>
+                        <tr className="text-gm-ink-dim">
+                            <th className="px-3 py-2 text-left font-semibold">{t("lpm.prefix")}</th>
+                            <th className="px-3 py-2 text-left font-semibold">{t("lpm.via")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -130,7 +132,7 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
                     return (
                         <label key={destination} className="grid gap-1.5 sm:grid-cols-[11rem_1fr] sm:items-center">
                             <span className="text-gm-ink font-[family-name:var(--font-code)] font-bold">
-                                {t("lpm.to")} {destination}
+                                {t("lpm.to", { destination })}
                             </span>
                             <select
                                 value={picked[destination] ?? ""}
@@ -169,7 +171,7 @@ export function LpmView({ exercise, onSolved }: { exercise: LpmExercise; onSolve
 /* ── Spanning tree ───────────────────────────────────────────────────────────────────────────── */
 
 export function StpView({ exercise, onSolved }: { exercise: StpExercise; onSolved: (mistakes: number) => void }) {
-    const { t, pick } = useI18n();
+    const { t } = useI18n();
     const network = useMemo(() => buildNetwork(exercise.network), [exercise]);
     const answers = useMemo(() => stpAnswers(network, exercise.vlan), [network, exercise]);
     const analysis = analyze(network);
@@ -232,7 +234,7 @@ export function StpView({ exercise, onSolved }: { exercise: StpExercise; onSolve
             <div className="gm-inset p-2 sm:p-3">
                 <TopologyDiagram network={network} showStp={solved} bridgeInfo={bridgeInfo} portMarks={marks} onPort={(device, port) => toggle(`${device}|${port}`)} />
                 <p className="text-gm-ink-dim px-2 pb-1 text-xs">
-                    <RichText text={t("stp.legend", { vlan: exercise.vlan })} />
+                    <RichText text={t("stp.legend", { vlan: String(exercise.vlan) })} />
                 </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -307,7 +309,7 @@ export function StpView({ exercise, onSolved }: { exercise: StpExercise; onSolve
                 </div>
             </fieldset>
             {!solved && <CheckRow onCheck={check} message={message} mistakes={mistakes} />}
-            {solved && <p className="text-gm-ink-soft text-sm">{pick({ en: "The amber LEDs now show the blocked ports.", de: "Die gelben LEDs zeigen jetzt die blockierten Ports." })}</p>}
+            {solved && <p className="text-gm-ink-soft text-sm">{t("stp.solved")}</p>}
         </ExerciseFrame>
     );
 }

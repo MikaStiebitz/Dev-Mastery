@@ -1,3 +1,5 @@
+import { slashAsPoint } from "@mastery/i18n/numbers";
+
 import type {
     ArmExercise,
     CircuitExercise,
@@ -12,7 +14,7 @@ import type {
     Question,
 } from "~/content/types";
 
-import { evaluate, type AngleMode } from "./calc";
+import { evaluate, plainInput, type AngleMode } from "./calc";
 import {
     angleDistance,
     complementaryFilter,
@@ -102,7 +104,9 @@ export function matchCorrect(exercise: MatchExercise, assignment: Readonly<Recor
 
 /* ── Numbers ── */
 
-export type NumberInput = { ok: true; value: number } | { ok: false; reason: "empty" | "invalid" | "unit" };
+export type NumberInput =
+    /** `alt` is a second reading: "۵/۲" is 5.2, and may also be the calculation 5 / 2. */
+    { ok: true; value: number; alt?: number } | { ok: false; reason: "empty" | "invalid" | "unit" };
 
 /**
  * Unit spellings a learner may type after a number, as [quantity, factor to the base unit].
@@ -158,6 +162,37 @@ const UNITS: Record<string, readonly [string, number]> = {
     "deg/s^3": ["angular jerk", 1],
 };
 
+/**
+ * The same units as learners write them in the other languages ("90 derece", "4,7 kohmios", "۲۰ میلی‌آمپر").
+ * Persian words stand without the zero-width joint, which `plainInput` takes out of what was typed.
+ */
+const UNIT_WORDS: Record<string, readonly string[]> = {
+    A: ["آمپر", "एम्पियर", "ऐम्पियर"],
+    mA: ["میلیآمپر", "میلی آمپر", "मिलीएम्पियर", "मिली एम्पियर"],
+    V: ["ولت", "वोल्ट"],
+    mV: ["میلیولت", "میلی ولت", "मिलीवोल्ट"],
+    W: ["وات", "वाट"],
+    Ω: ["ohms", "ohmio", "ohmios", "اهم", "ओम", "ओह्म"],
+    kΩ: ["kohms", "kohmios", "کیلواهم", "کیلو اهم", "किलोओम", "किलोओह्म"],
+    MΩ: ["مگااهم", "مگا اهم", "मेगाओम", "मेगाओह्म"],
+    m: ["متر", "मीटर"],
+    cm: ["سانتیمتر", "سانتی متر", "सेमी", "सेंटीमीटर"],
+    mm: ["میلیمتر", "میلی متر", "मिमी", "मिलीमीटर"],
+    s: ["sn", "ثانیه", "सेकंड"],
+    ms: ["میلیثانیه", "میلی ثانیه", "मिलीसेकंड"],
+    min: ["dk", "دقیقه", "मिनट"],
+    h: ["sa", "ساعت", "घंटे", "घंटा"],
+    "°": ["grado", "grados", "grau", "graus", "derece", "درجه", "डिग्री"],
+    "m/s": ["m/sn", "متر بر ثانیه", "मी/से"],
+    "cm/s": ["cm/sn", "سانتیمتر بر ثانیه", "सेमी/से"],
+    "mm/s": ["mm/sn", "میلیمتر بر ثانیه", "मिमी/से"],
+    "N·m": ["نیوتن متر", "نیوتنمتر", "न्यूटन मीटर"],
+    rpm: ["r/min", "rev/min", "dev/dk", "d/dk", "دور بر دقیقه", "دور در دقیقه"],
+    "°/s": ["°/sn", "derece/sn", "grados/s", "graus/s", "درجه بر ثانیه", "डिग्री/से"],
+    "rad/s": ["rad/sn", "رادیان بر ثانیه"],
+};
+for (const [symbol, words] of Object.entries(UNIT_WORDS)) for (const word of words) UNITS[word] = UNITS[symbol]!;
+
 const UNIT_NAMES = Object.keys(UNITS).sort((a, b) => b.length - a.length);
 
 /** Lower-case spellings that name exactly one unit ("ma" is mA; "mω" could be milli or mega, so it is left out). */
@@ -200,11 +235,15 @@ function readBare(text: string, allowExpressions: boolean, mode: AngleMode): num
 
 /**
  * Reads what a learner typed into a number field. With the calculator, any expression the
- * calculator understands is fine ("5/0,02"); without it, only a plain number (dot or comma).
+ * calculator understands is fine ("5/0,02"); without it, only a plain number (dot or comma, in the
+ * digits of any keyboard: "۱۲٫۵").
  *
  * `unit` is the unit the field asks for. The learner may leave it out or type it, also with
  * another prefix: a field in mA takes "50", "50 mA" and "0,05 A". A unit for a different
  * quantity ("50 V") is reported as `unit`, so the field can say what it expects.
+ *
+ * One number with a Persian slash in it ("۳/۲۲") is the decimal; inside a longer calculation, and with
+ * spaces around it ("۵ / ۲۲۰"), the slash divides.
  */
 export function readNumber(
     text: string,
@@ -212,7 +251,17 @@ export function readNumber(
     mode: AngleMode = "deg",
     unit?: string,
 ): NumberInput {
-    const trimmed = text.trim();
+    const pointed = slashAsPoint(text);
+    // "۱ ۲/۵" is a mixed number, not 12.5
+    if (pointed !== text && !/[\u06f0-\u06f9]\s+[\u06f0-\u06f9]/.test(text)) {
+        const decimal = readNumber(pointed, false, mode, unit);
+        if (!allowExpressions) return decimal;
+        if (decimal.ok) {
+            const quotient = readNumber(plainInput(text), true, mode, unit);
+            return quotient.ok ? { ...decimal, alt: quotient.value } : decimal;
+        }
+    }
+    const trimmed = plainInput(text).trim();
     if (!trimmed) return { ok: false, reason: "empty" };
     const bare = readBare(trimmed, allowExpressions, mode);
     if (bare !== null) return { ok: true, value: bare };
@@ -240,8 +289,9 @@ export function readNumber(
     return { ok: true, value: (value * typed[1]) / expected[1] };
 }
 
-export function numericCorrect(part: NumericPart, value: number): boolean {
-    return Math.abs(value - part.answer) <= part.tolerance + 1e-9;
+/** `alt` is the second reading of `readNumber`, when there is one. */
+export function numericCorrect(part: NumericPart, value: number, alt = value): boolean {
+    return [value, alt].some(read => Math.abs(read - part.answer) <= part.tolerance + 1e-9);
 }
 
 /* ── Circuits ── */

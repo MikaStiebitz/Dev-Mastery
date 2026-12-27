@@ -31,7 +31,8 @@ export function CheatSearchField({ value, onChange, size = "large" }: CheatSearc
                     ref={inputRef}
                     id={id}
                     type="search"
-                    dir="auto"
+                    // Empty, it follows the page, so the placeholder does too
+                    dir={value ? "auto" : undefined}
                     value={value}
                     onChange={event => onChange(event.target.value)}
                     onKeyDown={event => {

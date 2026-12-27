@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Playground } from "~/components/pages/Playground";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Playground · Frontend Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function PlaygroundRoute() {
-    return <Playground />;
+    return (
+        <>
+            <PageTitle id="playground.title" />
+            <Playground />
+        </>
+    );
 }

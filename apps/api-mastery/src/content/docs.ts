@@ -1,4 +1,4 @@
-import { L } from "./dsl";
+import { L, same } from "./dsl";
 import type { Localized } from "./types";
 
 /**
@@ -8,7 +8,8 @@ import type { Localized } from "./types";
  */
 
 export interface DocParam {
-    name: string;
+    /** The name to type, or words where the entry stands for several names. */
+    name: string | Localized;
     in: "path" | "query" | "header" | "body" | "form";
     text: Localized;
     required?: boolean;
@@ -46,7 +47,7 @@ export const DOCS: readonly EndpointDoc[] = [
             { name: "genre", in: "query", text: L("scifi, fantasy, mystery, classic or history", "scifi, fantasy, mystery, classic oder history") },
             { name: "author_id", in: "query", text: L("Only books by this author", "Nur Bücher dieses Autors") },
             { name: "year", in: "query", text: L("Published in exactly this year", "Genau in diesem Jahr erschienen") },
-            { name: "min_year / max_year", in: "query", text: L("Published from / until this year", "Erschienen ab / bis zu diesem Jahr") },
+            { name: "min_year / max_year", in: "query", text: L("Published from / until this year (the year itself counts)", "Erschienen ab / bis zu diesem Jahr (das Jahr selbst zählt mit)") },
             { name: "min_rating", in: "query", text: L("Rated at least this high (0 to 5)", "Mindestens so gut bewertet (0 bis 5)") },
             { name: "q", in: "query", text: L("The title contains this text", "Der Titel enthält diesen Text") },
             { name: "available", in: "query", text: L("true: a copy is on the shelf", "true: ein Exemplar steht im Regal") },
@@ -70,7 +71,7 @@ export const DOCS: readonly EndpointDoc[] = [
         params: [
             { name: "id", in: "path", text: L("The book's id", "Die ID des Buchs"), required: true },
             { name: "expand", in: "query", text: L("author: include the author", "author: den Autor mitliefern") },
-            { name: "If-None-Match", in: "header", text: L("An ETag you already have: unchanged means 304", "Ein ETag, den du schon hast: unverändert heißt 304") },
+            { name: "If-None-Match", in: "header", text: L("An ETag you already have: unchanged means 304", "Ein ETag, das du schon hast: unverändert heißt 304") },
         ],
         statuses: [
             [200, L("The book, with an ETag header", "Das Buch, mit ETag-Header")],
@@ -85,8 +86,8 @@ export const DOCS: readonly EndpointDoc[] = [
         summary: L("Add a book.", "Ein Buch hinzufügen."),
         auth: "writes",
         params: [
-            { name: "Content-Type", in: "header", text: L("application/json", "application/json"), required: true },
-            { name: "title", in: "body", text: L("Text", "Text"), required: true },
+            { name: "Content-Type", in: "header", text: same("application/json"), required: true },
+            { name: "title", in: "body", text: L("Text", "Text", "the type of a field: a string"), required: true },
             { name: "author_id", in: "body", text: L("Integer: an existing author", "Ganzzahl: ein vorhandener Autor"), required: true },
             { name: "genre", in: "body", text: L("scifi, fantasy, mystery, classic or history", "scifi, fantasy, mystery, classic oder history"), required: true },
             { name: "year", in: "body", text: L("Integer, 1400 to 2100", "Ganzzahl, 1400 bis 2100"), required: true },
@@ -110,7 +111,7 @@ export const DOCS: readonly EndpointDoc[] = [
         summary: L("Replace a book with the body you send. Fields you leave out go back to their defaults.", "Ein Buch durch den gesendeten Body ersetzen. Weggelassene Felder fallen auf ihren Standard zurück."),
         auth: "writes",
         params: [
-            { name: "Content-Type", in: "header", text: L("application/json", "application/json"), required: true },
+            { name: "Content-Type", in: "header", text: same("application/json"), required: true },
             { name: "title, author_id, genre, year", in: "body", text: L("All four are required", "Alle vier sind Pflicht"), required: true },
             { name: "rating, copies, isbn", in: "body", text: L("Optional. Left out, rating becomes 0 and copies 1; the isbn stays.", "Optional. Ohne Angabe wird rating 0 und copies 1; die isbn bleibt.") },
             { name: "If-Match", in: "header", text: L("The ETag you last read; a stale one means 412", "Das ETag, das du zuletzt gelesen hast; ein veraltetes heißt 412") },
@@ -129,8 +130,8 @@ export const DOCS: readonly EndpointDoc[] = [
         summary: L("Change only the fields you send.", "Nur die gesendeten Felder ändern."),
         auth: "writes",
         params: [
-            { name: "Content-Type", in: "header", text: L("application/json", "application/json"), required: true },
-            { name: "any book field", in: "body", text: L("title, author_id, genre, year, rating, copies, isbn", "title, author_id, genre, year, rating, copies, isbn") },
+            { name: "Content-Type", in: "header", text: same("application/json"), required: true },
+            { name: L("any book field", "jedes Feld eines Buchs"), in: "body", text: same("title, author_id, genre, year, rating, copies, isbn") },
             { name: "If-Match", in: "header", text: L("The ETag you last read; a stale one means 412, none at all can mean 428", "Das ETag, das du zuletzt gelesen hast; ein veraltetes heißt 412, gar keines kann 428 heißen") },
         ],
         example: '{ "year": 1966 }',
@@ -181,9 +182,9 @@ export const DOCS: readonly EndpointDoc[] = [
         path: "/auth/login",
         summary: L("Log in and get an access token.", "Einloggen und ein Zugriffstoken bekommen."),
         params: [
-            { name: "Content-Type", in: "header", text: L("application/json", "application/json"), required: true },
-            { name: "email", in: "body", text: L("Text", "Text"), required: true },
-            { name: "password", in: "body", text: L("Text", "Text"), required: true },
+            { name: "Content-Type", in: "header", text: same("application/json"), required: true },
+            { name: "email", in: "body", text: L("Text", "Text", "the type of a field: a string"), required: true },
+            { name: "password", in: "body", text: L("Text", "Text", "the type of a field: a string"), required: true },
         ],
         example: '{ "email": "ada@example.com", "password": "pages-1" }',
         statuses: [
@@ -202,7 +203,7 @@ export const DOCS: readonly EndpointDoc[] = [
         path: "/oauth/token",
         summary: L("Get a token the OAuth way, or swap a refresh token for a new one.", "Ein Token auf OAuth-Art holen oder ein Refresh-Token gegen ein neues tauschen."),
         params: [
-            { name: "Content-Type", in: "header", text: L("application/x-www-form-urlencoded", "application/x-www-form-urlencoded"), required: true },
+            { name: "Content-Type", in: "header", text: same("application/x-www-form-urlencoded"), required: true },
             { name: "grant_type", in: "form", text: L("password or refresh_token", "password oder refresh_token"), required: true },
             { name: "username, password", in: "form", text: L("For grant_type=password", "Für grant_type=password") },
             { name: "refresh_token", in: "form", text: L("For grant_type=refresh_token. It works once.", "Für grant_type=refresh_token. Es gilt nur einmal.") },
@@ -240,8 +241,8 @@ export const DOCS: readonly EndpointDoc[] = [
         ],
         example: '{ "name": "Maya Hopper", "email": "maya@example.com" }',
         statuses: [
-            [201, L("Created", "Angelegt")],
-            [204, L("Deleted", "Gelöscht")],
+            [201, L("Created", "Angelegt", "an account was created")],
+            [204, L("Deleted", "Gelöscht", "an account was deleted")],
             [401, L("No valid token", "Kein gültiges Token")],
             [403, L("A valid token, but not an admin's", "Ein gültiges Token, aber nicht das eines Admins")],
             [409, L("The email is taken, or you tried to delete yourself", "Die E-Mail ist vergeben, oder du wolltest dich selbst löschen")],
@@ -262,7 +263,7 @@ export const DOCS: readonly EndpointDoc[] = [
         ],
         example: '{ "book_id": 5 }',
         statuses: [
-            [201, L("Borrowed", "Ausgeliehen")],
+            [201, L("Borrowed", "Ausgeliehen", "a book was borrowed")],
             [200, L("The loan, or the loan after it was returned", "Die Ausleihe, oder die Ausleihe nach der Rückgabe")],
             [409, L("No copy is free, you already have it, or it was already returned", "Kein Exemplar frei, du hast es schon, oder es ist schon zurückgegeben")],
             [422, L("The key was used with a different body, or book_id is invalid", "Der Key wurde mit anderem Body benutzt, oder book_id ist ungültig")],
@@ -301,7 +302,7 @@ export const DOCS: readonly EndpointDoc[] = [
         path: "/exports, /exports/{id}",
         summary: L("Start a CSV export of all books and fetch the result when it is ready.", "Einen CSV-Export aller Bücher starten und das Ergebnis holen, wenn es fertig ist."),
         auth: "writes",
-        params: [{ name: "format", in: "body", text: L("csv", "csv") }],
+        params: [{ name: "format", in: "body", text: same("csv") }],
         example: '{ "format": "csv" }',
         statuses: [
             [202, L("Accepted: the work is queued. Location says where to ask.", "Angenommen: die Arbeit ist in der Warteschlange. Location sagt, wo du nachfragen kannst.")],
@@ -375,7 +376,7 @@ export const DOCS: readonly EndpointDoc[] = [
         path: "/flaky, /boom, /health",
         summary: L("Test endpoints: /flaky fails a few times before it works, /boom is always a server error, /health is fine.", "Testendpunkte: /flaky scheitert ein paarmal, bevor es klappt, /boom ist immer ein Serverfehler, /health ist in Ordnung."),
         statuses: [
-            [200, L("OK", "OK")],
+            [200, same("OK")],
             [500, L("/boom: the server's fault", "/boom: der Fehler liegt beim Server")],
             [503, L("/flaky: try again after Retry-After seconds", "/flaky: probiere es nach Retry-After Sekunden noch einmal")],
         ],

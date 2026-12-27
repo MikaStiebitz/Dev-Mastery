@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ExamPage } from "~/components/exam/ExamPage";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { findCourse } from "~/content";
 import { EXAMS, findExam } from "~/content/exams";
 
@@ -27,6 +28,12 @@ export async function generateMetadata({ params }: ExamRouteProps): Promise<Meta
 
 export default async function ExamRoute({ params }: ExamRouteProps) {
     const { course } = await params;
-    if (!findCourse(course) || !findExam(course)) notFound();
-    return <ExamPage courseId={course} />;
+    const content = findCourse(course);
+    if (!content || !findExam(course)) notFound();
+    return (
+        <>
+            <PageTitle id="exam.title" texts={[content.title]} />
+            <ExamPage courseId={course} />
+        </>
+    );
 }

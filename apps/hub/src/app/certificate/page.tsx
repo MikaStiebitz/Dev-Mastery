@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CertificateView } from "~/components/certificates/CertificateView";
+import { PageTitle } from "~/contexts/LanguageContext";
 import { en } from "~/translations/en";
 
 // Shared by link only: the pages name people, so search engines are asked to leave them out.
@@ -10,5 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-    return <CertificateView />;
+    return (
+        <>
+            <PageTitle id="cert.public.meta" />
+            <CertificateView />
+        </>
+    );
 }

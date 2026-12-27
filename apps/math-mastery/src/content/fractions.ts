@@ -1,4 +1,4 @@
-import { choices, fracInput, fracSteps, fracTex, gen, L, num, reduce, round } from "./build";
+import { choices, fracInput, fracSteps, fracTex, gen, L, m, num, reduce, round } from "./build";
 import type { Level } from "./types";
 
 /** Course 2, grade 6–7: fractions, decimals, percentages, ratios. */
@@ -114,13 +114,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `What is $\\frac{${p}}{${q}}$ of $${whole}$?`,
-                        `Wie viel sind $\\frac{${p}}{${q}}$ von $${whole}$?`,
+                        m`What is $\\frac{${p}}{${q}}$ of $${whole}$?`,
+                        m`Wie viel sind $\\frac{${p}}{${q}}$ von $${whole}$?`,
                     ),
                     fields: [{ answer: (whole / q) * p, form: "integer" }],
                     explain: L(
-                        `$${whole} : ${q} = ${whole / q}$, times $${p}$ gives $${(whole / q) * p}$.`,
-                        `$${whole} : ${q} = ${whole / q}$, mal $${p}$ ergibt $${(whole / q) * p}$.`,
+                        m`$${whole} : ${q} = ${whole / q}$, times $${p}$ gives $${(whole / q) * p}$.`,
+                        m`$${whole} : ${q} = ${whole / q}$, mal $${p}$ ergibt $${(whole / q) * p}$.`,
                     ),
                 };
             }),
@@ -150,12 +150,12 @@ export const FRACTIONS: readonly Level[] = [
                         grid: 0,
                         axes: false,
                         items,
-                        alt: L(`A bar in ${q} parts, ${p} coloured.`, `Ein Balken in ${q} Teilen, ${p} gefärbt.`),
+                        alt: L(m`A bar in ${q} parts, ${p} coloured.`, m`Ein Balken in ${q} Teilen, ${p} gefärbt.`),
                     },
                     fields: [{ answer: `${p}/${q}`, form: "literal" }],
                     explain: L(
-                        `${p} of ${q} equal parts: $\\frac{${p}}{${q}}$.`,
-                        `${p} von ${q} gleichen Teilen: $\\frac{${p}}{${q}}$.`,
+                        m`${p} of ${q} equal parts: $\\frac{${p}}{${q}}$.`,
+                        m`${p} von ${q} gleichen Teilen: $\\frac{${p}}{${q}}$.`,
                     ),
                 };
             }),
@@ -169,14 +169,14 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Which is larger: $\\frac{${a}}{${b}}$ or $\\frac{${c}}{${d}}$?`,
-                        `Was ist größer: $\\frac{${a}}{${b}}$ oder $\\frac{${c}}{${d}}$?`,
+                        m`Which is larger: $\\frac{${a}}{${b}}$ or $\\frac{${c}}{${d}}$?`,
+                        m`Was ist größer: $\\frac{${a}}{${b}}$ oder $\\frac{${c}}{${d}}$?`,
                     ),
                     options: rng.shuffle([{ label: bigger, correct: true as const }, { label: smaller }]),
                     hint: L("Bring both to the same denominator.", "Bring beide auf denselben Nenner."),
                     explain: L(
-                        `With denominator $${common}$: $\\frac{${(a * common) / b}}{${common}}$ and $\\frac{${(c * common) / d}}{${common}}$, so ${bigger} is larger.`,
-                        `Mit Nenner $${common}$: $\\frac{${(a * common) / b}}{${common}}$ und $\\frac{${(c * common) / d}}{${common}}$, also ist ${bigger} größer.`,
+                        m`With denominator $${common}$: $\\frac{${(a * common) / b}}{${common}}$ and $\\frac{${(c * common) / d}}{${common}}$, so ${bigger} is larger.`,
+                        m`Mit Nenner $${common}$: $\\frac{${(a * common) / b}}{${common}}$ und $\\frac{${(c * common) / d}}{${common}}$, also ist ${bigger} größer.`,
                     ),
                 };
             }),
@@ -186,16 +186,22 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "points",
                     prompt: L(
-                        `Mark $\\frac{${p}}{${q}}$ on the number line (the x-axis).`,
-                        `Markiere $\\frac{${p}}{${q}}$ auf der Zahlengeraden (der x-Achse).`,
+                        m`Mark $\\frac{${p}}{${q}}$ on the number line (the x-axis).`,
+                        m`Markiere $\\frac{${p}}{${q}}$ auf der Zahlengeraden (der x-Achse).`,
                     ),
                     view: [0, 2, -0.6, 0.6],
                     snap: q === 5 ? 0.2 : 0.25,
                     answer: [[p / q, 0]],
-                    explain: L(
-                        `$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} steps of $\\frac{1}{${q}}$ from 0.`,
-                        `$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} Schritte zu $\\frac{1}{${q}}$ ab 0.`,
-                    ),
+                    explain:
+                        p === 1
+                            ? L(
+                                  m`$\\frac{1}{${q}} = ${num(1 / q)}$: one step of $\\frac{1}{${q}}$ from 0.`,
+                                  m`$\\frac{1}{${q}} = ${num(1 / q)}$: ein Schritt zu $\\frac{1}{${q}}$ ab 0.`,
+                              )
+                            : L(
+                                  m`$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} steps of $\\frac{1}{${q}}$ from 0.`,
+                                  m`$\\frac{${p}}{${q}} = ${num(p / q)}$: ${p} Schritte zu $\\frac{1}{${q}}$ ab 0.`,
+                              ),
                 };
             }),
         ],
@@ -241,13 +247,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Reduce $\\frac{${p * k}}{${q * k}}$ fully.`,
-                        `Kürze $\\frac{${p * k}}{${q * k}}$ vollständig.`,
+                        m`Reduce $\\frac{${p * k}}{${q * k}}$ fully.`,
+                        m`Kürze $\\frac{${p * k}}{${q * k}}$ vollständig.`,
                     ),
                     fields: [{ answer: `${p}/${q}`, form: "fraction" }],
                     explain: L(
-                        `$\\gcd(${p * k}, ${q * k}) = ${k}$: $\\frac{${p * k} : ${k}}{${q * k} : ${k}} = \\frac{${p}}{${q}}$`,
-                        `$\\operatorname{ggT}(${p * k}, ${q * k}) = ${k}$: $\\frac{${p * k} : ${k}}{${q * k} : ${k}} = \\frac{${p}}{${q}}$`,
+                        m`$\\gcd(${p * k}, ${q * k}) = ${k}$: $\\frac{${p * k} : ${k}}{${q * k} : ${k}} = \\frac{${p}}{${q}}$`,
+                        m`$\\gcd(${p * k}, ${q * k}) = ${k}$: $\\frac{${p * k} : ${k}}{${q * k} : ${k}} = \\frac{${p}}{${q}}$`,
                     ),
                 };
             }),
@@ -257,13 +263,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Expand $\\frac{${p}}{${q}}$ to the denominator $${q * k}$. What is the new numerator?`,
-                        `Erweitere $\\frac{${p}}{${q}}$ auf den Nenner $${q * k}$. Wie heißt der neue Zähler?`,
+                        m`Expand $\\frac{${p}}{${q}}$ to the denominator $${q * k}$. What is the new numerator?`,
+                        m`Erweitere $\\frac{${p}}{${q}}$ auf den Nenner $${q * k}$. Wie heißt der neue Zähler?`,
                     ),
                     fields: [{ answer: p * k, form: "integer" }],
                     explain: L(
-                        `$${q * k} : ${q} = ${k}$, so $\\frac{${p} \\cdot ${k}}{${q} \\cdot ${k}} = \\frac{${p * k}}{${q * k}}$.`,
-                        `$${q * k} : ${q} = ${k}$, also $\\frac{${p} \\cdot ${k}}{${q} \\cdot ${k}} = \\frac{${p * k}}{${q * k}}$.`,
+                        m`$${q * k} : ${q} = ${k}$, so $\\frac{${p} \\cdot ${k}}{${q} \\cdot ${k}} = \\frac{${p * k}}{${q * k}}$.`,
+                        m`$${q * k} : ${q} = ${k}$, also $\\frac{${p} \\cdot ${k}}{${q} \\cdot ${k}} = \\frac{${p * k}}{${q * k}}$.`,
                     ),
                 };
             }),
@@ -280,8 +286,8 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Which fraction has the same value as $\\frac{${p}}{${q}}$?`,
-                        `Welcher Bruch hat denselben Wert wie $\\frac{${p}}{${q}}$?`,
+                        m`Which fraction has the same value as $\\frac{${p}}{${q}}$?`,
+                        m`Welcher Bruch hat denselben Wert wie $\\frac{${p}}{${q}}$?`,
                     ),
                     options: choices(rng, `$\\frac{${p * k}}{${q * k}}$`, [
                         {
@@ -295,8 +301,8 @@ export const FRACTIONS: readonly Level[] = [
                         wrong[2]!,
                     ]),
                     explain: L(
-                        `Expanded by $${k}$: $\\frac{${p * k}}{${q * k}}$.`,
-                        `Mit $${k}$ erweitert: $\\frac{${p * k}}{${q * k}}$.`,
+                        m`Expanded by $${k}$: $\\frac{${p * k}}{${q * k}}$.`,
+                        m`Mit $${k}$ erweitert: $\\frac{${p * k}}{${q * k}}$.`,
                     ),
                 };
             }),
@@ -309,13 +315,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${whole}\\frac{${p}}{${q}}$ as an improper fraction (fully reduced).`,
-                        `Schreibe $${whole}\\frac{${p}}{${q}}$ als unechten Bruch (vollständig gekürzt).`,
+                        m`Write $${whole}\\frac{${p}}{${q}}$ as an improper fraction (fully reduced).`,
+                        m`Schreibe $${whole}\\frac{${p}}{${q}}$ als unechten Bruch (vollständig gekürzt).`,
                     ),
                     fields: [{ answer: fracInput(a, b), form: "fraction", noMixed: true }],
                     explain: L(
-                        `$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracSteps(top, q)}$`,
-                        `$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracSteps(top, q)}$`,
+                        m`$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracSteps(top, q)}$`,
+                        m`$${whole}\\frac{${p}}{${q}} = \\frac{${whole} \\cdot ${q} + ${p}}{${q}} = ${fracSteps(top, q)}$`,
                     ),
                 };
             }),
@@ -361,13 +367,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\frac{${a}}{${q}} + \\frac{${b}}{${q}}$ (fully reduced).`,
-                        `Berechne $\\frac{${a}}{${q}} + \\frac{${b}}{${q}}$ (vollständig gekürzt).`,
+                        m`Calculate $\\frac{${a}}{${q}} + \\frac{${b}}{${q}}$ (fully reduced).`,
+                        m`Berechne $\\frac{${a}}{${q}} + \\frac{${b}}{${q}}$ (vollständig gekürzt).`,
                     ),
                     fields: [{ answer: fracInput(a + b, q), form: "fraction" }],
                     explain: L(
-                        `Same denominator, so add the numerators: $\\frac{${a} + ${b}}{${q}} = ${fracSteps(a + b, q)}$`,
-                        `Gleicher Nenner, also die Zähler addieren: $\\frac{${a} + ${b}}{${q}} = ${fracSteps(a + b, q)}$`,
+                        m`Same denominator, so add the numerators: $\\frac{${a} + ${b}}{${q}} = ${fracSteps(a + b, q)}$`,
+                        m`Gleicher Nenner, also die Zähler addieren: $\\frac{${a} + ${b}}{${q}} = ${fracSteps(a + b, q)}$`,
                     ),
                 };
             }),
@@ -375,19 +381,19 @@ export const FRACTIONS: readonly Level[] = [
                 const [a, b] = properFraction(rng, 8);
                 let [c, d] = properFraction(rng, 8);
                 while (d === b) [c, d] = properFraction(rng, 8);
-                const m = lcm(b, d);
-                const top = (a * m) / b + (c * m) / d;
+                const common = lcm(b, d);
+                const top = (a * common) / b + (c * common) / d;
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$ (fully reduced).`,
-                        `Berechne $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
+                        m`Calculate $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$ (fully reduced).`,
+                        m`Berechne $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
                     ),
-                    fields: [{ answer: fracInput(top, m), form: "fraction" }],
-                    hint: L(`A common denominator is $${m}$.`, `Ein Hauptnenner ist $${m}$.`),
+                    fields: [{ answer: fracInput(top, common), form: "fraction" }],
+                    hint: L(m`A common denominator is $${common}$.`, m`Ein Hauptnenner ist $${common}$.`),
                     explain: L(
-                        `$\\frac{${(a * m) / b}}{${m}} + \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
-                        `$\\frac{${(a * m) / b}}{${m}} + \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
+                        m`$\\frac{${(a * common) / b}}{${common}} + \\frac{${(c * common) / d}}{${common}} = ${fracSteps(top, common)}$`,
+                        m`$\\frac{${(a * common) / b}}{${common}} + \\frac{${(c * common) / d}}{${common}} = ${fracSteps(top, common)}$`,
                     ),
                 };
             }),
@@ -398,18 +404,18 @@ export const FRACTIONS: readonly Level[] = [
                     [a, b] = properFraction(rng, 9);
                     [c, d] = properFraction(rng, 9);
                 }
-                const m = lcm(b, d);
-                const top = (a * m) / b - (c * m) / d;
+                const common = lcm(b, d);
+                const top = (a * common) / b - (c * common) / d;
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\frac{${a}}{${b}} - \\frac{${c}}{${d}}$ (fully reduced).`,
-                        `Berechne $\\frac{${a}}{${b}} - \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
+                        m`Calculate $\\frac{${a}}{${b}} - \\frac{${c}}{${d}}$ (fully reduced).`,
+                        m`Berechne $\\frac{${a}}{${b}} - \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
                     ),
-                    fields: [{ answer: fracInput(top, m), form: "fraction" }],
+                    fields: [{ answer: fracInput(top, common), form: "fraction" }],
                     explain: L(
-                        `$\\frac{${(a * m) / b}}{${m}} - \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
-                        `$\\frac{${(a * m) / b}}{${m}} - \\frac{${(c * m) / d}}{${m}} = ${fracSteps(top, m)}$`,
+                        m`$\\frac{${(a * common) / b}}{${common}} - \\frac{${(c * common) / d}}{${common}} = ${fracSteps(top, common)}$`,
+                        m`$\\frac{${(a * common) / b}}{${common}} - \\frac{${(c * common) / d}}{${common}} = ${fracSteps(top, common)}$`,
                     ),
                 };
             }),
@@ -417,15 +423,15 @@ export const FRACTIONS: readonly Level[] = [
                 const [a, b] = properFraction(rng, 6);
                 let [c, d] = properFraction(rng, 6);
                 while (d === b) [c, d] = properFraction(rng, 6);
-                const m = lcm(b, d);
-                const top = (a * m) / b + (c * m) / d;
+                const common = lcm(b, d);
+                const top = (a * common) / b + (c * common) / d;
                 return {
                     kind: "choice",
                     prompt: L(
-                        `What is $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$?`,
-                        `Was ist $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$?`,
+                        m`What is $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$?`,
+                        m`Was ist $\\frac{${a}}{${b}} + \\frac{${c}}{${d}}$?`,
                     ),
-                    options: choices(rng, `$${fracTex(top, m)}$`, [
+                    options: choices(rng, `$${fracTex(top, common)}$`, [
                         {
                             label: `$${fracTex(a + c, b + d)}$`,
                             why: L(
@@ -433,12 +439,12 @@ export const FRACTIONS: readonly Level[] = [
                                 "Zähler und Nenner wurden einzeln addiert. Nenner werden nie addiert.",
                             ),
                         },
-                        `$${fracTex(a + c, m)}$`,
+                        `$${fracTex(a + c, common)}$`,
                         `$${fracTex(a * c, b * d)}$`,
                     ]),
                     explain: L(
-                        `Common denominator $${m}$: $${fracSteps(top, m)}$.`,
-                        `Hauptnenner $${m}$: $${fracSteps(top, m)}$.`,
+                        m`Common denominator $${common}$: $${fracSteps(top, common)}$.`,
+                        m`Hauptnenner $${common}$: $${fracSteps(top, common)}$.`,
                     ),
                 };
             }),
@@ -481,13 +487,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}$ (fully reduced).`,
-                        `Berechne $\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
+                        m`Calculate $\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}$ (fully reduced).`,
+                        m`Berechne $\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
                     ),
                     fields: [{ answer: fracInput(a * c, b * d), form: "fraction" }],
                     explain: L(
-                        `$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${fracSteps(a * c, b * d)}$`,
-                        `$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${fracSteps(a * c, b * d)}$`,
+                        m`$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${fracSteps(a * c, b * d)}$`,
+                        m`$\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${fracSteps(a * c, b * d)}$`,
                     ),
                 };
             }),
@@ -497,8 +503,8 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $\\frac{${a}}{${b}} : \\frac{${c}}{${d}}$ (fully reduced).`,
-                        `Berechne $\\frac{${a}}{${b}} : \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
+                        m`Calculate $\\frac{${a}}{${b}} : \\frac{${c}}{${d}}$ (fully reduced).`,
+                        m`Berechne $\\frac{${a}}{${b}} : \\frac{${c}}{${d}}$ (vollständig gekürzt).`,
                     ),
                     fields: [{ answer: fracInput(a * d, b * c), form: "fraction" }],
                     hint: L(
@@ -506,8 +512,8 @@ export const FRACTIONS: readonly Level[] = [
                         "Multipliziere mit dem Kehrwert des zweiten Bruchs.",
                     ),
                     explain: L(
-                        `$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = ${fracSteps(a * d, b * c)}$`,
-                        `$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = ${fracSteps(a * d, b * c)}$`,
+                        m`$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = ${fracSteps(a * d, b * c)}$`,
+                        m`$\\frac{${a}}{${b}} \\cdot \\frac{${d}}{${c}} = ${fracSteps(a * d, b * c)}$`,
                     ),
                 };
             }),
@@ -517,13 +523,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Calculate $${n} \\cdot \\frac{${a}}{${b}}$ (fully reduced).`,
-                        `Berechne $${n} \\cdot \\frac{${a}}{${b}}$ (vollständig gekürzt).`,
+                        m`Calculate $${n} \\cdot \\frac{${a}}{${b}}$ (fully reduced).`,
+                        m`Berechne $${n} \\cdot \\frac{${a}}{${b}}$ (vollständig gekürzt).`,
                     ),
                     fields: [{ answer: fracInput(n * a, b), form: "fraction" }],
                     explain: L(
-                        `$\\frac{${n} \\cdot ${a}}{${b}} = ${fracTex(n * a, b)}$`,
-                        `$\\frac{${n} \\cdot ${a}}{${b}} = ${fracTex(n * a, b)}$`,
+                        m`$\\frac{${n} \\cdot ${a}}{${b}} = ${fracTex(n * a, b)}$`,
+                        m`$\\frac{${n} \\cdot ${a}}{${b}} = ${fracTex(n * a, b)}$`,
                     ),
                 };
             }),
@@ -532,8 +538,8 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `What is the reciprocal of $\\frac{${a}}{${b}}$?`,
-                        `Was ist der Kehrwert von $\\frac{${a}}{${b}}$?`,
+                        m`What is the reciprocal of $\\frac{${a}}{${b}}$?`,
+                        m`Was ist der Kehrwert von $\\frac{${a}}{${b}}$?`,
                     ),
                     options: choices(rng, `$${fracTex(b, a)}$`, [
                         `$-\\frac{${a}}{${b}}$`,
@@ -541,8 +547,8 @@ export const FRACTIONS: readonly Level[] = [
                         `$${fracTex(b - a, b)}$`,
                     ]),
                     explain: L(
-                        `Swap numerator and denominator: $${fracTex(b, a)}$. Check: $\\frac{${a}}{${b}} \\cdot ${fracTex(b, a)} = 1$.`,
-                        `Zähler und Nenner tauschen: $${fracTex(b, a)}$. Probe: $\\frac{${a}}{${b}} \\cdot ${fracTex(b, a)} = 1$.`,
+                        m`Swap numerator and denominator: $${fracTex(b, a)}$. Check: $\\frac{${a}}{${b}} \\cdot ${fracTex(b, a)} = 1$.`,
+                        m`Zähler und Nenner tauschen: $${fracTex(b, a)}$. Probe: $\\frac{${a}}{${b}} \\cdot ${fracTex(b, a)} = 1$.`,
                     ),
                 };
             }),
@@ -598,11 +604,11 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $\\frac{${p}}{${q}}$ as a decimal.`,
-                        `Schreibe $\\frac{${p}}{${q}}$ als Dezimalzahl.`,
+                        m`Write $\\frac{${p}}{${q}}$ as a decimal.`,
+                        m`Schreibe $\\frac{${p}}{${q}}$ als Dezimalzahl.`,
                     ),
                     fields: [{ answer: p / q, form: "decimal" }],
-                    explain: L(`$${p} : ${q} = ${num(p / q)}$`, `$${p} : ${q} = ${num(p / q)}$`),
+                    explain: L(m`$${p} : ${q} = ${num(p / q)}$`, m`$${p} : ${q} = ${num(p / q)}$`),
                 };
             }),
             gen("to-fraction", rng => {
@@ -614,13 +620,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Write $${num(value)}$ as a fully reduced fraction.`,
-                        `Schreibe $${num(value)}$ als vollständig gekürzten Bruch.`,
+                        m`Write $${num(value)}$ as a fully reduced fraction.`,
+                        m`Schreibe $${num(value)}$ als vollständig gekürzten Bruch.`,
                     ),
                     fields: [{ answer: fracInput(thousand, 1000), form: "fraction" }],
                     explain: L(
-                        `$${num(value)} = \\frac{${shown}}{${power}} = ${fracTex(thousand, 1000)}$`,
-                        `$${num(value)} = \\frac{${shown}}{${power}} = ${fracTex(thousand, 1000)}$`,
+                        m`$${num(value)} = \\frac{${shown}}{${power}} = ${fracTex(thousand, 1000)}$`,
+                        m`$${num(value)} = \\frac{${shown}}{${power}} = ${fracTex(thousand, 1000)}$`,
                     ),
                 };
             }),
@@ -629,11 +635,11 @@ export const FRACTIONS: readonly Level[] = [
                 const b = rng.int(2, 99) / 100;
                 return {
                     kind: "number",
-                    prompt: L(`Calculate $${num(a)} \\cdot ${num(b)}$.`, `Berechne $${num(a)} \\cdot ${num(b)}$.`),
+                    prompt: L(m`Calculate $${num(a)} \\cdot ${num(b)}$.`, m`Berechne $${num(a)} \\cdot ${num(b)}$.`),
                     fields: [{ answer: round(a * b, 6) }],
                     explain: L(
-                        `$${Math.round(a * 10)} \\cdot ${Math.round(b * 100)} = ${Math.round(a * 10) * Math.round(b * 100)}$, 3 decimal places: $${num(round(a * b, 6))}$.`,
-                        `$${Math.round(a * 10)} \\cdot ${Math.round(b * 100)} = ${Math.round(a * 10) * Math.round(b * 100)}$, 3 Nachkommastellen: $${num(round(a * b, 6))}$.`,
+                        m`$${Math.round(a * 10)} \\cdot ${Math.round(b * 100)} = ${Math.round(a * 10) * Math.round(b * 100)}$, 3 decimal places: $${num(round(a * b, 6))}$.`,
+                        m`$${Math.round(a * 10)} \\cdot ${Math.round(b * 100)} = ${Math.round(a * 10) * Math.round(b * 100)}$, 3 Nachkommastellen: $${num(round(a * b, 6))}$.`,
                     ),
                 };
             }),
@@ -660,7 +666,7 @@ export const FRACTIONS: readonly Level[] = [
         id: "percent",
         title: L("Percentages", "Prozentrechnung"),
         summary: L(
-            "Base value, percentage and rate: one formula, three questions.",
+            "Base, part and rate: one formula, three questions.",
             "Grundwert, Prozentwert und Prozentsatz: eine Formel, drei Fragen.",
         ),
         lesson: [
@@ -693,29 +699,31 @@ export const FRACTIONS: readonly Level[] = [
                 const g = rng.int(2, 40) * 20;
                 return {
                     kind: "number",
-                    prompt: L(`How much is $${p}\\,\\%$ of $${g}$?`, `Wie viel sind $${p}\\,\\%$ von $${g}$?`),
+                    prompt: L(m`How much is $${p}\\,\\%$ of $${g}$?`, m`Wie viel sind $${p}\\,\\%$ von $${g}$?`),
                     fields: [{ answer: (g * p) / 100 }],
                     explain: L(
-                        `$${g} \\cdot \\frac{${p}}{100} = ${num((g * p) / 100)}$`,
-                        `$${g} \\cdot \\frac{${p}}{100} = ${num((g * p) / 100)}$`,
+                        m`$${g} \\cdot \\frac{${p}}{100} = ${num((g * p) / 100)}$`,
+                        m`$${g} \\cdot \\frac{${p}}{100} = ${num((g * p) / 100)}$`,
                     ),
                 };
             }),
             gen("rate", rng => {
-                const g = rng.pick([20, 25, 40, 50, 80, 200]);
+                const drawn = rng.pick([20, 25, 40, 50, 80, 200]);
                 // Only percentages that give a whole number of pupils.
-                const p = rng.pick([5, 10, 15, 20, 30, 35, 45, 60, 70, 85].filter(rate => (g * rate) % 100 === 0));
+                const p = rng.pick([5, 10, 15, 20, 30, 35, 45, 60, 70, 85].filter(rate => (drawn * rate) % 100 === 0));
+                // The sentence speaks of several pupils: 2 of 40 instead of 1 of 20.
+                const g = drawn * p === 100 ? drawn * 2 : drawn;
                 const w = (g * p) / 100;
                 return {
                     kind: "number",
                     prompt: L(
-                        `${num(w)} of ${g} pupils have a pet. What percentage is that?`,
-                        `${num(w)} von ${g} Schülerinnen und Schülern haben ein Haustier. Wie viel Prozent sind das?`,
+                        m`${num(w)} of ${g} pupils have a pet. What percentage is that?`,
+                        m`${num(w)} von ${g} Schülerinnen und Schülern haben ein Haustier. Wie viel Prozent sind das?`,
                     ),
                     fields: [{ answer: p, unit: "%" }],
                     explain: L(
-                        `$\\frac{${num(w)}}{${g}} \\cdot 100 = ${p}\\,\\%$`,
-                        `$\\frac{${num(w)}}{${g}} \\cdot 100 = ${p}\\,\\%$`,
+                        m`$\\frac{${num(w)}}{${g}} \\cdot 100 = ${p}\\,\\%$`,
+                        m`$\\frac{${num(w)}}{${g}} \\cdot 100 = ${p}\\,\\%$`,
                     ),
                 };
             }),
@@ -726,13 +734,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `$${p}\\,\\%$ of a number are $${num(w)}$. What is the number?`,
-                        `$${p}\\,\\%$ einer Zahl sind $${num(w)}$. Wie heißt die Zahl?`,
+                        m`$${p}\\,\\%$ of a number is $${num(w)}$. What is the number?`,
+                        m`$${p}\\,\\%$ einer Zahl sind $${num(w)}$. Wie heißt die Zahl?`,
                     ),
                     fields: [{ answer: g }],
                     explain: L(
-                        `$G = \\frac{${num(w)} \\cdot 100}{${p}} = ${g}$`,
-                        `$G = \\frac{${num(w)} \\cdot 100}{${p}} = ${g}$`,
+                        m`$G = \\frac{${num(w)} \\cdot 100}{${p}} = ${g}$`,
+                        m`$G = \\frac{${num(w)} \\cdot 100}{${p}} = ${g}$`,
                     ),
                 };
             }),
@@ -752,8 +760,8 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "choice",
                     prompt: L(
-                        `Which percentage equals $\\frac{${p}}{${q}}$?`,
-                        `Welcher Prozentsatz entspricht $\\frac{${p}}{${q}}$?`,
+                        m`Which percentage equals $\\frac{${p}}{${q}}$?`,
+                        m`Welcher Prozentsatz entspricht $\\frac{${p}}{${q}}$?`,
                     ),
                     options: choices(rng, `$${num((100 * p) / q)}\\,\\%$`, [
                         {
@@ -774,8 +782,8 @@ export const FRACTIONS: readonly Level[] = [
                         `$${num((100 * p) / q + 5)}\\,\\%$`,
                     ]),
                     explain: L(
-                        `$\\frac{${p}}{${q}} = ${num(p / q)} = ${num((100 * p) / q)}\\,\\%$`,
-                        `$\\frac{${p}}{${q}} = ${num(p / q)} = ${num((100 * p) / q)}\\,\\%$`,
+                        m`$\\frac{${p}}{${q}} = ${num(p / q)} = ${num((100 * p) / q)}\\,\\%$`,
+                        m`$\\frac{${p}}{${q}} = ${num(p / q)} = ${num((100 * p) / q)}\\,\\%$`,
                     ),
                 };
             }),
@@ -821,13 +829,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A pair of shoes costs ${price} €. In the sale there is ${p} % off. What is the new price?`,
-                        `Ein Paar Schuhe kostet ${price} €. Im Schlussverkauf gibt es ${p} % Rabatt. Wie hoch ist der neue Preis?`,
+                        m`A pair of shoes costs ${price} €. In the sale there is ${p} % off. What is the new price?`,
+                        m`Ein Paar Schuhe kostet ${price} €. Im Schlussverkauf gibt es ${p} % Rabatt. Wie hoch ist der neue Preis?`,
                     ),
                     fields: [{ answer: round(price * (1 - p / 100), 2), tol: 0.005, unit: "€" }],
                     explain: L(
-                        `$${price} \\cdot ${num(1 - p / 100)} = ${num(round(price * (1 - p / 100), 2))}$ €`,
-                        `$${price} \\cdot ${num(1 - p / 100)} = ${num(round(price * (1 - p / 100), 2))}$ €`,
+                        m`$${price} \\cdot ${num(1 - p / 100)} = ${num(round(price * (1 - p / 100), 2))}$ €`,
+                        m`$${price} \\cdot ${num(1 - p / 100)} = ${num(round(price * (1 - p / 100), 2))}$ €`,
                     ),
                 };
             }),
@@ -836,13 +844,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A net price is ${net} €. What does it cost with 19 % VAT? (to the cent)`,
-                        `Ein Nettopreis beträgt ${net} €. Was kostet es mit 19 % Mehrwertsteuer? (auf den Cent)`,
+                        m`A net price is ${net} €. What does it cost with 19 % VAT? (to the cent)`,
+                        m`Ein Nettopreis beträgt ${net} €. Was kostet es mit 19 % Mehrwertsteuer? (auf den Cent)`,
                     ),
                     fields: [{ answer: round(net * 1.19, 2), tol: 0.005, unit: "€" }],
                     explain: L(
-                        `$${net} \\cdot 1.19 = ${num(round(net * 1.19, 2))}$ €`,
-                        `$${net} \\cdot 1.19 = ${num(round(net * 1.19, 2))}$ €`,
+                        m`$${net} \\cdot 1.19 = ${num(round(net * 1.19, 2))}$ €`,
+                        m`$${net} \\cdot 1.19 = ${num(round(net * 1.19, 2))}$ €`,
                     ),
                 };
             }),
@@ -852,12 +860,12 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `A price including 19 % VAT is ${num(gross)} €. What was the net price?`,
-                        `Ein Preis einschließlich 19 % Mehrwertsteuer beträgt ${num(gross)} €. Wie hoch war der Nettopreis?`,
+                        m`A price including 19 % VAT is $${num(gross)}$ €. What was the net price?`,
+                        m`Ein Preis einschließlich 19 % Mehrwertsteuer beträgt $${num(gross)}$ €. Wie hoch war der Nettopreis?`,
                     ),
                     fields: [{ answer: net, tol: 0.01, unit: "€" }],
                     hint: L("Undo the multiplication by 1.19.", "Mache die Multiplikation mit 1,19 rückgängig."),
-                    explain: L(`$${num(gross)} : 1.19 = ${net}$ €`, `$${num(gross)} : 1.19 = ${net}$ €`),
+                    explain: L(m`$${num(gross)} : 1.19 = ${net}$ €`, m`$${num(gross)} : 1.19 = ${net}$ €`),
                 };
             }),
             gen("factor", rng => {
@@ -866,14 +874,19 @@ export const FRACTIONS: readonly Level[] = [
                 const q = up ? 1 + p / 100 : 1 - p / 100;
                 return {
                     kind: "number",
-                    prompt: L(
-                        `What is the growth factor for ${up ? "an increase" : "a decrease"} of ${p} %?`,
-                        `Wie heißt der Wachstumsfaktor für eine ${up ? "Zunahme" : "Abnahme"} um ${p} %?`,
-                    ),
+                    prompt: up
+                        ? L(
+                              m`What is the growth factor for an increase of ${p} %?`,
+                              m`Wie heißt der Wachstumsfaktor für eine Zunahme um ${p} %?`,
+                          )
+                        : L(
+                              m`What is the growth factor for a decrease of ${p} %?`,
+                              m`Wie heißt der Wachstumsfaktor für eine Abnahme um ${p} %?`,
+                          ),
                     fields: [{ label: "$q =$", answer: round(q, 4) }],
                     explain: L(
-                        `$q = 1 ${up ? "+" : "-"} ${num(p / 100)} = ${num(q)}$`,
-                        `$q = 1 ${up ? "+" : "-"} ${num(p / 100)} = ${num(q)}$`,
+                        m`$q = 1 ${up ? "+" : "-"} ${num(p / 100)} = ${num(q)}$`,
+                        m`$q = 1 ${up ? "+" : "-"} ${num(p / 100)} = ${num(q)}$`,
                     ),
                 };
             }),
@@ -944,13 +957,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${a} notebooks cost ${num(unit * a)} €. How much do ${b} notebooks cost?`,
-                        `${a} Hefte kosten ${num(unit * a)} €. Wie viel kosten ${b} Hefte?`,
+                        m`${a} notebooks cost $${num(unit * a)}$ €. How much do ${b} notebooks cost?`,
+                        m`${a} Hefte kosten $${num(unit * a)}$ €. Wie viel kosten ${b} Hefte?`,
                     ),
                     fields: [{ answer: unit * b, tol: 0.005, unit: "€" }],
                     explain: L(
-                        `One notebook: $${num(unit * a)} : ${a} = ${num(unit)}$ €; ${b} notebooks: $${num(unit)} \\cdot ${b} = ${num(unit * b)}$ €.`,
-                        `Ein Heft: $${num(unit * a)} : ${a} = ${num(unit)}$ €; ${b} Hefte: $${num(unit)} \\cdot ${b} = ${num(unit * b)}$ €.`,
+                        m`One notebook: $${num(unit * a)} : ${a} = ${num(unit)}$ €; ${b} notebooks: $${num(unit)} \\cdot ${b} = ${num(unit * b)}$ €.`,
+                        m`Ein Heft: $${num(unit * a)} : ${a} = ${num(unit)}$ €; ${b} Hefte: $${num(unit)} \\cdot ${b} = ${num(unit * b)}$ €.`,
                     ),
                 };
             }),
@@ -963,49 +976,57 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `${a} painters need ${total / a} days for a house. How many days do ${b} painters need (same speed)?`,
-                        `${a} Maler brauchen ${total / a} Tage für ein Haus. Wie viele Tage brauchen ${b} Maler (gleich schnell)?`,
+                        m`${a} painters need ${total / a} days for a house. How many days do ${b} painters need (same speed)?`,
+                        m`${a} Maler brauchen ${total / a} Tage für ein Haus. Wie viele Tage brauchen ${b} Maler (gleich schnell)?`,
                     ),
                     fields: [{ answer: total / b }],
                     explain: L(
-                        `The work is $${a} \\cdot ${total / a} = ${total}$ painter-days; $${total} : ${b} = ${total / b}$ days.`,
-                        `Die Arbeit sind $${a} \\cdot ${total / a} = ${total}$ Malertage; $${total} : ${b} = ${total / b}$ Tage.`,
+                        m`The work is $${a} \\cdot ${total / a} = ${total}$ painter-days; $${total} : ${b} = ${total / b}$ days.`,
+                        m`Die Arbeit sind $${a} \\cdot ${total / a} = ${total}$ Malertage; $${total} : ${b} = ${total / b}$ Tage.`,
                     ),
                 };
             }),
             gen("which", rng => {
                 const cases = [
                     {
-                        en: "number of tickets and total price",
-                        de: "Anzahl Eintrittskarten und Gesamtpreis",
+                        what: L("number of tickets and total price", "Anzahl Eintrittskarten und Gesamtpreis"),
                         kind: "p",
                     },
                     {
-                        en: "speed and travel time for a fixed distance",
-                        de: "Geschwindigkeit und Fahrzeit für eine feste Strecke",
+                        what: L(
+                            "speed and travel time for a fixed distance",
+                            "Geschwindigkeit und Fahrzeit für eine feste Strecke",
+                        ),
                         kind: "i",
                     },
                     {
-                        en: "litres of fuel and distance driven (constant consumption)",
-                        de: "Liter Benzin und gefahrene Strecke (gleicher Verbrauch)",
+                        what: L(
+                            "litres of fuel and distance driven (constant consumption)",
+                            "Liter Benzin und gefahrene Strecke (gleicher Verbrauch)",
+                        ),
                         kind: "p",
                     },
                     {
-                        en: "number of people and share of a fixed prize",
-                        de: "Anzahl Personen und Anteil an einem festen Gewinn",
+                        what: L(
+                            "number of people and share of a fixed prize",
+                            "Anzahl Personen und Anteil an einem festen Gewinn",
+                        ),
                         kind: "i",
                     },
-                    { en: "age and height of a child", de: "Alter und Größe eines Kindes", kind: "n" },
+                    { what: L("age and height of a child", "Alter und Größe eines Kindes"), kind: "n" },
                 ];
                 const c = rng.pick(cases);
                 const labels = [
                     { label: L("proportional", "proportional"), k: "p" },
                     { label: L("inversely proportional", "antiproportional"), k: "i" },
-                    { label: L("neither", "keins von beiden"), k: "n" },
+                    {
+                        label: L("neither", "keins von beiden", "neither proportional nor inversely proportional"),
+                        k: "n",
+                    },
                 ];
                 return {
                     kind: "choice",
-                    prompt: L(`How are these related: ${c.en}?`, `Wie hängen diese Größen zusammen: ${c.de}?`),
+                    prompt: L(m`How are these related: ${c.what}?`, m`Wie hängen diese Größen zusammen: ${c.what}?`),
                     options: labels.map(l =>
                         l.k === c.kind ? { label: l.label, correct: true as const } : { label: l.label },
                     ),
@@ -1035,13 +1056,13 @@ export const FRACTIONS: readonly Level[] = [
                 return {
                     kind: "number",
                     prompt: L(
-                        `Share ${total} € in the ratio ${a} : ${b}. How much does the first person get?`,
-                        `Teile ${total} € im Verhältnis ${a} : ${b}. Wie viel bekommt die erste Person?`,
+                        m`Share ${total} € in the ratio ${a} : ${b}. How much does the first person get?`,
+                        m`Teile ${total} € im Verhältnis ${a} : ${b}. Wie viel bekommt die erste Person?`,
                     ),
                     fields: [{ answer: (total / parts) * a, unit: "€" }],
                     explain: L(
-                        `${parts} parts, one part is $${total} : ${parts} = ${total / parts}$ €; $${a} \\cdot ${total / parts} = ${(total / parts) * a}$ €.`,
-                        `${parts} Teile, ein Teil sind $${total} : ${parts} = ${total / parts}$ €; $${a} \\cdot ${total / parts} = ${(total / parts) * a}$ €.`,
+                        m`${parts} parts, one part is $${total} : ${parts} = ${total / parts}$ €; $${a} \\cdot ${total / parts} = ${(total / parts) * a}$ €.`,
+                        m`${parts} Teile, ein Teil sind $${total} : ${parts} = ${total / parts}$ €; $${a} \\cdot ${total / parts} = ${(total / parts) * a}$ €.`,
                     ),
                 };
             }),

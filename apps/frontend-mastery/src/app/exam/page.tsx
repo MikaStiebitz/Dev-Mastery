@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ExamIndex } from "~/components/exam/ExamIndex";
+import { PageTitle } from "~/contexts/LanguageContext";
 
 export const metadata: Metadata = {
     title: "Final exams · Frontend Mastery",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function ExamIndexPage() {
-    return <ExamIndex />;
+    return (
+        <>
+            <PageTitle id="exam.title" />
+            <ExamIndex />
+        </>
+    );
 }

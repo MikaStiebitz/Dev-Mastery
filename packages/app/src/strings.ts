@@ -1,9 +1,11 @@
 import { fillTemplate } from "@mastery/i18n/fillTemplate";
+import { catalogString } from "@mastery/i18n/text";
 
 /**
  * The framework's own strings: the app switcher, the way back to the hub, the course tiers and the
- * placement question. English and German ship here; any other language falls back to English, and an
- * app can override any string (or add a language) with `messages`, like `@mastery/account`'s dialog.
+ * placement question. English and German are written here, the other languages come from the shared
+ * catalogs (packages/i18n/src/locales, docs/translations.md). An app can override any string with
+ * `messages`, like `@mastery/account`'s dialog.
  */
 
 export const appStringsEn = {
@@ -14,6 +16,7 @@ export const appStringsEn = {
     "github.star": "Star on GitHub",
     "github.stars": "{count} stars on GitHub",
     "switcher.label": "Switch app",
+    "switcher.apps": "Apps",
     "switcher.title": "Mastery apps",
     "switcher.hub": "Dev Mastery hub",
     "switcher.hubHint": "Progress, account and every app",
@@ -22,6 +25,8 @@ export const appStringsEn = {
 
     "nav.more": "More",
     "nav.menu": "Menu",
+    "language.loading": "Loading {language}…",
+    "language.failed": "Could not load {language}. Check your connection and try again.",
 
     "tier.beginner": "Beginner",
     "tier.advanced": "Advanced",
@@ -84,6 +89,7 @@ export const appStringsDe: Record<AppStringKey, string> = {
     "github.star": "Auf GitHub einen Stern geben",
     "github.stars": "{count} Sterne auf GitHub",
     "switcher.label": "App wechseln",
+    "switcher.apps": "Apps",
     "switcher.title": "Mastery-Apps",
     "switcher.hub": "Dev-Mastery-Hub",
     "switcher.hubHint": "Fortschritt, Konto und alle Apps",
@@ -92,6 +98,8 @@ export const appStringsDe: Record<AppStringKey, string> = {
 
     "nav.more": "Mehr",
     "nav.menu": "Menü",
+    "language.loading": "{language} wird geladen…",
+    "language.failed": "{language} konnte nicht geladen werden. Prüfe deine Verbindung und versuch es nochmal.",
 
     "tier.beginner": "Einsteiger",
     "tier.advanced": "Fortgeschritten",
@@ -153,9 +161,9 @@ const BUILT_IN: Readonly<Record<string, Readonly<Record<AppStringKey, string>>>>
 export type AppTranslate = (key: AppStringKey, values?: Readonly<Record<string, string | number>>) => string;
 
 export function createAppTranslator(language: string, messages?: Partial<Record<AppStringKey, string>>): AppTranslate {
-    const table = BUILT_IN[language] ?? appStringsEn;
+    const table = BUILT_IN[language];
     return (key, values) => {
-        const text = messages?.[key] ?? table[key] ?? appStringsEn[key];
-        return values ? fillTemplate(text, values, language) : text;
+        const text = messages?.[key] ?? table?.[key] ?? catalogString(language, `app:${key}`) ?? appStringsEn[key];
+        return fillTemplate(text, values ?? {}, language);
     };
 }

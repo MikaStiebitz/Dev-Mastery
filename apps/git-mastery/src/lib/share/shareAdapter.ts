@@ -12,7 +12,7 @@ import {
 /** What the shared share dialog needs to know about Git Mastery's cards. */
 export const gitShareAdapter: ShareAdapter<ShareCard> = {
     formats: card => formatsFor(card),
-    text: (card, t) => getShareText(card, t),
+    text: (card, t, language) => getShareText(card, t, language),
     url: card => getShareUrl(card),
     filename: (card, format) => getShareFilename(card, format as ShareFormat),
     render: (card, format, context) => renderShareImage(card, format as ShareFormat, context),

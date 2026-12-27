@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CheatSheetPage } from "~/components/cheatsheet/CheatSheetPage";
+import { ClauseOrder } from "~/components/cheatsheet/Visuals";
 import { Playground } from "~/components/Playground";
 import { LanguageProvider } from "~/contexts/LanguageContext";
 import { CHEAT_ENTRIES, exampleFor, findCheatEntry } from "~/lib/cheatsheet/entries";
@@ -46,7 +47,10 @@ vi.mock("~/lib/engine", () => ({
     useEngineVersion: () => null,
 }));
 
-const ui = CHEAT_UI.en;
+const ui = Object.fromEntries(Object.entries(CHEAT_UI).map(([key, text]) => [key, text.en])) as Record<
+    keyof typeof CHEAT_UI,
+    string
+>;
 const wrap = (node: ReactNode) => render(<LanguageProvider>{node}</LanguageProvider>);
 const leftJoin = findCheatEntry("left-join")!;
 const escape = (text: string) => text.replace(/[()*.+?[\]|^$\\]/g, "\\$&");
@@ -137,6 +141,17 @@ describe("the cheat sheet page", () => {
         expect(within(results).getAllByRole("button")[0]).toHaveAccessibleName(/^AVG\(\)/);
         fireEvent.change(box, { target: { value: "xylophone" } });
         expect(screen.getByText(/Nothing found for “xylophone”/)).toBeInTheDocument();
+    });
+
+    it("keeps the drawing of the clause order left to right, so its lines meet the right clauses", () => {
+        const { container } = render(
+            <LanguageProvider>
+                <div dir="rtl">
+                    <ClauseOrder />
+                </div>
+            </LanguageProvider>,
+        );
+        expect(container.querySelector("figure svg")!.closest("[dir]")).toHaveAttribute("dir", "ltr");
     });
 
     it("opens the entry named in the address", () => {

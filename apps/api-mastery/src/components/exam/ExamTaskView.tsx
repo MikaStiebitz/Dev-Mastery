@@ -24,21 +24,22 @@ export function ExamTaskView({ task, onResult }: { task: ExamTask; onResult: (id
         onResult(task.id, result.complete);
     }, [task.id, result.complete, onResult]);
 
-    const items = task.objectives.map((objective, index) => ({ label: pick(objective.label), completed: Boolean(result.done[index]) }));
+    const labels = task.objectives.map(objective => pick(objective.label));
+    const items = labels.map((label, index) => ({ label: <RichText text={label} />, completed: Boolean(result.done[index]) }));
 
     return (
         <div className="grid gap-4">
             <section className="gm-panel grid gap-3 p-5" aria-label={t("task.title")}>
                 <p className="text-gm-gold text-sm font-bold">{t("exam.points", { count: task.points })}</p>
                 <p className="text-gm-ink-soft">{pick(task.story)}</p>
-                <p className="text-gm-ink text-lg font-bold">
+                <p className="text-gm-ink text-lg font-bold [overflow-wrap:anywhere]">
                     <RichText text={pick(task.goal)} />
                 </p>
                 <RequirementChecklist items={items} />
                 {result.solved && result.onlyHere && <p className="text-gm-gold text-sm">{t("task.onlyHere")}</p>}
             </section>
             <WorkbenchView wb={wb} docIds={task.docs} clock={task.clock} />
-            <TaskStatusBar result={result} labels={items.map(item => item.label)} onReset={wb.reset} />
+            <TaskStatusBar result={result} labels={labels} onReset={wb.reset} />
         </div>
     );
 }

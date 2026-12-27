@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw, Trophy, UserRound } from "lucide-react";
+import { isolateRuns } from "@mastery/i18n/bidi";
 import { PageLayout } from "~/components/layout/PageLayout";
 import { ClientOnly } from "~/components/ClientOnly";
 import { Button } from "~/components/ui/button";
@@ -35,7 +36,7 @@ function placeTone(rank: number): string {
 }
 
 function LeaderboardView() {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const auth = useAuth();
     const { openAccount } = useAccountDialog();
     const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -129,7 +130,7 @@ function LeaderboardView() {
                                         .replace("{rank}", String(me.rank))
                                         .replace("{total}", String(data.total))}
                         </p>
-                        {hintText && <p className="text-gm-ink-soft text-sm">{hintText}</p>}
+                        {hintText && <p className="text-gm-ink-soft text-sm">{isolateRuns(hintText, language)}</p>}
                         <label className="flex cursor-pointer items-start gap-3">
                             <button
                                 type="button"

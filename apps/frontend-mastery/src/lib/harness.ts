@@ -1,3 +1,5 @@
+import type { Localized } from "@mastery/i18n/text";
+
 import type { Engine, Files, Task } from "~/content/types";
 
 import { DEFAULT_PREVIEW_WIDTH } from "~/content/types";
@@ -14,7 +16,7 @@ async function mount(
     engine: Engine,
     files: Files,
     width: number,
-): Promise<{ frame: HTMLIFrameElement; error: string | null }> {
+): Promise<{ frame: HTMLIFrameElement; error: Localized | null }> {
     const { srcdoc, error } = await buildDocument(engine, files);
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", SANDBOX_ATTRIBUTE);
@@ -31,7 +33,7 @@ async function mount(
 export { runChecks };
 
 export interface GradeOutcome {
-    error: string | null;
+    error: Localized | null;
     tasks: TaskResult[];
 }
 
