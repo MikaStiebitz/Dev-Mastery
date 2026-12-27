@@ -2,17 +2,20 @@
 
 import { separator } from "@mastery/i18n/languages";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Lock, MessageSquareText, Settings2, Square } from "lucide-react";
+import { AudioLines, Languages, Lock, MessageSquareText, Square, Volume2 } from "lucide-react";
 
 import { Button } from "@mastery/ui/button";
 import { cn } from "@mastery/ui/cn";
 
 import { AI_SESSION_TURNS, type AiSessionKind } from "../../ai";
-import type { AiStringKey } from "../../aiStrings";
+import type { AiStringKey, AiTranslate } from "../../aiStrings";
 import { detectLanguage, languageName } from "../../voice/languages";
+import { NATURAL_VOICES, naturalVoiceSpeaks, useNaturalVoiceState } from "../../voice/naturalVoice";
+import { useVoiceSettings } from "../../voice/settings";
 import { createSpeaker, primeSpeech, stopSpeaking, type Speaker } from "../../voice/speaker";
 import { speakableText } from "../../voice/text";
-import { ListenLanguage } from "./parts";
+import { NaturalVoiceOffer } from "./NaturalVoice";
+import { ListenLanguage, useTalkLanguage } from "./parts";
 import type { Conversation, SendOptions, SendResult } from "./useConversation";
 import { useMicrophone } from "./useMicrophone";
 import type { Tutor } from "./useTutor";
@@ -55,6 +58,8 @@ export function TalkView({
 }) {
     const { language, t, trial } = tutor;
     const { session } = conversation;
+    /** What is spoken here, by both sides. */
+    const spoken = useTalkLanguage(language);
     const [purpose, setPurpose] = useState<Purpose>(session?.kind ?? "free");
     const [running, setRunning] = useState(false);
     const [answering, setAnswering] = useState(false);
@@ -82,7 +87,7 @@ export function TalkView({
         setAnswering(true);
         let text = "";
         let said = false;
-        const own = createSpeaker(language, {
+        const own = createSpeaker(spoken, {
             onSentence: sentence => {
                 said = true;
                 setSaying(sentence);
@@ -94,13 +99,14 @@ export function TalkView({
                 if (!runningRef.current) return;
                 if (last) setRun(false);
                 // Nothing was heard: the answer stands there to read, and the learner taps when they are ready.
-                if (!said) setNotice(t("browserNone", { language: languageName(detectLanguage(text, language)) }));
+                if (!said) setNotice(t("browserNone", { language: languageName(detectLanguage(text, spoken)) }));
                 else if (finished && !last) listen(true);
             },
         });
         speaker.current = own;
         const result = await ask({
             spoken: true,
+            language: spoken,
             onDelta: delta => {
                 text += delta;
                 own?.push(delta);
@@ -170,8 +176,7 @@ export function TalkView({
         } else if (phase === "thinking") {
             conversation.stop();
             end();
-        } else if (running) listen();
-        else begin();
+        } else listen();
     };
 
     // Between two turns the whole answer stands there, for whoever wants to read it again.
@@ -186,108 +191,174 @@ export function TalkView({
         return <p className="text-gm-ink-soft flex-1 px-4 py-4 text-sm leading-relaxed">{t("talkNoMic")}</p>;
     }
 
-    return (
-        <div className="gm-scroll flex flex-1 flex-col overflow-y-auto px-4 py-4">
-            {running || session ? (
-                <p className="text-gm-ink-dim text-center text-xs font-semibold">
-                    {t(PURPOSES.find(({ id }) => id === (session?.kind ?? purpose))!.title)}
-                    {session &&
-                        `${separator(language)}${t("sessionStep", {
-                            count: Math.min(session.turn + 1, AI_SESSION_TURNS[session.kind]),
-                            total: AI_SESSION_TURNS[session.kind],
-                        })}`}
+    /** What was said last: by the learner in small, by the tutor in large. */
+    const words = (
+        <div className="w-full space-y-2 text-center" aria-live="off">
+            {heard && phase !== "listening" && (
+                <p className="text-gm-ink-dim line-clamp-2 text-xs leading-relaxed" dir="auto">
+                    {t("you")}: {heard}
                 </p>
-            ) : (
-                <fieldset className="space-y-2">
-                    <legend className="text-gm-ink pb-2 text-sm font-semibold">{t("talkPurpose")}</legend>
-                    {PURPOSES.map(({ id, title, text }) => (
-                        <label
-                            key={id}
-                            className={cn(
-                                "border-gm-line bg-gm-void has-focus-visible:outline-gm-cyan hover:border-gm-grape-hi flex cursor-pointer items-start gap-2.5 rounded-xl border-2 px-3 py-2 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2",
-                                purpose === id && "border-gm-grape-hi bg-gm-deep",
-                            )}>
-                            <input
-                                type="radio"
-                                name="talk-purpose"
-                                className="accent-gm-lime mt-1 h-3.5 w-3.5 shrink-0"
-                                checked={purpose === id}
-                                onChange={() => (locked(id) ? onPro() : setPurpose(id))}
-                            />
-                            <span className="min-w-0 flex-1">
-                                <span className="text-gm-ink block text-sm leading-snug font-semibold">{t(title)}</span>
-                                <span className="text-gm-ink-dim block text-xs leading-relaxed">{t(text)}</span>
-                            </span>
-                            {locked(id) && <Lock className="text-gm-ink-dim mt-1 h-3.5 w-3.5" aria-hidden="true" />}
-                        </label>
-                    ))}
-                </fieldset>
             )}
+            <p
+                className={cn(
+                    "text-gm-ink leading-relaxed text-balance [overflow-wrap:anywhere]",
+                    running && "min-h-14",
+                    resting ? "text-sm" : "text-base",
+                )}
+                dir="auto">
+                {caption}
+            </p>
+        </div>
+    );
 
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
-                <Orb
-                    phase={phase}
-                    level={() => speaker.current?.level() ?? null}
-                    label={t(PHASE_LABEL[phase])}
-                    small={resting || !running}
-                    onTap={tap}
-                />
-                <p className="text-gm-ink text-sm font-semibold" role="status">
-                    {t(PHASE_LABEL[phase])}
-                </p>
-                {(running || heard) && (
-                    <div className="w-full space-y-2 text-center" aria-live="off">
-                        {heard && phase !== "listening" && (
-                            <p className="text-gm-ink-dim line-clamp-2 text-xs leading-relaxed" dir="auto">
-                                {t("you")}: {heard}
-                            </p>
-                        )}
-                        <p
-                            className={cn(
-                                "text-gm-ink min-h-14 leading-relaxed text-balance [overflow-wrap:anywhere]",
-                                resting ? "text-sm" : "text-base",
-                            )}
-                            dir="auto">
-                            {caption}
+    return (
+        <>
+            <div className="gm-scroll flex flex-1 flex-col overflow-y-auto px-4 py-4">
+                {(running || session) && (
+                    <p className="text-gm-ink-dim pb-3 text-center text-xs font-semibold">
+                        {t(PURPOSES.find(({ id }) => id === (session?.kind ?? purpose))!.title)}
+                        {session &&
+                            `${separator(language)}${t("sessionStep", {
+                                count: Math.min(session.turn + 1, AI_SESSION_TURNS[session.kind]),
+                                total: AI_SESSION_TURNS[session.kind],
+                            })}`}
+                    </p>
+                )}
+                {running ? (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4">
+                        <Orb
+                            phase={phase}
+                            level={() => speaker.current?.level() ?? null}
+                            label={t(PHASE_LABEL[phase])}
+                            small={resting}
+                            onTap={tap}
+                        />
+                        <p className="text-gm-ink text-sm font-semibold" role="status">
+                            {t(PHASE_LABEL[phase])}
                         </p>
+                        {words}
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        {heard ? words : <p className="text-gm-ink-soft text-sm leading-relaxed">{t("talkIntro")}</p>}
+                        <TalkSettings language={language} spoken={spoken} t={t} onVoiceSettings={onVoiceSettings} />
+                        {active && !trial && <NaturalVoiceOffer language={spoken} t={t} />}
+                        {!session && (
+                            <fieldset className="space-y-2">
+                                <legend className="text-gm-ink pb-2 text-sm font-semibold">{t("talkPurpose")}</legend>
+                                {PURPOSES.map(({ id, title, text }) => (
+                                    <label
+                                        key={id}
+                                        className={cn(
+                                            "border-gm-line bg-gm-void has-focus-visible:outline-gm-cyan hover:border-gm-grape-hi flex cursor-pointer items-start gap-2.5 rounded-xl border-2 px-3 py-2 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2",
+                                            purpose === id && "border-gm-grape-hi bg-gm-deep",
+                                        )}>
+                                        <input
+                                            type="radio"
+                                            name="talk-purpose"
+                                            className="accent-gm-lime mt-1 h-3.5 w-3.5 shrink-0"
+                                            checked={purpose === id}
+                                            onChange={() => (locked(id) ? onPro() : setPurpose(id))}
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="text-gm-ink block text-sm leading-snug font-semibold">
+                                                {t(title)}
+                                            </span>
+                                            <span className="text-gm-ink-dim block text-xs leading-relaxed">
+                                                {t(text)}
+                                            </span>
+                                        </span>
+                                        {locked(id) && (
+                                            <Lock className="text-gm-ink-dim mt-1 h-3.5 w-3.5" aria-hidden="true" />
+                                        )}
+                                    </label>
+                                ))}
+                            </fieldset>
+                        )}
                     </div>
                 )}
+            </div>
+
+            <div className="border-gm-line space-y-2 border-t-2 px-4 pt-3 pb-3">
                 {hint && (
                     <p className="text-gm-gold text-center text-xs leading-relaxed" role="alert">
                         {hint}
                     </p>
                 )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-                {running && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            conversation.stop();
-                            end();
-                        }}>
-                        <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("talkEnd")}
-                    </Button>
-                )}
-                {!running && <ListenLanguage language={language} t={t} />}
                 {!running && (
-                    <Button type="button" variant="ghost" size="sm" onClick={onVoiceSettings}>
-                        <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("voiceTitle")}
+                    <Button type="button" className="w-full" onClick={begin}>
+                        <AudioLines className="h-4 w-4" aria-hidden="true" />
+                        {t("talkStart")}
                     </Button>
                 )}
-                {conversation.entries.length > 0 && (
-                    <Button type="button" variant="ghost" size="sm" onClick={onChat}>
-                        <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("talkTranscript")}
-                    </Button>
+                {(running || conversation.entries.length > 0) && (
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                        {running && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                    conversation.stop();
+                                    end();
+                                }}>
+                                <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("talkEnd")}
+                            </Button>
+                        )}
+                        {conversation.entries.length > 0 && (
+                            <Button type="button" variant="ghost" size="sm" onClick={onChat}>
+                                <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("talkTranscript")}
+                            </Button>
+                        )}
+                    </div>
                 )}
+                <p className="text-gm-ink-dim text-center text-[0.68rem] leading-snug">{t("talkNote")}</p>
             </div>
-            <p className="text-gm-ink-dim pt-2 text-center text-[0.68rem] leading-snug">{t("talkNote")}</p>
+        </>
+    );
+}
+
+/** What the conversation will sound like: its language and its voice, both to be changed here. */
+function TalkSettings({
+    language,
+    spoken,
+    t,
+    onVoiceSettings,
+}: {
+    language: string;
+    spoken: string;
+    t: AiTranslate;
+    onVoiceSettings(): void;
+}) {
+    const { engine, naturalVoice } = useVoiceSettings();
+    const { phase } = useNaturalVoiceState();
+    const natural =
+        engine === "natural" &&
+        naturalVoiceSpeaks(spoken) &&
+        phase !== "absent" &&
+        phase !== "unsupported" &&
+        phase !== "failed";
+    return (
+        <div className="border-gm-line bg-gm-void divide-gm-line divide-y-2 rounded-2xl border-2">
+            <div className="space-y-1 px-3 py-2">
+                <div className="flex items-center gap-2.5">
+                    <Languages className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                    <p className="text-gm-ink min-w-0 flex-1 text-sm font-semibold">{t("talkLanguage")}</p>
+                    <ListenLanguage language={language} t={t} />
+                </div>
+                <p className="text-gm-ink-dim ps-6.5 text-xs leading-relaxed">{t("talkLanguageText")}</p>
+            </div>
+            <div className="flex items-center gap-2.5 py-1 ps-3 pe-1">
+                <Volume2 className="text-gm-gold h-4 w-4 shrink-0" aria-hidden="true" />
+                <p className="text-gm-ink min-w-0 flex-1 text-sm font-semibold">
+                    {natural ? `${t("naturalTitle")} (${NATURAL_VOICES[naturalVoice]})` : t("browserTitle")}
+                </p>
+                <Button type="button" variant="ghost" size="sm" onClick={onVoiceSettings}>
+                    {t("voiceChange")}
+                </Button>
+            </div>
         </div>
     );
 }

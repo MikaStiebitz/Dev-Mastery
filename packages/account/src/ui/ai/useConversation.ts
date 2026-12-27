@@ -32,6 +32,8 @@ export interface SendOptions {
     answerAs?: AiMode;
     /** The answer is for listening. */
     spoken?: boolean;
+    /** The language of a conversation by voice, when it is not the app's. */
+    language?: string;
     onDelta?(text: string): void;
 }
 
@@ -187,6 +189,7 @@ export function useConversation(tutor: Tutor): Conversation {
                     messages: asked === "chat" || (asked === "session" && !start) ? history : [],
                     ...(progress ? { progress } : {}),
                     ...(spoken ? { spoken } : {}),
+                    ...(options.language ? { language: options.language } : {}),
                     ...(current ? { session: { kind: current.kind, turn } } : {}),
                     ...(asked === "review" ? { code: question } : {}),
                 },
