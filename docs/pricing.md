@@ -13,9 +13,7 @@ never every month.
 
 ## Dev Mastery Pro (one product, one-time)
 
-`pro`: **15 €**, launch price **5 €** through the day in the Worker var `PRO_EARLY_BIRD_UNTIL` (for example
-`2027-01-31`, the last launch day). The Pro page shows "launch price until …, then 15 €" and no struck-through
-price. Prices include VAT. It unlocks, in every app:
+`pro`: **5 €**, VAT included (`PRICE_PRO` in `worker/src/billing.ts`). It unlocks, in every app:
 
 | App      | Pro part (`pro` in the app's `app.config.ts`)    | Free levels |
 | -------- | ------------------------------------------------ | ----------- |
@@ -59,7 +57,7 @@ apps above, and those apps were days old when Pro launched.
 | Scrimba Pro            | subscription         | about $24.50/month billed yearly, $49 monthly |
 | DataCamp               | subscription         | from about $14/month billed yearly (promo)    |
 | freeCodeCamp, Exercism | free, donations      | 0                                             |
-| **Dev Mastery**        | free tier + one-time | 15 € once for everything (5 € at launch)      |
+| **Dev Mastery**        | free tier + one-time | 5 € once for everything                       |
 
 - The subscription platforms sell a whole curriculum and career path; Dev Mastery is a set of focused,
   game-like apps. A monthly fee for that would feel like a toll, and the audience (students, school
@@ -68,7 +66,7 @@ apps above, and those apps were days old when Pro launched.
   advanced courses must stay free: they are what brings people in and what schools use.
 - One price for everything, below one month of a competitor's subscription, is the simple "yes"
   for anyone who likes the apps. One product also means one page to explain it and no question
-  about which pack covers what. The launch price rewards the first buyers.
+  about which pack covers what.
 
 ## How it is sold
 
