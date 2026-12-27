@@ -133,6 +133,14 @@
         // The Google OAuth client id is public (it is in every sign-in URL). Empty = no Google
         // sign-in; the secret is GOOGLE_CLIENT_SECRET, set with `wrangler secret put`.
         "GOOGLE_CLIENT_ID": "702222061510-b6a3dvckf1nofaakumeli6as8hgmicpt.apps.googleusercontent.com",
+        // GitHub and Apple sign-in (src/oauthProviders.ts). All public: they appear in the sign-in
+        // URLs. Each provider is offered once its secret is set too (GITHUB_CLIENT_SECRET,
+        // APPLE_PRIVATE_KEY) and migration 0018 is applied. Callbacks registered with them:
+        // <PUBLIC_API_URL>/v1/auth/github/callback and .../apple/callback.
+        "GITHUB_CLIENT_ID": "Ov23lis3qAqjJ4IsTrs8",
+        "APPLE_CLIENT_ID": "org.devmastery.signin",
+        "APPLE_TEAM_ID": "SM9ATK96R9",
+        "APPLE_KEY_ID": "RC7G86H2Q3",
         // "true" sells through Stripe Managed Payments (Stripe is the merchant of record and
         // handles VAT); anything else is plain Stripe, where VAT is the seller's job.
         "STRIPE_MANAGED_PAYMENTS": "true",
@@ -178,6 +186,9 @@
     // switches on Google sign-in, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET buying (the code still
     // answers 503 without them). In production a test-mode key keeps the shop closed (see
     // STRIPE_ALLOW_TEST_MODE), so a placeholder is fine until the live keys exist.
+    //
+    // GITHUB_CLIENT_SECRET and APPLE_PRIVATE_KEY are optional and deliberately not listed, so a
+    // deploy does not wait for them. To try those two with `wrangler dev`, add them here locally.
     "secrets": {
         "required": ["PASSWORD_PEPPER", "GOOGLE_CLIENT_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
     },

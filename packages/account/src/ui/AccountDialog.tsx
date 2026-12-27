@@ -38,7 +38,8 @@ import { useAccount } from "../AuthProvider";
 import type { ApiResult, Role } from "../client";
 import { passwordProblem, usernameProblem, USERNAME_MAX_LENGTH } from "../rules";
 import { describeAccountError, type AccountTranslate } from "../strings";
-import { AccountSecurity, ForgotPassword, GoogleSignIn, ReturnNotice } from "./AccountExtras";
+import { AccountSecurity, ForgotPassword, ReturnNotice } from "./AccountExtras";
+import { ProviderSignIn } from "./ProviderSignIn";
 import { PasswordInput } from "./PasswordInput";
 
 /**
@@ -469,8 +470,8 @@ function SignedOut({ initialMode, onDone }: { initialMode: Mode; onDone: () => v
             <div className="mt-3">
                 <ReturnNotice />
             </div>
-            {/* Google signs in an existing account and makes a new one alike, so it sits above both. */}
-            <GoogleSignIn />
+            {/* A provider signs in an existing account and makes a new one alike, so it sits above both. */}
+            <ProviderSignIn />
             {/* Keyed so switching starts the other form fresh rather than carrying half an entry over. */}
             <AuthForm
                 key={mode}

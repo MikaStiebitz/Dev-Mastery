@@ -18,10 +18,10 @@ import Link from "next/link";
 import {
     AccountSecurity,
     ForgotPassword,
-    GoogleSignIn,
     ReturnNotice,
     useProfile,
 } from "@mastery/account/AccountExtras";
+import { ProviderSignIn } from "@mastery/account/ProviderSignIn";
 import {
     AlertTriangle,
     ArrowLeftRight,
@@ -663,7 +663,7 @@ function AccountDialogBody({ onClose, request }: { onClose: () => void; request:
             {/* Keyed by the request, so opening the dialog again for a different purpose (the
                 classroom's "create a teacher account") starts on that tab, not the last one. */}
             <ReturnNotice />
-            <GoogleSignIn />
+            <ProviderSignIn />
 
             <Tabs key={request.id} defaultValue={request.tab}>
                 <TabsList className="w-full">

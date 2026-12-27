@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
-import { createBillingClient, type BillingClient, type ReturnSignal } from "./billing";
+import { createBillingClient, type BillingClient, type OAuthProvider, type ReturnSignal } from "./billing";
 import { createAccountClient, normalizeBaseUrl, type ApiResult } from "./client";
 import {
     createAccountEngine,
@@ -13,7 +13,7 @@ import {
 } from "./engine";
 import type { LevelEntry } from "./levels";
 import type { Outbox } from "./outbox";
-import { AccountServicesContext, useGoogleStart, useReturnSignal, type AccountServices } from "./services";
+import { AccountServicesContext, useOAuthStart, useReturnSignal, type AccountServices } from "./services";
 import { createSessionStore } from "./session";
 import { HallOfFameCard } from "./ui/HallOfFameAsk";
 import { ProSkinEffect } from "./ui/ProSkinEffect";
@@ -40,16 +40,16 @@ export interface AccountContextValue
     language: string;
     /** The account UI's strings in the active language. */
     t: AccountTranslate;
-    /** Email, password reset, Google and buying: the routes every app shares. */
+    /** Email, password reset, provider sign-in and buying: the routes every app shares. */
     billing: BillingClient;
     /**
-     * What the Worker said when it sent the browser back here (Google, Checkout), read once on load.
-     * A Google sign-in code is already exchanged by the time this is set; it shows up as `login`.
+     * What the Worker said when it sent the browser back here (a provider, Checkout), read once on
+     * load. A sign-in or link code is already exchanged by the time this is set.
      */
     returnSignal: ReturnSignal;
     clearReturnSignal(): void;
-    /** Send the browser to Google. With `link`, adds Google to the signed-in account instead. */
-    signInWithGoogle(options?: { link?: boolean }): Promise<ApiResult<{ url: string }>>;
+    /** Send the browser to a provider. With `link`, adds it to the signed-in account instead. */
+    signInWith(provider: OAuthProvider, options?: { link?: boolean }): Promise<ApiResult<{ url: string }>>;
 }
 
 export interface AuthProviderProps {
@@ -111,7 +111,7 @@ export function AuthProvider({
     const enabled = normalizeBaseUrl(baseUrl).length > 0;
     const billing = useMemo(() => createBillingClient({ baseUrl, fetch }), [baseUrl, fetch]);
     const { returnSignal, clearReturnSignal } = useReturnSignal(enabled, billing, engine.acceptSession);
-    const signInWithGoogle = useGoogleStart(billing, engine.authed);
+    const signInWith = useOAuthStart(billing, engine.authed);
 
     // Restored after mount rather than during render: these apps are static exports, so the
     // server-rendered HTML cannot know whether anyone is signed in, and reading localStorage while
@@ -146,7 +146,7 @@ export function AuthProvider({
             billing,
             returnSignal,
             clearReturnSignal,
-            signInWithGoogle,
+            signInWith,
         }),
         [
             snapshot,
@@ -159,7 +159,7 @@ export function AuthProvider({
             billing,
             returnSignal,
             clearReturnSignal,
-            signInWithGoogle,
+            signInWith,
         ],
     );
 
@@ -174,9 +174,9 @@ export function AuthProvider({
             authed: engine.authed,
             returnSignal,
             clearReturnSignal,
-            signInWithGoogle,
+            signInWith,
         }),
-        [enabled, snapshot.username, language, t, billing, engine, returnSignal, clearReturnSignal, signInWithGoogle],
+        [enabled, snapshot.username, language, t, billing, engine, returnSignal, clearReturnSignal, signInWith],
     );
 
     return (

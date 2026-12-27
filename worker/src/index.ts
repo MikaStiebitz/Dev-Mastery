@@ -61,7 +61,7 @@ import {
 } from "./accountRoutes";
 import { routeBilling, routePublicBilling } from "./billingRoutes";
 import { handleWithdrawal } from "./withdrawalRoutes";
-import { routeGoogleAccount, routePublicGoogle } from "./googleAuth";
+import { routeOAuthAccount, routePublicOAuth } from "./oauth";
 import { routePages } from "./pages";
 import { hasPassword } from "./accountDb";
 import type { Env, Role, SyncResponse } from "./types";
@@ -146,7 +146,7 @@ async function handleLogin(request: Request, env: Env, pepper: string): Promise<
     // Always spend a full verification, even with no user to verify against. Returning early here
     // would make a missing account answer in about a millisecond and a real one in five, which is
     // an account-enumeration oracle for anyone with a stopwatch.
-    // An account that signs in with Google only has no password hash; it costs the same dummy
+    // An account that signs in with a provider only has no password hash; it costs the same dummy
     // verification, so its existence does not show in the timing either.
     const stored = user && hasPassword(user.password_hash) ? user.password_hash : DUMMY_HASH;
     const { valid, needsRehash } = await verifyPassword(candidate, stored, pepper);
@@ -303,7 +303,7 @@ async function handleDeleteAccount(request: Request, env: Env, auth: Authed, pep
             return errorResponse("invalid_credentials", 401, request, env);
         }
     } else if (nowSeconds() - auth.session.sessionCreatedAt > RECENT_SIGN_IN_SECONDS) {
-        // An account that signs in with Google only has no password to confirm; a fresh sign-in
+        // An account that signs in with a provider only has no password to confirm; a fresh sign-in
         // stands in for it.
         return errorResponse("reauth_required", 403, request, env);
     }
@@ -466,8 +466,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path === "/v1/auth/register" && method === "POST") return handleRegister(request, env, pepper);
     const publicAccount = routePublicAccount(request, env, path, method, pepper);
     if (publicAccount) return publicAccount;
-    const google = routePublicGoogle(request, env, path, method, url);
-    if (google) return google;
+    const oauth = routePublicOAuth(request, env, path, method, url);
+    if (oauth) return oauth;
     if (path === "/v1/auth/login" && method === "POST") return handleLogin(request, env, pepper);
 
     if (path === "/v1/auth/check-username" && method === "POST") {
@@ -507,8 +507,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (path === "/v1/account/role" && method === "POST") return handleSetRole(request, env, auth.session);
     const account = routeAccount(request, env, auth, path, method, pepper);
     if (account) return account;
-    const googleAccount = routeGoogleAccount(request, env, auth, path, method);
-    if (googleAccount) return googleAccount;
+    const oauthAccount = routeOAuthAccount(request, env, auth, path, method);
+    if (oauthAccount) return oauthAccount;
     if (path.startsWith("/v1/billing/")) {
         const billing = routeBilling(request, env, auth, path, method, url);
         if (billing) return billing;

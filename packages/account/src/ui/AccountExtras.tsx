@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BadgeCheck, Loader2, Mail, Receipt, RotateCcw } from "lucide-react";
 
 import { Button } from "@mastery/ui/button";
@@ -9,38 +9,26 @@ import { Input } from "@mastery/ui/input";
 import { Label } from "@mastery/ui/label";
 
 import { useAccountServices, useOptionalAccountServices } from "../services";
-import { currentReturnTo, type AccountProfile } from "../billing";
+import {
+    currentReturnTo,
+    OAUTH_PROVIDERS,
+    OAUTH_PROVIDER_NAMES,
+    type AccountProfile,
+    type OAuthProvider,
+} from "../billing";
 import { describeAccountError } from "../strings";
 import { useEntitlements } from "../useEntitlements";
 import { PasswordInput } from "./PasswordInput";
 import { ProSection } from "./Pro";
+import { ProviderMark, useAuthProviders } from "./ProviderSignIn";
 
 /**
- * The newer parts of the account dialog: Google sign-in, "forgot password", and in the signed-in
- * view the email, Google, Pro and purchases sections. Kept apart from AccountDialog.tsx so that file
+ * The newer parts of the account dialog: "forgot password" and, in the signed-in view, the email,
+ * sign-in providers, Pro and purchases sections (the provider buttons of the signed-out view are in
+ * ProviderSignIn.tsx). Kept apart from AccountDialog.tsx so that file
  * stays about the username-and-password account it was built around, and written against the
  * account services only, so Git Mastery and the hub show the very same sections in their dialogs.
  */
-
-function GoogleMark() {
-    return (
-        <svg viewBox="0 0 18 18" className="h-4 w-4" aria-hidden="true">
-            <path
-                fill="#4285F4"
-                d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
-            />
-            <path
-                fill="#34A853"
-                d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"
-            />
-            <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z" />
-            <path
-                fill="#EA4335"
-                d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
-            />
-        </svg>
-    );
-}
 
 function Notice({ tone, children }: { tone: "ok" | "bad"; children: string }) {
     return (
@@ -52,53 +40,16 @@ function Notice({ tone, children }: { tone: "ok" | "bad"; children: string }) {
     );
 }
 
-/** What came back from Google, said once in the dialog: an error, or that linking worked. */
+/** What came back from a provider, said once in the dialog: an error, or that linking worked. */
 function ReturnNoticeBody() {
     const { returnSignal, t } = useAccountServices();
     if (returnSignal?.kind === "auth-error")
         return <Notice tone="bad">{describeAccountError(t, returnSignal.code)}</Notice>;
-    if (returnSignal?.kind === "linked") return <Notice tone="ok">{t("googleLinkedNotice")}</Notice>;
+    if (returnSignal?.kind === "linked") {
+        const provider = OAUTH_PROVIDER_NAMES[returnSignal.provider];
+        return <Notice tone="ok">{t("providerLinkedNotice", { provider })}</Notice>;
+    }
     return null;
-}
-
-/** "Continue with Google", and an "or" under it. */
-function GoogleSignInBody() {
-    const { signInWithGoogle, t } = useAccountServices();
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    return (
-        <div className="mt-4 space-y-3">
-            <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                disabled={busy}
-                onClick={async () => {
-                    setBusy(true);
-                    setError(null);
-                    const result = await signInWithGoogle();
-                    // On success the browser is already leaving for Google.
-                    if (!result.ok) {
-                        setBusy(false);
-                        setError(describeAccountError(t, result.code));
-                    }
-                }}>
-                {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                ) : (
-                    <GoogleMark />
-                )}
-                {t("googleSignIn")}
-            </Button>
-            {error && <Notice tone="bad">{error}</Notice>}
-            <p className="text-gm-ink-dim flex items-center gap-3 text-xs uppercase" aria-hidden="true">
-                <span className="bg-gm-line h-px flex-1" />
-                {t("orDivider")}
-                <span className="bg-gm-line h-px flex-1" />
-            </p>
-        </div>
-    );
 }
 
 /** "Forgot your password?": asks for the confirmed address and sends a link. */
@@ -162,7 +113,7 @@ function ForgotPasswordBody() {
     );
 }
 
-/** Loads the account's profile (email, Google, password) for the signed-in view. */
+/** Loads the account's profile (email, providers, password) for the signed-in view. */
 export function useProfile(): { profile: AccountProfile | null; reload: () => Promise<void> } {
     const account = useOptionalAccountServices();
     const [profile, setProfile] = useState<AccountProfile | null>(null);
@@ -190,10 +141,94 @@ export function useProfile(): { profile: AccountProfile | null; reload: () => Pr
     return { profile, reload };
 }
 
-/** The signed-in view's email, Google and purchases sections. */
+/** Which providers sign this account in, and the way to add or remove one. */
+function SignInProviders({
+    profile,
+    reload,
+    onError,
+}: {
+    profile: AccountProfile;
+    reload: () => Promise<void>;
+    onError: (code: string) => void;
+}) {
+    const { t, billing, authed, signInWith, returnSignal } = useAccountServices();
+    const available = useAuthProviders(billing);
+    const [busy, setBusy] = useState(false);
+    const linked: readonly OAuthProvider[] = profile.providers ?? (profile.google ? ["google"] : []);
+    const shown = OAUTH_PROVIDERS.filter(id => available.includes(id) || linked.includes(id));
+    // Without a password, the last provider is the only way in.
+    const removable = profile.hasPassword || linked.length > 1;
+
+    // A link that has just been finished is not in the profile read before it.
+    const justLinked = returnSignal?.kind === "linked" ? returnSignal.provider : null;
+    const reloadRef = useRef(reload);
+    reloadRef.current = reload;
+    useEffect(() => {
+        if (justLinked) void reloadRef.current();
+    }, [justLinked]);
+
+    if (shown.length === 0) return null;
+
+    const change = async (action: () => Promise<{ ok: true } | { ok: false; code: string }>) => {
+        setBusy(true);
+        const result = await action();
+        setBusy(false);
+        if (!result.ok) onError(result.code);
+        return result.ok;
+    };
+
+    return (
+        <div className="space-y-2">
+            <p className="text-gm-ink text-sm font-semibold">{t("providersSection")}</p>
+            <ul className="space-y-2">
+                {shown.map(provider => {
+                    const on = linked.includes(provider) || justLinked === provider;
+                    const name = OAUTH_PROVIDER_NAMES[provider];
+                    return (
+                        <li key={provider} className="gm-inset flex min-h-13 items-center gap-3 px-3 py-2">
+                            <ProviderMark provider={provider} className="text-gm-ink" />
+                            <span className="min-w-0 flex-1">
+                                <span className="text-gm-ink block text-sm font-semibold">{name}</span>
+                                <span className={cn("block text-xs", on ? "text-gm-lime" : "text-gm-ink-dim")}>
+                                    {t(on ? "providerLinked" : "providerNotLinked")}
+                                </span>
+                            </span>
+                            {!on && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={busy}
+                                    aria-label={t("providerLinkLabel", { provider: name })}
+                                    onClick={() => void change(() => signInWith(provider, { link: true }))}>
+                                    {t("providerLink")}
+                                </Button>
+                            )}
+                            {on && removable && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={busy}
+                                    aria-label={t("providerUnlinkLabel", { provider: name })}
+                                    onClick={async () => {
+                                        const done = await change(() =>
+                                            authed(token => billing.unlinkProvider(token, provider)),
+                                        );
+                                        if (done) await reload();
+                                    }}>
+                                    {t("providerUnlink")}
+                                </Button>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+/** The signed-in view's email, sign-in providers and purchases sections. */
 function AccountSecurityBody() {
-    const account = useAccountServices();
-    const { t, billing, authed } = account;
+    const { t, billing, authed } = useAccountServices();
     const { profile, reload } = useProfile();
     const { restore } = useEntitlements();
     const ids = useId();
@@ -297,39 +332,7 @@ function AccountSecurityBody() {
                 </div>
             </form>
 
-            <div className="space-y-2">
-                <p className="text-gm-ink text-sm font-semibold">{t("googleSection")}</p>
-                {profile.google ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-gm-ink-dim text-xs leading-relaxed">{t("googleLinked")}</p>
-                        {profile.hasPassword && (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                disabled={busy}
-                                onClick={async () => {
-                                    const result = await authed(token => billing.unlinkGoogle(token));
-                                    if (!result.ok) return fail(result.code);
-                                    await reload();
-                                }}>
-                                {t("googleUnlink")}
-                            </Button>
-                        )}
-                    </div>
-                ) : (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={async () => {
-                            const result = await account.signInWithGoogle({ link: true });
-                            if (!result.ok) fail(result.code);
-                        }}>
-                        <GoogleMark />
-                        {t("googleLink")}
-                    </Button>
-                )}
-            </div>
+            <SignInProviders profile={profile} reload={reload} onError={fail} />
 
             <ProSection />
 
@@ -375,12 +378,6 @@ function AccountSecurityBody() {
 export function ReturnNotice() {
     const services = useOptionalAccountServices();
     return services?.enabled ? <ReturnNoticeBody /> : null;
-}
-
-/** {@link GoogleSignInBody}, or nothing outside an account provider (or in a build without accounts). */
-export function GoogleSignIn() {
-    const services = useOptionalAccountServices();
-    return services?.enabled ? <GoogleSignInBody /> : null;
 }
 
 /** {@link ForgotPasswordBody}, or nothing outside an account provider (or in a build without accounts). */

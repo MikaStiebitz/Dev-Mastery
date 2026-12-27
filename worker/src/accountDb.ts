@@ -1,5 +1,5 @@
 /**
- * The SQL behind email, one-time tokens, Google sign-in and entitlements (migration 0009).
+ * The SQL behind email, one-time tokens, provider sign-in and entitlements (migrations 0009, 0018).
  *
  * Kept apart from `db.ts`, which is about progress, so the money and identity paths can be read on
  * their own. Every function takes the database and nothing else from the Worker.
@@ -7,9 +7,10 @@
 
 import { createSessionToken, hashSessionToken } from "./crypto";
 import type { Entitlement } from "./billing";
+import { isProviderId, type ProviderId } from "./oauthProviders";
 import type { Role } from "./types";
 
-/** A stored password hash nobody can match: the account signs in with Google only. */
+/** A stored password hash nobody can match: the account signs in with a provider only. */
 export const NO_PASSWORD = "!none";
 
 export function hasPassword(passwordHash: string): boolean {
@@ -50,7 +51,7 @@ export async function findAccountByGoogleSub(db: D1Database, sub: string): Promi
 
 // ── One-time tokens ──────────────────────────────────────────────────────────
 
-export type TokenPurpose = "verify-email" | "reset-password" | "oauth-state" | "oauth-login";
+export type TokenPurpose = "verify-email" | "reset-password" | "oauth-state" | "oauth-login" | "oauth-link";
 
 /**
  * Make a token and store its hash. The raw value is returned once, to go into a mail or a redirect,
@@ -187,25 +188,89 @@ export async function markEmailVerified(db: D1Database, userId: number, email: s
     return updated ? "verified" : "stale";
 }
 
-// ── Google ───────────────────────────────────────────────────────────────────
+// ── Sign-in providers ────────────────────────────────────────────────────────
+//
+// Google lives in `users.google_sub` (migration 0009), GitHub and Apple in `oauth_identities`
+// (migration 0018). These functions hide the difference.
 
-export async function linkGoogle(db: D1Database, userId: number, sub: string): Promise<boolean> {
-    const linked = await db
-        .prepare(
-            `UPDATE users SET google_sub = ?1
-              WHERE id = ?2 AND NOT EXISTS (SELECT 1 FROM users WHERE google_sub = ?1 AND id <> ?2)
-             RETURNING id`,
-        )
-        .bind(sub, userId)
-        .first<{ id: number }>();
-    return linked !== null;
+/** A Worker deployed before migration 0018 has no table yet; that means "nobody is linked". */
+function isMissingIdentityTable(error: unknown): boolean {
+    return error instanceof Error && error.message.includes("no such table: oauth_identities");
 }
 
-export async function unlinkGoogle(db: D1Database, userId: number): Promise<void> {
-    await db.prepare("UPDATE users SET google_sub = NULL WHERE id = ?1").bind(userId).run();
+/** Whether GitHub and Apple have somewhere to be stored. */
+export async function identityTableExists(db: D1Database): Promise<boolean> {
+    try {
+        await db.prepare("SELECT 1 AS hit FROM oauth_identities LIMIT 1").first();
+        return true;
+    } catch (error) {
+        if (isMissingIdentityTable(error)) return false;
+        throw error;
+    }
 }
 
-/** Give a Google account's verified address to the account, if no other account holds it verified. */
+export async function findUserIdByIdentity(db: D1Database, provider: ProviderId, sub: string): Promise<number | null> {
+    if (provider === "google") return (await findAccountByGoogleSub(db, sub))?.id ?? null;
+    const row = await db
+        .prepare("SELECT user_id FROM oauth_identities WHERE provider = ?1 AND sub = ?2 LIMIT 1")
+        .bind(provider, sub)
+        .first<{ user_id: number }>();
+    return row?.user_id ?? null;
+}
+
+/** The providers an account can sign in with. */
+export async function linkedProviders(db: D1Database, account: AccountRow): Promise<ProviderId[]> {
+    const linked: ProviderId[] = account.google_sub === null ? [] : ["google"];
+    try {
+        const { results } = await db
+            .prepare("SELECT provider FROM oauth_identities WHERE user_id = ?1 ORDER BY provider")
+            .bind(account.id)
+            .all<{ provider: string }>();
+        for (const row of results) if (isProviderId(row.provider)) linked.push(row.provider);
+    } catch (error) {
+        if (!isMissingIdentityTable(error)) throw error;
+    }
+    return linked;
+}
+
+/**
+ * Link a provider account. False when it belongs to another user, or this user already has a
+ * different account of the same provider (it has to be unlinked first).
+ */
+export async function linkIdentity(
+    db: D1Database,
+    userId: number,
+    provider: ProviderId,
+    sub: string,
+): Promise<boolean> {
+    if (provider === "google") {
+        const linked = await db
+            .prepare(
+                `UPDATE users SET google_sub = ?1
+                  WHERE id = ?2 AND (google_sub IS NULL OR google_sub = ?1)
+                    AND NOT EXISTS (SELECT 1 FROM users WHERE google_sub = ?1 AND id <> ?2)
+                 RETURNING id`,
+            )
+            .bind(sub, userId)
+            .first<{ id: number }>();
+        return linked !== null;
+    }
+    await db
+        .prepare("INSERT INTO oauth_identities (provider, sub, user_id) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING")
+        .bind(provider, sub, userId)
+        .run();
+    return (await findUserIdByIdentity(db, provider, sub)) === userId;
+}
+
+export async function unlinkIdentity(db: D1Database, userId: number, provider: ProviderId): Promise<void> {
+    if (provider === "google") {
+        await db.prepare("UPDATE users SET google_sub = NULL WHERE id = ?1").bind(userId).run();
+        return;
+    }
+    await db.prepare("DELETE FROM oauth_identities WHERE user_id = ?1 AND provider = ?2").bind(userId, provider).run();
+}
+
+/** Give a provider's verified address to the account, if no other account holds it verified. */
 export async function adoptVerifiedEmail(db: D1Database, userId: number, email: string): Promise<boolean> {
     const updated = await db
         .prepare(
@@ -220,13 +285,13 @@ export async function adoptVerifiedEmail(db: D1Database, userId: number, email: 
 }
 
 /**
- * A new account for a Google sign-in: no password, the address verified by Google when Google says
- * it is, and a cursor row, like `createUser`. The session comes later, from the one-time code the app
- * exchanges. Returns 0 when the username (or, in a race, the Google account) is already taken.
+ * A new account for a provider sign-in: no password, the address verified when the provider says it
+ * is, and a cursor row, like `createUser`. The session comes later, from the one-time code the app
+ * exchanges. Returns 0 when the username (or, in a race, the provider account) is already taken.
  */
-export async function createGoogleUser(
+export async function createProviderUser(
     db: D1Database,
-    input: { username: string; usernameKey: string; sub: string; email: string | null },
+    input: { username: string; usernameKey: string; provider: ProviderId; sub: string; email: string | null },
 ): Promise<number> {
     const inserted = await db
         .prepare(
@@ -235,9 +300,20 @@ export async function createGoogleUser(
              ON CONFLICT DO NOTHING
              RETURNING id`,
         )
-        .bind(input.username, input.usernameKey, NO_PASSWORD, input.sub, input.email)
+        .bind(
+            input.username,
+            input.usernameKey,
+            NO_PASSWORD,
+            input.provider === "google" ? input.sub : null,
+            input.email,
+        )
         .first<{ id: number }>();
     if (!inserted) return 0;
+    if (input.provider !== "google" && !(await linkIdentity(db, inserted.id, input.provider, input.sub))) {
+        // Lost the race for the provider account: without its identity this row could never be used.
+        await db.prepare("DELETE FROM users WHERE id = ?1").bind(inserted.id).run();
+        return 0;
+    }
     await db.prepare("INSERT INTO cursor (user_id) VALUES (?1)").bind(inserted.id).run();
     return inserted.id;
 }

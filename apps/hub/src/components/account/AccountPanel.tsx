@@ -4,10 +4,10 @@ import { createAccountTranslator, describeAccountError, type ApiResult } from "@
 import {
     AccountSecurity,
     ForgotPassword,
-    GoogleSignIn,
     ReturnNotice,
     useProfile,
 } from "@mastery/account/AccountExtras";
+import { ProviderSignIn } from "@mastery/account/ProviderSignIn";
 import { PasswordInput } from "@mastery/account/PasswordInput";
 import { LoaderCircle, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
@@ -93,7 +93,7 @@ export function AccountPanel({ embedded = false }: { embedded?: boolean }) {
                 <div className="mt-3">
                     <ReturnNotice />
                 </div>
-                <GoogleSignIn />
+                <ProviderSignIn />
 
                 <div role="group" aria-label={ta("tabsLabel")} className="gm-inset mt-4 grid grid-cols-2 gap-1 p-1">
                     {(["signIn", "register"] as const).map(option => (

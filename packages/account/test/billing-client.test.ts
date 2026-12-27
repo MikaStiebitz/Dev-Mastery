@@ -34,7 +34,7 @@ describe("createBillingClient", () => {
         const client = createBillingClient({ baseUrl: "https://api.test/", fetch });
         await client.checkout("tok", "pro", "https://sql.test/learn");
         await client.setEmail("tok", "a@b.test", "pw");
-        await client.startGoogle("https://sql.test/", { link: true, token: "tok" });
+        await client.startOAuth("github", "https://sql.test/", { bind: "b", link: true, token: "tok" });
         await client.receipt("tok", "cs_1&x");
         expect(calls).toEqual([
             {
@@ -50,10 +50,10 @@ describe("createBillingClient", () => {
                 body: { email: "a@b.test", password: "pw" },
             },
             {
-                path: "/v1/auth/google/start",
+                path: "/v1/auth/github/start",
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: "Bearer tok" },
-                body: { returnTo: "https://sql.test/", link: true },
+                body: { returnTo: "https://sql.test/", bind: "b", link: true },
             },
             {
                 path: "/v1/billing/receipt?id=cs_1%26x",
@@ -94,11 +94,11 @@ describe("createBillingClient", () => {
         });
     });
 
-    it("accepts a Google code only for a well-formed session", async () => {
+    it("accepts a sign-in code only for a well-formed session", async () => {
         let body: unknown = { token: "s", username: "ada", expiresAt: "2030-01-01T00:00:00.000Z", role: "teacher" };
         const { fetch } = recorder(() => json(body));
         const client = createBillingClient({ baseUrl: "https://api.test", fetch });
-        expect(await client.exchangeGoogleCode("c")).toEqual({
+        expect(await client.exchangeOAuthCode("c", "b")).toEqual({
             ok: true,
             token: "s",
             username: "ada",
@@ -106,7 +106,7 @@ describe("createBillingClient", () => {
             role: "teacher",
         });
         body = { token: 5 };
-        expect(await client.exchangeGoogleCode("c")).toMatchObject({ ok: false, code: "bad_response" });
+        expect(await client.exchangeOAuthCode("c", "b")).toMatchObject({ ok: false, code: "bad_response" });
     });
 });
 
@@ -118,7 +118,10 @@ describe("return signals", () => {
         });
         expect(readReturnSignal("#mastery-login=short")).toBeNull();
         expect(readReturnSignal("#mastery-login=<script>alert(1)</script>xxxxxxxx")).toBeNull();
-        expect(readReturnSignal("#mastery-auth=linked")).toEqual({ kind: "linked" });
+        expect(readReturnSignal("#mastery-link=abcdefghijklmnop")).toEqual({
+            kind: "link",
+            code: "abcdefghijklmnop",
+        });
         expect(readReturnSignal("#mastery-auth-error=email_in_use")).toEqual({
             kind: "auth-error",
             code: "email_in_use",

@@ -24,7 +24,7 @@ export function useAccountDialog(): AccountDialogContextValue | null {
  * Sign in, register and manage the account without leaving the page, opened from the bar's account
  * chip or anything else on a page. Absent entirely in a build without accounts.
  *
- * Coming back from Google with news for the reader (it failed, or the accounts are linked now), it
+ * Coming back from a provider with news for the reader (it failed, or the accounts are linked now), it
  * opens by itself: the message is part of the panel.
  */
 export function AccountDialogProvider({ children }: { children: ReactNode }) {

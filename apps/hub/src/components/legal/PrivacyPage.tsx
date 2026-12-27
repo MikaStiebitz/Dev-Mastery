@@ -78,7 +78,10 @@ function PrivacyDe() {
                 <li>Anmeldesitzungen (nur als Prüfsumme) mit Ablaufdatum,</li>
                 <li>Fortschritt, Sterne, Münzen, Prüfungsergebnisse, Zertifikate und Käufe im Spiel,</li>
                 <li>deine Rolle (Lernende oder Lehrkraft) und Klassenmitgliedschaften,</li>
-                <li>optional deine E-Mail-Adresse, eine Google-Kennung und deine Stripe-Kundennummer (siehe unten).</li>
+                <li>
+                    optional deine E-Mail-Adresse, die Kennung deines Kontos bei Google, Apple oder GitHub und deine
+                    Stripe-Kundennummer (siehe unten).
+                </li>
             </ul>
             <p>
                 Du brauchst keinen echten Namen. Wähle am besten einen Benutzernamen, der nicht auf dich schließen
@@ -129,13 +132,32 @@ function PrivacyDe() {
                 Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.
             </p>
 
-            <h2>7. Anmeldung mit Google (freiwillig)</h2>
+            <h2>7. Anmeldung mit Google, Apple oder GitHub (freiwillig)</h2>
             <p>
-                Wählst du „Weiter mit Google“, leitet dich die Seite zu Google (Google Ireland Limited) weiter. Google
-                gibt uns nach deiner Zustimmung deine Google-Kennung, deine E-Mail-Adresse und deinen Namen
-                (Berechtigungen openid, email, profile). Wir speichern die Kennung und die E-Mail-Adresse, um dich
-                wiederzuerkennen, den Namen nicht. Was Google selbst verarbeitet, steht in der Datenschutzerklärung von
-                Google. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+                Wählst du „Weiter mit Google“, „Weiter mit Apple“ oder „Weiter mit GitHub“, leitet dich die Seite zu
+                diesem Anbieter weiter. Nach deiner Zustimmung bekommen wir von dort:
+            </p>
+            <ul>
+                <li>
+                    Google (Google Ireland Limited): deine Google-Kennung, deine E-Mail-Adresse und deinen Namen
+                    (Berechtigungen openid, email, profile).
+                </li>
+                <li>
+                    Apple (für Nutzer in der EU: Apple Distribution International Ltd., Irland): deine Apple-Kennung
+                    und deine E-Mail-Adresse (Berechtigung email). Verbirgst du deine Adresse bei Apple, ist es eine
+                    Weiterleitungsadresse von Apple.
+                </li>
+                <li>
+                    GitHub (GitHub, Inc., USA): deine GitHub-Kennung und deine bestätigte primäre E-Mail-Adresse
+                    (Berechtigung user:email). Auf deine Repositories haben wir keinen Zugriff.
+                </li>
+            </ul>
+            <p>
+                Wir speichern die Kennung und die E-Mail-Adresse, um dich wiederzuerkennen, Namen und Profilbild nicht.
+                Dein Benutzername wird nicht aus diesen Angaben gebildet. Damit die Anmeldung nur in dem Browser
+                abgeschlossen werden kann, in dem du sie begonnen hast, legt die Seite einen Zufallswert in dessen
+                lokalem Speicher ab. Was die Anbieter selbst verarbeiten, steht in ihren Datenschutzerklärungen.
+                Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
             </p>
 
             <h2>8. Kauf von Pro</h2>
@@ -313,7 +335,10 @@ function PrivacyEn() {
                 <li>sign-in sessions (only as a checksum) with an expiry date,</li>
                 <li>progress, stars, coins, exam results, certificates and in-game purchases,</li>
                 <li>your role (learner or teacher) and class memberships,</li>
-                <li>optionally your email address, a Google identifier and your Stripe customer number (see below).</li>
+                <li>
+                    optionally your email address, the identifier of your Google, Apple or GitHub account and your
+                    Stripe customer number (see below).
+                </li>
             </ul>
             <p>
                 You do not need a real name; best pick a username that does not identify you. The legal basis is the
@@ -363,12 +388,31 @@ function PrivacyEn() {
                 Art. 6 (1) (b) and (f) GDPR.
             </p>
 
-            <h2>7. Sign in with Google (optional)</h2>
+            <h2>7. Sign in with Google, Apple or GitHub (optional)</h2>
             <p>
-                If you choose “Continue with Google”, the page sends you to Google (Google Ireland Limited). With your
-                consent, Google gives us your Google identifier, email address and name (scopes openid, email, profile).
-                We store the identifier and the email address to recognise you, not the name. What Google processes
-                itself is described in Google's privacy policy. The legal basis is Art. 6 (1) (b) GDPR.
+                If you choose “Continue with Google”, “Continue with Apple” or “Continue with GitHub”, the page sends
+                you to that provider. With your consent, we receive from there:
+            </p>
+            <ul>
+                <li>
+                    Google (Google Ireland Limited): your Google identifier, email address and name (scopes openid,
+                    email, profile).
+                </li>
+                <li>
+                    Apple (for users in the EU: Apple Distribution International Ltd., Ireland): your Apple identifier
+                    and email address (scope email). If you hide your address at Apple, it is a relay address from
+                    Apple.
+                </li>
+                <li>
+                    GitHub (GitHub, Inc., USA): your GitHub identifier and your verified primary email address (scope
+                    user:email). We have no access to your repositories.
+                </li>
+            </ul>
+            <p>
+                We store the identifier and the email address to recognise you, not your name or picture. Your username
+                is not made from any of this. So that the sign-in can only be completed in the browser you started it
+                in, the page keeps a random value in that browser's local storage. What the providers process themselves
+                is described in their privacy policies. The legal basis is Art. 6 (1) (b) GDPR.
             </p>
 
             <h2>8. Buying Pro</h2>

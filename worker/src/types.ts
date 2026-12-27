@@ -95,6 +95,19 @@ export interface Env {
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
 
+    /** GitHub OAuth app. The id is public; the secret is a Worker secret. */
+    GITHUB_CLIENT_ID?: string;
+    GITHUB_CLIENT_SECRET?: string;
+
+    /**
+     * Sign in with Apple: the Services ID, the team and the id of the key are public. The key itself
+     * (the `.p8` file's text) is a Worker secret.
+     */
+    APPLE_CLIENT_ID?: string;
+    APPLE_TEAM_ID?: string;
+    APPLE_KEY_ID?: string;
+    APPLE_PRIVATE_KEY?: string;
+
     /** Stripe. The secret key and the webhook secret are secrets; test keys (sk_test_) in test mode. */
     STRIPE_SECRET_KEY?: string;
     STRIPE_WEBHOOK_SECRET?: string;
