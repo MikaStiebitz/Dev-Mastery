@@ -1,16 +1,21 @@
 "use client";
 
-import { Gem, Heart, LoaderCircle } from "lucide-react";
+import { Gem, Heart, Link2, LoaderCircle } from "lucide-react";
+import Link from "next/link";
 import { useId, useState, type CSSProperties, type FormEvent } from "react";
 
 import { useAccountDialog } from "~/components/account/AccountDialog";
 import { useAccount } from "~/components/account/HubAccountProvider";
+import { LinkIcon } from "~/components/profile/LinkIcon";
 import { useI18n } from "~/contexts/LanguageContext";
+import { profilePath, SITE_NAMES } from "~/lib/profile";
 import type { SupporterBoard, SupporterEntry } from "~/lib/supporters";
 import type { TranslationKey } from "~/translations/en";
 
 /** The board never looks deserted: at least this many places, the free ones waiting. */
 const MIN_ROWS = 6;
+/** Icons a row has room for (two on a phone); the rest are on the person's profile. */
+const ROW_LINKS = 3;
 
 /** 1ST, 2ND, 3RD: the ranks of an arcade score table, the same in every language. */
 function rank(position: number): string {
@@ -19,14 +24,42 @@ function rank(position: number): string {
     return `${position}${suffix}`;
 }
 
-function KindMark({ kind }: { kind: SupporterEntry["kind"] }) {
+/** `compact`: on a phone, a row with links keeps only the sign and leaves the word to screen readers. */
+function KindMark({ kind, compact = false }: { kind: SupporterEntry["kind"]; compact?: boolean }) {
     const { t } = useI18n();
     const Icon = kind === "pro" ? Gem : Heart;
     return (
         <span
             className={`inline-flex items-center gap-1.5 text-xs font-bold ${kind === "pro" ? "text-gm-gold" : "text-gm-cyan"}`}>
             <Icon className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            {t(kind === "pro" ? "board.pro" : "board.supporter")}
+            <span className={compact ? "max-sm:sr-only" : undefined}>
+                {t(kind === "pro" ? "board.pro" : "board.supporter")}
+            </span>
+        </span>
+    );
+}
+
+/** The person's own links, as their sites' signs. */
+function RowLinks({ entry }: { entry: SupporterEntry }) {
+    const { t } = useI18n();
+    if (!entry.links?.length) return null;
+    return (
+        <span className="flex shrink-0 items-center">
+            {entry.links.slice(0, ROW_LINKS).map((link, index) => {
+                const site = link.kind === "website" ? t("profile.website") : SITE_NAMES[link.kind];
+                return (
+                    <a
+                        key={link.kind}
+                        href={link.url}
+                        target="_blank"
+                        rel="nofollow ugc noopener noreferrer"
+                        title={site}
+                        aria-label={t("profile.board.link", { name: entry.name, site })}
+                        className={`text-gm-ink-soft hover:text-gm-ink hover:bg-gm-deep focus-visible:outline-gm-cyan inline-flex h-8 w-7 items-center justify-center rounded-md focus-visible:outline-2 ${index >= 2 ? "max-sm:hidden" : ""}`}>
+                        <LinkIcon kind={link.kind} />
+                    </a>
+                );
+            })}
         </span>
     );
 }
@@ -184,7 +217,8 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
     const mayEnter = me !== null && me.available && (me.pro || supporter || withCode || me.name !== null);
     const listed = me?.name ?? null;
     const mine = listed === null ? -1 : entries.findIndex(entry => entry.name === listed);
-    const blanks = Math.max(0, MIN_ROWS - entries.length - 1);
+    const freeRows = listed === null ? 1 : 0;
+    const blanks = Math.max(0, MIN_ROWS - entries.length - freeRows);
     const freeClass = "board-row board-row-free w-full cursor-pointer";
     const free = (
         <>
@@ -212,14 +246,25 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
                             <bdi dir="ltr">{rank(index + 1)}</bdi>
                         </span>
                         <span className="text-gm-ink min-w-0 flex-1 truncate font-semibold">
-                            <bdi>{entry.name}</bdi>
+                            {entry.profile ? (
+                                <Link
+                                    href={profilePath(entry.profile)}
+                                    prefetch={false}
+                                    aria-label={t("profile.board.open", { name: entry.name })}
+                                    className="decoration-gm-line hover:decoration-gm-lime underline decoration-2 underline-offset-4">
+                                    <bdi>{entry.name}</bdi>
+                                </Link>
+                            ) : (
+                                <bdi>{entry.name}</bdi>
+                            )}
                         </span>
                         {index === mine ? (
                             <span className="bg-gm-lime text-gm-void rounded-md px-1.5 text-xs font-bold">
                                 {t("board.you")}
                             </span>
                         ) : null}
-                        <KindMark kind={entry.kind} />
+                        <RowLinks entry={entry} />
+                        <KindMark kind={entry.kind} compact={Boolean(entry.links?.length)} />
                     </li>
                 ))}
                 {listed === null ? (
@@ -244,7 +289,7 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
                         aria-hidden="true"
                         className={`board-row opacity-45 ${index >= 2 ? "board-row-spare" : ""}`}>
                         <span className="board-rank">
-                            <bdi dir="ltr">{rank(entries.length + 2 + index)}</bdi>
+                            <bdi dir="ltr">{rank(entries.length + freeRows + 1 + index)}</bdi>
                         </span>
                         <span className="border-gm-line h-0 flex-1 border-b-3 border-dotted" />
                     </li>
@@ -252,13 +297,26 @@ export function HallOfFame({ board, supporter }: { board: SupporterBoard; suppor
             </ol>
 
             {mayEnter ? (
-                <EntryForm
-                    key={account.session?.username}
-                    board={board}
-                    needsCode={!me.pro && !listed}
-                    opened={withCode}
-                    inputId={inputId}
-                />
+                <>
+                    <EntryForm
+                        key={account.session?.username}
+                        board={board}
+                        needsCode={!me.pro && !listed}
+                        opened={withCode}
+                        inputId={inputId}
+                    />
+                    {me.pro || listed !== null ? (
+                        <p className="border-gm-line border-t-2 px-4 py-3 text-sm sm:px-5">
+                            <Link
+                                href="/profile/"
+                                prefetch={false}
+                                className="text-gm-ink inline-flex items-center gap-2 font-semibold underline underline-offset-4">
+                                <Link2 className="text-gm-cyan h-4 w-4 shrink-0" aria-hidden="true" />
+                                {t("profile.board.add")}
+                            </Link>
+                        </p>
+                    ) : null}
+                </>
             ) : me?.available ? (
                 <Invitation before="board.code.before" action="board.code.action" onClick={() => setWithCode(true)} />
             ) : account.enabled && dialog && !signedIn ? (

@@ -1,6 +1,7 @@
 import { certificatesEn } from "./certificates";
 import { homeEn } from "./home";
 import { overviewEn } from "./overview";
+import { profileEn } from "./profile";
 
 /**
  * The hub's English strings, which are also the fallback and the source of the key type. German
@@ -13,6 +14,7 @@ export const en = {
     ...homeEn,
     ...overviewEn,
     ...certificatesEn,
+    ...profileEn,
     "meta.title": "Dev Mastery: learn Git, SQL and more by playing",
     "meta.description":
         "Browser games that teach real developer tools: type real Git commands, write real SQL against SQLite. Free, no install, no account needed.",
@@ -185,6 +187,7 @@ export const en = {
     "pro.plus.ai": "The AI tutor in every app, with practice rounds, mock interviews and talking",
     "pro.plus.courses": "The pro course of each app, with its exam and certificate",
     "pro.plus.certificates": "A public page for each certificate, to share or add to LinkedIn",
+    "pro.plus.profile": "Your own public profile with your GitHub and other links",
     "pro.plus.presets": "Agent presets: the full library and the bundle generator in Agentic Mastery",
     "pro.plus.skins": "Five skins and the supporter badge",
     "pro.plus.perks": "The supporter perks in Git and SQL Mastery: the Barista look, the coffee command and the rest",

@@ -164,6 +164,13 @@ export function checkUsername(raw: unknown): UsernameCheck {
     return { ok: true, username, normalized };
 }
 
+/** A slur or profanity anywhere in a free text, or hidden by separators inside one of its words. */
+export function hasBadWords(text: string): boolean {
+    return [text, ...text.split(/[\s/?=&#]+/).map(normalizeUsername)].some(
+        part => slurMatcher.hasMatch(part) || profanityMatcher.hasMatch(part),
+    );
+}
+
 export const DISPLAY_NAME_MAX_LENGTH = 60;
 
 /** Letters of any script with their marks, and what real names put between them. No digits, no URLs. */

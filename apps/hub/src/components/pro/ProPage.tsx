@@ -19,6 +19,7 @@ import {
     Gem,
     GraduationCap,
     Heart,
+    IdCard,
     Languages,
     Lightbulb,
     MessageCircle,
@@ -396,6 +397,11 @@ export function ProPage() {
                         <Bullet icon={Award}>
                             <a href="/certificates/" className="underline underline-offset-4">
                                 {t("pro.plus.certificates")}
+                            </a>
+                        </Bullet>
+                        <Bullet icon={IdCard}>
+                            <a href="/profile/" className="underline underline-offset-4">
+                                {t("pro.plus.profile")}
                             </a>
                         </Bullet>
                         <Bullet icon={Heart}>{t("pro.plus.perks")}</Bullet>
