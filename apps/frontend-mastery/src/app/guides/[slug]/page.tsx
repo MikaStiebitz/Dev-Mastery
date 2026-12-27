@@ -53,6 +53,7 @@ export default async function GuidePage({ params }: Props) {
                     href: levelPath(guide.levelId),
                     title: level?.title.en ?? "The exercise",
                     goal: level ? plainGuideText(level.goal.en) : "",
+                    how: "You write the code, the page checks it in your browser, and your progress is saved on your device.",
                 }}
                 demo={<GuideDemo levelId={guide.levelId} />}
                 jsonLd={guideJsonLd({

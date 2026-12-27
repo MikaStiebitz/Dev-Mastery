@@ -1,17 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-    PRICE_PRO,
-    PRICE_PRO_EARLY_BIRD,
-    PRO_SKU,
-    covers,
-    earlyBirdActive,
-    hasAccess,
-    offerFor,
-    parseSku,
-    publicCatalog,
-    skuId,
-} from "../src/billing";
+import { PRO_SKU, covers, hasAccess, offerFor, parseSku, publicCatalog, skuId } from "../src/billing";
 import { pkceChallenge, usernameCandidates } from "../src/oauth";
 import { readIdToken } from "../src/oauthProviders";
 import {
@@ -34,43 +23,13 @@ describe("the catalogue", () => {
         }
     });
 
-    it("sells Pro at the launch price until the configured date", () => {
-        const before = Date.parse("2027-01-01T00:00:00Z");
-        const after = Date.parse("2027-03-01T00:00:00Z");
-        expect(earlyBirdActive("2027-02-01", before)).toBe(true);
-        expect(earlyBirdActive("2027-02-01", after)).toBe(false);
-        expect(earlyBirdActive("", before)).toBe(false);
-        expect(earlyBirdActive("not a date", before)).toBe(false);
-        // A plain date is the last launch day, in Berlin: still on that evening, over the next morning.
-        expect(earlyBirdActive("2027-02-01", Date.parse("2027-02-01T22:30:00Z"))).toBe(true);
-        expect(earlyBirdActive("2027-02-01", Date.parse("2027-02-01T23:30:00Z"))).toBe(false);
-        expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "2027-02-01", now: before }).amount).toBe(
-            PRICE_PRO_EARLY_BIRD,
-        );
-        expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "2027-02-01", now: after }).amount).toBe(PRICE_PRO);
-        expect(publicCatalog({ earlyBirdUntil: "2027-02-01", now: before }).pro).toEqual({
-            amount: PRICE_PRO_EARLY_BIRD,
-            regularAmount: PRICE_PRO,
-            earlyBird: true,
-            earlyBirdUntil: "2027-02-01T23:00:00.000Z",
-        });
-        expect(publicCatalog({ now: after }).pro.earlyBird).toBe(false);
-    });
-
-    it("keeps an open launch price on with no end date until one is set", () => {
-        const now = Date.parse("2030-01-01T00:00:00Z");
-        expect(earlyBirdActive("open", now)).toBe(true);
-        expect(offerFor({ kind: "pro" }, { earlyBirdUntil: "open", now }).amount).toBe(PRICE_PRO_EARLY_BIRD);
-        expect(publicCatalog({ earlyBirdUntil: "open", now }).pro).toEqual({
-            amount: PRICE_PRO_EARLY_BIRD,
-            regularAmount: PRICE_PRO,
-            earlyBird: true,
-            earlyBirdUntil: null,
-        });
+    it("sells Pro for 5 €", () => {
+        expect(offerFor({ kind: "pro" }).amount).toBe(500);
+        expect(publicCatalog()).toEqual({ currency: "eur", pro: { amount: 500 } });
     });
 
     it("gives Pro a Managed-Payments tax code and no end", () => {
-        const offer = offerFor({ kind: "pro" }, { now: Date.now() });
+        const offer = offerFor({ kind: "pro" });
         expect(offer.taxCode).toMatch(/^txcd_\d{8}$/);
         expect(offer.currency).toBe("eur");
         expect(offer.duration).toBeNull();

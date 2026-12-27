@@ -37,14 +37,8 @@ export interface AccountProfile {
 export interface Catalog {
     enabled: boolean;
     currency: string;
-    /** Dev Mastery Pro, the one product: its price now, the regular price, and whether a launch price is on. */
-    pro: {
-        amount: number;
-        regularAmount: number;
-        earlyBird: boolean;
-        /** When the launch price ends (ISO time), or null. Older Workers leave it out. */
-        earlyBirdUntil?: string | null;
-    };
+    /** Dev Mastery Pro, the one product, and its price. */
+    pro: { amount: number };
 }
 
 export interface Purchase {

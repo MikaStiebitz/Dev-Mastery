@@ -14,7 +14,7 @@ export type GuideBlock =
     | { kind: "p"; text: string }
     | {
           kind: "code";
-          lang: "css" | "html" | "js" | "rust" | "python" | "bash" | "text";
+          lang: "css" | "html" | "js" | "rust" | "python" | "cpp" | "bash" | "text";
           code: string;
           caption?: string;
       }
@@ -165,4 +165,47 @@ export function validateGuides(guides: readonly Guide[], { levelIds, minWords = 
         if (/\b(TODO|lorem|FIXME)\b/i.test(all)) problems.push(`${at}: it still has placeholder text`);
     }
     return problems;
+}
+
+/**
+ * Examples that would not work when copied: unbalanced braces or parentheses, and (for `html`) an opening
+ * tag without its closing tag. A rough check, enough to catch a slip in a long text; `text` examples
+ * (console sessions, tables) are skipped because a prompt or a pattern may leave a bracket open.
+ */
+export function guideCodeProblems(guides: readonly Guide[]): string[] {
+    const problems: string[] = [];
+    for (const guide of guides) {
+        for (const section of guide.sections) {
+            for (const block of section.blocks) {
+                if (block.kind !== "code" || block.lang === "text") continue;
+                const at = `${guide.slug}/${section.id}`;
+                const count = (char: string) => block.code.split(char).length - 1;
+                if (count("{") !== count("}")) problems.push(`${at}: braces are not balanced`);
+                if (count("(") !== count(")")) problems.push(`${at}: parentheses are not balanced`);
+                if (block.lang === "html") {
+                    const opened = (block.code.match(/<(?!\/|!|img|br|input|meta|link)[a-z][a-z0-9]*/g) ?? []).length;
+                    const closed = (block.code.match(/<\/[a-z][a-z0-9]*>/g) ?? []).length;
+                    if (opened !== closed) problems.push(`${at}: an html tag is not closed`);
+                }
+            }
+        }
+    }
+    return problems;
+}
+
+/** The sitemap entries of an app's guides: the index and one page per guide. */
+export function guideSitemapEntries(
+    guides: readonly Guide[],
+    options: { pageUrl: (path: string) => string; guidesPath: string; guidePath: (slug: string) => string },
+) {
+    const { pageUrl, guidesPath, guidePath } = options;
+    return [
+        { url: pageUrl(guidesPath), changeFrequency: "monthly" as const, priority: 0.8 },
+        ...guides.map(guide => ({
+            url: pageUrl(guidePath(guide.slug)),
+            lastModified: guide.updated,
+            changeFrequency: "monthly" as const,
+            priority: 0.8,
+        })),
+    ];
 }

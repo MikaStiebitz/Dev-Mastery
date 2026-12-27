@@ -1,6 +1,7 @@
 "use client";
 
 import { isLevelUnlocked, newlyEarned, starsFor } from "@mastery/app";
+import { GuideLevelLink } from "@mastery/app/GuideLevelLink";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Home, Lock, NotebookText, RotateCcw, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -13,8 +14,10 @@ import { StarRow } from "~/components/StarRow";
 import { TaskCard } from "~/components/tasks/TaskCard";
 import { useI18n } from "~/contexts/LanguageContext";
 import { calculatorAllowed, findLevelContent, findSection, levelPath } from "~/content/courses";
+import { guideForLevel } from "~/content/guides";
 import type { Task } from "~/content/types";
 import { gradeTask, type Answer } from "~/lib/check";
+import { guidePath } from "~/lib/guides";
 import { progressStore, useHydrated, useProgress } from "~/lib/progress";
 import { freshSeed, resolveTasks } from "~/lib/tasks";
 
@@ -131,6 +134,7 @@ export function LevelView({ levelId }: { levelId: string }) {
 
     if (!entry || !resolved) return null;
     const { level, course } = entry;
+    const guide = guideForLevel(level.id);
     const section = findSection(level.id);
     const locked = hydrated && !override && !isLevelUnlocked(mathApp, progress, levelId);
     const done = progress.levels[levelId];
@@ -222,6 +226,7 @@ export function LevelView({ levelId }: { levelId: string }) {
                 <p className="text-gm-ink-soft">
                     <RichText text={pick(level.summary)} />
                 </p>
+                {guide && <GuideLevelLink guide={guide} href={guidePath(guide.slug)} Link={Link} />}
                 <div className="mt-1 flex flex-wrap items-center gap-3">
                     {calculator ? (
                         <CalculatorDock />

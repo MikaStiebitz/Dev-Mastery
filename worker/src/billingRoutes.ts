@@ -76,7 +76,7 @@ function withFragment(url: string, fragment: string): string {
 async function handleCatalog(request: Request, env: Env): Promise<Response> {
     return json(
         {
-            ...publicCatalog({ earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() }),
+            ...publicCatalog(),
             enabled: billingKey(env) !== null,
         },
         200,
@@ -115,7 +115,7 @@ async function handleCheckout(request: Request, env: Env, auth: Authed): Promise
     // Pro holds for good: buying it twice would only take money for nothing.
     if (hasAccess(held, id, Date.now())) return errorResponse("already_owned", 409, request, env);
 
-    const offer = offerFor(sku, { earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() });
+    const offer = offerFor(sku);
     const managed = env.STRIPE_MANAGED_PAYMENTS === "true";
     // The language the thank-you mail is written in: the one this request came in.
     const metadata = { user_id: String(account.id), sku: id, lang: requestLanguage(request) };
@@ -226,7 +226,7 @@ function readPaidSession(session: CheckoutSession): ParsedSession | null {
 
 function fulfilment(env: Env, parsed: ParsedSession, userId = parsed.userId) {
     const sku = parseSku(parsed.sku)!;
-    const offer = offerFor(sku, { earlyBirdUntil: env.PRO_EARLY_BIRD_UNTIL, now: Date.now() });
+    const offer = offerFor(sku);
     return accounts.fulfilmentStatements(env.DB, {
         sessionId: parsed.session.id,
         userId,

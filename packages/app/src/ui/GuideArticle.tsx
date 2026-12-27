@@ -84,7 +84,13 @@ export interface GuideArticleProps {
     guidesHref: string;
     guideHref: (slug: string) => string;
     /** The playable level the guide ends in. */
-    play: { href: string; title: string; goal: string };
+    play: {
+        href: string;
+        title: string;
+        goal: string;
+        /** What the exercise is like, one sentence; the default fits any app. */
+        how?: string;
+    };
     /** A live example, shown under the introduction. */
     demo?: ReactNode;
     /** The structured data of the page, already built (see `guideJsonLd`). */
@@ -198,8 +204,10 @@ export function GuideArticle({
                     Now solve it yourself
                 </h2>
                 <p className="text-gm-ink-soft max-w-[68ch] leading-relaxed">
-                    <strong className="text-gm-ink font-semibold">{play.title}</strong>: {play.goal} You write the code,
-                    the page checks it in your browser, and your progress is saved on your device. It is free.
+                    <strong className="text-gm-ink font-semibold">{play.title}</strong>: {play.goal}{" "}
+                    {play.how ??
+                        "You work through it on the page, it checks your answers in your browser, and your progress is saved on your device."}{" "}
+                    It is free.
                 </p>
                 <div>
                     <Link href={play.href} className="btn-arcade btn-arcade-lime">

@@ -14,10 +14,8 @@
  * a price is reviewed in a pull request and nothing has to be clicked together per product.
  */
 
-/** Euro cents, VAT included: Checkout sends them as tax-inclusive, so 15 € is what a learner pays. */
-export const PRICE_PRO = 1500;
-/** The launch price, while `PRO_EARLY_BIRD_UNTIL` lies in the future. */
-export const PRICE_PRO_EARLY_BIRD = 500;
+/** Euro cents, VAT included: Checkout sends them as tax-inclusive, so 5 € is what a learner pays. */
+export const PRICE_PRO = 500;
 export const CURRENCY = "eur";
 
 /**
@@ -49,29 +47,6 @@ export function skuId(_sku: Sku): string {
     return PRO_SKU;
 }
 
-/** `PRO_EARLY_BIRD_UNTIL` for a launch price with no end date yet ("Launch price for now, later 15 €"). */
-export const EARLY_BIRD_OPEN = "open";
-
-/**
- * When the launch price ends, from config. A plain date ("2027-01-31") is the last day of the launch
- * price, so it ends at midnight after it, Berlin winter time; a full ISO time is taken as it is.
- * "open" (a launch price whose end is not decided yet) has no end.
- */
-export function earlyBirdEnd(until: string | undefined): number | null {
-    if (!until || until === EARLY_BIRD_OPEN) return null;
-    const end = /^\d{4}-\d{2}-\d{2}$/.test(until)
-        ? Date.parse(`${until}T00:00:00+01:00`) + 24 * 60 * 60 * 1000
-        : Date.parse(until);
-    return Number.isFinite(end) ? end : null;
-}
-
-/** Is the launch price still on? */
-export function earlyBirdActive(until: string | undefined, now: number): boolean {
-    if (until === EARLY_BIRD_OPEN) return true;
-    const end = earlyBirdEnd(until);
-    return end !== null && now < end;
-}
-
 export interface Offer {
     sku: string;
     amount: number;
@@ -84,10 +59,10 @@ export interface Offer {
     duration: number | null;
 }
 
-export function offerFor(_sku: Sku, options: { earlyBirdUntil?: string; now: number }): Offer {
+export function offerFor(_sku: Sku): Offer {
     return {
         sku: PRO_SKU,
-        amount: earlyBirdActive(options.earlyBirdUntil, options.now) ? PRICE_PRO_EARLY_BIRD : PRICE_PRO,
+        amount: PRICE_PRO,
         currency: CURRENCY,
         name: "Dev Mastery Pro",
         description:
@@ -118,21 +93,7 @@ export function hasAccess(entitlements: readonly Entitlement[], wanted: string, 
     );
 }
 
-/** The catalogue the Pro page shows: the product with its current price. */
-export function publicCatalog(options: { earlyBirdUntil?: string; now: number }) {
-    const pro = offerFor({ kind: "pro" }, options);
-    return {
-        currency: CURRENCY,
-        pro: {
-            amount: pro.amount,
-            regularAmount: PRICE_PRO,
-            earlyBird: pro.amount < PRICE_PRO,
-            // When the launch price ends (an ISO time), so the page can say "until 31 January"
-            // instead of striking through a price nobody has paid yet.
-            earlyBirdUntil:
-                pro.amount < PRICE_PRO && earlyBirdEnd(options.earlyBirdUntil) !== null
-                    ? new Date(earlyBirdEnd(options.earlyBirdUntil)!).toISOString()
-                    : null,
-        },
-    };
+/** The catalogue the Pro page shows: the product with its price. */
+export function publicCatalog() {
+    return { currency: CURRENCY, pro: { amount: offerFor({ kind: "pro" }).amount } };
 }

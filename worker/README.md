@@ -666,8 +666,7 @@ developer account.
 
 **Buying** (`src/billing.ts`, `src/billingRoutes.ts`, `src/stripe.ts`). Stripe Checkout with inline
 prices from `src/billing.ts`, one-time payments, Managed Payments (Stripe as merchant of record) when
-`STRIPE_MANAGED_PAYMENTS` is `"true"`. One product, `pro` (15 €, 5 € while `PRO_EARLY_BIRD_UNTIL`
-is in the future); the old `hub-pass` grant counts as Pro. Checkout needs only a signed-in account:
+`STRIPE_MANAGED_PAYMENTS` is `"true"`. One product, `pro` (5 €); the old `hub-pass` grant counts as Pro. Checkout needs only a signed-in account:
 Stripe asks for the receipt address itself (a verified address is filled in). After the first paid
 webhook the buyer gets a thank-you mail. Only the signed webhook or "restore purchases" grants: both
 read the session from Stripe, and both move the purchase row from `open` to `paid` once, which is the

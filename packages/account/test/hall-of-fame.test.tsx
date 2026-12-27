@@ -34,7 +34,7 @@ function fakeWorker({ pro = true, name = null, available = true, refuse }: Wall 
             return reply({
                 enabled: true,
                 currency: "eur",
-                pro: { amount: 500, regularAmount: 1500, earlyBird: true, earlyBirdUntil: null },
+                pro: { amount: 500 },
             });
         if (path === "/v1/supporters/me" && method === "GET") return reply({ available, pro, name });
         if (path === "/v1/supporters/me") {
