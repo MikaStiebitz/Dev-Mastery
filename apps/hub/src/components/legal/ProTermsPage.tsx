@@ -10,7 +10,8 @@ import { Address, LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR
  * say it is NOT the seller of record ("User, as Seller"). Mikkon Studios is the buyer's contract
  * partner, so the statutory right of withdrawal is ours to explain and to honour (§§ 355, 356a BGB),
  * and the Widerrufsbelehrung below follows the statutory sample (Anlage 1 zu Art. 246a EGBGB): keep
- * its wording. No waiver for digital content is collected at checkout, so buyers keep all 14 days.
+ * its wording (the thank-you mail repeats it: CONTRACT in worker/src/mail.ts). No waiver for digital
+ * content is collected at checkout, so buyers keep all 14 days.
  */
 export function ProTermsPage() {
     const { language } = useI18n();
