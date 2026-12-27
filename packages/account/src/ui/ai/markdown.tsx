@@ -153,7 +153,12 @@ export function AiMarkdown({ text }: { text: string }) {
         flushParagraph();
         flushList();
     });
-    return <div className="space-y-2">{blocks}</div>;
+    // Everything rendered here was written by the model, and says so to machines too (Art. 50(2) EU AI Act).
+    return (
+        <div className="space-y-2" data-ai-generated="true">
+            {blocks}
+        </div>
+    );
 }
 
 /** One line of an answer: code and bold, without paragraphs, so it fits into a button. */

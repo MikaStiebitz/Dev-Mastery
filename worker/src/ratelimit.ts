@@ -253,3 +253,17 @@ export async function aiGate(env: Env, userId: number): Promise<Gate> {
     const allowed = await perLocation(env.RL_AI_USER, `ai:${userId}`);
     return allowed ? ALLOWED : { ok: false, retryAfter: 30 };
 }
+
+/**
+ * The public withdrawal form. It mails whatever address is typed into it, so one sender, one target
+ * and everybody together are all bounded. Generous enough that nobody who wants out is turned away:
+ * the page also names the support address.
+ */
+export async function withdrawalGate(env: Env, ip: string, email: string): Promise<Gate> {
+    const [sender, target, everybody] = await Promise.all([
+        perLocation(env.RL_MAIL_IP, `withdraw:ip:${ip}`),
+        perLocation(env.RL_MAIL_USER, `withdraw:to:${email}`),
+        perLocation(env.RL_MAIL_IP, "withdraw:all"),
+    ]);
+    return sender && target && everybody ? ALLOWED : { ok: false, retryAfter: 60 };
+}

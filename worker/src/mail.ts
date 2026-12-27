@@ -1,7 +1,9 @@
 /**
  * Account mail: confirming an address, resetting a password, the security notices that go with
  * them (password changed, address changed, account deleted) and a thank-you when Pro is bought.
- * Nothing else is ever sent: receipts come from Stripe's Link, and there is no newsletter.
+ * Plus the two mails of an online withdrawal (withdrawalRoutes.ts): the declaration to the operator and
+ * the receipt to the buyer. Nothing else is ever sent: receipts for a purchase come from Stripe's Link,
+ * and there is no newsletter.
  *
  * Sent through Cloudflare Email Service's `send_email` binding (`EMAIL`), from an address on a
  * domain onboarded there (`EMAIL_FROM`). Both are optional: without them the routes that need mail
@@ -105,7 +107,7 @@ const COPY = {
         proLines: (username: string) => [
             `Hi ${username},`,
             "thank you for buying Dev Mastery Pro. It is unlocked on your account now, in every app: the pro courses, the pro skins and your supporter badge in the hub.",
-            "Sign in with this account on any device and it is there. Your receipt comes from Link, the service that sold it to you, in a separate mail.",
+            "Sign in with this account on any device and it is there. Your receipt comes in a separate mail from Link, which processes the payment for us.",
         ],
         proAction: "Open Dev Mastery",
         proFooter: "Questions or problems? Just reply to this mail.",
@@ -146,7 +148,7 @@ const COPY = {
         proLines: (username: string) => [
             `Hallo ${username},`,
             "danke, dass du Dev Mastery Pro gekauft hast. Es ist jetzt in deinem Konto freigeschaltet, in jeder App: die Pro-Kurse, die Pro-Skins und dein Supporter-Abzeichen im Hub.",
-            "Melde dich auf jedem Gerät mit diesem Konto an, dann ist es da. Den Beleg schickt dir Link, der Verkäufer, in einer eigenen Mail.",
+            "Melde dich auf jedem Gerät mit diesem Konto an, dann ist es da. Den Beleg bekommst du in einer eigenen Mail von Link, das die Zahlung für uns abwickelt.",
         ],
         proAction: "Dev Mastery öffnen",
         proFooter: "Fragen oder Probleme? Antworte einfach auf diese Mail.",
@@ -203,18 +205,90 @@ export function proThanksMail(language: MailLanguage, username: string, hubUrl: 
     );
 }
 
+/** What a buyer declared on devmastery.org/widerruf, as it goes into both mails. */
+export interface Withdrawal {
+    name: string;
+    /** What identifies the contract: a username, an order number, the day of the purchase. */
+    contract: string;
+    email: string;
+}
+
+/** Date and time the way both sides read it, on the clock of the operator. */
+function berlinTime(language: MailLanguage, at: Date): string {
+    return new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", {
+        dateStyle: "long",
+        timeStyle: "long",
+        timeZone: "Europe/Berlin",
+    }).format(at);
+}
+
+/**
+ * The receipt § 356a (4) BGB asks for, on a durable medium: what was declared, and the date and time
+ * it arrived. It confirms receipt, not that the withdrawal is valid.
+ */
+export function withdrawalReceiptMail(language: MailLanguage, withdrawal: Withdrawal, at: Date): Mail {
+    const when = berlinTime(language, at);
+    if (language === "de") {
+        return compose(
+            "Eingang deines Widerrufs bei Dev Mastery",
+            [
+                `Hallo ${withdrawal.name},`,
+                `dein Widerruf ist am ${when} bei uns eingegangen. Du hast erklärt:`,
+                "„Ich widerrufe den unten genannten Vertrag.“",
+                `Name: ${withdrawal.name}`,
+                `Vertrag: ${withdrawal.contract}`,
+                `E-Mail: ${withdrawal.email}`,
+                "Ist der Widerruf wirksam, bekommst du den gezahlten Betrag spätestens binnen vierzehn Tagen zurück, über dasselbe Zahlungsmittel.",
+            ],
+            null,
+            "Fragen? Antworte einfach auf diese Mail.",
+        );
+    }
+    return compose(
+        "We received your withdrawal (Dev Mastery)",
+        [
+            `Hi ${withdrawal.name},`,
+            `your withdrawal reached us on ${when}. You declared:`,
+            "“I withdraw from the contract named below.”",
+            `Name: ${withdrawal.name}`,
+            `Contract: ${withdrawal.contract}`,
+            `Email: ${withdrawal.email}`,
+            "If the withdrawal is valid, you get the amount you paid back within fourteen days at the latest, with the same means of payment.",
+        ],
+        null,
+        "Questions? Just reply to this mail.",
+    );
+}
+
+/** To the operator: the declaration and what to do about it. */
+export function withdrawalNoticeMail(withdrawal: Withdrawal, at: Date): Mail {
+    const due = new Date(at.getTime() + 14 * 86_400_000);
+    return compose(
+        "Widerruf eingegangen (Dev Mastery Pro)",
+        [
+            `Eingegangen: ${berlinTime("de", at)} (${at.toISOString()})`,
+            `Name: ${withdrawal.name}`,
+            `Vertrag: ${withdrawal.contract}`,
+            `E-Mail: ${withdrawal.email}`,
+            `Zu tun: Kauf prüfen und im Stripe-Dashboard unter „Zahlungen“ voll erstatten, spätestens bis ${new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "Europe/Berlin" }).format(due)}. Die Erstattung nimmt Pro automatisch zurück.`,
+        ],
+        null,
+        "Antworten auf diese Mail gehen an die Person, die widerrufen hat. Diese Mail als Nachweis aufbewahren.",
+    );
+}
+
 /**
  * Send one mail. Returns false instead of throwing: the caller decides what a failure means, and a
  * password-reset request must answer the same whether or not a mail went out.
  */
-export async function sendMail(env: Env, to: string, mail: Mail): Promise<boolean> {
+export async function sendMail(env: Env, to: string, mail: Mail, replyTo = env.EMAIL_REPLY_TO): Promise<boolean> {
     if (!env.EMAIL || !env.EMAIL_FROM) return false;
     try {
         await env.EMAIL.send({
             to,
             from: { email: env.EMAIL_FROM, name: "Dev Mastery (Mikkon Studios)" },
             // Replies reach a person: the sender address itself takes no mail.
-            ...(env.EMAIL_REPLY_TO?.includes("@") ? { replyTo: env.EMAIL_REPLY_TO } : {}),
+            ...(replyTo?.includes("@") ? { replyTo } : {}),
             subject: mail.subject,
             text: mail.text,
             html: mail.html,

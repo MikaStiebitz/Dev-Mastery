@@ -1,7 +1,8 @@
 "use client";
 
 import { AppIcon } from "@mastery/app/AppIcon";
-import { FileText, Gem, Github, Heart, Scale, ShieldCheck } from "lucide-react";
+import { legalLabels } from "@mastery/app/LegalLinks";
+import { FileText, Gem, Github, Heart, Scale, ShieldCheck, Undo2 } from "lucide-react";
 
 import { useSponsor } from "~/components/support/SupportRoot";
 
@@ -15,7 +16,7 @@ const linkClass =
     "group/link text-gm-ink-soft hover:text-gm-lime inline-flex min-h-10 items-center gap-2.5 text-sm transition-colors duration-150";
 
 export function Footer() {
-    const { t } = useI18n();
+    const { t, language } = useI18n();
     const sponsor = useSponsor();
     return (
         <footer className="border-gm-line bg-gm-void border-t-2">
@@ -85,6 +86,12 @@ export function Footer() {
                         <a href="/pro/bedingungen/" className={linkClass}>
                             <FileText className="text-gm-ink-dim h-4 w-4" aria-hidden="true" />
                             {t("footer.proTerms")}
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/widerruf/" className={`${linkClass} underline underline-offset-4`}>
+                            <Undo2 className="text-gm-gold h-4 w-4" aria-hidden="true" />
+                            {legalLabels(language).withdraw}
                         </a>
                     </li>
                 </ul>

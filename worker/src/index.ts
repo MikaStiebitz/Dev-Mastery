@@ -60,6 +60,7 @@ import {
     routePublicAccount,
 } from "./accountRoutes";
 import { routeBilling, routePublicBilling } from "./billingRoutes";
+import { handleWithdrawal } from "./withdrawalRoutes";
 import { routeGoogleAccount, routePublicGoogle } from "./googleAuth";
 import { routePages } from "./pages";
 import { hasPassword } from "./accountDb";
@@ -439,6 +440,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     // Anonymous and secret-free: answered even by a Worker that was deployed without its pepper.
     if (path === "/v1/telemetry" && method === "POST") return handleTelemetry(request, env);
+    // Withdrawing from a purchase has to work without signing in (§ 356a BGB). See withdrawalRoutes.ts.
+    if (path === "/v1/withdrawal" && method === "POST") return handleWithdrawal(request, env);
     // Public, like the leaderboard: the invite page shows what a code leads to before the visitor
     // has an account. It reads one class by its code and never needs the pepper.
     if (path === "/v1/classes/preview" && method === "GET") return handleClassPreview(request, env, url);

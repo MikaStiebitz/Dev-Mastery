@@ -27,5 +27,8 @@ the app side is `packages/account/src/voice/naturalVoice.ts`). Only after the le
 - The first start measures the computer and picks 5, 4 or 3 steps per sentence. A computer that would need longer than
   the sentence takes to say is told so, and the app stays with the browser's own voice.
 - After five minutes without a word the model is unloaded.
+- Every sentence carries a quiet watermark (38 dB under the speech) that says it was made by AI (Art. 50(2) EU AI Act), put in by
+  `src/watermark.js`. `node voice/detect.mjs <file>` finds it again, also after MP3 or Opus compression. The recorded
+  samples on /pro carry it too, plus ID3 tags; samples recorded from the voice have the mark already, add the tags.
 - To change the model, change the pins in `build.mjs`. Parts are named after their content, so browsers fetch only what
   changed. If the messages change so that old apps would not understand them, serve a `v2` next to `v1`.

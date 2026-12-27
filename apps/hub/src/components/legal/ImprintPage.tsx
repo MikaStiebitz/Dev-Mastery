@@ -2,7 +2,7 @@
 
 import { useI18n } from "~/contexts/LanguageContext";
 
-import { Address, LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR } from "./LegalShell";
+import { Address, LEGAL_UPDATED_DE, LEGAL_UPDATED_EN, LegalShell, Mail, OPERATOR, Phone } from "./LegalShell";
 
 /** devmastery.org/impressum: the legal notice for every Dev Mastery app (§ 5 DDG). */
 export function ImprintPage() {
@@ -18,6 +18,8 @@ export function ImprintPage() {
                 <h3>Contact</h3>
                 <p>
                     Email: <Mail />
+                    <br />
+                    Phone: <Phone />
                 </p>
                 <p>This notice covers devmastery.org with every app under it, gitmastery.me and sqlmastery.app.</p>
                 <h3>Responsible for the content according to § 18 (2) MStV</h3>
@@ -72,6 +74,8 @@ export function ImprintPage() {
             <h3>Kontakt</h3>
             <p>
                 E-Mail: <Mail />
+                <br />
+                Telefon: <Phone />
             </p>
             <p>
                 Dieses Impressum gilt für devmastery.org mit allen Apps darunter, für gitmastery.me und sqlmastery.app.
