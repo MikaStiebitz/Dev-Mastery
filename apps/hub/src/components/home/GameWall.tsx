@@ -168,17 +168,29 @@ export function GameWall({ screen, apps }: { screen: SelectScreen; apps: readonl
             </p>
 
             {UPCOMING.length > 0 ? (
-                <p className="text-gm-ink-dim mt-4 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-semibold">{t("next.title")}:</span>
-                    {UPCOMING.map(app => (
-                        <span
-                            key={app.id}
-                            className="border-gm-line inline-flex items-center gap-1.5 rounded-full border-2 border-dashed px-2.5 py-0.5">
-                            <AppIcon name={app.icon} className="h-3.5 w-3.5" />
-                            {app.name}
-                        </span>
-                    ))}
-                </p>
+                <div className="mt-4">
+                    <p className="text-gm-ink-dim mb-1.5 text-xs font-semibold">{t("next.title")}</p>
+                    {/* Empty slots: dashed, in the colours the cabinet will have, and nothing to click. */}
+                    <ul className="grid gap-2 sm:gap-2.5">
+                        {UPCOMING.map(app => (
+                            <li
+                                key={app.id}
+                                className={`${app.palette} border-gm-line flex items-center gap-3 rounded-2xl border-2 border-dashed px-3 py-2.5`}>
+                                <span className="bg-gm-deep text-gm-cyan flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem]">
+                                    <AppIcon name={app.icon} className="h-5 w-5" />
+                                </span>
+                                <span className="flex min-w-0 flex-col gap-0.5">
+                                    <span lang="en" className="font-display text-gm-ink text-base leading-tight">
+                                        {app.name}
+                                    </span>
+                                    <span className="text-gm-ink-dim text-xs leading-snug font-medium text-pretty">
+                                        {localize(app.tagline, language)}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             ) : null}
         </section>
     );

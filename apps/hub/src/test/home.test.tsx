@@ -132,7 +132,12 @@ describe("the select screen", () => {
     it("announces the next app only while there is one", async () => {
         await renderHome();
         expect(screen.queryByText(/Regex/)).toBeNull();
-        expect(screen.queryAllByText("Coming next:")).toHaveLength(UPCOMING.length === 0 ? 0 : 1);
+        expect(screen.queryAllByText("Coming next")).toHaveLength(UPCOMING.length === 0 ? 0 : 1);
+        // An announced app says what it will cover, and is not a way in yet.
+        for (const app of UPCOMING) {
+            expect(wall().getByText(app.tagline.en)).toBeInTheDocument();
+            expect(wall().queryByRole("link", { name: new RegExp(app.name) })).toBeNull();
+        }
     });
 });
 
