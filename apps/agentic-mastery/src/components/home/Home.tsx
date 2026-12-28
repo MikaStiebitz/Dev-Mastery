@@ -2,6 +2,7 @@
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { continueLevel, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { textDirection } from "@mastery/i18n/languages";
@@ -149,6 +150,8 @@ export function Home() {
                         <SessionPanel />
                     </div>
                 </section>
+
+                <StillWorthIt app="agentic" language={language} className="container mx-auto px-4 pb-16 lg:pb-20" />
 
                 <section
                     id="course"

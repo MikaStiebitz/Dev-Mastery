@@ -1,5 +1,6 @@
 "use client";
 
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { ArrowRight, Check, Database, FlaskConical, Play, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -133,6 +134,8 @@ export function Home() {
                     aria-hidden="true">
                     <Ticker className="font-display text-gm-void text-lg sm:text-2xl" />
                 </div>
+
+                <StillWorthIt app="sql" language={language} className="container mx-auto px-4 pt-16 sm:pt-20" />
 
                 {/* ── Player HUD ───────────────────────────────────────────── */}
                 {/* One result row on a wide screen (labels as the header row); on a phone a list of

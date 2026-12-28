@@ -2,6 +2,7 @@
 
 import { PlacementCard } from "@mastery/app/PlacementCard";
 import { QuizDialogButton } from "@mastery/app/PlacementQuiz";
+import { StillWorthIt } from "@mastery/app/StillWorthIt";
 import { continueLevel, isCourseComplete, summarize } from "@mastery/app/progress";
 import { useAppProgress } from "@mastery/app/store";
 import { outOf } from "@mastery/i18n/numbers";
@@ -118,6 +119,8 @@ export function Home() {
                         <ExchangePanel note={t("home.demoNote")} />
                     </div>
                 </section>
+
+                <StillWorthIt app="api" language={language} className="container mx-auto px-4 pb-16 lg:pb-20" />
 
                 <section
                     id="course"
