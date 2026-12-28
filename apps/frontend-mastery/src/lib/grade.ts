@@ -746,8 +746,22 @@ function everyMatch(
     return PASS;
 }
 
+/**
+ * Starts the element's CSS animations again. One that runs once is gone from `getAnimations()` when it has
+ * played, which in the preview happens long before "Check".
+ */
+function replay(frame: Frame, el: HTMLElement) {
+    const inline = el.getAttribute("style");
+    el.style.setProperty("animation-name", "none", "important");
+    // Reading the style applies it, so putting the name back counts as a new animation.
+    void frame.win.getComputedStyle(el).animationName;
+    if (inline === null) el.removeAttribute("style");
+    else el.setAttribute("style", inline);
+}
+
 /** The element's styles with its CSS animation stopped at `progress` of its first round. */
 function animatedAt(frame: Frame, el: Element, check: Extract<Check, { kind: "animated" }>): CheckResult {
+    replay(frame, el as HTMLElement);
     const animations = el.getAnimations().filter(animation => "animationName" in animation);
     // `animation-name` without its `@keyframes` makes no animation at all.
     if (animations.length === 0) return fail({ code: "still", sel: check.sel });
