@@ -58,12 +58,23 @@ export function StillWorthIt({ app, language, href, className = "container mx-au
 
     return (
         <section ref={section} aria-labelledby={headingId} className={className}>
-            <div className="gm-panel grid overflow-hidden text-start lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:grid-rows-[1fr_auto]">
-                <h2
-                    id={headingId}
-                    className="font-display text-gm-ink self-end px-5 pt-6 pb-4 text-[clamp(1.4rem,4vw,2.4rem)] leading-[1.12] text-balance [overflow-wrap:anywhere] sm:px-8 sm:[overflow-wrap:normal] lg:col-start-1 lg:row-start-1">
-                    {localize(question, language)}
-                </h2>
+            <div className="gm-panel grid overflow-hidden text-start lg:grid-cols-2 lg:grid-rows-[1fr_auto]">
+                <div className="self-end px-5 pt-6 pb-4 sm:px-8 lg:col-start-1 lg:row-start-1">
+                    <h2
+                        id={headingId}
+                        className="font-display text-gm-ink text-[clamp(1.4rem,4vw,2rem)] leading-[1.12] text-balance [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+                        {localize(question, language)}
+                    </h2>
+                    <p className="text-gm-ink mt-4 text-lg leading-snug font-semibold text-pretty sm:text-xl">
+                        <strong
+                            className={`bg-gm-lime text-gm-void font-display me-2 inline-block -rotate-6 rounded-[0.35em] px-[0.4em] text-[1.5em] leading-tight font-normal ${
+                                seen ? "motion-safe:animate-[swi-stamp_0.45s_var(--ease-out-expo)_0.2s_both]" : ""
+                            }`}>
+                            {localize(WORDS.yes, language)}
+                        </strong>
+                        {localize(scene.because, language)}
+                    </p>
+                </div>
                 <Scene
                     key={`${id}-${run}`}
                     id={id}
@@ -234,58 +245,55 @@ function Scene({
                             {text(fixed ? scene.fixed : wrong && phase === "broken" ? WORDS.wrong : scene.broken)}
                         </span>
                     ) : null}
-                    {fixed ? <span className="sr-only">{text(WORDS.yes)}</span> : null}
                 </div>
             </div>
 
-            <div className="min-h-44 self-start px-5 pt-4 pb-6 sm:px-8 lg:col-start-1 lg:row-start-2">
-                {fixed ? (
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
-                        <strong
-                            aria-hidden="true"
-                            className="bg-gm-lime text-gm-void font-display inline-block -rotate-6 rounded-2xl px-4 py-1 text-[clamp(2rem,7vw,3.5rem)] leading-tight font-normal motion-safe:animate-[swi-stamp_0.45s_var(--ease-out-expo)_both]">
-                            {text(WORDS.yes)}
-                        </strong>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <a ref={play} href={href} className="btn-arcade btn-arcade-sm btn-arcade-lime">
-                                <Play aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
-                                {text(WORDS.play)}
-                            </a>
-                            <button
-                                type="button"
-                                onClick={onNext ?? onAgain}
-                                className="btn-arcade btn-arcade-sm btn-arcade-night">
-                                <RotateCcw aria-hidden="true" className="h-4 w-4" />
-                                {text(onNext ? WORDS.next : WORDS.again)}
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        <p className="text-gm-ink-soft mb-3 text-sm font-semibold">{text(WORDS.move)}</p>
-                        <div className="flex flex-wrap gap-3">
-                            {scene.choices.map(choice => {
-                                const dead = wrong && !choice.right;
-                                return (
-                                    <button
-                                        key={choice.label.en}
-                                        type="button"
-                                        disabled={dead || phase === "fixing"}
-                                        onClick={() => choose(choice.right === true)}
-                                        className={`btn-arcade btn-arcade-sm btn-arcade-night max-w-full ${
-                                            dead ? "line-through motion-safe:animate-[swi-nope_0.4s_ease-in-out]" : ""
-                                        }`}>
-                                        <span
-                                            dir="auto"
-                                            className="[font-family:var(--font-code)] [overflow-wrap:anywhere]">
-                                            {text(choice.label)}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </>
-                )}
+            <div className="flex flex-col gap-3 self-start px-5 pt-2 pb-5 sm:px-8 lg:col-start-1 lg:row-start-2">
+                <div className="min-h-[5.5rem]">
+                    {fixed ? (
+                        <button
+                            type="button"
+                            onClick={onNext ?? onAgain}
+                            className="btn-arcade btn-arcade-sm btn-arcade-night mt-8">
+                            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                            {text(onNext ? WORDS.next : WORDS.again)}
+                        </button>
+                    ) : (
+                        <>
+                            <p className="text-gm-ink-soft mb-3 text-sm font-semibold">{text(WORDS.move)}</p>
+                            <div className="flex flex-wrap gap-3">
+                                {scene.choices.map(choice => {
+                                    const dead = wrong && !choice.right;
+                                    return (
+                                        <button
+                                            key={choice.label.en}
+                                            type="button"
+                                            disabled={dead || phase === "fixing"}
+                                            onClick={() => choose(choice.right === true)}
+                                            className={`btn-arcade btn-arcade-sm btn-arcade-night max-w-full ${
+                                                dead
+                                                    ? "line-through motion-safe:animate-[swi-nope_0.4s_ease-in-out]"
+                                                    : ""
+                                            }`}>
+                                            <span
+                                                dir="auto"
+                                                className="[font-family:var(--font-code)] [overflow-wrap:anywhere]">
+                                                {text(choice.label)}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </>
+                    )}
+                </div>
+                <div className="border-gm-line flex flex-wrap items-center justify-between gap-3 border-t-2 pt-4">
+                    <p className="text-gm-ink-soft min-w-48 flex-1 text-sm text-pretty">{text(scene.course)}</p>
+                    <a ref={play} href={href} className="btn-arcade btn-arcade-sm btn-arcade-lime">
+                        <Play aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+                        {text(WORDS.play)}
+                    </a>
+                </div>
             </div>
         </>
     );

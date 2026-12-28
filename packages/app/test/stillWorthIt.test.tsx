@@ -21,6 +21,7 @@ describe("StillWorthIt", () => {
             expect(STILL_WORTH_IT_PICTURES[id], id).toBeDefined();
             expect(scene!.question(2027).en, id).toContain("2027");
             expect(scene!.question(2027).de, id).toContain("2027");
+            expect(scene!.because.en, id).toMatch(/^Because /);
             expect(
                 scene!.choices.filter(choice => choice.right),
                 id,
@@ -29,12 +30,20 @@ describe("StillWorthIt", () => {
         expect(hubQuestion(2027).en).toContain("2027");
     });
 
-    it("says yes once the visitor has picked the right move", () => {
+    it("says yes and why before anything is clicked", () => {
+        vi.useFakeTimers({ now: new Date(2026, 11, 29) });
+        render(<StillWorthIt app="sql" language="de" href="#course" />);
+        expect(screen.getByText("Ja.").parentElement).toHaveTextContent(
+            "Ja.Weil eine falsche Abfrage ohne Fehlermeldung läuft: 750 statt 450.",
+        );
+        expect(screen.getByRole("link", { name: "Jetzt spielen" })).toHaveAttribute("href", "#course");
+    });
+
+    it("repairs the damage once the visitor has picked the right move", () => {
         vi.useFakeTimers({ now: new Date(2026, 11, 29) });
         render(<StillWorthIt app="git" language="en" href="#path" />);
         wait();
         expect(screen.getByRole("status").textContent).toBe("3 commits gone");
-        expect(screen.queryByRole("link")).toBeNull();
 
         fireEvent.click(button("git push --force"));
         expect(screen.getByRole("status").textContent).toBe("Not that one");
@@ -42,8 +51,8 @@ describe("StillWorthIt", () => {
 
         fireEvent.click(button("git reflog"));
         wait();
-        expect(screen.getByRole("status").textContent).toBe("All backYes.");
-        expect(screen.getByRole("link", { name: "Play now" })).toHaveAttribute("href", "#path");
+        expect(screen.getByRole("status").textContent).toBe("All back");
+        expect(screen.getByRole("link", { name: "Play now" })).toHaveFocus();
 
         fireEvent.click(button("Again"));
         wait();
@@ -62,7 +71,7 @@ describe("StillWorthIt", () => {
         wait();
         fireEvent.click(button("Ablehnen"));
         wait();
-        expect(screen.getByRole("status").textContent).toBe("Der Test ist zurückJa.");
+        expect(screen.getByRole("status").textContent).toBe("Der Test ist zurück");
     });
 
     it("lets the hub visitor play through the apps", () => {
