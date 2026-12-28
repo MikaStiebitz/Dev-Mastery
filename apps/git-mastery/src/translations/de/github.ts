@@ -245,13 +245,96 @@ const github: Record<string, string> = {
     "gh.release.hint2": "Das ist der ganze Workflow.",
     "gh.release.hint3": "Pushe zuerst den Workflow: Der Tag muss ihn enthalten.",
     "gh.release.hint4": "Dann taggen und den Tag pushen.",
-    "gh.release.done": "Du hast v1.0.0 mit einem `git push` ausgeliefert. Das war die letzte Lektion des Kurses.",
+    "gh.release.done": "Du hast v1.0.0 mit einem `git push` ausgeliefert.",
     "gh.release.fail.by-hand": "Du hast das Release von Hand veröffentlicht. Der Workflow soll das tun.",
     "gh.ui.part.start": "Zum Einstieg",
     "gh.ui.wantsToMergeYou": "Du möchtest {head} in {base} mergen",
     "gh.ui.approvedYou": "Du hast diese Änderungen genehmigt",
     "gh.ui.requestedChangesYou": "Du hast Änderungen angefordert",
     "gh.ui.commentedYou": "Du hast kommentiert",
+    "gh.ui.yourFork": "Dein Fork",
+    "gh.ui.assets": "Dateien",
+    "gh.merge-conflict.title": "Einen Merge-Konflikt lösen",
+    "gh.merge-conflict.story":
+        "Dein Pull Request #1 senkt die Grenze für kostenlosen Versand auf 30. Bevor er gemergt wurde, hat Tom in der Zeile direkt daneben die Versandkosten geändert, und das ist in `main` gelandet. Jetzt meldet GitHub, dass dein Branch Konflikte hat.",
+    "gh.merge-conflict.learn":
+        "GitHub kann nicht zwischen zwei Änderungen an derselben Stelle wählen, das machst du auf deinem Branch: `git fetch`, dann `git merge origin/main`. Git schreibt beide Fassungen zwischen `<<<<<<<` und `>>>>>>>` in die Datei. Bearbeite die Datei, bis sie stimmt, und entferne die Markierungszeilen, dann `git add`, `git commit` und `git push`. Solange ein Pull Request Konflikte hat, laufen seine Workflows nicht. Danach zeigt `gh pr checks` die Checks, und `gh pr merge` mergt.",
+    "gh.merge-conflict.goal.resolve":
+        "Merge `main` in deinen Branch und behalte deine Grenze von 30 und Toms Kosten von 5.9",
+    "gh.merge-conflict.goal.checks": "Pushe das Ergebnis und bekomme grüne Checks",
+    "gh.merge-conflict.goal.merge": "Merge den Pull Request",
+    "gh.merge-conflict.hint1": "Hol das neueste `main` in deinen Branch.",
+    "gh.merge-conflict.hint2": "Das soll in `src/shipping.js` stehen: beide Änderungen und keine Markierungszeilen.",
+    "gh.merge-conflict.hint3": "Sag Git, dass die Datei gelöst ist, schließe den Merge ab und pushe.",
+    "gh.merge-conflict.hint4": "Die Checks sind erneut gelaufen. Merge.",
+    "gh.merge-conflict.done":
+        "Beide Änderungen sind in `main`. Ein Konflikt ist kein Fehler: Git fragt dich, welche Zeilen richtig sind.",
+    "gh.merge-conflict.fail.direct-push": "Du hast direkt auf `main` gepusht, statt den Pull Request zu mergen.",
+    "gh.merge-conflict.fail.lost-change":
+        "In `main` fehlt eine der beiden Änderungen. Die Grenze muss 30 sein und die Kosten 5.9.",
+    "gh.fork.title": "Mit einem Fork beitragen",
+    "gh.fork.story":
+        "Diesmal gehörst du nicht zum Team. Der Lumo-Shop ist öffentlich, und du hast in `src/greeting.js` einen Tippfehler gefunden: `Welcom`. Du darfst das Repository lesen, aber nicht darauf pushen.",
+    "gh.fork.learn":
+        "Ein Fork ist deine eigene Kopie eines Repositorys auf GitHub. `gh repo fork --remote` legt ihn an, macht ihn zu deinem `origin` und benennt das Original in `upstream` um. Pushe einen Branch in deinen Fork, dann öffnet `gh pr create` von dort einen Pull Request ins Original, wo ein Maintainer entscheidet. Workflows für einen Pull Request aus einem Fork bekommen keine Secrets. Nach dem Merge hängt dein Fork hinterher: `gh repo sync you/shop` bringt sein `main` auf den neuesten Stand.",
+    "gh.fork.goal.fork": "Forke das Repository",
+    "gh.fork.goal.open": "Öffne aus deinem Fork einen Pull Request, der den Tippfehler behebt",
+    "gh.fork.goal.sync": "Bringe nach dem Merge das `main` deines Forks auf den neuesten Stand",
+    "gh.fork.hint1": "Lege deine eigene Kopie an und richte deinen Klon darauf aus.",
+    "gh.fork.hint2": "Behebe den Tippfehler auf einem Branch und pushe ihn in deinen Fork.",
+    "gh.fork.hint3": "Öffne den Pull Request. `gh` schickt ihn an das Original.",
+    "gh.fork.hint4": "Lena hat ihn gemergt. Dein Fork weiß davon noch nichts.",
+    "gh.fork.done": "Fork, Branch, Pull Request, Sync: So trägst du zu Open-Source-Projekten bei.",
+    "gh.fork.msg.merged": "Gut gesehen, danke! Ist gemergt.",
+    "gh.fork.msg.notYet": "Danke! Aber da steht noch nicht `Welcome`. Schaust du noch mal in `src/greeting.js`?",
+    "gh.cache.title": "Abhängigkeiten cachen",
+    "gh.cache.story":
+        "Jeder Lauf lädt alle 214 Pakete neu herunter. Heb den Download auf, damit der nächste Lauf ihn nutzen kann.",
+    "gh.cache.learn":
+        "Jeder Job startet auf einer leeren Maschine. Ein Cache bewahrt Dateien unter einem Schlüssel zwischen den Läufen auf. `actions/setup-node` macht das für npm mit `cache: npm`: Gespeichert wird der Download-Ordner von npm, nicht `node_modules`, das `npm ci` ohnehin löscht. Der Schlüssel enthält einen Hash von `package-lock.json`, eine neue Abhängigkeit ergibt also einen neuen Cache. Der erste Lauf findet nichts und speichert einen Cache, wenn der Job erfolgreich ist, der nächste stellt ihn wieder her. `gh run rerun` mit einer ID aus `gh run list` startet den Lauf erneut, und `gh run view` mit dieser ID und `--log` zeigt, was passiert ist.",
+    "gh.cache.goal.cache": "Richte einen Cache für npm ein und bekomme einen grünen Lauf auf `main`",
+    "gh.cache.goal.hit": "Starte ihn erneut und lass diesen Lauf den Cache wiederherstellen",
+    "gh.cache.goal.log": "Finde den wiederhergestellten Cache im Log mit `gh run view` und `--log`",
+    "gh.cache.hint1": "`actions/setup-node` kann das Cachen übernehmen. Ergänze dort eine Zeile.",
+    "gh.cache.hint2": "Pushe. Dieser Lauf findet keinen Cache und speichert am Ende einen.",
+    "gh.cache.hint3": "Lass denselben Commit noch einmal laufen. Die ID steht in der Liste.",
+    "gh.cache.hint4": "Lies das Log dieses Laufs.",
+    "gh.cache.done":
+        "Der zweite Lauf hat die Pakete aus dem Cache genommen. In einem echten Projekt spart das bei jedem Lauf Zeit.",
+    "gh.manual-run.title": "Von Hand deployen",
+    "gh.manual-run.story":
+        "Nicht jeder Push soll live gehen. Du willst deployen, wenn du es sagst, und wählen, wohin: `staging` zum Anschauen, `production` für die Kunden. Gebaut wird der Shop mit `npm run build`, ausgeliefert mit `./scripts/deploy.sh staging` oder `./scripts/deploy.sh production`.",
+    "gh.manual-run.learn":
+        "Mit `on: workflow_dispatch` startest du einen Workflow selbst, mit `gh workflow run` oder über einen Button auf GitHub. Seine `inputs` werden beim Start ausgefüllt, und Schritte lesen sie mit `${{ inputs.environment }}`. Reiche sie über `env` weiter, statt sie in einen Befehl einzusetzen. Die Datei muss auf dem Standard-Branch liegen, bevor man sie starten kann. Zum Starten: `gh workflow run deploy.yml -f environment=staging`.",
+    "gh.manual-run.goal.file":
+        "Bring einen Workflow nach `main`, den du von Hand startest, mit einem Input `environment`, und der bei einem Push nicht deployt",
+    "gh.manual-run.goal.staging": "Starte ihn für `staging` und liefere aus",
+    "gh.manual-run.goal.production": "Starte ihn auch für `production`",
+    "gh.manual-run.hint1": "Lege eine neue Datei für das Deployment an.",
+    "gh.manual-run.hint2": "Das ist der ganze Workflow.",
+    "gh.manual-run.hint3": "Er muss auf `main` liegen, bevor GitHub ihn ausführen kann.",
+    "gh.manual-run.hint4": "Starte ihn für Staging und sieh dir den Lauf an.",
+    "gh.manual-run.hint5": "Staging sieht gut aus. Jetzt Production.",
+    "gh.manual-run.done": "Ein Workflow, zwei Ziele, und nichts geht live, ohne dass es jemand will.",
+    "gh.manual-run.fail.wrong-target":
+        "Der Lauf hat woandershin ausgeliefert, als der Input sagte. Das Skript muss den Wert von `inputs.environment` bekommen.",
+    "gh.release-files.title": "Dateien an ein Release hängen",
+    "gh.release-files.story":
+        "Der Release-Workflow läuft, aber die Kunden wollen den gebauten Shop herunterladen. Version 1.1 soll die Dateien aus `dist/` mitbringen.",
+    "gh.release-files.learn":
+        'Ein Release kann Dateien mitbringen, sogenannte Assets. Baue sie zuerst, im selben Job, und lass dann `softprops/action-gh-release` das Release erstellen und alles hochladen, was auf `files` passt. `generate_release_notes: true` schreibt die Notizen. Die Action braucht `contents: write` und nutzt `github.token` von selbst. Sie stammt nicht von GitHub: Bei fremden Actions ist ein voller Commit-SHA sicherer als `@v3`. Ohne Action heißt es `gh release create "$GITHUB_REF_NAME" dist/* --generate-notes`. Tagge mit `git tag v1.1.0` und pushe den Tag.',
+    "gh.release-files.goal.workflow":
+        "Lass den Release-Workflow den Shop bauen und die Dateien in `dist/` anhängen, mit erzeugten Notizen",
+    "gh.release-files.goal.tag": "Erstelle den Tag `v1.1.0` und pushe ihn",
+    "gh.release-files.goal.release": "Lass den Workflow das Release mit beiden Dateien veröffentlichen",
+    "gh.release-files.hint1": "Der Workflow von Version 1.0 ist schon da.",
+    "gh.release-files.hint2": "Erst bauen, dann die Dateien an die Action geben.",
+    "gh.release-files.hint3": "Pushe die Änderung vor dem Tag: Der Tag muss sie enthalten.",
+    "gh.release-files.hint4": "Taggen, pushen und das Release ansehen. Ging ein Tag zu früh raus, nimm `v1.1.1`.",
+    "gh.release-files.done":
+        "Kunden können v1.1.0 direkt von der Release-Seite herunterladen. Das war die letzte Lektion des Kurses.",
+    "gh.release-files.fail.by-hand":
+        "Du hast das Release von Hand veröffentlicht. Der Workflow soll die Dateien bauen und anhängen.",
 };
 
 export default github;

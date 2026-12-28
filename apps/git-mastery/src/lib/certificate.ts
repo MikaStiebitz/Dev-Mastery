@@ -59,6 +59,8 @@ export interface Certificate {
 export interface CertificateExamStatus {
     passed?: Partial<Record<DifficultyLevel, { solved: number; total: number }>>;
     grandfathered?: Partial<Record<DifficultyLevel, boolean>>;
+    /** Courses that count as finished although newer levels are open (see `isCourseFinished`). */
+    finished?: Partial<Record<DifficultyLevel, boolean>>;
     /**
      * Courses whose certificate was earned before and stays earned even if the course has grown since
      * or a new rule arrived (see `getKeptCertificates` in lib/exam/status).
@@ -69,8 +71,8 @@ export interface CertificateExamStatus {
 /**
  * Every course with whether its certificate is earned. Order matches the learning path.
  *
- * A certificate needs both halves: every level of the course cleared, and its final exam passed (or
- * a certificate issued before the exam existed). Levels alone used to be enough; the exam is what
+ * A certificate needs both halves: the course finished, and its final exam passed (or a certificate
+ * issued before the exam existed). Levels alone used to be enough; the exam is what
  * makes the certificate say something about the person holding it.
  */
 export function getCertificates(
@@ -84,7 +86,8 @@ export function getCertificates(
         const exam = examStatus.passed?.[id] ?? null;
         const cleared = exam !== null || examStatus.grandfathered?.[id] === true;
         const kept = examStatus.kept?.[id] === true;
-        const earned = (levelsComplete && cleared) || kept;
+        const finished = levelsComplete || examStatus.finished?.[id] === true;
+        const earned = (finished && cleared) || kept;
         return {
             difficultyId: id,
             title: COURSE_TITLES[id],
@@ -93,10 +96,12 @@ export function getCertificates(
             stagesTotal: progress.stagesTotal,
             levelsDone: progress.levelsDone,
             levelsCertified:
-                levelsComplete || !kept ? progress.levelsTotal : progress.levelsDone || progress.levelsTotal,
+                levelsComplete || (!kept && !finished)
+                    ? progress.levelsTotal
+                    : progress.levelsDone || progress.levelsTotal,
             levelsComplete,
             exam,
-            examPending: levelsComplete && !earned,
+            examPending: finished && !earned,
             earned,
         };
     });

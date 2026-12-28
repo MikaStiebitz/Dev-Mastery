@@ -8,10 +8,10 @@ import { EXAM_COURSES, isExamCourse } from "./rules";
 /**
  * Where a course's final exam stands for this player.
  *
- * - `locked`: levels are still open; the exam unlocks once every level of the course is cleared.
+ * - `locked`: levels are still open; the exam unlocks once the course is finished (`isCourseFinished`).
  *   A pass from before counts again once new or reset levels are cleared too.
- * - `ready`: every level cleared, exam not passed: the certificate is waiting for it.
- * - `passed`: every level cleared and the exam passed.
+ * - `ready`: course finished, exam not passed: the certificate is waiting for it.
+ * - `passed`: course finished and the exam passed.
  * - `grandfathered`: the certificate was issued before the exam existed. It stays valid; the exam
  *   can still be taken, and passing it adds the exam to the certificate.
  */
@@ -84,17 +84,44 @@ export const LEVELS_ADDED_2026_12_03: Readonly<Record<string, readonly number[]>
     Advanced: [5],
 };
 
-/** Every level the course had before 2026-12-03 is cleared: its certificate was earned back then. */
-export function finishedLegacyCourse(course: DifficultyLevel, completedLevels: Record<string, number[]>): boolean {
+/** Levels added on 2027-01-04. A course finished before that day is finished without them. */
+export const LEVELS_ADDED_2027_01_04: Readonly<Record<string, readonly number[]>> = {
+    Files: [6],
+    Reset: [6],
+    Rebase: [6],
+};
+
+/** The `since` day of the 2027 wave. Finishing the older levels before it is enough. */
+export const LEVEL_WAVE_2027_01_04 = "2027-01-04";
+
+/** Courses finished without the levels of 2027-01-04, before that day. */
+export const FINISHED_BEFORE_2027_STORAGE_KEY = "gitmastery-certificate-finished-2027-01";
+
+/** Every level of the course is cleared, not counting the ones the given waves added. */
+function finishedWithout(
+    course: DifficultyLevel,
+    completedLevels: Record<string, number[]>,
+    waves: readonly Readonly<Record<string, readonly number[]>>[],
+): boolean {
     const stages = getAvailableStagesForDifficulty(course);
     if (stages.length === 0) return false;
     return stages.every(stage => {
-        const added = LEVELS_ADDED_2026_12_03[stage] ?? [];
+        const added = waves.flatMap(wave => wave[stage] ?? []);
         const done = new Set(completedLevels[stage] ?? []);
         return getStageLevelIds(stage)
             .filter(id => !added.includes(id))
             .every(id => done.has(id));
     });
+}
+
+/** Every level the course had before 2026-12-03 is cleared: its certificate was earned back then. */
+export function finishedLegacyCourse(course: DifficultyLevel, completedLevels: Record<string, number[]>): boolean {
+    return finishedWithout(course, completedLevels, [LEVELS_ADDED_2026_12_03, LEVELS_ADDED_2027_01_04]);
+}
+
+/** Every level the course had before 2027-01-04 is cleared. */
+export function finishedBeforeNewLevels(course: DifficultyLevel, completedLevels: Record<string, number[]>): boolean {
+    return finishedWithout(course, completedLevels, [LEVELS_ADDED_2027_01_04]);
 }
 
 function readCourseList(key: string): DifficultyLevel[] | null {
@@ -119,6 +146,45 @@ function getLegacyCourses(completedLevels: Record<string, number[]>): Difficulty
     const courses = EXAM_COURSES.filter(course => finishedLegacyCourse(course, completedLevels));
     localStorage.setItem(LEGACY_CERTIFICATES_STORAGE_KEY, JSON.stringify(courses));
     return courses;
+}
+
+/**
+ * Courses finished before the levels of 2027-01-04 arrived.
+ *
+ * Until that day every course finished without them is added. From then on the list is frozen; a
+ * device that sees it for the first time later takes it from the progress it has, as above.
+ */
+function getCoursesFinishedBefore2027(completedLevels: Record<string, number[]>): DifficultyLevel[] {
+    const stored = readCourseList(FINISHED_BEFORE_2027_STORAGE_KEY);
+    if (stored !== null && Date.now() >= Date.parse(LEVEL_WAVE_2027_01_04)) return stored;
+    const played = Object.values(completedLevels).some(levels => Array.isArray(levels) && levels.length > 0);
+    if (!played) return stored ?? [];
+    const courses = EXAM_COURSES.filter(
+        course => stored?.includes(course) || finishedBeforeNewLevels(course, completedLevels),
+    );
+    if (stored === null || courses.length !== stored.length) {
+        localStorage.setItem(FINISHED_BEFORE_2027_STORAGE_KEY, JSON.stringify(courses));
+    }
+    return courses;
+}
+
+/**
+ * The course counts as finished: every level is cleared, or every level it had before 2027-01-04 was
+ * cleared before that day. It unlocks the final exam and the course badges.
+ */
+export function isCourseFinished(course: DifficultyLevel, completedLevels: Record<string, number[]>): boolean {
+    const progress = getDifficultyProgress(course, completedLevels);
+    if (progress.levelsTotal === 0) return false;
+    if (progress.levelsDone === progress.levelsTotal) return true;
+    try {
+        // Both halves: the course was finished then, and the progress still shows it.
+        return (
+            getCoursesFinishedBefore2027(completedLevels).includes(course) &&
+            finishedBeforeNewLevels(course, completedLevels)
+        );
+    } catch {
+        return false;
+    }
 }
 
 /** Remember that these courses' certificates are earned, so later changes cannot take them back. */
@@ -149,6 +215,8 @@ export function getKeptCertificates(
         for (const course of readCourseList(KEPT_CERTIFICATES_STORAGE_KEY) ?? []) courses.add(course);
         for (const course of readIssuedCourses()) courses.add(course);
         for (const course of getLegacyCourses(completedLevels)) courses.add(course);
+        // No certificate by itself; reading it here takes the snapshot along with the others.
+        getCoursesFinishedBefore2027(completedLevels);
     } catch {
         // Unreadable storage: keep what could be read.
     }
@@ -167,13 +235,15 @@ export function getCertificateExamStatus(progressManager: ProgressManager): Cert
     }
     const grandfathered = getGrandfatheredCourses();
     const { completedLevels } = progressManager.getProgress();
-    const earnedNow = EXAM_COURSES.filter(course => {
-        const progress = getDifficultyProgress(course, completedLevels);
-        const levelsComplete = progress.levelsTotal > 0 && progress.levelsDone === progress.levelsTotal;
-        return levelsComplete && (passed[course] !== undefined || grandfathered[course] === true);
-    });
+    const finished: CertificateExamStatus["finished"] = {};
+    for (const course of EXAM_COURSES) {
+        if (isCourseFinished(course, completedLevels)) finished[course] = true;
+    }
+    const earnedNow = EXAM_COURSES.filter(
+        course => finished[course] === true && (passed[course] !== undefined || grandfathered[course] === true),
+    );
     rememberEarnedCertificates(earnedNow);
-    return { passed, grandfathered, kept: getKeptCertificates(completedLevels) };
+    return { passed, grandfathered, finished, kept: getKeptCertificates(completedLevels) };
 }
 
 export function getCourseExamState(
@@ -182,8 +252,7 @@ export function getCourseExamState(
     record: ExamRecord | null,
     grandfathered: boolean,
 ): CourseExamState {
-    const progress = getDifficultyProgress(course, completedLevels);
-    if (progress.levelsTotal === 0 || progress.levelsDone < progress.levelsTotal) return "locked";
+    if (!isCourseFinished(course, completedLevels)) return "locked";
     if (record?.passed) return "passed";
     return grandfathered ? "grandfathered" : "ready";
 }

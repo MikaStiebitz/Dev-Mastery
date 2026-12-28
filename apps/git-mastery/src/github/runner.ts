@@ -1,13 +1,32 @@
 import type { Tree } from "~/models/GitRepository";
 import type { Conclusion, JobRun, Project, RunEvent, StepRun } from "./types";
-import type { Job, Step, Workflow } from "./workflow";
+import { matchesAny, matchesPattern, type Job, type Step, type Workflow } from "./workflow";
 import { splitChainedCommands, splitCommandRespectingQuotes } from "~/commands/base/CommandParser";
+import { sha1 } from "~/models/git/sha1";
 
 /**
  * The simulated runner. It knows the actions and commands the course teaches and behaves like
  * GitHub for the mistakes people really make: no checkout, a missing secret, too few permissions,
- * an artifact that was never uploaded.
+ * an artifact that was never uploaded, a cache saved from a folder that does not exist.
  */
+
+export interface ReleaseRequest {
+    tag: string;
+    title?: string;
+    /** Notes written in the workflow. */
+    notes?: string;
+    generateNotes: boolean;
+    assets: string[];
+    /** Add to a release that already exists instead of refusing. */
+    update: boolean;
+}
+
+/** The repository's Actions cache as one run sees it. */
+export interface CacheStore {
+    /** The entry for the first of `keys` there is: the first one exactly, the others as prefixes. */
+    restore: (keys: string[], paths: string[]) => { key: string; exact: boolean } | null;
+    save: (key: string, paths: string[]) => void;
+}
 
 export interface RunContext {
     files: Tree;
@@ -15,12 +34,15 @@ export interface RunContext {
     refName: string;
     isTag: boolean;
     sha: string;
-    /** The pull request a `pull_request` run belongs to. */
-    pull?: { number: number; base: string };
+    /** The pull request a `pull_request` run belongs to; `fork` when it comes from a fork. */
+    pull?: { number: number; base: string; fork?: boolean };
+    /** What was filled in for a `workflow_dispatch` run. */
+    inputs?: Record<string, string | boolean>;
     secrets: Record<string, string>;
     project: Project;
-    /** `gh release create` from inside a job. Returns the error line, or null when it worked. */
-    createRelease: (tag: string, notes: boolean) => string | null;
+    cache?: CacheStore;
+    /** A release published from inside a job. Returns the error line, or null when it worked. */
+    createRelease: (release: ReleaseRequest) => string | null;
 }
 
 interface Machine {
@@ -28,7 +50,17 @@ interface Machine {
     node: string;
     /** Paths present in the workspace beyond the checkout (build output, downloads). */
     built: Set<string>;
+    /** Single files the job made, such as a zip. */
+    files: Set<string>;
+    /** npm's download cache (~/.npm) has the packages. */
+    npmCache: boolean;
+    /** node_modules is there. */
+    modules: boolean;
     failed: boolean;
+    /** Step outputs, by step id. */
+    outputs: Record<string, Record<string, string>>;
+    /** Work that actions do when the job has succeeded, such as saving a cache. */
+    post: (() => StepRun)[];
 }
 
 /** `GITHUB_REF`. A pull request runs on its merge ref, not on the branch it comes from. */
@@ -52,6 +84,16 @@ interface Scope {
     ctx: RunContext;
     matrix: Record<string, string>;
     env: Record<string, string>;
+    /** Missing for a job's own `if`, which is decided before there is a machine. */
+    machine?: Machine;
+}
+
+/** `hashFiles()`: one hash over the files that match, or "" when none does. */
+export function hashFiles(files: Tree, patterns: readonly string[]): string {
+    const paths = Object.keys(files)
+        .filter(path => matchesAny(patterns, path))
+        .sort();
+    return paths.length > 0 ? sha1(paths.map(path => files[path]).join("\0")) : "";
 }
 
 /** The value of one `${{ … }}` expression (the handful of contexts the course uses). */
@@ -65,6 +107,16 @@ function lookup(expression: string, scope: Scope): string {
     }
     if (name.startsWith("matrix.")) return scope.matrix[name.slice(7)] ?? "";
     if (name.startsWith("env.")) return scope.env[name.slice(4)] ?? "";
+    const input = /^(?:github\.event\.)?inputs\.([\w-]+)$/.exec(name);
+    if (input) return String(ctx.inputs?.[input[1]!] ?? "");
+    const output = /^steps\.([\w-]+)\.outputs\.([\w-]+)$/.exec(name);
+    if (output) return scope.machine?.outputs[output[1]!]?.[output[2]!] ?? "";
+    const hashed = /^hashFiles\((.*)\)$/.exec(name);
+    if (hashed) {
+        if (!scope.machine?.checkedOut) return "";
+        const patterns = hashed[1]!.split(",").map(p => p.trim().replace(/^'(.*)'$/, "$1"));
+        return hashFiles(ctx.files, patterns);
+    }
     if (name === "github.ref") return refOf(ctx);
     if (name === "github.ref_name") return refNameOf(ctx);
     if (name === "github.ref_type") return ctx.isTag ? "tag" : "branch";
@@ -84,8 +136,8 @@ export function substitute(text: string, scope: Scope): string {
 
 /**
  * `if:` conditions: comparisons with `==`/`!=`, `startsWith()`, `endsWith()`, `contains()`, `!`,
- * `&&`, `||`, `always()`, `success()`, `failure()` and `cancelled()`. Anything else is false, so a
- * condition the runner cannot read never passes.
+ * `&&`, `||`, `always()`, `success()`, `failure()`, `cancelled()` and a value on its own. Anything
+ * else is false, so a condition the runner cannot read never passes.
  */
 export function evaluateCondition(condition: string, scope: Scope, failed: boolean): boolean {
     const source = condition.replace(/^\s*\$\{\{(.*)\}\}\s*$/s, "$1").trim();
@@ -96,10 +148,17 @@ export function evaluateCondition(condition: string, scope: Scope, failed: boole
     if (source === "failure()") return failed;
     if (source === "cancelled()") return false;
     if (source.startsWith("!")) return !evaluateCondition(source.slice(1), scope, failed);
+    if (source === "true" || source === "false") return source === "true";
     const value = (term: string): string => {
         const trimmed = term.trim();
         const quoted = /^'(.*)'$/.exec(trimmed);
-        return quoted ? quoted[1]! : lookup(trimmed, scope);
+        if (quoted) return quoted[1]!;
+        return trimmed === "true" || trimmed === "false" ? trimmed : lookup(trimmed, scope);
+    };
+    /** A real boolean, which GitHub never finds equal to the text 'true'. */
+    const isBoolean = (term: string) => {
+        const input = /^inputs\.([\w-]+)$/.exec(term.trim());
+        return /^(true|false)$/.test(term.trim()) || typeof scope.ctx.inputs?.[input?.[1] ?? ""] === "boolean";
     };
     const call = /^(startsWith|endsWith|contains)\(([^,]+),(.+)\)$/.exec(source);
     if (call) {
@@ -109,15 +168,20 @@ export function evaluateCondition(condition: string, scope: Scope, failed: boole
     }
     const comparison = /^(.+?)(==|!=)(.+)$/.exec(source);
     if (comparison) {
-        const equal = value(comparison[1]!) === value(comparison[3]!);
+        const [left, right] = [comparison[1]!, comparison[3]!];
+        const mixed = isBoolean(left) !== isBoolean(right);
+        const equal = !mixed && value(left) === value(right);
         return comparison[2] === "==" ? equal : !equal;
     }
+    // A value on its own: any text but the empty one counts, a boolean as it is.
+    if (/^[\w.-]+$/.test(source)) return isBoolean(source) ? value(source) === "true" : value(source) !== "";
     return false;
 }
 
 interface Result {
     ok: boolean;
     log: string[];
+    cache?: StepRun["cache"];
 }
 
 /** Without one of these, GitHub adds `success()` to an `if:`. */
@@ -168,11 +232,187 @@ function packageScripts(files: Tree): Record<string, string> | null {
     }
 }
 
-function runAction(step: Step, scope: Scope, machine: Machine, artifacts: Set<string>): Result {
+/** What `npm run build` leaves in a folder. */
+const BUILD_OUTPUT = ["app.js", "index.html"];
+
+/** Every file in the job's workspace, as a glob would see it. */
+function workspace(scope: Scope, machine: Machine): string[] {
+    const built = [...machine.built].flatMap(path =>
+        BUILD_OUTPUT.map(file => (path === "." ? file : `${path}/${file}`)),
+    );
+    return [...new Set([...(machine.checkedOut ? Object.keys(scope.ctx.files) : []), ...built, ...machine.files])];
+}
+
+/** The names of the files a path or glob stands for. */
+function assetNames(pattern: string, files: readonly string[]): string[] {
+    const clean = pattern.replace(/^\.\//, "").replace(/#.*$/, "");
+    return files.filter(file => matchesPattern(clean, file)).map(file => file.split("/").at(-1)!);
+}
+
+/** May this job write to the repository (create releases, push tags)? */
+function mayWrite(scope: Scope, job: Job, workflow: Workflow): boolean {
+    const granted = job.permissions ?? workflow.permissions ?? {};
+    return !scope.ctx.pull?.fork && (granted.contents ?? granted["*"]) === "write";
+}
+
+const lines = (text: string) =>
+    text
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+const isNpmCache = (path: string) => /^(~|\/home\/runner)\/\.npm$/.test(folder(path));
+
+/** Put what a cache holds back on the machine. */
+function unpack(paths: readonly string[], machine: Machine): void {
+    for (const path of paths) {
+        if (isNpmCache(path)) machine.npmCache = true;
+        else if (folder(path) === "node_modules") machine.modules = true;
+        else machine.built.add(folder(path));
+    }
+}
+
+/** Is there anything at these paths to put into a cache? */
+const present = (paths: readonly string[], machine: Machine) =>
+    paths.some(path => {
+        if (isNpmCache(path)) return machine.npmCache;
+        return folder(path) === "node_modules" ? machine.modules : machine.built.has(folder(path));
+    });
+
+const NOTHING_TO_SAVE =
+    "Warning: Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved.";
+
+function saveStep(uses: string, key: string, paths: string[], scope: Scope, machine: Machine): () => StepRun {
+    return () => {
+        const log = present(paths, machine) ? [`Cache saved with key: ${key}`] : [NOTHING_TO_SAVE];
+        if (present(paths, machine)) scope.ctx.cache?.save(key, paths);
+        return { name: `Post Run ${uses}`, uses, conclusion: "success", log };
+    };
+}
+
+/** `actions/setup-node` with `cache: npm`: npm's download cache, keyed on the lock file. */
+function setupNodeCache(step: Step, manager: string, scope: Scope, machine: Machine): Result {
+    if (!["npm", "yarn", "pnpm"].includes(manager)) return error(`Error: Caching for '${manager}' is not supported`);
+    const wanted = step.with["cache-dependency-path"];
+    const patterns = wanted
+        ? lines(substitute(wanted, scope))
+        : manager === "npm"
+          ? ["package-lock.json", "npm-shrinkwrap.json"]
+          : [manager === "yarn" ? "yarn.lock" : "pnpm-lock.yaml"];
+    const hash = machine.checkedOut ? hashFiles(scope.ctx.files, patterns) : "";
+    if (!hash) {
+        const names = manager === "npm" ? "package-lock.json,npm-shrinkwrap.json,yarn.lock" : patterns.join();
+        return error(
+            `Error: Dependencies lock file is not found in /home/runner/work/shop/shop. Supported file patterns: ${names}`,
+        );
+    }
+    const key = `node-cache-Linux-x64-${manager}-${hash}`;
+    const paths = ["~/.npm"];
+    const found = scope.ctx.cache?.restore([key], paths) ?? null;
+    if (found) unpack(paths, machine);
+    if (step.id) machine.outputs[step.id] = { "cache-hit": String(found !== null) };
+    const uses = step.uses!;
+    machine.post.push(
+        found
+            ? () => ({
+                  name: `Post Run ${uses}`,
+                  uses,
+                  conclusion: "success",
+                  log: [`Cache hit occurred on the primary key ${key}, not saving cache.`],
+              })
+            : saveStep(uses, key, paths, scope, machine),
+    );
+    return {
+        ok: true,
+        log: found
+            ? ["Cache restored successfully", `Cache restored from key: ${key}`]
+            : [`${manager} cache is not found`],
+        cache: { key, paths, hit: found ? "exact" : null },
+    };
+}
+
+/** `actions/cache` and its `restore` and `save` halves. */
+function runCache(step: Step, part: string | undefined, scope: Scope, machine: Machine): Result {
+    const option = (name: string) => substitute(step.with[name] ?? "", scope).trim();
+    const paths = lines(option("path"));
+    const key = option("key");
+    if (paths.length === 0) return error("Error: Input required and not supplied: path");
+    if (!key) return error("Error: Input required and not supplied: key");
+    if (part === "save") {
+        const saved = saveStep(step.uses!, key, paths, scope, machine)();
+        return { ok: true, log: saved.log };
+    }
+    const fallbacks = lines(option("restore-keys"));
+    const found = scope.ctx.cache?.restore([key, ...fallbacks], paths) ?? null;
+    if (found) unpack(paths, machine);
+    if (step.id) machine.outputs[step.id] = { "cache-hit": found ? String(found.exact) : "" };
+    if (!part) {
+        machine.post.push(
+            found?.exact
+                ? () => ({
+                      name: `Post Run ${step.uses}`,
+                      uses: step.uses,
+                      conclusion: "success",
+                      log: [`Cache hit occurred on the primary key ${key}, not saving cache.`],
+                  })
+                : saveStep(step.uses!, key, paths, scope, machine),
+        );
+    }
+    return {
+        ok: true,
+        log: found
+            ? ["Cache restored successfully", `Cache restored from key: ${found.key}`]
+            : [`Cache not found for input keys: ${[key, ...fallbacks].join(", ")}`],
+        cache: { key, paths, hit: found ? (found.exact ? "exact" : "partial") : null },
+    };
+}
+
+/** `softprops/action-gh-release`: a release for the tag of the run, with files attached. */
+function runReleaseAction(step: Step, scope: Scope, machine: Machine, job: Job, workflow: Workflow): Result {
+    const option = (name: string) => substitute(step.with[name] ?? "", scope).trim();
+    const tag = option("tag_name").replace(/^refs\/tags\//, "") || (scope.ctx.isTag ? scope.ctx.refName : "");
+    if (!tag) return error("⚠️ GitHub Releases requires a tag");
+    if (!mayWrite(scope, job, workflow)) return error("⚠️ GitHub release failed with status: 403");
+    const files = workspace(scope, machine);
+    const assets: string[] = [];
+    const log: string[] = [];
+    for (const pattern of lines(option("files"))) {
+        const found = assetNames(pattern, files);
+        assets.push(...found);
+        if (found.length > 0) continue;
+        if (option("fail_on_unmatched_files") === "true") {
+            return error(...log, `⚠️  Pattern '${pattern}' does not match any files.`);
+        }
+        log.push(`🤔 Pattern '${pattern}' does not match any files.`);
+    }
+    const failure = scope.ctx.createRelease({
+        tag,
+        title: option("name") || undefined,
+        notes: option("body") || undefined,
+        generateNotes: option("generate_release_notes") === "true",
+        assets: [...new Set(assets)],
+        update: true,
+    });
+    if (failure) return error(...log, failure);
+    return ok(
+        ...log,
+        ...[...new Set(assets)].flatMap(name => [`⬆️ Uploading ${name}...`, `✅ Uploaded ${name}`]),
+        `🎉 Release ready at https://github.com/lumo/shop/releases/tag/${tag}`,
+    );
+}
+
+function runAction(
+    step: Step,
+    scope: Scope,
+    machine: Machine,
+    artifacts: Set<string>,
+    job: Job,
+    workflow: Workflow,
+): Result {
     const uses = step.uses!;
     const [action] = uses.split("@");
     const option = (key: string) => (step.with[key] === undefined ? undefined : substitute(step.with[key], scope));
-    const [owner, repository] = action!.split("/");
+    const [owner, repository, part] = action!.split("/");
     if (owner === "actions" && !OFFICIAL.has(repository!)) {
         return error(`Error: Unable to resolve action \`${uses}\`, repository not found`);
     }
@@ -186,7 +426,11 @@ function runAction(step: Step, scope: Scope, machine: Machine, artifacts: Set<st
             return error(`Error: Unable to find Node version '${version}' for platform linux and architecture x64.`);
         }
         machine.node = version.replace(/^v/, "") || DEFAULT_NODE;
-        return ok(`Found in cache @ /opt/hostedtoolcache/node/${machine.node}`, `node: v${machine.node}`);
+        const installed = [`Found in cache @ /opt/hostedtoolcache/node/${machine.node}`, `node: v${machine.node}`];
+        const manager = option("cache")?.trim();
+        if (!manager) return ok(...installed);
+        const cached = setupNodeCache(step, manager, scope, machine);
+        return { ...cached, log: [...installed, ...cached.log] };
     }
     if (action === "actions/upload-artifact") {
         const path = option("path");
@@ -210,7 +454,8 @@ function runAction(step: Step, scope: Scope, machine: Machine, artifacts: Set<st
         else for (const each of found) machine.built.add(path === "." ? each : `${path}/${each}`);
         return ok(`Total of ${found.length} artifact(s) downloaded`);
     }
-    if (action === "actions/cache") return ok(`Cache restored from key: ${option("key") ?? ""}`);
+    if (owner === "actions" && repository === "cache") return runCache(step, part, scope, machine);
+    if (action === "softprops/action-gh-release") return runReleaseAction(step, scope, machine, job, workflow);
     return ok(`Run ${uses}`);
 }
 
@@ -237,7 +482,10 @@ function runNpm(args: string[], scope: Scope, machine: Machine): Result {
         if (first === "ci" && scope.ctx.files["package-lock.json"] === undefined) {
             return error("npm error The `npm ci` command can only install with an existing package-lock.json");
         }
-        return ok("added 214 packages in 3s");
+        const seconds = machine.npmCache ? 6 : 41;
+        machine.npmCache = true;
+        machine.modules = true;
+        return ok(`added 214 packages in ${seconds}s`);
     }
     const script = first === "run" ? second : first === "test" || first === "t" ? "test" : undefined;
     if (!script) return error(`Unknown command: "${first ?? ""}"`);
@@ -254,7 +502,7 @@ function runNpm(args: string[], scope: Scope, machine: Machine): Result {
     return ok(...header, "done");
 }
 
-function runDeploy(scope: Scope, machine: Machine): Result {
+function runDeploy(args: string[], scope: Scope, machine: Machine): Result {
     if (!machine.checkedOut) return error("./scripts/deploy.sh: No such file or directory");
     if (scope.ctx.files["scripts/deploy.sh"] === undefined) {
         return error("./scripts/deploy.sh: No such file or directory");
@@ -264,12 +512,29 @@ function runDeploy(scope: Scope, machine: Machine): Result {
     if (expected && scope.env.DEPLOY_TOKEN !== expected) {
         return error("deploy: 401 Unauthorized (DEPLOY_TOKEN is missing or wrong)");
     }
-    return ok("Uploading dist/ …", "Deployed to https://shop.lumo.dev");
+    const targets = scope.ctx.project.deployTargets;
+    const target = args[0] ?? "";
+    if (targets && !targets.includes(target)) return error(`deploy: usage: deploy.sh <${targets.join("|")}>`);
+    const host = targets && target !== "production" ? `${target}.shop.lumo.dev` : "shop.lumo.dev";
+    return ok("Uploading dist/ …", `Deployed to https://${host}`);
 }
 
-/** The `gh release create` flags whose next word is their value, not the tag. */
-const VALUE_FLAGS = ["-R", "--repo", "-t", "--title", "-n", "--notes"];
+/** The `gh release create` flags whose next word is their value, not the tag or a file. */
+const VALUE_FLAGS = [
+    "-R",
+    "--repo",
+    "-t",
+    "--title",
+    "-n",
+    "--notes",
+    "-F",
+    "--notes-file",
+    "--target",
+    "--discussion-category",
+    "--notes-start-tag",
+];
 
+/** `gh release create` and `gh release upload` inside a job. */
 function runRelease(words: string[], scope: Scope, machine: Machine, job: Job, workflow: Workflow): Result {
     if (!scope.env.GH_TOKEN && !scope.env.GITHUB_TOKEN) {
         return error("gh: To use GitHub CLI in a GitHub Actions workflow, set the GH_TOKEN environment variable.");
@@ -279,15 +544,45 @@ function runRelease(words: string[], scope: Scope, machine: Machine, job: Job, w
     if (!machine.checkedOut && !scope.env.GH_REPO && !told) {
         return error("failed to run git: fatal: not a git repository (or any of the parent directories): .git");
     }
-    const granted = job.permissions ?? workflow.permissions ?? {};
-    if ((granted.contents ?? granted["*"]) !== "write") {
-        return error("HTTP 403: Resource not accessible by integration");
-    }
+    if (!mayWrite(scope, job, workflow)) return error("HTTP 403: Resource not accessible by integration");
     const rest = words.slice(3);
-    const tag = rest.find((word, i) => !word.startsWith("-") && !VALUE_FLAGS.includes(rest[i - 1] ?? ""));
+    const valueOf = (...flags: string[]) => {
+        const at = rest.findIndex(word => flags.includes(word));
+        return at === -1 ? undefined : rest[at + 1];
+    };
+    const [tag, ...patterns] = rest.filter(
+        (word, i) => !word.startsWith("-") && !VALUE_FLAGS.includes(rest[i - 1] ?? ""),
+    );
     if (!tag) return error("gh: a release needs a tag name");
-    const failure = scope.ctx.createRelease(tag, words.includes("--generate-notes"));
+    const files = workspace(scope, machine);
+    const assets: string[] = [];
+    for (const pattern of patterns) {
+        const found = assetNames(pattern, files);
+        if (found.length === 0) return error(`no matches found for \`${pattern}\``);
+        assets.push(...found);
+    }
+    const upload = words[2] === "upload";
+    const failure = scope.ctx.createRelease({
+        tag,
+        title: valueOf("-t", "--title"),
+        notes: valueOf("-n", "--notes"),
+        generateNotes: rest.includes("--generate-notes"),
+        assets,
+        update: upload,
+    });
     return failure ? error(failure) : ok(`https://github.com/lumo/shop/releases/tag/${tag}`);
+}
+
+/** `zip -r shop.zip dist` and `tar -czf shop.tar.gz dist`: one file made out of a folder. */
+function runArchive(words: string[], scope: Scope, machine: Machine): Result {
+    const [archive, ...sources] = words.slice(1).filter(word => !word.startsWith("-"));
+    const files = workspace(scope, machine);
+    const found = sources.flatMap(source =>
+        files.filter(file => file === folder(source) || file.startsWith(`${folder(source)}/`)),
+    );
+    if (!archive || found.length === 0) return error(`${words[0]}: nothing to do`);
+    machine.files.add(archive.replace(/^\.\//, ""));
+    return ok(...found.map(file => `  adding: ${file}`));
 }
 
 /** `$NAME` and `${NAME}` as the runner's shell expands them. */
@@ -309,6 +604,7 @@ function runShellLine(line: string, scope: Scope, machine: Machine, job: Job, wo
     if (program === "echo") return ok(words.slice(1).join(" "));
     if (program === "npm") return runNpm(words.slice(1), scope, machine);
     if (["chmod", "mkdir", "true"].includes(program)) return ok();
+    if (program === "zip" || (program === "tar" && /c/.test(words[1] ?? ""))) return runArchive(words, scope, machine);
     if (program === "node") {
         if (words[1] === "--version" || words[1] === "-v") return ok(`v${machine.node}`);
         // The project's test script, typed out.
@@ -317,9 +613,9 @@ function runShellLine(line: string, scope: Scope, machine: Machine, job: Job, wo
     }
     const script = program === "bash" || program === "sh" ? words[1] : program;
     if (script?.replace(/^\.\//, "") === "scripts/deploy.sh") {
-        return runDeploy(scope, machine);
+        return runDeploy(words.slice(program === script ? 1 : 2), scope, machine);
     }
-    if (program === "gh" && words[1] === "release" && words[2] === "create") {
+    if (program === "gh" && words[1] === "release" && (words[2] === "create" || words[2] === "upload")) {
         return runRelease(words, scope, machine, job, workflow);
     }
     if (program === "ls") return ok(machine.checkedOut ? Object.keys(scope.ctx.files).sort().join("  ") : "");
@@ -343,7 +639,7 @@ function runStep(step: Step, scope: Scope, machine: Machine, job: Job, workflow:
     if (!wanted) return { ...run, conclusion: "skipped" as Conclusion };
 
     let result: Result = ok();
-    if (step.uses) result = runAction(step, stepScope, machine, artifacts);
+    if (step.uses) result = runAction(step, stepScope, machine, artifacts, job, workflow);
     else {
         const log: string[] = [];
         let passed = true;
@@ -364,6 +660,7 @@ function runStep(step: Step, scope: Scope, machine: Machine, job: Job, workflow:
         ...run,
         conclusion: (result.ok ? "success" : "failure") as Conclusion,
         log: result.log.map(line => mask(line, scope.ctx.secrets)),
+        ...(result.cache ? { cache: result.cache } : {}),
     };
 }
 
@@ -393,12 +690,24 @@ export function runWorkflow(workflow: Workflow, ctx: RunContext): JobRun[] {
                 results.push({ id: job.id, name, needs: job.needs, conclusion: "skipped", steps: [] });
                 continue;
             }
-            const scope: Scope = { ctx, matrix, env: {} };
+            const machine: Machine = {
+                checkedOut: false,
+                node: DEFAULT_NODE,
+                built: new Set(),
+                files: new Set(),
+                npmCache: false,
+                modules: false,
+                failed: false,
+                outputs: {},
+                post: [],
+            };
+            const scope: Scope = { ctx, matrix, env: {}, machine };
             for (const [key, value] of Object.entries({ ...workflow.env, ...job.env })) {
                 scope.env[key] = substitute(value, scope);
             }
-            const machine: Machine = { checkedOut: false, node: DEFAULT_NODE, built: new Set(), failed: false };
             const steps = job.steps.map(step => runStep(step, scope, machine, job, workflow, artifacts));
+            // Like GitHub, actions clean up in reverse order, and caches are saved only on success.
+            if (!machine.failed) steps.push(...machine.post.reverse().map(post => post()));
             const own: Conclusion = machine.failed ? "failure" : "success";
             if (own === "failure") conclusion = "failure";
             results.push({ id: job.id, name, needs: job.needs, conclusion: own, steps });

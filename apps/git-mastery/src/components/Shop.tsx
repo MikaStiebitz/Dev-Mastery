@@ -208,7 +208,7 @@ export function Shop({ isOpen, onClose }: ShopProps) {
             id: "git-legend",
             name: t("shop.item.gitLegend.name"),
             description: t("shop.item.gitLegend.description"),
-            price: 300,
+            price: 315,
             icon: <Trophy className="h-6 w-6" />,
             category: "achievement",
             rarity: "legendary",

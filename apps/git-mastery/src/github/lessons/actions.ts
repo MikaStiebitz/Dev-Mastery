@@ -1,6 +1,6 @@
 import { ME } from "../platform";
 import { splitChainedCommands } from "~/commands/base/CommandParser";
-import { evaluateCondition } from "../runner";
+import { evaluateCondition, hashFiles, runWorkflow, type ReleaseRequest } from "../runner";
 import type { JobRun, WorkflowRun } from "../types";
 import { triggeredByPullRequest, triggeredByPush, type Job, type Workflow } from "../workflow";
 import type { Lesson, LessonState } from "../session";
@@ -323,6 +323,78 @@ const jobs: Lesson = {
     if: github.ref == 'refs/heads/main'`,
 };
 
+const usesNpmCache = (path: string) => /^(~|\/home\/runner)\/\.npm\/?$/.test(path);
+const INSTALL = /^npm (ci|install|i)(\s|$)/;
+
+/**
+ * The cache step of a job that keeps what the install downloads, under a key that changes with the
+ * lock file. `node_modules` counts too, although `npm ci` throws it away again.
+ */
+const dependencyCache = (s: LessonState, run: WorkflowRun, job: JobRun) => {
+    const hash = hashFiles(s.github.files(run.sha), ["package-lock.json"]);
+    return job.steps.find(
+        step =>
+            hash !== "" &&
+            step.cache?.key.includes(hash) &&
+            step.cache.paths.some(path => usesNpmCache(path) || /^(\.\/)?node_modules\/?$/.test(path)),
+    )?.cache;
+};
+
+/** Successful runs on main in which some job passed the tests and `wanted` holds for it. */
+const mainRunWith = (s: LessonState, wanted: (run: WorkflowRun, job: JobRun) => boolean) =>
+    s.github.runs.some(
+        run =>
+            run.event !== "pull_request" &&
+            run.refName === "main" &&
+            run.conclusion === "success" &&
+            run.jobs.some(job => succeeded(job, TEST) && wanted(run, job)),
+    );
+
+const cache: Lesson = {
+    id: "cache",
+    part: "actions",
+    free: false,
+    setup: b => {
+        team(b, { [CI_PATH]: CI_BASIC });
+    },
+    goals: [
+        { id: "cache", check: s => mainRunWith(s, (run, job) => dependencyCache(s, run, job) !== undefined) },
+        {
+            id: "hit",
+            check: s =>
+                mainRunWith(s, (run, job) => {
+                    const found = dependencyCache(s, run, job);
+                    // A restored node_modules only helps when the install is then left out.
+                    return found?.hit === "exact" && (found.paths.some(usesNpmCache) || !succeeded(job, INSTALL));
+                }),
+        },
+        {
+            id: "log",
+            check: s =>
+                s.history.some(
+                    c =>
+                        /^gh run (view|watch)\b.*--log\b/.test(c.command) &&
+                        c.output.some(line => line.includes("Cache restored from key")),
+                ),
+        },
+    ],
+    hints: [
+        {
+            key: "gh.cache.hint1",
+            code: "- uses: actions/setup-node@v7\n  with:\n    node-version: 24\n    cache: npm",
+        },
+        { key: "gh.cache.hint2", code: 'git commit -am "Cache the npm download"\ngit push' },
+        { key: "gh.cache.hint3", code: "gh run list\ngh run rerun 101" },
+        { key: "gh.cache.hint4", code: "gh run view 101 --log" },
+    ],
+    example: `# what \`cache: npm\` does, spelled out
+- uses: actions/cache@v6
+  with:
+    path: ~/.npm
+    key: \${{ runner.os }}-npm-\${{ hashFiles('**/package-lock.json') }}
+    restore-keys: \${{ runner.os }}-npm-`,
+};
+
 const OLD_TOKEN = "shp_live_OLD8f3k2";
 const NEW_TOKEN = "shp_live_q7m4x9";
 
@@ -388,6 +460,112 @@ const secrets: Lesson = {
   DEPLOY_TOKEN: \${{ secrets.DEPLOY_TOKEN }}   # masked as *** in logs`,
 };
 
+const DEPLOY_PATH = ".github/workflows/deploy.yml";
+const DEPLOY_TARGETS = ["staging", "production"];
+
+/** Where the successful deploy steps of a run went. */
+const deployedTo = (run: WorkflowRun) =>
+    run.jobs
+        .flatMap(job => job.steps.filter(step => step.conclusion === "success").flatMap(step => step.log))
+        .flatMap(line => {
+            const host = /^Deployed to https:\/\/(staging\.)?shop\.lumo\.dev$/.exec(line);
+            return host ? [host[1] ? "staging" : "production"] : [];
+        });
+
+const deployedByHand = (s: LessonState, target: string) =>
+    s.github.runs.some(
+        run =>
+            run.event === "workflow_dispatch" &&
+            run.refName === "main" &&
+            run.conclusion === "success" &&
+            run.inputs?.environment === target &&
+            deployedTo(run).includes(target),
+    );
+
+const DEPLOY_WORKFLOW = `name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run build
+      - run: ./scripts/deploy.sh "$TARGET"
+        env:
+          TARGET: \${{ inputs.environment }}
+`;
+
+const manualRun: Lesson = {
+    id: "manual-run",
+    part: "actions",
+    free: false,
+    setup: b => {
+        team(
+            b,
+            { [CI_PATH]: CI_BASIC, "scripts/deploy.sh": '#!/bin/sh\n./upload dist/ --to "$1"\n' },
+            { deployTargets: DEPLOY_TARGETS },
+        );
+    },
+    goals: [
+        {
+            id: "file",
+            check: s =>
+                s.github
+                    .workflowsAt(s.github.branches().main)
+                    .some(
+                        f =>
+                            f.workflow?.on.workflow_dispatch?.inputs.environment !== undefined &&
+                            !s.github.runs.some(
+                                run =>
+                                    run.path === f.path &&
+                                    run.event !== "workflow_dispatch" &&
+                                    run.jobs.some(job =>
+                                        job.steps.some(step => step.log.some(l => /deploy\.sh/.test(l))),
+                                    ),
+                            ),
+                    ),
+        },
+        { id: "staging", check: s => deployedByHand(s, "staging") },
+        { id: "production", check: s => deployedByHand(s, "production") },
+    ],
+    failures: [
+        {
+            id: "wrong-target",
+            // Asked for one place, shipped to the other.
+            when: s =>
+                s.github.runs.some(
+                    run =>
+                        run.event === "workflow_dispatch" &&
+                        DEPLOY_TARGETS.includes(String(run.inputs?.environment)) &&
+                        deployedTo(run).some(target => target !== run.inputs!.environment),
+                ),
+        },
+    ],
+    hints: [
+        { key: "gh.manual-run.hint1", code: `nano ${DEPLOY_PATH}` },
+        { key: "gh.manual-run.hint2", code: DEPLOY_WORKFLOW },
+        { key: "gh.manual-run.hint3", code: 'git add .github\ngit commit -m "Add manual deploy"\ngit push' },
+        { key: "gh.manual-run.hint4", code: "gh workflow run deploy.yml -f environment=staging\ngh run view" },
+        { key: "gh.manual-run.hint5", code: "gh workflow run deploy.yml -f environment=production" },
+    ],
+    example: `on:
+  workflow_dispatch:        # started by hand
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+# in a step:  \${{ inputs.environment }}`,
+};
+
 const RELEASE_PATH = ".github/workflows/release.yml";
 
 const RELEASE_HINT = `name: Release
@@ -445,4 +623,115 @@ permissions:
   contents: write         # may create releases`,
 };
 
-export const actionsLessons: Lesson[] = [firstWorkflow, redBuild, triggers, matrix, jobs, secrets, release];
+const BUILT_FILES = ["app.js", "index.html"];
+/** v1.1.0, or a later patch of it after a first try went wrong. */
+const NEXT_VERSION = /^v1\.1\.\d+$/;
+const hasBuild = (assets: readonly string[]) => BUILT_FILES.every(file => assets.includes(file));
+
+/** Would pushing the tag `v1.1.0` publish the build with generated notes? A run nobody sees. */
+function attachesBuild(s: LessonState, workflow: Workflow): boolean {
+    const sha = s.github.branches().main!;
+    const published: ReleaseRequest[] = [];
+    const jobs = runWorkflow(workflow, {
+        files: s.github.files(sha),
+        event: "push",
+        refName: "v1.1.0",
+        isTag: true,
+        sha,
+        secrets: s.github.secrets,
+        project: s.github.project,
+        createRelease: request => {
+            published.push(request);
+            return null;
+        },
+    });
+    const assets = published.flatMap(request => request.assets);
+    return (
+        jobs.every(job => job.conclusion !== "failure") &&
+        published.some(request => request.generateNotes) &&
+        hasBuild(assets)
+    );
+}
+
+const releaseFiles: Lesson = {
+    id: "release-files",
+    part: "actions",
+    free: false,
+    setup: b => {
+        team(b, { [CI_PATH]: CI_BASIC, [RELEASE_PATH]: RELEASE_HINT });
+        b.type("git tag v1.0.0");
+        b.type("git push origin v1.0.0");
+        b.scrollback.length = 0;
+        b.github.createRelease({
+            tag: "v1.0.0",
+            title: "v1.0.0",
+            notes: { key: "gh.release.generated", vars: { tag: "v1.0.0" } },
+            byWorkflow: true,
+            assets: [],
+        });
+        b.live();
+    },
+    goals: [
+        {
+            id: "workflow",
+            check: s =>
+                s.github
+                    .workflowsAt(s.github.branches().main)
+                    .some(
+                        f =>
+                            f.workflow !== undefined &&
+                            triggeredByPush(f.workflow, { name: "v1.1.0", isTag: true }, []) &&
+                            !triggeredByPush(f.workflow, { name: "main", isTag: false }, ["src/cart.js"]) &&
+                            attachesBuild(s, f.workflow),
+                    ),
+        },
+        { id: "tag", check: s => Object.keys(s.github.tags()).some(tag => NEXT_VERSION.test(tag)) },
+        {
+            id: "release",
+            check: s =>
+                s.github.releases.some(
+                    r => NEXT_VERSION.test(r.tag) && r.byWorkflow && "key" in r.notes && hasBuild(r.assets),
+                ),
+        },
+    ],
+    failures: [{ id: "by-hand", when: s => s.github.releases.some(r => NEXT_VERSION.test(r.tag) && !r.byWorkflow) }],
+    hints: [
+        { key: "gh.release-files.hint1", code: `nano ${RELEASE_PATH}` },
+        {
+            key: "gh.release-files.hint2",
+            code: RELEASE_HINT.replace(
+                / {6}- run: gh release create[\s\S]*$/,
+                `      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
+`,
+            ),
+        },
+        { key: "gh.release-files.hint3", code: 'git commit -am "Attach the build to releases"\ngit push' },
+        { key: "gh.release-files.hint4", code: "git tag v1.1.0\ngit push origin v1.1.0\ngh release view v1.1.0" },
+    ],
+    example: `- run: npm run build
+- uses: softprops/action-gh-release@v3   # a release for the pushed tag
+  with:
+    files: dist/*                        # attached for download
+    generate_release_notes: true`,
+};
+
+export const actionsLessons: Lesson[] = [
+    firstWorkflow,
+    redBuild,
+    triggers,
+    matrix,
+    jobs,
+    cache,
+    secrets,
+    manualRun,
+    release,
+    releaseFiles,
+];

@@ -44,10 +44,19 @@ const STAR_COLLECTOR_TARGET = 75;
  */
 export const ARCADE_REGULAR_TARGET = 4;
 
+/**
+ * Levels added on 2027-01-04. A course whose older levels were all cleared before that day still
+ * counts as finished. The game has the same list (`LEVELS_ADDED_2027_01_04` in lib/exam/status).
+ */
+export const LEVELS_ADDED_2027_01_04: ReadonlySet<string> = new Set(["files/6", "reset/6", "rebase/6"]);
+const LEVEL_WAVE_2027_01_04 = Date.parse("2027-01-04");
+
 /** Everything the rules need to know about one account. */
 export interface AchievementInput {
     /** Cleared levels as "stage/level", the ledger's own subject spelling. */
     levels: ReadonlySet<string>;
+    /** When each level was cleared, in ms. A level without a time was not cleared before any wave. */
+    levelTimes?: Readonly<Record<string, number>>;
     /** Two- and three-star results by "stage/level". */
     stars: Readonly<Record<string, number>>;
     /** Minigames cleared (ledger rows), not high scores. */
@@ -99,14 +108,21 @@ export function unlockedAchievements(input: AchievementInput): AchievementId[] {
 
     const courseDone = (course: string) => {
         const stages = DIFFICULTY_STAGES[course] ?? [];
-        return stages.length > 0 && stages.every(stageDone);
+        if (stages.length === 0) return false;
+        if (stages.every(stageDone)) return true;
+        return stages
+            .flatMap(stage => (STAGE_LEVELS[stage] ?? []).map(level => `${stage}/${level}`))
+            .filter(key => !LEVELS_ADDED_2027_01_04.has(key))
+            .every(key => done.has(key) && (input.levelTimes?.[key] ?? Infinity) < LEVEL_WAVE_2027_01_04);
     };
+    // Someone who had finished every course keeps "completionist" when levels are added.
+    const allCoursesDone = Object.keys(DIFFICULTY_STAGES).every(courseDone);
 
     const unlocked: Record<AchievementId, boolean> = {
         "first-step": levelsDone >= 1,
         "getting-going": levelsDone >= 10,
         halfway: levelsDone >= Math.ceil(levelsTotal / 2),
-        completionist: levelsDone >= levelsTotal,
+        completionist: levelsDone >= levelsTotal || allCoursesDone,
         "stage-clear": stagesDone >= 1,
         "beginner-course": courseDone("beginner"),
         "advanced-course": courseDone("advanced"),

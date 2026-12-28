@@ -140,6 +140,7 @@ const levels = {
     "visual.card.stash-list": "अलग रखी हर चीज़ की सूची",
     "visual.card.log": "commit इतिहास पढ़ें",
     "visual.card.log-oneline": "इतिहास, हर commit की एक लाइन",
+    "visual.card.log-stat": "इतिहास, हर commit की बदली हुई फ़ाइलों के साथ",
     "visual.card.log-author": "एक लेखक के commits",
     "visual.card.log-grep": "जिन commits के मैसेज में कोई शब्द हो",
     "visual.card.log-pickaxe": "जिन commits ने कोई टेक्स्ट जोड़ा या हटाया",
@@ -1308,11 +1309,11 @@ git commit -m "Merge Sarah's email validation with my password improvements"\`
         "`git diff` से अपना बदलाव देखें, `src/main.js` से key हटाएं, फिर स्टेज और कमिट करें।",
 
     "mastery.level3.name": "Git महारत: अंतिम चुनौती",
-    "mastery.level3.description": "एक जटिल असल-दुनिया परिदृश्य हल करने के लिए सारी एडवांस्ड Git तकनीकें मिलाएं",
-    "mastery.level3.objective1": "कई hotfix के साथ एक जटिल रिलीज़ को व्यवस्थित करें",
-    "mastery.level3.objective2": "इमरजेंसी rollback और रिकवरी संभालें",
-    "mastery.level3.objective3": "एक साथ कई टीमों के साथ समन्वय करें",
-    "mastery.level3.objective4": "सभी तकनीकों में अपनी महारत दिखाएं",
+    "mastery.level3.description": "एक इमरजेंसी रिलीज़ भेजें: एक साफ़ ब्रांच, cherry-pick किया हुआ एक फ़िक्स और एक tag",
+    "mastery.level3.objective1": "आखिरी अच्छे कमिट पर इमरजेंसी ब्रांच शुरू करें",
+    "mastery.level3.objective2": "सिर्फ़ checkout वाला फ़िक्स cherry-pick करें",
+    "mastery.level3.objective3": "रिलीज़ पर annotated tag लगाएं",
+    "mastery.level3.objective4": "tag को push करें",
     "mastery.level3.hint1":
         '`git log --oneline` आख़िरी अच्छा कमिट दिखाता है, "Working Black Friday preparation (GOOD)", HEAD से दो नीचे',
     "mastery.level3.hint2": "ठीक वहीं एक साफ़ ब्रांच शुरू करें: `git switch -c emergency-fix HEAD~2`",
@@ -1329,66 +1330,10 @@ git commit -m "Merge Sarah's email validation with my password improvements"\`
     "mastery.level3.requirement4.description": "इमरजेंसी रिलीज़ टैग को पुश करें",
     "mastery.level3.requirement4.success": "🎉 महारत हासिल हुई! अब आप एक Git मास्टर हैं!",
     "mastery.level3.story.title": "बेहतरीन Git चुनौती: ब्लैक फ़्राइडे संकट",
-    "mastery.level3.story.narrative": `🚨 ब्लैक फ़्राइडे, रात 2:00 बजे - सबसे बड़ी परीक्षा
-
-आप MegaCorp में Senior DevOps Engineer हैं, और साल के सबसे बड़े शॉपिंग दिन पर आप Git चुनौतियों के सबसे भयानक तूफ़ान का सामना कर रहे हैं।
-
-स्थिति:
-- एक ख़राब डिप्लॉयमेंट की वजह से प्रोडक्शन आंशिक रूप से टूटा हुआ है
-- तीन अलग-अलग टीमों ने एक साथ hotfix पुश किए
-- पेमेंट सिस्टम रुक-रुक कर फ़ेल हो रहा है
-- कस्टमर सपोर्ट पर दबाव बहुत ज़्यादा है
-- CEO हर घंटे अपडेट मांग रहे हैं
-- ब्लैक फ़्राइडे का ट्रैफ़िक सामान्य से 50 गुना ज़्यादा है
-
-आपके CTO एक इमरजेंसी मीटिंग बुलाते हैं:
-
-"इसीलिए हमने आपको नियुक्त किया था। हमने जो कुछ भी बनाया है, जो कुछ भी सीखा है, वह सब इसी पल पर टिका है। हमें ऐसे किसी की ज़रूरत है जो भारी दबाव में जटिल Git ऑपरेशंस संभाल सके।"
-
-चुनौती में शामिल है:
-1. **इमरजेंसी Rollback**: समस्याग्रस्त डिप्लॉयमेंट को तुरंत वापस लें
-2. **चुनिंदा रिकवरी**: सिर्फ़ अच्छे बदलावों को cherry-pick करें
-3. **Hotfix समन्वय**: कई टीमों के गंभीर फ़िक्स मर्ज करें
-4. **रिलीज़ मैनेजमेंट**: इमरजेंसी पैच बनाएं और डिप्लॉय करें
-5. **टीम संवाद**: डेवलपमेंट, QA, और ऑपरेशंस के बीच समन्वय करें
-
-आपको अपने भंडार का हर Git तकनीक इस्तेमाल करनी होगी:
-- गड़बड़ कमिट साफ़ करने के लिए \`git rebase -i\`
-- सिर्फ़ काम करने वाले फ़ीचर चुनने के लिए \`git cherry-pick <commit-hash>\` (एक ब्रांच से दूसरी ब्रांच में विशेष कमिट कॉपी करता है)
-- टीम के काम को मिलाने के लिए \`git merge\` से एडवांस्ड मर्जिंग
-- ठीक-ठीक समस्या वाला कमिट खोजने के लिए \`git bisect\` (बग खोजने के लिए इतिहास में बाइनरी सर्च)
-- ग़लतियों से उबरने के लिए \`git reflog\`
-- रिलीज़ मैनेजमेंट के लिए \`git tag\` और ब्रांच
-- एक ही चरण में फ़ाइल का नाम बदलकर स्टेज करने के लिए \`git mv <old> <new>\`
-
-**git cherry-pick क्या है?**
-Cherry-picking से आप एक ब्रांच से दूसरी ब्रांच में विशेष कमिट कॉपी कर सकते हैं। पूरी ब्रांच मर्ज करने के बजाय, आप अलग-अलग कमिट चुन सकते हैं। एक ब्रांच से दूसरी में hotfix लागू करने के लिए बिल्कुल सही!
-
-उदाहरण: \`git cherry-pick abc123\` - कमिट abc123 को आपकी मौजूदा ब्रांच पर लागू करता है
-
-**git bisect क्या है?**
-Bisect बाइनरी सर्च का उपयोग करके यह पता लगाने में मदद करता है कि किस कमिट ने बग पैदा किया। Git आपके लिए टेस्ट करने को कमिट checkout करता रहता है, और आप उसे "good" या "bad" बताते रहते हैं जब तक कि वह समस्याग्रस्त कमिट न खोज ले।
-
-उदाहरण:
-\`git bisect start\`
-\`git bisect bad\` (मौजूदा कमिट टूटा हुआ है)
-\`git bisect good abc123\` (यह पुराना कमिट ठीक काम करता था)
-इसके बाद Git आपको तब तक कमिट टेस्ट करने में मार्गदर्शन देगा जब तक कि उसे पहला ख़राब कमिट न मिल जाए!
-
-**git mv क्या है?**
-Git इतिहास बरकरार रखते हुए फ़ाइलों को मूव या रीनेम करें। यह एक ही चरण में नाम बदलकर स्टेज करता है। Git सामग्री की तुलना से रीनेम पहचानता है, इसलिए दोनों तरीकों से इतिहास बना रहता है।
-
-उदाहरण: \`git mv old-name.js new-name.js\`
-
-यह सिर्फ़ Git कमांड की बात नहीं है - यह नेतृत्व, दबाव में फ़ैसले लेने, और जब सब कुछ जल रहा हो तब व्यवस्थित तरीके से सोचने की काबिलियत की बात है।
-
-कंपनी का ब्लैक फ़्राइडे रेवेन्यू आप पर निर्भर है। लाखों ग्राहक इंतज़ार कर रहे हैं। आपकी टीम आपकी तरफ़ मार्गदर्शन के लिए देख रही है।
-
-यह आपका पल है। उन्हें दिखाइए कि एक Git मास्टर क्या कर सकता है।
-
-अपनी महारत साबित करने के लिए तैयार हैं? घड़ी टिक-टिक कर रही है...`,
+    "mastery.level3.story.narrative":
+        '🚨 BLACK FRIDAY, रात 2:00 बजे\n\nहाल के बदलावों ने MegaCorp की दुकान तोड़ दी है, और साल के सबसे बड़े खरीदारी वाले दिन checkout फ़ेल हो रहा है।\n\nआपके CTO कॉल में जुड़ते हैं: "इसे लाइव debug नहीं कर सकते। एक इमरजेंसी रिलीज़ भेजो: आखिरी चलने वाली स्थिति, उस पर checkout टीम का फ़िक्स, और कुछ नहीं।"\n\n**योजना:**\n1. इतिहास में आखिरी अच्छा कमिट खोजें\n2. ठीक वहीं से एक नई ब्रांच बनाएं\n3. `git cherry-pick` से सिर्फ़ `hotfix/checkout` का फ़िक्स कॉपी करें\n4. रिलीज़ पर annotated tag लगाएं और tag को प्रकाशित करें\n\ncherry-pick किसी एक कमिट के बदलाव आपकी मौजूदा ब्रांच पर लागू करता है, दूसरी ब्रांच का बाकी हिस्सा merge किए बिना।\n\nएक गहरी सांस लें, फिर शुरू करें।',
     "mastery.level3.story.realWorldContext":
-        "असल दुनिया की Git महारत में भारी दबाव में जटिल ऑपरेशंस को व्यवस्थित करना, कई स्टेकहोल्डर्स को संभालना, और ऐसे अहम फ़ैसले लेना शामिल है जो बिज़नेस ऑपरेशंस को प्रभावित करते हैं।",
+        "असली इमरजेंसी रिलीज़ जानबूझकर छोटी रखी जाती हैं: जो स्थिति चलती थी उस पर लौटें, सिर्फ़ ज़रूरी फ़िक्स जोड़ें, और tag लगाएं ताकि सबको ठीक-ठीक पता हो कि क्या चल रहा है।",
     "mastery.level3.story.taskIntroduction":
         "आखिरी सही कमिट से ब्रांच बनाएँ, hotfix/checkout से checkout फ़िक्स को cherry-pick करें, एक annotated टैग बनाएँ और उसे push करें।",
 
@@ -1820,7 +1765,7 @@ Git इतिहास बरकरार रखते हुए फ़ाइल
     "intro.level5.requirement3.success": "सब तैयार है। Git जानता है कि आप कौन हैं। अब कमिट बनाने का समय है!",
     "intro.level5.story.title": "आप कौन हैं? Git जानना चाहता है",
     "intro.level5.story.narrative":
-        'आपके पहले कमिट से पहले Alex फिर से आते हैं। "एक बात और, जो आसानी से भूल जाती है: Git अभी तक नहीं जानता कि आप कौन हैं।"\n\n"हर कमिट एक ऑथर सेव करता है, यानी एक नाम और एक ईमेल। `git log` चलाइए, पहले कमिट पर मेरा नाम दिखेगा। Git ये दोनों वैल्यू अपनी कॉन्फ़िगरेशन से लेता है, और नए कंप्यूटर पर ये सेट ही नहीं होतीं। असली Git तब कमिट करने से मना कर देता है, या आपके कंप्यूटर के यूज़रनेम से कुछ अजीब अंदाज़ा लगा लेता है।"\n\n"इसलिए हम उसे एक बार बता देते हैं: `git config --global user.name` और `git config --global user.email`। `--global` का मतलब है: मेरे लिए, इस कंप्यूटर पर, हर रिपॉज़िटरी में। इसके बिना सेटिंग सिर्फ़ मौजूदा रिपॉज़िटरी पर लागू होती है, जो तब काम आता है जब किसी एक प्रोजेक्ट के लिए अलग ईमेल चाहिए।"',
+        'आपके पहले कमिट से पहले Alex फिर से आते हैं। "एक बात और, जो आसानी से भूल जाती है: Git अभी तक नहीं जानता कि आप कौन हैं।"\n\n"हर कमिट एक ऑथर सेव करता है, यानी एक नाम और एक ईमेल। इस प्रोजेक्ट के पहले कमिट पर मेरा नाम पहले से है; जब हम इतिहास तक पहुंचेंगे, आप उसे देखेंगे। Git ये दोनों वैल्यू अपनी कॉन्फ़िगरेशन से लेता है, और नए कंप्यूटर पर ये सेट ही नहीं होतीं। असली Git तब कमिट करने से मना कर देता है, या आपके कंप्यूटर के यूज़रनेम से कुछ अजीब अंदाज़ा लगा लेता है।"\n\n"इसलिए हम उसे एक बार बता देते हैं: `git config --global user.name` और `git config --global user.email`। `--global` का मतलब है: मेरे लिए, इस कंप्यूटर पर, हर रिपॉज़िटरी में। इसके बिना सेटिंग सिर्फ़ मौजूदा रिपॉज़िटरी पर लागू होती है, जो तब काम आता है जब किसी एक प्रोजेक्ट के लिए अलग ईमेल चाहिए।"',
     "intro.level5.story.realWorldContext":
         "नए कंप्यूटर पर डेवलपर्स सबसे पहले user.name और user.email सेट करते हैं। ईमेल जितना दिखता है उससे ज़्यादा अहम है: GitHub और GitLab इसी से आपके कमिट को आपकी प्रोफ़ाइल से जोड़ते हैं, इसलिए उसमें टाइपो का मतलब है ऐसे कमिट जो किसी के नहीं लगते।",
     "intro.level5.story.taskIntroduction":
@@ -1974,6 +1919,87 @@ Git इतिहास बरकरार रखते हुए फ़ाइल
         "लगभग हर अनुभवी डेवलपर के पास कुछ aliases होते हैं: `st`, checkout के लिए `co`, branch के लिए `br`, सुंदर log के लिए `lg`, और कभी-कभी `reset --soft HEAD~1` के लिए `undo`। ये ~/.gitconfig में सेव होते हैं, इसलिए हर रिपॉज़िटरी में साथ रहते हैं, और बहुत लोग इस फ़ाइल को अपनी dotfiles में रखते हैं।",
     "workflow.level5.story.taskIntroduction":
         "`git config --global alias.<name>` से `st` और `lg` aliases बनाएं और उन्हें आज़माएं।",
+
+    // Files Level 6
+    "files.level6.name": "इतिहास पढ़ना",
+    "files.level6.description": "git log से देखें कि किसने, क्या और कब बदला",
+    "files.level6.objective1": "git log से पूरा इतिहास पढ़ें",
+    "files.level6.objective2": "git log --oneline से छोटा रूप देखें",
+    "files.level6.objective3": "git log --stat से देखें कि हर कमिट ने कौन-सी फ़ाइलें बदलीं",
+    "files.level6.hint1": "`git log` सभी कमिट दिखाता है, सबसे नया पहले: hash, लेखक, तारीख़ और मैसेज",
+    "files.level6.hint2": "`git log --oneline` हर कमिट को एक लाइन में दिखाता है: छोटा hash और मैसेज",
+    "files.level6.hint3": "`git log --stat` हर कमिट की बदली हुई फ़ाइलें और कितनी लाइनें बदलीं, यह भी जोड़ता है",
+    "files.level6.hint4": "सबसे नया कमिट ऊपर होता है, इसलिए क्रम से कहानी समझने के लिए नीचे से ऊपर पढ़ें",
+    "files.level6.requirement1.description": "git log से कमिट इतिहास दिखाएं",
+    "files.level6.requirement1.success": "यह रहा: हर कमिट, उसके लेखक, तारीख़ और मैसेज के साथ।",
+    "files.level6.requirement2.description": "git log --oneline से हर कमिट को एक लाइन में दिखाएं",
+    "files.level6.requirement2.success": "इसे पढ़ना कहीं आसान है। यह आप रोज़ इस्तेमाल करेंगे।",
+    "files.level6.requirement3.description": "git log --stat से हर कमिट की बदली हुई फ़ाइलें देखें",
+    "files.level6.requirement3.success":
+        "मिल गया: कॉफ़ी की कीमत src/products.js में बदली थी, और log बताता है कि किसने बदली।",
+    "files.level6.story.title": "कीमत किसने बदली?",
+    "files.level6.story.narrative":
+        'Alex आपकी डेस्क पर झुककर कहते हैं, "एक ग्राहक कह रहा है कि पिछले हफ़्ते कॉफ़ी सस्ती थी। किसी के अंदाज़ा लगाने से पहले इतिहास से पूछो।"\n\n"हर कमिट संभालकर रखा जाता है, उसके लेखक, तारीख़ और उसके लिए लिखे मैसेज के साथ। `git log` उन्हें छापता है, सबसे नया पहले। हर एंट्री के ऊपर वाली लंबी संख्या उस कमिट का hash है, यानी उसका अनोखा नाम।"\n\n"पूरा log जल्दी लंबा हो जाता है। `git log --oneline` हर कमिट को एक लाइन में समेट देता है, और `git log --stat` यह भी बताता है कि हर कमिट ने कौन-सी फ़ाइलें बदलीं। इतिहास पढ़ने से कुछ नहीं बदलता, इसलिए जितना चाहो देखो।"',
+    "files.level6.story.realWorldContext":
+        "डेवलपर काम शुरू करने से पहले, किसी ब्रांच का रिव्यू करते समय और कुछ टूटने पर log पढ़ते हैं। अच्छे कमिट मैसेज यहीं काम आते हैं: log उतना ही उपयोगी होता है जितना उसमें लिखा गया है।",
+    "files.level6.story.taskIntroduction":
+        "`git log`, फिर `git log --oneline`, फिर `git log --stat` चलाकर पता करें कि कॉफ़ी की कीमत किसने बढ़ाई।",
+
+    // Reset Level 6
+    "reset.level6.name": "git restore से unstage करें",
+    "reset.level6.description": "अपने आखिरी कमिट से key वाली फ़ाइल बाहर निकालें और एक प्रयोग हटाएं",
+    "reset.level6.objective1": "आखिरी कमिट वापस लें और उसके बदलाव staged रखें",
+    "reset.level6.objective2": "git restore --staged से .env को staging area से निकालें",
+    "reset.level6.objective3": ".env के बिना दोबारा कमिट करें",
+    "reset.level6.objective4": "git restore से src/config.js का प्रयोग हटाएं",
+    "reset.level6.hint1": "`git reset --soft HEAD~1` कमिट वापस ले लेता है। उसमें जो था, वह फिर से staged हो जाता है",
+    "reset.level6.hint2":
+        "`git restore --staged .env` फ़ाइल को staging area से निकालता है और आपकी डिस्क पर रहने देता है",
+    "reset.level6.hint3":
+        '`git commit -m "Retry failed payments"` से कमिट करें, `-a` के बिना: वरना src/config.js का प्रयोग भी साथ चला जाएगा',
+    "reset.level6.hint4":
+        "`--staged` के बिना `git restore src/config.js` फ़ाइल को कमिट वाले रूप से बदल देता है। वह बदलाव हमेशा के लिए चला जाता है",
+    "reset.level6.requirement1.description": "आखिरी कमिट वापस लें और बदलाव रखें: git reset --soft HEAD~1",
+    "reset.level6.requirement1.success": "कमिट हट गया, आपका काम अब भी staged है।",
+    "reset.level6.requirement2.description": "git restore --staged से .env को unstage करें",
+    "reset.level6.requirement2.success": "staging area से बाहर, पर आपकी डिस्क पर अब भी मौजूद।",
+    "reset.level6.requirement3.description": ".env के बिना पेमेंट retry को कमिट करें",
+    "reset.level6.requirement3.success": "साफ़ कमिट। key आपके कंप्यूटर से कभी बाहर नहीं गई।",
+    "reset.level6.requirement4.description": "git restore से src/config.js का बदलाव हटाएं",
+    "reset.level6.requirement4.success": "हट गया। src/config.js फिर से आखिरी कमिट जैसा है।",
+    "reset.level6.story.title": "वह key जो कमिट में चली गई",
+    "reset.level6.story.narrative":
+        'Sarah आपका आखिरी कमिट "Retry failed payments" देखकर कहती हैं, "रुको, अभी push मत करो। इसमें `.env` है। उस फ़ाइल में हमारी पेमेंट key है।"\n\n"तुमने अभी push नहीं किया है, इसलिए वह किसी और के पास नहीं है। पहले `git reset --soft HEAD~1` से कमिट वापस लो, जैसा पहले किया था: बदलाव staged रहते हैं। फिर `git restore --staged .env` सिर्फ़ उसी एक फ़ाइल को staging area से निकालता है। वह तुम्हारी डिस्क पर रहती है, बस अगले कमिट का हिस्सा नहीं बनेगी।"\n\n"और `src/config.js` में तुमने जो `debug: true` आज़माया था? `--staged` के बिना `git restore` बदलाव को फेंक देता है और कमिट वाला रूप वापस ले आता है। इससे सावधान रहो: इस तरह फेंका गया बदलाव कहीं सेव नहीं हुआ था।"',
+    "reset.level6.story.realWorldContext":
+        "`git restore --staged` unstage करता है, `git restore` बदलाव हटाता है। कोई secret एक बार push हो जाए तो उसे कमिट से निकालना काफ़ी नहीं: key बदलनी पड़ती है। `.env` जैसी फ़ाइलें `.gitignore` में डालें ताकि ऐसा दोबारा न हो।",
+    "reset.level6.story.taskIntroduction":
+        "`git reset --soft HEAD~1` से आखिरी कमिट वापस लें, `git restore --staged .env` से `.env` निकालें, दोबारा कमिट करें, फिर `git restore src/config.js` से प्रयोग हटाएं।",
+
+    // Rebase Level 6
+    "rebase.level6.name": "Squash और drop",
+    "rebase.level6.description": "इंटरैक्टिव रीबेस से चार बिखरे कमिट को एक साफ़ कमिट में बदलें",
+    "rebase.level6.objective1": "git rebase -i main से todo लिस्ट खोलें",
+    "rebase.level6.objective2": "बचे हुए कमिट पहले कमिट में squash करें और debug वाला कमिट drop करें",
+    "rebase.level6.hint1":
+        "`git rebase -i main` आपके कमिट दिखाता है, सबसे पुराना पहले। किसी लाइन के आगे का शब्द बदलें, सेव करें, बाकी Git कर देगा",
+    "rebase.level6.hint2":
+        "`squash` कमिट को ऊपर वाले में मिला देता है और दोनों मैसेज रखता है। `fixup` मिलाता है और उसका मैसेज हटा देता है",
+    "rebase.level6.hint3":
+        '`drop` कमिट को उसके सारे बदलावों के साथ हटा देता है। "Add signup form" पर `pick` ही रहने दें',
+    "rebase.level6.hint4":
+        '"wip" और "fix typo" के लिए `fixup`, "Add debug logging" के लिए `drop` लगाएं। रीबेस चलते समय `git rebase --abort` आपको वापस ले आता है',
+    "rebase.level6.requirement1.description": "git rebase -i main से इंटरैक्टिव रीबेस शुरू करें",
+    "rebase.level6.requirement1.success": "todo लिस्ट खुल गई। हर लाइन आपका एक कमिट है।",
+    "rebase.level6.requirement2.description":
+        'ऐसी लिस्ट सेव करें जिससे सिर्फ़ एक कमिट "Add signup form" बचे, debug logging के बिना',
+    "rebase.level6.requirement2.success": "एक साफ़ कमिट। रिव्यू करने वाले आपका शुक्रिया करेंगे।",
+    "rebase.level6.story.title": "रिव्यू से पहले सफ़ाई",
+    "rebase.level6.story.narrative":
+        'Alex कहते हैं, "तुम्हारी signup ब्रांच चलती है, पर इतिहास देखो: "wip", "fix typo" और एक कमिट जो यूज़र का पासवर्ड console में लिखता है। कोई इसका रिव्यू नहीं करना चाहेगा, और वह logging `main` तक नहीं पहुंचनी चाहिए।"\n\n"`git rebase -i main` तुम्हारे कमिट को todo लिस्ट की तरह दिखाता है, सबसे पुराना ऊपर। हर कमिट के साथ क्या हो, यह तुम तय करते हो: `pick` उसे रखता है, `squash` उसे ऊपर वाले में घोल देता है, `fixup` वही करता है पर उसका मैसेज हटा देता है, और `drop` उसे मिटा देता है।"\n\n"यह सिर्फ़ उन कमिट के साथ करो जो तुमने push नहीं किए। रीबेस नए कमिट लिखता है, इसलिए जिनके पास पुराने कमिट हैं वे पीछे छूट जाएंगे।"',
+    "rebase.level6.story.realWorldContext":
+        "कई टीमें रिव्यू से पहले साफ़-सुथरी ब्रांच चाहती हैं। इंटरैक्टिव रीबेस से वह मिलती है: इतिहास बताता है कि क्या बदला, रास्ते की हर ठोकर नहीं। जो secret पहले ही push हो चुका है, उसे drop करने के बाद भी बदलना पड़ता है।",
+    "rebase.level6.story.taskIntroduction":
+        '`git rebase -i main` चलाएं। पहले कमिट पर `pick` रहने दें, "wip" और "fix typo" पर `fixup` और debug कमिट पर `drop` लगाकर सेव करें।',
 };
 
 export default levels;

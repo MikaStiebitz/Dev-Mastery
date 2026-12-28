@@ -100,12 +100,12 @@ describe("the economy ceiling", () => {
      * the cap is arithmetic rather than something anyone has to enforce. Pinned here so a pricing
      * change that widens it has to be a deliberate edit to this line.
      */
-    it("is 785 coins, below the 805 the permanent shop costs and the 1,045 of the whole shop", () => {
+    it("is 815 coins, below the 820 the permanent shop costs and the 1,060 of the whole shop", () => {
         const shopTotal = Object.values(SHOP_PRICES).reduce((sum, price) => sum + price, 0);
 
-        expect(maxEarnableCoins()).toBe(785);
-        // 805 for the permanent items plus 3 x 80 for the limited seasonal themes.
-        expect(shopTotal).toBe(1045);
+        expect(maxEarnableCoins()).toBe(815);
+        // 820 for the permanent items plus 3 x 80 for the limited seasonal themes.
+        expect(shopTotal).toBe(1060);
         expect(maxEarnableCoins()).toBeLessThan(shopTotal);
     });
 
@@ -118,7 +118,7 @@ describe("the economy ceiling", () => {
             .reduce((sum, [, price]) => sum + price, 0);
 
         expect(limited.size).toBe(3);
-        expect(regularTotal).toBe(805);
+        expect(regularTotal).toBe(820);
         expect(maxEarnableCoins()).toBeLessThan(regularTotal);
     });
 
@@ -157,9 +157,9 @@ describe("the economy ceiling", () => {
         expect(coinMultiplier(true, true)).toBe(MAX_COIN_MULTIPLIER);
     });
 
-    it("counts 62 levels across 13 stages", () => {
+    it("counts 65 levels across 13 stages", () => {
         expect(Object.keys(STAGE_LEVELS)).toHaveLength(13);
-        expect(Object.values(STAGE_LEVELS).flat()).toHaveLength(62);
+        expect(Object.values(STAGE_LEVELS).flat()).toHaveLength(65);
     });
 });
 

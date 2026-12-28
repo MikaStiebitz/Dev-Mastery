@@ -642,13 +642,22 @@ export class LevelManager {
 
         if (requirement.checkFilesRemoved?.some(path => gitRepository.readFile(path) !== null)) return false;
 
-        if (requirement.checkFileContains !== undefined) {
-            const { path, text } = requirement.checkFileContains;
-            if (!gitRepository.readFile(path)?.includes(text)) return false;
+        const contains = requirement.checkFileContains;
+        if (contains !== undefined) {
+            const all = Array.isArray(contains) ? contains : [contains];
+            if (!all.every(({ path, text }) => gitRepository.readFile(path)?.includes(text))) return false;
         }
 
         const committed = requirement.checkFileCommitted;
         if (committed !== undefined && gitRepository.getCommittedFileContent(committed) === null) return false;
+
+        const uncommitted = requirement.checkFileNotCommitted;
+        if (uncommitted !== undefined && gitRepository.getCommittedFileContent(uncommitted) !== null) return false;
+
+        if (requirement.checkCommittedNotContains !== undefined) {
+            const { path, text } = requirement.checkCommittedNotContains;
+            if (gitRepository.getCommittedFileContent(path)?.includes(text)) return false;
+        }
 
         if (requirement.checkHeadMessage !== undefined) {
             const head = gitRepository.getHeadCommitId();

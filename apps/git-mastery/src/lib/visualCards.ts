@@ -238,6 +238,7 @@ export const CARD_DECK: GitCard[] = [
     // History: reading what happened.
     defineCard("log", "git log", "grape", "history", "log"),
     defineCard("log-oneline", "git log --oneline", "grape", "history", "log"),
+    defineCard("log-stat", "git log --stat", "grape", "history", "log"),
     defineCard("log-branch", "git log --oneline {branch}", "grape", "history", "log", ["branch"]),
     defineCard("log-author", "git log --author={author}", "grape", "history", "search", ["author"]),
     defineCard("log-grep", "git log --grep={pattern}", "grape", "history", "search", ["pattern"]),

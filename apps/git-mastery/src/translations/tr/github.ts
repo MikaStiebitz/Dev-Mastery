@@ -227,13 +227,92 @@ const github: Record<string, string> = {
     "gh.release.hint2": "Workflow'un tamamı bu.",
     "gh.release.hint3": "Önce workflow'u gönder: etiket onu içermeli.",
     "gh.release.hint4": "Sonra etiketi oluştur ve gönder.",
-    "gh.release.done": "v1.0.0 sürümünü tek bir `git push` ile yayınladın. Kursun son dersiydi.",
+    "gh.release.done": "v1.0.0 sürümünü tek bir `git push` ile yayınladın.",
     "gh.release.fail.by-hand": "Sürümü elle yayınladın. Amaç bunu workflow'un yapması.",
     "gh.ui.part.start": "Başlangıç",
     "gh.ui.wantsToMergeYou": "{head} dalını {base} dalına birleştirmek istiyorsun",
     "gh.ui.approvedYou": "Bu değişiklikleri onayladın",
     "gh.ui.requestedChangesYou": "Değişiklik istedin",
     "gh.ui.commentedYou": "Yorum yaptın",
+    "gh.ui.yourFork": "Senin fork'un",
+    "gh.ui.assets": "Dosyalar",
+    "gh.merge-conflict.title": "Bir merge çakışmasını çöz",
+    "gh.merge-conflict.story":
+        "#1 numaralı pull request'in ücretsiz kargo sınırını 30'a indiriyor. O birleştirilmeden önce Tom, seninkinin hemen yanındaki satırda kargo ücretini değiştirdi ve bu `main` dalına girdi. Şimdi GitHub dalında çakışma olduğunu söylüyor.",
+    "gh.merge-conflict.learn":
+        "GitHub aynı yerdeki iki değişiklik arasında seçim yapamaz, bunu kendi dalında sen yaparsın: önce `git fetch`, sonra `git merge origin/main`. Git iki sürümü de dosyaya `<<<<<<<` ile `>>>>>>>` arasına yazar. Dosyayı olması gerektiği gibi olana kadar düzenle ve işaret satırlarını sil, ardından `git add`, `git commit` ve `git push`. Bir pull request'te çakışma varken workflow'ları çalışmaz. Sonrasında `gh pr checks` kontrolleri gösterir, `gh pr merge` de birleştirir.",
+    "gh.merge-conflict.goal.resolve":
+        "Senin 30 sınırını ve Tom'un 5.9 ücretini koruyarak `main` dalını kendi dalına birleştir",
+    "gh.merge-conflict.goal.checks": "Gönder ve kontrolleri yeşil yap",
+    "gh.merge-conflict.goal.merge": "Pull request'i birleştir",
+    "gh.merge-conflict.hint1": "En yeni `main` dalını kendi dalına al.",
+    "gh.merge-conflict.hint2": "`src/shipping.js` şunu içermeli: iki değişiklik de olacak, işaret satırı kalmayacak.",
+    "gh.merge-conflict.hint3": "Git'e dosyanın çözüldüğünü bildir, birleştirmeyi tamamla ve push yap.",
+    "gh.merge-conflict.hint4": "Kontroller yeniden çalıştı. Birleştir.",
+    "gh.merge-conflict.done":
+        "İki değişiklik de `main` dalında. Çakışma bir hata değildir: Git sana hangi satırların doğru olduğunu soruyor.",
+    "gh.merge-conflict.fail.direct-push": "Pull request'i birleştirmek yerine doğrudan `main` dalına push yaptın.",
+    "gh.merge-conflict.fail.lost-change": "`main` dalında iki değişiklikten biri kayboldu. Sınır 30, ücret 5.9 olmalı.",
+    "gh.fork.title": "Fork üzerinden katkı yap",
+    "gh.fork.story":
+        "Bu kez ekipte değilsin. Lumo mağazası herkese açık ve `src/greeting.js` içinde bir yazım hatası buldun: `Welcom`. Depoyu okuyabilirsin ama ona push yapamazsın.",
+    "gh.fork.learn":
+        "Fork, bir deponun GitHub'daki sana ait kopyasıdır. `gh repo fork --remote` onu oluşturur, `origin` yapar ve asıl depoyu `upstream` olarak yeniden adlandırır. Fork'una bir dal gönder, sonra `gh pr create` oradan asıl depoya bir pull request açar; kararı projeyi yürüten kişi verir. Fork'tan gelen bir pull request'in workflow'ları secret alamaz. Birleştirmeden sonra fork'un geride kalır: `gh repo sync you/shop` onun `main` dalını güncel hale getirir.",
+    "gh.fork.goal.fork": "Depoyu fork'la",
+    "gh.fork.goal.open": "Fork'undan yazım hatasını düzelten bir pull request aç",
+    "gh.fork.goal.sync": "Birleştirildikten sonra fork'unun `main` dalını güncelle",
+    "gh.fork.hint1": "Kendi kopyanı oluştur ve klonunu ona yönlendir.",
+    "gh.fork.hint2": "Hatayı bir dalda düzelt ve fork'una gönder.",
+    "gh.fork.hint3": "Pull request'i aç. `gh` onu asıl depoya gönderir.",
+    "gh.fork.hint4": "Lena birleştirdi. Fork'unun bundan henüz haberi yok.",
+    "gh.fork.done": "Fork, dal, pull request, eşitleme: açık kaynak projelere böyle katkı yapılır.",
+    "gh.fork.msg.merged": "İyi yakaladın, teşekkürler! Birleştirildi.",
+    "gh.fork.msg.notYet": "Teşekkürler! Ama henüz `Welcome` yazmıyor. `src/greeting.js` dosyasına bakabilir misin?",
+    "gh.cache.title": "Bağımlılıkları önbelleğe al",
+    "gh.cache.story":
+        "Her çalışma 214 paketin hepsini yeniden indiriyor. İndirileni sakla ki sonraki çalışma kullanabilsin.",
+    "gh.cache.learn":
+        "Her job boş bir makinede başlar. Önbellek, dosyaları bir anahtar altında çalışmalar arasında saklar. `actions/setup-node` bunu npm için `cache: npm` ile yapar: npm'in indirme klasörünü kaydeder, `node_modules` klasörünü değil; onu `npm ci` zaten siler. Anahtar `package-lock.json` dosyasının bir hash'ini içerir, yani yeni bir bağımlılık yeni bir önbellek demektir. İlk çalışma hiçbir şey bulamaz ve job başarılı olursa bir önbellek kaydeder, sonraki onu geri yükler. `gh run list` listesindeki bir id ile `gh run rerun` yeniden çalıştırır, aynı id ve `--log` ile `gh run view` ne olduğunu gösterir.",
+    "gh.cache.goal.cache": "npm için bir önbellek ekle ve `main` üzerinde yeşil bir çalışma elde et",
+    "gh.cache.goal.hit": "Yeniden çalıştır ve o çalışmanın önbelleği geri yüklemesini sağla",
+    "gh.cache.goal.log": "`gh run view` ve `--log` ile logda geri yüklenen önbelleği bul",
+    "gh.cache.hint1": "`actions/setup-node` önbelleği kendisi yönetebilir. Ona bir satır ekle.",
+    "gh.cache.hint2": "Push yap. Bu çalışma önbellek bulamaz ve sonunda bir tane kaydeder.",
+    "gh.cache.hint3": "Aynı commit'i bir daha çalıştır. Id'yi listeden al.",
+    "gh.cache.hint4": "O çalışmanın logunu oku.",
+    "gh.cache.done": "İkinci çalışma paketleri önbellekten aldı. Gerçek bir projede bu her çalışmada zaman kazandırır.",
+    "gh.manual-run.title": "Elle dağıtım yap",
+    "gh.manual-run.story":
+        "Her push canlıya çıkmamalı. Dağıtımı sen istediğinde yapmak ve nereye olacağını seçmek istiyorsun: önce bakmak için `staging`, müşteriler için `production`. Mağaza `npm run build` ile derlenir, `./scripts/deploy.sh staging` veya `./scripts/deploy.sh production` ile dağıtılır.",
+    "gh.manual-run.learn":
+        "`on: workflow_dispatch` bir workflow'u `gh workflow run` ile ya da GitHub'daki bir düğmeyle kendin başlatmanı sağlar. `inputs` değerleri başlatırken doldurulur ve adımlar onları `${{ inputs.environment }}` ile okur. Onları bir komutun içine yapıştırmak yerine `env` üzerinden aktar. Dosya başlatılabilmesi için önce varsayılan dalda olmalı. Başlatmak için: `gh workflow run deploy.yml -f environment=staging`.",
+    "gh.manual-run.goal.file":
+        "`main` dalına elle başlattığın, `environment` adlı bir input'u olan ve push ile dağıtım yapmayan bir workflow koy",
+    "gh.manual-run.goal.staging": "Onu `staging` için başlat ve dağıtımı gerçekleştir",
+    "gh.manual-run.goal.production": "Onu `production` için de başlat",
+    "gh.manual-run.hint1": "Dağıtım için yeni bir dosya oluştur.",
+    "gh.manual-run.hint2": "Workflow'un tamamı bu.",
+    "gh.manual-run.hint3": "GitHub'ın çalıştırabilmesi için `main` dalında olmalı.",
+    "gh.manual-run.hint4": "Staging için başlat ve çalışmaya bak.",
+    "gh.manual-run.hint5": "Staging iyi görünüyor. Şimdi production.",
+    "gh.manual-run.done": "Tek workflow, iki hedef; kimse istemeden hiçbir şey canlıya çıkmaz.",
+    "gh.manual-run.fail.wrong-target":
+        "Çalışma, input'un söylediğinden başka bir yere dağıtım yaptı. Script `inputs.environment` değerini almalı.",
+    "gh.release-files.title": "Sürüme dosya ekle",
+    "gh.release-files.story":
+        "Sürüm workflow'u çalışıyor ama müşteriler derlenmiş mağazayı indirmek istiyor. Sürüm 1.1, `dist/` içindeki dosyalarla gelmeli.",
+    "gh.release-files.learn":
+        "Bir sürüm, asset denen dosyalar taşıyabilir. Önce onları aynı job içinde derle, sonra `softprops/action-gh-release` sürümü oluşturup `files` ile eşleşenleri yüklesin. `generate_release_notes: true` notları yazar. Action `contents: write` ister ve `github.token` değerini kendisi kullanır. GitHub'a ait değildir: başkalarının action'larında tam bir commit SHA'sına sabitlemek `@v3` kullanmaktan daha güvenlidir. Action olmadan komut `gh release create \"$GITHUB_REF_NAME\" dist/* --generate-notes` olur. `git tag v1.1.0` ile etiketle ve etiketi gönder.",
+    "gh.release-files.goal.workflow":
+        "Sürüm workflow'unun mağazayı derleyip `dist/` içindeki dosyaları üretilmiş notlarla eklemesini sağla",
+    "gh.release-files.goal.tag": "`v1.1.0` etiketini oluştur ve gönder",
+    "gh.release-files.goal.release": "Workflow'un iki dosyayla birlikte sürümü yayınlamasını sağla",
+    "gh.release-files.hint1": "1.0 sürümünün workflow'u zaten orada.",
+    "gh.release-files.hint2": "Önce derle, sonra dosyaları action'a ver.",
+    "gh.release-files.hint3": "Değişikliği etiketten önce gönder: etiket onu içermeli.",
+    "gh.release-files.hint4": "Etiketle, push yap ve sürüme bak. Etiket erken gittiyse `v1.1.1` kullan.",
+    "gh.release-files.done": "Müşteriler v1.1.0'ı doğrudan sürüm sayfasından indirebilir. Kursun son dersiydi.",
+    "gh.release-files.fail.by-hand": "Sürümü elle yayınladın. Amaç dosyaları workflow'un derleyip eklemesi.",
 };
 
 export default github;

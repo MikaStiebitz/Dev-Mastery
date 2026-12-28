@@ -68,6 +68,10 @@ const LEVEL_SOLUTIONS: Record<string, StageSolutions> = {
 
     // ========== FILES STAGE ==========
     files: {
+        6: {
+            commands: ["git log", "git log --oneline", "git log --stat"],
+            description: "Read the history: in full, one line per commit, and with the files changed",
+        },
         5: {
             preActions: fs => {
                 fs.writeFile("/.gitignore", "node_modules/\n.env\n*.log\n");
@@ -151,6 +155,22 @@ const LEVEL_SOLUTIONS: Record<string, StageSolutions> = {
 
     // ========== REBASE STAGE ==========
     rebase: {
+        6: {
+            commands: ["git rebase -i main"],
+            postCommandAction: fs => {
+                const path = "/.git/rebase-merge/git-rebase-todo";
+                const list = fs.getFileContents(path)!;
+                fs.writeFile(
+                    path,
+                    list
+                        .replace(/^pick (\w+ wip)$/m, "fixup $1")
+                        .replace(/^pick (\w+ Add debug logging)$/m, "drop $1")
+                        .replace(/^pick (\w+ fix typo)$/m, "fixup $1"),
+                );
+            },
+            commandsAfterStateCheck: ["git rebase --continue"],
+            description: "Interactive rebase: fold the leftovers into one commit and drop the debug commit",
+        },
         5: {
             commands: ["git rebase main feature/payment-api"],
             description: "Rebase a branch onto main without checking it out first (two-argument form)",
@@ -205,6 +225,15 @@ const LEVEL_SOLUTIONS: Record<string, StageSolutions> = {
 
     // ========== RESET STAGE ==========
     reset: {
+        6: {
+            commands: [
+                "git reset --soft HEAD~1",
+                "git restore --staged .env",
+                "git commit -m 'Retry failed payments'",
+                "git restore src/config.js",
+            ],
+            description: "Take a key file back out of the last commit and discard an experiment",
+        },
         5: {
             commands: ["git clean -n -d", "git clean -fd", "git status"],
             description: "Preview, then delete untracked clutter",

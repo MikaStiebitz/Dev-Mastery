@@ -2,7 +2,7 @@ import { parseDocument } from "yaml";
 
 /**
  * Reading a workflow file the way GitHub does, as far as the course needs it: the triggers with
- * their branch, tag and path filters, the jobs with `needs`, `if`, `strategy.matrix`,
+ * their branch, tag and path filters and the inputs of a manual run, the jobs with `needs`, `if`, `strategy.matrix`,
  * `permissions` and `env`, and the steps with `uses`, `run`, `with` and `env`.
  */
 
@@ -15,7 +15,21 @@ export interface Filter {
     pathsIgnore?: string[];
 }
 
+export type InputType = "string" | "number" | "boolean" | "choice" | "environment";
+
+export interface DispatchInput {
+    type: InputType;
+    required: boolean;
+    default?: string;
+    options?: string[];
+}
+
+export interface Dispatch {
+    inputs: Record<string, DispatchInput>;
+}
+
 export interface Step {
+    id?: string;
     name?: string;
     uses?: string;
     run?: string;
@@ -38,7 +52,7 @@ export interface Job {
 
 export interface Workflow {
     name?: string;
-    on: { push?: Filter; pull_request?: Filter; workflow_dispatch?: Filter };
+    on: { push?: Filter; pull_request?: Filter; workflow_dispatch?: Dispatch };
     env: Record<string, string>;
     permissions?: Record<string, string>;
     jobs: Job[];
@@ -122,6 +136,40 @@ function filter(value: unknown, where: string): Filter {
     return out;
 }
 
+const INPUT_TYPES: readonly InputType[] = ["string", "number", "boolean", "choice", "environment"];
+
+/** `on.workflow_dispatch`: nothing but the inputs the person starting the run fills in. */
+function dispatch(value: unknown): Dispatch {
+    const out: Dispatch = { inputs: {} };
+    if (value === undefined || value === null) return out;
+    const where = "on.workflow_dispatch";
+    if (!isMapping(value)) return fail(`${where} must be a mapping`);
+    for (const key of Object.keys(value)) if (key !== "inputs") fail(`Unexpected value '${key}' in ${where}`);
+    if (value.inputs === undefined || value.inputs === null) return out;
+    if (!isMapping(value.inputs)) return fail(`${where}.inputs must be a mapping`);
+    for (const [name, config] of Object.entries(value.inputs)) {
+        const at = `${where}.inputs.${name}`;
+        if (config !== null && !isMapping(config)) fail(`${at} must be a mapping`);
+        const fields = (config ?? {}) as Mapping;
+        for (const key of Object.keys(fields)) {
+            if (!["description", "required", "default", "type", "options", "deprecationMessage"].includes(key)) {
+                fail(`Unexpected value '${key}' in ${at}`);
+            }
+        }
+        const type = fields.type === undefined ? "string" : scalar(fields.type, `${at}.type`);
+        const known = INPUT_TYPES.find(t => t === type);
+        if (!known) fail(`${at}: unexpected type '${type}'`);
+        const options = fields.options === undefined ? undefined : list(fields.options, `${at}.options`);
+        if (known === "choice" && !options?.length) fail(`${at}: a choice input needs 'options'`);
+        const preset = fields.default === undefined ? undefined : scalar(fields.default, `${at}.default`);
+        if (known === "choice" && preset !== undefined && !options!.includes(preset)) {
+            fail(`${at}: default '${preset}' is not one of the options`);
+        }
+        out.inputs[name] = { type: known!, required: String(fields.required) === "true", default: preset, options };
+    }
+    return out;
+}
+
 function triggers(value: unknown): Workflow["on"] {
     if (value === undefined || value === null) return fail("No event triggers defined in `on`");
     const on: Workflow["on"] = {};
@@ -129,6 +177,7 @@ function triggers(value: unknown): Workflow["on"] {
         const event = EVENTS.find(e => e === name);
         if (OTHER_EVENTS.has(name)) return;
         if (!event) fail(`Unexpected value '${name}' in on`);
+        else if (event === "workflow_dispatch") on[event] = dispatch(config);
         else on[event] = filter(config, `on.${name}`);
     };
     if (typeof value === "string") add(value, null);
@@ -153,6 +202,7 @@ function step(value: unknown, where: string): Step {
         fail(`${where}: '${uses}' needs a version, such as ${uses}@v1`);
     }
     return {
+        id: value.id === undefined ? undefined : scalar(value.id, `${where}.id`),
         name: value.name === undefined ? undefined : scalar(value.name, `${where}.name`),
         uses,
         run,

@@ -67,7 +67,85 @@ jobs:
           GH_TOKEN: \${{ github.token }}
 `;
 
+export const RESOLVED = "export const FREE_SHIPPING_FROM = 30;\nexport const SHIPPING_COST = 5.9;\n";
+
+export const CACHED = CI_BASIC.replace("node-version: 24\n", "node-version: 24\n          cache: npm\n");
+
+export const DEPLOY = `name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        default: staging
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run build
+      - run: ./scripts/deploy.sh "$TARGET"
+        env:
+          TARGET: \${{ inputs.environment }}
+`;
+
+export const RELEASE_FILES = RELEASE.replace(
+    /      - run: gh release create[\s\S]*$/,
+    `      - run: npm ci
+      - run: npm run build
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
+`,
+);
+
 export const SOLUTIONS: Record<string, SolutionStep[]> = {
+    "merge-conflict": [
+        "git fetch",
+        "git merge origin/main",
+        { file: "src/shipping.js", content: RESOLVED },
+        "git add src/shipping.js",
+        'git commit -m "Merge main"',
+        "git push",
+        "gh pr checks",
+        "gh pr merge --merge",
+    ],
+    fork: [
+        "gh repo fork --remote",
+        "git switch -c fix-greeting",
+        edit("src/greeting.js", "Welcom ", "Welcome "),
+        'git commit -am "Fix the greeting"',
+        "git push -u origin fix-greeting",
+        'gh pr create --title "Fix the greeting" --body "Welcome was misspelled"',
+        "gh repo sync you/shop",
+    ],
+    cache: [
+        { file: CI_PATH, content: CACHED },
+        'git commit -am "Cache the npm download"',
+        "git push",
+        "gh run list",
+        "gh run rerun 101",
+        "gh run view 101 --log",
+    ],
+    "manual-run": [
+        { file: ".github/workflows/deploy.yml", content: DEPLOY },
+        "git add .github",
+        'git commit -m "Add manual deploy"',
+        "git push",
+        "gh workflow run deploy.yml -f environment=staging",
+        "gh run view",
+        "gh workflow run deploy.yml -f environment=production",
+    ],
+    "release-files": [
+        { file: ".github/workflows/release.yml", content: RELEASE_FILES },
+        'git commit -am "Attach the build to releases"',
+        "git push",
+        "git tag v1.1.0",
+        "git push origin v1.1.0",
+    ],
     "first-pull-request": [
         "git switch -c free-shipping",
         edit("src/shipping.js", "50", "30"),

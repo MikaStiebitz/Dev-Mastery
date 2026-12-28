@@ -140,6 +140,7 @@ const levels = {
     "visual.card.stash-list": "Kenara konan her şeyi listele",
     "visual.card.log": "Commit geçmişini oku",
     "visual.card.log-oneline": "Geçmiş, commit başına bir satır",
+    "visual.card.log-stat": "Her commit'te değişen dosyalarla geçmiş",
     "visual.card.log-author": "Bir yazarın commit'leri",
     "visual.card.log-grep": "Mesajında bir kelime geçen commit'ler",
     "visual.card.log-pickaxe": "Bir metni ekleyen ya da silen commit'ler",
@@ -1316,11 +1317,11 @@ Hadi kodunu takım için hazırlayalım! 🚀`,
 
     "mastery.level3.name": "Git Ustalığı: Son Sınav",
     "mastery.level3.description":
-        "Karmaşık ve gerçekçi bir senaryoyu çözmek için tüm ileri seviye Git tekniklerini bir araya getir",
-    "mastery.level3.objective1": "Birden fazla hotfix içeren karmaşık bir sürümü yönet",
-    "mastery.level3.objective2": "Acil geri dönüşleri ve kurtarma işlemlerini yönet",
-    "mastery.level3.objective3": "Aynı anda birden fazla takımla koordinasyon kur",
-    "mastery.level3.objective4": "Tüm tekniklere hâkim olduğunu göster",
+        "Acil bir sürüm yayınla: temiz bir branch, cherry-pick ile alınmış tek bir düzeltme ve bir etiket",
+    "mastery.level3.objective1": "Son sağlam commit'te bir acil durum branch'i başlat",
+    "mastery.level3.objective2": "Yalnızca checkout düzeltmesini cherry-pick et",
+    "mastery.level3.objective3": "Sürümü açıklamalı (annotated) bir etiketle işaretle",
+    "mastery.level3.objective4": "Etiketi push et",
     "mastery.level3.hint1":
         "`git log --oneline` son sağlam commit'i gösterir: \"Working Black Friday preparation (GOOD)\", HEAD'in iki altında",
     "mastery.level3.hint2": "Tam orada temiz bir branch başlat: `git switch -c emergency-fix HEAD~2`",
@@ -1337,66 +1338,10 @@ Hadi kodunu takım için hazırlayalım! 🚀`,
     "mastery.level3.requirement4.description": "Acil sürüm tag'lerini push'la",
     "mastery.level3.requirement4.success": "🎉 USTALIĞA ULAŞTIN! Artık bir Git Ustasısın!",
     "mastery.level3.story.title": "Nihai Git Sınavı: Black Friday Krizi",
-    "mastery.level3.story.narrative": `🚨 BLACK FRIDAY, SABAH 02:00 - NİHAİ SINAV
-
-MegaCorp'ta Kıdemli DevOps Mühendisisin ve yılın en yoğun alışveriş gününde Git sorunlarının mükemmel fırtınasıyla karşı karşıyasın.
-
-Durum:
-- Hatalı bir dağıtım yüzünden üretim kısmen bozuk
-- Üç ayrı takım aynı anda hotfix push'ladı
-- Ödeme sistemi ara ara hata veriyor
-- Müşteri desteği yetişemiyor
-- CEO saatlik güncelleme istiyor
-- Black Friday trafiği normalin 50 katı
-
-CTO'n acil bir toplantı çağırıyor:
-
-"Seni bu yüzden işe aldık. İnşa ettiğimiz her şey, öğrendiğimiz her şey bu ana bakıyor. Aşırı baskı altında karmaşık Git işlemlerini yürütebilecek birine ihtiyacımız var."
-
-Bu sınav şunları kapsıyor:
-1. **Acil Geri Dönüş**: Sorunlu dağıtımı hızla geri al
-2. **Seçici Kurtarma**: Yalnızca sağlam değişiklikleri cherry-pick'le
-3. **Hotfix Koordinasyonu**: Birden fazla takımdan gelen kritik düzeltmeleri merge et
-4. **Sürüm Yönetimi**: Acil yamalar oluştur ve dağıt
-5. **Takım İletişimi**: Geliştirme, QA ve operasyon arasında koordinasyonu sağla
-
-Cephanendeki her Git tekniğini kullanmalısın:
-- Dağınık commit'leri toparlamak için \`git rebase -i\`
-- Yalnızca çalışan özellikleri seçmek için \`git cherry-pick <commit-hash>\` (belirli commit'leri bir branch'ten diğerine kopyalar)
-- Takımların emeğini birleştirmek için \`git merge\` ile ileri seviye merge
-- Sorunlu commit'i tam olarak bulmak için \`git bisect\` (hataları bulmak üzere geçmişte ikili arama yapar)
-- Hatalardan kurtulmak için \`git reflog\`
-- Sürüm yönetimi için \`git tag\` ve branch'ler
-- Tek adımda dosyayı taşıyıp staging'e almak için \`git mv <old> <new>\`
-
-**git cherry-pick nedir?**
-Cherry-pick, belirli commit'leri bir branch'ten diğerine kopyalamanı sağlar. Branch'lerin tamamını merge etmek yerine tek tek commit'leri seçebilirsin. Bir branch'teki hotfix'leri başka bir branch'e uygulamak için birebir!
-
-Örnek: \`git cherry-pick abc123\` - abc123 commit'ini mevcut branch'ine uygular
-
-**git bisect nedir?**
-Bisect, hangi commit'in hatayı getirdiğini ikili arama ile bulmana yardımcı olur. Git senin test etmen için commit'leri checkout eder, sen de "good" ya da "bad" dersin; sorunlu commit bulunana kadar bu böyle sürer.
-
-Örnek:
-\`git bisect start\`
-\`git bisect bad\` (mevcut commit bozuk)
-\`git bisect good abc123\` (bu eski commit çalışıyordu)
-Git bundan sonra, ilk bozuk commit'i bulana dek test edeceğin commit'lerde sana rehberlik eder!
-
-**git mv nedir?**
-Git geçmişini bozmadan dosya taşımanı veya yeniden adlandırmanı sağlar. Tek adımda yeniden adlandırır ve staging'e alır. Git ad değişikliğini içerikleri karşılaştırarak anlar; geçmiş iki yolda da korunur.
-
-Örnek: \`git mv old-name.js new-name.js\`
-
-Bu iş sadece Git komutlarıyla ilgili değil - liderlikle, baskı altında karar vermekle ve her şey yanarken sistematik düşünebilmekle ilgili.
-
-Şirketin Black Friday geliri sana bağlı. Milyonlarca müşteri bekliyor. Takımın yol göstermeni bekliyor.
-
-Bu senin anın. Bir Git Ustası'nın neler yapabileceğini onlara göster.
-
-Ustalığını kanıtlamaya hazır mısın? Saat işliyor...`,
+    "mastery.level3.story.narrative":
+        "🚨 BLACK FRIDAY, SAAT 02.00\n\nSon değişiklikler MegaCorp'un mağazasını bozdu ve yılın en yoğun alışveriş gününde ödeme adımı hata veriyor.\n\nCTO'n aramaya katılıyor: \"Bunu canlıda debug edemeyiz. Acil bir sürüm çıkar: çalışan son durum, üstüne checkout ekibinin düzeltmesi, başka hiçbir şey yok.\"\n\n**Plan:**\n1. Geçmişte son sağlam commit'i bul\n2. Tam orada yeni bir branch başlat\n3. `git cherry-pick` ile yalnızca `hotfix/checkout`'taki düzeltmeyi kopyala\n4. Sürümü açıklamalı bir etiketle işaretle ve etiketi yayınla\n\nCherry-pick, diğer branch'in geri kalanını birleştirmeden tek bir commit'in değişikliklerini bulunduğun branch'e uygular.\n\nBir nefes al ve başla.",
     "mastery.level3.story.realWorldContext":
-        "Gerçek hayatta Git ustalığı; baskı altında karmaşık işlemleri yürütmeyi, birden fazla paydaşı idare etmeyi ve iş süreçlerini etkileyen kritik kararlar almayı kapsar.",
+        "Gerçek acil sürümler bilerek küçük tutulur: çalıştığı bilinen bir duruma dön, yalnızca gereken düzeltmeyi ekle ve herkes tam olarak neyin çalıştığını bilsin diye etiketle.",
     "mastery.level3.story.taskIntroduction":
         "Son sağlam commit'ten bir branch aç, checkout düzeltmesini hotfix/checkout'tan cherry-pick ile al, açıklamalı bir tag oluştur ve push'la.",
 
@@ -1835,7 +1780,7 @@ Ustalığını kanıtlamaya hazır mısın? Saat işliyor...`,
     "intro.level5.requirement3.success": "Her şey hazır. Git kim olduğunu biliyor. Artık commit zamanı!",
     "intro.level5.story.title": "Sen kimsin? Git bilmek istiyor",
     "intro.level5.story.narrative":
-        'İlk commit\'inden önce Alex yine uğruyor. "Bir şey daha, kolayca unutulur: Git henüz kim olduğunu bilmiyor."\n\n"Her commit bir yazar kaydeder, yani bir ad ve bir e-posta. `git log` çalıştırırsan ilk commit\'te benimkini görürsün. Git bu iki değeri yapılandırmasından alır ve yepyeni bir bilgisayarda bunlar hiç ayarlanmamıştır. Gerçek Git o zaman commit yapmayı reddeder ya da bilgisayarındaki kullanıcı adından garip bir şey tahmin eder."\n\n"O yüzden bir kere söylüyoruz: `git config --global user.name` ve `git config --global user.email`. `--global` şu demek: benim için, bu bilgisayarda, tüm depolarda. Onu yazmazsan ayar yalnızca mevcut depo için geçerli olur; bir projede farklı bir e-posta istediğinde işe yarar."',
+        'İlk commit\'inden önce Alex yine uğruyor. "Bir şey daha, kolayca unutulur: Git henüz kim olduğunu bilmiyor."\n\n"Her commit bir yazar kaydeder, yani bir ad ve bir e-posta. Bu projedeki ilk commit\'te benimki zaten var; geçmişe geldiğimizde onu göreceksin. Git bu iki değeri yapılandırmasından alır ve yepyeni bir bilgisayarda bunlar hiç ayarlanmamıştır. Gerçek Git o zaman commit yapmayı reddeder ya da bilgisayarındaki kullanıcı adından garip bir şey tahmin eder."\n\n"O yüzden bir kere söylüyoruz: `git config --global user.name` ve `git config --global user.email`. `--global` şu demek: benim için, bu bilgisayarda, tüm depolarda. Onu yazmazsan ayar yalnızca mevcut depo için geçerli olur; bir projede farklı bir e-posta istediğinde işe yarar."',
     "intro.level5.story.realWorldContext":
         "user.name ve user.email ayarlamak, geliştiricilerin yeni bir bilgisayarda yaptığı ilk iştir. E-posta göründüğünden daha önemlidir: GitHub ve GitLab commit'lerini profiline bu e-posta ile bağlar, yani oradaki bir yazım hatası kimseye ait görünmeyen commit'ler demektir.",
     "intro.level5.story.taskIntroduction":
@@ -1992,6 +1937,86 @@ Ustalığını kanıtlamaya hazır mısın? Saat işliyor...`,
         "Neredeyse her deneyimli geliştiricinin birkaç alias'ı vardır: `st`, checkout için `co`, branch için `br`, güzel bir log için `lg`, bazen de `reset --soft HEAD~1` için `undo`. Bunlar ~/.gitconfig'te saklanır, yani her depoda seninle gelirler; birçok kişi bu dosyayı dotfiles'ında tutar.",
     "workflow.level5.story.taskIntroduction":
         "`git config --global alias.<ad>` ile `st` ve `lg` alias'larını oluştur ve dene.",
+
+    // Files Level 6
+    "files.level6.name": "Geçmişi Okumak",
+    "files.level6.description": "git log ile kimin neyi ne zaman değiştirdiğini gör",
+    "files.level6.objective1": "git log ile tüm geçmişi oku",
+    "files.level6.objective2": "git log --oneline ile kısa halini al",
+    "files.level6.objective3": "git log --stat ile her commit'in hangi dosyaları değiştirdiğini gör",
+    "files.level6.hint1": "`git log` tüm commit'leri en yeniden başlayarak listeler: hash, yazar, tarih ve mesaj",
+    "files.level6.hint2": "`git log --oneline` her commit'i tek satırda gösterir: kısa hash ve mesaj",
+    "files.level6.hint3": "`git log --stat` her commit'in değiştirdiği dosyaları ve kaç satır olduğunu da ekler",
+    "files.level6.hint4": "En yeni commit en üsttedir; hikâyeyi sırayla izlemek için aşağıdan yukarıya oku",
+    "files.level6.requirement1.description": "git log ile commit geçmişini göster",
+    "files.level6.requirement1.success": "İşte: her commit, yazarı, tarihi ve mesajıyla.",
+    "files.level6.requirement2.description": "git log --oneline ile her commit'i tek satırda göster",
+    "files.level6.requirement2.success": "Göz gezdirmesi çok daha kolay. Bunu her gün kullanacaksın.",
+    "files.level6.requirement3.description": "git log --stat ile her commit'te değişen dosyaları listele",
+    "files.level6.requirement3.success":
+        "Bulundu: kahve fiyatı src/products.js içinde değişmiş ve log kimin yaptığını söylüyor.",
+    "files.level6.story.title": "Fiyatı Kim Değiştirdi?",
+    "files.level6.story.narrative":
+        'Alex masana eğilip "Bir müşteri, kahvenin geçen hafta daha ucuz olduğunu söylüyor" diyor. "Kimse tahmin yürütmeden önce geçmişe sor."\n\n"Her commit, yazarı, tarihi ve onun için yazılan mesajla birlikte saklanır. `git log` onları en yeniden başlayarak yazdırır. Her kaydın üstündeki uzun sayı commit\'in hash\'idir, yani benzersiz adı."\n\n"Tam log hızla uzar. `git log --oneline` her commit\'i tek satıra sığdırır, `git log --stat` ise her commit\'in değiştirdiği dosyaları da listeler. Geçmişi okumak hiçbir şeyi değiştirmez, o yüzden istediğin kadar bak."',
+    "files.level6.story.realWorldContext":
+        "Geliştiriciler log'u işe başlamadan önce, bir branch'i incelerken ve bir şey bozulduğunda okur. İyi commit mesajları burada işe yarar: log, ancak içine yazılanlar kadar faydalıdır.",
+    "files.level6.story.taskIntroduction":
+        "Kahve fiyatını kimin artırdığını bulmak için `git log`, ardından `git log --oneline`, sonra `git log --stat` çalıştır.",
+
+    // Reset Level 6
+    "reset.level6.name": "git restore ile Stage'den Çıkarma",
+    "reset.level6.description": "Anahtar içeren bir dosyayı son commit'inden çıkar ve bir denemeyi sil",
+    "reset.level6.objective1": "Son commit'i geri al, değişiklikleri stage'de tut",
+    "reset.level6.objective2": "git restore --staged ile .env'i staging alanından çıkar",
+    "reset.level6.objective3": ".env olmadan yeniden commit at",
+    "reset.level6.objective4": "src/config.js'teki denemeyi git restore ile at",
+    "reset.level6.hint1": "`git reset --soft HEAD~1` commit'i geri alır. İçindeki her şey yeniden stage'dedir",
+    "reset.level6.hint2": "`git restore --staged .env` dosyayı staging alanından çıkarır ve diskinde bırakır",
+    "reset.level6.hint3":
+        '`git commit -m "Retry failed payments"` ile `-a` olmadan commit at: yoksa src/config.js\'teki deneme de gider',
+    "reset.level6.hint4":
+        "`--staged` olmadan `git restore src/config.js` dosyanın üstüne commit'teki sürümü yazar. O değişiklik tamamen gider",
+    "reset.level6.requirement1.description": "Son commit'i geri al, değişiklikleri koru: git reset --soft HEAD~1",
+    "reset.level6.requirement1.success": "Commit gitti, çalışman hâlâ stage'de.",
+    "reset.level6.requirement2.description": "git restore --staged ile .env'i stage'den çıkar",
+    "reset.level6.requirement2.success": "Staging alanından çıktı, diskinde duruyor.",
+    "reset.level6.requirement3.description": "Ödeme tekrar denemesini .env olmadan commit'le",
+    "reset.level6.requirement3.success": "Temiz bir commit. Anahtar bilgisayarından hiç çıkmadı.",
+    "reset.level6.requirement4.description": "src/config.js'teki değişikliği git restore ile at",
+    "reset.level6.requirement4.success": "Gitti. src/config.js yine son commit ile aynı.",
+    "reset.level6.story.title": "Araya Karışan Anahtar",
+    "reset.level6.story.narrative":
+        'Sarah son commit\'ine, "Retry failed payments", bakıp "Dur, henüz push etme" diyor. "İçinde `.env` var. O dosyada ödeme anahtarımız duruyor."\n\n"Henüz push etmedin, yani kimsede yok. Önce daha önce yaptığın gibi `git reset --soft HEAD~1` ile commit\'i geri al: değişiklikler stage\'de kalır. Sonra `git restore --staged .env` yalnızca o dosyayı staging alanından çıkarır. Diskinde durmaya devam eder, sadece bir sonraki commit\'e girmez."\n\n"Peki `src/config.js`\'te denediğin o `debug: true`? `--staged` olmadan `git restore` değişikliği atar ve commit\'teki sürümü geri getirir. Buna dikkat et: böyle attığın şey hiçbir yere kaydedilmemişti."',
+    "reset.level6.story.realWorldContext":
+        "`git restore --staged` stage'den çıkarır, `git restore` değişikliği atar. Bir sır bir kez push edildiyse onu commit'ten çıkarmak yetmez: anahtarın değiştirilmesi gerekir. Tekrarlanmaması için `.env` gibi dosyaları `.gitignore`'a ekle.",
+    "reset.level6.story.taskIntroduction":
+        "`git reset --soft HEAD~1` ile son commit'i geri al, `git restore --staged .env` ile `.env`'i çıkar, yeniden commit at, sonra `git restore src/config.js` ile denemeyi sil.",
+
+    // Rebase Level 6
+    "rebase.level6.name": "Squash ve Drop",
+    "rebase.level6.description": "Etkileşimli rebase ile dört dağınık commit'i tek temiz commit'e dönüştür",
+    "rebase.level6.objective1": "git rebase -i main ile yapılacaklar listesini aç",
+    "rebase.level6.objective2": "Artık commit'leri ilk commit'e squash'la ve debug commit'ini drop et",
+    "rebase.level6.hint1":
+        "`git rebase -i main` commit'lerini en eskiden başlayarak listeler. Satırın başındaki kelimeyi değiştir, kaydet, gerisini Git halleder",
+    "rebase.level6.hint2":
+        "`squash` bir commit'i üstündekine katar ve iki mesajı da tutar. `fixup` katar ve mesajını atar",
+    "rebase.level6.hint3":
+        '`drop` commit\'i yaptığı tüm değişikliklerle birlikte kaldırır. "Add signup form" satırında `pick` kalsın',
+    "rebase.level6.hint4":
+        '"wip" ve "fix typo" için `fixup`, "Add debug logging" için `drop` kullan. Rebase sürerken `git rebase --abort` seni geri götürür',
+    "rebase.level6.requirement1.description": "git rebase -i main ile etkileşimli rebase başlat",
+    "rebase.level6.requirement1.success": "Liste açıldı. Her satır senin bir commit'in.",
+    "rebase.level6.requirement2.description":
+        'Geriye debug loglaması olmadan tek bir commit, "Add signup form", bırakan listeyi kaydet',
+    "rebase.level6.requirement2.success": "Tek temiz bir commit. İnceleyenler sana teşekkür edecek.",
+    "rebase.level6.story.title": "İncelemeden Önce Toparlan",
+    "rebase.level6.story.narrative":
+        'Alex "Kayıt branch\'in çalışıyor" diyor, "ama geçmişe bak: "wip", "fix typo" ve kullanıcının parolasını konsola yazan bir commit. Kimse bunu incelemek istemez, o loglama da `main`\'e ulaşmamalı."\n\n"`git rebase -i main` commit\'lerini bir yapılacaklar listesi olarak gösterir, en eskisi en üstte. Her birine ne olacağına sen karar verirsin: `pick` tutar, `squash` üstündekine eritir, `fixup` aynısını yapar ama mesajını atar, `drop` ise siler."\n\n"Bunu yalnızca push etmediğin commit\'lerle yap. Rebase yeni commit\'ler yazar; eskileri elinde olan herkes geride kalır."',
+    "rebase.level6.story.realWorldContext":
+        "Birçok ekip incelemeden önce derli toplu bir branch bekler. Bunu etkileşimli rebase ile elde edersin: geçmiş yoldaki her tökezlemeyi değil, neyin değiştiğini anlatır. Zaten push edilmiş bir sır, drop etsen de değiştirilmelidir.",
+    "rebase.level6.story.taskIntroduction":
+        '`git rebase -i main` çalıştır. İlk commit\'te `pick` kalsın, "wip" ve "fix typo" için `fixup`, debug commit\'i için `drop` yaz ve kaydet.',
 };
 
 export default levels;

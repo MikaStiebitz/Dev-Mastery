@@ -161,12 +161,24 @@ export class LessonSession {
                 words.slice(1),
             );
         } else {
-            output = this.commandProcessor.processCommand(command);
+            const refused = this.refusedPush(words);
+            output = refused ?? this.commandProcessor.processCommand(command);
         }
         const failed = isGh ? ghFailed(output) : didCommandFail(output, command);
         this.history.push({ command, failed, output });
         this.github.sync();
         return { output, update: this.judge() };
+    }
+
+    /** A push GitHub turns down because of who pushes, which the Git engine knows nothing about. */
+    private refusedPush(words: string[]): string[] | null {
+        if (words[0] !== "git" || words[1] !== "push") return null;
+        const branch = this.gitRepository.getBranchName();
+        const remote =
+            words.slice(2).find(word => !word.startsWith("-")) ??
+            (branch ? this.gitRepository.getUpstream(branch)?.remote : undefined);
+        const url = remote === undefined ? undefined : this.gitRepository.getRemotes()[remote];
+        return url === undefined ? null : this.github.pushRefusal(url);
     }
 
     /** A file was saved, or an editor or hunk picker finished something. */

@@ -225,13 +225,91 @@ const github: Record<string, string> = {
     "gh.release.hint2": "यह पूरा वर्कफ़्लो है।",
     "gh.release.hint3": "पहले वर्कफ़्लो पुश करें: tag में वह होना चाहिए।",
     "gh.release.hint4": "फिर tag बनाकर पुश करें।",
-    "gh.release.done": "आपने एक `git push` से v1.0.0 जारी कर दिया। यह कोर्स का आख़िरी पाठ था।",
+    "gh.release.done": "आपने एक `git push` से v1.0.0 जारी कर दिया।",
     "gh.release.fail.by-hand": "आपने रिलीज़ हाथ से प्रकाशित की। मक़सद यह है कि वर्कफ़्लो करे।",
     "gh.ui.part.start": "शुरुआत",
     "gh.ui.wantsToMergeYou": "आप {head} को {base} में मर्ज करना चाहते हैं",
     "gh.ui.approvedYou": "आपने इन बदलावों को मंज़ूरी दी",
     "gh.ui.requestedChangesYou": "आपने बदलाव माँगे",
     "gh.ui.commentedYou": "आपने टिप्पणी की",
+    "gh.ui.yourFork": "आपका fork",
+    "gh.ui.assets": "फ़ाइलें",
+    "gh.merge-conflict.title": "मर्ज कॉन्फ़्लिक्ट सुलझाएँ",
+    "gh.merge-conflict.story":
+        "आपका पुल रिक्वेस्ट #1 मुफ़्त शिपिंग की सीमा घटाकर 30 करता है। उसके मर्ज होने से पहले Tom ने आपकी लाइन के ठीक बगल वाली लाइन में शिपिंग लागत बदल दी और वह बदलाव `main` में चला गया। अब GitHub कहता है कि आपकी ब्रांच में कॉन्फ़्लिक्ट हैं।",
+    "gh.merge-conflict.learn":
+        "एक ही जगह के दो बदलावों में से GitHub ख़ुद नहीं चुन सकता, इसलिए यह काम आप अपनी ब्रांच पर करते हैं: पहले `git fetch`, फिर `git merge origin/main`। Git दोनों रूप फ़ाइल में `<<<<<<<` और `>>>>>>>` के बीच लिख देता है। फ़ाइल को तब तक सुधारें जब तक वह सही न हो जाए और निशान वाली लाइनें हटाएँ, फिर `git add`, `git commit` और `git push`। जब तक पुल रिक्वेस्ट में कॉन्फ़्लिक्ट हैं, उसके वर्कफ़्लो नहीं चलते। इसके बाद `gh pr checks` चेक दिखाता है और `gh pr merge` मर्ज करता है।",
+    "gh.merge-conflict.goal.resolve": "अपनी 30 की सीमा और Tom की 5.9 लागत रखते हुए `main` को अपनी ब्रांच में मर्ज करें",
+    "gh.merge-conflict.goal.checks": "उसे पुश करें और चेक हरे करें",
+    "gh.merge-conflict.goal.merge": "पुल रिक्वेस्ट मर्ज करें",
+    "gh.merge-conflict.hint1": "सबसे नया `main` अपनी ब्रांच में लाएँ।",
+    "gh.merge-conflict.hint2": "`src/shipping.js` में यह होना चाहिए: दोनों बदलाव और कोई निशान वाली लाइन नहीं।",
+    "gh.merge-conflict.hint3": "Git को बताएँ कि फ़ाइल सुलझ गई है, मर्ज पूरा करें और पुश करें।",
+    "gh.merge-conflict.hint4": "चेक फिर से चल चुके हैं। मर्ज करें।",
+    "gh.merge-conflict.done":
+        "दोनों बदलाव `main` में हैं। कॉन्फ़्लिक्ट कोई विफलता नहीं है: Git आपसे पूछ रहा है कि कौन-सी लाइनें सही हैं।",
+    "gh.merge-conflict.fail.direct-push": "आपने पुल रिक्वेस्ट मर्ज करने के बजाय सीधे `main` पर पुश कर दिया।",
+    "gh.merge-conflict.fail.lost-change": "`main` में दो में से एक बदलाव खो गया। सीमा 30 और लागत 5.9 होनी चाहिए।",
+    "gh.fork.title": "fork से योगदान दें",
+    "gh.fork.story":
+        "इस बार आप टीम में नहीं हैं। Lumo की दुकान सार्वजनिक है और आपको `src/greeting.js` में एक टाइपो मिला है: `Welcom`। आप रिपॉज़िटरी पढ़ सकते हैं, पर उस पर पुश नहीं कर सकते।",
+    "gh.fork.learn":
+        "fork GitHub पर किसी रिपॉज़िटरी की आपकी अपनी प्रति है। `gh repo fork --remote` उसे बनाता है, उसे आपका `origin` करता है और मूल रिपॉज़िटरी का नाम `upstream` रख देता है। अपने fork पर एक ब्रांच पुश करें, फिर `gh pr create` वहाँ से मूल रिपॉज़िटरी में पुल रिक्वेस्ट खोलता है, जहाँ मेंटेनर फ़ैसला करता है। fork से आए पुल रिक्वेस्ट के वर्कफ़्लो को कोई secret नहीं मिलता। मर्ज के बाद आपका fork पीछे रह जाता है: `gh repo sync you/shop` उसका `main` ताज़ा करता है।",
+    "gh.fork.goal.fork": "रिपॉज़िटरी को fork करें",
+    "gh.fork.goal.open": "अपने fork से टाइपो ठीक करने वाला पुल रिक्वेस्ट खोलें",
+    "gh.fork.goal.sync": "मर्ज होने के बाद अपने fork का `main` ताज़ा करें",
+    "gh.fork.hint1": "अपनी प्रति बनाएँ और अपने क्लोन को उससे जोड़ें।",
+    "gh.fork.hint2": "टाइपो एक ब्रांच पर ठीक करें और उसे अपने fork पर पुश करें।",
+    "gh.fork.hint3": "पुल रिक्वेस्ट खोलें। `gh` उसे मूल रिपॉज़िटरी को भेजता है।",
+    "gh.fork.hint4": "Lena ने उसे मर्ज कर दिया है। आपके fork को अभी इसकी ख़बर नहीं है।",
+    "gh.fork.done": "fork, ब्रांच, पुल रिक्वेस्ट, सिंक: ओपन सोर्स प्रोजेक्ट में योगदान ऐसे ही होता है।",
+    "gh.fork.msg.merged": "बढ़िया पकड़ा, धन्यवाद! मर्ज कर दिया।",
+    "gh.fork.msg.notYet": "धन्यवाद! पर अभी वहाँ `Welcome` नहीं लिखा है। क्या आप `src/greeting.js` देख सकते हैं?",
+    "gh.cache.title": "डिपेंडेंसी को cache करें",
+    "gh.cache.story":
+        "हर रन सभी 214 पैकेज फिर से डाउनलोड करता है। डाउनलोड को बचाकर रखें ताकि अगला रन उसे इस्तेमाल कर सके।",
+    "gh.cache.learn":
+        "हर job एक खाली मशीन पर शुरू होता है। cache एक key के नीचे फ़ाइलें रनों के बीच सँभालता है। `actions/setup-node` यह काम npm के लिए `cache: npm` से करता है: वह npm का डाउनलोड फ़ोल्डर सहेजता है, `node_modules` नहीं, जिसे `npm ci` वैसे भी मिटा देता है। key में `package-lock.json` का hash होता है, इसलिए नई डिपेंडेंसी का मतलब नया cache है। पहले रन को कुछ नहीं मिलता और job सफल होने पर वह cache सहेजता है, अगला रन उसे वापस लाता है। `gh run list` से मिली id के साथ `gh run rerun` उसे फिर चलाता है, और उसी id और `--log` के साथ `gh run view` दिखाता है कि क्या हुआ।",
+    "gh.cache.goal.cache": "npm के लिए cache जोड़ें और `main` पर हरा रन पाएँ",
+    "gh.cache.goal.hit": "उसे फिर चलाएँ और उस रन को cache वापस लाने दें",
+    "gh.cache.goal.log": "`gh run view` और `--log` से लॉग में वापस लाया गया cache खोजें",
+    "gh.cache.hint1": "`actions/setup-node` यह caching कर सकता है। उसमें एक लाइन जोड़ें।",
+    "gh.cache.hint2": "पुश करें। इस रन को cache नहीं मिलता और वह अंत में एक सहेजता है।",
+    "gh.cache.hint3": "उसी कमिट को दोबारा चलाएँ। id सूची से लें।",
+    "gh.cache.hint4": "उस रन का लॉग पढ़ें।",
+    "gh.cache.done": "दूसरे रन ने पैकेज cache से लिए। असली प्रोजेक्ट में इससे हर रन पर समय बचता है।",
+    "gh.manual-run.title": "हाथ से deploy करें",
+    "gh.manual-run.story":
+        "हर पुश लाइव नहीं होना चाहिए। आप तभी deploy करना चाहते हैं जब आप कहें, और जगह भी चुनना चाहते हैं: पहले देखने के लिए `staging`, ग्राहकों के लिए `production`। दुकान `npm run build` से बनती है और `./scripts/deploy.sh staging` या `./scripts/deploy.sh production` से deploy होती है।",
+    "gh.manual-run.learn":
+        "`on: workflow_dispatch` से आप वर्कफ़्लो ख़ुद शुरू कर सकते हैं, `gh workflow run` से या GitHub के बटन से। उसके `inputs` शुरू करते समय भरे जाते हैं और step उन्हें `${{ inputs.environment }}` से पढ़ते हैं। उन्हें कमांड में चिपकाने के बजाय `env` से दें। शुरू करने से पहले फ़ाइल डिफ़ॉल्ट ब्रांच पर होनी चाहिए। शुरू करने के लिए: `gh workflow run deploy.yml -f environment=staging`।",
+    "gh.manual-run.goal.file":
+        "`main` पर ऐसा वर्कफ़्लो रखें जिसे आप हाथ से शुरू करें, जिसमें `environment` input हो, और जो पुश पर deploy न करे",
+    "gh.manual-run.goal.staging": "उसे `staging` के लिए शुरू करें और deploy कराएँ",
+    "gh.manual-run.goal.production": "उसे `production` के लिए भी शुरू करें",
+    "gh.manual-run.hint1": "deployment के लिए नई फ़ाइल बनाएँ।",
+    "gh.manual-run.hint2": "यह पूरा वर्कफ़्लो है।",
+    "gh.manual-run.hint3": "GitHub उसे तभी चला सकता है जब वह `main` पर हो।",
+    "gh.manual-run.hint4": "उसे staging के लिए शुरू करें और रन देखें।",
+    "gh.manual-run.hint5": "staging ठीक दिख रहा है। अब production।",
+    "gh.manual-run.done": "एक वर्कफ़्लो, दो ठिकाने, और किसी के कहे बिना कुछ लाइव नहीं होता।",
+    "gh.manual-run.fail.wrong-target":
+        "रन ने input में बताई जगह से अलग जगह deploy किया। स्क्रिप्ट को `inputs.environment` का मान मिलना चाहिए।",
+    "gh.release-files.title": "रिलीज़ में फ़ाइलें जोड़ें",
+    "gh.release-files.story":
+        "रिलीज़ वर्कफ़्लो काम करता है, पर ग्राहक बनी हुई दुकान डाउनलोड करना चाहते हैं। वर्ज़न 1.1 के साथ `dist/` की फ़ाइलें आनी चाहिए।",
+    "gh.release-files.learn":
+        'रिलीज़ अपने साथ फ़ाइलें रख सकती है, जिन्हें asset कहते हैं। पहले उन्हें उसी job में बनाएँ, फिर `softprops/action-gh-release` से रिलीज़ बनवाएँ और `files` से मेल खाने वाली फ़ाइलें अपलोड कराएँ। `generate_release_notes: true` नोट्स लिख देता है। इस action को `contents: write` चाहिए और वह `github.token` ख़ुद इस्तेमाल करता है। यह GitHub का नहीं है: दूसरों के action के लिए पूरे कमिट SHA पर टिकना `@v3` से ज़्यादा सुरक्षित है। बिना action के यह `gh release create "$GITHUB_REF_NAME" dist/* --generate-notes` है। `git tag v1.1.0` से tag लगाएँ और tag पुश करें।',
+    "gh.release-files.goal.workflow":
+        "रिलीज़ वर्कफ़्लो से दुकान बनवाएँ और `dist/` की फ़ाइलें बने हुए नोट्स के साथ जुड़वाएँ",
+    "gh.release-files.goal.tag": "`v1.1.0` tag बनाएँ और पुश करें",
+    "gh.release-files.goal.release": "वर्कफ़्लो को दोनों फ़ाइलों के साथ रिलीज़ प्रकाशित करने दें",
+    "gh.release-files.hint1": "वर्ज़न 1.0 वाला वर्कफ़्लो पहले से मौजूद है।",
+    "gh.release-files.hint2": "पहले build करें, फिर फ़ाइलें action को दें।",
+    "gh.release-files.hint3": "tag से पहले बदलाव पुश करें: tag में वह होना चाहिए।",
+    "gh.release-files.hint4": "tag लगाएँ, पुश करें और रिलीज़ देखें। अगर कोई tag जल्दी चला गया हो, तो `v1.1.1` लें।",
+    "gh.release-files.done": "ग्राहक v1.1.0 सीधे रिलीज़ पेज से डाउनलोड कर सकते हैं। यह कोर्स का आख़िरी पाठ था।",
+    "gh.release-files.fail.by-hand": "आपने रिलीज़ हाथ से प्रकाशित की। मक़सद यह है कि वर्कफ़्लो फ़ाइलें बनाए और जोड़े।",
 };
 
 export default github;

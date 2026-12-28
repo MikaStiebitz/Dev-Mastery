@@ -32,6 +32,7 @@ import { useRouter } from "next/navigation";
 import { DifficultySelector } from "~/components/DifficultySelector";
 import { useShop } from "~/components/Shop";
 import { getStageProgress } from "~/lib/courseProgress";
+import { isCourseFinished } from "~/lib/exam/status";
 import { Minigames } from "~/components/Minigames";
 import { CertificatesSection } from "~/components/CertificatesSection";
 import { AchievementsSection } from "~/components/AchievementsSection";
@@ -424,18 +425,6 @@ export default function Home() {
         return progressManager.isLevelCompleted(stageId, levelId);
     };
 
-    // Check if current difficulty is completed
-    const isDifficultyCompleted = () => {
-        const availableStageIds = getAvailableStagesForDifficulty(currentDifficulty);
-        return availableStageIds.every(stageId => {
-            const stageData = stages[stageId];
-            if (!stageData) return false;
-            const totalLevels = Object.keys(stageData.levels).length;
-            const completedLevels = progress.completedLevels[stageId]?.length ?? 0;
-            return completedLevels === totalLevels;
-        });
-    };
-
     // Get next difficulty level
     const getNextDifficulty = (): DifficultyLevel | null => {
         const difficultyOrder: DifficultyLevel[] = ["beginner", "advanced", "pro"];
@@ -778,7 +767,7 @@ export default function Home() {
                 <SeasonBanner />
 
                 {/* Difficulty completion celebration */}
-                {isMounted && isDifficultyCompleted() && nextDifficulty && (
+                {isMounted && isCourseFinished(currentDifficulty, progress.completedLevels) && nextDifficulty && (
                     <section className="container mx-auto px-4 pb-20" data-reveal>
                         <div className="border-gm-lime-edge bg-gm-night mx-auto flex max-w-3xl flex-col items-center gap-5 rounded-[1.4rem] border-2 p-8 text-center shadow-[10px_10px_0_0_var(--color-gm-lime)] sm:p-10">
                             <Award className="text-gm-gold h-12 w-12" aria-hidden="true" />

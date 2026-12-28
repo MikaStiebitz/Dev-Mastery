@@ -1,7 +1,8 @@
+import { hasConflictMarkers } from "~/models/git/conflicts";
 import { ME } from "../platform";
 import type { PullRequest } from "../types";
 import type { Lesson, LessonState } from "../session";
-import { comparesUpperCase, countsQuantity } from "./checks";
+import { comparesUpperCase, countsQuantity, keepsBothChanges } from "./checks";
 import { CI_BASIC, CI_PATH, pushedBranch, team } from "./project";
 
 /** Part one: working with GitHub. Pull requests, reviews, issues and protected branches. */
@@ -287,4 +288,178 @@ const protectedMain: Lesson = {
     ],
 };
 
-export const githubLessons: Lesson[] = [firstPullRequest, reviewFeedback, issues, reviewTeammate, protectedMain];
+const SHIPPING_PATH = "src/shipping.js";
+const SHIPPING = "export const FREE_SHIPPING_FROM = 50;\nexport const SHIPPING_COST = 4.9;\n";
+
+/** The shop's tests while a conflict is being resolved: the file has to be JavaScript again. */
+const shippingTest = (files: Record<string, string>) => {
+    const source = files[SHIPPING_PATH] ?? "";
+    const twice = /\bconst (\w+)\b[\s\S]*\bconst \1\b/.exec(source)?.[1];
+    const problem = hasConflictMarkers(source)
+        ? "SyntaxError: Unexpected token '<<'"
+        : twice
+          ? `SyntaxError: Identifier '${twice}' has already been declared`
+          : null;
+    return problem
+        ? { ok: false, log: [`✗ ${SHIPPING_PATH}`, `  ${problem}`, "1 test failed"] }
+        : { ok: true, log: ["✓ 12 tests passed"] };
+};
+
+const mergeConflict: Lesson = {
+    id: "merge-conflict",
+    part: "github",
+    free: false,
+    setup: b => {
+        team(b, { [SHIPPING_PATH]: SHIPPING, [CI_PATH]: CI_BASIC }, { test: shippingTest });
+        b.github.rules = { requireChecks: true };
+        pushedBranch(
+            b,
+            "free-shipping-30",
+            "Free shipping from 30",
+            "you",
+            { [SHIPPING_PATH]: SHIPPING.replace("50", "30") },
+            "free-shipping-30",
+        );
+        const pr = b.github.openPull({
+            title: { raw: "Free shipping from 30" },
+            body: { raw: "" },
+            head: "free-shipping-30",
+            base: "main",
+            author: ME,
+        });
+        // Meanwhile Tom's pull request went in: the line next to yours.
+        const main = b.teammatePush("main", [
+            {
+                message: "Shipping now costs 5.90 (#2)",
+                author: "Tom",
+                hoursAgo: 1,
+                files: { [SHIPPING_PATH]: SHIPPING.replace("4.9", "5.9") },
+            },
+        ]);
+        b.live();
+        b.fact("main", main).fact("head", pr.headSha);
+    },
+    goals: [
+        {
+            id: "resolve",
+            check: s =>
+                myPulls(s).some(
+                    p => s.repo.isAncestor(s.facts.main!, p.headSha) && keepsBothChanges(headFile(s, p, SHIPPING_PATH)),
+                ),
+        },
+        {
+            id: "checks",
+            check: s =>
+                myPulls(s).some(p => {
+                    const checks = s.github.checksOf(p);
+                    return (
+                        p.headSha !== s.facts.head &&
+                        checks.length > 0 &&
+                        checks.every(run => run.conclusion === "success")
+                    );
+                }),
+        },
+        { id: "merge", check: s => merged(s).length > 0 && keepsBothChanges(main(s, SHIPPING_PATH)) },
+    ],
+    failures: [
+        {
+            id: "direct-push",
+            when: s =>
+                s.github.branches().main !== s.facts.main &&
+                !s.github.pulls.some(p => p.state === "merged" && !p.viaPush),
+        },
+        {
+            id: "lost-change",
+            when: s => s.github.branches().main !== s.facts.main && !keepsBothChanges(main(s, SHIPPING_PATH)),
+        },
+    ],
+    hints: [
+        { key: "gh.merge-conflict.hint1", code: "git fetch\ngit merge origin/main" },
+        { key: "gh.merge-conflict.hint2", code: SHIPPING.replace("50", "30").replace("4.9", "5.9") },
+        { key: "gh.merge-conflict.hint3", code: 'git add src/shipping.js\ngit commit -m "Merge main"\ngit push' },
+        { key: "gh.merge-conflict.hint4", code: "gh pr checks\ngh pr merge --merge" },
+    ],
+    example: `<<<<<<< HEAD               # your branch
+export const FREE_SHIPPING_FROM = 30;
+export const SHIPPING_COST = 4.9;
+=======
+export const FREE_SHIPPING_FROM = 50;
+export const SHIPPING_COST = 5.9;
+>>>>>>> origin/main        # what you are merging in`,
+};
+
+const GREETING_PATH = "src/greeting.js";
+const GREETING = 'export const greeting = "Welcom to the Lumo Shop!";\n';
+const spelled = (source: string) => /\bWelcome\b/.test(source) && !/\bWelcom\b/.test(source);
+/** Pull requests from the player's fork into the team's main. */
+const forkPulls = (s: LessonState) => s.github.pulls.filter(p => p.headOwner === ME && p.base === "main");
+
+const fork: Lesson = {
+    id: "fork",
+    part: "github",
+    free: false,
+    setup: b => {
+        team(b, { [GREETING_PATH]: GREETING });
+        b.github.outsider = true;
+        b.github.skipNumbers(31);
+    },
+    goals: [
+        { id: "fork", check: s => s.github.forked },
+        { id: "open", check: s => forkPulls(s).some(p => spelled(headFile(s, p, GREETING_PATH))) },
+        {
+            id: "sync",
+            check: s =>
+                forkPulls(s).some(p => p.state === "merged") &&
+                s.github.forkBranches().main === s.github.branches().main,
+        },
+    ],
+    reactions: [
+        {
+            id: "merge",
+            when: s => forkPulls(s).some(p => p.state === "open" && spelled(headFile(s, p, GREETING_PATH))),
+            apply: s => {
+                const pr = forkPulls(s).find(p => p.state === "open" && spelled(headFile(s, p, GREETING_PATH)))!;
+                const text = { key: "gh.fork.msg.merged" };
+                pr.reviews.push({ author: "lena", state: "approved", body: text });
+                s.github.merge(pr, "squash", false, "lena");
+                return { author: "lena", text };
+            },
+        },
+        {
+            id: "not-yet",
+            when: s => forkPulls(s).some(p => p.state === "open" && !spelled(headFile(s, p, GREETING_PATH))),
+            apply: s => {
+                const text = { key: "gh.fork.msg.notYet" };
+                forkPulls(s)
+                    .find(p => p.state === "open")!
+                    .comments.push({ author: "lena", body: text });
+                return { author: "lena", text };
+            },
+        },
+    ],
+    hints: [
+        { key: "gh.fork.hint1", code: "gh repo fork --remote\ngit remote -v" },
+        {
+            key: "gh.fork.hint2",
+            code: 'git switch -c fix-greeting\nnano src/greeting.js\ngit commit -am "Fix the greeting"\ngit push -u origin fix-greeting',
+        },
+        {
+            key: "gh.fork.hint3",
+            code: 'gh pr create --title "Fix the greeting" --body "Welcome was misspelled"',
+        },
+        { key: "gh.fork.hint4", code: "gh repo sync you/shop" },
+    ],
+    example: `gh repo fork --remote
+# origin    github.com/you/shop    your fork: you can push here
+# upstream  github.com/lumo/shop   the original: read only`,
+};
+
+export const githubLessons: Lesson[] = [
+    firstPullRequest,
+    reviewFeedback,
+    issues,
+    reviewTeammate,
+    protectedMain,
+    mergeConflict,
+    fork,
+];

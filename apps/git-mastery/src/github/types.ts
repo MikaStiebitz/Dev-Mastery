@@ -30,6 +30,8 @@ export interface PullRequest {
     headSha: string;
     /** The base commit it was opened against, for the diff of a merged pull request. */
     baseSha: string;
+    /** Set when `head` is a branch of somebody's fork: the fork's owner. */
+    headOwner?: string;
     mergedBy?: string;
     /** Merged by pushing its commits to the base branch, not with the merge button or `gh`. */
     viaPush?: boolean;
@@ -51,6 +53,8 @@ export interface Release {
     notes: Text;
     /** Published by a workflow run rather than from the terminal. */
     byWorkflow: boolean;
+    /** Names of the files attached to it. */
+    assets: string[];
 }
 
 export type Conclusion = "success" | "failure" | "skipped";
@@ -61,6 +65,8 @@ export interface StepRun {
     command?: string;
     conclusion: Conclusion;
     log: string[];
+    /** What a caching step looked for, and what it found. */
+    cache?: { key: string; paths: string[]; hit: "exact" | "partial" | null };
 }
 
 export interface JobRun {
@@ -73,7 +79,7 @@ export interface JobRun {
     steps: StepRun[];
 }
 
-export type RunEvent = "push" | "pull_request";
+export type RunEvent = "push" | "pull_request" | "workflow_dispatch";
 
 export interface WorkflowRun {
     id: number;
@@ -86,7 +92,9 @@ export interface WorkflowRun {
     isTag: boolean;
     sha: string;
     /** The pull request behind a `pull_request` run. */
-    pull?: { number: number; base: string };
+    pull?: { number: number; base: string; fork?: boolean };
+    /** What was filled in for a `workflow_dispatch` run. */
+    inputs?: Record<string, string | boolean>;
     title: string;
     conclusion: "success" | "failure";
     jobs: JobRun[];
@@ -111,4 +119,6 @@ export interface Project {
     lint?: (files: Tree) => { ok: boolean; log: string[] };
     /** The token `./scripts/deploy.sh` accepts. */
     deployToken?: string;
+    /** When the deploy script takes a target as its first argument: the ones it knows. */
+    deployTargets?: string[];
 }

@@ -34,9 +34,9 @@ import type { GraphStep, RepoSnapshot } from "~/lib/graph/types";
 import { keepsUnseenChange, type LineStep } from "~/lib/graph/steps";
 import { getActiveClass } from "~/lib/classroom";
 import { nextInClass } from "~/components/classroom/student/nextInClass";
-import { getDifficultyForStage, getDifficultyProgress } from "~/lib/courseProgress";
+import { getDifficultyForStage } from "~/lib/courseProgress";
 import { EXAM_RULES } from "~/lib/exam/rules";
-import { getKeptCertificates } from "~/lib/exam/status";
+import { getKeptCertificates, isCourseFinished } from "~/lib/exam/status";
 import { seasonalBonus } from "~/lib/seasonalEvents";
 import { noteLevelCommand, noteLevelMistake } from "~/lib/levelTelemetry";
 import { toStageKey } from "~/lib/stageIds";
@@ -682,12 +682,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 // still to come, the exam is the next step: say so and go to its briefing.
                 const course = getDifficultyForStage(currentStage);
                 const progress = progressManager.getProgress();
-                const courseProgress = course ? getDifficultyProgress(course, progress.completedLevels) : null;
                 const examIsNext =
                     course !== null &&
-                    courseProgress !== null &&
-                    courseProgress.levelsTotal > 0 &&
-                    courseProgress.levelsDone === courseProgress.levelsTotal &&
+                    isCourseFinished(course, progress.completedLevels) &&
                     !progressManager.hasPassedExam(course) &&
                     !getKeptCertificates(progress.completedLevels)[course];
 
