@@ -270,3 +270,28 @@
     --cabinet-accent: var(--color-gm-cyan);
     --cabinet-ink: var(--color-gm-void);
 }
+
+/* Announced, not built yet: its empty slot on the game wall already wears these. */
+.palette-react {
+    --color-gm-void: oklch(0.155 0.022 230);
+    --color-gm-night: oklch(0.2 0.03 230);
+    --color-gm-deep: oklch(0.255 0.042 230);
+    --color-gm-line: oklch(0.4 0.065 225);
+    --color-gm-grape: oklch(0.5 0.11 232);
+    --color-gm-grape-hi: oklch(0.72 0.12 225);
+    --color-gm-grape-edge: oklch(0.32 0.08 235);
+    --color-gm-cyan: oklch(0.85 0.12 212);
+    --color-gm-cyan-edge: oklch(0.6 0.1 218);
+    --color-gm-lime: oklch(0.87 0.15 165);
+    --color-gm-lime-edge: oklch(0.6 0.12 170);
+    --color-gm-coral: oklch(0.7 0.19 28);
+    --color-gm-coral-edge: oklch(0.5 0.17 28);
+    --color-gm-gold: oklch(0.86 0.15 86);
+    --color-gm-gold-edge: oklch(0.62 0.13 70);
+    --color-gm-ink: oklch(0.97 0.01 225);
+    --color-gm-ink-soft: oklch(0.86 0.028 225);
+    --color-gm-ink-dim: oklch(0.74 0.036 225);
+    /* The cabinet's sticker: React's cyan. */
+    --cabinet-accent: var(--color-gm-cyan);
+    --cabinet-ink: var(--color-gm-void);
+}

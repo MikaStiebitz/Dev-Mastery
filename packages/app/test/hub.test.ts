@@ -8,7 +8,7 @@ import { createSessionStore } from "@mastery/account";
 describe("registry", () => {
     it("lists Git, SQL, Terminal, API, Frontend, Python, Rust, Agentic, Math, Robotics and Network as live and the announced apps, without Regex", () => {
         expect(LIVE_APPS.map(app => app.id)).toEqual(["git", "sql", "terminal", "api", "frontend", "python", "rust", "agentic", "math", "robotics", "network"]);
-        expect(UPCOMING_APPS.map(app => app.id)).toEqual([]);
+        expect(UPCOMING_APPS.map(app => app.id)).toEqual(["react"]);
         expect(MASTERY_APPS.some(app => app.id === "regex")).toBe(false);
         expect(new Set(MASTERY_APPS.map(app => app.path)).size).toBe(MASTERY_APPS.length);
     });

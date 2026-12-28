@@ -26,6 +26,7 @@ export type AppIconName =
     | "sigma"
     | "cpu"
     | "network"
+    | "atom"
     | "home";
 
 /**
@@ -268,6 +269,23 @@ export const MASTERY_APPS: readonly MasteryAppEntry[] = [
         prompt: "R1(config-if)# ip address 10.0.0.1 255.255.255.0",
         progress: { key: "network-mastery-progress", format: "levels" },
         accountApp: "network",
+    },
+    {
+        id: "react",
+        name: "React Mastery",
+        status: "soon",
+        category: "web",
+        path: "/react/",
+        domain: null,
+        icon: "atom",
+        palette: "palette-react",
+        tagline: {
+            en: "React and its frameworks: Next.js, React Native, Expo, React Router and more",
+            de: "React und seine Frameworks: Next.js, React Native, Expo, React Router und mehr",
+        },
+        prompt: "const [count, setCount] = useState(0)",
+        progress: null,
+        accountApp: null,
     },
 ];
 
