@@ -188,9 +188,9 @@ fighting their first merge conflict or their first `JOIN`.
 <div align="center">
   <a href="https://www.star-history.com/?repos=MikaStiebitz%2FDev-Mastery&type=date&legend=top-left">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=MikaStiebitz/Dev-Mastery&type=date&theme=dark&legend=top-left" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=MikaStiebitz/Dev-Mastery&type=date&legend=top-left" />
-      <img alt="Star history chart" src="https://api.star-history.com/chart?repos=MikaStiebitz/Dev-Mastery&type=date&legend=top-left" width="600" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mikastiebitz%2Fdev-mastery&type=date&theme=dark&legend=top-left" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mikastiebitz%2Fdev-mastery&type=date&legend=top-left" />
+      <img alt="Star history chart" src="https://api.star-history.com/chart?repos=mikastiebitz%2Fdev-mastery&type=date&legend=top-left" width="600" />
     </picture>
   </a>
 </div>
