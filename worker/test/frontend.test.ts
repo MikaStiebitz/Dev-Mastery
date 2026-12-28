@@ -23,7 +23,7 @@ describe("Frontend Mastery in the account Worker", () => {
 
     it("has exams and certificates for its lesson courses and no shop or arcade", () => {
         const extras = findExtrasApp("frontend")!;
-        expect([...extras.courses].sort()).toEqual(["css-basics", "css-layout", "css-modern", "tailwind"]);
+        expect([...extras.courses].sort()).toEqual(["css-basics", "css-layout", "css-modern", "html-a11y", "tailwind"]);
         expect(extras.shopItems.size).toBe(0);
         expect(extras.arcadeGames.size).toBe(0);
     });

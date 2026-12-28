@@ -60,6 +60,7 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
                 "wide",
                 "dusk",
                 "copper",
+                "graphite",
                 "legend",
                 "relation",
                 "blueprint",
@@ -90,7 +91,7 @@ const EXTRAS_APPS: ReadonlyMap<string, ExtrasApp> = new Map([
         "frontend",
         {
             id: "frontend",
-            courses: new Set(["css-basics", "css-layout", "css-modern", "tailwind"]),
+            courses: new Set(["css-basics", "html-a11y", "css-layout", "css-modern", "tailwind"]),
             shopItems: new Set<string>(),
             arcadeGames: new Set<string>(),
         },

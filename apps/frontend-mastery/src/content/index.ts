@@ -4,6 +4,7 @@ import { BATTLES } from "./battles";
 import { CSS_BASICS } from "./css-basics";
 import { CSS_LAYOUT } from "./css-layout";
 import { CSS_MODERN } from "./css-modern";
+import { HTML_A11Y } from "./html-a11y";
 import { EXAM_CAPSTONES } from "./exams";
 import { TAILWIND } from "./tailwind";
 import type { BattleContent, CourseContent, CourseId, LevelContent, Localized } from "./types";
@@ -25,9 +26,24 @@ export const COURSES: readonly CourseContent[] = [
         levels: CSS_BASICS,
     },
     {
+        id: "html-a11y",
+        tier: "beginner",
+        engine: "css",
+        // HTML needs no CSS first: open from the start.
+        requires: null,
+        title: { en: "HTML semantics and accessibility", de: "HTML-Semantik und Barrierefreiheit" },
+        description: {
+            en: "Elements that say what they are, forms, keyboard, screen readers and contrast: pages everyone can use.",
+            de: "Elemente, die sagen, was sie sind, Formulare, Tastatur, Screenreader und Kontrast: Seiten, die alle nutzen können.",
+        },
+        levels: HTML_A11Y,
+    },
+    {
         id: "css-layout",
         tier: "advanced",
         engine: "css",
+        // Named, so the course before it in the list does not lock it.
+        requires: "css-basics",
         title: { en: "Layout and responsive", de: "Layout und Responsive" },
         description: {
             en: "Flexbox, Grid and media queries: put things where you want them, on every screen.",
@@ -39,6 +55,7 @@ export const COURSES: readonly CourseContent[] = [
         id: "css-modern",
         tier: "pro",
         engine: "css",
+        requires: "css-layout",
         title: { en: "Modern CSS", de: "Modernes CSS" },
         description: {
             en: "Custom properties, :has(), nesting, container queries, layers, subgrid and more.",

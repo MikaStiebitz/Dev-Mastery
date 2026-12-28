@@ -43,6 +43,7 @@ const TIER_OF_COURSE: Readonly<Record<string, Tier>> = {
     "sql-advanced": "advanced",
     "sql-pro": "pro",
     "css-basics": "beginner",
+    "html-a11y": "beginner",
     "css-layout": "advanced",
     "css-modern": "pro",
     tailwind: "advanced",

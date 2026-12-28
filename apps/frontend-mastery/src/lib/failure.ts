@@ -9,6 +9,7 @@ import { TAILWIND_INDEX_CSS } from "~/lib/tailwind/source.generated";
  * made at another width than the preview's says so first, or a responsive task could not be debugged.
  */
 export function describeFailure(failure: Failure, language: string): string {
+    if (failure.say) return localize(failure.say, language);
     const text = describe(failure);
     const { at } = failure;
     return localize(at === undefined ? text : L(m`At ${at}px wide: ${text}`, m`Bei ${at}px Breite: ${text}`), language);
@@ -107,10 +108,112 @@ function describe(failure: Failure): Localized {
                 m`The page scrolls sideways: ${failure.got}px of content in ${failure.max}px.`,
                 m`Die Seite scrollt seitwärts: ${failure.got}px Inhalt in ${failure.max}px Breite.`,
             );
+        case "still": {
+            const el = name(failure.sel);
+            return L(
+                m`${el} does not move. It needs an \`animation\` and a \`@keyframes\` rule with the same name.`,
+                m`${el} bewegt sich nicht. Es braucht eine \`animation\` und eine \`@keyframes\`-Regel mit demselben Namen.`,
+            );
+        }
+        case "frame": {
+            const el = name(failure.sel);
+            const percent = Math.round(failure.progress * 100);
+            return L(
+                m`${el}: at ${percent}% of the animation \`${failure.prop}\` is \`${failure.got}\`, wanted \`${failure.want}\`.`,
+                m`${el}: Bei ${percent}% der Animation ist \`${failure.prop}\` \`${failure.got}\`, gewünscht ist \`${failure.want}\`.`,
+            );
+        }
+        case "name": {
+            const el = name(failure.sel);
+            if (!failure.got)
+                return L(
+                    m`${el} has no accessible name: a screen reader has nothing to read out for it.`,
+                    m`${el} hat keinen zugänglichen Namen: Ein Screenreader hat dafür nichts vorzulesen.`,
+                );
+            return L(
+                m`A screen reader calls ${el} “${failure.got}”. It should say ${failure.want ?? "…"}.`,
+                m`Ein Screenreader nennt ${el} „${failure.got}“. Er soll ${failure.want ?? "…"} sagen.`,
+            );
+        }
+        case "description": {
+            const el = name(failure.sel);
+            return failure.got
+                ? L(
+                      m`${el} is described as “${failure.got}”, wanted ${failure.want}.`,
+                      m`${el} wird als „${failure.got}“ beschrieben, gewünscht ist ${failure.want}.`,
+                  )
+                : L(
+                      m`${el} has no description: point \`aria-describedby\` at the \`id\` of the hint.`,
+                      m`${el} hat keine Beschreibung: Lass \`aria-describedby\` auf die \`id\` des Hinweises zeigen.`,
+                  );
+        }
+        case "label": {
+            const el = name(failure.sel);
+            return L(
+                m`${el} needs a visible \`<label>\` of its own, with text in it.`,
+                m`${el} braucht ein eigenes sichtbares \`<label>\` mit Text darin.`,
+            );
+        }
+        case "headings":
+            return describeHeadings(failure.problem, failure.level, failure.after);
+        case "contrast": {
+            const el = name(failure.sel);
+            return L(
+                m`${el}: the contrast is ${failure.got}:1, it needs at least ${failure.min}:1.`,
+                m`${el}: Der Kontrast ist ${failure.got}:1, nötig sind mindestens ${failure.min}:1.`,
+            );
+        }
+        case "unreadable": {
+            const el = name(failure.sel);
+            return failure.why === "image"
+                ? L(
+                      m`${el} sits on a picture or a gradient: give it a plain \`background-color\`.`,
+                      m`${el} steht auf einem Bild oder Verlauf: Gib ihm eine einfarbige \`background-color\`.`,
+                  )
+                : L(m`The text of ${el} has to stay visible.`, m`Der Text von ${el} muss sichtbar bleiben.`);
+        }
+        case "focusable": {
+            const el = name(failure.sel);
+            return L(
+                m`The Tab key can not reach ${el}. Use an element that takes focus by itself.`,
+                m`Die Tab-Taste erreicht ${el} nicht. Nimm ein Element, das von selbst den Fokus bekommt.`,
+            );
+        }
+        case "skip-link":
+            return L(
+                m`The first stop of the Tab key should be a link that jumps to the \`main\` element.`,
+                m`Der erste Halt der Tab-Taste soll ein Link sein, der zum \`main\`-Element springt.`,
+            );
+    }
+}
+
+function describeHeadings(problem: string, level: number, after: number): Localized {
+    switch (problem) {
+        case "none":
+            return L(m`The page needs an \`h1\`.`, m`Die Seite braucht eine \`h1\`.`);
+        case "several":
+            return L(m`The page has more than one \`h1\`.`, m`Die Seite hat mehr als eine \`h1\`.`);
+        case "first":
+            return L(
+                m`The first heading is an \`h${level}\`, it should be the \`h1\`.`,
+                m`Die erste Überschrift ist eine \`h${level}\`, es sollte die \`h1\` sein.`,
+            );
+        case "empty":
+            return L(m`An \`h${level}\` has no text.`, m`Eine \`h${level}\` hat keinen Text.`);
+        default:
+            return L(
+                m`An \`h${level}\` follows an \`h${after}\`: a heading level is skipped.`,
+                m`Auf eine \`h${after}\` folgt eine \`h${level}\`: Eine Überschriftenebene fehlt.`,
+            );
     }
 }
 
 function describeCount(sel: string, got: number, min: number, max: number | null): Localized {
+    if (max === 0)
+        return L(
+            m`\`${sel}\`: found ${got}, there should be none.`,
+            m`\`${sel}\` kommt ${got}-mal vor, es soll keines geben.`,
+        );
     if (max === null)
         return L(
             m`\`${sel}\`: found ${got}, expected at least ${min}.`,
@@ -260,4 +363,6 @@ const RELATION: Record<Relation, Sentence> = {
         ),
     apart: (a, b) => L(m`${a} and ${b} should not overlap.`, m`${a} und ${b} sollen sich nicht überlappen.`),
     overlap: (a, b) => L(m`${a} should overlap ${b}.`, m`${a} soll ${b} überlappen.`),
+    "on-top": (a, b) =>
+        L(m`${a} should be painted on top of ${b}.`, m`${a} soll über ${b} liegen, also davor gezeichnet werden.`),
 };

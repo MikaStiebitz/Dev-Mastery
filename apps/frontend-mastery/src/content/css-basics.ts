@@ -1947,6 +1947,1055 @@ p.lead { color: #db2777; }
         ],
     },
 
+    // ── overflow and scrolling ────────────────────────────────────────────────────────────────────
+    {
+        id: "css-overflow",
+        title: { en: "Overflow and scrolling", de: "Überlauf und Scrollen" },
+        goal: {
+            en: "Decide what happens to content that does not fit: scroll it, cut it or shorten it with dots.",
+            de: "Festlegen, was mit Inhalt passiert, der nicht passt: scrollen, abschneiden oder mit Punkten kürzen.",
+        },
+        lesson: [
+            {
+                kind: "p",
+                text: {
+                    en: "A box with a fixed size can get more content than fits. By default (`overflow: visible`) it spills over whatever comes next. `hidden` cuts it off, `auto` shows a scrollbar only when needed, `scroll` always. `overflow-x` and `overflow-y` set one direction each.",
+                    de: "Eine Box mit fester Größe kann mehr Inhalt bekommen, als hineinpasst. Standardmäßig (`overflow: visible`) quillt er über das, was danach kommt. `hidden` schneidet ihn ab, `auto` zeigt nur bei Bedarf eine Scrollleiste, `scroll` immer. `overflow-x` und `overflow-y` setzen je eine Richtung.",
+                },
+            },
+            {
+                kind: "code",
+                lang: "css",
+                code: ".chat { height: 200px; overflow-y: auto; }\n.name {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}",
+            },
+            {
+                kind: "tip",
+                text: {
+                    en: "The `…` needs all three lines: the text may not wrap, the rest is cut off, and `text-overflow` says how. Do not use `overflow: hidden` to silence a layout bug: it may hide what people need.",
+                    de: "Für das `…` braucht es alle drei Zeilen: Der Text darf nicht umbrechen, der Rest wird abgeschnitten, und `text-overflow` sagt wie. Nutze `overflow: hidden` nicht, um einen Layoutfehler zu verstecken: Es kann verstecken, was gebraucht wird.",
+                },
+            },
+        ],
+        starter: {
+            html: `<div class="log">
+  <p>09:00 Build started</p>
+  <p>09:01 Installing</p>
+  <p>09:03 Compiling</p>
+  <p>09:05 Testing</p>
+  <p>09:08 Uploading</p>
+  <p>09:09 Done</p>
+</div>
+<p class="title">Holiday photos from the long trip to the northern lakes.zip</p>
+<div class="strip">
+  <div class="chip">HTML</div>
+  <div class="chip">CSS</div>
+  <div class="chip">Flex</div>
+  <div class="chip">Grid</div>
+  <div class="chip">Forms</div>
+  <div class="chip">Motion</div>
+  <div class="chip">Colour</div>
+  <div class="chip">Type</div>
+</div>`,
+            css: `body {
+  margin: 0;
+  padding: 16px;
+}
+p {
+  margin: 0;
+}
+.log {
+  width: 260px;
+  height: 100px;
+  border: 1px solid #c4b5fd;
+}
+.title {
+  width: 220px;
+  margin: 16px 0;
+  font-weight: 600;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+}
+.chip {
+  flex: none;
+  width: 90px;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: #ede9fe;
+  text-align: center;
+}
+`,
+        },
+        tasks: [
+            {
+                id: "log",
+                prompt: {
+                    en: "`.log` spills out of its box. Keep its height of `100px` and let it scroll inside.",
+                    de: "`.log` quillt aus seiner Box. Behalte die Höhe von `100px` und lass den Inhalt darin scrollen.",
+                },
+                checks: [
+                    { kind: "style", sel: ".log", prop: "overflow-y", match: "^(auto|scroll)$", want: "auto" },
+                    { kind: "num", sel: ".log", prop: "height", value: 100 },
+                ],
+            },
+            {
+                id: "dots",
+                prompt: {
+                    en: "`.title` stays on one line, `220px` wide, and ends in `…`.",
+                    de: "`.title` bleibt auf einer Zeile, `220px` breit, und endet mit `…`.",
+                },
+                checks: [
+                    { kind: "style", sel: ".title", prop: "white-space", is: "nowrap" },
+                    { kind: "style", sel: ".title", prop: "overflow-x", match: "^(hidden|clip)$", want: "hidden" },
+                    { kind: "style", sel: ".title", prop: "text-overflow", is: "ellipsis" },
+                    { kind: "box", sel: ".title", w: 220 },
+                ],
+            },
+            {
+                id: "strip",
+                prompt: {
+                    en: "The chips stay in one row. Now `.strip` scrolls sideways, and the page no longer does.",
+                    de: "Die Chips bleiben in einer Reihe. Jetzt scrollt `.strip` seitwärts und die Seite nicht mehr.",
+                },
+                checks: [
+                    { kind: "style", sel: ".strip", prop: "overflow-x", match: "^(auto|scroll)$", want: "auto" },
+                    { kind: "rel", a: ".chip", nth: 7, b: ".chip", rel: "same-row" },
+                    { kind: "no-overflow-x" },
+                ],
+            },
+        ],
+        hints: [
+            {
+                en: "All three tasks use `overflow`, on three different boxes.",
+                de: "Alle drei Aufgaben brauchen `overflow`, an drei verschiedenen Boxen.",
+            },
+            {
+                en: "For the dots: stop the wrapping (`white-space`), cut the rest (`overflow`), then `text-overflow`.",
+                de: "Für die Punkte: Umbruch verhindern (`white-space`), den Rest abschneiden (`overflow`), dann `text-overflow`.",
+            },
+            {
+                en: "`.log { overflow: auto; }`, `.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }`, `.strip { overflow-x: auto; }`",
+                de: "`.log { overflow: auto; }`, `.title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }`, `.strip { overflow-x: auto; }`",
+            },
+        ],
+        solution: {
+            css: `body {
+  margin: 0;
+  padding: 16px;
+}
+p {
+  margin: 0;
+}
+.log {
+  width: 260px;
+  height: 100px;
+  border: 1px solid #c4b5fd;
+  overflow: auto;
+}
+.title {
+  width: 220px;
+  margin: 16px 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.chip {
+  flex: none;
+  width: 90px;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: #ede9fe;
+  text-align: center;
+}
+`,
+        },
+        wrong: [
+            {
+                css: `body {
+  margin: 0;
+  padding: 16px;
+}
+p {
+  margin: 0;
+}
+.log {
+  width: 260px;
+  height: 100px;
+  border: 1px solid #c4b5fd;
+  overflow: hidden;
+}
+.title {
+  width: 220px;
+  margin: 16px 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.chip {
+  flex: none;
+  width: 90px;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: #ede9fe;
+  text-align: center;
+}
+`,
+                why: "hidden cuts the log off instead of letting it scroll",
+            },
+            {
+                css: `body {
+  margin: 0;
+  padding: 16px;
+}
+p {
+  margin: 0;
+}
+.log {
+  width: 260px;
+  height: 100px;
+  border: 1px solid #c4b5fd;
+  overflow: auto;
+}
+.title {
+  width: 220px;
+  margin: 16px 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.chip {
+  flex: none;
+  width: 90px;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: #ede9fe;
+  text-align: center;
+}
+`,
+                why: "text-overflow alone does nothing: the text still wraps",
+            },
+            {
+                css: `body {
+  margin: 0;
+  padding: 16px;
+}
+p {
+  margin: 0;
+}
+.log {
+  width: 260px;
+  height: 100px;
+  border: 1px solid #c4b5fd;
+  overflow: auto;
+}
+.title {
+  width: 220px;
+  margin: 16px 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip {
+  flex: none;
+  width: 90px;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: #ede9fe;
+  text-align: center;
+}
+`,
+                why: "the chips wrap instead of scrolling",
+            },
+        ],
+    },
+
+    // ── sticky and fixed ──────────────────────────────────────────────────────────────────────────
+    {
+        id: "css-sticky-fixed",
+        title: { en: "Staying put: fixed and sticky", de: "An Ort und Stelle: fixed und sticky" },
+        goal: {
+            en: "Pin a bar and a button to the screen and let headings stick while their list scrolls.",
+            de: "Eine Leiste und einen Button am Bildschirm festheften und Überschriften beim Scrollen kleben lassen.",
+        },
+        lesson: [
+            {
+                kind: "p",
+                text: {
+                    en: "**`fixed`** takes a box out of the flow and pins it to the window: `top`, `right` and friends count from the edges of the screen, and it stays while the page scrolls. The room it had is gone, so content can slide under it.",
+                    de: "**`fixed`** nimmt eine Box aus dem Fluss und heftet sie ans Fenster: `top`, `right` und Co. zählen von den Bildschirmrändern, und beim Scrollen bleibt sie stehen. Ihr Platz ist weg, also kann Inhalt darunterrutschen.",
+                },
+            },
+            {
+                kind: "p",
+                text: {
+                    en: "**`sticky`** stays in the flow and scrolls along until it reaches the edge you name, such as `top: 0`. There it holds, as long as its parent is still in view.",
+                    de: "**`sticky`** bleibt im Fluss und scrollt mit, bis es die Kante erreicht, die du nennst, etwa `top: 0`. Dort bleibt es, solange sein Elternelement noch zu sehen ist.",
+                },
+            },
+            {
+                kind: "code",
+                lang: "css",
+                code: ".help  { position: fixed; right: 16px; bottom: 16px; }\n.month { position: sticky; top: 0; }",
+            },
+            {
+                kind: "tip",
+                text: {
+                    en: "`sticky` without `top` (or another edge) does nothing. It sticks inside the nearest scrolling box, so `overflow: hidden` on a parent stops it from following the page.",
+                    de: "`sticky` ohne `top` (oder eine andere Kante) bewirkt nichts. Es klebt in der nächsten scrollenden Box, deshalb hält `overflow: hidden` an einem Elternelement es davon ab, der Seite zu folgen.",
+                },
+            },
+        ],
+        starter: {
+            html: `<div class="bar">Corner Café</div>
+<main>
+  <h1>Menu</h1>
+  <div class="list">
+    <section>
+      <h2 class="head">Hot</h2>
+      <p>Tea</p>
+      <p>Coffee</p>
+      <p>Cocoa</p>
+    </section>
+    <section>
+      <h2 class="head">Cold</h2>
+      <p>Juice</p>
+      <p>Water</p>
+      <p>Lemonade</p>
+    </section>
+  </div>
+</main>
+<button class="fab">+</button>`,
+            css: `body {
+  margin: 0;
+}
+.bar {
+  height: 40px;
+  line-height: 40px;
+  background: #312e81;
+  color: #fff;
+  text-align: center;
+}
+main {
+  padding: 0 16px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.list {
+  height: 130px;
+  overflow-y: auto;
+  border: 1px solid #c7d2fe;
+}
+.head {
+  margin: 0;
+  padding: 4px 12px;
+  background: #fde68a;
+  font-size: 16px;
+}
+.list p {
+  margin: 0;
+  padding: 6px 12px;
+}
+.fab {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #db2777;
+  color: #fff;
+  font-size: 24px;
+}
+`,
+        },
+        tasks: [
+            {
+                id: "bar",
+                prompt: {
+                    en: "`.bar` stays at the top of the screen across its whole width. Give `main` enough `padding-top` that `Menu` is not hidden under it.",
+                    de: "`.bar` bleibt in voller Breite oben am Bildschirm. Gib `main` so viel `padding-top`, dass `Menu` nicht darunter verschwindet.",
+                },
+                checks: [
+                    { kind: "style", sel: ".bar", prop: "position", is: "fixed" },
+                    { kind: "num", sel: ".bar", prop: "top", value: 0 },
+                    { kind: "box", sel: ".bar", x: 0, y: 0, w: { min: 560 } },
+                    { kind: "rel", a: "h1", b: ".bar", rel: "below" },
+                ],
+            },
+            {
+                id: "heads",
+                prompt: {
+                    en: "Both `.head` headings stick to the top of the scrolling `.list`.",
+                    de: "Beide `.head`-Überschriften bleiben oben in der scrollenden `.list` kleben.",
+                },
+                checks: [
+                    { kind: "style", sel: ".head", prop: "position", is: "sticky" },
+                    { kind: "num", sel: ".head", prop: "top", value: 0 },
+                    { kind: "style", sel: ".head", nth: 1, prop: "position", is: "sticky" },
+                    { kind: "num", sel: ".head", nth: 1, prop: "top", value: 0 },
+                ],
+            },
+            {
+                id: "fab",
+                prompt: {
+                    en: "Pin the round `.fab` button to the screen, `16px` from the right and from the bottom.",
+                    de: "Hefte den runden `.fab`-Button an den Bildschirm, `16px` vom rechten und vom unteren Rand.",
+                },
+                checks: [
+                    { kind: "style", sel: ".fab", prop: "position", is: "fixed" },
+                    { kind: "num", sel: ".fab", prop: "right", value: 16 },
+                    { kind: "num", sel: ".fab", prop: "bottom", value: 16 },
+                ],
+            },
+        ],
+        hints: [
+            {
+                en: "Two boxes belong to the screen (`fixed`), the headings belong to their list (`sticky`).",
+                de: "Zwei Boxen gehören an den Bildschirm (`fixed`), die Überschriften zu ihrer Liste (`sticky`).",
+            },
+            {
+                en: "A fixed bar is only as wide as its content unless you give it `left: 0; right: 0;`. It is `40px` high.",
+                de: "Eine feste Leiste ist nur so breit wie ihr Inhalt, außer du gibst ihr `left: 0; right: 0;`. Sie ist `40px` hoch.",
+            },
+            {
+                en: "`.bar { position: fixed; top: 0; left: 0; right: 0; }`, `main { padding-top: 48px; }`, `.head { position: sticky; top: 0; }`, `.fab { position: fixed; right: 16px; bottom: 16px; }`",
+                de: "`.bar { position: fixed; top: 0; left: 0; right: 0; }`, `main { padding-top: 48px; }`, `.head { position: sticky; top: 0; }`, `.fab { position: fixed; right: 16px; bottom: 16px; }`",
+            },
+        ],
+        solution: {
+            css: `body {
+  margin: 0;
+}
+.bar {
+  height: 40px;
+  line-height: 40px;
+  background: #312e81;
+  color: #fff;
+  text-align: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+main {
+  padding: 0 16px;
+  padding-top: 48px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.list {
+  height: 130px;
+  overflow-y: auto;
+  border: 1px solid #c7d2fe;
+}
+.head {
+  margin: 0;
+  padding: 4px 12px;
+  background: #fde68a;
+  font-size: 16px;
+  position: sticky;
+  top: 0;
+}
+.list p {
+  margin: 0;
+  padding: 6px 12px;
+}
+.fab {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #db2777;
+  color: #fff;
+  font-size: 24px;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+}
+`,
+        },
+        wrong: [
+            {
+                css: `body {
+  margin: 0;
+}
+.bar {
+  height: 40px;
+  line-height: 40px;
+  background: #312e81;
+  color: #fff;
+  text-align: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+main {
+  padding: 0 16px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.list {
+  height: 130px;
+  overflow-y: auto;
+  border: 1px solid #c7d2fe;
+}
+.head {
+  margin: 0;
+  padding: 4px 12px;
+  background: #fde68a;
+  font-size: 16px;
+  position: sticky;
+  top: 0;
+}
+.list p {
+  margin: 0;
+  padding: 6px 12px;
+}
+.fab {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #db2777;
+  color: #fff;
+  font-size: 24px;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+}
+`,
+                why: "the content slides under the fixed bar",
+            },
+            {
+                css: `body {
+  margin: 0;
+}
+.bar {
+  height: 40px;
+  line-height: 40px;
+  background: #312e81;
+  color: #fff;
+  text-align: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+main {
+  padding: 0 16px;
+  padding-top: 48px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.list {
+  height: 130px;
+  overflow-y: auto;
+  border: 1px solid #c7d2fe;
+}
+.head {
+  margin: 0;
+  padding: 4px 12px;
+  background: #fde68a;
+  font-size: 16px;
+  position: sticky;
+}
+.list p {
+  margin: 0;
+  padding: 6px 12px;
+}
+.fab {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #db2777;
+  color: #fff;
+  font-size: 24px;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+}
+`,
+                why: "sticky without an offset never sticks",
+            },
+            {
+                css: `body {
+  margin: 0;
+}
+.bar {
+  height: 40px;
+  line-height: 40px;
+  background: #312e81;
+  color: #fff;
+  text-align: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+main {
+  padding: 0 16px;
+  padding-top: 48px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.list {
+  height: 130px;
+  overflow-y: auto;
+  border: 1px solid #c7d2fe;
+}
+.head {
+  margin: 0;
+  padding: 4px 12px;
+  background: #fde68a;
+  font-size: 16px;
+  position: sticky;
+  top: 0;
+}
+.list p {
+  margin: 0;
+  padding: 6px 12px;
+}
+.fab {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #db2777;
+  color: #fff;
+  font-size: 24px;
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+`,
+                why: "absolute scrolls away with the page",
+            },
+        ],
+    },
+
+    // ── z-index and stacking ──────────────────────────────────────────────────────────────────────
+    {
+        id: "css-z-index",
+        title: { en: "Who is on top: z-index", de: "Wer liegt oben: z-index" },
+        goal: {
+            en: "Control which box covers which, and understand why a big z-index sometimes loses.",
+            de: "Steuern, welche Box welche verdeckt, und verstehen, warum ein großer z-index manchmal verliert.",
+        },
+        lesson: [
+            {
+                kind: "p",
+                text: {
+                    en: "Positioned boxes can overlap. Without help, the one that comes later in the HTML is painted on top. `z-index` changes that: the higher number wins. It works on positioned elements (and on flex and grid items), not on a plain static box.",
+                    de: "Positionierte Boxen können sich überlappen. Ohne Zutun wird die obenauf gezeichnet, die im HTML später kommt. `z-index` ändert das: Die höhere Zahl gewinnt. Er wirkt auf positionierte Elemente (und auf Flex- und Grid-Items), nicht auf eine gewöhnliche statische Box.",
+                },
+            },
+            {
+                kind: "p",
+                text: {
+                    en: "A positioned element with a `z-index` also opens a **stacking context**: its children are sorted among themselves and can never rise above what lies over their parent. `opacity` below 1 and `transform` open one too.",
+                    de: "Ein positioniertes Element mit `z-index` eröffnet außerdem einen **Stacking Context**: Seine Kinder werden untereinander sortiert und kommen nie über etwas, das über ihrem Elternelement liegt. `opacity` unter 1 und `transform` eröffnen auch einen.",
+                },
+            },
+            {
+                kind: "code",
+                lang: "css",
+                code: ".menu { position: absolute; z-index: 10; }\n.art  { position: absolute; z-index: -1; }",
+            },
+            {
+                kind: "tip",
+                text: {
+                    en: "`z-index: 9999` does not help inside a stacking context that lies too low. Look for the ancestor that has a `z-index` of its own. `-1` puts a decoration behind the text.",
+                    de: "`z-index: 9999` hilft nicht in einem Stacking Context, der zu tief liegt. Such den Vorfahren, der selbst einen `z-index` hat. `-1` legt eine Dekoration hinter den Text.",
+                },
+            },
+        ],
+        starter: {
+            html: `<div class="deck">
+  <div class="card a">A</div>
+  <div class="card b">B</div>
+  <div class="card c">C</div>
+</div>
+<div class="box"><span class="tip">Tooltip</span></div>
+<div class="next"></div>
+<div class="hero">
+  <div class="blob"></div>
+  <h2 class="claim">Stay curious</h2>
+</div>`,
+            css: `body {
+  margin: 0;
+  padding: 16px;
+}
+.deck {
+  position: relative;
+  height: 80px;
+}
+.card {
+  position: absolute;
+  top: 0;
+  width: 110px;
+  height: 70px;
+  border-radius: 10px;
+  color: #fff;
+  text-align: center;
+  line-height: 70px;
+}
+.a {
+  left: 0;
+  background: #be123c;
+}
+.b {
+  left: 70px;
+  background: #15803d;
+}
+.c {
+  left: 140px;
+  background: #1d4ed8;
+}
+.box {
+  position: relative;
+  width: 240px;
+  height: 40px;
+  background: #e0e7ff;
+  z-index: 1;
+}
+.tip {
+  position: absolute;
+  top: 24px;
+  left: 120px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: #111827;
+  color: #fff;
+  border-radius: 6px;
+}
+.next {
+  position: relative;
+  width: 240px;
+  height: 50px;
+  background: #fde68a;
+  z-index: 2;
+}
+.hero {
+  margin-top: 16px;
+}
+.blob {
+  position: absolute;
+  width: 120px;
+  height: 60px;
+  border-radius: 999px;
+  background: #f9a8d4;
+}
+.claim {
+  margin: 0;
+  padding: 16px 40px;
+  font-size: 24px;
+}
+`,
+        },
+        tasks: [
+            {
+                id: "front",
+                prompt: {
+                    en: "Bring card `.b` to the front, over both neighbours.",
+                    de: "Hol die Karte `.b` nach vorne, über beide Nachbarn.",
+                },
+                checks: [
+                    { kind: "rel", a: ".b", b: ".a", rel: "on-top" },
+                    { kind: "rel", a: ".b", b: ".c", rel: "on-top" },
+                ],
+            },
+            {
+                id: "trapped",
+                prompt: {
+                    en: "`.tip` has `z-index: 100` and still lies under the yellow `.next`. Find the reason and fix it.",
+                    de: "`.tip` hat `z-index: 100` und liegt trotzdem unter dem gelben `.next`. Finde den Grund und behebe ihn.",
+                },
+                checks: [{ kind: "rel", a: ".tip", b: ".next", rel: "on-top" }],
+            },
+            {
+                id: "behind",
+                prompt: {
+                    en: "The pink `.blob` covers the headline. Put it behind `.claim`.",
+                    de: "Der pinke `.blob` verdeckt die Überschrift. Leg ihn hinter `.claim`.",
+                },
+                checks: [{ kind: "rel", a: ".claim", b: ".blob", rel: "on-top" }],
+            },
+        ],
+        hints: [
+            {
+                en: "For the tooltip, look at its parent: which `z-index` does `.box` have, and which `.next`?",
+                de: "Schau beim Tooltip auf sein Elternelement: Welchen `z-index` hat `.box`, welchen `.next`?",
+            },
+            {
+                en: "`.box` with `z-index: 1` traps the tooltip below `.next` with `2`. Remove the parent's `z-index` or raise it above 2.",
+                de: "`.box` mit `z-index: 1` hält den Tooltip unter `.next` mit `2` fest. Entferne den `z-index` des Elternelements oder heb ihn über 2.",
+            },
+            {
+                en: "`.b { z-index: 1; }`, `.box { z-index: 3; }`, `.blob { z-index: -1; }`",
+                de: "`.b { z-index: 1; }`, `.box { z-index: 3; }`, `.blob { z-index: -1; }`",
+            },
+        ],
+        solution: {
+            css: `body {
+  margin: 0;
+  padding: 16px;
+}
+.deck {
+  position: relative;
+  height: 80px;
+}
+.card {
+  position: absolute;
+  top: 0;
+  width: 110px;
+  height: 70px;
+  border-radius: 10px;
+  color: #fff;
+  text-align: center;
+  line-height: 70px;
+}
+.a {
+  left: 0;
+  background: #be123c;
+}
+.b {
+  left: 70px;
+  background: #15803d;
+  z-index: 1;
+}
+.c {
+  left: 140px;
+  background: #1d4ed8;
+}
+.box {
+  position: relative;
+  width: 240px;
+  height: 40px;
+  background: #e0e7ff;
+  z-index: 3;
+}
+.tip {
+  position: absolute;
+  top: 24px;
+  left: 120px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: #111827;
+  color: #fff;
+  border-radius: 6px;
+}
+.next {
+  position: relative;
+  width: 240px;
+  height: 50px;
+  background: #fde68a;
+  z-index: 2;
+}
+.hero {
+  margin-top: 16px;
+}
+.blob {
+  position: absolute;
+  width: 120px;
+  height: 60px;
+  border-radius: 999px;
+  background: #f9a8d4;
+  z-index: -1;
+}
+.claim {
+  margin: 0;
+  padding: 16px 40px;
+  font-size: 24px;
+}
+`,
+        },
+        wrong: [
+            {
+                css: `body {
+  margin: 0;
+  padding: 16px;
+}
+.deck {
+  position: relative;
+  height: 80px;
+}
+.card {
+  position: absolute;
+  top: 0;
+  width: 110px;
+  height: 70px;
+  border-radius: 10px;
+  color: #fff;
+  text-align: center;
+  line-height: 70px;
+}
+.a {
+  left: 0;
+  background: #be123c;
+}
+.b {
+  left: 70px;
+  background: #15803d;
+  z-index: 1;
+}
+.c {
+  left: 140px;
+  background: #1d4ed8;
+}
+.box {
+  position: relative;
+  width: 240px;
+  height: 40px;
+  background: #e0e7ff;
+  z-index: 1;
+}
+.tip {
+  position: absolute;
+  top: 24px;
+  left: 120px;
+  z-index: 9999;
+  padding: 8px 12px;
+  background: #111827;
+  color: #fff;
+  border-radius: 6px;
+}
+.next {
+  position: relative;
+  width: 240px;
+  height: 50px;
+  background: #fde68a;
+  z-index: 2;
+}
+.hero {
+  margin-top: 16px;
+}
+.blob {
+  position: absolute;
+  width: 120px;
+  height: 60px;
+  border-radius: 999px;
+  background: #f9a8d4;
+  z-index: -1;
+}
+.claim {
+  margin: 0;
+  padding: 16px 40px;
+  font-size: 24px;
+}
+`,
+                why: "a bigger number on the trapped tooltip changes nothing",
+            },
+            {
+                css: `body {
+  margin: 0;
+  padding: 16px;
+}
+.deck {
+  position: relative;
+  height: 80px;
+}
+.card {
+  position: absolute;
+  top: 0;
+  width: 110px;
+  height: 70px;
+  border-radius: 10px;
+  color: #fff;
+  text-align: center;
+  line-height: 70px;
+}
+.a {
+  left: 0;
+  background: #be123c;
+}
+.b {
+  left: 70px;
+  background: #15803d;
+  z-index: 1;
+}
+.c {
+  left: 140px;
+  background: #1d4ed8;
+}
+.box {
+  position: relative;
+  width: 240px;
+  height: 40px;
+  background: #e0e7ff;
+  z-index: 3;
+}
+.tip {
+  position: absolute;
+  top: 24px;
+  left: 120px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: #111827;
+  color: #fff;
+  border-radius: 6px;
+}
+.next {
+  position: relative;
+  width: 240px;
+  height: 50px;
+  background: #fde68a;
+  z-index: 2;
+}
+.hero {
+  margin-top: 16px;
+}
+.blob {
+  position: absolute;
+  width: 120px;
+  height: 60px;
+  border-radius: 999px;
+  background: #f9a8d4;
+  z-index: 1;
+}
+.claim {
+  margin: 0;
+  padding: 16px 40px;
+  font-size: 24px;
+}
+`,
+                why: "the decoration still covers the headline",
+            },
+        ],
+    },
+
     // ── 12. backgrounds ───────────────────────────────────────────────────────────────────────────
     {
         id: "css-backgrounds",
@@ -2536,6 +3585,351 @@ p.lead { color: #db2777; }
 .list li:nth-child(odd) { background: #e0e7ff; }
 `,
                 why: "odd instead of even",
+            },
+        ],
+    },
+    // ── keyframes ─────────────────────────────────────────────────────────────────────────────────
+    {
+        id: "css-keyframes",
+        title: { en: "Animations: @keyframes", de: "Animationen: @keyframes" },
+        goal: {
+            en: "Build a spinner, a sliding message and pulsing dots with your own keyframes.",
+            de: "Mit eigenen Keyframes einen Spinner, eine hereingleitende Meldung und pulsierende Punkte bauen.",
+        },
+        lesson: [
+            {
+                kind: "p",
+                text: {
+                    en: "`@keyframes` names the stations of a movement: `from` and `to`, or percentages. The `animation` property plays them: name, duration, then if you like a timing, a delay and a count such as `infinite`. An animation starts by itself, without a hover.",
+                    de: "`@keyframes` benennt die Stationen einer Bewegung: `from` und `to` oder Prozente. Die Eigenschaft `animation` spielt sie ab: Name, Dauer, dann nach Wunsch Zeitverlauf, Verzögerung und eine Anzahl wie `infinite`. Eine Animation startet von selbst, ohne Hover.",
+                },
+            },
+            {
+                kind: "code",
+                lang: "css",
+                code: "@keyframes blink {\n  50% { opacity: 0.2; }\n}\n.live {\n  animation: blink 1s ease-in-out infinite;\n}",
+            },
+            {
+                kind: "p",
+                text: {
+                    en: "A station you leave out is the element's normal style. Animate `transform`, `translate`, `rotate`, `scale` and `opacity`: the browser can move those without laying out the page again.",
+                    de: "Eine Station, die du weglässt, ist der normale Stil des Elements. Animiere `transform`, `translate`, `rotate`, `scale` und `opacity`: Die kann der Browser bewegen, ohne die Seite neu zu berechnen.",
+                },
+            },
+            {
+                kind: "tip",
+                text: {
+                    en: "Motion makes some people dizzy. Put big movements inside `@media (prefers-reduced-motion: no-preference) { … }`, so people who ask for less motion get none.",
+                    de: "Bewegung macht manchen schwindlig. Setz große Bewegungen in `@media (prefers-reduced-motion: no-preference) { … }`, dann bekommt keine, wer weniger Bewegung wünscht.",
+                },
+            },
+        ],
+        starter: {
+            html: `<div class="spinner"></div>
+<div class="toast">Changes saved</div>
+<div>
+  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+</div>`,
+            css: `body {
+  margin: 0;
+  padding: 24px;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 5px solid #e0e7ff;
+  border-top-color: #4338ca;
+  border-radius: 50%;
+}
+.toast {
+  width: 160px;
+  margin: 24px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #065f46;
+  color: #fff;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #db2777;
+}
+`,
+        },
+        tasks: [
+            {
+                id: "spin",
+                prompt: {
+                    en: "`.spinner` turns clockwise forever: keyframes `spin` ending at `rotate(360deg)`, `1s`, `linear`, `infinite`.",
+                    de: "`.spinner` dreht sich endlos im Uhrzeigersinn: Keyframes `spin` bis `rotate(360deg)`, `1s`, `linear`, `infinite`.",
+                },
+                checks: [
+                    { kind: "style", sel: ".spinner", prop: "animation-name", is: "spin" },
+                    { kind: "style", sel: ".spinner", prop: "animation-duration", is: "1s" },
+                    { kind: "style", sel: ".spinner", prop: "animation-timing-function", is: "linear" },
+                    { kind: "style", sel: ".spinner", prop: "animation-iteration-count", is: "infinite" },
+                    {
+                        kind: "animated",
+                        sel: ".spinner",
+                        progress: 0.25,
+                        values: { transform: "rotate(90deg)", rotate: "90deg" },
+                    },
+                ],
+            },
+            {
+                id: "toast",
+                prompt: {
+                    en: "`.toast` slides in once: keyframes `slide-in` starting at `opacity: 0` and `translateY(20px)`, `400ms` long.",
+                    de: "`.toast` gleitet einmal herein: Keyframes `slide-in`, die bei `opacity: 0` und `translateY(20px)` beginnen, `400ms` lang.",
+                },
+                checks: [
+                    { kind: "style", sel: ".toast", prop: "animation-name", is: "slide-in" },
+                    { kind: "style", sel: ".toast", prop: "animation-duration", is: "0.4s" },
+                    { kind: "style", sel: ".toast", prop: "animation-iteration-count", is: "1" },
+                    { kind: "animated", sel: ".toast", progress: 0, values: { opacity: "0" } },
+                    {
+                        kind: "animated",
+                        sel: ".toast",
+                        progress: 0,
+                        values: { transform: "translateY(20px)", translate: "0px 20px" },
+                    },
+                    { kind: "animated", sel: ".toast", progress: 1, values: { opacity: "1" } },
+                ],
+            },
+            {
+                id: "pulse",
+                prompt: {
+                    en: "The `.dot`s pulse in turn: keyframes `pulse` with `scale: 1.4` at `50%`, `1s`, `infinite`. The second starts `0.2s` later, the third `0.4s`.",
+                    de: "Die `.dot`s pulsieren nacheinander: Keyframes `pulse` mit `scale: 1.4` bei `50%`, `1s`, `infinite`. Der zweite startet `0.2s` später, der dritte `0.4s`.",
+                },
+                checks: [
+                    { kind: "style", sel: ".dot", prop: "animation-name", is: "pulse" },
+                    { kind: "style", sel: ".dot", prop: "animation-duration", is: "1s" },
+                    { kind: "style", sel: ".dot", prop: "animation-iteration-count", is: "infinite" },
+                    { kind: "animated", sel: ".dot", progress: 0.5, values: { scale: "1.4", transform: "scale(1.4)" } },
+                    { kind: "style", sel: ".dot", nth: 1, prop: "animation-delay", is: "0.2s" },
+                    { kind: "style", sel: ".dot", nth: 2, prop: "animation-delay", is: "0.4s" },
+                ],
+            },
+        ],
+        hints: [
+            {
+                en: "Each movement is two things: an `@keyframes` rule with a name, and `animation` on the element with that name.",
+                de: "Jede Bewegung besteht aus zwei Dingen: einer `@keyframes`-Regel mit Namen und `animation` am Element mit diesem Namen.",
+            },
+            {
+                en: "`.dot:nth-child(2) { animation-delay: 0.2s; }` delays one dot. Write it after the `animation` shorthand.",
+                de: "`.dot:nth-child(2) { animation-delay: 0.2s; }` verzögert einen Punkt. Schreib es nach die Kurzschreibweise `animation`.",
+            },
+            {
+                en: "`@keyframes spin { to { transform: rotate(360deg); } }` with `.spinner { animation: spin 1s linear infinite; }`",
+                de: "`@keyframes spin { to { transform: rotate(360deg); } }` mit `.spinner { animation: spin 1s linear infinite; }`",
+            },
+        ],
+        solution: {
+            css: `body {
+  margin: 0;
+  padding: 24px;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 5px solid #e0e7ff;
+  border-top-color: #4338ca;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+.toast {
+  width: 160px;
+  margin: 24px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #065f46;
+  color: #fff;
+  animation: slide-in 400ms ease-out;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #db2777;
+  animation: pulse 1s infinite;
+}
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 1.4;
+  }
+}
+`,
+        },
+        wrong: [
+            {
+                css: `body {
+  margin: 0;
+  padding: 24px;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 5px solid #e0e7ff;
+  border-top-color: #4338ca;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+.toast {
+  width: 160px;
+  margin: 24px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #065f46;
+  color: #fff;
+  animation: slide-in 400ms ease-out;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #db2777;
+  animation: pulse 1s infinite;
+}
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+`,
+                why: "the animations have no keyframes to play",
+            },
+            {
+                css: `body {
+  margin: 0;
+  padding: 24px;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 5px solid #e0e7ff;
+  border-top-color: #4338ca;
+  border-radius: 50%;
+  animation: spin 1s;
+}
+.toast {
+  width: 160px;
+  margin: 24px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #065f46;
+  color: #fff;
+  animation: slide-in 400ms ease-out;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #db2777;
+  animation: pulse 1s infinite;
+}
+.dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 1.4;
+  }
+}
+`,
+                why: "without linear and infinite the spinner stops and stutters",
+            },
+            {
+                css: `body {
+  margin: 0;
+  padding: 24px;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 5px solid #e0e7ff;
+  border-top-color: #4338ca;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+.toast {
+  width: 160px;
+  margin: 24px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #065f46;
+  color: #fff;
+  animation: slide-in 400ms ease-out;
+}
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #db2777;
+  animation: pulse 1s infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 1.4;
+  }
+}
+`,
+                why: "all three dots pulse at once",
             },
         ],
     },

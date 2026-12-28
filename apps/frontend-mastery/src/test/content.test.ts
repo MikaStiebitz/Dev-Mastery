@@ -74,6 +74,8 @@ function checkSelectors(check: Check): string[] {
         case "rel":
             return [check.a, check.b];
         case "no-overflow-x":
+        case "headings":
+        case "skip-link":
             return [];
         default:
             return [check.sel];
@@ -99,6 +101,13 @@ function expectLevelShape(level: LevelContent) {
         expect(task.checks.length, `${level.id}/${task.id} checks`).toBeGreaterThanOrEqual(1);
         for (const check of task.checks) {
             for (const sel of checkSelectors(check)) expect(sel.length).toBeGreaterThan(0);
+            if (check.say) expectText(check.say, `${level.id}/${task.id} say`);
+            // Without a `want` the learner would only read that the name is wrong.
+            if (check.kind === "name" && check.match !== undefined)
+                expect(
+                    check.want ?? check.say,
+                    `${level.id}/${task.id} ${check.sel}: a match needs a want`,
+                ).toBeTruthy();
             if (check.kind === "style" || check.kind === "state") {
                 const where = `${level.id}/${task.id} ${check.sel} ${check.prop}`;
                 expect(

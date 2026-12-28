@@ -3,6 +3,7 @@ import { same, type Localized } from "@mastery/i18n/text";
 import type { Engine, Files } from "~/content/types";
 import { SCENE } from "~/content/types";
 
+import { withArt } from "./art";
 import { compileTailwind, TailwindError } from "./tailwind/compile";
 
 /**
@@ -28,8 +29,13 @@ const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-
  */
 const BASE = `:where(html){font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;color:#1b1b1f;forced-color-adjust:none}:where(body){background:#fff}`;
 
+/**
+ * `<base target="_blank">` keeps the preview on the learner's page: without it a click on a link in
+ * the page (even `href="#main"`) would load the app itself into the frame, and the next check would
+ * grade that. The sandbox allows no new windows, so the click does nothing.
+ */
 function documentWith(head: string, body: string): string {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${CSP}">${head}</head><body>${body}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank">${head}</head><body>${withArt(body)}</body></html>`;
 }
 
 /** The text of a `<style>` can not contain a closing tag; the learner's sheet never needs to. */

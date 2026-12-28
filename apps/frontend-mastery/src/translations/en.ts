@@ -3,9 +3,9 @@ import { accountTranslations } from "./account";
 /** English UI strings. Level texts live with the levels (src/content). */
 export const en = {
     ...accountTranslations.en,
-    "meta.title": "Frontend Mastery - Learn CSS and Tailwind by Doing",
+    "meta.title": "Frontend Mastery - Learn HTML, CSS and Tailwind by Doing",
     "meta.description":
-        "Learn CSS, Flexbox, Grid, responsive design, modern CSS and Tailwind v4 in your browser: live previews, tasks checked against the rendered page, CSS battles, a component gallery and a final exam.",
+        "Learn CSS, Flexbox, Grid, responsive design, modern CSS, semantic HTML, accessibility and Tailwind v4 in your browser: live previews, tasks checked against the rendered page, CSS battles, a component gallery and a final exam.",
 
     "nav.main": "Main navigation",
     "nav.courses": "Courses",
@@ -40,10 +40,10 @@ export const en = {
     "tier.advanced": "Advanced",
     "tier.pro": "Pro",
 
-    "home.eyebrow": "Interactive CSS and Tailwind",
+    "home.eyebrow": "Interactive HTML, CSS and Tailwind",
     "home.title": "Frontend Mastery",
     "home.lead":
-        "{count} levels and battles. Write real CSS and Tailwind, watch the page change, and get checked against what the browser actually renders.",
+        "{count} levels and battles. Write real HTML, CSS and Tailwind, watch the page change, and get checked against what the browser actually renders.",
     "home.start": "Start learning",
     "home.continue": "Continue",
     "home.allDone": "Everything done: see your trophies",
@@ -252,7 +252,7 @@ export const en = {
     "achievements.certificates": "Certificates",
     "achievements.noCertificates": "Finish a course and pass its exam to earn a certificate.",
 
-    "footer.tagline": "Learn CSS and Tailwind by writing it and watching the page react.",
+    "footer.tagline": "Learn HTML, CSS and Tailwind by writing it and watching the page react.",
     "footer.privacy": "Your code runs in a sandbox on this page. Progress is stored on your device unless you sign in.",
     "footer.source": "Source code",
 

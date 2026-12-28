@@ -52,7 +52,9 @@ export type Relation =
     /** The two boxes do not share any area. */
     | "apart"
     /** The two boxes overlap. */
-    | "overlap";
+    | "overlap"
+    /** `a` is painted over `b` where the two overlap (they must overlap). */
+    | "on-top";
 
 /** Emulated element states. The grader applies them to a copy of the stylesheet; nothing is clicked. */
 export type PseudoState = "hover" | "focus" | "focus-visible" | "active" | "focus-within";
@@ -73,7 +75,15 @@ interface Expected {
     want?: string;
 }
 
-export type Check =
+export type Check = CheckKinds & {
+    /**
+     * The whole sentence the learner reads when this check fails, instead of one built from the check.
+     * For checks whose selector would not tell them anything ("an image must have a text for it").
+     */
+    say?: Localized;
+};
+
+type CheckKinds =
     /** How many elements match: at least `min` (default 1) and at most `max`. */
     | { kind: "exists"; sel: string; min?: number; max?: number }
     /**
@@ -105,7 +115,34 @@ export type Check =
     /** The element's text contains this (case-insensitive). */
     | { kind: "text"; sel: string; contains: string; nth?: number }
     /** The page does not scroll sideways at this width. */
-    | { kind: "no-overflow-x"; at?: Viewport };
+    | { kind: "no-overflow-x"; at?: Viewport }
+    /**
+     * A running CSS animation, read at a point of one round: `progress` 0 is its start, 0.5 halfway,
+     * 1 its end. Passes when one of `values` (computed property to value) is what the browser shows
+     * there, so `rotate: 90deg` counts like `transform: rotate(90deg)`.
+     */
+    | ({ kind: "animated"; sel: string; progress: number; values: Readonly<Record<string, string>> } & Scoped)
+    /**
+     * The accessible name of every match (or of the `nth`), as a screen reader would get it: from
+     * `aria-labelledby`, `aria-label`, a `<label>`, `alt`, a fieldset's legend, or the text inside.
+     * `title` and `placeholder` do not count. With `match`, the name must fit that pattern.
+     */
+    | { kind: "name"; sel: string; match?: string; want?: string; nth?: number }
+    /** The text `aria-describedby` points to fits `match`. */
+    | { kind: "description"; sel: string; match: string; want: string; nth?: number }
+    /** Every match has a `<label>` element of its own with text that shows. */
+    | { kind: "label"; sel: string }
+    /** One `h1`, it comes first, no heading jumps over a level and none is empty. */
+    | { kind: "headings" }
+    /**
+     * Every match's text stands out from what is behind it by at least this contrast ratio. Left out,
+     * WCAG's: 4.5, or 3 for large text (24px, or 18.66px bold).
+     */
+    | { kind: "contrast"; sel: string; min?: number }
+    /** Every match can be reached with the Tab key. */
+    | { kind: "focusable"; sel: string }
+    /** The first stop of the Tab key is a link that jumps to the `main` element. */
+    | { kind: "skip-link" };
 
 export interface Task {
     /** Unique within the level. */
@@ -160,7 +197,7 @@ export interface LevelContent {
     wrong?: readonly (Partial<Files> & { why?: string })[];
 }
 
-export type CourseId = "css-basics" | "css-layout" | "css-modern" | "tailwind" | "battles";
+export type CourseId = "css-basics" | "html-a11y" | "css-layout" | "css-modern" | "tailwind" | "battles";
 
 export interface CourseContent {
     id: CourseId;
