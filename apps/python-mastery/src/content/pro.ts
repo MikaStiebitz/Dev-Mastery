@@ -5,6 +5,119 @@ import type { PythonLevel } from "./types";
 /** Raw template tag: Python code with backslashes stays exactly as written. */
 const py = String.raw;
 
+/*
+ * The testing levels grade the learner's tests: they must pass for the code as described and fail for
+ * a broken copy of it. The learner's file always runs with the correct code, so calling a test at the
+ * bottom of it stays harmless; the check then puts the version under test in its place.
+ */
+const SHIPPING_COST = py`def shipping_cost(total):
+    if total < 0:
+        raise ValueError("total must not be negative")
+    return 0 if total >= 50 else 5
+`;
+
+const shippingTests = (broken?: string) => `${SHIPPING_COST}
+_correct = shipping_cost
+${broken ? `\n${broken}` : ""}
+_version = shipping_cost
+shipping_cost = _correct
+
+def _failure():
+    globals()["shipping_cost"] = _version
+    tests = [(name, test) for name, test in list(globals().items()) if name.startswith("test_") and callable(test)]
+    if not tests:
+        return "no test_ functions found"
+    for name, test in tests:
+        try:
+            test()
+        except Exception as error:
+            return f"{name} raised {type(error).__name__}"
+
+def check_correct_code():
+    return _failure() or "all tests pass"
+
+def check_broken_code():
+    failure = _failure()
+    if failure == "no test_ functions found":
+        return failure
+    return "bug found" if failure else "bug not found"
+`;
+
+const CART = py`class Cart:
+    def __init__(self):
+        self.items = []
+
+    def add(self, name, price, quantity=1):
+        if price < 0:
+            raise ValueError("price must not be negative")
+        if quantity < 1:
+            raise ValueError("quantity must be at least 1")
+        self.items.append((name, price, quantity))
+
+    def total(self):
+        return sum(price * quantity for name, price, quantity in self.items)
+
+    def count(self):
+        return sum(quantity for name, price, quantity in self.items)
+`;
+
+const cartTests = (broken?: string) => `import unittest
+
+${CART}
+_correct = Cart
+${broken ? `\n${broken}` : ""}
+_version = Cart
+Cart = _correct
+
+def _run_tests():
+    globals()["Cart"] = _version
+    cases = [
+        value
+        for value in list(globals().values())
+        if isinstance(value, type) and issubclass(value, unittest.TestCase) and value is not unittest.TestCase
+    ]
+    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(case) for case in cases])
+    result = unittest.TestResult()
+    suite.run(result)
+    return result
+
+def check_correct_code():
+    result = _run_tests()
+    if not result.testsRun:
+        return "no tests found"
+    for test, report in result.failures + result.errors:
+        return f"{test.id().split('.')[-1]} failed: {report.strip().splitlines()[-1]}"
+    return "all tests pass"
+
+def check_broken_code():
+    result = _run_tests()
+    if not result.testsRun:
+        return "no tests found"
+    return "bug not found" if result.wasSuccessful() else "bug found"
+`;
+
+const PRICE_SETUP = `import asyncio
+
+PRICES = {"tea": 3, "cake": 5, "coffee": 4, "juice": 2}
+
+async def fetch_price(item):
+    await asyncio.sleep(1)
+    return PRICES[item]`;
+
+const DOWNLOAD_SETUP = `import asyncio
+
+async def download(name, seconds):
+    await asyncio.sleep(seconds)
+    return f"<{name}>"
+
+def timed(files):
+    async def measure():
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        results = await download_all(files)
+        return results, loop.time() - start
+    return asyncio.run(measure())`;
+
 /**
  * Python Pro: closures, decorators, generators, protocols, dataclasses, pattern matching and more.
  * Level ids are never renamed (saves and accounts key on them); add a level instead.
@@ -897,99 +1010,6 @@ def temporarily(mapping, key, value):
         },
     },
     {
-        id: "dataclass-basics",
-        title: { en: "Dataclasses", de: "Dataclasses" },
-        lesson: {
-            en: `Many classes only hold data and need the same boilerplate: \`__init__\`, \`__repr__\`, \`__eq__\`. The \`@dataclass\` decorator writes it for you from the **annotated fields**:
-
-\`\`\`python
-from dataclasses import dataclass, field
-
-@dataclass
-class User:
-    name: str
-    age: int = 18
-    roles: list[str] = field(default_factory=list)
-
-u = User("Ada")
-print(u)            # User(name='Ada', age=18, roles=[])
-print(u == User("Ada"))   # True
-\`\`\`
-
-An annotation like \`age: int\` is the field's name, a colon and its type. Fields with a default must come after those without one.
-
-Never write \`roles: list = []\`: one list would be shared by every instance, so Python refuses it. \`field(default_factory=list)\` calls \`list()\` freshly for each new object.
-
-Dataclasses are still normal classes: you can add methods like any other.`,
-            de: `Viele Klassen halten nur Daten und brauchen immer denselben Rahmen: \`__init__\`, \`__repr__\`, \`__eq__\`. Der Decorator \`@dataclass\` schreibt ihn dir aus den **annotierten Feldern**:
-
-\`\`\`python
-from dataclasses import dataclass, field
-
-@dataclass
-class User:
-    name: str
-    age: int = 18
-    roles: list[str] = field(default_factory=list)
-
-u = User("Ada")
-print(u)            # User(name='Ada', age=18, roles=[])
-print(u == User("Ada"))   # True
-\`\`\`
-
-Eine Annotation wie \`age: int\` besteht aus Feldname, Doppelpunkt und Typ. Felder mit Standardwert müssen nach denen ohne stehen.
-
-Schreibe nie \`roles: list = []\`: Eine Liste würde von allen Instanzen geteilt, deshalb verweigert Python das. \`field(default_factory=list)\` ruft \`list()\` für jedes neue Objekt frisch auf.
-
-Dataclasses sind weiterhin normale Klassen: Du kannst wie gewohnt Methoden hinzufügen.`,
-        },
-        task: {
-            en: "Write a dataclass `Item` with the fields `name: str`, `price: float`, `quantity: int = 1` and `tags: list[str]` (a fresh empty list by default), plus a method `total()` that returns `price * quantity`.",
-            de: "Schreibe eine Dataclass `Item` mit den Feldern `name: str`, `price: float`, `quantity: int = 1` und `tags: list[str]` (standardmäßig eine frische leere Liste) sowie einer Methode `total()`, die `price * quantity` zurückgibt.",
-        },
-        starter: m`from dataclasses import dataclass, field
-
-
-class Item:
-    # ${L("make this a dataclass with `name`, `price`, `quantity=1` and `tags`", "mach daraus eine Dataclass mit `name`, `price`, `quantity=1` und `tags`")}
-    pass
-`,
-        solution: py`from dataclasses import dataclass, field
-
-
-@dataclass
-class Item:
-    name: str
-    price: float
-    quantity: int = 1
-    tags: list[str] = field(default_factory=list)
-
-    def total(self):
-        return self.price * self.quantity
-`,
-        rules: [
-            {
-                pattern: String.raw`@\s*(dataclasses\.)?dataclass\b`,
-                message: { en: "Use the `@dataclass` decorator.", de: "Benutze den Decorator `@dataclass`." },
-            },
-            {
-                pattern: String.raw`default_factory`,
-                message: { en: "Give `tags` a `default_factory`.", de: "Gib `tags` eine `default_factory`." },
-            },
-        ],
-        tests: [
-            { call: "Item('pen', 1.5, 4).total()" },
-            { call: "Item('book', 12.0)" },
-            { hidden: true, call: "(lambda a, b: (a.tags.append('x'), b.tags, a.tags))(Item('a', 1.0), Item('b', 1.0))" },
-            { hidden: true, call: "[Item('a', 1.0) == Item('a', 1.0), Item('a', 1.0) == Item('a', 2.0)]" },
-            { hidden: true, call: "(Item('lamp', 20.0, 0, ['home']).total(), Item('lamp', 20.0, 2, ['home']))" },
-        ],
-        hint: {
-            en: "Decorate the class with `@dataclass`, list the fields as annotations, and use `field(default_factory=list)` for `tags`.",
-            de: "Dekoriere die Klasse mit `@dataclass`, schreibe die Felder als Annotationen und nimm `field(default_factory=list)` für `tags`.",
-        },
-    },
-    {
         id: "protocol-structural",
         title: { en: "Type hints and Protocol", de: "Typannotationen und Protocol" },
         lesson: {
@@ -1101,6 +1121,99 @@ def voices(items: list) -> list[str]:
         hint: {
             en: "`class Speaker(Protocol):` with `def speak(self) -> str: ...` as its body, with `@runtime_checkable` above it. Then filter with `isinstance(item, Speaker)`.",
             de: "`class Speaker(Protocol):` mit `def speak(self) -> str: ...` als Rumpf und `@runtime_checkable` darüber. Filtere dann mit `isinstance(item, Speaker)`.",
+        },
+    },
+    {
+        id: "dataclass-basics",
+        title: { en: "Dataclasses", de: "Dataclasses" },
+        lesson: {
+            en: `Many classes only hold data and need the same boilerplate: \`__init__\`, \`__repr__\`, \`__eq__\`. The \`@dataclass\` decorator writes it for you from the **annotated fields**:
+
+\`\`\`python
+from dataclasses import dataclass, field
+
+@dataclass
+class User:
+    name: str
+    age: int = 18
+    roles: list[str] = field(default_factory=list)
+
+u = User("Ada")
+print(u)            # User(name='Ada', age=18, roles=[])
+print(u == User("Ada"))   # True
+\`\`\`
+
+An annotation like \`age: int\` is the field's name, a colon and its type. Fields with a default must come after those without one.
+
+Never write \`roles: list = []\`: one list would be shared by every instance, so Python refuses it. \`field(default_factory=list)\` calls \`list()\` freshly for each new object.
+
+Dataclasses are still normal classes: you can add methods like any other.`,
+            de: `Viele Klassen halten nur Daten und brauchen immer denselben Rahmen: \`__init__\`, \`__repr__\`, \`__eq__\`. Der Decorator \`@dataclass\` schreibt ihn dir aus den **annotierten Feldern**:
+
+\`\`\`python
+from dataclasses import dataclass, field
+
+@dataclass
+class User:
+    name: str
+    age: int = 18
+    roles: list[str] = field(default_factory=list)
+
+u = User("Ada")
+print(u)            # User(name='Ada', age=18, roles=[])
+print(u == User("Ada"))   # True
+\`\`\`
+
+Eine Annotation wie \`age: int\` besteht aus Feldname, Doppelpunkt und Typ. Felder mit Standardwert müssen nach denen ohne stehen.
+
+Schreibe nie \`roles: list = []\`: Eine Liste würde von allen Instanzen geteilt, deshalb verweigert Python das. \`field(default_factory=list)\` ruft \`list()\` für jedes neue Objekt frisch auf.
+
+Dataclasses sind weiterhin normale Klassen: Du kannst wie gewohnt Methoden hinzufügen.`,
+        },
+        task: {
+            en: "Write a dataclass `Item` with the fields `name: str`, `price: float`, `quantity: int = 1` and `tags: list[str]` (a fresh empty list by default), plus a method `total()` that returns `price * quantity`.",
+            de: "Schreibe eine Dataclass `Item` mit den Feldern `name: str`, `price: float`, `quantity: int = 1` und `tags: list[str]` (standardmäßig eine frische leere Liste) sowie einer Methode `total()`, die `price * quantity` zurückgibt.",
+        },
+        starter: m`from dataclasses import dataclass, field
+
+
+class Item:
+    # ${L("make this a dataclass with `name`, `price`, `quantity=1` and `tags`", "mach daraus eine Dataclass mit `name`, `price`, `quantity=1` und `tags`")}
+    pass
+`,
+        solution: py`from dataclasses import dataclass, field
+
+
+@dataclass
+class Item:
+    name: str
+    price: float
+    quantity: int = 1
+    tags: list[str] = field(default_factory=list)
+
+    def total(self):
+        return self.price * self.quantity
+`,
+        rules: [
+            {
+                pattern: String.raw`@\s*(dataclasses\.)?dataclass\b`,
+                message: { en: "Use the `@dataclass` decorator.", de: "Benutze den Decorator `@dataclass`." },
+            },
+            {
+                pattern: String.raw`default_factory`,
+                message: { en: "Give `tags` a `default_factory`.", de: "Gib `tags` eine `default_factory`." },
+            },
+        ],
+        tests: [
+            { call: "Item('pen', 1.5, 4).total()" },
+            { call: "Item('book', 12.0)" },
+            { hidden: true, call: "(lambda a, b: (a.tags.append('x'), b.tags, a.tags))(Item('a', 1.0), Item('b', 1.0))" },
+            { hidden: true, call: "[Item('a', 1.0) == Item('a', 1.0), Item('a', 1.0) == Item('a', 2.0)]" },
+            { hidden: true, call: "(Item('lamp', 20.0, 0, ['home']).total(), Item('lamp', 20.0, 2, ['home']))" },
+        ],
+        hint: {
+            en: "Decorate the class with `@dataclass`, list the fields as annotations, and use `field(default_factory=list)` for `tags`.",
+            de: "Dekoriere die Klasse mit `@dataclass`, schreibe die Felder als Annotationen und nimm `field(default_factory=list)` für `tags`.",
         },
     },
     {
@@ -1659,6 +1772,131 @@ def fib(n):
         },
     },
     {
+        id: "bfs-shortest-path",
+        title: { en: "Breadth-first search and deque", de: "Breitensuche und deque" },
+        lesson: {
+            en: `A **graph** is a set of nodes connected by edges. A dict can hold it: each node maps to the list of its neighbours.
+
+A **queue** serves first what came first. \`collections.deque\` is made for that: \`append(x)\` adds at the back, \`popleft()\` takes from the front, fast (\`list.pop(0)\` has to move every item).
+
+**Breadth-first search** visits the start, then all its neighbours, then theirs. So the first way it finds to a node is a shortest one:
+
+\`\`\`python
+from collections import deque
+
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D"]}
+parents = {"A": None}
+queue = deque(["A"])
+while queue:
+    node = queue.popleft()
+    for neighbour in graph.get(node, []):
+        if neighbour not in parents:
+            parents[neighbour] = node
+            queue.append(neighbour)
+\`\`\`
+
+\`parents\` remembers every node already seen, so cycles cannot trap the search. It also tells where each node was reached from. To rebuild a path, walk back from the goal and reverse the list:
+
+\`\`\`python
+node, path = "D", []
+while node is not None:
+    path.append(node)
+    node = parents[node]
+print(path[::-1])   # ['A', 'B', 'D']
+\`\`\``,
+            de: `Ein **Graph** besteht aus Knoten, die durch Kanten verbunden sind. Ein Dict kann ihn halten: Jeder Knoten zeigt auf die Liste seiner Nachbarn.
+
+Eine **Warteschlange** bedient zuerst, was zuerst kam. Dafür ist \`collections.deque\` gemacht: \`append(x)\` hängt hinten an, \`popleft()\` nimmt schnell vorne weg (\`list.pop(0)\` muss alle Elemente verschieben).
+
+Die **Breitensuche** besucht den Start, dann alle seine Nachbarn, dann deren Nachbarn. Der erste Weg, den sie zu einem Knoten findet, ist deshalb ein kürzester:
+
+\`\`\`python
+from collections import deque
+
+graph = {"A": ["B", "C"], "B": ["D"], "C": ["D"]}
+parents = {"A": None}
+queue = deque(["A"])
+while queue:
+    node = queue.popleft()
+    for neighbour in graph.get(node, []):
+        if neighbour not in parents:
+            parents[neighbour] = node
+            queue.append(neighbour)
+\`\`\`
+
+\`parents\` merkt sich jeden schon gesehenen Knoten, deshalb können Zyklen die Suche nicht festhalten. Außerdem steht darin, von wo aus jeder Knoten erreicht wurde. Für den Weg läufst du vom Ziel zurück und drehst die Liste um:
+
+\`\`\`python
+node, path = "D", []
+while node is not None:
+    path.append(node)
+    node = parents[node]
+print(path[::-1])   # ['A', 'B', 'D']
+\`\`\``,
+        },
+        task: {
+            en: "Write `distances(graph, start)` with breadth-first search and a `deque`. It returns a dict that maps every node you can reach from `start` to the fewest edges needed to get there (`start` itself has `0`). A node may be missing as a key of `graph`: it has no neighbours.",
+            de: "Schreibe `distances(graph, start)` mit Breitensuche und einer `deque`. Die Funktion gibt ein Dict zurück, das jedem von `start` aus erreichbaren Knoten die kleinste Zahl von Kanten bis dorthin zuordnet (`start` selbst hat `0`). Ein Knoten darf als Schlüssel von `graph` fehlen: Er hat keine Nachbarn.",
+        },
+        starter: m`from collections import deque
+
+
+def distances(graph, start):
+    result = {start: 0}
+    # ${L("breadth-first search: a neighbour is one step further than its node", "Breitensuche: Ein Nachbar ist einen Schritt weiter als sein Knoten")}
+    return result
+`,
+        solution: py`from collections import deque
+
+
+def distances(graph, start):
+    result = {start: 0}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        for neighbour in graph.get(node, []):
+            if neighbour not in result:
+                result[neighbour] = result[node] + 1
+                queue.append(neighbour)
+    return result
+`,
+        rules: [
+            {
+                pattern: String.raw`\.\s*popleft\b`,
+                message: {
+                    en: "Take the next node from the front of a `deque` with `popleft()`.",
+                    de: "Nimm den nächsten Knoten mit `popleft()` vorne aus einer `deque`.",
+                },
+            },
+        ],
+        tests: [
+            {
+                setup: "graph = {'A': ['B', 'C'], 'B': ['D'], 'C': ['D'], 'D': ['E']}",
+                call: "sorted(distances(graph, 'A').items())",
+            },
+            { setup: "graph = {1: [2], 2: [1, 3], 3: [1]}", call: "sorted(distances(graph, 2).items())" },
+            {
+                hidden: true,
+                setup: "graph = {1: [2, 3], 2: [4], 3: [5], 4: [3, 6], 5: [6], 6: []}",
+                call: "sorted(distances(graph, 1).items())",
+            },
+            {
+                hidden: true,
+                setup: "graph = {'a': ['b'], 'z': ['a']}",
+                call: "[sorted(distances(graph, 'a').items()), distances(graph, 'b'), distances({}, 'q')]",
+            },
+            {
+                hidden: true,
+                setup: "graph = {0: [0, 1], 1: [0, 2], 2: [3, 0], 3: [1]}",
+                call: "sorted(distances(graph, 0).items())",
+            },
+        ],
+        hint: {
+            en: "`result` can do the job of `parents`: a neighbour that is not in it yet gets `result[node] + 1` and joins the queue.",
+            de: "`result` kann die Aufgabe von `parents` übernehmen: Ein Nachbar, der noch nicht darin steht, bekommt `result[node] + 1` und kommt in die Warteschlange.",
+        },
+    },
+    {
         id: "exception-hierarchy-chaining",
         title: { en: "Custom exceptions and chaining", de: "Eigene Exceptions und Verkettung" },
         lesson: {
@@ -1791,6 +2029,443 @@ def get_port(config):
         hint: {
             en: "Use two small `try/except` blocks: `except KeyError as error:` then `raise MissingKey(...) from error`, and the same idea around `int(...)`. The range check needs no `from`.",
             de: "Nimm zwei kleine `try/except`-Blöcke: `except KeyError as error:` und dann `raise MissingKey(...) from error`, dasselbe Prinzip um `int(...)`. Die Bereichsprüfung braucht kein `from`.",
+        },
+    },
+    {
+        id: "testing-asserts",
+        title: { en: "Testing with assert", de: "Testen mit assert" },
+        lesson: {
+            en: `A **test** is code that calls your code and checks the answer. \`assert condition\` does nothing when the condition is true and raises an \`AssertionError\` when it is false.
+
+The popular tool **pytest** runs every function whose name starts with \`test_\` and reports the ones that raise. It is not installed here, so this level calls your test functions itself. They look exactly the same:
+
+\`\`\`python
+def double(n):
+    return n * 2
+
+def test_double():
+    assert double(4) == 8
+    assert double(0) == 0
+
+def test_double_rejects_none():
+    try:
+        double(None)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected a TypeError")
+\`\`\`
+
+With pytest, the second test is shorter: \`with pytest.raises(TypeError): double(None)\`.
+
+A good test would **fail** if the code were wrong. Bugs like to hide at the borders: the exact limit, the value right next to it, zero, and input that must raise an error.`,
+            de: `Ein **Test** ist Code, der deinen Code aufruft und die Antwort prüft. \`assert bedingung\` tut nichts, wenn die Bedingung wahr ist, und löst einen \`AssertionError\` aus, wenn sie falsch ist.
+
+Das beliebte Werkzeug **pytest** führt jede Funktion aus, deren Name mit \`test_\` beginnt, und meldet die, die einen Fehler auslösen. Es ist hier nicht installiert, deshalb ruft dieses Level deine Testfunktionen selbst auf. Sie sehen genau gleich aus:
+
+\`\`\`python
+def double(n):
+    return n * 2
+
+def test_double():
+    assert double(4) == 8
+    assert double(0) == 0
+
+def test_double_rejects_none():
+    try:
+        double(None)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected a TypeError")
+\`\`\`
+
+Mit pytest ist der zweite Test kürzer: \`with pytest.raises(TypeError): double(None)\`.
+
+Ein guter Test würde **fehlschlagen**, wenn der Code falsch wäre. Bugs verstecken sich gern an den Grenzen: genau an der Grenze, beim Wert direkt daneben, bei null und bei Eingaben, die einen Fehler auslösen müssen.`,
+        },
+        task: {
+            en: "The function `shipping_cost(total)` exists: an order of `50` or more ships for `0`, a smaller one (also `0`) costs `5`, and a negative total raises `ValueError`. Totals may have decimals. Write `test_` functions that all pass for this function and fail for a broken version of it. Do not define `shipping_cost` yourself.",
+            de: "Die Funktion `shipping_cost(total)` gibt es schon: Eine Bestellung ab `50` wird für `0` verschickt, eine kleinere (auch `0`) kostet `5`, und ein negativer Betrag löst `ValueError` aus. Beträge können Nachkommastellen haben. Schreibe `test_`-Funktionen, die bei dieser Funktion alle durchlaufen und bei einer fehlerhaften Version fehlschlagen. Definiere `shipping_cost` nicht selbst.",
+        },
+        starter: m`# ${L("Test `shipping_cost`: the limit, the values next to it, zero and negative totals.", "Teste `shipping_cost`: die Grenze, die Werte daneben, null und negative Beträge.")}
+def test_small_order():
+    assert shipping_cost(10) == 5
+`,
+        solution: py`def test_small_orders():
+    assert shipping_cost(0) == 5
+    assert shipping_cost(10) == 5
+    assert shipping_cost(49.99) == 5
+
+
+def test_free_from_fifty():
+    assert shipping_cost(50) == 0
+    assert shipping_cost(80) == 0
+
+
+def test_negative_total():
+    try:
+        shipping_cost(-1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected a ValueError")
+`,
+        rules: [
+            {
+                pattern: String.raw`\bassert\b`,
+                message: { en: "Check the results with `assert`.", de: "Prüfe die Ergebnisse mit `assert`." },
+            },
+        ],
+        tests: [
+            { setup: shippingTests(), call: "check_correct_code()" },
+            {
+                setup: shippingTests(SHIPPING_COST.replace(">= 50", "> 50")),
+                call: "check_broken_code()",
+            },
+            {
+                hidden: true,
+                setup: shippingTests(SHIPPING_COST.replace(">= 50", ">= 40")),
+                call: "check_broken_code()",
+            },
+            {
+                hidden: true,
+                setup: shippingTests(SHIPPING_COST.replace("total < 0", "total <= 0")),
+                call: "check_broken_code()",
+            },
+            {
+                hidden: true,
+                setup: shippingTests(SHIPPING_COST.replace("total < 0", "total < -100")),
+                call: "check_broken_code()",
+            },
+            {
+                hidden: true,
+                setup: shippingTests(SHIPPING_COST.replace("return 0 if", "return 5 if")),
+                call: "check_broken_code()",
+            },
+        ],
+        hint: {
+            en: "Besides ordinary orders, assert something for exactly `50`, for a total just below it such as `49.99`, for `0` and for a negative total.",
+            de: "Prüfe außer gewöhnlichen Bestellungen auch genau `50`, einen Betrag knapp darunter wie `49.99`, `0` und einen negativen Betrag.",
+        },
+    },
+    {
+        id: "testing-unittest",
+        title: { en: "Testing with unittest", de: "Testen mit unittest" },
+        lesson: {
+            en: `\`unittest\` is the test tool that comes with Python. Tests are methods of a class based on \`unittest.TestCase\`, and their names start with \`test\`:
+
+\`\`\`python
+import unittest
+
+class StackTest(unittest.TestCase):
+    def setUp(self):
+        self.stack = []             # fresh before every test
+
+    def test_append(self):
+        self.stack.append(1)
+        self.assertEqual(self.stack, [1])
+
+    def test_pop_when_empty(self):
+        with self.assertRaises(IndexError):
+            self.stack.pop()
+
+unittest.main()
+\`\`\`
+
+- \`assertEqual(a, b)\` fails unless \`a == b\`, and shows both values. There are also \`assertTrue\`, \`assertIn\` and more.
+- \`with self.assertRaises(Error):\` passes only if the block raises that error.
+- \`setUp\` runs before each test method, so tests cannot disturb each other.
+- \`unittest.main()\` runs all tests and prints a report. From a terminal, \`python -m unittest\` does the same for your test files.`,
+            de: `\`unittest\` ist das Testwerkzeug, das Python mitbringt. Tests sind Methoden einer Klasse auf Basis von \`unittest.TestCase\`, und ihre Namen beginnen mit \`test\`:
+
+\`\`\`python
+import unittest
+
+class StackTest(unittest.TestCase):
+    def setUp(self):
+        self.stack = []             # vor jedem Test frisch
+
+    def test_append(self):
+        self.stack.append(1)
+        self.assertEqual(self.stack, [1])
+
+    def test_pop_when_empty(self):
+        with self.assertRaises(IndexError):
+            self.stack.pop()
+
+unittest.main()
+\`\`\`
+
+- \`assertEqual(a, b)\` schlägt fehl, wenn \`a == b\` nicht gilt, und zeigt beide Werte. Daneben gibt es \`assertTrue\`, \`assertIn\` und weitere.
+- \`with self.assertRaises(Fehler):\` besteht nur, wenn der Block diesen Fehler auslöst.
+- \`setUp\` läuft vor jeder Testmethode, damit sich Tests nicht gegenseitig stören.
+- \`unittest.main()\` führt alle Tests aus und gibt einen Bericht aus. Im Terminal macht \`python -m unittest\` dasselbe mit deinen Testdateien.`,
+        },
+        task: {
+            en: "The class `Cart` exists. `add(name, price, quantity=1)` puts an item in; a negative price or a quantity below `1` raises `ValueError`. `total()` is the sum of price times quantity, `count()` the number of pieces. Write a `unittest.TestCase` class whose tests all pass for `Cart` and fail for a broken version of it. Do not define `Cart` yourself.",
+            de: "Die Klasse `Cart` gibt es schon. `add(name, price, quantity=1)` legt einen Artikel hinein; ein negativer Preis oder eine Menge unter `1` löst `ValueError` aus. `total()` ist die Summe aus Preis mal Menge, `count()` die Anzahl der Stücke. Schreibe eine `unittest.TestCase`-Klasse, deren Tests bei `Cart` alle bestehen und bei einer fehlerhaften Version fehlschlagen. Definiere `Cart` nicht selbst.",
+        },
+        starter: m`import unittest
+
+
+class CartTest(unittest.TestCase):
+    def setUp(self):
+        self.cart = Cart()
+
+    def test_new_cart_is_empty(self):
+        self.assertEqual(self.cart.total(), 0)
+
+    # ${L("add tests for `total()`, `count()` and both errors", "ergänze Tests für `total()`, `count()` und beide Fehler")}
+`,
+        solution: py`import unittest
+
+
+class CartTest(unittest.TestCase):
+    def setUp(self):
+        self.cart = Cart()
+
+    def test_new_cart_is_empty(self):
+        self.assertEqual(self.cart.total(), 0)
+        self.assertEqual(self.cart.count(), 0)
+
+    def test_total_and_count_use_the_quantity(self):
+        self.cart.add("tea", 2, 3)
+        self.cart.add("cake", 5)
+        self.assertEqual(self.cart.total(), 11)
+        self.assertEqual(self.cart.count(), 4)
+
+    def test_negative_price(self):
+        with self.assertRaises(ValueError):
+            self.cart.add("tea", -1)
+
+    def test_quantity_below_one(self):
+        with self.assertRaises(ValueError):
+            self.cart.add("tea", 2, 0)
+`,
+        rules: [
+            {
+                pattern: String.raw`\bTestCase\b`,
+                message: {
+                    en: "Write the tests in a class based on `unittest.TestCase`.",
+                    de: "Schreibe die Tests in eine Klasse auf Basis von `unittest.TestCase`.",
+                },
+            },
+        ],
+        tests: [
+            { setup: cartTests(), call: "check_correct_code()" },
+            {
+                setup: cartTests(CART.replace("price * quantity for", "price for")),
+                call: "check_broken_code()",
+            },
+            { hidden: true, setup: cartTests(CART.replace("price < 0", "price < -100")), call: "check_broken_code()" },
+            { hidden: true, setup: cartTests(CART.replace("quantity < 1", "quantity < 0")), call: "check_broken_code()" },
+            {
+                hidden: true,
+                setup: cartTests(
+                    CART.replace("sum(quantity for name, price, quantity in self.items)", "len(self.items)"),
+                ),
+                call: "check_broken_code()",
+            },
+        ],
+        hint: {
+            en: "Add something with a quantity above 1 and check `total()` and `count()`. Then one `assertRaises` for a negative price and one for the quantity `0`.",
+            de: "Lege etwas mit einer Menge über 1 hinein und prüfe `total()` und `count()`. Dann je ein `assertRaises` für einen negativen Preis und für die Menge `0`.",
+        },
+    },
+    {
+        id: "async-await-basics",
+        title: { en: "async and await", de: "async und await" },
+        lesson: {
+            en: `Programs often wait: for a server, a file, a timer. **asyncio** lets Python do other work during such waits. It starts with \`async def\`, which makes a **coroutine function**:
+
+\`\`\`python
+import asyncio
+
+async def greet(name):
+    await asyncio.sleep(1)      # stands for a slow request
+    return f"Hello, {name}"
+
+async def main():
+    text = await greet("Ada")
+    print(text)
+
+asyncio.run(main())             # Hello, Ada
+\`\`\`
+
+- Calling \`greet("Ada")\` runs nothing yet. It only creates a **coroutine** object.
+- \`await\` runs it and hands you the result. While it waits, other coroutines may run.
+- \`await\` is only allowed inside \`async def\`.
+- \`asyncio.run(main())\` starts everything from normal code, usually once per program.
+
+If you forget \`await\`, you get the coroutine instead of the result, and Python warns that it "was never awaited".
+
+In this app, sleeping is skipped: the clock of asyncio jumps ahead, so nothing really waits. Order and results are the same as on your computer.`,
+            de: `Programme warten oft: auf einen Server, eine Datei, einen Timer. Mit **asyncio** kann Python in solchen Wartezeiten andere Arbeit erledigen. Es beginnt mit \`async def\`, das eine **Coroutine-Funktion** erzeugt:
+
+\`\`\`python
+import asyncio
+
+async def greet(name):
+    await asyncio.sleep(1)      # steht für eine langsame Anfrage
+    return f"Hallo, {name}"
+
+async def main():
+    text = await greet("Ada")
+    print(text)
+
+asyncio.run(main())             # Hallo, Ada
+\`\`\`
+
+- Der Aufruf \`greet("Ada")\` führt noch nichts aus. Er erzeugt nur ein **Coroutine**-Objekt.
+- \`await\` führt es aus und gibt dir das Ergebnis. Während es wartet, dürfen andere Coroutinen laufen.
+- \`await\` ist nur innerhalb von \`async def\` erlaubt.
+- \`asyncio.run(main())\` startet alles aus normalem Code, meist einmal pro Programm.
+
+Vergisst du \`await\`, bekommst du die Coroutine statt des Ergebnisses, und Python warnt, sie sei „never awaited“.
+
+In dieser App wird das Warten übersprungen: Die Uhr von asyncio springt vor, es wartet also nichts wirklich. Reihenfolge und Ergebnisse sind dieselben wie auf deinem Rechner.`,
+        },
+        task: {
+            en: "The coroutine function `fetch_price(item)` exists: it takes a moment and returns the price of the item. Write the coroutine function `total_price(items)` that awaits the price of every item in the list and returns the sum.",
+            de: "Die Coroutine-Funktion `fetch_price(item)` gibt es schon: Sie braucht einen Moment und gibt den Preis des Artikels zurück. Schreibe die Coroutine-Funktion `total_price(items)`, die auf den Preis jedes Artikels der Liste wartet (`await`) und die Summe zurückgibt.",
+        },
+        starter: m`import asyncio
+
+
+async def total_price(items):
+    total = 0
+    # ${L("await `fetch_price(item)` for every item and add it up", "warte mit `await` auf `fetch_price(item)` für jeden Artikel und addiere")}
+    return total
+
+
+print(asyncio.run(total_price(["tea", "cake"])))
+`,
+        solution: py`import asyncio
+
+
+async def total_price(items):
+    total = 0
+    for item in items:
+        total += await fetch_price(item)
+    return total
+
+
+print(asyncio.run(total_price(["tea", "cake"])))
+`,
+        rules: [
+            {
+                pattern: String.raw`\basync\s+def\s+total_price\b`,
+                message: { en: "Define `total_price` with `async def`.", de: "Definiere `total_price` mit `async def`." },
+            },
+            { pattern: String.raw`\bawait\b`, message: { en: "Use `await`.", de: "Benutze `await`." } },
+        ],
+        tests: [
+            { setup: PRICE_SETUP, call: "asyncio.run(total_price(['tea', 'cake']))" },
+            { setup: PRICE_SETUP, call: "asyncio.run(total_price(['coffee']))" },
+            { hidden: true, setup: PRICE_SETUP, call: "asyncio.run(total_price([]))" },
+            {
+                hidden: true,
+                setup: PRICE_SETUP,
+                call: "asyncio.run(total_price(['juice', 'juice', 'tea', 'coffee', 'cake']))",
+            },
+        ],
+        hint: {
+            en: "A normal `for` loop works inside `async def`. Write `await` in front of `fetch_price(item)`, then add the result.",
+            de: "Eine normale `for`-Schleife funktioniert auch in `async def`. Schreibe `await` vor `fetch_price(item)` und addiere dann das Ergebnis.",
+        },
+    },
+    {
+        id: "async-gather",
+        title: { en: "Running coroutines together", de: "Coroutinen gleichzeitig ausführen" },
+        lesson: {
+            en: `Awaiting one coroutine after the other adds up the waiting: three requests of one second take three seconds. \`asyncio.gather\` runs them **concurrently**: the waits overlap, so all three take one second.
+
+\`\`\`python
+import asyncio
+
+async def job(name, seconds):
+    await asyncio.sleep(seconds)
+    print("done", name)
+    return name
+
+async def main():
+    results = await asyncio.gather(job("a", 2), job("b", 1))
+    print(results)
+
+asyncio.run(main())
+# done b
+# done a
+# ['a', 'b']
+\`\`\`
+
+- The results come in the order of the **arguments**, not in the order the jobs finish.
+- For a list of coroutines, unpack it with a star: \`await asyncio.gather(*coroutines)\`.
+- Only one coroutine runs at a time. They switch at \`await\`, so \`time.sleep\` would block them all: use \`asyncio.sleep\`.
+- \`asyncio.TaskGroup\` does a similar job and cancels the other tasks when one fails.
+
+\`asyncio.get_running_loop().time()\` is the clock of the event loop; the tests use it to check how long you took.`,
+            de: `Wartest du auf eine Coroutine nach der anderen, addiert sich das Warten: Drei Anfragen von je einer Sekunde dauern drei Sekunden. \`asyncio.gather\` führt sie **nebenläufig** aus: Die Wartezeiten überlappen, alle drei dauern also eine Sekunde.
+
+\`\`\`python
+import asyncio
+
+async def job(name, seconds):
+    await asyncio.sleep(seconds)
+    print("fertig", name)
+    return name
+
+async def main():
+    results = await asyncio.gather(job("a", 2), job("b", 1))
+    print(results)
+
+asyncio.run(main())
+# fertig b
+# fertig a
+# ['a', 'b']
+\`\`\`
+
+- Die Ergebnisse kommen in der Reihenfolge der **Argumente**, nicht in der Reihenfolge, in der die Jobs fertig werden.
+- Eine Liste von Coroutinen packst du mit einem Stern aus: \`await asyncio.gather(*coroutines)\`.
+- Es läuft immer nur eine Coroutine. Gewechselt wird bei \`await\`, deshalb würde \`time.sleep\` alle blockieren: Nimm \`asyncio.sleep\`.
+- \`asyncio.TaskGroup\` macht etwas Ähnliches und bricht die anderen Tasks ab, wenn einer scheitert.
+
+\`asyncio.get_running_loop().time()\` ist die Uhr der Ereignisschleife; damit prüfen die Tests, wie lange du gebraucht hast.`,
+        },
+        task: {
+            en: "The coroutine function `download(name, seconds)` exists: it takes `seconds` and returns the content. Write the coroutine function `download_all(files)` for a list of `(name, seconds)` tuples. It runs all downloads at the same time and returns the contents in the order of `files`.",
+            de: "Die Coroutine-Funktion `download(name, seconds)` gibt es schon: Sie braucht `seconds` Sekunden und gibt den Inhalt zurück. Schreibe die Coroutine-Funktion `download_all(files)` für eine Liste von `(name, seconds)`-Tupeln. Sie führt alle Downloads gleichzeitig aus und gibt die Inhalte in der Reihenfolge von `files` zurück.",
+        },
+        starter: m`import asyncio
+
+
+async def download_all(files):
+    results = []
+    # ${L("this downloads one file after the other: run them all at once", "so wird eine Datei nach der anderen geladen: führe alle auf einmal aus")}
+    for name, seconds in files:
+        results.append(await download(name, seconds))
+    return results
+`,
+        solution: py`import asyncio
+
+
+async def download_all(files):
+    return await asyncio.gather(*[download(name, seconds) for name, seconds in files])
+`,
+        tests: [
+            { setup: DOWNLOAD_SETUP, call: "timed([('a', 3), ('b', 2)])" },
+            { setup: DOWNLOAD_SETUP, call: "timed([('logo', 1), ('video', 8), ('page', 2)])" },
+            { hidden: true, setup: DOWNLOAD_SETUP, call: "timed([])" },
+            { hidden: true, setup: DOWNLOAD_SETUP, call: "timed([('solo', 4)])" },
+            {
+                hidden: true,
+                setup: DOWNLOAD_SETUP,
+                call: "timed([('x', 5), ('y', 0), ('z', 5), ('x', 1), ('w', 3)])",
+            },
+        ],
+        hint: {
+            en: "Build one coroutine per tuple, without awaiting it, and hand them all to `await asyncio.gather(*...)`.",
+            de: "Baue pro Tupel eine Coroutine, ohne auf sie zu warten, und gib alle an `await asyncio.gather(*...)`.",
         },
     },
     {

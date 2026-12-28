@@ -145,6 +145,143 @@ describe("running Python", () => {
     });
 });
 
+describe("asyncio and unittest, which this Python has no operating system for", () => {
+    const sleepy = [
+        "import asyncio",
+        "",
+        "async def job(name, seconds):",
+        "    await asyncio.sleep(seconds)",
+        '    print(name, "done")',
+        "    return name",
+        "",
+    ].join("\n");
+
+    it("runs a coroutine with asyncio.run", async () => {
+        const outcome = await run({ code: `${sleepy}print(asyncio.run(job("a", 1)))` });
+        expect(outcome.error).toBeUndefined();
+        expect(outcome.output).toBe("a done\na\n");
+    });
+
+    it("skips the waiting but keeps the order and the loop's clock", async () => {
+        const code = `${sleepy}
+async def main():
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    one_by_one = [await job("slow", 30), await job("fast", 10)]
+    middle = loop.time()
+    together = await asyncio.gather(job("slow", 30), job("fast", 10))
+    print(one_by_one, together, middle - start, loop.time() - middle)
+
+asyncio.run(main())`;
+        const outcome = await run({ code });
+        expect(outcome.output).toBe(
+            "slow done\nfast done\nfast done\nslow done\n['slow', 'fast'] ['slow', 'fast'] 40.0 30.0\n",
+        );
+        expect(outcome.ms).toBeLessThan(5000);
+    });
+
+    it("lets time.sleep block the loop, as it does outside this app", async () => {
+        const code = `import asyncio, time
+
+async def block():
+    time.sleep(2)
+
+async def main():
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    await asyncio.gather(block(), block())
+    print(loop.time() - start)
+
+asyncio.run(main())`;
+        expect((await run({ code })).output).toBe("4.0\n");
+    });
+
+    it("has TaskGroup, wait_for with its timeout, queues and the older event loop calls", async () => {
+        const code = `${sleepy}
+async def main():
+    async with asyncio.TaskGroup() as group:
+        first = group.create_task(job("b", 2))
+        second = group.create_task(job("a", 1))
+    try:
+        await asyncio.wait_for(job("never", 100), timeout=5)
+    except TimeoutError:
+        print("timeout")
+    queue = asyncio.Queue()
+    await queue.put(first.result() + second.result())
+    print(await queue.get())
+
+asyncio.run(main())
+print(asyncio.new_event_loop().run_until_complete(job("old", 1)))`;
+        const outcome = await run({ code });
+        expect(outcome.error).toBeUndefined();
+        expect(outcome.output).toBe("a done\nb done\ntimeout\nba\nold done\nold\n");
+    });
+
+    it("reports a program that waits for something that can never happen instead of hanging", async () => {
+        const code = "import asyncio\n\nasync def main():\n    await asyncio.Event().wait()\n\nasyncio.run(main())";
+        const outcome = await run({ code });
+        expect(outcome.error?.type).toBe("RuntimeError");
+        expect(outcome.error?.message).toMatch(/never happen/);
+    });
+
+    it("has no event loop running outside asyncio.run, and starts each run at time zero", async () => {
+        const code = `import asyncio
+try:
+    asyncio.get_running_loop()
+except RuntimeError:
+    print("no loop")
+
+async def main():
+    await asyncio.sleep(5)
+    print(asyncio.get_running_loop().time())
+
+asyncio.run(main())`;
+        expect((await run({ code })).output).toBe("no loop\n5.0\n");
+        expect((await run({ code })).output).toBe("no loop\n5.0\n");
+    });
+
+    it("evaluates a call that uses the event loop", async () => {
+        const outcome = await run({ code: sleepy, call: 'asyncio.run(job("z", 1))' });
+        expect(outcome.result).toBe("'z'");
+    });
+
+    it("runs unittest, async test cases included", async () => {
+        const code = `import asyncio, unittest
+
+class Sums(unittest.TestCase):
+    def test_sum(self):
+        self.assertEqual(sum([1, 2]), 3)
+
+class Later(unittest.IsolatedAsyncioTestCase):
+    async def test_later(self):
+        await asyncio.sleep(1)
+        self.assertTrue(False)
+
+result = unittest.main(exit=False).result
+print(result.testsRun, len(result.failures), len(result.errors))`;
+        const outcome = await run({ code });
+        expect(outcome.output).toContain("Ran 2 tests");
+        expect(outcome.output?.endsWith("2 1 0\n")).toBe(true);
+    });
+
+    it("still evaluates the call when the program ends itself, as unittest.main() does", async () => {
+        const code = `import unittest
+
+def double(n):
+    return n * 2
+
+class Doubling(unittest.TestCase):
+    def test_two(self):
+        self.assertEqual(double(2), 4)
+
+if __name__ == "__main__":
+    unittest.main()`;
+        const outcome = await run({ code, call: "double(5)" });
+        expect(outcome.ok).toBe(true);
+        expect(outcome.result).toBe("10");
+    });
+});
+
 describe("grading", () => {
     const level: Gradable = {
         solution: "n = int(input())\nprint(n * 2)",
