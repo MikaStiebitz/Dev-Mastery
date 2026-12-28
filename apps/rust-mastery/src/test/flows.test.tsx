@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { rustApp } from "~/app.config";
+import { Diagnostic } from "~/components/code/Diagnostic";
 import { ExamRunner } from "~/components/exam/ExamRunner";
 import { Hero } from "~/components/home/Hero";
 import { LevelView } from "~/components/LevelView";
@@ -54,6 +55,27 @@ describe("code in an answer and under an example", () => {
         const caption = screen.getByText(/^The message for uncommenting the/);
         expect(caption).toHaveTextContent("The message for uncommenting the println!: it names where the value moved.");
         expect(caption.closest("figure")).toHaveTextContent("error[E0382]");
+    });
+});
+
+describe("a message's heading", () => {
+    it("names Cargo for what Cargo prints itself, and rustc for the compiler's errors", () => {
+        const tasks = ALL_LEVELS.find(entry => entry.level.id === "cargo-crates")!.level.tasks;
+        const manifest = tasks.find(task => task.kind === "lines")!;
+        const derive = tasks.find(task => task.kind === "fix")!;
+        if (manifest.kind !== "lines" || derive.kind !== "fix") throw new Error("expected a lines and a fix task");
+
+        renderWithLanguage(<Diagnostic message={manifest.error} />);
+        expect(screen.getByText("cargo says")).toBeInTheDocument();
+        cleanup();
+        renderWithLanguage(<Diagnostic message={derive.error} />);
+        expect(screen.getByText("rustc says")).toBeInTheDocument();
+        // A version Cargo cannot find, a manifest it cannot read and a key it does not know.
+        for (const option of derive.options.filter(option => option.message)) {
+            cleanup();
+            renderWithLanguage(<Diagnostic message={option.message!} />);
+            expect(screen.getByText("cargo says")).toBeInTheDocument();
+        }
     });
 });
 

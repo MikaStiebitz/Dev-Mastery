@@ -117,6 +117,7 @@ export const en = {
     "code.output": "Output",
     "code.playground": "Open in the Rust Playground",
     "code.compiler": "rustc says",
+    "code.cargo": "cargo says",
     "code.abridged": "abridged",
 
     "exam.index.title": "Final exams",

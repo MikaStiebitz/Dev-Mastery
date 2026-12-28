@@ -2,6 +2,7 @@ import { ADVANCED_FIRST } from "./advanced1";
 import { ADVANCED_SECOND } from "./advanced2";
 import { BEGINNER_FIRST } from "./beginner1";
 import { BEGINNER_SECOND } from "./beginner2";
+import { PRO_ASYNC } from "./async";
 import { L } from "./build";
 import { ADVANCED_THIRD, BEGINNER_THIRD, PRO_THIRD } from "./more";
 import { PRO_FIRST } from "./pro1";
@@ -24,8 +25,8 @@ export const COURSES: readonly Course[] = [
         tier: "advanced",
         title: L("Everyday Rust", "Rust im Alltag"),
         description: L(
-            "Option and Result, collections, lifetimes, generics and traits, iterators, error handling and modules.",
-            "Option und Result, Collections, Lifetimes, Generics und Traits, Iteratoren, Fehlerbehandlung und Module.",
+            "Iterators, Option and Result, collections, lifetimes, generics and traits, error handling and modules.",
+            "Iteratoren, Option und Result, Collections, Lifetimes, Generics und Traits, Fehlerbehandlung und Module.",
         ),
         levels: [...ADVANCED_FIRST, ...ADVANCED_SECOND, ...ADVANCED_THIRD],
     },
@@ -34,10 +35,10 @@ export const COURSES: readonly Course[] = [
         tier: "pro",
         title: L("Systems Rust", "Systems-Rust"),
         description: L(
-            "Smart pointers, interior mutability, trait objects, threads, lifetimes in types, unsafe and idioms.",
-            "Smart Pointer, innere Veränderlichkeit, Trait-Objekte, Threads, Lifetimes in Typen, unsafe und Idiome.",
+            "Smart pointers, interior mutability, trait objects, threads, lifetimes in types, unsafe, idioms and async/await.",
+            "Smart Pointer, innere Veränderlichkeit, Trait-Objekte, Threads, Lifetimes in Typen, unsafe, Idiome und async/await.",
         ),
-        levels: [...PRO_FIRST, ...PRO_SECOND, ...PRO_THIRD],
+        levels: [...PRO_FIRST, ...PRO_SECOND, ...PRO_THIRD, ...PRO_ASYNC],
     },
 ];
 
