@@ -23,8 +23,8 @@ export const COURSES: readonly Course[] = [
         tier: "beginner",
         title: L("Numbers and arithmetic", "Zahlen und Rechnen"),
         description: L(
-            "Place value, the order of operations, divisibility, primes, gcd and lcm, negative numbers and powers.",
-            "Stellenwerte, Punkt vor Strich, Teilbarkeit, Primzahlen, ggT und kgV, negative Zahlen und Potenzen.",
+            "Place value, the order of operations, powers, divisibility, primes, gcd and lcm, negative numbers.",
+            "Stellenwerte, Punkt vor Strich, Potenzen, Teilbarkeit, Primzahlen, ggT und kgV, negative Zahlen.",
         ),
         stage: L("Grade 5–6", "Klasse 5–6"),
         calculator: false,
@@ -32,8 +32,8 @@ export const COURSES: readonly Course[] = [
         sections: [
             {
                 id: "place-value-rules",
-                title: L("Place value and rules", "Stellenwerte und Rechenregeln"),
-                levels: ["place-value", "order-of-operations"],
+                title: L("Place value, rules and powers", "Stellenwerte, Rechenregeln und Potenzen"),
+                levels: ["place-value", "order-of-operations", "powers-squares"],
             },
             {
                 id: "divisors-primes",
@@ -42,8 +42,8 @@ export const COURSES: readonly Course[] = [
             },
             {
                 id: "negatives-powers",
-                title: L("Negative numbers and powers", "Negative Zahlen und Potenzen"),
-                levels: ["negative-numbers", "integer-multiplication", "powers-squares"],
+                title: L("Negative numbers", "Negative Zahlen"),
+                levels: ["negative-numbers", "integer-multiplication"],
             },
         ],
         levels: withGuides(NUMBERS),
@@ -65,7 +65,7 @@ export const COURSES: readonly Course[] = [
                 title: L("Fractions", "Brüche"),
                 levels: ["fraction-basics", "simplify-fractions", "add-fractions", "multiply-fractions"],
             },
-            { id: "decimals", title: L("Decimals", "Dezimalzahlen"), levels: ["decimals"] },
+            { id: "decimals", title: L("Decimals", "Dezimalzahlen"), levels: ["decimals", "decimal-addition"] },
             { id: "percentages", title: L("Percentages", "Prozente"), levels: ["percent", "percent-change"] },
             { id: "ratios", title: L("Ratios", "Verhältnisse"), levels: ["ratios"] },
         ],
@@ -197,8 +197,8 @@ export const COURSES: readonly Course[] = [
         tier: "advanced",
         title: L("Statistics and probability", "Statistik und Wahrscheinlichkeit"),
         description: L(
-            "Mean, median and spread, probability, tree diagrams, counting, conditional probability, the binomial distribution, expected value.",
-            "Mittelwert, Median und Streuung, Wahrscheinlichkeit, Baumdiagramme, Kombinatorik, bedingte Wahrscheinlichkeit, Binomialverteilung, Erwartungswert.",
+            "Mean, median and spread, probability, tree diagrams, counting, conditional probability, the binomial distribution, expected value, hypothesis tests and confidence intervals.",
+            "Mittelwert, Median und Streuung, Wahrscheinlichkeit, Baumdiagramme, Kombinatorik, bedingte Wahrscheinlichkeit, Binomialverteilung, Erwartungswert, Hypothesentests und Konfidenzintervalle.",
         ),
         stage: L("Grade 6–12", "Klasse 6–12"),
         calculator: true,
@@ -214,6 +214,11 @@ export const COURSES: readonly Course[] = [
                 id: "random-variables",
                 title: L("Distributions", "Verteilungen"),
                 levels: ["binomial", "expected-value"],
+            },
+            {
+                id: "inference",
+                title: L("Tests and estimates", "Testen und Schätzen"),
+                levels: ["hypothesis-tests", "confidence-intervals"],
             },
         ],
         levels: withGuides(STOCHASTICS),
@@ -254,8 +259,8 @@ export const COURSES: readonly Course[] = [
         tier: "pro",
         title: L("Linear algebra", "Lineare Algebra"),
         description: L(
-            "Vectors, dot and cross product, lines and planes, matrices, Gaussian elimination, determinants, inverses, linear maps, eigenvalues.",
-            "Vektoren, Skalar- und Kreuzprodukt, Geraden und Ebenen, Matrizen, Gauß-Verfahren, Determinanten, Inverse, lineare Abbildungen, Eigenwerte.",
+            "Vectors, dot and cross product, lines and planes and the angles between them, matrices, Gaussian elimination, determinants, inverses, linear maps, eigenvalues.",
+            "Vektoren, Skalar- und Kreuzprodukt, Geraden und Ebenen und ihre Schnittwinkel, Matrizen, Gauß-Verfahren, Determinanten, Inverse, lineare Abbildungen, Eigenwerte.",
         ),
         stage: L("Upper school and first semester", "Oberstufe und erstes Semester"),
         calculator: true,
@@ -264,7 +269,14 @@ export const COURSES: readonly Course[] = [
             {
                 id: "vectors",
                 title: L("Vectors", "Vektoren"),
-                levels: ["vectors", "dot-product", "cross-product", "lines-planes"],
+                levels: [
+                    "vectors",
+                    "dot-product",
+                    "cross-product",
+                    "lines-planes",
+                    "relative-positions",
+                    "intersection-angles",
+                ],
             },
             {
                 id: "matrices-systems",

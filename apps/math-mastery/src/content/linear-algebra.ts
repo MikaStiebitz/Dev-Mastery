@@ -50,6 +50,42 @@ function planeTex(n: readonly number[]): string {
 const dotTex = (a: readonly number[], b: readonly number[]) =>
     a.map((x, i) => `${paren(x)} \\cdot ${paren(b[i]!)}`).join(" + ");
 
+const add = (a: Vec, b: Vec): Vec => a.map((x, i) => x + b[i]!);
+const times = (r: number, a: Vec): Vec => a.map(x => r * x || 0);
+const isZero = (a: Vec) => a.every(x => x === 0);
+const gcdOf2 = (a: number, b: number): number => (b === 0 ? a : gcdOf2(b, a % b));
+const gcdOf = (a: Vec): number => a.reduce((x, y) => gcdOf2(x, Math.abs(y)), 0) || 1;
+const length = (a: Vec) => Math.sqrt(dot(a, a));
+/** A vector that is not zero. */
+const direction = (rng: R, range = 3): Vec => {
+    let v = randomVec(rng, 3, range);
+    while (isZero(v)) v = randomVec(rng, 3, range);
+    return v;
+};
+/** A vector that is no multiple of v. */
+const skewTo = (rng: R, v: Vec): Vec => {
+    let w = direction(rng);
+    while (isZero(cross(v, w))) w = direction(rng);
+    return w;
+};
+const lineTex = (name: string, p: Vec, parameter: string, u: Vec) =>
+    `${name}: \\vec{x} = ${vecTex(p)} + ${parameter} ${vecTex(u)}`;
+const degrees = (radians: number) => (radians * 180) / Math.PI;
+/** The angle of two directions, 0° to 90°; `sine` for the angle between a line and a plane. */
+const between = (a: Vec, b: Vec, sine = false) => {
+    const value = Math.min(1, Math.abs(dot(a, b)) / (length(a) * length(b)));
+    return degrees(sine ? Math.asin(value) : Math.acos(value));
+};
+/** A fraction under the bars, over the two lengths. */
+const angleTex = (fn: "cos" | "sin", a: Vec, b: Vec) =>
+    `\\${fn}\\varphi = \\frac{|${dot(a, b)}|}{\\sqrt{${dot(a, a)}} \\cdot \\sqrt{${dot(b, b)}}}`;
+const angleField = (angle: number) => ({
+    label: "$\\varphi \\approx$",
+    answer: Math.round(angle * 10) / 10,
+    tol: 0.051,
+    unit: "°",
+});
+
 export const LINEAR_ALGEBRA: readonly Level[] = [
     {
         id: "vectors",
@@ -530,6 +566,517 @@ export const LINEAR_ALGEBRA: readonly Level[] = [
                         m`Put $Q$ into the left side: $${dot(n, q)}$. The normal vector has length $\\sqrt{${dot(n, n)}} = ${length}$. Distance: $\\frac{|${dot(n, q)}${d === 0 ? "" : ` ${signed(-d)}`}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
                         m`Setze $Q$ in die linke Seite ein: $${dot(n, q)}$. Der Normalenvektor hat die Länge $\\sqrt{${dot(n, n)}} = ${length}$. Abstand: $\\frac{|${dot(n, q)}${d === 0 ? "" : ` ${signed(-d)}`}|}{${length}} = ${fracTex(Math.abs(dot(n, q) - d), length)}${Number.isInteger(value) ? "" : ` \\approx ${num(Math.round(value * 100) / 100)}`}$`,
                     ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "relative-positions",
+        title: L("How lines and planes lie", "Lagebeziehungen von Geraden und Ebenen"),
+        summary: L(
+            "Parallel, intersecting, skew or contained: how two objects in space lie.",
+            "Parallel, sich schneidend, windschief oder enthalten: wie zwei Objekte im Raum liegen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "For two lines, first compare the **direction vectors**: is one a multiple of the other? Then look for a common point.",
+                    "Bei zwei Geraden vergleichst du zuerst die **Richtungsvektoren**: Ist einer ein Vielfaches des anderen? Dann suchst du nach einem gemeinsamen Punkt.",
+                ),
+            },
+            {
+                type: "table",
+                head: [
+                    L("Directions", "Richtungen"),
+                    L("a common point", "ein gemeinsamer Punkt"),
+                    L("no common point", "kein gemeinsamer Punkt"),
+                ],
+                rows: [
+                    [
+                        L("multiples of each other", "Vielfache voneinander"),
+                        L("identical", "identisch"),
+                        L("parallel", "parallel"),
+                    ],
+                    [
+                        L("not multiples", "keine Vielfachen"),
+                        L("intersecting", "sich schneidend"),
+                        L("skew", "windschief"),
+                    ],
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "**Skew** lines are neither parallel nor do they meet, like a bridge over a road. To find a common point, set the two lines equal: three equations for $s$ and $t$. Solve two of them and check the third.",
+                    "**Windschiefe** Geraden sind weder parallel noch treffen sie sich, wie eine Brücke über einer Straße. Um einen gemeinsamen Punkt zu finden, setzt du die Geraden gleich: drei Gleichungen für $s$ und $t$. Löse zwei davon und prüfe die dritte.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "$g: \\vec{x} = \\begin{pmatrix} 1 \\\\ 0 \\\\ 0 \\end{pmatrix} + s \\begin{pmatrix} 1 \\\\ 1 \\\\ 0 \\end{pmatrix}$, $h: \\vec{x} = \\begin{pmatrix} 3 \\\\ 1 \\\\ 2 \\end{pmatrix} + t \\begin{pmatrix} 0 \\\\ 1 \\\\ 2 \\end{pmatrix}$",
+                    "$g: \\vec{x} = \\begin{pmatrix} 1 \\\\ 0 \\\\ 0 \\end{pmatrix} + s \\begin{pmatrix} 1 \\\\ 1 \\\\ 0 \\end{pmatrix}$, $h: \\vec{x} = \\begin{pmatrix} 3 \\\\ 1 \\\\ 2 \\end{pmatrix} + t \\begin{pmatrix} 0 \\\\ 1 \\\\ 2 \\end{pmatrix}$",
+                ),
+                steps: [
+                    L(
+                        "The directions are not multiples of each other.",
+                        "Die Richtungen sind keine Vielfachen voneinander.",
+                    ),
+                    L("First equation: $1 + s = 3$, so $s = 2$.", "Erste Gleichung: $1 + s = 3$, also $s = 2$."),
+                    L("Second: $s = 1 + t$, so $t = 1$.", "Zweite: $s = 1 + t$, also $t = 1$."),
+                    L(
+                        "Third: $0 = 2 + 2t = 4$ is wrong. No common point: the lines are skew.",
+                        "Dritte: $0 = 2 + 2t = 4$ ist falsch. Kein gemeinsamer Punkt: Die Geraden sind windschief.",
+                    ),
+                ],
+            },
+            {
+                type: "text",
+                text: L(
+                    "For a line and a plane, compare $\\vec{u}$ with the normal $\\vec{n}$. If $\\vec{n} \\cdot \\vec{u} \\ne 0$, they meet in one point. If $\\vec{n} \\cdot \\vec{u} = 0$, the line runs parallel to the plane: it lies **in** the plane if its start point fits the plane equation, otherwise beside it.",
+                    "Bei Gerade und Ebene vergleichst du $\\vec{u}$ mit dem Normalenvektor $\\vec{n}$. Ist $\\vec{n} \\cdot \\vec{u} \\ne 0$, treffen sie sich in einem Punkt. Ist $\\vec{n} \\cdot \\vec{u} = 0$, verläuft die Gerade parallel zur Ebene: Sie liegt **in** der Ebene, wenn ihr Stützpunkt die Ebenengleichung erfüllt, sonst daneben.",
+                ),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Two planes are parallel or identical when their normals are multiples of each other: identical if the whole equations, with $d$, are the same multiple. Otherwise they cut each other in a line with direction $\\vec{n}_1 \\times \\vec{n}_2$.",
+                    "Zwei Ebenen sind parallel oder identisch, wenn ihre Normalenvektoren Vielfache voneinander sind: identisch, wenn die ganzen Gleichungen, mit $d$, dasselbe Vielfache sind. Sonst schneiden sie sich in einer Geraden mit der Richtung $\\vec{n}_1 \\times \\vec{n}_2$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("two-lines", rng => {
+                const kind = rng.pick(["identical", "parallel", "intersecting", "skew"] as const);
+                const p = randomVec(rng, 3, 3);
+                const u = direction(rng);
+                const multiple = kind === "identical" || kind === "parallel";
+                const factor = rng.pick([-2, -1, 2]);
+                const v = multiple ? times(factor, u) : skewTo(rng, u);
+                const s = rng.nonzero(-2, 2);
+                const t = rng.nonzero(-2, 2);
+                // A point of g, then off it where the lines must not meet.
+                let q = add(p, times(s, u));
+                if (kind === "parallel") q = add(q, skewTo(rng, u));
+                if (kind === "intersecting") q = add(q, times(-t, v));
+                if (kind === "skew") {
+                    const n = cross(u, v);
+                    let off = direction(rng);
+                    while (dot(n, off) === 0) off = direction(rng);
+                    q = add(add(q, times(-t, v)), off);
+                }
+                const options = [
+                    { key: "identical", label: L("identical", "identisch") },
+                    { key: "parallel", label: L("parallel, not identical", "parallel, nicht identisch") },
+                    { key: "intersecting", label: L("intersecting in one point", "schneiden sich in einem Punkt") },
+                    { key: "skew", label: L("skew", "windschief") },
+                ];
+                const why = {
+                    identical: L(
+                        m`$\\vec{v} = ${factor} \\cdot \\vec{u}$, and the start point of $h$ lies on $g$: identical.`,
+                        m`$\\vec{v} = ${factor} \\cdot \\vec{u}$, und der Stützpunkt von $h$ liegt auf $g$: identisch.`,
+                    ),
+                    parallel: L(
+                        m`$\\vec{v} = ${factor} \\cdot \\vec{u}$, but the start point of $h$ does not lie on $g$: parallel.`,
+                        m`$\\vec{v} = ${factor} \\cdot \\vec{u}$, aber der Stützpunkt von $h$ liegt nicht auf $g$: parallel.`,
+                    ),
+                    intersecting: L(
+                        m`The directions are not multiples. $s = ${s}$, $t = ${t}$ satisfy all three equations: they meet at $(${add(p, times(s, u)).join(" \\mid ")})$.`,
+                        m`Die Richtungen sind keine Vielfachen. $s = ${s}$, $t = ${t}$ erfüllen alle drei Gleichungen: Sie schneiden sich in $(${add(p, times(s, u)).join(" \\mid ")})$.`,
+                    ),
+                    skew: L(
+                        "The directions are not multiples, and no $s$ and $t$ satisfy all three equations: skew.",
+                        "Die Richtungen sind keine Vielfachen, und keine $s$ und $t$ erfüllen alle drei Gleichungen: windschief.",
+                    ),
+                };
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`How do $${lineTex("g", p, "s", u)}$ and $${lineTex("h", q, "t", v)}$ lie to each other?`,
+                        m`Wie liegen $${lineTex("g", p, "s", u)}$ und $${lineTex("h", q, "t", v)}$ zueinander?`,
+                    ),
+                    options: options.map(({ key, label }) =>
+                        key === kind ? { label, correct: true as const } : { label },
+                    ),
+                    hint: L(
+                        "Are the direction vectors multiples of each other? Then look for a common point.",
+                        "Sind die Richtungsvektoren Vielfache voneinander? Dann suche einen gemeinsamen Punkt.",
+                    ),
+                    explain: why[kind],
+                };
+            }),
+            gen("line-plane", rng => {
+                const kind = rng.pick(["point", "parallel", "inside"] as const);
+                const n = direction(rng);
+                const p = randomVec(rng, 3, 3);
+                let u = direction(rng);
+                // A direction across the normal for the two parallel cases, any other one for a single point.
+                if (kind === "point") while (dot(n, u) === 0) u = direction(rng);
+                else {
+                    u = cross(n, skewTo(rng, n));
+                    const common = gcdOf(u);
+                    u = u.map(x => x / common || 0);
+                }
+                const d =
+                    dot(n, p) + (kind === "parallel" ? rng.nonzero(-6, 6) : kind === "point" ? rng.int(-6, 6) : 0);
+                const options = [
+                    { key: "point", label: L("they meet in one point", "sie schneiden sich in einem Punkt") },
+                    {
+                        key: "parallel",
+                        label: L("parallel, not in the plane", "parallel, nicht in der Ebene"),
+                    },
+                    { key: "inside", label: L("the line lies in the plane", "die Gerade liegt in der Ebene") },
+                ];
+                const nu = dot(n, u);
+                const why = {
+                    point: L(
+                        m`$\\vec{n} \\cdot \\vec{u} = ${dotTex(n, u)} = ${nu} \\ne 0$: one point in common.`,
+                        m`$\\vec{n} \\cdot \\vec{u} = ${dotTex(n, u)} = ${nu} \\ne 0$: genau ein gemeinsamer Punkt.`,
+                    ),
+                    parallel: L(
+                        m`$\\vec{n} \\cdot \\vec{u} = 0$, and $\\vec{n} \\cdot \\vec{p} = ${dot(n, p)} \\ne ${d}$: the start point is not in the plane.`,
+                        m`$\\vec{n} \\cdot \\vec{u} = 0$, und $\\vec{n} \\cdot \\vec{p} = ${dot(n, p)} \\ne ${d}$: Der Stützpunkt liegt nicht in der Ebene.`,
+                    ),
+                    inside: L(
+                        m`$\\vec{n} \\cdot \\vec{u} = 0$, and $\\vec{n} \\cdot \\vec{p} = ${d}$: the start point is in the plane, so the whole line is.`,
+                        m`$\\vec{n} \\cdot \\vec{u} = 0$, und $\\vec{n} \\cdot \\vec{p} = ${d}$: Der Stützpunkt liegt in der Ebene, also die ganze Gerade.`,
+                    ),
+                };
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`How do $${lineTex("g", p, "t", u)}$ and $E: ${planeTex(n)} = ${d}$ lie to each other?`,
+                        m`Wie liegen $${lineTex("g", p, "t", u)}$ und $E: ${planeTex(n)} = ${d}$ zueinander?`,
+                    ),
+                    options: options.map(({ key, label }) =>
+                        key === kind ? { label, correct: true as const } : { label },
+                    ),
+                    hint: L("First compute n · u.", "Berechne zuerst n · u."),
+                    explain: why[kind],
+                };
+            }),
+            gen("two-planes", rng => {
+                const kind = rng.pick(["identical", "parallel", "line"] as const);
+                const n = direction(rng);
+                const d = rng.int(-6, 6);
+                const factor = rng.pick([-2, -1, 2, 3]);
+                const m2 = kind === "line" ? skewTo(rng, n) : times(factor, n);
+                const d2 =
+                    kind === "line" ? rng.int(-6, 6) : factor * d + (kind === "parallel" ? rng.nonzero(-5, 5) : 0);
+                const options = [
+                    { key: "identical", label: L("identical", "identisch") },
+                    { key: "parallel", label: L("parallel, not identical", "parallel, nicht identisch") },
+                    { key: "line", label: L("they cut each other in a line", "sie schneiden sich in einer Geraden") },
+                ];
+                const why = {
+                    identical: L(
+                        m`The second equation is $${factor}$ times the first, the right side too: the same plane.`,
+                        m`Die zweite Gleichung ist das $${factor}$-Fache der ersten, auch rechts: dieselbe Ebene.`,
+                    ),
+                    parallel: L(
+                        m`$\\vec{n}_2 = ${factor} \\cdot \\vec{n}_1$, but $${d2} \\ne ${factor} \\cdot ${paren(d)}$: parallel planes.`,
+                        m`$\\vec{n}_2 = ${factor} \\cdot \\vec{n}_1$, aber $${d2} \\ne ${factor} \\cdot ${paren(d)}$: parallele Ebenen.`,
+                    ),
+                    line: L(
+                        "The normal vectors are not multiples of each other, so the planes cut each other in a line.",
+                        "Die Normalenvektoren sind keine Vielfachen voneinander, die Ebenen schneiden sich also in einer Geraden.",
+                    ),
+                };
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`How do $E_1: ${planeTex(n)} = ${d}$ and $E_2: ${planeTex(m2)} = ${d2}$ lie to each other?`,
+                        m`Wie liegen $E_1: ${planeTex(n)} = ${d}$ und $E_2: ${planeTex(m2)} = ${d2}$ zueinander?`,
+                    ),
+                    options: options.map(({ key, label }) =>
+                        key === kind ? { label, correct: true as const } : { label },
+                    ),
+                    explain: why[kind],
+                };
+            }),
+            gen("meet", rng => {
+                const u = direction(rng, 2);
+                const v = skewTo(rng, u);
+                const meeting = randomVec(rng, 3, 4);
+                const s = rng.nonzero(-3, 3);
+                const t = rng.nonzero(-3, 3);
+                const p = add(meeting, times(-s, u));
+                const q = add(meeting, times(-t, v));
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`The lines $${lineTex("g", p, "s", u)}$ and $${lineTex("h", q, "t", v)}$ intersect. In which point?`,
+                        m`Die Geraden $${lineTex("g", p, "s", u)}$ und $${lineTex("h", q, "t", v)}$ schneiden sich. In welchem Punkt?`,
+                    ),
+                    fields: fields(meeting, ["$x_1 =$", "$x_2 =$", "$x_3 =$"]),
+                    hint: L(
+                        "Set the lines equal and solve two of the three equations for s and t.",
+                        "Setze die Geraden gleich und löse zwei der drei Gleichungen nach s und t.",
+                    ),
+                    explain: L(
+                        m`$s = ${s}$ and $t = ${t}$ satisfy all three equations. Put $s$ into $g$: $S(${meeting.join(" \\mid ")})$.`,
+                        m`$s = ${s}$ und $t = ${t}$ erfüllen alle drei Gleichungen. Setze $s$ in $g$ ein: $S(${meeting.join(" \\mid ")})$.`,
+                    ),
+                };
+            }),
+            gen("make-parallel", rng => {
+                const a = rng.nonzero(-4, 4);
+                const b = rng.nonzero(-4, 4);
+                const n1 = rng.nonzero(-3, 3);
+                const n2 = rng.pick([1, -1]);
+                const n3 = rng.nonzero(-3, 3);
+                const normal = [n1, n2, n3];
+                const d = rng.int(-6, 6);
+                // n · (a, k, b) = rest + n2 · k = 0, and n2 is 1 or -1, so k is a whole number.
+                const rest = n1 * a + n3 * b;
+                const k = -rest * n2 || 0;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`For which $k$ is the line with direction $\\begin{pmatrix} ${a} \\\\ k \\\\ ${b} \\end{pmatrix}$ parallel to $E: ${planeTex(normal)} = ${d}$?`,
+                        m`Für welches $k$ ist die Gerade mit der Richtung $\\begin{pmatrix} ${a} \\\\ k \\\\ ${b} \\end{pmatrix}$ parallel zu $E: ${planeTex(normal)} = ${d}$?`,
+                    ),
+                    fields: [{ label: "$k =$", answer: k, form: "integer" }],
+                    hint: L(
+                        "Parallel means the direction is orthogonal to the normal.",
+                        "Parallel heißt, die Richtung steht senkrecht auf dem Normalenvektor.",
+                    ),
+                    explain: L(
+                        m`$\\vec{n} \\cdot \\vec{u} = 0$: $${lead(n2)}k${rest === 0 ? "" : ` ${signed(rest)}`} = 0$, so $k = ${k}$.`,
+                        m`$\\vec{n} \\cdot \\vec{u} = 0$: $${lead(n2)}k${rest === 0 ? "" : ` ${signed(rest)}`} = 0$, also $k = ${k}$.`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
+        id: "intersection-angles",
+        title: L("Angles between lines and planes", "Schnittwinkel von Geraden und Ebenen"),
+        summary: L(
+            "The angle of two lines, of two planes, and of a line with a plane.",
+            "Der Winkel zweier Geraden, zweier Ebenen und einer Geraden mit einer Ebene.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "The angle between two lines or planes is always the **smaller** one, from $0°$ to $90°$. So the dot product stands between bars $|\\ldots|$, which drop a minus sign: $|-6| = 6$.",
+                    "Der Winkel zwischen zwei Geraden oder Ebenen ist immer der **kleinere**, von $0°$ bis $90°$. Deshalb steht das Skalarprodukt zwischen Betragsstrichen $|\\ldots|$, die ein Minus wegnehmen: $|-6| = 6$.",
+                ),
+            },
+            {
+                type: "math",
+                tex: "\\cos\\varphi = \\frac{|\\vec{u} \\cdot \\vec{v}|}{|\\vec{u}| \\cdot |\\vec{v}|}",
+                caption: L("Two lines: take their direction vectors.", "Zwei Geraden: mit ihren Richtungsvektoren."),
+            },
+            {
+                type: "math",
+                tex: "\\cos\\varphi = \\frac{|\\vec{n}_1 \\cdot \\vec{n}_2|}{|\\vec{n}_1| \\cdot |\\vec{n}_2|}",
+                caption: L("Two planes: take their normal vectors.", "Zwei Ebenen: mit ihren Normalenvektoren."),
+            },
+            {
+                type: "math",
+                tex: "\\sin\\varphi = \\frac{|\\vec{n} \\cdot \\vec{u}|}{|\\vec{n}| \\cdot |\\vec{u}|}",
+                caption: L("A line and a plane: sine, not cosine.", "Gerade und Ebene: Sinus, nicht Kosinus."),
+            },
+            {
+                type: "text",
+                text: L(
+                    "Why sine? The normal stands at $90°$ to the plane. So the angle between the line and the normal is $90° - \\varphi$, and $\\cos(90° - \\varphi) = \\sin\\varphi$.",
+                    "Warum Sinus? Der Normalenvektor steht im Winkel von $90°$ auf der Ebene. Der Winkel zwischen Gerade und Normalenvektor ist also $90° - \\varphi$, und $\\cos(90° - \\varphi) = \\sin\\varphi$.",
+                ),
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-1, 7, -1, 5],
+                    grid: 0,
+                    axes: false,
+                    items: [
+                        { kind: "segment", from: [0, 0], to: [6, 0], tone: "ink", label: "E" },
+                        { kind: "vector", from: [2, 0], to: [2, 4], tone: "lime", label: "n" },
+                        { kind: "vector", from: [2, 0], to: [5.5, 3], tone: "cyan", label: "u" },
+                        { kind: "text", at: [3.4, 0.45], text: "φ", tone: "gold" },
+                    ],
+                    alt: L(
+                        "A plane seen from the side, its normal n upright, and a line with direction u at the angle φ to the plane.",
+                        "Eine Ebene von der Seite, ihr Normalenvektor n senkrecht, und eine Gerade mit Richtung u im Winkel φ zur Ebene.",
+                    ),
+                },
+                caption: L(
+                    "$\\varphi$ is measured from the plane, not from the normal.",
+                    "$\\varphi$ wird von der Ebene aus gemessen, nicht vom Normalenvektor.",
+                ),
+            },
+            {
+                type: "example",
+                title: L(
+                    "Direction $\\begin{pmatrix} 1 \\\\ 2 \\\\ 2 \\end{pmatrix}$ and the plane $x_3 = 0$",
+                    "Richtung $\\begin{pmatrix} 1 \\\\ 2 \\\\ 2 \\end{pmatrix}$ und die Ebene $x_3 = 0$",
+                ),
+                steps: [
+                    L(
+                        "Normal: $\\vec{n} = \\begin{pmatrix} 0 \\\\ 0 \\\\ 1 \\end{pmatrix}$, so $\\vec{n} \\cdot \\vec{u} = 2$.",
+                        "Normalenvektor: $\\vec{n} = \\begin{pmatrix} 0 \\\\ 0 \\\\ 1 \\end{pmatrix}$, also $\\vec{n} \\cdot \\vec{u} = 2$.",
+                    ),
+                    L("Lengths: $1$ and $\\sqrt{1 + 4 + 4} = 3$.", "Längen: $1$ und $\\sqrt{1 + 4 + 4} = 3$."),
+                    L(
+                        "$\\sin\\varphi = \\frac{2}{3}$, so $\\varphi \\approx 41.8°$ (calculator set to DEG).",
+                        "$\\sin\\varphi = \\frac{2}{3}$, also $\\varphi \\approx 41.8°$ (Rechner auf DEG).",
+                    ),
+                ],
+            },
+        ],
+        tasks: [
+            gen("lines", rng => {
+                const u = direction(rng, 4);
+                const v = skewTo(rng, u);
+                const angle = between(u, v);
+                const p = randomVec(rng, 3, 3);
+                // Two lines through one point, so that there is an angle to see.
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`At what angle do $${lineTex("g", p, "s", u)}$ and $${lineTex("h", p, "t", v)}$ intersect? Round to one decimal.`,
+                        m`In welchem Winkel schneiden sich $${lineTex("g", p, "s", u)}$ und $${lineTex("h", p, "t", v)}$? Runde auf eine Nachkommastelle.`,
+                    ),
+                    fields: [angleField(angle)],
+                    explain: L(
+                        m`$${angleTex("cos", u, v)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                        m`$${angleTex("cos", u, v)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                    ),
+                };
+            }),
+            gen("planes", rng => {
+                const n = direction(rng);
+                const k = skewTo(rng, n);
+                const [d, e] = [rng.int(-6, 6), rng.int(-6, 6)];
+                const angle = between(n, k);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`What angle do $E_1: ${planeTex(n)} = ${d}$ and $E_2: ${planeTex(k)} = ${e}$ make? Round to one decimal.`,
+                        m`Welchen Winkel bilden $E_1: ${planeTex(n)} = ${d}$ und $E_2: ${planeTex(k)} = ${e}$? Runde auf eine Nachkommastelle.`,
+                    ),
+                    fields: [angleField(angle)],
+                    hint: L(
+                        "Read the normal vectors off the equations.",
+                        "Lies die Normalenvektoren aus den Gleichungen ab.",
+                    ),
+                    explain: L(
+                        m`Normals $${vecTex(n)}$ and $${vecTex(k)}$: $${angleTex("cos", n, k)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                        m`Normalenvektoren $${vecTex(n)}$ und $${vecTex(k)}$: $${angleTex("cos", n, k)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                    ),
+                };
+            }),
+            gen("line-plane", rng => {
+                const n = direction(rng);
+                let u = direction(rng);
+                while (dot(n, u) === 0) u = direction(rng);
+                const p = randomVec(rng, 3, 3);
+                const d = rng.int(-6, 6);
+                const angle = between(n, u, true);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`At what angle does $${lineTex("g", p, "t", u)}$ meet $E: ${planeTex(n)} = ${d}$? Round to one decimal.`,
+                        m`In welchem Winkel schneidet $${lineTex("g", p, "t", u)}$ die Ebene $E: ${planeTex(n)} = ${d}$? Runde auf eine Nachkommastelle.`,
+                    ),
+                    fields: [angleField(angle)],
+                    hint: L(
+                        "Direction vector and normal vector, with the sine.",
+                        "Richtungsvektor und Normalenvektor, mit dem Sinus.",
+                    ),
+                    explain: L(
+                        m`$${angleTex("sin", n, u)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                        m`$${angleTex("sin", n, u)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                    ),
+                };
+            }),
+            gen("ground", rng => {
+                const a = [rng.int(-4, 4), rng.int(-4, 4), 0];
+                const u = [rng.nonzero(-6, 6), rng.int(-6, 6), rng.int(1, 6)];
+                const b = add(a, u);
+                const angle = between([0, 0, 1], u, true);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`A rope runs straight from $A(${a.join(" \\mid ")})$ on the ground to $B(${b.join(" \\mid ")})$. What angle does it make with the ground, the plane $x_3 = 0$? Round to one decimal.`,
+                        m`Ein Seil läuft gerade von $A(${a.join(" \\mid ")})$ am Boden nach $B(${b.join(" \\mid ")})$. Welchen Winkel bildet es mit dem Boden, der Ebene $x_3 = 0$? Runde auf eine Nachkommastelle.`,
+                    ),
+                    fields: [angleField(angle)],
+                    explain: L(
+                        m`$\\overrightarrow{AB} = ${vecTex(u)}$, normal of the ground $${vecTex([0, 0, 1])}$: $${angleTex("sin", [0, 0, 1], u)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                        m`$\\overrightarrow{AB} = ${vecTex(u)}$, Normalenvektor des Bodens $${vecTex([0, 0, 1])}$: $${angleTex("sin", [0, 0, 1], u)}$, $\\varphi \\approx ${num(Math.round(angle * 10) / 10)}°$`,
+                    ),
+                };
+            }),
+            gen("which-formula", rng => {
+                const cases = [
+                    {
+                        key: "lines",
+                        question: L(
+                            "Which formula gives the angle between two lines?",
+                            "Welche Formel liefert den Winkel zwischen zwei Geraden?",
+                        ),
+                        explain: L(
+                            "Lines are given by their directions, and the cosine gives the angle between these.",
+                            "Geraden sind durch ihre Richtungen gegeben, und der Kosinus liefert den Winkel dazwischen.",
+                        ),
+                    },
+                    {
+                        key: "planes",
+                        question: L(
+                            "Which formula gives the angle between two planes?",
+                            "Welche Formel liefert den Winkel zwischen zwei Ebenen?",
+                        ),
+                        explain: L(
+                            "Two planes make the same angle as their normal vectors do.",
+                            "Zwei Ebenen bilden denselben Winkel wie ihre Normalenvektoren.",
+                        ),
+                    },
+                    {
+                        key: "line-plane",
+                        question: L(
+                            "Which formula gives the angle between a line and a plane?",
+                            "Welche Formel liefert den Winkel zwischen einer Geraden und einer Ebene?",
+                        ),
+                        explain: L(
+                            "The normal is at 90° to the plane, so the sine gives the angle to the plane itself.",
+                            "Der Normalenvektor steht im Winkel von 90° zur Ebene, deshalb liefert der Sinus den Winkel zur Ebene selbst.",
+                        ),
+                    },
+                ];
+                const asked = rng.pick(cases);
+                const options = [
+                    {
+                        key: "lines",
+                        label: L("cosine, with two direction vectors", "Kosinus, mit zwei Richtungsvektoren"),
+                    },
+                    {
+                        key: "planes",
+                        label: L("cosine, with two normal vectors", "Kosinus, mit zwei Normalenvektoren"),
+                    },
+                    {
+                        key: "line-plane",
+                        label: L(
+                            "sine, with a normal and a direction vector",
+                            "Sinus, mit Normalen- und Richtungsvektor",
+                        ),
+                    },
+                    {
+                        key: "sine-lines",
+                        label: L("sine, with two direction vectors", "Sinus, mit zwei Richtungsvektoren"),
+                    },
+                ];
+                return {
+                    kind: "choice",
+                    prompt: asked.question,
+                    options: rng
+                        .shuffle(options)
+                        .map(({ key, label }) => (key === asked.key ? { label, correct: true as const } : { label })),
+                    explain: asked.explain,
                 };
             }),
         ],

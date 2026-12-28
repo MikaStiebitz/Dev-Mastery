@@ -440,6 +440,31 @@ export const FORMULA_GROUPS: readonly CheatGroup<string>[] = [
                 "f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} e^{-\\frac{(x - \\mu)^2}{2\\sigma^2}} \\qquad z = \\frac{x - \\mu}{\\sigma}",
                 [["\\mu \\pm \\sigma: 68\\,\\%,\\ \\mu \\pm 2\\sigma: 95\\,\\%", L("sigma rules", "Sigma-Regeln")]],
             ),
+            f(
+                "hypothesis-test",
+                L("Binomial test", "Binomialtest"),
+                L(
+                    "Reject $H_0: p = p_0$ when the count lies in the rejection region $K$.",
+                    "$H_0: p = p_0$ verwerfen, wenn die Anzahl im Ablehnungsbereich $K$ liegt.",
+                ),
+                "H_1: p < p_0 \\Rightarrow P(X \\le k) \\le \\alpha \\qquad H_1: p > p_0 \\Rightarrow P(X \\ge k) \\le \\alpha",
+                [
+                    [
+                        "n = 20,\\ p_0 = 0.5,\\ \\alpha = 5\\,\\%: K = \\{0, \\ldots, 5\\}",
+                        L("left-tailed test", "linksseitiger Test"),
+                    ],
+                ],
+            ),
+            f(
+                "confidence-interval",
+                L("Confidence interval", "Konfidenzintervall"),
+                L(
+                    "The range for $p$ from a relative frequency $h$; $z = 1.96$ for $95\\,\\%$.",
+                    "Der Bereich für $p$ aus der relativen Häufigkeit $h$; $z = 1.96$ bei $95\\,\\%$.",
+                ),
+                "h - z \\sqrt{\\frac{h (1 - h)}{n}} \\le p \\le h + z \\sqrt{\\frac{h (1 - h)}{n}}",
+                [["n = 400,\\ h = 0.4: 0.352 \\le p \\le 0.448", L("at $95\\,\\%$", "bei $95\\,\\%$")]],
+            ),
         ],
     },
     {
@@ -587,6 +612,21 @@ export const FORMULA_GROUPS: readonly CheatGroup<string>[] = [
                     [
                         "\\lambda^2 - \\operatorname{tr}(A)\\lambda + \\det A = 0",
                         L("for 2×2 matrices", "für 2×2-Matrizen"),
+                    ],
+                ],
+            ),
+            f(
+                "angles-in-space",
+                L("Angles in space", "Winkel im Raum"),
+                L(
+                    "Lines by their directions, planes by their normals; line and plane with the sine.",
+                    "Geraden über ihre Richtungen, Ebenen über ihre Normalenvektoren; Gerade und Ebene mit dem Sinus.",
+                ),
+                "\\cos\\varphi = \\frac{|\\vec{a} \\cdot \\vec{b}|}{|\\vec{a}| |\\vec{b}|} \\qquad \\sin\\varphi = \\frac{|\\vec{n} \\cdot \\vec{u}|}{|\\vec{n}| |\\vec{u}|}",
+                [
+                    [
+                        "\\vec{n} = (0, 0, 1),\\ \\vec{u} = (1, 2, 2): \\varphi \\approx 41.8^\\circ",
+                        L("line and plane", "Gerade und Ebene"),
                     ],
                 ],
             ),

@@ -1289,4 +1289,289 @@ export const STOCHASTICS_GUIDE: Record<string, Guide> = {
             L("Fair game: expected payout equals the stake.", "Faires Spiel: erwartete Auszahlung gleich Einsatz."),
         ],
     },
+    "hypothesis-tests": {
+        idea: L(
+            "A friend claims their coin is fair. It shows heads 9 times in 10. Could be luck, but you start to doubt. A hypothesis test turns that doubt into a rule, fixed **before** you look at the data: these counts are so unlikely for a fair coin that I will not believe the claim if one of them appears. Such a rule can still be wrong, and the test says how often: that is the price you choose in advance.",
+            "Eine Freundin behauptet, ihre Münze sei fair. Sie zeigt 9-mal von 10 Kopf. Das kann Zufall sein, aber du beginnst zu zweifeln. Ein Hypothesentest macht aus dem Zweifel eine Regel, die feststeht, **bevor** du die Daten ansiehst: Diese Anzahlen sind bei einer fairen Münze so unwahrscheinlich, dass ich die Behauptung nicht glaube, wenn eine davon auftritt. Auch eine solche Regel kann irren, und der Test sagt, wie oft: Diesen Preis legst du vorher fest.",
+        ),
+        examples: [
+            ex(
+                L(
+                    "Coin, 10 tosses, suspicion: too many heads, $\\alpha = 5\\,\\%$",
+                    "Münze, 10 Würfe, Verdacht: zu oft Kopf, $\\alpha = 5\\,\\%$",
+                ),
+                L("$H_0: p = 0.5$, $H_1: p > 0.5$.", "$H_0: p = 0.5$, $H_1: p > 0.5$."),
+                L(
+                    "$P(X \\ge 9) = \\frac{10 + 1}{1024} \\approx 0.0107$.",
+                    "$P(X \\ge 9) = \\frac{10 + 1}{1024} \\approx 0.0107$.",
+                ),
+                L(
+                    "$P(X \\ge 8) = \\frac{45 + 10 + 1}{1024} \\approx 0.0547$, more than $0.05$.",
+                    "$P(X \\ge 8) = \\frac{45 + 10 + 1}{1024} \\approx 0.0547$, mehr als $0.05$.",
+                ),
+                L(
+                    "So $K = \\{9, 10\\}$. With 9 heads the claim is rejected, with 8 it is not.",
+                    "Also $K = \\{9, 10\\}$. Bei 9-mal Kopf wird die Behauptung verworfen, bei 8-mal nicht.",
+                ),
+            ),
+        ],
+        lab: {
+            view: [-1, 21, -8, 60],
+            axes: false,
+            grid: 0,
+            sliders: [
+                { name: "n", label: L("trials $n$", "Versuche $n$"), min: 5, max: 20, step: 1, value: 20 },
+                {
+                    name: "p",
+                    label: L("claimed $p_0$", "behauptetes $p_0$"),
+                    min: 0.1,
+                    max: 0.9,
+                    step: 0.1,
+                    value: 0.5,
+                },
+                {
+                    name: "a",
+                    label: L("level $\\alpha$ in %", "Niveau $\\alpha$ in %"),
+                    min: 1,
+                    max: 20,
+                    step: 1,
+                    value: 5,
+                },
+            ],
+            scene: v => {
+                const [n, p, alpha] = [v.n!, v.p!, v.a! / 100];
+                const items: FigureItem[] = [seg([-0.6, 0], [20.6, 0], "ink")];
+                let sum = 0;
+                let edge = -1;
+                let region = 0;
+                const values = Array.from({ length: n + 1 }, (_, k) => choose(n, k) * p ** k * (1 - p) ** (n - k));
+                // No y axis: the tallest bar fills the chart, so the shape stays readable for every n and p.
+                const tallest = Math.max(...values);
+                for (const [k, value] of values.entries()) {
+                    sum += value;
+                    const inside = sum <= alpha;
+                    if (inside) {
+                        edge = k;
+                        region = sum;
+                    }
+                    items.push(rect(k - 0.4, 0, k + 0.4, (value / tallest) * 55, inside ? "coral" : "cyan"));
+                    if (k % 5 === 0) items.push(txt([k, -5], String(k), "ink"));
+                }
+                return {
+                    items,
+                    readouts: [
+                        {
+                            label: L("rejection region", "Ablehnungsbereich"),
+                            tex: edge < 0 ? "K = \\varnothing" : `K = \\{0, \\ldots, ${edge}\\}`,
+                            tone: "coral",
+                        },
+                        {
+                            label: L("probability of a type I error", "Wahrscheinlichkeit eines Fehlers 1. Art"),
+                            tex: r(region, 4),
+                        },
+                    ],
+                    note:
+                        edge < 0
+                            ? L(
+                                  "No count is rare enough: with these settings the test can never reject.",
+                                  "Keine Anzahl ist selten genug: Mit diesen Einstellungen kann der Test nie verwerfen.",
+                              )
+                            : undefined,
+                };
+            },
+            caption: L(
+                "A left-tailed test. The coral bars form the rejection region. Raise $\\alpha$ and it grows, with a larger risk of rejecting a true claim. Raise $n$ and the test can tell more.",
+                "Ein linksseitiger Test. Die roten Balken bilden den Ablehnungsbereich. Erhöhe $\\alpha$, und er wächst, mit größerem Risiko, eine wahre Behauptung zu verwerfen. Erhöhe $n$, und der Test kann mehr unterscheiden.",
+            ),
+        },
+        mistakes: [
+            L(
+                "Taking $P(X = k)$ instead of $P(X \\le k)$. The region is judged by the probability of **all** its counts together.",
+                "$P(X = k)$ statt $P(X \\le k)$ nehmen. Entscheidend ist die Wahrscheinlichkeit **aller** Anzahlen im Bereich zusammen.",
+            ),
+            L(
+                "Reading “not rejected” as “proven true”. The data were merely not surprising enough.",
+                "„Nicht verworfen“ als „bewiesen“ lesen. Die Daten waren nur nicht überraschend genug.",
+            ),
+            L(
+                "Choosing the direction or $\\alpha$ after seeing the result. Both belong to the rule and are fixed first.",
+                "Die Richtung oder $\\alpha$ erst nach dem Ergebnis wählen. Beides gehört zur Regel und steht vorher fest.",
+            ),
+        ],
+        checks: [
+            ask(
+                L(
+                    "A test at $\\alpha = 5\\,\\%$ has $K = \\{0, \\ldots, 3\\}$. You observe 2 hits.",
+                    "Ein Test mit $\\alpha = 5\\,\\%$ hat $K = \\{0, \\ldots, 3\\}$. Du beobachtest 2 Treffer.",
+                ),
+                yes(L("reject $H_0$", "$H_0$ verwerfen"), L("$2$ lies in $K$.", "$2$ liegt in $K$.")),
+                no(
+                    L("do not reject $H_0$", "$H_0$ nicht verwerfen"),
+                    L("$2$ is one of $0, 1, 2, 3$.", "$2$ gehört zu $0, 1, 2, 3$."),
+                ),
+            ),
+            ask(
+                L(
+                    "What happens to the rejection region when $\\alpha$ drops from $5\\,\\%$ to $1\\,\\%$?",
+                    "Was passiert mit dem Ablehnungsbereich, wenn $\\alpha$ von $5\\,\\%$ auf $1\\,\\%$ sinkt?",
+                ),
+                yes(
+                    L("it gets smaller or stays the same", "er wird kleiner oder bleibt gleich"),
+                    L(
+                        "Less risk allowed, so fewer counts fit.",
+                        "Weniger Risiko ist erlaubt, also passen weniger Anzahlen hinein.",
+                    ),
+                ),
+                no(
+                    L("it gets larger", "er wird größer"),
+                    L(
+                        "A larger region would be rejected wrongly more often.",
+                        "Ein größerer Bereich würde öfter zu Unrecht verwerfen.",
+                    ),
+                ),
+            ),
+        ],
+        recap: [
+            L(
+                "$H_0$ is tested; $H_1$ says in which direction you doubt it.",
+                "Getestet wird $H_0$; $H_1$ sagt, in welche Richtung du zweifelst.",
+            ),
+            L(
+                "Rejection region: the extreme counts with probability at most $\\alpha$.",
+                "Ablehnungsbereich: die äußersten Anzahlen mit höchstens der Wahrscheinlichkeit $\\alpha$.",
+            ),
+            L(
+                "Type I: a true $H_0$ rejected. Type II: a false $H_0$ kept.",
+                "1. Art: wahre $H_0$ verworfen. 2. Art: falsche $H_0$ beibehalten.",
+            ),
+        ],
+    },
+
+    "confidence-intervals": {
+        idea: L(
+            "A poll asks 1000 people and finds 32 % for a party. Ask another 1000 and you might get 30 % or 34 %. So one number alone promises too much. An honest answer gives a range: “between about 29 % and 35 %”. A confidence interval is that range, built from the sample by a rule that catches the true value most of the time. More people asked means a narrower range.",
+            "Eine Umfrage befragt 1000 Menschen und findet 32 % für eine Partei. Befragt man andere 1000, kommen vielleicht 30 % oder 34 % heraus. Eine einzelne Zahl verspricht also zu viel. Eine ehrliche Antwort gibt einen Bereich an: „etwa zwischen 29 % und 35 %“. Ein Konfidenzintervall ist dieser Bereich, aus der Stichprobe nach einer Regel gebaut, die den wahren Wert meistens trifft. Mehr Befragte bedeuten einen schmaleren Bereich.",
+        ),
+        examples: [
+            ex(
+                L("$1000$ asked, $320$ for the party, $95\\,\\%$", "$1000$ Befragte, $320$ für die Partei, $95\\,\\%$"),
+                L("$h = 0.32$.", "$h = 0.32$."),
+                L(
+                    "Under the root: $\\frac{0.32 \\cdot 0.68}{1000} = 0.0002176$.",
+                    "Unter der Wurzel: $\\frac{0.32 \\cdot 0.68}{1000} = 0.0002176$.",
+                ),
+                L(
+                    "Margin: $1.96 \\cdot \\sqrt{0.0002176} \\approx 0.029$.",
+                    "Stichprobenfehler: $1.96 \\cdot \\sqrt{0.0002176} \\approx 0.029$.",
+                ),
+                L("Interval: $0.291 \\le p \\le 0.349$.", "Intervall: $0.291 \\le p \\le 0.349$."),
+            ),
+        ],
+        lab: {
+            view: [-0.5, 10.5, -1.5, 1.5],
+            axes: false,
+            grid: 0,
+            sliders: [
+                {
+                    name: "n",
+                    label: L("sample size $n$", "Stichprobenumfang $n$"),
+                    min: 50,
+                    max: 2000,
+                    step: 50,
+                    value: 200,
+                },
+                {
+                    name: "h",
+                    label: L("relative frequency $h$", "relative Häufigkeit $h$"),
+                    min: 0.1,
+                    max: 0.9,
+                    step: 0.05,
+                    value: 0.4,
+                },
+            ],
+            scene: v => {
+                const [n, h] = [v.n!, v.h!];
+                const margin = 1.96 * Math.sqrt((h * (1 - h)) / n);
+                // The line runs from 0 to 1, drawn ten units long.
+                const items: FigureItem[] = [seg([0, 0], [10, 0], "ink")];
+                for (let tick = 0; tick <= 10; tick += 1) items.push(seg([tick, -0.1], [tick, 0.1], "ink"));
+                for (let tick = 0; tick <= 10; tick += 2) items.push(txt([tick, -0.5], r(tick / 10), "ink"));
+                items.push(rect(10 * (h - margin), 0.2, 10 * (h + margin), 0.6, "cyan"), dot([10 * h, 0.4], "gold"));
+                return {
+                    items,
+                    readouts: [
+                        { label: L("margin of error", "Stichprobenfehler"), tex: r(margin, 3), tone: "cyan" },
+                        {
+                            label: L("interval", "Intervall"),
+                            tex: `${r(h - margin, 3)} \\le p \\le ${r(h + margin, 3)}`,
+                        },
+                    ],
+                };
+            },
+            caption: L(
+                "The bar is the $95\\,\\%$ interval around $h$ on a line from $0$ to $1$. Make the sample four times as large and the bar gets half as long.",
+                "Der Balken ist das $95\\,\\%$-Intervall um $h$ auf einer Strecke von $0$ bis $1$. Mach die Stichprobe viermal so groß, und der Balken wird halb so lang.",
+            ),
+        },
+        mistakes: [
+            L(
+                "Using the number of hits for $h$. $h$ is the share $\\frac{k}{n}$, between $0$ and $1$.",
+                "Die Anzahl der Treffer als $h$ einsetzen. $h$ ist der Anteil $\\frac{k}{n}$, zwischen $0$ und $1$.",
+            ),
+            L(
+                "Forgetting the root, or dividing by $n$ outside it.",
+                "Die Wurzel vergessen oder erst außerhalb durch $n$ teilen.",
+            ),
+            L(
+                "Saying “$p$ lies in this interval with $95\\,\\%$ probability”. $p$ is fixed; the interval is what changes from sample to sample.",
+                "Sagen „$p$ liegt mit $95\\,\\%$ Wahrscheinlichkeit in diesem Intervall“. $p$ steht fest; das Intervall ändert sich von Stichprobe zu Stichprobe.",
+            ),
+        ],
+        checks: [
+            ask(
+                L(
+                    "Which sample gives the narrowest $95\\,\\%$ interval, with the same $h$?",
+                    "Welche Stichprobe ergibt bei gleichem $h$ das schmalste $95\\,\\%$-Intervall?",
+                ),
+                yes(
+                    "$n = 4000$",
+                    L(
+                        "The larger the sample, the smaller the margin.",
+                        "Je größer die Stichprobe, desto kleiner der Fehler.",
+                    ),
+                ),
+                no(
+                    "$n = 40$",
+                    L("Few answers leave much room for chance.", "Wenige Antworten lassen dem Zufall viel Raum."),
+                ),
+                no(
+                    "$n = 400$",
+                    L("Better than 40, but 4000 is better still.", "Besser als 40, aber 4000 ist noch besser."),
+                ),
+            ),
+            ask(
+                L(
+                    "$h = 0.5$, $n = 100$. How large is $\\sqrt{\\frac{h(1-h)}{n}}$?",
+                    "$h = 0.5$, $n = 100$. Wie groß ist $\\sqrt{\\frac{h(1-h)}{n}}$?",
+                ),
+                yes("$0.05$", L("$\\sqrt{0.0025} = 0.05$.", "$\\sqrt{0.0025} = 0.05$.")),
+                no("$0.0025$", L("The root is still to be taken.", "Die Wurzel fehlt noch.")),
+                no("$0.5$", L("Divide by $n$ under the root.", "Unter der Wurzel durch $n$ teilen.")),
+            ),
+        ],
+        recap: [
+            L(
+                "Interval: $h \\pm z \\cdot \\sqrt{\\frac{h(1-h)}{n}}$, with $z = 1.96$ for $95\\,\\%$.",
+                "Intervall: $h \\pm z \\cdot \\sqrt{\\frac{h(1-h)}{n}}$, mit $z = 1.96$ für $95\\,\\%$.",
+            ),
+            L(
+                "Higher level: wider. Larger sample: narrower.",
+                "Höheres Niveau: breiter. Größere Stichprobe: schmaler.",
+            ),
+            L(
+                "The level says how often the method catches the true value.",
+                "Das Niveau sagt, wie oft das Verfahren den wahren Wert trifft.",
+            ),
+        ],
+    },
 };

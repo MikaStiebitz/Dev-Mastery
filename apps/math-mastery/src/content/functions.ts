@@ -1156,8 +1156,34 @@ export const FUNCTIONS: readonly Level[] = [
             {
                 type: "text",
                 text: L(
-                    "The **sine** $\\sin(x)$ is a wave between $-1$ and $1$ (more in the geometry course). In $a \\cdot \\sin(x) + d$ the wave swings by $|a|$, its **amplitude**, above and below the **middle line** $y = d$.",
-                    "Der **Sinus** $\\sin(x)$ ist eine Welle zwischen $-1$ und $1$ (mehr im Geometriekurs). Bei $a \\cdot \\sin(x) + d$ schlägt die Welle um $|a|$, ihre **Amplitude**, über und unter die **Mittellinie** $y = d$ aus.",
+                    "Some things repeat: the tide, or the height of a seat on a Ferris wheel. The basic curve for this is the **sine**, $\\sin(x)$. For these rules its shape is all you need: it starts at $0$, rises to $1$, falls through $0$ to $-1$ and is back at $0$ after $2\\pi \\approx 6.28$. Then everything starts again. Where the sine comes from is taught in the geometry course.",
+                    "Manches wiederholt sich: Ebbe und Flut oder die Höhe einer Gondel am Riesenrad. Die Grundkurve dafür ist der **Sinus**, $\\sin(x)$. Für diese Regeln genügt seine Form: Er startet bei $0$, steigt auf $1$, fällt über $0$ auf $-1$ und ist nach $2\\pi \\approx 6.28$ wieder bei $0$. Dann beginnt alles von vorn. Woher der Sinus kommt, lernst du im Geometriekurs.",
+                ),
+            },
+            {
+                type: "figure",
+                figure: {
+                    view: [-1, 7, -2, 2],
+                    items: [
+                        { kind: "fn", expr: "sin(x)", tone: "cyan" },
+                        { kind: "point", at: [0, 0], tone: "gold" },
+                        { kind: "point", at: [Math.PI / 2, 1], tone: "gold" },
+                        { kind: "point", at: [Math.PI, 0], tone: "gold" },
+                        { kind: "point", at: [(3 * Math.PI) / 2, -1], tone: "gold" },
+                        { kind: "point", at: [2 * Math.PI, 0], tone: "gold" },
+                    ],
+                    alt: L(
+                        "One round of the sine curve: up to 1, down to -1 and back to 0.",
+                        "Eine Runde der Sinuskurve: hinauf zu 1, hinab zu -1 und zurück zu 0.",
+                    ),
+                },
+                caption: L("$y = \\sin(x)$, one full round.", "$y = \\sin(x)$, eine volle Runde."),
+            },
+            {
+                type: "text",
+                text: L(
+                    "The **middle line** of the sine is $y = 0$, and it swings $1$ above and below it: its **amplitude**. In $a \\cdot \\sin(x) + d$ the middle line moves to $y = d$ and the amplitude becomes $|a|$. So $2 \\cdot \\sin(x) + 1$ swings between $-1$ and $3$. A negative $a$ makes the wave go down first.",
+                    "Die **Mittellinie** des Sinus ist $y = 0$, und er schlägt um $1$ darüber und darunter aus: seine **Amplitude**. Bei $a \\cdot \\sin(x) + d$ wandert die Mittellinie zu $y = d$, und die Amplitude wird $|a|$. So schwingt $2 \\cdot \\sin(x) + 1$ zwischen $-1$ und $3$. Bei negativem $a$ geht die Welle zuerst nach unten.",
                 ),
             },
             {
@@ -1302,6 +1328,10 @@ export const FUNCTIONS: readonly Level[] = [
                     target: { a, d },
                     view: [-7, 7, -5, 5],
                     showTarget: true,
+                    hint: L(
+                        "d is the middle line of the wave; a is how far it swings from there.",
+                        "d ist die Mittellinie der Welle; a ist, wie weit sie davon ausschlägt.",
+                    ),
                     explain:
                         a < 0
                             ? L(

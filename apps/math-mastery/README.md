@@ -2,7 +2,7 @@
 
 Math from grade 5 to the first year of university, at devmastery.org/math.
 
-- 10 courses, 89 levels: numbers, fractions, basic geometry, algebra, functions, geometry and trig,
+- 10 courses, 94 levels: numbers, fractions, basic geometry, algebra, functions, geometry and trig,
   statistics, calculus, linear algebra, university topics.
 - Tasks are generated with fresh numbers each time and graded by computing, not by comparing text.
   `2(x+1)` and `2x+2` are the same answer.

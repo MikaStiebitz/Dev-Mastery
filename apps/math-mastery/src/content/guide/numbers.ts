@@ -797,6 +797,10 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 "Forgetting the sign after doing the arithmetic. Decide the sign first, write it down, then multiply the numbers.",
                 "Das Vorzeichen nach dem Rechnen vergessen. Bestimme zuerst das Vorzeichen, schreib es hin, dann multipliziere die Zahlen.",
             ),
+            L(
+                "Overlooking the bracket: $(-3)^2 = (-3) \\cdot (-3) = 9$, but $-3^2 = -(3 \\cdot 3) = -9$. Without a bracket the minus is not squared.",
+                "Die Klammer übersehen: $(-3)^2 = (-3) \\cdot (-3) = 9$, aber $-3^2 = -(3 \\cdot 3) = -9$. Ohne Klammer wird das Minus nicht mitquadriert.",
+            ),
         ],
         checks: [
             ask(
@@ -911,8 +915,8 @@ export const NUMBERS_GUIDE: Record<string, Guide> = {
                 "Basis mal Exponent rechnen: $2^5$ ist nicht $2 \\cdot 5 = 10$, sondern $2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2 = 32$.",
             ),
             L(
-                "Overlooking the bracket: $(-3)^2 = (-3) \\cdot (-3) = 9$, but $-3^2 = -(3 \\cdot 3) = -9$. Without a bracket the minus is not squared.",
-                "Die Klammer übersehen: $(-3)^2 = (-3) \\cdot (-3) = 9$, aber $-3^2 = -(3 \\cdot 3) = -9$. Ohne Klammer wird das Minus nicht mitquadriert.",
+                "Halving instead of taking the root: $\\sqrt{36}$ is $6$, because $6 \\cdot 6 = 36$, not $18$.",
+                "Halbieren statt die Wurzel zu ziehen: $\\sqrt{36}$ ist $6$, denn $6 \\cdot 6 = 36$, nicht $18$.",
             ),
         ],
         checks: [

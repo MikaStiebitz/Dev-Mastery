@@ -663,6 +663,172 @@ export const FRACTIONS: readonly Level[] = [
         ],
     },
     {
+        id: "decimal-addition",
+        title: L("Adding and subtracting decimals", "Dezimalzahlen addieren und subtrahieren"),
+        summary: L(
+            "Line up the decimal points, fill empty places with zeros, then calculate as usual.",
+            "Komma unter Komma, leere Stellen mit Nullen füllen, dann wie gewohnt rechnen.",
+        ),
+        lesson: [
+            {
+                type: "text",
+                text: L(
+                    "To add or subtract decimals, write them under each other so that the **decimal points line up**: ones under ones, tenths under tenths, hundredths under hundredths. Then calculate column by column from the right, as with whole numbers.",
+                    "Zum Addieren und Subtrahieren schreibst du Dezimalzahlen so untereinander, dass **Komma unter Komma** steht: Einer unter Einer, Zehntel unter Zehntel, Hundertstel unter Hundertstel. Dann rechnest du Spalte für Spalte von rechts, wie bei ganzen Zahlen.",
+                ),
+            },
+            {
+                type: "table",
+                ltr: true,
+                head: ["", L("ones", "Einer", "place value"), L("tenths", "Zehntel"), L("hundredths", "Hundertstel")],
+                rows: [
+                    ["", "$3$", "$7$", "$0$"],
+                    ["$+$", "$0$", "$8$", "$5$"],
+                    ["$=$", "$4$", "$5$", "$5$"],
+                ],
+                caption: L("$3.7 + 0.85 = 4.55$", "$3.7 + 0.85 = 4.55$"),
+            },
+            {
+                type: "text",
+                text: L(
+                    "An empty place counts as zero: $3.7 = 3.70$. Zeros at the end, after the point, do not change the value. A whole number has its point at the end: $5 = 5.00$. A column that reaches $10$ carries into the next place to the left: $7$ tenths and $8$ tenths are $15$ tenths, which is $1$ one and $5$ tenths.",
+                    "Eine leere Stelle zählt als Null: $3.7 = 3.70$. Nullen am Ende, nach dem Komma, ändern den Wert nicht. Eine ganze Zahl hat ihr Komma am Ende: $5 = 5.00$. Erreicht eine Spalte $10$, gibt es einen Übertrag in die Stelle links daneben: $7$ Zehntel und $8$ Zehntel sind $15$ Zehntel, also $1$ Einer und $5$ Zehntel.",
+                ),
+            },
+            {
+                type: "example",
+                title: L("$5 - 1.37$", "$5 - 1.37$"),
+                steps: [
+                    L("Write $5$ as $5.00$.", "Schreibe $5$ als $5.00$."),
+                    L(
+                        "$5.00$ is $4$ ones, $9$ tenths and $10$ hundredths.",
+                        "$5.00$ sind $4$ Einer, $9$ Zehntel und $10$ Hundertstel.",
+                    ),
+                    L(
+                        "Take away column by column: $10 - 7 = 3$, $9 - 3 = 6$, $4 - 1 = 3$.",
+                        "Spalte für Spalte abziehen: $10 - 7 = 3$, $9 - 3 = 6$, $4 - 1 = 3$.",
+                    ),
+                    L("$5 - 1.37 = 3.63$. Check: $3.63 + 1.37 = 5$.", "$5 - 1.37 = 3.63$. Probe: $3.63 + 1.37 = 5$."),
+                ],
+            },
+            {
+                type: "note",
+                tone: "warn",
+                text: L(
+                    "Line up the points, not the last digits: $3.7 + 0.85$ is $4.55$, not $1.22$.",
+                    "Komma unter Komma, nicht die letzten Ziffern untereinander: $3.7 + 0.85$ ist $4.55$, nicht $1.22$.",
+                ),
+            },
+        ],
+        tasks: [
+            gen("add", rng => {
+                // In hundredths, so that no float noise creeps in.
+                const a = rng.int(11, 99) * 10;
+                const b = rng.int(10, 99) * 10 + rng.int(1, 9);
+                const sum = (a + b) / 100;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`Calculate $${num(a / 100)} + ${num(b / 100)}$.`,
+                        m`Berechne $${num(a / 100)} + ${num(b / 100)}$.`,
+                    ),
+                    fields: [{ answer: sum }],
+                    hint: L("Line up the decimal points.", "Schreibe Komma unter Komma."),
+                    explain: L(
+                        m`$${(a / 100).toFixed(2)} + ${(b / 100).toFixed(2)} = ${sum.toFixed(2)}$`,
+                        m`$${(a / 100).toFixed(2)} + ${(b / 100).toFixed(2)} = ${sum.toFixed(2)}$`,
+                    ),
+                };
+            }),
+            gen("subtract", rng => {
+                const whole = rng.int(3, 20);
+                const a = rng.bool() ? whole * 100 : whole * 100 + rng.int(1, 9) * 10;
+                const b = rng.int(1, whole - 1) * 100 + rng.int(1, 9) * 10 + rng.int(1, 9);
+                const difference = (a - b) / 100;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`Calculate $${num(a / 100)} - ${num(b / 100)}$.`,
+                        m`Berechne $${num(a / 100)} - ${num(b / 100)}$.`,
+                    ),
+                    fields: [{ answer: difference }],
+                    hint: L("Fill the empty places with zeros first.", "Fülle zuerst die leeren Stellen mit Nullen."),
+                    explain: L(
+                        m`$${(a / 100).toFixed(2)} - ${(b / 100).toFixed(2)} = ${difference.toFixed(2)}$`,
+                        m`$${(a / 100).toFixed(2)} - ${(b / 100).toFixed(2)} = ${difference.toFixed(2)}$`,
+                    ),
+                };
+            }),
+            gen("change", rng => {
+                const note = rng.pick([10, 20]);
+                const first = rng.int(21, 95) * 5;
+                const second = rng.int(21, 95) * 5;
+                const change = (note * 100 - first - second) / 100;
+                const euros = (cents: number) => (cents / 100).toFixed(2);
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`You buy a book for $${euros(first)}$ € and a pen for $${euros(second)}$ €. You pay with a $${note}$ € note. How much change do you get?`,
+                        m`Du kaufst ein Buch für $${euros(first)}$ € und einen Stift für $${euros(second)}$ €. Du zahlst mit einem $${note}$-€-Schein. Wie viel Wechselgeld bekommst du?`,
+                    ),
+                    fields: [{ answer: change, unit: "€" }],
+                    explain: L(
+                        m`Together $${euros(first)} + ${euros(second)} = ${euros(first + second)}$ €. Change: $${note}.00 - ${euros(first + second)} = ${change.toFixed(2)}$ €.`,
+                        m`Zusammen $${euros(first)} + ${euros(second)} = ${euros(first + second)}$ €. Wechselgeld: $${note}.00 - ${euros(first + second)} = ${change.toFixed(2)}$ €.`,
+                    ),
+                };
+            }),
+            gen("missing", rng => {
+                const a = rng.int(11, 89) * 10;
+                const b = rng.int(10, 79) * 10 + rng.int(1, 9);
+                const total = a + b;
+                return {
+                    kind: "number",
+                    prompt: L(
+                        m`Which number has to be added to $${num(a / 100)}$ to get $${num(total / 100)}$?`,
+                        m`Welche Zahl muss man zu $${num(a / 100)}$ addieren, um $${num(total / 100)}$ zu erhalten?`,
+                    ),
+                    fields: [{ answer: b / 100 }],
+                    hint: L("Subtract.", "Subtrahiere."),
+                    explain: L(
+                        m`$${(total / 100).toFixed(2)} - ${(a / 100).toFixed(2)} = ${(b / 100).toFixed(2)}$`,
+                        m`$${(total / 100).toFixed(2)} - ${(a / 100).toFixed(2)} = ${(b / 100).toFixed(2)}$`,
+                    ),
+                };
+            }),
+            gen("line-up", rng => {
+                // a has one place after the point, b two: lining up the last digits gives a wrong sum.
+                const a = rng.int(2, 8) * 10 + rng.int(1, 9);
+                const b = rng.int(1, 8) * 10 + rng.int(1, 9);
+                const right = (a * 10 + b) / 100;
+                const wrong = (a + b) / 100;
+                return {
+                    kind: "choice",
+                    prompt: L(
+                        m`What is $${num(a / 10)} + ${num(b / 100)}$?`,
+                        m`Was ergibt $${num(a / 10)} + ${num(b / 100)}$?`,
+                    ),
+                    options: choices(rng, `$${num(right)}$`, [
+                        {
+                            label: `$${num(wrong)}$`,
+                            why: L(
+                                "The last digits were written under each other. Line up the decimal points.",
+                                "Die letzten Ziffern wurden untereinander geschrieben. Komma muss unter Komma stehen.",
+                            ),
+                        },
+                        `$${num((a + b) / 10)}$`,
+                        `$${num((a * 10 - b) / 100)}$`,
+                        `$${num((a * 10 + b + 10) / 100)}$`,
+                    ]),
+                    explain: L(
+                        m`$${(a / 10).toFixed(2)} + ${(b / 100).toFixed(2)} = ${right.toFixed(2)}$`,
+                        m`$${(a / 10).toFixed(2)} + ${(b / 100).toFixed(2)} = ${right.toFixed(2)}$`,
+                    ),
+                };
+            }),
+        ],
+    },
+    {
         id: "percent",
         title: L("Percentages", "Prozentrechnung"),
         summary: L(

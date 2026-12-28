@@ -197,7 +197,7 @@ describe("the course overview", () => {
 
     it("opens one course at the start and names what there is", () => {
         renderWithLanguage(<CourseMap />);
-        expect(screen.getByText(/10 courses with 34 topics and 89 levels, 0 levels done/)).toBeInTheDocument();
+        expect(screen.getByText(/10 courses with 35 topics and 94 levels, 0 levels done/)).toBeInTheDocument();
         const open = toggles().filter(button => button.getAttribute("aria-expanded") === "true");
         expect(open).toHaveLength(1);
         expect(open[0]).toBe(toggles()[0]);
